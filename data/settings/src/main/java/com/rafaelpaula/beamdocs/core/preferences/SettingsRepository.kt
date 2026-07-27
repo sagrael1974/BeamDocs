@@ -41,6 +41,7 @@ class DataStoreSettingsRepository @Inject constructor(
     private val BACKUP_LAST_ERROR_TYPE_KEY = stringPreferencesKey("backup_last_error_type")
     private val BACKUP_INITIAL_FULL_COMPLETED_KEY = booleanPreferencesKey("backup_initial_full_completed")
     private val APP_LOCK_ENABLED_KEY = booleanPreferencesKey("app_lock_enabled")
+    private val HAS_SEEN_WELCOME_VALUE_KEY = booleanPreferencesKey("has_seen_welcome_value_screen")
 
     override val languageFlow: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[LANGUAGE_KEY] ?: "system"
@@ -101,6 +102,16 @@ class DataStoreSettingsRepository @Inject constructor(
     override suspend fun setAppLockEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[APP_LOCK_ENABLED_KEY] = enabled
+        }
+    }
+
+    override val hasSeenWelcomeValueFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[HAS_SEEN_WELCOME_VALUE_KEY] ?: false
+    }
+
+    override suspend fun markWelcomeValueSeen() {
+        context.dataStore.edit { preferences ->
+            preferences[HAS_SEEN_WELCOME_VALUE_KEY] = true
         }
     }
 

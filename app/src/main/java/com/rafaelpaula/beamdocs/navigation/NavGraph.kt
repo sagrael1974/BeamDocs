@@ -101,7 +101,8 @@ import java.io.File
 @Composable
 fun NavGraph(
     scanViewModel: ScanViewModel = hiltViewModel(),
-    appLockViewModel: AppLockViewModel = hiltViewModel()
+    appLockViewModel: AppLockViewModel = hiltViewModel(),
+    startupViewModel: StartupViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
     val documentTransitionCoordinator: DocumentTransitionCoordinator = viewModel()
@@ -114,6 +115,7 @@ fun NavGraph(
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
     val currentScanState by rememberUpdatedState(scanState)
     val appLockState by appLockViewModel.uiState.collectAsStateWithLifecycle()
+    val welcomeSeen by startupViewModel.welcomeSeen.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -126,6 +128,11 @@ fun NavGraph(
         documentId = currentDocumentId,
         transitionOrigin = documentTransitionCoordinator.origin
     )
+    val startupState = resolveStartupState(
+        appLockInitializing = appLockState.isInitializing,
+        appLocked = appLockState.isLocked,
+        welcomeSeen = welcomeSeen
+    )
     val documentWorkspaceActive = documentWorkspaceMode is DocumentWorkspaceMode.Document
     var screenshotsAllowedForQa by remember { mutableStateOf(false) }
     var foldersTabReselectionVersion by rememberSaveable { mutableStateOf(0) }
@@ -135,6 +142,15 @@ fun NavGraph(
         }
     }
     var homeEmptyWelcomeVisible by rememberSaveable { mutableStateOf(false) }
+    var foldersRootWithoutCustomFoldersVisible by rememberSaveable(currentRoute) {
+        mutableStateOf<Boolean?>(
+            if (currentRoute == Routes.FOLDERS) {
+                null
+            } else {
+                false
+            }
+        )
+    }
     val documentSelectionChromeHost = remember { DocumentSelectionChromeHost() }
     val onDocumentSelectionChromeChanged = remember(documentSelectionChromeHost) {
         { ownerId: ChromeOwnerId, chrome: DocumentSelectionChrome? ->
@@ -185,8 +201,8 @@ fun NavGraph(
             documentListOrigin = currentDocumentListOrigin
         ),
         documentAcquisitionInProgress = documentAcquisitionInProgress,
-        appLockInitializing = appLockState.isInitializing,
-        appLocked = appLockState.isLocked,
+        appLockInitializing = startupState == StartupState.Loading,
+        appLocked = startupState == StartupState.Locked,
         selectionModeActive = documentSelectionModeActive,
         listChromeVisible = listChromeVisible
     )
@@ -194,8 +210,8 @@ fun NavGraph(
         shellPresentation != ShellPresentation.TaskFullscreen || documentSelectionChromeHost.chrome != null
     val bottomShellSlotEnabled = shellPresentation != ShellPresentation.TaskFullscreen &&
         listChromeVisible &&
-        !appLockState.isInitializing &&
-        !appLockState.isLocked
+        startupState != StartupState.Loading &&
+        startupState != StartupState.Locked
     val onPostScanRoute = currentRoute == Routes.POST_SCAN_REVIEW ||
         currentRoute == Routes.POST_SCAN_REVIEW_SESSION
     val renderAppScaffold = !scanFlowActive || onPostScanRoute
@@ -586,7 +602,7 @@ fun NavGraph(
         }
     }
 
-    BackHandler(enabled = appLockState.isInitializing || appLockState.isLocked) {
+    BackHandler(enabled = startupState == StartupState.Loading || startupState == StartupState.Locked) {
         // App Lock owns navigation while locked; do not let Back move routes underneath it.
     }
 
@@ -626,7 +642,13 @@ fun NavGraph(
                             ),
                             showScanAction = shouldShowEmbeddedScanAction(
                                 shellState = bottomShellState,
-                                homeEmptyWelcomeVisible = homeEmptyWelcomeVisible
+                                homeEmptyWelcomeVisible = homeEmptyWelcomeVisible,
+                                isFoldersRootWithoutCustomFoldersVisible =
+                                    shouldSuppressScanForFoldersRootWithoutCustomFolders(
+                                        route = currentRoute,
+                                        isFoldersRootWithoutCustomFoldersVisible =
+                                            foldersRootWithoutCustomFoldersVisible
+                                    )
                             ),
                             onDestinationClick = { route ->
                                 if (route == Routes.FOLDERS && currentRoute == Routes.FOLDERS) {
@@ -657,9 +679,9 @@ fun NavGraph(
                 containerColor = MaterialTheme.colorScheme.background
             ) { shellPadding ->
                 Box(modifier = Modifier.fillMaxSize()) {
-                    if (appLockState.isInitializing) {
-                        // Keep app content out of composition until the persisted App Lock setting is known.
-                    } else if (appLockState.isLocked) {
+                    if (startupState == StartupState.Loading) {
+                        // Keep app content out of composition until App Lock and the welcome flag are known.
+                    } else if (startupState == StartupState.Locked) {
                         AppLockGate(
                             isLocked = true,
                             authenticationPromptPending = appLockState.authenticationPromptPending,
@@ -672,6 +694,11 @@ fun NavGraph(
                     } else {
                         BeamDocsAppNavHost(
                             navController = navController,
+                            startDestination = if (startupState == StartupState.Welcome) {
+                                Routes.WELCOME_VALUE
+                            } else {
+                                Routes.DOCUMENTS
+                            },
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             shellPadding = shellPadding,
                             snackbarHostState = snackbarHostState,
@@ -680,6 +707,9 @@ fun NavGraph(
                             importPdfEnabled = !documentAcquisitionInProgress,
                             onHomeEmptyChanged = { isEmptyWelcomeVisible ->
                                 homeEmptyWelcomeVisible = isEmptyWelcomeVisible
+                            },
+                            onFoldersRootWithoutCustomFoldersVisibleChanged = { isVisible ->
+                                foldersRootWithoutCustomFoldersVisible = isVisible
                             },
                             onDocumentSelectionChromeChanged = onDocumentSelectionChromeChanged,
                             onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
@@ -734,15 +764,16 @@ fun NavGraph(
                             },
                             onDocumentMenuExpandedChange = { expanded ->
                                 documentMenuScrimVisible = expanded
-                            }
+                            },
+                            onWelcomeBack = { activity?.moveTaskToBack(true) }
                         )
                     }
                 }
             }
             if (
                 documentMenuScrimVisible &&
-                !appLockState.isInitializing &&
-                !appLockState.isLocked
+                startupState != StartupState.Loading &&
+                startupState != StartupState.Locked
             ) {
                 DocumentMenuScrimOverlay()
             }
@@ -806,10 +837,18 @@ internal fun shouldEnableEmbeddedScanAction(
 
 internal fun shouldShowEmbeddedScanAction(
     shellState: BottomShellState,
-    homeEmptyWelcomeVisible: Boolean
+    homeEmptyWelcomeVisible: Boolean,
+    isFoldersRootWithoutCustomFoldersVisible: Boolean = false
 ): Boolean =
     shellState.visible &&
-        !homeEmptyWelcomeVisible
+        !homeEmptyWelcomeVisible &&
+        !isFoldersRootWithoutCustomFoldersVisible
+
+internal fun shouldSuppressScanForFoldersRootWithoutCustomFolders(
+    route: String?,
+    isFoldersRootWithoutCustomFoldersVisible: Boolean?
+): Boolean =
+    route == Routes.FOLDERS && isFoldersRootWithoutCustomFoldersVisible != false
 
 private const val PDF_MIME_TYPE = "application/pdf"
 private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L

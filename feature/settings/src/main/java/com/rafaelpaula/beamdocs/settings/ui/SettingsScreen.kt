@@ -72,6 +72,7 @@ fun SettingsRoute(
     onNavigateToBackup: () -> Unit,
     onNavigateToSignature: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
+    onNavigateToFreeProInfo: () -> Unit,
     onImportPdfClick: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
@@ -90,6 +91,7 @@ fun SettingsRoute(
         onLanguageChanged = viewModel::setLanguage,
         onDocumentNamingModeChanged = viewModel::setDocumentNamingMode,
         onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
+        onFreeProInfoClick = onNavigateToFreeProInfo,
         onBackupClick = onNavigateToBackup,
         onSignatureClick = onNavigateToSignature,
         onPrivacyClick = onNavigateToPrivacy,
@@ -232,6 +234,7 @@ fun SettingsScreen(
     onLanguageChanged: (String) -> Unit,
     onDocumentNamingModeChanged: (DocumentNamingMode) -> Unit,
     onUpgradeClick: () -> Unit,
+    onFreeProInfoClick: () -> Unit,
     onBackupClick: () -> Unit,
     onSignatureClick: () -> Unit,
     onPrivacyClick: () -> Unit,
@@ -336,6 +339,18 @@ fun SettingsScreen(
                                 DocumentNamingMode.DETAILED -> stringResource(R.string.smart_naming_mode_detailed)
                             },
                             onClick = { showDocumentNamingSheet = true }
+                        )
+                        GroupedSettingsRow(
+                            icon = BeamIcons.Favorite,
+                            title = stringResource(R.string.settings_free_pro_info_title),
+                            subtitle = stringResource(
+                                if (isPro) {
+                                    R.string.settings_free_pro_info_desc_pro
+                                } else {
+                                    R.string.settings_free_pro_info_desc_free
+                                }
+                            ),
+                            onClick = onFreeProInfoClick
                         )
                         GroupedSettingsRow(
                             icon = BeamIcons.Signature,

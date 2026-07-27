@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import java.time.Instant
 import java.time.ZoneId
-internal const val HOME_RECENT_PREVIEW_LIMIT = 5
+internal const val HOME_RECENT_PREVIEW_LIMIT = 7
 internal const val RECENT_LIMIT = 10
 
 enum class QuickFilter {

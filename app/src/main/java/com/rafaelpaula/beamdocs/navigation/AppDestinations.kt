@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeOut
@@ -53,12 +54,15 @@ import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.SignatureSettingsRoute
+import com.rafaelpaula.beamdocs.settings.ui.WelcomeValueMode
+import com.rafaelpaula.beamdocs.settings.ui.WelcomeValueRoute
 import com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute
 import kotlinx.coroutines.delay
 
 @Composable
 internal fun BeamDocsAppNavHost(
     navController: NavHostController,
+    startDestination: String,
     documentTransitionCoordinator: DocumentTransitionCoordinator,
     shellPadding: PaddingValues,
     snackbarHostState: SnackbarHostState,
@@ -66,6 +70,7 @@ internal fun BeamDocsAppNavHost(
     onImportPdfClick: () -> Unit,
     importPdfEnabled: Boolean,
     onHomeEmptyChanged: (Boolean) -> Unit,
+    onFoldersRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit,
     onDocumentSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
@@ -79,15 +84,32 @@ internal fun BeamDocsAppNavHost(
     onPostScanReviewExitCancelled: () -> Unit,
     onPostScanReviewFinished: (sourceType: String?) -> Unit,
     onDocumentsFirstFrame: () -> Unit,
-    onDocumentMenuExpandedChange: (Boolean) -> Unit = {}
+    onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
+    onWelcomeBack: () -> Unit
 ) {
     val context = LocalContext.current
     DocumentsSharedTransitionHost {
     NavHost(
         navController = navController,
-        startDestination = Routes.DOCUMENTS,
+        startDestination = startDestination,
         modifier = Modifier.fillMaxSize()
     ) {
+        composable(Routes.WELCOME_VALUE) {
+            BackHandler(onBack = onWelcomeBack)
+            WelcomeValueRoute(
+                mode = WelcomeValueMode.FirstRun,
+                onContinue = {
+                    navController.navigate(Routes.DOCUMENTS) {
+                        popUpTo(Routes.WELCOME_VALUE) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onClose = onWelcomeBack
+            )
+        }
+
         composable(Routes.DOCUMENTS) { backStackEntry ->
             val documentsViewModel: DocumentsViewModel = hiltViewModel()
             val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
@@ -161,6 +183,9 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = onHomeEmptyChanged,
+                    onFoldersRootWithoutCustomFoldersVisibleChanged = {
+                        onFoldersRootWithoutCustomFoldersVisibleChanged(false)
+                    },
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onFirstFrame = onDocumentsFirstFrame,
@@ -267,6 +292,9 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onFoldersRootWithoutCustomFoldersVisibleChanged = {
+                        onFoldersRootWithoutCustomFoldersVisibleChanged(false)
+                    },
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onNavigateBackFromDocumentList = { navController.popBackStack() },
@@ -351,6 +379,8 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onFoldersRootWithoutCustomFoldersVisibleChanged =
+                        onFoldersRootWithoutCustomFoldersVisibleChanged,
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
@@ -430,6 +460,9 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onFoldersRootWithoutCustomFoldersVisibleChanged = {
+                        onFoldersRootWithoutCustomFoldersVisibleChanged(false)
+                    },
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
@@ -685,6 +718,11 @@ internal fun BeamDocsAppNavHost(
                     onNavigateToPaywall = { source ->
                         navController.navigate(Routes.paywall(source))
                     },
+                    onNavigateToFreeProInfo = {
+                        navController.navigate(Routes.FREE_PRO_INFO) {
+                            launchSingleTop = true
+                        }
+                    },
                     onImportPdfClick = onImportPdfClick,
                     onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
                     screenshotsAllowedForQa = screenshotsAllowedForQa,
@@ -709,6 +747,14 @@ internal fun BeamDocsAppNavHost(
             SettingsPrivacyRoute(
                 onNavigateBack = { navController.popBackStack() },
                 onAppLockConfirmed = onAppLockConfirmed
+            )
+        }
+
+        composable(Routes.FREE_PRO_INFO) {
+            WelcomeValueRoute(
+                mode = WelcomeValueMode.Settings,
+                onContinue = { navController.navigateUp() },
+                onClose = { navController.navigateUp() }
             )
         }
 

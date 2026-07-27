@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-25
+Last updated: 2026-07-26
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -45,6 +45,10 @@ Core promise:
 - Free stays useful.
 - Free includes every existing app feature and up to 60 committed documents.
   Pro changes only capacity: unlimited committed documents.
+- First launch may show an informational `Poznaj BeamDocs` value screen before
+  Start. It explains local-first privacy, core features and the Free/Pro model;
+  App Lock still wins first, the flag is saved only after the deliberate CTA,
+  and the screen must not start purchase or Google Play Billing work.
 
 Main loop:
 
@@ -53,6 +57,10 @@ Home -> Scan/Import -> PostScanReview -> Save -> List/Detail/Sign
 ```
 
 Current product decisions:
+- `Poznaj BeamDocs` has two route variants: first-run `welcome/value` and
+  Settings-owned `settings/freeProInfo`. The Settings variant is informational,
+  reads existing legal Pro entitlement only to display status, closes with
+  back/Done, and must not mark first-run as seen.
 - The 2026-07-04 `BeamDocs Redesign Plan - Final Consolidated Implementation
   Slices` is the current redesign source of truth. When it conflicts with older
   mockups, brainstorm docs or historical notes, the consolidated plan wins for
@@ -115,8 +123,10 @@ Current product decisions:
   filter and selection before applying the requested list filter, so Home,
   Foldery and Ulubione do not leak list state into each other. Home `Zobacz
   wszystkie` enters `ALL`. `Ostatnie` means the top 10 newest committed
-  documents, not a rolling 7-day window; Home renders the top 5 inline, while
+  documents, not a rolling 7-day window; Home renders the top 7 inline, while
   the full `RECENT` drill-down and Foldery badge use the same top-10 policy.
+  Home `Zobacz wszystkie` appears only when more than 7 committed documents
+  exist and opens the full `ALL` document list.
 - Recent PDF cards share one repeated `HomeDocumentCard` visual contract across
   Home, Ulubione, Foldery/search lists and other saved-document list surfaces.
   Separation comes from tonal surfaces, not decorative frames. Tap opens the
@@ -972,12 +982,17 @@ Home:
 - Search is a mode/entry point. Current production may show a compact Home
   search row; future redesign slices can move search into the header only with
   an explicit UI slice.
-- Folder navigation lives in `Foldery`. Start may expose a lightweight folder
-  rail / quick access layer, but full folder management belongs to Foldery.
+- Folder navigation lives in `Foldery`. Populated Start does not expose a
+  folder/filter chip rail; full folder navigation and folder management belong
+  to Foldery.
 - Recent documents are primary content.
 - Current production uses a vertical recent-document list, not a carousel.
   Document cards use the same `HomeDocumentCard` visual contract as Ulubione
   and Foldery/search lists.
+- Populated Start keeps the document list direct: no `Ostatnie dokumenty`
+  section heading and no in-content `Szybkie akcje` module. Scan remains the
+  separate shell action, while Import PDF stays discoverable in the top action
+  pill and empty Start CTA.
 - Start supports the same saved-document management basics as the other list
   surfaces: tap opens, long-press enters multi-select, and the three-dot menu
   opens per-document actions.

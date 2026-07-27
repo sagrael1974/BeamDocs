@@ -233,5 +233,8 @@ code.
 - Search icon actions that reveal an inline search field need an explicit
   expanded/open state; do not make field visibility depend only on text-field
   focus.
+- Shell-owned empty-state flags from one top-level route must be route-gated or
+  cleared when leaving that route; otherwise hidden Scan/FAB state can leak into
+  other top-level destinations.
 - Avoid pasted typographic separators in Settings copy when ASCII works; a
   middle dot can surface as `Â·`/mojibake on device.

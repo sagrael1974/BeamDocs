@@ -16,9 +16,10 @@ wins for future slices. Existing route/code names may still use `Home`,
 ## Core Loop
 
 ```text
+First launch: App Lock -> Poznaj BeamDocs -> Start
 Start -> Scan / Import -> PostScanReview -> Save -> Start
 Start / Foldery / Ulubione -> Document Detail -> Open / Share / Sign / Organize
-Ustawienia -> Appearance / Language / Privacy / Data & Backup / Signature / Pro
+Ustawienia -> Appearance / Language / Privacy / Data & Backup / Signature / Free & Pro / Pro
 ```
 
 BeamDocs should feel like a fast local document desk. The primary Start action
@@ -30,6 +31,7 @@ action, not a question asked during every normal scan.
 ```mermaid
 graph TD
     Home["Start / Home route"]
+    Welcome["Poznaj BeamDocs"]
     Scanner["ML Kit Document Scanner"]
     Import["PDF Import Picker"]
     SaveDoc["Create PendingScanSession + finalize hidden row"]
@@ -49,6 +51,7 @@ graph TD
     Privacy["Privacy"]
     Paywall["Paywall"]
 
+    Welcome -->|"Zacznij za darmo marks seen"| Home
     Home -->|"Center Skanuj action"| Scanner
     Home -->|"Skanuj long-press: Importuj PDF menu item"| Import
     Home -->|"Open document"| Detail
@@ -96,6 +99,7 @@ graph TD
     Settings --> Privacy
     Settings --> Backup
     Settings --> SignatureSettings
+    Settings -->|"BeamDocs Free i Pro"| Welcome
     SignatureSettings -->|"Free: add / replace signature"| Paywall
     SignatureSettings -->|"Pro: scan or pick signature"| SignatureSource
     Settings -->|"Free: upgrade / restore Pro"| Paywall
@@ -105,6 +109,23 @@ graph TD
 ```
 
 ## Screen Roles
+
+### First Launch / Welcome Value
+
+First launch may show `Poznaj BeamDocs` before Start:
+
+- App Lock has priority; locked or initializing state must not render Start or
+  the welcome screen underneath
+- wait for the persisted welcome flag before composing the main document list
+- CTA writes the first-run flag only after a deliberate click, then navigates to
+  Start with the welcome route removed from back stack
+- Back on first-run moves the task to the background and does not mark the flag
+  as seen
+- Settings may open the same informational screen as `BeamDocs Free i Pro`, but
+  that variant only closes/navigates back and does not write the first-run flag
+- the screen explains all core features, local processing/privacy, Free up to
+  60 saved documents and Pro as unlimited capacity; it must not launch purchase
+  or Google Play Billing work
 
 ### Start / Home Route
 
@@ -120,15 +141,18 @@ Start is the scanner hub and first screen:
   after the first successfully saved scan and a Settings/help fallback for
   adding a file from the device
 - expose search as a header action, not a permanent full-width search row
-- show a lightweight folder rail / quick access layer without turning Start into
-  folder management
+- keep populated Start free of folder/filter chips; folder navigation and
+  folder management belong to Foldery
 - show recent documents as the main content in the current vertical list
   baseline
 - treat `Ostatnie` / recent documents as the newest committed documents, not a
-  7-day date filter: Start shows the top 5 inline, while
+  7-day date filter: Start shows the top 7 inline, while
   `documents/list/recent` shows the top 10 newest documents
-- use `documents/list/all` for Home `Zobacz wszystkie`; this is a drill-down
-  list entry, not an in-place Home quick-filter mutation
+- use `documents/list/all` for Home `Zobacz wszystkie` when more than 7
+  committed documents exist; this is a drill-down list entry, not an in-place
+  Home quick-filter mutation
+- do not show a recent-documents heading or duplicate in-content quick actions
+  on populated Start; Scan and Import are owned by the shell/top affordances
 - do not reintroduce the removed carousel, encryption/trust card or global
   gradient without a new explicit product/design decision
 - do not show the overdue/upcoming saved reminder widget on Start; saved

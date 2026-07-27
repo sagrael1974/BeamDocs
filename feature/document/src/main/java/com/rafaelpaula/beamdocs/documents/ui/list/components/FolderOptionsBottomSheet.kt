@@ -45,9 +45,8 @@ fun FolderOptionsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space16)
-                .padding(top = BeamUi.space4)
-                .padding(bottom = BeamUi.space20)
+                .padding(horizontal = BeamUi.space20)
+                .padding(bottom = BeamUi.space8)
         ) {
             Text(
                 text = folderName,
@@ -62,7 +61,7 @@ fun FolderOptionsBottomSheet(
                     documentCount,
                     documentCount
                 ),
-                modifier = Modifier.padding(top = BeamUi.space4, bottom = BeamUi.space8),
+                modifier = Modifier.padding(top = BeamUi.space4, bottom = BeamUi.space12),
                 style = MaterialTheme.typography.bodyMedium,
                 color = BeamColors.current.textSub,
                 maxLines = 1,
@@ -82,7 +81,7 @@ fun FolderOptionsBottomSheet(
                 onClick = onRename
             )
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = BeamUi.space8),
+                modifier = Modifier.padding(top = BeamUi.space8, bottom = BeamUi.space4),
                 color = BeamColors.current.borderSoft
             )
             FolderOptionAction(

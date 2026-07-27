@@ -650,7 +650,7 @@
     <string name="folders_empty_title">Nessuna cartella</string>
     <string name="folders_empty_no_documents_title">Inizia a organizzare i documenti</string>
     <string name="folders_empty_with_documents_title">Non hai ancora cartelle</string>
-    <string name="folders_empty_body">Crea una cartella o scansiona un documento per iniziare a organizzare la tua libreria locale.</string>
+    <string name="folders_empty_body">Crea una cartella per iniziare a organizzare la tua libreria locale.</string>
     <string name="folders_empty_body_with_documents">I documenti senza cartella restano visibili qui. Crea una cartella quando vuoi organizzarli.</string>
     <string name="folders_empty_create_first_folder">Crea la prima cartella</string>
     <string name="folder_search_placeholder">Cerca cartelle e documenti</string>

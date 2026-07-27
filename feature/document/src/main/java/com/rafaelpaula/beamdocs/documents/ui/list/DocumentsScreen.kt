@@ -85,6 +85,7 @@ fun DocumentsScreen(
     folders: List<FolderItem>,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onHomeEmptyChanged: (Boolean) -> Unit = {},
+    onFoldersRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit = {},
     onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> },
     onDocumentPressStart: (DocumentUiModel) -> Unit = {},
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
@@ -156,6 +157,11 @@ fun DocumentsScreen(
 
     LaunchedEffect(showHomeEmptyWelcome) {
         onHomeEmptyChanged(showHomeEmptyWelcome)
+    }
+    LaunchedEffect(topLevelMode, showFoldersRoot) {
+        if (topLevelMode != DocumentsTopLevelMode.Folders || !showFoldersRoot) {
+            onFoldersRootWithoutCustomFoldersVisibleChanged(false)
+        }
     }
 
     BackHandler(enabled = isSearchMode) {
@@ -313,7 +319,9 @@ fun DocumentsScreen(
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
-                                onCreateFolderFromSearch = { onAction(DocumentsAction.CreateFolderFromSearch(it)) }
+                                onCreateFolderFromSearch = { onAction(DocumentsAction.CreateFolderFromSearch(it)) },
+                                onRootWithoutCustomFoldersVisibleChanged =
+                                    onFoldersRootWithoutCustomFoldersVisibleChanged
                             )
                         } else if (topLevelMode == DocumentsTopLevelMode.Favorites) {
                             FavoritesEmptyState(
@@ -441,7 +449,9 @@ fun DocumentsScreen(
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
-                                onCreateFolderFromSearch = { onAction(DocumentsAction.CreateFolderFromSearch(it)) }
+                                onCreateFolderFromSearch = { onAction(DocumentsAction.CreateFolderFromSearch(it)) },
+                                onRootWithoutCustomFoldersVisibleChanged =
+                                    onFoldersRootWithoutCustomFoldersVisibleChanged
                             )
                         } else if (
                             topLevelMode == DocumentsTopLevelMode.Favorites &&

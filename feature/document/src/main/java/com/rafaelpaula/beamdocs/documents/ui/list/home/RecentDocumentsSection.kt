@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,11 +59,6 @@ internal fun RecentDocumentsSection(
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
     Column(modifier = modifier) {
-        RecentDocumentsHeader(
-            showViewAll = showViewAll,
-            onActionClick = if (showViewAll) onViewAllClick else null,
-        )
-        Spacer(Modifier.height(BeamUi.space20))
         if (fillAvailableHeight || listMaxHeight != null) {
             LazyColumn(
                 modifier = if (fillAvailableHeight) {
@@ -93,6 +87,13 @@ internal fun RecentDocumentsSection(
                         onRequestThumbnail = onRequestThumbnail
                     )
                 }
+                if (showViewAll) {
+                    item(key = "view-all-documents") {
+                        RecentDocumentsFooter(
+                            onActionClick = onViewAllClick
+                        )
+                    }
+                }
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
@@ -113,60 +114,46 @@ internal fun RecentDocumentsSection(
                         )
                     }
                 }
+                if (showViewAll) {
+                    RecentDocumentsFooter(
+                        onActionClick = onViewAllClick
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RecentDocumentsHeader(
-    showViewAll: Boolean,
-    onActionClick: (() -> Unit)?
+private fun RecentDocumentsFooter(
+    modifier: Modifier = Modifier,
+    onActionClick: () -> Unit
 ) {
-    val palette = BeamColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = BeamUi.minTouchTarget)
+            .clickable { onActionClick() }
+            .padding(horizontal = BeamUi.space8),
+        contentAlignment = Alignment.Center
     ) {
         Row(
-            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.recent_documents),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = stringResource(R.string.view_all),
+                style = BeamType.buttonLabel,
+                color = BeamColors.current.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Clip
             )
-        }
-        if (showViewAll && onActionClick != null) {
-            Box(
-                modifier = Modifier
-                    .defaultMinSize(minHeight = BeamUi.minTouchTarget, minWidth = BeamUi.minTouchTarget)
-                    .clickable { onActionClick() }
-                    .padding(horizontal = BeamUi.space8),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.view_all),
-                        style = BeamType.buttonLabel,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Clip
-                    )
-                    Spacer(Modifier.width(BeamUi.space4))
-                    Icon(
-                        imageVector = BeamIcons.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
-                }
-            }
+            Spacer(Modifier.width(BeamUi.space4))
+            Icon(
+                imageVector = BeamIcons.ChevronRight,
+                contentDescription = null,
+                tint = BeamColors.current.primary,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
         }
     }
 }

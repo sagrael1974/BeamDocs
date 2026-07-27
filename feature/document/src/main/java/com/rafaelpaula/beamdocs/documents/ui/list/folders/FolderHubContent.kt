@@ -19,7 +19,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -42,7 +41,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
@@ -167,7 +165,8 @@ fun FolderHubContent(
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
     onCreateFolder: (String) -> Unit,
-    onCreateFolderFromSearch: (String) -> Unit = {}
+    onCreateFolderFromSearch: (String) -> Unit = {},
+    onRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit = {}
 ) {
     var showCreateFolderSheet by remember { mutableStateOf(false) }
     var folderSort by rememberSaveable { mutableStateOf(FolderUiSort.NEWEST) }
@@ -255,6 +254,13 @@ fun FolderHubContent(
         customFolderCount = customItems.size,
         query = query
     )
+    val isFoldersRootWithoutCustomFoldersVisible = isFoldersRootWithoutCustomFoldersVisible(
+        isLoading = isLoading,
+        isSearchActive = isSearchActive,
+        activeQuickFilter = activeQuickFilter,
+        showFilters = folderShowFilters,
+        customFolderCount = customItems.size
+    )
     val hasAnyDocuments = hub.summary.totalDocuments > 0
     var selectedFolderIds by remember { mutableStateOf(emptySet<Long>()) }
     var openSwipeFolderId by remember { mutableStateOf<Long?>(null) }
@@ -268,6 +274,9 @@ fun FolderHubContent(
     BackHandler(enabled = !searchFieldFocused && (query.isNotBlank() || searchExpanded)) {
         onSearchQueryChange("")
         searchExpanded = false
+    }
+    LaunchedEffect(isFoldersRootWithoutCustomFoldersVisible) {
+        onRootWithoutCustomFoldersVisibleChanged(isFoldersRootWithoutCustomFoldersVisible)
     }
     val selectableFolderIds = remember(visibleFolderItems) {
         visibleFolderItems.mapNotNull { it.folder?.id }.toSet()
@@ -1252,16 +1261,19 @@ private fun FolderHubShortcutRow(
     onShortcutClick: (FolderHubShortcutTarget) -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
         verticalAlignment = Alignment.CenterVertically
     ) {
         shortcuts.forEach { shortcut ->
             FolderHubShortcutPill(
                 shortcut = shortcut,
-                onClick = { onShortcutClick(shortcut.target) }
+                onClick = { onShortcutClick(shortcut.target) },
+                modifier = when (shortcuts.size) {
+                    1 -> Modifier.fillMaxWidth()
+                    2 -> Modifier.weight(1f)
+                    else -> Modifier.widthIn(min = 140.dp)
+                }
             )
         }
     }
@@ -1270,14 +1282,14 @@ private fun FolderHubShortcutRow(
 @Composable
 private fun FolderHubShortcutPill(
     shortcut: FolderHubShortcutItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     val label = stringResource(shortcut.labelRes())
     Surface(
         onClick = onClick,
-        modifier = Modifier
-            .widthIn(min = 140.dp)
+        modifier = modifier
             .heightIn(min = BeamUi.minTouchTarget),
         color = palette.surface,
         contentColor = palette.textSub,
@@ -1285,8 +1297,10 @@ private fun FolderHubShortcutPill(
         border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -1297,6 +1311,7 @@ private fun FolderHubShortcutPill(
                     .size(BeamUi.iconSm)
                     .clearAndSetSemantics {}
             )
+            Spacer(Modifier.width(BeamUi.space8))
             Text(
                 text = label,
                 style = BeamType.buttonLabel,
@@ -1307,6 +1322,7 @@ private fun FolderHubShortcutPill(
                 modifier = Modifier.widthIn(max = 168.dp)
             )
             if (shortcut.kind == FolderHubShortcutKind.REMINDERS) {
+                Spacer(Modifier.width(BeamUi.space8))
                 Box(
                     modifier = Modifier
                         .size(6.dp)
@@ -1330,6 +1346,19 @@ private fun FolderHubShortcutItem.icon(): ImageVector =
         FolderHubShortcutKind.UNFILED -> BeamIcons.Archive
         FolderHubShortcutKind.REMINDERS -> BeamIcons.Reminder
     }
+
+internal fun isFoldersRootWithoutCustomFoldersVisible(
+    isLoading: Boolean,
+    isSearchActive: Boolean,
+    activeQuickFilter: QuickFilter?,
+    showFilters: Set<FolderHubShowFilter>,
+    customFolderCount: Int
+): Boolean =
+    !isLoading &&
+        !isSearchActive &&
+        activeQuickFilter == null &&
+        showFilters.isEmpty() &&
+        customFolderCount == 0
 
 @Composable
 private fun FolderHubLoadingRow(index: Int) {
@@ -2307,7 +2336,7 @@ private fun FolderHubFolderIcon(
             alpha = if (isActive) {
                 if (palette.isDark) 0.72f else 1f
             } else {
-                if (palette.isDark) 0.42f else 0.74f
+                if (palette.isDark) 0.56f else 0.74f
             }
         )
     }
@@ -2318,7 +2347,7 @@ private fun FolderHubFolderIcon(
             alpha = if (isActive) {
                 if (palette.isDark) 0.42f else 0.72f
             } else {
-                if (palette.isDark) 0.26f else 0.48f
+                if (palette.isDark) 0.40f else 0.48f
             }
         )
     }
@@ -2362,10 +2391,10 @@ private fun FolderArchiveIndexGlyph(
 ) {
     val palette = BeamColors.current
     val strokeColor = palette.iconSecondary.copy(
-        alpha = if (active) 0.88f else 0.52f
+        alpha = if (active) 0.88f else if (palette.isDark) 0.72f else 0.52f
     )
     val detailColor = palette.iconSecondary.copy(
-        alpha = if (active) 0.42f else 0.24f
+        alpha = if (active) 0.42f else if (palette.isDark) 0.32f else 0.24f
     )
     val tabColor = palette.primary.copy(
         alpha = if (palette.isDark) 0.86f else 0.92f

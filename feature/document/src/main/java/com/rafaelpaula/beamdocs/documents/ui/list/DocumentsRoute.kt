@@ -65,6 +65,7 @@ fun DocumentsRoute(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit = {},
+    onFoldersRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit = {},
     selectionChromeOwnerId: ChromeOwnerId,
     onSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     onFirstFrame: () -> Unit = {},
@@ -350,6 +351,8 @@ fun DocumentsRoute(
         folders = folders,
         snackbarHostState = snackbarHostState,
         onHomeEmptyChanged = onHomeEmptyChanged,
+        onFoldersRootWithoutCustomFoldersVisibleChanged =
+            onFoldersRootWithoutCustomFoldersVisibleChanged,
         onRequestThumbnail = viewModel::requestThumbnail,
         onDocumentPressStart = { document ->
             onPrepareDocumentDetail(document.id)
