@@ -271,6 +271,82 @@ class DocumentViewerStateTest {
     }
 
     @Test
+    fun `panel reaches collapsed only when the sheet settles there`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+        state.onEvent(DocumentViewerEvent.ShowOcr)
+        assertEquals(OcrPanelPosition.Half, state.panelPosition)
+
+        // A fling whose target is Collapsed must not flip route state until the
+        // sheet has actually settled; settlePanelAt is the only path that does.
+        state.settlePanelAt(OcrPanelPosition.Collapsed)
+
+        assertEquals(OcrPanelPosition.Collapsed, state.panelPosition)
+        assertTrue(!state.handlesOcrBack)
+    }
+
+    @Test
+    fun `collapsed dock is inert while the sheet is still transitioning to collapsed`() {
+        // Mid drag/fling toward Collapsed: settled position is still Half.
+        assertTrue(
+            !isCollapsedOcrDockInteractive(
+                position = OcrPanelPosition.Half,
+                currentValue = OcrPanelPosition.Collapsed,
+                targetValue = OcrPanelPosition.Collapsed,
+                isPredictiveBackInProgress = false
+            )
+        )
+        assertTrue(
+            isOcrSheetMounted(
+                position = OcrPanelPosition.Half,
+                currentValue = OcrPanelPosition.Collapsed,
+                targetValue = OcrPanelPosition.Collapsed,
+                isPredictiveBackInProgress = false
+            )
+        )
+    }
+
+    @Test
+    fun `collapsed dock becomes interactive only once fully settled at collapsed`() {
+        assertTrue(
+            isCollapsedOcrDockInteractive(
+                position = OcrPanelPosition.Collapsed,
+                currentValue = OcrPanelPosition.Collapsed,
+                targetValue = OcrPanelPosition.Collapsed,
+                isPredictiveBackInProgress = false
+            )
+        )
+        // Predictive back in progress keeps the dock inert even at collapsed.
+        assertTrue(
+            !isCollapsedOcrDockInteractive(
+                position = OcrPanelPosition.Collapsed,
+                currentValue = OcrPanelPosition.Collapsed,
+                targetValue = OcrPanelPosition.Collapsed,
+                isPredictiveBackInProgress = true
+            )
+        )
+    }
+
+    @Test
+    fun `sheet and collapsed dock are never both interactive`() {
+        val positions = OcrPanelPosition.entries
+        for (position in positions) {
+            for (current in positions) {
+                for (target in positions) {
+                    for (predictiveBack in listOf(false, true)) {
+                        val mounted = isOcrSheetMounted(position, current, target, predictiveBack)
+                        val dock = isCollapsedOcrDockInteractive(position, current, target, predictiveBack)
+                        assertTrue(
+                            "Exactly one OCR hit target must be active " +
+                                "(position=$position current=$current target=$target predictiveBack=$predictiveBack)",
+                            mounted != dock
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun `collapsed OCR dock opens by click before drag becomes available`() {
         assertTrue(
             !isOcrPanelDragEnabled(

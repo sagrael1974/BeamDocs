@@ -19,7 +19,6 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -169,6 +168,10 @@ private fun DocumentOcrPanel(
                 }
             }
         }
+        // Route/panel state follows the *settled* anchor only. A drag or fling
+        // whose target is Collapsed keeps the sheet mounted and the collapsed
+        // dock inert until the sheet actually settles, so the dock never lights
+        // up mid-transition.
         LaunchedEffect(state) {
             snapshotFlow { state.settledValue }
                 .collect { settled ->
@@ -179,17 +182,18 @@ private fun DocumentOcrPanel(
                     }
                 }
         }
+        // Hoist the settled-collapsed condition (which needs the live drag
+        // anchors) so the Detail-layout dock can gate its hit target on it. This
+        // also covers a programmatic collapse whose animation is still running.
         LaunchedEffect(state) {
-            snapshotFlow { state.targetValue }
-                .collect { target ->
-                    if (
-                        target == OcrPanelPosition.Collapsed &&
-                        state.currentValue != OcrPanelPosition.Collapsed &&
-                        viewerState.panelPosition != OcrPanelPosition.Collapsed
-                    ) {
-                        viewerState.collapseOcr()
-                    }
-                }
+            snapshotFlow {
+                isCollapsedOcrDockInteractive(
+                    position = viewerState.panelPosition,
+                    currentValue = state.currentValue,
+                    targetValue = state.targetValue,
+                    isPredictiveBackInProgress = viewerState.isPredictiveBackInProgress
+                )
+            }.collect(viewerState::updateCollapsedDockInteractive)
         }
 
         // Anchors are installed above; never call requireOffset before then.
@@ -214,10 +218,12 @@ private fun DocumentOcrPanel(
             1f
         }
         val isPanelOpen = position != OcrPanelPosition.Collapsed
-        val renderExpandedSheet = isPredictiveBackInProgress ||
-            position != OcrPanelPosition.Collapsed ||
-            state.currentValue != OcrPanelPosition.Collapsed ||
-            state.targetValue != OcrPanelPosition.Collapsed
+        val renderExpandedSheet = isOcrSheetMounted(
+            position = position,
+            currentValue = state.currentValue,
+            targetValue = state.targetValue,
+            isPredictiveBackInProgress = isPredictiveBackInProgress
+        )
         val expandPanelLabel = stringResource(R.string.ocr_panel_expand)
         val collapsePanelLabel = stringResource(R.string.ocr_panel_collapse)
         val closePanelLabel = stringResource(R.string.ocr_panel_close)
@@ -280,6 +286,9 @@ private fun DocumentOcrPanel(
                 }
             }
 
+        // Only the open/transitioning sheet is rendered here. Once settled at
+        // Collapsed the overlay renders nothing and the collapsed dock, which
+        // lives in the Detail layout, takes over the OCR hit target.
         if (renderExpandedSheet) {
             Surface(
                 modifier = panelModifier,
@@ -293,10 +302,6 @@ private fun DocumentOcrPanel(
                 Column(modifier = Modifier.fillMaxSize()) {
                     content(position, expansionProgress, dragHandleModifier)
                 }
-            }
-        } else {
-            Box(modifier = panelModifier) {
-                content(position, expansionProgress, dragHandleModifier)
             }
         }
     }
@@ -364,6 +369,41 @@ internal fun isOcrPanelDragEnabled(
             )
 
 /**
+ * The moving OCR sheet stays mounted while the panel is open or still in any
+ * transition toward Collapsed (drag, fling settle, or predictive back). Only
+ * once every signal has settled at Collapsed does the sheet unmount.
+ */
+internal fun isOcrSheetMounted(
+    position: OcrPanelPosition,
+    currentValue: OcrPanelPosition,
+    targetValue: OcrPanelPosition,
+    isPredictiveBackInProgress: Boolean
+): Boolean =
+    isPredictiveBackInProgress ||
+        position != OcrPanelPosition.Collapsed ||
+        currentValue != OcrPanelPosition.Collapsed ||
+        targetValue != OcrPanelPosition.Collapsed
+
+/**
+ * The collapsed OCR dock in the Detail layout owns the OCR hit target only once
+ * the sheet has fully settled at Collapsed. It is the exact complement of
+ * [isOcrSheetMounted], so the sheet and the dock are never interactive at the
+ * same time — there are never two active OCR hit targets mid-transition.
+ */
+internal fun isCollapsedOcrDockInteractive(
+    position: OcrPanelPosition,
+    currentValue: OcrPanelPosition,
+    targetValue: OcrPanelPosition,
+    isPredictiveBackInProgress: Boolean
+): Boolean =
+    !isOcrSheetMounted(
+        position = position,
+        currentValue = currentValue,
+        targetValue = targetValue,
+        isPredictiveBackInProgress = isPredictiveBackInProgress
+    )
+
+/**
  * Keeps only the OCR panel position for the lifetime of the Detail back-stack
  * entry. This ViewModel has no SavedStateHandle, so process recreation starts
  * at [OcrPanelPosition.Collapsed] while configuration changes keep the value.
@@ -385,6 +425,17 @@ class DocumentViewerState internal constructor(
     var anchorsReady by mutableStateOf(false)
         private set
     var isPanelAnimationRunning by mutableStateOf(false)
+        private set
+
+    /**
+     * Whether the collapsed OCR dock in the Detail layout may own the OCR hit
+     * target. True only once the sheet has fully settled at Collapsed; the panel
+     * keeps this in sync from the real drag anchors. Seeded from the retained
+     * position so a fresh, already-collapsed entry shows the dock without a fade.
+     */
+    var isCollapsedDockInteractive by mutableStateOf(
+        panelPositionRetainer.panelPosition == OcrPanelPosition.Collapsed
+    )
         private set
 
     private var anchoredDraggableState: AnchoredDraggableState<OcrPanelPosition>? = null
@@ -518,6 +569,12 @@ class DocumentViewerState internal constructor(
 
     internal fun settlePanelAt(position: OcrPanelPosition) {
         updatePanelPosition(position)
+    }
+
+    internal fun updateCollapsedDockInteractive(value: Boolean) {
+        if (isCollapsedDockInteractive != value) {
+            isCollapsedDockInteractive = value
+        }
     }
 
     private fun updatePanelPosition(position: OcrPanelPosition) {

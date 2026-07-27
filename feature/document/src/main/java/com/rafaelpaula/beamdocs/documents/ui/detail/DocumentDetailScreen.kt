@@ -818,16 +818,12 @@ fun DocumentDetailScreen(
                         viewerState = viewerState,
                         ocrActionFocusRequester = ocrActionFocusRequester,
                         collapsedPanelBottomInset = DetailCollapsedOcrBottomInset,
-                        ocrPanel = { position, expansionProgress, dragHandleModifier ->
+                        ocrPanel = { _, _, dragHandleModifier ->
                             DetailOcrBottomPanel(
                                 document = state.document,
                                 text = ocrText,
-                                position = position,
-                                expansionProgress = expansionProgress,
                                 dragHandleModifier = dragHandleModifier,
                                 bodyNestedScrollConnection = ocrBodyNestedScrollConnection,
-                                ocrActionFocusRequester = ocrActionFocusRequester,
-                                onOpenText = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) },
                                 onCopyAll = { text ->
                                     clipboardManager.setText(AnnotatedString(text))
                                     Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
@@ -883,7 +879,12 @@ fun DocumentDetailScreen(
                                         }
                                     )
                             )
-                            Spacer(Modifier.height(DetailCollapsedOcrDockSlotHeight))
+                            DetailCollapsedOcrDock(
+                                document = state.document,
+                                interactive = viewerState.isCollapsedDockInteractive,
+                                focusRequester = ocrActionFocusRequester,
+                                onClick = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) }
+                            )
                             DetailDocumentControlPanel(
                                 document = state.document,
                                 isPreparingShare = isPreparingShare,
@@ -1492,97 +1493,104 @@ private fun PdfViewerUiState.withDetailMetadataFallback(
         visiblePage = visiblePage.coerceAtLeast(0)
     )
 
+/**
+ * The open/transitioning OCR sheet only. The collapsed dock is no longer part of
+ * this overlay: it lives in the Detail layout as [DetailCollapsedOcrDock], which
+ * keeps a single OCR hit target while the sheet slides.
+ */
 @Composable
 private fun DetailOcrBottomPanel(
     document: DocumentDetailUiModel,
     text: String?,
-    position: OcrPanelPosition,
-    expansionProgress: Float,
     dragHandleModifier: Modifier,
     bodyNestedScrollConnection: NestedScrollConnection,
-    ocrActionFocusRequester: FocusRequester,
-    onOpenText: () -> Unit,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val expandedContentAlpha = if (position == OcrPanelPosition.Collapsed) {
-        expansionProgress
-    } else {
-        1f
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(DetailOcrDragAffordanceHeight)
+                .then(dragHandleModifier),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .width(DetailOcrDragHandleWidth)
+                    .height(DetailOcrDragHandleHeight),
+                shape = RoundedCornerShape(BeamRadius.pill),
+                color = palette.textMuted.copy(alpha = if (palette.isDark) 0.68f else 0.48f),
+                contentColor = palette.textMuted
+            ) {}
+        }
+        HorizontalDivider(
+            thickness = BeamUi.borderHairline,
+            color = palette.borderSoft.copy(alpha = if (palette.isDark) 0.74f else 0.84f)
+        )
+        OcrTextViewerSheetContent(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            title = stringResource(R.string.ocr_text_title),
+            text = text,
+            ocrStatus = document.ocrStatus,
+            layoutJson = document.ocrLayoutJson,
+            canRetryOcr = document.ocrStatus != OcrStatus.PENDING &&
+                document.ocrStatus != OcrStatus.PROCESSING,
+            copyLabel = stringResource(R.string.ocr_text_copy_all),
+            shareLabel = stringResource(R.string.ocr_text_share_text),
+            moreLabel = stringResource(R.string.ocr_text_more_actions),
+            useMoreMenu = true,
+            includeNavigationBarPadding = true,
+            bodyNestedScrollConnection = bodyNestedScrollConnection,
+            onCopyAll = onCopyAll,
+            onShareText = onShareText,
+            onRetryOcr = onRetryOcr
+        )
     }
-    val collapsedDockAlpha = if (position == OcrPanelPosition.Collapsed) {
-        1f - expansionProgress
-    } else {
-        0f
-    }
+}
 
+/**
+ * Collapsed OCR dock in the Detail layout. It reserves a fixed slot between the
+ * preview and the control panel and shows the OCR chip. The chip fades in and
+ * only becomes clickable once [interactive] is true — i.e. the sheet has settled
+ * at Collapsed — so it never competes with the sliding sheet's drag handle.
+ */
+@Composable
+private fun DetailCollapsedOcrDock(
+    document: DocumentDetailUiModel,
+    interactive: Boolean,
+    focusRequester: FocusRequester,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val dockAlpha by animateFloatAsState(
+        targetValue = if (interactive) 1f else 0f,
+        label = "collapsedOcrDockAlpha"
+    )
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .fillMaxSize()
+            .height(DetailCollapsedOcrDockSlotHeight),
+        contentAlignment = Alignment.Center
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxSize()
-                .alpha(expandedContentAlpha),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(DetailOcrDragAffordanceHeight)
-                    .then(dragHandleModifier),
-                contentAlignment = Alignment.Center
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .width(DetailOcrDragHandleWidth)
-                        .height(DetailOcrDragHandleHeight),
-                    shape = RoundedCornerShape(BeamRadius.pill),
-                    color = palette.textMuted.copy(alpha = if (palette.isDark) 0.68f else 0.48f),
-                    contentColor = palette.textMuted
-                ) {}
-            }
-            HorizontalDivider(
-                thickness = BeamUi.borderHairline,
-                color = palette.borderSoft.copy(alpha = if (palette.isDark) 0.74f else 0.84f)
-            )
-            OcrTextViewerSheetContent(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                title = stringResource(R.string.ocr_text_title),
-                text = text,
-                ocrStatus = document.ocrStatus,
-                layoutJson = document.ocrLayoutJson,
-                canRetryOcr = document.ocrStatus != OcrStatus.PENDING &&
-                    document.ocrStatus != OcrStatus.PROCESSING,
-                copyLabel = stringResource(R.string.ocr_text_copy_all),
-                shareLabel = stringResource(R.string.ocr_text_share_text),
-                moreLabel = stringResource(R.string.ocr_text_more_actions),
-                useMoreMenu = true,
-                includeNavigationBarPadding = true,
-                bodyNestedScrollConnection = bodyNestedScrollConnection,
-                onCopyAll = onCopyAll,
-                onShareText = onShareText,
-                onRetryOcr = onRetryOcr
-            )
-        }
         DetailOcrActionChip(
             document = document,
-            onClick = onOpenText,
-            enabled = position == OcrPanelPosition.Collapsed,
-            focusRequester = ocrActionFocusRequester,
+            onClick = onClick,
+            enabled = interactive,
+            focusRequester = focusRequester,
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = BeamUi.space12)
                 .widthIn(max = DetailOcrChipMaxWidth)
-                .alpha(collapsedDockAlpha)
-                .then(dragHandleModifier)
+                .alpha(dockAlpha)
         )
     }
 }
