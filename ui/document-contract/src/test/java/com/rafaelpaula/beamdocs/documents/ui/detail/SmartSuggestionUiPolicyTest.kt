@@ -1,0 +1,237 @@
+package com.rafaelpaula.beamdocs.documents.ui.detail
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SmartSuggestionUiPolicyTest {
+
+    @Test
+    fun `high confidence name is applyable with apply-name presentation`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = "ING Vertrag 2026",
+                currentName = "Scan 2026-07-06"
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Applyable, decision.name.availability)
+        assertEquals(SmartPolicyReason.HighConfidence, decision.name.reason)
+        assertEquals(SmartPresentation.ApplyName("ING Vertrag 2026"), decision.presentation)
+        assertTrue(decision.shouldShow)
+    }
+
+    @Test
+    fun `medium confidence name is capped at review-only`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.55f,
+                suggestedName = "ING Vertrag 2026",
+                currentName = "Scan 2026-07-06"
+            )
+        )
+
+        assertEquals(SmartActionAvailability.ReviewOnly, decision.name.availability)
+        assertEquals(SmartPolicyReason.MediumConfidence, decision.name.reason)
+        assertEquals(SmartPresentation.ReviewMedium, decision.presentation)
+    }
+
+    @Test
+    fun `below visible confidence hides the suggestion`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.2f,
+                suggestedName = "ING Vertrag 2026",
+                currentName = "Scan 2026-07-06"
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Hidden, decision.name.availability)
+        assertEquals(SmartPolicyReason.ConfidenceTooLow, decision.name.reason)
+        assertEquals(SmartPresentation.None, decision.presentation)
+        assertFalse(decision.shouldShow)
+    }
+
+    @Test
+    fun `suggestion equal to current value is hidden even at high confidence`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = "  ING   Vertrag 2026 ",
+                currentName = "ing vertrag 2026"
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Hidden, decision.name.availability)
+        assertEquals(SmartPolicyReason.MatchesCurrentValue, decision.name.reason)
+        assertEquals(SmartPresentation.None, decision.presentation)
+    }
+
+    @Test
+    fun `previously ignored fingerprint stays hidden`() {
+        val ignoredKey = SmartSuggestionFingerprint
+            .forName("ING Vertrag 2026", analysisConfidence = 0.91f)
+            .storageKey()
+
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = "ING Vertrag 2026",
+                currentName = "Scan 2026-07-06",
+                ignoredFingerprintKeys = setOf(ignoredKey)
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Hidden, decision.name.availability)
+        assertEquals(SmartPolicyReason.PreviouslyIgnored, decision.name.reason)
+        assertEquals(SmartPresentation.None, decision.presentation)
+    }
+
+    @Test
+    fun `ignored medium fingerprint does not hide a later high confidence suggestion`() {
+        val ignoredMediumKey = SmartSuggestionFingerprint
+            .forName("ING Vertrag 2026", analysisConfidence = 0.55f)
+            .storageKey()
+
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = "ING Vertrag 2026",
+                currentName = "Scan 2026-07-06",
+                ignoredFingerprintKeys = setOf(ignoredMediumKey)
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Applyable, decision.name.availability)
+    }
+
+    @Test
+    fun `high confidence folder alone is applyable with apply-folder presentation`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = null,
+                proposedFolderName = "Verträge"
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Hidden, decision.name.availability)
+        assertEquals(SmartActionAvailability.Applyable, decision.folder.availability)
+        assertEquals(SmartPresentation.ApplyFolder("Verträge"), decision.presentation)
+    }
+
+    @Test
+    fun `folder proposal is hidden when document is already filed`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = null,
+                proposedFolderName = "Verträge",
+                currentFolderId = 42L
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Hidden, decision.folder.availability)
+        assertEquals(SmartPolicyReason.AlreadyFiled, decision.folder.reason)
+        assertEquals(SmartPresentation.None, decision.presentation)
+    }
+
+    @Test
+    fun `actionable name and folder route through combined review`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = "ING Vertrag 2026",
+                currentName = "Scan 2026-07-06",
+                proposedFolderName = "Verträge"
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Applyable, decision.name.availability)
+        assertEquals(SmartActionAvailability.Applyable, decision.folder.availability)
+        assertEquals(SmartPresentation.ReviewCombined, decision.presentation)
+    }
+
+    @Test
+    fun `category is context-only metadata without CTA`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = null,
+                category = "contract"
+            )
+        )
+
+        assertEquals(SmartActionAvailability.ContextOnly, decision.category.availability)
+        assertEquals(SmartPolicyReason.ContextMetadata, decision.category.reason)
+        assertFalse(decision.category.isActionable)
+        assertEquals(SmartPresentation.None, decision.presentation)
+    }
+
+    @Test
+    fun `nothing is shown before ocr is done`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                ocrDone = false,
+                analysisConfidence = 0.91f,
+                suggestedName = "ING Vertrag 2026",
+                currentName = "Scan 2026-07-06",
+                proposedFolderName = "Verträge",
+                category = "contract"
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Hidden, decision.name.availability)
+        assertEquals(SmartActionAvailability.Hidden, decision.folder.availability)
+        assertEquals(SmartActionAvailability.Hidden, decision.category.availability)
+        assertEquals(SmartPresentation.None, decision.presentation)
+    }
+
+    @Test
+    fun `fingerprint is stable for equivalent values and excludes plaintext`() {
+        val first = SmartSuggestionFingerprint.forName("  ING   Vertrag ", analysisConfidence = 0.91f)
+        val second = SmartSuggestionFingerprint.forName("ing vertrag", analysisConfidence = 0.95f)
+
+        assertEquals(first.storageKey(), second.storageKey())
+        assertFalse(first.storageKey().contains("vertrag", ignoreCase = true))
+    }
+
+    @Test
+    fun `fingerprint key changes with band field and source`() {
+        val high = SmartSuggestionFingerprint.forName("ING Vertrag", analysisConfidence = 0.91f)
+        val medium = SmartSuggestionFingerprint.forName("ING Vertrag", analysisConfidence = 0.55f)
+        val folder = SmartSuggestionFingerprint.forFolder("ING Vertrag", analysisConfidence = 0.91f)
+        val otherSource = SmartSuggestionFingerprint.forName(
+            "ING Vertrag",
+            analysisConfidence = 0.91f,
+            source = "analysis_v2"
+        )
+
+        assertNotEquals(high.storageKey(), medium.storageKey())
+        assertNotEquals(high.storageKey(), folder.storageKey())
+        assertNotEquals(high.storageKey(), otherSource.storageKey())
+    }
+
+    private fun input(
+        ocrDone: Boolean = true,
+        analysisConfidence: Float?,
+        suggestedName: String?,
+        currentName: String = "Scan 2026-07-06",
+        proposedFolderName: String? = null,
+        currentFolderId: Long? = null,
+        category: String? = null,
+        ignoredFingerprintKeys: Set<String> = emptySet()
+    ): SmartSuggestionUiInput = SmartSuggestionUiInput(
+        ocrDone = ocrDone,
+        analysisConfidence = analysisConfidence,
+        suggestedName = suggestedName,
+        currentName = currentName,
+        proposedFolderName = proposedFolderName,
+        currentFolderId = currentFolderId,
+        category = category,
+        ignoredFingerprintKeys = ignoredFingerprintKeys
+    )
+}
