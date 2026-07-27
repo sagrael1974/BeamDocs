@@ -599,7 +599,7 @@
     <string name="smart_auto_prefill_title">Automatically suggested</string>
     <string name="smart_auto_prefill_body">BeamDocs suggested a name and folder from OCR. Check them before saving.</string>
     <string name="smart_auto_prefill_name_body">BeamDocs suggested a name from OCR. Check it before saving.</string>
-    <string name="smart_postscan_title">Suggested by BeamDocs</string>
+    <string name="smart_postscan_title">BeamDocs found suggestions</string>
     <string name="smart_suggestion_inline">Suggestion: %1$s</string>
     <string name="smart_create_folder">Create folder</string>
     <string name="reminder_sheet_title">Reminder</string>

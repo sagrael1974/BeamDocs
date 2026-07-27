@@ -605,7 +605,7 @@
     <string name="smart_auto_prefill_title">Automatycznie zaproponowano</string>
     <string name="smart_auto_prefill_body">BeamDocs zaproponował nazwę i folder na podstawie OCR. Sprawdź je przed zapisem.</string>
     <string name="smart_auto_prefill_name_body">BeamDocs zaproponował nazwę na podstawie OCR. Sprawdź ją przed zapisem.</string>
-    <string name="smart_postscan_title">Sugerowane przez BeamDocs</string>
+    <string name="smart_postscan_title">BeamDocs znalaz&#322; sugestie</string>
     <string name="smart_suggestion_inline">Propozycja: %1$s</string>
     <string name="smart_create_folder">Utwórz folder</string>
     <string name="reminder_sheet_title">Przypomnienie</string>

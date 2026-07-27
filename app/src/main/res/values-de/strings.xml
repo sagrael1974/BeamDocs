@@ -378,7 +378,7 @@
     <string name="learned_title_body">BeamDocs hat ein Benennungsmuster erkannt, das du zuvor akzeptiert hast. Nutze es nur, wenn es zu diesem Dokument passt.</string>
     <string name="learned_title_use_name">Name verwenden</string>
     <string name="smart_proposed_folder">Vorgeschlagener Ordner</string>
-    <string name="smart_apply">Anwenden</string>
+    <string name="smart_apply">&#220;bernehmen</string>
     <string name="smart_edit">Bearbeiten</string>
     <string name="smart_ignore">Ignorieren</string>
     <string name="smart_edit_title">Vorschlag bearbeiten</string>
@@ -602,7 +602,7 @@
     <string name="smart_auto_prefill_title">Automatisch vorgeschlagen</string>
     <string name="smart_auto_prefill_body">BeamDocs hat Name und Ordner aus OCR vorgeschlagen. Prüfe sie vor dem Speichern.</string>
     <string name="smart_auto_prefill_name_body">BeamDocs hat einen Namen aus OCR vorgeschlagen. Prüfe ihn vor dem Speichern.</string>
-    <string name="smart_postscan_title">Von BeamDocs vorgeschlagen</string>
+    <string name="smart_postscan_title">BeamDocs hat Vorschl&#228;ge gefunden</string>
     <string name="smart_suggestion_inline">Vorschlag: %1$s</string>
     <string name="smart_create_folder">Ordner erstellen</string>
     <string name="reminder_sheet_title">Erinnerung</string>
