@@ -64,30 +64,28 @@ class ColorMigrationGuardTest {
         val folderHub = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/FolderHubContent.kt"
         )
+        // The organizer redesign inlined the former attention-panel helpers into the
+        // shortcut pills and folder rows, but the approved semantic roles must survive:
+        // secondary ink for folder/system content, the muted neutral surface for status
+        // containers, and warning as the sole attention/priority signal.
         assertMatches(
             folderHub,
-            Regex("""private fun attentionStatusContainerColor\(palette: BeamPalette\): Color\s*=\s*palette\.surfaceMuted""")
+            Regex("""val folderAccentContent\s*=\s*palette\.iconSecondary""")
         )
         assertMatches(
             folderHub,
-            Regex("""private fun attentionIconContainerColor\(palette: BeamPalette\): Color\s*=\s*palette\.surfaceMuted""")
+            Regex("""tint = palette\.iconSecondary""")
         )
         assertMatches(
             folderHub,
-            Regex("""private fun attentionIconContentColor\(palette: BeamPalette\): Color\s*=\s*palette\.iconSecondary""")
+            Regex("""color = palette\.surfaceMuted""")
         )
         assertMatches(
             folderHub,
-            Regex("""private fun attentionBorderColor\(palette: BeamPalette\): Color\s*=\s*palette\.warning\.copy""")
+            Regex("""\.background\(palette\.warning\)""")
         )
-        assertMatches(
-            folderHub,
-            Regex("""private fun attentionContentColor\(palette: BeamPalette\): Color\s*=\s*palette\.warning""")
-        )
-        assertMatches(
-            folderHub,
-            Regex("""private fun folderPrimaryContentColor\(palette: BeamPalette\): Color\s*=\s*palette\.iconSecondary""")
-        )
+        assertDoesNotContain(folderHub, ".background(palette.error")
+        assertDoesNotContain(folderHub, ".background(palette.primary")
 
         val postScanSmartHint = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/components/SmartReviewStrip.kt"
