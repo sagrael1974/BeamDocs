@@ -442,6 +442,14 @@
     <string name="smart_edit">Bearbeiten</string>
     <string name="smart_ignore">Ignorieren</string>
     <string name="smart_edit_title">Vorschlag bearbeiten</string>
+    <string name="smart_row_suggested_name">Vorgeschlagener Name</string>
+    <string name="smart_row_suggested_folder">Vorgeschlagener Ordner</string>
+    <string name="smart_row_suggestions_found">BeamDocs hat Vorschl&#228;ge gefunden</string>
+    <string name="smart_row_suggestion_to_review">Vorschlag zur Pr&#252;fung</string>
+    <string name="smart_row_action_review">Pr&#252;fen</string>
+    <string name="smart_row_action_rename">&#196;ndern</string>
+    <string name="smart_row_action_move">Verschieben</string>
+    <string name="smart_row_open_review">Vorschlag pr&#252;fen</string>
     <string name="smart_category">Kategorie</string>
     <string name="smart_folder">Ordner</string>
     <string name="detail_smart_chip_label">Smart: %1$s</string>

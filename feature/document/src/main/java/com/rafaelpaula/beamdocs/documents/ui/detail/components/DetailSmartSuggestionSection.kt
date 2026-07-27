@@ -3,12 +3,14 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.components
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,15 +18,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,116 +33,96 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.detail.DetailSmartSuggestionDecision
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.detail.SmartPresentation
 import java.util.Locale
 
-@Composable
-internal fun DetailSmartSuggestionCard(
-    document: DocumentDetailUiModel,
-    proposedFolderName: String?,
-    decision: DetailSmartSuggestionDecision,
-    onApply: () -> Unit,
-    onEdit: (() -> Unit)?,
-    onIgnore: () -> Unit
-) {
-    val title = stringResource(R.string.smart_suggestion_title)
-    val suggestedNameLine = document.suggestedName
-        ?.takeIf { decision.hasActionableName }
-        ?.let { stringResource(R.string.smart_suggested_name) to it }
-    val folderLine = proposedFolderName
-        ?.takeIf { decision.hasActionableFolder }
-        ?.let { folderName ->
-            val value = if (document.preferredFolderName != null) {
-                stringResource(R.string.smart_preferred_folder_value, folderName)
-            } else {
-                folderName
-            }
-            stringResource(R.string.smart_proposed_folder) to value
-        }
-    val detailLines = listOfNotNull(suggestedNameLine, folderLine)
-    val cardContentDescription = (listOf(title) + detailLines.map { (label, value) -> "$label: $value" })
-        .joinToString(". ")
-    val palette = BeamColors.current
+/**
+ * Above which font scale the CTA moves below the text instead of sharing the
+ * baseline row, so a long label can never push the action off screen.
+ */
+private const val SmartRowStackedFontScale = 1.5f
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics {
-                contentDescription = cardContentDescription
-            },
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.secondaryCont
-        ),
+/**
+ * Low, single-action Smart suggestion row.
+ *
+ * Tapping the row itself always opens review – it never applies anything.
+ * Only the visible CTA may perform a direct action, and only for the
+ * high-confidence single-field variants.
+ */
+@Composable
+internal fun DetailSmartSuggestionRow(
+    presentation: SmartPresentation,
+    onReview: () -> Unit,
+    onApplyName: (String) -> Unit,
+    onApplyFolder: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val content = smartRowContent(
+        presentation = presentation,
+        onReview = onReview,
+        onApplyName = onApplyName,
+        onApplyFolder = onApplyFolder
+    ) ?: return
+    val palette = BeamColors.current
+    val stacked = LocalDensity.current.fontScale >= SmartRowStackedFontScale
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BeamRadius.compactAction),
+        color = palette.secondaryCont,
         border = BorderStroke(
             1.dp,
             palette.secondary.copy(alpha = if (palette.isDark) 0.14f else 0.22f)
         )
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .clickable(
+                    onClickLabel = stringResource(R.string.smart_row_open_review),
+                    onClick = onReview
+                )
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = if (stacked) 0.dp else BeamUi.space40),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Icon(
                     imageVector = BeamIcons.Sparkle,
                     contentDescription = null,
                     tint = palette.secondary,
                     modifier = Modifier.size(20.dp)
                 )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.secondary
+                Spacer(Modifier.width(BeamUi.space10))
+                SmartRowText(
+                    label = content.label,
+                    value = content.value,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-
-            detailLines.forEach { (label, value) ->
-                SmartSuggestionLine(label = label, value = value)
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val compactActionShape = RoundedCornerShape(BeamRadius.compactAction)
-                Button(
-                    onClick = onApply,
-                    modifier = Modifier.weight(1f),
-                    shape = compactActionShape,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                ) {
-                    Text(stringResource(R.string.smart_apply), maxLines = 1)
+                if (!stacked) {
+                    Spacer(Modifier.width(BeamUi.space8))
+                    SmartRowAction(label = content.ctaLabel, onClick = content.ctaAction)
                 }
-                if (onEdit != null) {
-                    OutlinedButton(
-                        onClick = onEdit,
-                        modifier = Modifier.weight(1f),
-                        shape = compactActionShape,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                    ) {
-                        Text(stringResource(R.string.smart_edit), maxLines = 1)
-                    }
-                }
-                TextButton(
-                    onClick = onIgnore,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+            }
+            if (stacked) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Text(stringResource(R.string.smart_ignore), maxLines = 1)
+                    SmartRowAction(label = content.ctaLabel, onClick = content.ctaAction)
                 }
             }
         }
@@ -151,21 +130,91 @@ internal fun DetailSmartSuggestionCard(
 }
 
 @Composable
-private fun SmartSuggestionLine(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+private fun SmartRowText(
+    label: String?,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        if (label != null) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+@Composable
+private fun SmartRowAction(label: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(BeamRadius.compactAction),
+        contentPadding = PaddingValues(horizontal = BeamUi.space12, vertical = BeamUi.space6)
+    ) {
+        Text(
+            text = label,
+            maxLines = 1,
+            softWrap = false,
+            style = MaterialTheme.typography.labelLarge,
+            color = BeamColors.current.secondary
+        )
+    }
+}
+
+private class SmartRowContent(
+    val label: String?,
+    val value: String,
+    val ctaLabel: String,
+    val ctaAction: () -> Unit
+)
+
+@Composable
+private fun smartRowContent(
+    presentation: SmartPresentation,
+    onReview: () -> Unit,
+    onApplyName: (String) -> Unit,
+    onApplyFolder: (String) -> Unit
+): SmartRowContent? = when (presentation) {
+    is SmartPresentation.ApplyName -> SmartRowContent(
+        label = stringResource(R.string.smart_row_suggested_name),
+        value = presentation.name,
+        ctaLabel = stringResource(R.string.smart_row_action_rename),
+        ctaAction = { onApplyName(presentation.name) }
+    )
+
+    is SmartPresentation.ApplyFolder -> SmartRowContent(
+        label = stringResource(R.string.smart_row_suggested_folder),
+        value = presentation.folderName,
+        ctaLabel = stringResource(R.string.smart_row_action_move),
+        ctaAction = { onApplyFolder(presentation.folderName) }
+    )
+
+    SmartPresentation.ReviewCombined -> SmartRowContent(
+        label = null,
+        value = stringResource(R.string.smart_row_suggestions_found),
+        ctaLabel = stringResource(R.string.smart_row_action_review),
+        ctaAction = onReview
+    )
+
+    SmartPresentation.ReviewMedium -> SmartRowContent(
+        label = null,
+        value = stringResource(R.string.smart_row_suggestion_to_review),
+        ctaLabel = stringResource(R.string.smart_row_action_review),
+        ctaAction = onReview
+    )
+
+    SmartPresentation.None -> null
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -175,6 +224,7 @@ internal fun SmartSuggestionEditDialog(
     folders: List<FolderItem>,
     proposedFolderName: String?,
     onApply: (String, String?, String?) -> Unit,
+    onIgnore: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember(document.id, document.suggestedName) {
@@ -238,6 +288,13 @@ internal fun SmartSuggestionEditDialog(
                             label = { Text(label, maxLines = 1) }
                         )
                     }
+                }
+
+                TextButton(
+                    onClick = onIgnore,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.smart_ignore), maxLines = 1)
                 }
             }
         },

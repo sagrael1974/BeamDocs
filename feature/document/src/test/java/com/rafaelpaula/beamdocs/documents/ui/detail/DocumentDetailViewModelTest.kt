@@ -549,94 +549,6 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
-    fun `applying smart name only does not move existing folder to unfiled`() = runTest(dispatcher) {
-        val document = DocumentItem(
-            id = 7L,
-            fileName = "Scan.pdf",
-            fileUri = "secure/scan.bdpdf",
-            thumbnailUri = "secure/scan.bdthumb",
-            createdAt = 1L,
-            pageCount = 1,
-            folderId = 8L,
-            suggestedName = "Invoice 2026",
-            category = "invoice",
-            analysisType = "INVOICE",
-            analysisConfidence = 0.91f,
-            ocrStatus = OcrStatus.DONE
-        )
-        val documentsRepository = FakeDocumentsRepository(document)
-        val correctionMemoryRepository = FakeCorrectionMemoryRepository()
-        val viewModel = createViewModel(
-            documentsRepository = documentsRepository,
-            settingsRepository = FakeDocumentSettingsRepository(),
-            correctionMemoryRepository = correctionMemoryRepository
-        )
-
-        viewModel.loadDocument(7L)
-        runCurrent()
-        viewModel.onAction(
-            DocumentDetailAction.ApplySmartSuggestion(
-                name = "Invoice 2026",
-                category = "invoice",
-                folderName = null
-            )
-        )
-        runCurrent()
-
-        assertEquals(
-            listOf(RenameCall(7L, "Invoice 2026", DocumentNameSource.SMART_APPLIED)),
-            documentsRepository.renameCalls
-        )
-        assertEquals(emptyList<Long?>(), documentsRepository.movedFolderIds)
-        assertEquals(emptyList<Long?>(), correctionMemoryRepository.recordedFolderCorrections)
-    }
-
-    @Test
-    fun `applying smart folder only moves when folder proposal resolves`() = runTest(dispatcher) {
-        val document = DocumentItem(
-            id = 7L,
-            fileName = "Invoice.pdf",
-            fileUri = "secure/invoice.bdpdf",
-            thumbnailUri = "secure/invoice.bdthumb",
-            createdAt = 1L,
-            pageCount = 1,
-            folderId = null,
-            suggestedName = "Invoice",
-            category = "invoice",
-            analysisType = "INVOICE",
-            analysisConfidence = 0.91f,
-            ocrStatus = OcrStatus.DONE
-        )
-        val documentsRepository = FakeDocumentsRepository(document)
-        val foldersRepository = FakeFoldersRepository(
-            folders = listOf(FolderItem(id = 8L, name = "Invoices", createdAt = 1L))
-        )
-        val correctionMemoryRepository = FakeCorrectionMemoryRepository()
-        val viewModel = createViewModel(
-            documentsRepository = documentsRepository,
-            settingsRepository = FakeDocumentSettingsRepository(),
-            foldersRepository = foldersRepository,
-            correctionMemoryRepository = correctionMemoryRepository
-        )
-
-        viewModel.loadDocument(7L)
-        runCurrent()
-        viewModel.onAction(
-            DocumentDetailAction.ApplySmartSuggestion(
-                name = "Invoice",
-                category = "invoice",
-                folderName = "Invoices"
-            )
-        )
-        runCurrent()
-
-        assertEquals(emptyList<RenameCall>(), documentsRepository.renameCalls)
-        assertEquals(listOf(8L), documentsRepository.movedFolderIds)
-        assertEquals(listOf("invoice" to 8L), foldersRepository.recordedFolderPreferences)
-        assertEquals(listOf(8L), correctionMemoryRepository.recordedFolderCorrections)
-    }
-
-    @Test
     fun `apply smart name renames, clears suggestion and records accepted fingerprint`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
@@ -645,6 +557,7 @@ class DocumentDetailViewModelTest {
             thumbnailUri = "secure/scan.bdthumb",
             createdAt = 1L,
             pageCount = 1,
+            folderId = 8L,
             suggestedName = "Invoice 2026",
             category = "invoice",
             analysisType = "INVOICE",
@@ -671,6 +584,7 @@ class DocumentDetailViewModelTest {
             listOf(Triple(7L, "invoice", null as String?)),
             documentsRepository.smartMetadataUpdates
         )
+        assertEquals(emptyList<Long?>(), documentsRepository.movedFolderIds)
         assertEquals(
             setOf(
                 SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()

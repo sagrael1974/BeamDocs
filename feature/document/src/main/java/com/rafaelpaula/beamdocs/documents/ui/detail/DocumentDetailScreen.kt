@@ -131,7 +131,7 @@ import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentTypePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSuggestionCard
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSuggestionRow
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditDialog
@@ -893,11 +893,13 @@ fun DocumentDetailScreen(
                                 onSign = { onAction(DocumentDetailAction.SignClick) },
                                 onReminder = { showReminderSheet = true },
                                 onMore = { showOverflowSheet = true },
-                                onApplySmartSuggestion = { name, category, folderName ->
-                                    onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
+                                onApplySmartName = { name ->
+                                    onAction(DocumentDetailAction.ApplySmartName(name))
                                 },
-                                onEditSmartSuggestion = { showSmartEditDialog = true },
-                                onIgnoreSmartSuggestion = { onAction(DocumentDetailAction.IgnoreSmartSuggestion) },
+                                onApplySmartFolder = { folderName ->
+                                    onAction(DocumentDetailAction.ApplySmartFolder(folderName))
+                                },
+                                onReviewSmartSuggestion = { showSmartEditDialog = true },
                                 modifier = Modifier
                                     .documentWorkspaceTelemetry(
                                         onPlaced = {},
@@ -1109,7 +1111,11 @@ fun DocumentDetailScreen(
             folders = folders,
             proposedFolderName = proposedFolderName,
             onApply = { name, category, folderName ->
-                onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
+                onAction(DocumentDetailAction.ApplySmartEditedSuggestion(name, category, folderName))
+                showSmartEditDialog = false
+            },
+            onIgnore = {
+                onAction(DocumentDetailAction.IgnoreSmartName)
                 showSmartEditDialog = false
             },
             onDismiss = { showSmartEditDialog = false }
@@ -2058,9 +2064,9 @@ private fun DetailDocumentControlPanel(
     onSign: () -> Unit,
     onReminder: () -> Unit,
     onMore: () -> Unit,
-    onApplySmartSuggestion: (String, String?, String?) -> Unit,
-    onEditSmartSuggestion: () -> Unit,
-    onIgnoreSmartSuggestion: () -> Unit,
+    onApplySmartName: (String) -> Unit,
+    onApplySmartFolder: (String) -> Unit,
+    onReviewSmartSuggestion: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -2081,36 +2087,32 @@ private fun DetailDocumentControlPanel(
         currentName = document.displayName,
         hasCategoryLabel = categoryLabel != null
     )
-    val smartSuggestionDecision = DetailSmartSuggestionPolicy.evaluate(
-        suggestedName = document.suggestedName,
-        displayName = document.displayName,
-        folderId = document.folderId,
-        proposedFolderName = proposedFolderName
+    val smartDecision = SmartSuggestionUiPolicy.evaluate(
+        SmartSuggestionUiInput(
+            ocrDone = document.ocrStatus == OcrStatus.DONE,
+            analysisConfidence = document.analysisConfidence,
+            suggestedName = document.suggestedName,
+            currentName = document.displayName,
+            proposedFolderName = proposedFolderName,
+            currentFolderId = document.folderId,
+            category = document.category,
+            ignoredFingerprintKeys = document.ignoredSmartFingerprintKeys
+        )
     )
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
-        if (suggestionGate.showSmartSuggestion && smartSuggestionDecision.shouldShow) {
+        // The analysis-summary gate stays in front of the policy: without a
+        // visible issuer/type/date summary there is nothing to justify a
+        // suggestion, no matter how confident the name or folder is.
+        if (suggestionGate.showSmartSuggestion && smartDecision.shouldShow) {
             Box(modifier = Modifier.padding(horizontal = BeamUi.space20)) {
-                DetailSmartSuggestionCard(
-                    document = document,
-                    proposedFolderName = proposedFolderName,
-                    decision = smartSuggestionDecision,
-                    onApply = {
-                        val name = document.suggestedName
-                            ?.takeIf { smartSuggestionDecision.hasActionableName }
-                            ?: document.displayName
-                        val actionableFolderName = proposedFolderName
-                            ?.takeIf { smartSuggestionDecision.hasActionableFolder }
-                        onApplySmartSuggestion(name, document.category, actionableFolderName)
-                    },
-                    onEdit = if (smartSuggestionDecision.hasActionableName) {
-                        onEditSmartSuggestion
-                    } else {
-                        null
-                    },
-                    onIgnore = onIgnoreSmartSuggestion
+                DetailSmartSuggestionRow(
+                    presentation = smartDecision.presentation,
+                    onReview = onReviewSmartSuggestion,
+                    onApplyName = onApplySmartName,
+                    onApplyFolder = onApplySmartFolder
                 )
             }
         }

@@ -423,9 +423,6 @@ class DocumentDetailViewModel @Inject constructor(
             is DocumentDetailAction.ApplySuggestedName ->
                 applySuggestedName(action.name)
 
-            is DocumentDetailAction.ApplySmartSuggestion ->
-                applySmartSuggestion(action.name, action.category, action.folderName)
-
             is DocumentDetailAction.ApplySmartName ->
                 applySmartName(action.name)
 
@@ -457,9 +454,6 @@ class DocumentDetailViewModel @Inject constructor(
                 createFolder(action.name)
             is DocumentDetailAction.CreateAndMoveToFolder ->
                 createAndMoveToFolder(action.name)
-
-            is DocumentDetailAction.IgnoreSmartSuggestion ->
-                ignoreSmartSuggestion()
 
             is DocumentDetailAction.AddDocumentReminder ->
                 addDocumentReminder(
@@ -541,60 +535,6 @@ class DocumentDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "change_document_type_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
-            }
-        }
-    }
-
-    private fun applySmartSuggestion(name: String, category: String?, folderName: String?) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            try {
-                if (name.isNotBlank() && name != doc.displayName) {
-                    repository.renameDocumentWithNameSource(
-                        doc.id,
-                        name,
-                        DocumentNameSource.SMART_APPLIED
-                    )
-                    recordTitleCorrectionIfChanged(doc, name)
-                }
-
-                val targetFolderId = folderName
-                    ?.trim()
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { ensureFolder(category, doc.analysisConfidence, it) }
-
-                repository.updateSmartMetadata(doc.id, category, null)
-                smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
-
-                if (targetFolderId != null) {
-                    demoteMemoryFolderIfCorrected(doc, targetFolderId)
-                    repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
-                    foldersRepository.recordFolderPreference(category, targetFolderId)
-
-                    correctionMemoryRepository.recordFolderCorrection(
-                        analysisType = doc.analysisType,
-                        issuer = doc.analysisIssuer,
-                        folderId = targetFolderId,
-                        confidence = doc.analysisConfidence
-                    )
-                }
-
-                _events.send(DocumentDetailEvent.SmartSuggestionApplied)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "apply_smart_suggestion_failed")
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_apply_suggestion_failed))
-            }
-        }
-    }
-
-    private fun ignoreSmartSuggestion() {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            try {
-                repository.updateSmartMetadata(doc.id, doc.category, null)
-                smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.IGNORED)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "ignore_smart_suggestion_failed")
             }
         }
     }

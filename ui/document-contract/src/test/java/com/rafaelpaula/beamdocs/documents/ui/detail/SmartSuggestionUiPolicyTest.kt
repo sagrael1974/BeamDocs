@@ -191,6 +191,62 @@ class SmartSuggestionUiPolicyTest {
     }
 
     @Test
+    fun `a direct apply presentation is only offered when exactly one field is applyable`() {
+        val presentations = listOf(
+            // name only, folder only, both, medium name, medium folder
+            input(analysisConfidence = 0.91f, suggestedName = "Name"),
+            input(analysisConfidence = 0.91f, suggestedName = null, proposedFolderName = "Folder"),
+            input(analysisConfidence = 0.91f, suggestedName = "Name", proposedFolderName = "Folder"),
+            input(analysisConfidence = 0.55f, suggestedName = "Name"),
+            input(analysisConfidence = 0.55f, suggestedName = null, proposedFolderName = "Folder")
+        ).map(SmartSuggestionUiPolicy::evaluate)
+
+        presentations.forEach { decision ->
+            val applyableCount = listOf(decision.name, decision.folder)
+                .count { it.availability == SmartActionAvailability.Applyable }
+            val offersDirectApply = decision.presentation is SmartPresentation.ApplyName ||
+                decision.presentation is SmartPresentation.ApplyFolder
+            assertEquals(
+                "presentation=${decision.presentation} applyableCount=$applyableCount",
+                applyableCount == 1,
+                offersDirectApply
+            )
+        }
+    }
+
+    @Test
+    fun `combined suggestions never expose a direct apply even at high confidence`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.99f,
+                suggestedName = "Name",
+                proposedFolderName = "Folder"
+            )
+        )
+
+        assertEquals(SmartPresentation.ReviewCombined, decision.presentation)
+    }
+
+    @Test
+    fun `ignoring the name leaves an actionable folder reachable`() {
+        val ignoredName = SmartSuggestionFingerprint
+            .forName("Name", analysisConfidence = 0.91f)
+            .storageKey()
+
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = "Name",
+                proposedFolderName = "Folder",
+                ignoredFingerprintKeys = setOf(ignoredName)
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Hidden, decision.name.availability)
+        assertEquals(SmartPresentation.ApplyFolder("Folder"), decision.presentation)
+    }
+
+    @Test
     fun `fingerprint is stable for equivalent values and excludes plaintext`() {
         val first = SmartSuggestionFingerprint.forName("  ING   Vertrag ", analysisConfidence = 0.91f)
         val second = SmartSuggestionFingerprint.forName("ing vertrag", analysisConfidence = 0.95f)

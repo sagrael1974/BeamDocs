@@ -25,11 +25,6 @@ sealed class DocumentDetailAction {
         val seed: PreSaveHeaderRecognitionSeed
     ) : DocumentDetailAction()
     data class ApplySuggestedName(val name: String) : DocumentDetailAction()
-    data class ApplySmartSuggestion(
-        val name: String,
-        val category: String?,
-        val folderName: String?
-    ) : DocumentDetailAction()
 
     /** Direct apply of a high-confidence suggested name from a visible CTA. */
     data class ApplySmartName(val name: String) : DocumentDetailAction()
@@ -86,5 +81,4 @@ sealed class DocumentDetailAction {
         val notificationsEnabled: Boolean
     ) : DocumentDetailAction()
     data class DeleteDocumentReminder(val reminderId: String) : DocumentDetailAction()
-    data object IgnoreSmartSuggestion : DocumentDetailAction()
 }

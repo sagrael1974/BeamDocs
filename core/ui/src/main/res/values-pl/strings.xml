@@ -450,6 +450,14 @@
     <string name="smart_edit">Zmie&#324;</string>
     <string name="smart_ignore">Ignoruj</string>
     <string name="smart_edit_title">Zmie&#324; sugesti&#281;</string>
+    <string name="smart_row_suggested_name">Proponowana nazwa</string>
+    <string name="smart_row_suggested_folder">Proponowany folder</string>
+    <string name="smart_row_suggestions_found">BeamDocs znalaz&#322; sugestie</string>
+    <string name="smart_row_suggestion_to_review">Sugestia do sprawdzenia</string>
+    <string name="smart_row_action_review">Sprawd&#378;</string>
+    <string name="smart_row_action_rename">Zmie&#324;</string>
+    <string name="smart_row_action_move">Przenie&#347;</string>
+    <string name="smart_row_open_review">Sprawd&#378; sugesti&#281;</string>
     <string name="smart_category">Kategoria</string>
     <string name="smart_folder">Folder</string>
     <string name="detail_smart_chip_label">Smart: %1$s</string>
