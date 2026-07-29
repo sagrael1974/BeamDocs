@@ -1,11 +1,21 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PostScanSmartPrefillTest {
+
+    @Test
+    fun `post scan smart review strip does not expose ignore on the main screen`() {
+        val source = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/components/SmartReviewStrip.kt"
+        )
+
+        assertFalse(source.contains("R.string.smart_ignore"))
+    }
 
     @Test
     fun `new visible suggestion moves empty post scan smart state to suggested`() {
@@ -270,5 +280,17 @@ class PostScanSmartPrefillTest {
         assertEquals("My renamed doc", patch.name)
         assertEquals(42L, patch.folderId)
         assertFalse(patch.clearProposedFolder)
+    }
+
+    private fun source(relativePath: String): String =
+        repositoryRoot.resolve(relativePath.replace("/", File.separator)).readText()
+
+    companion object {
+        private val repositoryRoot: File = generateSequence(
+            File(checkNotNull(System.getProperty("user.dir"))).absoluteFile
+        ) { parent ->
+            parent.parentFile
+        }.filterNotNull()
+            .first { root -> root.resolve("settings.gradle.kts").isFile }
     }
 }

@@ -853,14 +853,6 @@ private fun PostScanReviewContent(
                     folders.none { it.name.equals(suggestedFolderName, ignoreCase = true) } &&
                     canCreateFolder,
                 onReview = { showDetailsSheet = true },
-                onIgnore = {
-                    canUndoAutoPrefill = false
-                    hasAutoPrefilledName = false
-                    hasAutoPrefilledFolder = false
-                    autoPrefilledNameValue = null
-                    autoPrefilledFromPreSaveHeader = false
-                    smartSuggestionState = PostScanSmartSuggestionState.Dismissed
-                },
                 onCreateSuggestedFolder = {
                     suggestedFolderName?.let(onCreateFolder)
                 }

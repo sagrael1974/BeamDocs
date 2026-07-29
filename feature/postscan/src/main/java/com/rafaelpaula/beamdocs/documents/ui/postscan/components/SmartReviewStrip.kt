@@ -209,7 +209,6 @@ internal fun SmartReviewStrip(
     namePrivacyState: SmartNamePrivacyUiState?,
     canCreateSuggestedFolder: Boolean,
     onReview: () -> Unit,
-    onIgnore: () -> Unit,
     onCreateSuggestedFolder: () -> Unit
 ) {
     val ocrReady = ocrStatus == OcrStatus.DONE
@@ -228,15 +227,6 @@ internal fun SmartReviewStrip(
         )
         else -> null
     }
-    val secondaryAction = if (ocrReady && userFacingSuggestion != null) {
-        SmartStripAction(
-            label = stringResource(R.string.smart_ignore),
-            onClick = onIgnore
-        )
-    } else {
-        null
-    }
-
     val shouldShow = ocrInProgress ||
         keptPrivate ||
         userFacingSuggestion != null
@@ -258,7 +248,6 @@ internal fun SmartReviewStrip(
         label = label,
         value = value,
         action = action,
-        secondaryAction = secondaryAction,
         onClick = if (ocrReady && userFacingSuggestion != null) onReview else null
     )
 }
