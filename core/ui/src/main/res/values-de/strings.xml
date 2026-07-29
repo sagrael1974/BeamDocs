@@ -443,6 +443,8 @@
     <string name="smart_ignore">Ignorieren</string>
     <string name="smart_edit_title">Vorschlag pr&#252;fen</string>
     <string name="smart_edit_context">BeamDocs hat Name und Ablage lokal erkannt.</string>
+    <string name="smart_postscan_sheet_body">BeamDocs hat Name und Ordner lokal erkannt.</string>
+    <string name="smart_no_folder_option_body">Vorerst ohne Ordner speichern.</string>
     <string name="smart_detected_type_value">Typ: %1$s</string>
     <string name="smart_change_type">Typ &#228;ndern</string>
     <string name="smart_row_suggested_name">Vorgeschlagener Name</string>

@@ -29,6 +29,26 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
+    fun `post scan smart sheet exposes name folder apply cancel and ignore controls`() {
+        val source = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
+        )
+        val sheetSource = source.substringAfter("private fun PostScanSmartSuggestionSheet(")
+            .substringBefore("@Composable\nprivate fun PostScanDetailsCard(")
+
+        assertTrue(sheetSource.contains("R.string.smart_edit_title"))
+        assertTrue(sheetSource.contains("R.string.smart_postscan_sheet_body"))
+        assertTrue(sheetSource.contains("R.string.review_document_name_label"))
+        assertTrue(sheetSource.contains("R.string.review_folder_label"))
+        assertTrue(sheetSource.contains("R.string.no_folder"))
+        assertTrue(sheetSource.contains("R.string.smart_apply"))
+        assertTrue(sheetSource.contains("R.string.cancel"))
+        assertTrue(sheetSource.contains("R.string.smart_ignore"))
+        assertFalse(sheetSource.contains("R.string.smart_category"))
+        assertFalse(sheetSource.contains("R.string.smart_detected_type_value"))
+    }
+
+    @Test
     fun `new visible suggestion moves empty post scan smart state to suggested`() {
         val state = postScanSmartStateForSuggestionAvailability(
             current = PostScanSmartSuggestionState.None,

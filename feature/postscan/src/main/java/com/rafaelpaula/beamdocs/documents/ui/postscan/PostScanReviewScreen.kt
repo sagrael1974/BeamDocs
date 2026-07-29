@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -42,6 +44,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -73,10 +78,13 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -1016,6 +1024,8 @@ private fun PostScanReviewContent(
         PostScanSmartSuggestionSheet(
             suggestedName = learnedTitleProposal ?: smartCardSuggestedName,
             proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
+            folders = folders,
+            selectedFolderId = selectedFolderId,
             isAnalyzing = smartCardStatus == OcrStatus.PENDING,
             onDismiss = { showSmartSuggestionSheet = false }
         )
@@ -1546,15 +1556,35 @@ private fun PostScanActionsMenuItems(
 private fun PostScanSmartSuggestionSheet(
     suggestedName: String?,
     proposedFolderName: String?,
+    folders: List<FolderItem>,
+    selectedFolderId: Long?,
     isAnalyzing: Boolean,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val palette = BeamColors.current
-    val suggestionText = listOfNotNull(
-        suggestedName?.takeIf { it.isNotBlank() },
-        proposedFolderName?.takeIf { it.isNotBlank() }
-    ).joinToString(" - ")
+    val initialFolderOption = remember(proposedFolderName, selectedFolderId) {
+        when {
+            !proposedFolderName.isNullOrBlank() -> PostScanSmartFolderOption.Proposed
+            selectedFolderId != null -> PostScanSmartFolderOption.Existing(selectedFolderId)
+            else -> PostScanSmartFolderOption.NoFolder
+        }
+    }
+    var draftName by remember(suggestedName) { mutableStateOf(suggestedName.orEmpty()) }
+    var selectedFolderOption by remember(initialFolderOption) { mutableStateOf(initialFolderOption) }
+    val canApply = !isAnalyzing && (
+        draftName.isNotBlank() ||
+            proposedFolderName?.isNotBlank() == true ||
+            selectedFolderOption is PostScanSmartFolderOption.Existing ||
+            selectedFolderOption == PostScanSmartFolderOption.NoFolder
+        )
+    val listItemColors = ListItemDefaults.colors(
+        containerColor = Color.Transparent,
+        headlineColor = palette.text,
+        supportingColor = palette.textSub,
+        leadingIconColor = palette.textSub,
+        trailingIconColor = palette.secondary
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -1566,7 +1596,7 @@ private fun PostScanSmartSuggestionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space20)
+                .padding(horizontal = BeamUi.sheetHorizontalPadding)
                 .padding(bottom = BeamUi.space24),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
@@ -1592,24 +1622,190 @@ private fun PostScanSmartSuggestionSheet(
             Text(
                 text = if (isAnalyzing) {
                     stringResource(R.string.smart_analyzing_body)
-                } else if (suggestionText.isBlank()) {
-                    stringResource(R.string.smart_no_strong_suggestion)
                 } else {
-                    stringResource(R.string.smart_suggestion_inline, suggestionText)
+                    stringResource(R.string.smart_postscan_sheet_body)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.textSub
             )
-            TextButton(
+
+            OutlinedTextField(
+                value = draftName,
+                onValueChange = { draftName = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.review_document_name_label)) },
+                singleLine = false,
+                maxLines = 2,
+                enabled = !isAnalyzing,
+                supportingText = if (!isAnalyzing && suggestedName.isNullOrBlank()) {
+                    {
+                        Text(
+                            text = stringResource(R.string.smart_no_strong_suggestion),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                } else {
+                    null
+                }
+            )
+
+            Text(
+                text = stringResource(R.string.review_folder_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.text,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = BeamUi.space4)
+            )
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = palette.surface,
+                shape = RoundedCornerShape(BeamRadius.lg),
+                border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
+            ) {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)
+                ) {
+                    if (!proposedFolderName.isNullOrBlank()) {
+                        item {
+                            PostScanSmartFolderOptionRow(
+                                label = proposedFolderName,
+                                supportingText = stringResource(R.string.smart_proposed_folder),
+                                icon = BeamIcons.Sparkle,
+                                selected = selectedFolderOption == PostScanSmartFolderOption.Proposed,
+                                colors = listItemColors,
+                                enabled = !isAnalyzing,
+                                onClick = { selectedFolderOption = PostScanSmartFolderOption.Proposed }
+                            )
+                        }
+                    }
+                    item {
+                        PostScanSmartFolderOptionRow(
+                            label = stringResource(R.string.no_folder),
+                            supportingText = stringResource(R.string.smart_no_folder_option_body),
+                            icon = BeamIcons.FolderSelected,
+                            selected = selectedFolderOption == PostScanSmartFolderOption.NoFolder,
+                            colors = listItemColors,
+                            enabled = !isAnalyzing,
+                            onClick = { selectedFolderOption = PostScanSmartFolderOption.NoFolder }
+                        )
+                    }
+                    items(folders, key = { it.id }) { folder ->
+                        PostScanSmartFolderOptionRow(
+                            label = folder.name,
+                            supportingText = null,
+                            icon = BeamIcons.Folder,
+                            selected = selectedFolderOption == PostScanSmartFolderOption.Existing(folder.id),
+                            colors = listItemColors,
+                            enabled = !isAnalyzing,
+                            onClick = { selectedFolderOption = PostScanSmartFolderOption.Existing(folder.id) }
+                        )
+                    }
+                }
+            }
+
+            if (!isAnalyzing && suggestedName.isNullOrBlank() && proposedFolderName.isNullOrBlank()) {
+                Text(
+                    text = stringResource(R.string.smart_no_strong_suggestion),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSub
+                )
+            }
+
+            Button(
                 onClick = onDismiss,
                 modifier = Modifier
-                    .align(Alignment.End)
-                    .heightIn(min = BeamUi.minTouchTarget)
+                    .fillMaxWidth()
+                    .heightIn(min = BeamUi.buttonHeight),
+                enabled = canApply,
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
             ) {
-                Text(stringResource(R.string.cancel))
+                Text(stringResource(R.string.smart_apply))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
+                ) {
+                    Text(stringResource(R.string.smart_ignore))
+                }
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
             }
         }
     }
+}
+
+@Composable
+private fun PostScanSmartFolderOptionRow(
+    label: String,
+    supportingText: String?,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    colors: ListItemColors,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val palette = BeamColors.current
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { this.selected = selected },
+        onClick = onClick,
+        enabled = enabled,
+        color = if (selected) palette.secondaryCont else Color.Transparent
+    ) {
+        ListItem(
+            headlineContent = {
+                Text(
+                    text = label,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                )
+            },
+            supportingContent = supportingText?.let {
+                {
+                    Text(
+                        text = it,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            },
+            leadingContent = {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (selected) palette.secondary else palette.textSub
+                )
+            },
+            trailingContent = {
+                RadioButton(
+                    selected = selected,
+                    onClick = onClick,
+                    enabled = enabled
+                )
+            },
+            colors = colors
+        )
+    }
+}
+
+private sealed interface PostScanSmartFolderOption {
+    data object Proposed : PostScanSmartFolderOption
+    data object NoFolder : PostScanSmartFolderOption
+    data class Existing(val folderId: Long) : PostScanSmartFolderOption
 }
 
 @Composable
