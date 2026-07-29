@@ -37,6 +37,20 @@ internal enum class PostScanSmartStripRole {
     AutoPrefillUndo
 }
 
+internal sealed interface PostScanSmartFolderOption {
+    data object Proposed : PostScanSmartFolderOption
+    data object NoFolder : PostScanSmartFolderOption
+    data class Existing(val folderId: Long) : PostScanSmartFolderOption
+}
+
+internal data class PostScanSmartSuggestionApplyPatch(
+    val name: String,
+    val folderId: Long?,
+    val smartState: PostScanSmartSuggestionState,
+    val nameApplied: Boolean,
+    val folderApplied: Boolean
+)
+
 internal fun postScanSmartStateForSuggestionAvailability(
     current: PostScanSmartSuggestionState,
     hasVisibleSuggestion: Boolean
@@ -94,6 +108,37 @@ internal fun postScanShouldAutoApplyFolder(
     !hasAutoPrefilledFolder &&
         !folderSelectionIsExplicit &&
         !suggestedFolderName.isNullOrBlank()
+
+internal fun postScanApplySmartSuggestionPatch(
+    currentName: String,
+    draftName: String,
+    selectedFolderOption: PostScanSmartFolderOption,
+    proposedFolderName: String?
+): PostScanSmartSuggestionApplyPatch {
+    val trimmedName = draftName.trim()
+    val appliedName = trimmedName.takeIf { it.isNotBlank() } ?: currentName
+    val folderId = when (selectedFolderOption) {
+        is PostScanSmartFolderOption.Existing -> selectedFolderOption.folderId
+        PostScanSmartFolderOption.NoFolder,
+        PostScanSmartFolderOption.Proposed -> null
+    }
+    val hasFolderDecision = when (selectedFolderOption) {
+        is PostScanSmartFolderOption.Existing,
+        PostScanSmartFolderOption.NoFolder -> true
+        PostScanSmartFolderOption.Proposed -> !proposedFolderName.isNullOrBlank()
+    }
+    return PostScanSmartSuggestionApplyPatch(
+        name = appliedName,
+        folderId = folderId,
+        smartState = if (selectedFolderOption == PostScanSmartFolderOption.NoFolder) {
+            PostScanSmartSuggestionState.ExplicitNoFolder
+        } else {
+            PostScanSmartSuggestionState.AutoApplied
+        },
+        nameApplied = appliedName != currentName,
+        folderApplied = hasFolderDecision
+    )
+}
 
 /**
  * Builds the [PostScanUndoPatch] for the current form.

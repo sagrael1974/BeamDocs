@@ -1027,6 +1027,21 @@ private fun PostScanReviewContent(
             folders = folders,
             selectedFolderId = selectedFolderId,
             isAnalyzing = smartCardStatus == OcrStatus.PENDING,
+            currentName = name,
+            onApply = { patch ->
+                name = patch.name
+                selectedFolderId = patch.folderId
+                titleCorrectionIsExplicit = false
+                folderSelectionIsExplicit =
+                    patch.smartState == PostScanSmartSuggestionState.ExplicitNoFolder
+                hasAutoPrefilledName = patch.nameApplied
+                hasAutoPrefilledFolder = patch.folderApplied
+                autoPrefilledNameValue = patch.name.takeIf { patch.nameApplied }
+                autoPrefilledFromPreSaveHeader = false
+                canUndoAutoPrefill = patch.nameApplied || patch.folderApplied
+                smartSuggestionState = patch.smartState
+                showSmartSuggestionSheet = false
+            },
             onDismiss = { showSmartSuggestionSheet = false }
         )
     }
@@ -1559,6 +1574,8 @@ private fun PostScanSmartSuggestionSheet(
     folders: List<FolderItem>,
     selectedFolderId: Long?,
     isAnalyzing: Boolean,
+    currentName: String,
+    onApply: (PostScanSmartSuggestionApplyPatch) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -1714,7 +1731,16 @@ private fun PostScanSmartSuggestionSheet(
             }
 
             Button(
-                onClick = onDismiss,
+                onClick = {
+                    onApply(
+                        postScanApplySmartSuggestionPatch(
+                            currentName = currentName,
+                            draftName = draftName,
+                            selectedFolderOption = selectedFolderOption,
+                            proposedFolderName = proposedFolderName
+                        )
+                    )
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = BeamUi.buttonHeight),
@@ -1800,12 +1826,6 @@ private fun PostScanSmartFolderOptionRow(
             colors = colors
         )
     }
-}
-
-private sealed interface PostScanSmartFolderOption {
-    data object Proposed : PostScanSmartFolderOption
-    data object NoFolder : PostScanSmartFolderOption
-    data class Existing(val folderId: Long) : PostScanSmartFolderOption
 }
 
 @Composable

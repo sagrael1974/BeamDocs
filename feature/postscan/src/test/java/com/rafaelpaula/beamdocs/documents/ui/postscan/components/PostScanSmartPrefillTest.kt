@@ -250,6 +250,90 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
+    fun `applying smart sheet patches draft name as smart applied state`() {
+        val patch = postScanApplySmartSuggestionPatch(
+            currentName = "Scan 2026-07-28",
+            draftName = "Invoice 2026",
+            selectedFolderOption = PostScanSmartFolderOption.NoFolder,
+            proposedFolderName = "Invoices"
+        )
+
+        assertEquals("Invoice 2026", patch.name)
+        assertEquals(null, patch.folderId)
+        assertEquals(PostScanSmartSuggestionState.ExplicitNoFolder, patch.smartState)
+        assertTrue(patch.nameApplied)
+        assertTrue(patch.folderApplied)
+        assertEquals(
+            null,
+            postScanSaveProposedFolderName(
+                state = patch.smartState,
+                selectedFolderId = patch.folderId,
+                proposedFolderName = "Invoices"
+            )
+        )
+    }
+
+    @Test
+    fun `applying smart sheet existing folder patches only draft folder id`() {
+        val patch = postScanApplySmartSuggestionPatch(
+            currentName = "Scan 2026-07-28",
+            draftName = "",
+            selectedFolderOption = PostScanSmartFolderOption.Existing(42L),
+            proposedFolderName = "Invoices"
+        )
+
+        assertEquals("Scan 2026-07-28", patch.name)
+        assertEquals(42L, patch.folderId)
+        assertEquals(PostScanSmartSuggestionState.AutoApplied, patch.smartState)
+        assertFalse(patch.nameApplied)
+        assertTrue(patch.folderApplied)
+        assertEquals(
+            null,
+            postScanSaveProposedFolderName(
+                state = patch.smartState,
+                selectedFolderId = patch.folderId,
+                proposedFolderName = "Invoices"
+            )
+        )
+    }
+
+    @Test
+    fun `applying smart sheet proposed folder keeps proposed folder active for later save`() {
+        val patch = postScanApplySmartSuggestionPatch(
+            currentName = "Scan 2026-07-28",
+            draftName = "Invoice 2026",
+            selectedFolderOption = PostScanSmartFolderOption.Proposed,
+            proposedFolderName = "Invoices"
+        )
+
+        assertEquals("Invoice 2026", patch.name)
+        assertEquals(null, patch.folderId)
+        assertEquals(PostScanSmartSuggestionState.AutoApplied, patch.smartState)
+        assertTrue(patch.nameApplied)
+        assertTrue(patch.folderApplied)
+        assertEquals(
+            "Invoices",
+            postScanSaveProposedFolderName(
+                state = patch.smartState,
+                selectedFolderId = patch.folderId,
+                proposedFolderName = "Invoices"
+            )
+        )
+    }
+
+    @Test
+    fun `post scan smart sheet apply does not call final save action`() {
+        val source = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
+        )
+        val sheetSource = source.substringAfter("private fun PostScanSmartSuggestionSheet(")
+            .substringBefore("@Composable\nprivate fun PostScanDetailsCard(")
+
+        assertTrue(sheetSource.contains("onApply("))
+        assertFalse(sheetSource.contains("SavePostScanReview"))
+    }
+
+    @Test
     fun `undo of name and folder restores both baselines`() {
         val patch = postScanUndoPatch(
             nameAutoFilled = true,
