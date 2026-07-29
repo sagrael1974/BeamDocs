@@ -18,6 +18,17 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
+    fun `post scan review separates document info from smart suggestion sheet`() {
+        val source = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
+        )
+
+        assertTrue(source.contains("var showSmartSuggestionSheet"))
+        assertTrue(source.contains("onReview = { showSmartSuggestionSheet = true }"))
+        assertTrue(source.contains("onDocumentInfo = { showDetailsSheet = true }"))
+    }
+
+    @Test
     fun `new visible suggestion moves empty post scan smart state to suggested`() {
         val state = postScanSmartStateForSuggestionAvailability(
             current = PostScanSmartSuggestionState.None,

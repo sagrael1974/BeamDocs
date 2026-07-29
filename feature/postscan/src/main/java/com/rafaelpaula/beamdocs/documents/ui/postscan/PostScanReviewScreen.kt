@@ -388,6 +388,7 @@ private fun PostScanReviewScreen(
         reminderSource = source
         showReminderSheet = true
     }
+    var showDetailsSheet by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = palette.bg,
         topBar = {
@@ -408,7 +409,7 @@ private fun PostScanReviewScreen(
                         PostScanOverflowMenu(
                             onAddReminder = { openReminderSheet(null, DocumentReminderSource.MANUAL) },
                             onPrint = onPrint,
-                            onDocumentInfo = {},
+                            onDocumentInfo = { showDetailsSheet = true },
                             onDiscard = onRequestDiscardConfirmation
                         )
                     }
@@ -456,6 +457,9 @@ private fun PostScanReviewScreen(
                     createdFolderId = createdFolderId,
                     onFolderCreatedConsumed = onFolderCreatedConsumed,
                     onCreateFolder = onCreateFolder,
+                    showDetailsSheet = showDetailsSheet,
+                    onOpenDetailsSheet = { showDetailsSheet = true },
+                    onDismissDetailsSheet = { showDetailsSheet = false },
                     showReminderSheet = showReminderSheet,
                     reminderPrefillDate = reminderPrefillDate,
                     reminderSource = reminderSource,
@@ -494,6 +498,9 @@ private fun PostScanReviewContent(
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit,
+    showDetailsSheet: Boolean,
+    onOpenDetailsSheet: () -> Unit,
+    onDismissDetailsSheet: () -> Unit,
     showReminderSheet: Boolean,
     reminderPrefillDate: String?,
     reminderSource: DocumentReminderSource,
@@ -523,7 +530,7 @@ private fun PostScanReviewContent(
     var selectedDueDateIso by remember(document.id) { mutableStateOf<String?>(null) }
     var showOcrTextViewer by remember(document.id) { mutableStateOf(false) }
     var showFullPreview by remember { mutableStateOf(false) }
-    var showDetailsSheet by remember { mutableStateOf(false) }
+    var showSmartSuggestionSheet by remember(document.id) { mutableStateOf(false) }
     var previewBitmap by remember(document.id, document.fileUri) { mutableStateOf<Bitmap?>(null) }
     var isPreviewLoading by remember(document.id, document.fileUri) { mutableStateOf(false) }
     var previewAttemptFinished by remember(document.id, document.fileUri) { mutableStateOf(false) }
@@ -813,7 +820,7 @@ private fun PostScanReviewContent(
         if (smartStripRole == PostScanSmartStripRole.AutoPrefillUndo) {
             SmartAutoPrefillStrip(
                 summary = autoPrefillSummary,
-                onClick = { showDetailsSheet = true },
+                onClick = onOpenDetailsSheet,
                 onUndo = {
                     // Undo is a form patch: revert only the fields Smart auto-set,
                     // leaving any manually chosen name/folder untouched.
@@ -852,7 +859,7 @@ private fun PostScanReviewContent(
                     !suggestedFolderName.isNullOrBlank() &&
                     folders.none { it.name.equals(suggestedFolderName, ignoreCase = true) } &&
                     canCreateFolder,
-                onReview = { showDetailsSheet = true },
+                onReview = { showSmartSuggestionSheet = true },
                 onCreateSuggestedFolder = {
                     suggestedFolderName?.let(onCreateFolder)
                 }
@@ -870,7 +877,7 @@ private fun PostScanReviewContent(
 
         PostScanToolRail(
             onShare = onShare,
-            onAdd = { showDetailsSheet = true },
+            onAdd = onOpenDetailsSheet,
             onSign = { saveReview(true, true) },
             canSign = name.isNotBlank()
         )
@@ -988,13 +995,13 @@ private fun PostScanReviewContent(
             proposedFolderName = folderPresentation.proposedFolderName,
             dueDateValue = dueDateValue,
             dueDateIsSuggested = selectedDueDateIso == null && visibleDueDateSuggestion != null,
-            onDismiss = { showDetailsSheet = false },
+            onDismiss = onDismissDetailsSheet,
             onFolderClick = {
-                showDetailsSheet = false
+                onDismissDetailsSheet()
                 showFolderPicker = true
             },
             onDueDateClick = {
-                showDetailsSheet = false
+                onDismissDetailsSheet()
                 onOpenReminderSheet(
                     visibleDueDateSuggestion?.dueDate,
                     visibleDueDateSuggestion?.let {
@@ -1002,6 +1009,15 @@ private fun PostScanReviewContent(
                     } ?: DocumentReminderSource.MANUAL
                 )
             }
+        )
+    }
+
+    if (showSmartSuggestionSheet) {
+        PostScanSmartSuggestionSheet(
+            suggestedName = learnedTitleProposal ?: smartCardSuggestedName,
+            proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
+            isAnalyzing = smartCardStatus == OcrStatus.PENDING,
+            onDismiss = { showSmartSuggestionSheet = false }
         )
     }
 
@@ -1521,9 +1537,79 @@ private fun PostScanActionsMenuItems(
     BeamMenuRow(
         icon = BeamIcons.Info,
         label = stringResource(R.string.post_scan_action_document_info),
-        enabled = false,
         onClick = onDocumentInfo
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PostScanSmartSuggestionSheet(
+    suggestedName: String?,
+    proposedFolderName: String?,
+    isAnalyzing: Boolean,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val palette = BeamColors.current
+    val suggestionText = listOfNotNull(
+        suggestedName?.takeIf { it.isNotBlank() },
+        proposedFolderName?.takeIf { it.isNotBlank() }
+    ).joinToString(" - ")
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BeamBottomSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = palette.surfaceHigh,
+        contentColor = palette.text
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space20)
+                .padding(bottom = BeamUi.space24),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                Icon(
+                    imageVector = BeamIcons.Sparkle,
+                    contentDescription = null,
+                    tint = palette.secondary,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+                Text(
+                    text = stringResource(R.string.smart_edit_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.text,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = if (isAnalyzing) {
+                    stringResource(R.string.smart_analyzing_body)
+                } else if (suggestionText.isBlank()) {
+                    stringResource(R.string.smart_no_strong_suggestion)
+                } else {
+                    stringResource(R.string.smart_suggestion_inline, suggestionText)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textSub
+            )
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .heightIn(min = BeamUi.minTouchTarget)
+            ) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    }
 }
 
 @Composable
