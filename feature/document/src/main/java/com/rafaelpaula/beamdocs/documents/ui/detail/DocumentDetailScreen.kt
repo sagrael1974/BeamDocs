@@ -1115,6 +1115,10 @@ fun DocumentDetailScreen(
                 onAction(DocumentDetailAction.ApplySmartEditedSuggestion(name, category, folderName))
                 showSmartEditSheet = false
             },
+            onChangeDocumentType = {
+                showSmartEditSheet = false
+                showDocumentTypeDialog = true
+            },
             onIgnore = {
                 onAction(DocumentDetailAction.IgnoreSmartSuggestion(proposedFolderName))
                 showSmartEditSheet = false

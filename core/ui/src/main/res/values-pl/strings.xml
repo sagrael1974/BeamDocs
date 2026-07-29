@@ -449,8 +449,10 @@
     <string name="smart_apply">Zastosuj</string>
     <string name="smart_edit">Zmie&#324;</string>
     <string name="smart_ignore">Ignoruj</string>
-    <string name="smart_edit_title">Zmie&#324; sugesti&#281;</string>
-    <string name="smart_edit_context">Sprawd&#378;, co BeamDocs wykry&#322;, zanim zastosujesz sugesti&#281;.</string>
+    <string name="smart_edit_title">Sprawd&#378; sugesti&#281;</string>
+    <string name="smart_edit_context">BeamDocs lokalnie rozpozna&#322; nazw&#281; i folder.</string>
+    <string name="smart_detected_type_value">Typ: %1$s</string>
+    <string name="smart_change_type">Zmie&#324; typ</string>
     <string name="smart_row_suggested_name">Proponowana nazwa</string>
     <string name="smart_row_suggested_folder">Proponowany folder</string>
     <string name="smart_row_suggestions_found">BeamDocs znalaz&#322; sugestie</string>

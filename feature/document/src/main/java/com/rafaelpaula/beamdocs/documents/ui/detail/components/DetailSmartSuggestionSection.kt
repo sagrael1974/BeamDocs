@@ -6,8 +6,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -233,36 +231,29 @@ private fun smartRowContent(
  * via Apply, Cancel, Ignore, Back, scrim or drag discards them, so a cancelled
  * edit never survives to the next open.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SmartSuggestionEditSheet(
     document: DocumentDetailUiModel,
     folders: List<FolderItem>,
     proposedFolderName: String?,
     onApply: (String, String?, String?) -> Unit,
+    onChangeDocumentType: () -> Unit,
     onIgnore: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember(document.id, document.suggestedName) {
         mutableStateOf(document.suggestedName ?: document.displayName)
     }
-    var category by remember(document.id, document.category) { mutableStateOf(document.category) }
     var folderName by remember(document.id, proposedFolderName) { mutableStateOf(proposedFolderName) }
 
-    val categoryOptions = listOf(
-        "invoice" to stringResource(R.string.category_invoice),
-        "receipt" to stringResource(R.string.category_receipt),
-        "contract" to stringResource(R.string.category_contract),
-        "tax" to stringResource(R.string.category_tax),
-        "note" to stringResource(R.string.category_note),
-        "medical" to stringResource(R.string.category_medical),
-        "bank" to stringResource(R.string.category_bank),
-        "other" to stringResource(R.string.category_other)
-    )
-    val folderOptions = (listOf(null to stringResource(R.string.no_folder)) +
+    val folderOptions = (
         listOfNotNull(proposedFolderName?.let { it to it }) +
-        folders.map { it.name to it.name })
+            listOf(null to stringResource(R.string.no_folder)) +
+            folders.map { it.name to it.name }
+        )
         .distinctBy { it.first?.lowercase(Locale.ROOT) ?: "" }
+    val typeLabel = document.categoryLabel?.let { stringResource(it) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -292,9 +283,15 @@ internal fun SmartSuggestionEditSheet(
             verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
+                Icon(
+                    imageVector = BeamIcons.Sparkle,
+                    contentDescription = null,
+                    tint = palette.secondary,
+                    modifier = Modifier.size(28.dp)
+                )
                 Text(
                     text = stringResource(R.string.smart_edit_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
@@ -310,59 +307,48 @@ internal fun SmartSuggestionEditSheet(
                 label = { Text(stringResource(R.string.rename_hint)) },
                 singleLine = true,
                 isError = name.isBlank(),
+                trailingIcon = {
+                    Icon(
+                        imageVector = BeamIcons.Edit,
+                        contentDescription = null,
+                        tint = palette.iconSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-                Text(
-                    text = stringResource(R.string.smart_category),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-                ) {
-                    categoryOptions.forEach { (key, label) ->
-                        SmartEditChoiceChip(
-                            label = label,
-                            selected = category == key,
-                            onClick = { category = key }
-                        )
-                    }
-                }
-            }
+            SmartFolderChoiceGroup(
+                selectedFolderName = folderName,
+                options = folderOptions,
+                onSelect = { folderName = it }
+            )
 
-            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-                Text(
-                    text = stringResource(R.string.smart_folder),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
+            if (typeLabel != null) {
+                SmartDocumentTypeContextRow(
+                    typeLabel = typeLabel,
+                    onChangeDocumentType = { closeThen(onChangeDocumentType) }
                 )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-                ) {
-                    folderOptions.forEach { (key, label) ->
-                        SmartEditChoiceChip(
-                            label = label,
-                            selected = folderName == key,
-                            onClick = { folderName = key }
-                        )
-                    }
-                }
             }
 
             Button(
-                onClick = { closeThen { onApply(name, category, folderName) } },
+                onClick = { closeThen { onApply(name, document.category, folderName) } },
                 enabled = name.isNotBlank(),
                 shape = RoundedCornerShape(BeamRadius.md),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = BeamUi.minTouchTarget)
             ) {
+                Icon(
+                    imageVector = BeamIcons.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(BeamUi.space8))
                 Text(stringResource(R.string.smart_apply))
             }
+
+            HorizontalDivider(color = palette.borderSoft)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -374,7 +360,13 @@ internal fun SmartSuggestionEditSheet(
                         .weight(1f)
                         .heightIn(min = BeamUi.minTouchTarget)
                 ) {
-                    Text(stringResource(R.string.cancel), maxLines = 1)
+                    Icon(
+                        imageVector = BeamIcons.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(BeamUi.space8))
+                    Text(stringResource(R.string.smart_edit), maxLines = 1)
                 }
                 TextButton(
                     onClick = { closeThen(onIgnore) },
@@ -382,6 +374,12 @@ internal fun SmartSuggestionEditSheet(
                         .weight(1f)
                         .heightIn(min = BeamUi.minTouchTarget)
                 ) {
+                    Icon(
+                        imageVector = BeamIcons.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(BeamUi.space8))
                     Text(stringResource(R.string.smart_ignore), maxLines = 1)
                 }
             }
@@ -389,31 +387,124 @@ internal fun SmartSuggestionEditSheet(
     }
 }
 
-/**
- * Selection chip for the Smart edit sheet. Uses a leading check icon when
- * selected so the choice is not signalled by colour alone.
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SmartEditChoiceChip(
+private fun SmartFolderChoiceGroup(
+    selectedFolderName: String?,
+    options: List<Pair<String?, String>>,
+    onSelect: (String?) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+        Text(
+            text = stringResource(R.string.smart_folder),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold
+        )
+        options.forEach { (key, label) ->
+            SmartFolderChoiceRow(
+                label = label,
+                selected = selectedFolderName == key,
+                onClick = { onSelect(key) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SmartFolderChoiceRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    FilterChip(
-        selected = selected,
+    val palette = BeamColors.current
+    Surface(
         onClick = onClick,
-        label = { Text(label, maxLines = 1) },
-        leadingIcon = if (selected) {
-            {
-                Icon(
-                    imageVector = BeamIcons.Success,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget),
+        shape = RoundedCornerShape(BeamRadius.md),
+        color = if (selected) palette.primaryCont else palette.surface,
+        contentColor = if (selected) palette.onPrimaryCont else palette.text,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) palette.primary else palette.borderSoft
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space10),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = BeamIcons.Folder,
+                contentDescription = null,
+                tint = if (selected) palette.primary else palette.iconSecondary,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(BeamUi.space10))
+            Text(
+                text = label,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.width(BeamUi.space8))
+            Surface(
+                shape = RoundedCornerShape(BeamRadius.pill),
+                color = if (selected) palette.primary else androidx.compose.ui.graphics.Color.Transparent,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (selected) palette.primary else palette.outline
+                ),
+                modifier = Modifier.size(24.dp)
+            ) {
+                if (selected) {
+                    Icon(
+                        imageVector = BeamIcons.Check,
+                        contentDescription = null,
+                        tint = palette.onPrimary,
+                        modifier = Modifier.padding(4.dp)
+                    )
+                }
             }
-        } else {
-            null
         }
-    )
+    }
+}
+
+@Composable
+private fun SmartDocumentTypeContextRow(
+    typeLabel: String,
+    onChangeDocumentType: () -> Unit
+) {
+    val palette = BeamColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = BeamIcons.Document,
+            contentDescription = null,
+            tint = palette.iconSecondary,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(BeamUi.space8))
+        Text(
+            text = stringResource(R.string.smart_detected_type_value, typeLabel),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.textSub,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        TextButton(onClick = onChangeDocumentType) {
+            Text(
+                text = stringResource(R.string.smart_change_type),
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.primary,
+                maxLines = 1
+            )
+        }
+    }
 }
