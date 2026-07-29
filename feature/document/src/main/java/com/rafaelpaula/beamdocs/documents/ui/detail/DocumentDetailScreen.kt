@@ -1112,7 +1112,14 @@ fun DocumentDetailScreen(
             folders = folders,
             proposedFolderName = proposedFolderName,
             onApply = { name, category, folderName ->
-                onAction(DocumentDetailAction.ApplySmartEditedSuggestion(name, category, folderName))
+                onAction(
+                    DocumentDetailAction.ApplySmartEditedSuggestion(
+                        name = name,
+                        category = category,
+                        folderName = folderName,
+                        visibleProposedFolderName = proposedFolderName
+                    )
+                )
                 showSmartEditSheet = false
             },
             onChangeDocumentType = {
@@ -2108,7 +2115,8 @@ private fun DetailDocumentControlPanel(
             proposedFolderName = proposedFolderName,
             currentFolderId = document.folderId,
             category = document.category,
-            ignoredFingerprintKeys = document.ignoredSmartFingerprintKeys
+            ignoredFingerprintKeys = document.ignoredSmartFingerprintKeys,
+            acceptedFingerprintKeys = document.acceptedSmartFingerprintKeys
         )
     )
     Column(

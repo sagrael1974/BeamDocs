@@ -31,6 +31,7 @@ enum class SmartPolicyReason {
     MatchesCurrentValue,
     AlreadyFiled,
     PreviouslyIgnored,
+    PreviouslyAccepted,
     ConfidenceTooLow,
     MediumConfidence,
     HighConfidence,
@@ -163,7 +164,8 @@ data class SmartSuggestionUiInput(
     val currentFolderId: Long?,
     val category: String?,
     val analysisSource: String = SmartSuggestionFingerprint.DEFAULT_SOURCE,
-    val ignoredFingerprintKeys: Set<String> = emptySet()
+    val ignoredFingerprintKeys: Set<String> = emptySet(),
+    val acceptedFingerprintKeys: Set<String> = emptySet()
 )
 
 data class SmartSuggestionUiDecision(
@@ -211,6 +213,9 @@ object SmartSuggestionUiPolicy {
         if (fingerprint.storageKey() in input.ignoredFingerprintKeys) {
             return SmartFieldPolicy.hidden(SmartPolicyReason.PreviouslyIgnored)
         }
+        if (fingerprint.storageKey() in input.acceptedFingerprintKeys) {
+            return SmartFieldPolicy.hidden(SmartPolicyReason.PreviouslyAccepted)
+        }
         return when (band) {
             SmartConfidenceBand.HIGH -> SmartFieldPolicy(
                 availability = SmartActionAvailability.Applyable,
@@ -243,6 +248,9 @@ object SmartSuggestionUiPolicy {
         )
         if (fingerprint.storageKey() in input.ignoredFingerprintKeys) {
             return SmartFieldPolicy.hidden(SmartPolicyReason.PreviouslyIgnored)
+        }
+        if (fingerprint.storageKey() in input.acceptedFingerprintKeys) {
+            return SmartFieldPolicy.hidden(SmartPolicyReason.PreviouslyAccepted)
         }
         return when (band) {
             SmartConfidenceBand.HIGH -> SmartFieldPolicy(

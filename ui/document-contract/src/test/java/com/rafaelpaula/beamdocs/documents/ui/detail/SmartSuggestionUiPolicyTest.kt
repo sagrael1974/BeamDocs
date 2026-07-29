@@ -91,6 +91,26 @@ class SmartSuggestionUiPolicyTest {
     }
 
     @Test
+    fun `previously accepted fingerprint stays hidden`() {
+        val acceptedKey = SmartSuggestionFingerprint
+            .forFolder("Invoices", analysisConfidence = 0.91f)
+            .storageKey()
+
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = null,
+                proposedFolderName = "Invoices",
+                acceptedFingerprintKeys = setOf(acceptedKey)
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Hidden, decision.folder.availability)
+        assertEquals(SmartPolicyReason.PreviouslyAccepted, decision.folder.reason)
+        assertEquals(SmartPresentation.None, decision.presentation)
+    }
+
+    @Test
     fun `ignored medium fingerprint does not hide a later high confidence suggestion`() {
         val ignoredMediumKey = SmartSuggestionFingerprint
             .forName("ING Vertrag 2026", analysisConfidence = 0.55f)
@@ -283,7 +303,8 @@ class SmartSuggestionUiPolicyTest {
         proposedFolderName: String? = null,
         currentFolderId: Long? = null,
         category: String? = null,
-        ignoredFingerprintKeys: Set<String> = emptySet()
+        ignoredFingerprintKeys: Set<String> = emptySet(),
+        acceptedFingerprintKeys: Set<String> = emptySet()
     ): SmartSuggestionUiInput = SmartSuggestionUiInput(
         ocrDone = ocrDone,
         analysisConfidence = analysisConfidence,
@@ -292,6 +313,7 @@ class SmartSuggestionUiPolicyTest {
         proposedFolderName = proposedFolderName,
         currentFolderId = currentFolderId,
         category = category,
-        ignoredFingerprintKeys = ignoredFingerprintKeys
+        ignoredFingerprintKeys = ignoredFingerprintKeys,
+        acceptedFingerprintKeys = acceptedFingerprintKeys
     )
 }

@@ -43,7 +43,8 @@ sealed class DocumentDetailAction {
     data class ApplySmartEditedSuggestion(
         val name: String,
         val category: String?,
-        val folderName: String?
+        val folderName: String?,
+        val visibleProposedFolderName: String? = folderName
     ) : DocumentDetailAction()
 
     /**

@@ -74,6 +74,9 @@ class DataStoreSettingsRepository @Inject constructor(
     override suspend fun getIgnoredSmartSuggestionKeys(documentId: Long): Set<String> =
         smartSuggestionKeysFor(documentId, SMART_IGNORED_SUGGESTIONS_KEY)
 
+    override suspend fun getAcceptedSmartSuggestionKeys(documentId: Long): Set<String> =
+        smartSuggestionKeysFor(documentId, SMART_ACCEPTED_SUGGESTIONS_KEY)
+
     override suspend fun recordSmartSuggestionIgnored(documentId: Long, fingerprintKey: String) {
         addSmartSuggestionEntry(SMART_IGNORED_SUGGESTIONS_KEY, documentId, fingerprintKey)
     }

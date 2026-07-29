@@ -286,6 +286,7 @@ class DocumentDetailViewModel @Inject constructor(
                     canAutoPrefillLearnedTitle = enrichment.canAutoPrefillLearnedTitle,
                     hasCorrectionMemoryForIssuer = enrichment.hasCorrectionMemoryForIssuer,
                     ignoredSmartFingerprintKeys = enrichment.ignoredSmartFingerprintKeys,
+                    acceptedSmartFingerprintKeys = enrichment.acceptedSmartFingerprintKeys,
                     folderName = enrichment.folderName,
                     ocrLayoutJson = enrichment.ocrLayoutJson,
                     dueDateCandidate = enrichment.dueDateCandidate,
@@ -321,6 +322,7 @@ class DocumentDetailViewModel @Inject constructor(
         val hasCorrectionMemoryForIssuer = correctionMemoryRepository
             .hasCorrectionsForIssuer(doc.analysisIssuer)
         val ignoredSmartFingerprintKeys = settingsRepository.getIgnoredSmartSuggestionKeys(doc.id)
+        val acceptedSmartFingerprintKeys = settingsRepository.getAcceptedSmartSuggestionKeys(doc.id)
         val ocrLayoutJson = if (doc.ocrStatus == OcrStatus.DONE) {
             repository.getReadyOcrLayoutJson(doc.id)
         } else {
@@ -340,6 +342,7 @@ class DocumentDetailViewModel @Inject constructor(
             canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
             hasCorrectionMemoryForIssuer = hasCorrectionMemoryForIssuer,
             ignoredSmartFingerprintKeys = ignoredSmartFingerprintKeys,
+            acceptedSmartFingerprintKeys = acceptedSmartFingerprintKeys,
             folderName = folderName,
             ocrLayoutJson = ocrLayoutJson,
             dueDateCandidate = dueDateCandidate,
@@ -355,6 +358,7 @@ class DocumentDetailViewModel @Inject constructor(
         val canAutoPrefillLearnedTitle: Boolean,
         val hasCorrectionMemoryForIssuer: Boolean,
         val ignoredSmartFingerprintKeys: Set<String>,
+        val acceptedSmartFingerprintKeys: Set<String>,
         val folderName: String?,
         val ocrLayoutJson: String?,
         val dueDateCandidate: DocumentDueDateCandidate?,
@@ -430,7 +434,12 @@ class DocumentDetailViewModel @Inject constructor(
                 applySmartFolder(action.folderName, action.category)
 
             is DocumentDetailAction.ApplySmartEditedSuggestion ->
-                applySmartEditedSuggestion(action.name, action.category, action.folderName)
+                applySmartEditedSuggestion(
+                    name = action.name,
+                    category = action.category,
+                    folderName = action.folderName,
+                    visibleProposedFolderName = action.visibleProposedFolderName
+                )
 
             is DocumentDetailAction.IgnoreSmartSuggestion ->
                 ignoreSmartSuggestion(action.proposedFolderName)
@@ -602,7 +611,12 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
-    private fun applySmartEditedSuggestion(name: String, category: String?, folderName: String?) {
+    private fun applySmartEditedSuggestion(
+        name: String,
+        category: String?,
+        folderName: String?,
+        visibleProposedFolderName: String?
+    ) {
         val doc = currentDoc() ?: return
         viewModelScope.launch {
             try {
@@ -630,7 +644,10 @@ class DocumentDetailViewModel @Inject constructor(
                     if (matchesSuggestion) SmartNamingShadowEvent.APPLIED else SmartNamingShadowEvent.EDITED
                 )
                 recordAcceptedNameFingerprint(doc, fallbackName = null)
-                recordAcceptedFolderFingerprint(doc, fallbackFolderName = folderName)
+                recordAcceptedFolderFingerprint(
+                    doc = doc,
+                    fallbackFolderName = folderName ?: visibleProposedFolderName
+                )
 
                 if (targetFolderId != null) {
                     demoteMemoryFolderIfCorrected(doc, targetFolderId)

@@ -773,6 +773,7 @@ private class FakeDocumentSettingsRepository : DocumentSettingsRepository {
     override val scanCountFlow = MutableStateFlow(0)
     override suspend fun incrementScanCount() = Unit
     override suspend fun getIgnoredSmartSuggestionKeys(documentId: Long): Set<String> = emptySet()
+    override suspend fun getAcceptedSmartSuggestionKeys(documentId: Long): Set<String> = emptySet()
     override suspend fun recordSmartSuggestionIgnored(documentId: Long, fingerprintKey: String) = Unit
     override suspend fun recordSmartSuggestionAccepted(documentId: Long, fingerprintKey: String) = Unit
 }

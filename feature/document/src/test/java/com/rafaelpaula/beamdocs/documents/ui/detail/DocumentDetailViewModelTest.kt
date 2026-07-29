@@ -729,7 +729,7 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
-    fun `enrichment exposes ignored fingerprint keys on ui model`() = runTest(dispatcher) {
+    fun `enrichment exposes handled fingerprint keys on ui model`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
             fileName = "Scan.pdf",
@@ -745,7 +745,9 @@ class DocumentDetailViewModelTest {
         )
         val settingsRepository = FakeDocumentSettingsRepository()
         val ignoredKey = SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()
+        val acceptedKey = SmartSuggestionFingerprint.forFolder("Invoices", 0.91f).storageKey()
         settingsRepository.recordSmartSuggestionIgnored(7L, ignoredKey)
+        settingsRepository.recordSmartSuggestionAccepted(7L, acceptedKey)
         val viewModel = createViewModel(
             documentsRepository = FakeDocumentsRepository(document),
             settingsRepository = settingsRepository
@@ -756,6 +758,7 @@ class DocumentDetailViewModelTest {
 
         val state = viewModel.uiState.value as DocumentDetailUiState.Success
         assertEquals(setOf(ignoredKey), state.document.ignoredSmartFingerprintKeys)
+        assertEquals(setOf(acceptedKey), state.document.acceptedSmartFingerprintKeys)
     }
 
     @Test
@@ -812,6 +815,55 @@ class DocumentDetailViewModelTest {
                 SmartSuggestionFingerprint.forFolder("Invoices", 0.91f).storageKey()
             ),
             settingsRepository.acceptedSmartKeys[7L].orEmpty()
+        )
+    }
+
+    @Test
+    fun `apply smart edited suggestion with no folder records visible folder proposal as handled`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            folderId = null,
+            suggestedName = "Invoice 2026",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = settingsRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.ApplySmartEditedSuggestion(
+                name = "Invoice 2026",
+                category = "invoice",
+                folderName = null,
+                visibleProposedFolderName = "Invoices"
+            )
+        )
+        runCurrent()
+
+        assertEquals(emptyList<Long?>(), documentsRepository.movedFolderIds)
+        assertEquals(
+            setOf(
+                SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey(),
+                SmartSuggestionFingerprint.forFolder("Invoices", 0.91f).storageKey()
+            ),
+            settingsRepository.acceptedSmartKeys[7L].orEmpty()
+        )
+        assertEquals(
+            listOf(Triple(7L, "invoice", null as String?)),
+            documentsRepository.smartMetadataUpdates
         )
     }
 
@@ -1218,6 +1270,9 @@ private class FakeDocumentSettingsRepository : DocumentSettingsRepository {
 
     override suspend fun getIgnoredSmartSuggestionKeys(documentId: Long): Set<String> =
         ignoredSmartKeys[documentId].orEmpty()
+
+    override suspend fun getAcceptedSmartSuggestionKeys(documentId: Long): Set<String> =
+        acceptedSmartKeys[documentId].orEmpty()
 
     override suspend fun recordSmartSuggestionIgnored(documentId: Long, fingerprintKey: String) {
         ignoredSmartKeys.getOrPut(documentId) { mutableSetOf() } += fingerprintKey

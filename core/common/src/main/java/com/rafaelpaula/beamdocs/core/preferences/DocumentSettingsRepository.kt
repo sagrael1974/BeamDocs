@@ -14,6 +14,8 @@ interface DocumentSettingsRepository {
      */
     suspend fun getIgnoredSmartSuggestionKeys(documentId: Long): Set<String>
 
+    suspend fun getAcceptedSmartSuggestionKeys(documentId: Long): Set<String>
+
     suspend fun recordSmartSuggestionIgnored(documentId: Long, fingerprintKey: String)
 
     suspend fun recordSmartSuggestionAccepted(documentId: Long, fingerprintKey: String)
