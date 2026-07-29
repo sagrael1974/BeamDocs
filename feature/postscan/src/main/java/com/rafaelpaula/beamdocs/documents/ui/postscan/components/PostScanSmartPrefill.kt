@@ -48,7 +48,9 @@ internal data class PostScanSmartSuggestionApplyPatch(
     val folderId: Long?,
     val smartState: PostScanSmartSuggestionState,
     val nameApplied: Boolean,
-    val folderApplied: Boolean
+    val nameAccepted: Boolean,
+    val folderApplied: Boolean,
+    val handledProposedFolderName: String?
 )
 
 internal fun postScanSmartStateForSuggestionAvailability(
@@ -88,6 +90,26 @@ internal fun postScanSaveProposedFolderName(
     ?.takeIf { selectedFolderId == null }
     ?.takeIf { postScanAllowsProposedFolder(state) }
 
+internal fun postScanSmartFolderNameToPersist(
+    acceptedSmartFolderName: String?,
+    rawSuggestedFolderName: String?,
+    hasAutoPrefilledFolder: Boolean,
+    folderSelectionIsExplicit: Boolean,
+    state: PostScanSmartSuggestionState
+): String? =
+    acceptedSmartFolderName?.trim()?.takeIf { it.isNotBlank() }
+        ?: rawSuggestedFolderName?.trim()?.takeIf { it.isNotBlank() }?.takeIf {
+            hasAutoPrefilledFolder && !folderSelectionIsExplicit
+        }
+        ?: rawSuggestedFolderName?.trim()?.takeIf { it.isNotBlank() }?.takeIf {
+            state == PostScanSmartSuggestionState.ExplicitNoFolder
+        }
+
+internal fun postScanSmartNameApplied(
+    hasAutoPrefilledName: Boolean,
+    titleCorrectionIsExplicit: Boolean
+): Boolean = hasAutoPrefilledName && !titleCorrectionIsExplicit
+
 internal fun postScanDocumentInfoFolderPresentation(
     state: PostScanSmartSuggestionState,
     selectedFolderName: String?,
@@ -112,11 +134,16 @@ internal fun postScanShouldAutoApplyFolder(
 internal fun postScanApplySmartSuggestionPatch(
     currentName: String,
     draftName: String,
+    suggestedName: String?,
     selectedFolderOption: PostScanSmartFolderOption,
     proposedFolderName: String?
 ): PostScanSmartSuggestionApplyPatch {
     val trimmedName = draftName.trim()
     val appliedName = trimmedName.takeIf { it.isNotBlank() } ?: currentName
+    val normalizedSuggestedName = suggestedName?.trim()?.takeIf { it.isNotBlank() }
+    val acceptedSuggestedName = normalizedSuggestedName != null &&
+        appliedName.equals(normalizedSuggestedName, ignoreCase = false)
+    val normalizedProposedFolder = proposedFolderName?.trim()?.takeIf { it.isNotBlank() }
     val folderId = when (selectedFolderOption) {
         is PostScanSmartFolderOption.Existing -> selectedFolderOption.folderId
         PostScanSmartFolderOption.NoFolder,
@@ -125,7 +152,12 @@ internal fun postScanApplySmartSuggestionPatch(
     val hasFolderDecision = when (selectedFolderOption) {
         is PostScanSmartFolderOption.Existing,
         PostScanSmartFolderOption.NoFolder -> true
-        PostScanSmartFolderOption.Proposed -> !proposedFolderName.isNullOrBlank()
+        PostScanSmartFolderOption.Proposed -> normalizedProposedFolder != null
+    }
+    val handledProposedFolderName = when (selectedFolderOption) {
+        PostScanSmartFolderOption.Proposed,
+        PostScanSmartFolderOption.NoFolder -> normalizedProposedFolder
+        is PostScanSmartFolderOption.Existing -> null
     }
     return PostScanSmartSuggestionApplyPatch(
         name = appliedName,
@@ -136,7 +168,9 @@ internal fun postScanApplySmartSuggestionPatch(
             PostScanSmartSuggestionState.AutoApplied
         },
         nameApplied = appliedName != currentName,
-        folderApplied = hasFolderDecision
+        nameAccepted = acceptedSuggestedName,
+        folderApplied = hasFolderDecision,
+        handledProposedFolderName = handledProposedFolderName
     )
 }
 

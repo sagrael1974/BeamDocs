@@ -551,6 +551,7 @@ private fun PostScanReviewContent(
     var hasAutoPrefilledFolder by remember(document.id) { mutableStateOf(false) }
     var autoPrefilledNameValue by remember(document.id) { mutableStateOf<String?>(null) }
     var autoPrefilledFromPreSaveHeader by remember(document.id) { mutableStateOf(false) }
+    var acceptedSmartFolderName by remember(document.id) { mutableStateOf<String?>(null) }
     var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
     var titleCorrectionIsExplicit by remember(document.id) { mutableStateOf(false) }
     var folderSelectionIsExplicit by remember(document.id) { mutableStateOf(false) }
@@ -802,18 +803,25 @@ private fun PostScanReviewContent(
                 selectedFolderId = selectedFolderId,
                 proposedFolderName = suggestedFolderName
             )
-            val acceptedSmartFolderName = suggestedFolderName?.takeIf {
-                hasAutoPrefilledFolder ||
-                    smartSuggestionState == PostScanSmartSuggestionState.ExplicitNoFolder
-            }
+            val smartFolderNameToPersist = postScanSmartFolderNameToPersist(
+                acceptedSmartFolderName = acceptedSmartFolderName,
+                rawSuggestedFolderName = rawSuggestedFolderName,
+                hasAutoPrefilledFolder = hasAutoPrefilledFolder,
+                folderSelectionIsExplicit = folderSelectionIsExplicit,
+                state = smartSuggestionState
+            )
+            val smartNameApplied = postScanSmartNameApplied(
+                hasAutoPrefilledName = hasAutoPrefilledName,
+                titleCorrectionIsExplicit = titleCorrectionIsExplicit
+            )
             onSave(
                 name.trim(),
                 selectedFolderId,
                 requiresSignature,
                 signNow,
                 titleCorrectionIsExplicit,
-                hasAutoPrefilledName && !titleCorrectionIsExplicit,
-                acceptedSmartFolderName,
+                smartNameApplied,
+                smartFolderNameToPersist,
                 effectiveProposed
             )
         }
@@ -877,6 +885,7 @@ private fun PostScanReviewContent(
                     hasAutoPrefilledFolder = false
                     autoPrefilledNameValue = null
                     autoPrefilledFromPreSaveHeader = false
+                    acceptedSmartFolderName = null
                     canUndoAutoPrefill = false
                     titleCorrectionIsExplicit = false
                     folderSelectionIsExplicit = false
@@ -1062,24 +1071,27 @@ private fun PostScanReviewContent(
             onApply = { patch ->
                 name = patch.name
                 selectedFolderId = patch.folderId
-                titleCorrectionIsExplicit = false
+                titleCorrectionIsExplicit = patch.nameApplied && !patch.nameAccepted
                 folderSelectionIsExplicit =
-                    patch.smartState == PostScanSmartSuggestionState.ExplicitNoFolder
-                hasAutoPrefilledName = patch.nameApplied
+                    patch.folderId != null ||
+                        patch.smartState == PostScanSmartSuggestionState.ExplicitNoFolder
+                hasAutoPrefilledName = patch.nameAccepted
                 hasAutoPrefilledFolder = patch.folderApplied
-                autoPrefilledNameValue = patch.name.takeIf { patch.nameApplied }
+                autoPrefilledNameValue = patch.name.takeIf { patch.nameAccepted }
                 autoPrefilledFromPreSaveHeader = false
-                canUndoAutoPrefill = patch.nameApplied || patch.folderApplied
+                acceptedSmartFolderName = patch.handledProposedFolderName
+                canUndoAutoPrefill = patch.nameAccepted || patch.folderApplied
                 smartSuggestionState = patch.smartState
                 showSmartSuggestionSheet = false
             },
             onIgnore = {
-                onIgnoreSmartSuggestion(suggestedFolderName, learnedTitleProposal ?: smartCardSuggestedName)
+                onIgnoreSmartSuggestion(rawSuggestedFolderName, learnedTitleProposal ?: smartCardSuggestedName)
                 smartSuggestionState = PostScanSmartSuggestionState.Dismissed
                 hasAutoPrefilledName = false
                 hasAutoPrefilledFolder = false
                 autoPrefilledNameValue = null
                 autoPrefilledFromPreSaveHeader = false
+                acceptedSmartFolderName = null
                 canUndoAutoPrefill = false
                 showSmartSuggestionSheet = false
             },
@@ -1778,6 +1790,7 @@ private fun PostScanSmartSuggestionSheet(
                         postScanApplySmartSuggestionPatch(
                             currentName = currentName,
                             draftName = draftName,
+                            suggestedName = suggestedName,
                             selectedFolderOption = selectedFolderOption,
                             proposedFolderName = proposedFolderName
                         )

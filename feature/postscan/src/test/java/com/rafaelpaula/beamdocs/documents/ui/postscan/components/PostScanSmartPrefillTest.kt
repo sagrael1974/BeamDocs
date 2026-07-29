@@ -254,6 +254,7 @@ class PostScanSmartPrefillTest {
         val patch = postScanApplySmartSuggestionPatch(
             currentName = "Scan 2026-07-28",
             draftName = "Invoice 2026",
+            suggestedName = "Invoice 2026",
             selectedFolderOption = PostScanSmartFolderOption.NoFolder,
             proposedFolderName = "Invoices"
         )
@@ -262,7 +263,9 @@ class PostScanSmartPrefillTest {
         assertEquals(null, patch.folderId)
         assertEquals(PostScanSmartSuggestionState.ExplicitNoFolder, patch.smartState)
         assertTrue(patch.nameApplied)
+        assertTrue(patch.nameAccepted)
         assertTrue(patch.folderApplied)
+        assertEquals("Invoices", patch.handledProposedFolderName)
         assertEquals(
             null,
             postScanSaveProposedFolderName(
@@ -278,6 +281,7 @@ class PostScanSmartPrefillTest {
         val patch = postScanApplySmartSuggestionPatch(
             currentName = "Scan 2026-07-28",
             draftName = "",
+            suggestedName = "Invoice 2026",
             selectedFolderOption = PostScanSmartFolderOption.Existing(42L),
             proposedFolderName = "Invoices"
         )
@@ -286,7 +290,9 @@ class PostScanSmartPrefillTest {
         assertEquals(42L, patch.folderId)
         assertEquals(PostScanSmartSuggestionState.AutoApplied, patch.smartState)
         assertFalse(patch.nameApplied)
+        assertFalse(patch.nameAccepted)
         assertTrue(patch.folderApplied)
+        assertEquals(null, patch.handledProposedFolderName)
         assertEquals(
             null,
             postScanSaveProposedFolderName(
@@ -302,6 +308,7 @@ class PostScanSmartPrefillTest {
         val patch = postScanApplySmartSuggestionPatch(
             currentName = "Scan 2026-07-28",
             draftName = "Invoice 2026",
+            suggestedName = "Invoice 2026",
             selectedFolderOption = PostScanSmartFolderOption.Proposed,
             proposedFolderName = "Invoices"
         )
@@ -310,13 +317,101 @@ class PostScanSmartPrefillTest {
         assertEquals(null, patch.folderId)
         assertEquals(PostScanSmartSuggestionState.AutoApplied, patch.smartState)
         assertTrue(patch.nameApplied)
+        assertTrue(patch.nameAccepted)
         assertTrue(patch.folderApplied)
+        assertEquals("Invoices", patch.handledProposedFolderName)
         assertEquals(
             "Invoices",
             postScanSaveProposedFolderName(
                 state = patch.smartState,
                 selectedFolderId = patch.folderId,
                 proposedFolderName = "Invoices"
+            )
+        )
+    }
+
+    @Test
+    fun `accepting an already prefilled smart name still marks name accepted`() {
+        val patch = postScanApplySmartSuggestionPatch(
+            currentName = "Invoice 2026",
+            draftName = "Invoice 2026",
+            suggestedName = "Invoice 2026",
+            selectedFolderOption = PostScanSmartFolderOption.Proposed,
+            proposedFolderName = null
+        )
+
+        assertEquals("Invoice 2026", patch.name)
+        assertFalse(patch.nameApplied)
+        assertTrue(patch.nameAccepted)
+    }
+
+    @Test
+    fun `editing smart sheet name away from suggestion does not mark smart accepted`() {
+        val patch = postScanApplySmartSuggestionPatch(
+            currentName = "Scan 2026-07-28",
+            draftName = "My own title",
+            suggestedName = "Invoice 2026",
+            selectedFolderOption = PostScanSmartFolderOption.NoFolder,
+            proposedFolderName = null
+        )
+
+        assertEquals("My own title", patch.name)
+        assertTrue(patch.nameApplied)
+        assertFalse(patch.nameAccepted)
+    }
+
+    @Test
+    fun `save payload keeps smart applied when accepted name was already in draft`() {
+        assertTrue(
+            postScanSmartNameApplied(
+                hasAutoPrefilledName = true,
+                titleCorrectionIsExplicit = false
+            )
+        )
+    }
+
+    @Test
+    fun `save payload treats edited smart sheet name as user title`() {
+        assertFalse(
+            postScanSmartNameApplied(
+                hasAutoPrefilledName = false,
+                titleCorrectionIsExplicit = true
+            )
+        )
+    }
+
+    @Test
+    fun `save payload persists no folder decision fingerprint without proposed folder`() {
+        assertEquals(
+            "Invoices",
+            postScanSmartFolderNameToPersist(
+                acceptedSmartFolderName = "Invoices",
+                rawSuggestedFolderName = "Invoices",
+                hasAutoPrefilledFolder = true,
+                folderSelectionIsExplicit = true,
+                state = PostScanSmartSuggestionState.ExplicitNoFolder
+            )
+        )
+        assertEquals(
+            null,
+            postScanSaveProposedFolderName(
+                state = PostScanSmartSuggestionState.ExplicitNoFolder,
+                selectedFolderId = null,
+                proposedFolderName = "Invoices"
+            )
+        )
+    }
+
+    @Test
+    fun `save payload does not persist proposed folder when user picked different existing folder`() {
+        assertEquals(
+            null,
+            postScanSmartFolderNameToPersist(
+                acceptedSmartFolderName = null,
+                rawSuggestedFolderName = "Invoices",
+                hasAutoPrefilledFolder = true,
+                folderSelectionIsExplicit = true,
+                state = PostScanSmartSuggestionState.AutoApplied
             )
         )
     }
@@ -354,7 +449,7 @@ class PostScanSmartPrefillTest {
 
         assertTrue(source.contains("DocumentDetailAction.IgnoreSmartSuggestion("))
         assertTrue(source.contains("suggestedName = suggestedName"))
-        assertTrue(source.contains("onIgnoreSmartSuggestion(suggestedFolderName, learnedTitleProposal ?: smartCardSuggestedName)"))
+        assertTrue(source.contains("onIgnoreSmartSuggestion(rawSuggestedFolderName, learnedTitleProposal ?: smartCardSuggestedName)"))
         assertTrue(source.contains("smartSuggestionState = PostScanSmartSuggestionState.Dismissed"))
     }
 
