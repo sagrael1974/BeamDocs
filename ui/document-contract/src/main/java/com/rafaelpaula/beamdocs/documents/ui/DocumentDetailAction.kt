@@ -53,7 +53,8 @@ sealed class DocumentDetailAction {
      * category remains internal metadata and is not a standalone visible choice.
      */
     data class IgnoreSmartSuggestion(
-        val proposedFolderName: String? = null
+        val proposedFolderName: String? = null,
+        val suggestedName: String? = null
     ) : DocumentDetailAction()
 
     /** Legacy alias kept for older call sites during the Smart suggestion migration. */

@@ -334,6 +334,31 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
+    fun `post scan smart sheet ignore is separate from cancel`() {
+        val source = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
+        )
+        val sheetSource = source.substringAfter("private fun PostScanSmartSuggestionSheet(")
+            .substringBefore("@Composable\nprivate fun PostScanDetailsCard(")
+
+        assertTrue(sheetSource.contains("onIgnore: () -> Unit"))
+        assertTrue(sheetSource.contains("onClick = onIgnore"))
+        assertTrue(sheetSource.contains("onClick = onDismiss"))
+    }
+
+    @Test
+    fun `post scan smart ignore persists through detail smart suggestion action`() {
+        val source = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
+        )
+
+        assertTrue(source.contains("DocumentDetailAction.IgnoreSmartSuggestion("))
+        assertTrue(source.contains("suggestedName = suggestedName"))
+        assertTrue(source.contains("onIgnoreSmartSuggestion(suggestedFolderName, learnedTitleProposal ?: smartCardSuggestedName)"))
+        assertTrue(source.contains("smartSuggestionState = PostScanSmartSuggestionState.Dismissed"))
+    }
+
+    @Test
     fun `undo of name and folder restores both baselines`() {
         val patch = postScanUndoPatch(
             nameAutoFilled = true,

@@ -338,6 +338,14 @@ fun PostScanReviewRoute(
         createdFolderId = createdFolderId,
         onFolderCreatedConsumed = { createdFolderId = null },
         onCreateFolder = { name -> controller.onAction(DocumentDetailAction.CreateFolder(name)) },
+        onIgnoreSmartSuggestion = { proposedFolderName, suggestedName ->
+            controller.onAction(
+                DocumentDetailAction.IgnoreSmartSuggestion(
+                    proposedFolderName = proposedFolderName,
+                    suggestedName = suggestedName
+                )
+            )
+        },
         onAddReminder = { title, dueDate, reminderOption, source ->
             controller.onAction(
                 DocumentDetailAction.AddDocumentReminder(
@@ -381,6 +389,7 @@ private fun PostScanReviewScreen(
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit,
+    onIgnoreSmartSuggestion: (String?, String?) -> Unit,
     onAddReminder: (String, String, DocumentReminderOption, DocumentReminderSource) -> Unit,
     showDiscardDialog: Boolean,
     onRequestDiscardConfirmation: () -> Unit,
@@ -465,6 +474,7 @@ private fun PostScanReviewScreen(
                     createdFolderId = createdFolderId,
                     onFolderCreatedConsumed = onFolderCreatedConsumed,
                     onCreateFolder = onCreateFolder,
+                    onIgnoreSmartSuggestion = onIgnoreSmartSuggestion,
                     showDetailsSheet = showDetailsSheet,
                     onOpenDetailsSheet = { showDetailsSheet = true },
                     onDismissDetailsSheet = { showDetailsSheet = false },
@@ -506,6 +516,7 @@ private fun PostScanReviewContent(
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit,
+    onIgnoreSmartSuggestion: (String?, String?) -> Unit,
     showDetailsSheet: Boolean,
     onOpenDetailsSheet: () -> Unit,
     onDismissDetailsSheet: () -> Unit,
@@ -1042,6 +1053,16 @@ private fun PostScanReviewContent(
                 smartSuggestionState = patch.smartState
                 showSmartSuggestionSheet = false
             },
+            onIgnore = {
+                onIgnoreSmartSuggestion(suggestedFolderName, learnedTitleProposal ?: smartCardSuggestedName)
+                smartSuggestionState = PostScanSmartSuggestionState.Dismissed
+                hasAutoPrefilledName = false
+                hasAutoPrefilledFolder = false
+                autoPrefilledNameValue = null
+                autoPrefilledFromPreSaveHeader = false
+                canUndoAutoPrefill = false
+                showSmartSuggestionSheet = false
+            },
             onDismiss = { showSmartSuggestionSheet = false }
         )
     }
@@ -1576,6 +1597,7 @@ private fun PostScanSmartSuggestionSheet(
     isAnalyzing: Boolean,
     currentName: String,
     onApply: (PostScanSmartSuggestionApplyPatch) -> Unit,
+    onIgnore: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -1756,7 +1778,7 @@ private fun PostScanSmartSuggestionSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
-                    onClick = onDismiss,
+                    onClick = onIgnore,
                     modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
                 ) {
                     Text(stringResource(R.string.smart_ignore))

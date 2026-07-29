@@ -442,10 +442,10 @@ class DocumentDetailViewModel @Inject constructor(
                 )
 
             is DocumentDetailAction.IgnoreSmartSuggestion ->
-                ignoreSmartSuggestion(action.proposedFolderName)
+                ignoreSmartSuggestion(action.proposedFolderName, action.suggestedName)
 
             is DocumentDetailAction.IgnoreSmartName ->
-                ignoreSmartSuggestion(proposedFolderName = null)
+                ignoreSmartSuggestion(proposedFolderName = null, suggestedName = null)
 
             is DocumentDetailAction.SavePostScanReview ->
                 savePostScanReview(
@@ -668,9 +668,10 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
-    private fun ignoreSmartSuggestion(proposedFolderName: String?) {
+    private fun ignoreSmartSuggestion(proposedFolderName: String?, suggestedName: String?) {
         val doc = currentDoc() ?: return
-        val suggested = doc.suggestedName?.trim()?.takeIf { it.isNotBlank() }
+        val suggested = suggestedName?.trim()?.takeIf { it.isNotBlank() }
+            ?: doc.suggestedName?.trim()?.takeIf { it.isNotBlank() }
         val proposedFolder = proposedFolderName?.trim()?.takeIf { it.isNotBlank() }
             ?: visibleSmartFolderName(doc)
         if (suggested == null && proposedFolder == null) return
