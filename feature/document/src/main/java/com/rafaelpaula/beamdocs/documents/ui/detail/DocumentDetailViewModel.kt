@@ -454,6 +454,8 @@ class DocumentDetailViewModel @Inject constructor(
                     requiresSignature = action.requiresSignature,
                     signNow = action.signNow,
                     recordTitleCorrection = action.recordTitleCorrection,
+                    smartNameApplied = action.smartNameApplied,
+                    acceptedSmartFolderName = action.acceptedSmartFolderName,
                     proposedFolderName = action.proposedFolderName
                 )
 
@@ -742,6 +744,8 @@ class DocumentDetailViewModel @Inject constructor(
         requiresSignature: Boolean,
         signNow: Boolean,
         recordTitleCorrection: Boolean,
+        smartNameApplied: Boolean,
+        acceptedSmartFolderName: String?,
         proposedFolderName: String?
     ) {
         if (isSavingPostScanReview) return
@@ -758,15 +762,19 @@ class DocumentDetailViewModel @Inject constructor(
                     repository.renameDocumentWithNameSource(
                         doc.id,
                         trimmedName,
-                        if (recordTitleCorrection) {
-                            DocumentNameSource.USER
-                        } else {
-                            DocumentNameSource.SMART_APPLIED
+                        when {
+                            recordTitleCorrection -> DocumentNameSource.USER
+                            smartNameApplied -> DocumentNameSource.SMART_APPLIED
+                            else -> DocumentNameSource.USER
                         }
                     )
                     if (shouldRecordTitleCorrection) {
                         smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.EDITED)
                     }
+                }
+                if (smartNameApplied && trimmedName.isNotBlank()) {
+                    smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
+                    recordAcceptedNameFingerprint(doc, fallbackName = trimmedName)
                 }
                 val resolvedProposedFolderId = if (folderId == null) {
                     resolveProposedFolderId(proposedFolderName, doc.category, doc.analysisConfidence)
@@ -775,6 +783,15 @@ class DocumentDetailViewModel @Inject constructor(
                 }
                 val effectiveFolderId = folderId ?: resolvedProposedFolderId
                 val shouldRecordFolderLearning = folderId != null || resolvedProposedFolderId != null
+                acceptedSmartFolderName
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { acceptedFolder ->
+                        recordAcceptedFolderFingerprint(doc, fallbackFolderName = acceptedFolder)
+                    }
+                if (smartNameApplied || !acceptedSmartFolderName.isNullOrBlank()) {
+                    repository.updateSmartMetadata(doc.id, doc.category, null)
+                }
                 demoteMemoryFolderIfCorrected(doc, effectiveFolderId)
                 repository.moveDocumentsToFolder(listOf(doc.id), effectiveFolderId)
                 repository.updateRequiresSignature(doc.id, requiresSignature)

@@ -599,6 +599,100 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `post scan manual name change saves user name source`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            isPending = false
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.SavePostScanReview(
+                name = "Manual title",
+                folderId = null,
+                requiresSignature = false,
+                signNow = false
+            )
+        )
+        runCurrent()
+
+        assertEquals(
+            listOf(RenameCall(7L, "Manual title", DocumentNameSource.USER)),
+            documentsRepository.renameCalls
+        )
+    }
+
+    @Test
+    fun `post scan smart applied name and folder save handled fingerprints`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            suggestedName = "Invoice 2026",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE,
+            isPending = false
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(FolderItem(id = 8L, name = "Invoices", createdAt = 1L))
+        )
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = settingsRepository,
+            foldersRepository = foldersRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.SavePostScanReview(
+                name = "Invoice 2026",
+                folderId = 8L,
+                requiresSignature = false,
+                signNow = false,
+                smartNameApplied = true,
+                acceptedSmartFolderName = "Invoices"
+            )
+        )
+        runCurrent()
+
+        assertEquals(
+            listOf(RenameCall(7L, "Invoice 2026", DocumentNameSource.SMART_APPLIED)),
+            documentsRepository.renameCalls
+        )
+        assertEquals(listOf(8L), documentsRepository.movedFolderIds)
+        assertEquals(
+            setOf(
+                SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey(),
+                SmartSuggestionFingerprint.forFolder("Invoices", 0.91f).storageKey()
+            ),
+            settingsRepository.acceptedSmartKeys[7L].orEmpty()
+        )
+        assertEquals(
+            listOf(Triple(7L, "invoice", null as String?)),
+            documentsRepository.smartMetadataUpdates
+        )
+    }
+
+    @Test
     fun `apply smart name renames, clears suggestion and records accepted fingerprint`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,

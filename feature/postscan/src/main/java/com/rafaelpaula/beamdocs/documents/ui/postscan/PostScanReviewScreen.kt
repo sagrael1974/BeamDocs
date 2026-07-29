@@ -317,7 +317,15 @@ fun PostScanReviewRoute(
                 controller.onAction(DocumentDetailAction.DiscardPostScanReview)
             }
         },
-        onSave = { name, folderId, requiresSignature, signNow, recordTitleCorrection, proposedFolderName ->
+        onSave = {
+                name,
+                folderId,
+                requiresSignature,
+                signNow,
+                recordTitleCorrection,
+                smartNameApplied,
+                acceptedSmartFolderName,
+                proposedFolderName ->
             if (!isSavingReview && !isLeavingReview) {
                 isSavingReview = true
                 if (!signNow) {
@@ -330,6 +338,8 @@ fun PostScanReviewRoute(
                         requiresSignature = requiresSignature,
                         signNow = signNow,
                         recordTitleCorrection = recordTitleCorrection,
+                        smartNameApplied = smartNameApplied,
+                        acceptedSmartFolderName = acceptedSmartFolderName,
                         proposedFolderName = proposedFolderName
                     )
                 )
@@ -384,6 +394,8 @@ private fun PostScanReviewScreen(
         requiresSignature: Boolean,
         signNow: Boolean,
         recordTitleCorrection: Boolean,
+        smartNameApplied: Boolean,
+        acceptedSmartFolderName: String?,
         proposedFolderName: String?
     ) -> Unit,
     createdFolderId: Long?,
@@ -511,6 +523,8 @@ private fun PostScanReviewContent(
         requiresSignature: Boolean,
         signNow: Boolean,
         recordTitleCorrection: Boolean,
+        smartNameApplied: Boolean,
+        acceptedSmartFolderName: String?,
         proposedFolderName: String?
     ) -> Unit,
     createdFolderId: Long?,
@@ -788,12 +802,18 @@ private fun PostScanReviewContent(
                 selectedFolderId = selectedFolderId,
                 proposedFolderName = suggestedFolderName
             )
+            val acceptedSmartFolderName = suggestedFolderName?.takeIf {
+                hasAutoPrefilledFolder ||
+                    smartSuggestionState == PostScanSmartSuggestionState.ExplicitNoFolder
+            }
             onSave(
                 name.trim(),
                 selectedFolderId,
                 requiresSignature,
                 signNow,
                 titleCorrectionIsExplicit,
+                hasAutoPrefilledName && !titleCorrectionIsExplicit,
+                acceptedSmartFolderName,
                 effectiveProposed
             )
         }
