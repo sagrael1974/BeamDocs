@@ -30,6 +30,9 @@ code.
 - Treat an approved implementation plan as a checklist, not guidance: do every
   step and every verification item in scope, and explicitly report any item
   that cannot be completed instead of skipping or silently substituting it.
+- When Rafael asks to review whether a whole plan was implemented, review every
+  slice and acceptance criterion from the plan, not only the latest handoff or
+  most recent commit.
 - When a plan's main deliverables are new files, do not finish with them only
   untracked; either stage scoped deliverables when requested or explicitly call
   out that `git diff` will not show them.

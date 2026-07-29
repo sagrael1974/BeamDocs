@@ -1,7 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,10 +26,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUiModel
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState
 
 /**
@@ -45,10 +43,10 @@ internal data class SmartStripAction(
 /**
  * Shared low strip for the PostScan Smart family.
  *
- * One icon slot, a label + value column capped at two lines total, and at most
- * one trailing action. The whole strip is optionally tappable (e.g. to open the
- * details sheet); the trailing action is a separate, safe control. At very large
- * font scale the action drops below the text instead of squeezing it.
+ * One icon slot, a label + value column capped at two lines total, and optional
+ * trailing actions. The whole strip is optionally tappable (e.g. to open the
+ * details sheet); trailing actions are separate, safe controls. At very large
+ * font scale actions drop below the text instead of squeezing it.
  */
 @Composable
 internal fun SmartStrip(
@@ -56,6 +54,7 @@ internal fun SmartStrip(
     label: String,
     value: String,
     action: SmartStripAction?,
+    secondaryAction: SmartStripAction? = null,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
@@ -112,13 +111,28 @@ internal fun SmartStrip(
                         modifier = Modifier.weight(1f)
                     )
 
-                    if (!stackAction && action != null) {
-                        SmartStripActionButton(action = action, fillWidth = false)
+                    if (!stackAction && (action != null || secondaryAction != null)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            action?.let {
+                                SmartStripActionButton(action = it, fillWidth = false)
+                            }
+                            secondaryAction?.let {
+                                SmartStripActionButton(action = it, fillWidth = false)
+                            }
+                        }
                     }
                 }
 
-                if (stackAction && action != null) {
-                    SmartStripActionButton(action = action, fillWidth = true)
+                if (stackAction && (action != null || secondaryAction != null)) {
+                    action?.let {
+                        SmartStripActionButton(action = it, fillWidth = true)
+                    }
+                    secondaryAction?.let {
+                        SmartStripActionButton(action = it, fillWidth = true)
+                    }
                 }
             }
         }
@@ -183,8 +197,8 @@ private fun SmartStripActionButton(
 }
 
 /**
- * Compact review strip: replaces the tall Smart hint card. Shows the strongest
- * available suggestion in two lines and offers a single, safe action.
+ * Compact review strip. It shows only the user-facing name/folder suggestion;
+ * category/type stays an internal Smart signal.
  */
 @Composable
 internal fun SmartReviewStrip(
@@ -192,30 +206,21 @@ internal fun SmartReviewStrip(
     suggestedName: String?,
     learnedTitleProposal: String?,
     proposedFolderName: String?,
-    categoryLabelRes: Int?,
-    analysisSummary: AnalysisSummaryUiModel?,
     namePrivacyState: SmartNamePrivacyUiState?,
     canCreateSuggestedFolder: Boolean,
-    onApplyName: () -> Unit,
-    onApplyLearnedTitle: () -> Unit,
+    onReview: () -> Unit,
+    onIgnore: () -> Unit,
     onCreateSuggestedFolder: () -> Unit
 ) {
     val ocrReady = ocrStatus == OcrStatus.DONE
     val ocrInProgress = ocrStatus == OcrStatus.PENDING || ocrStatus == OcrStatus.PROCESSING
-    val recognizedText = analysisSummary?.parts?.joinToString(" · ")
-        ?: categoryLabelRes?.takeIf { ocrReady }?.let { stringResource(it) }
     val keptPrivate = namePrivacyState == SmartNamePrivacyUiState.KeptPrivate
-    val folderText = proposedFolderName
-        ?: categoryLabelRes?.takeIf { ocrReady }?.let { stringResource(it) }
+    val userFacingSuggestion = learnedTitleProposal ?: suggestedName ?: proposedFolderName
 
     val action: SmartStripAction? = when {
-        ocrReady && learnedTitleProposal != null -> SmartStripAction(
-            label = stringResource(R.string.learned_title_use_name),
-            onClick = onApplyLearnedTitle
-        )
-        ocrReady && suggestedName != null -> SmartStripAction(
-            label = stringResource(R.string.smart_apply),
-            onClick = onApplyName
+        ocrReady && userFacingSuggestion != null -> SmartStripAction(
+            label = stringResource(R.string.smart_row_action_review),
+            onClick = onReview
         )
         ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> SmartStripAction(
             label = stringResource(R.string.smart_create_folder),
@@ -223,13 +228,18 @@ internal fun SmartReviewStrip(
         )
         else -> null
     }
+    val secondaryAction = if (ocrReady && userFacingSuggestion != null) {
+        SmartStripAction(
+            label = stringResource(R.string.smart_ignore),
+            onClick = onIgnore
+        )
+    } else {
+        null
+    }
 
     val shouldShow = ocrInProgress ||
         keptPrivate ||
-        recognizedText != null ||
-        suggestedName != null ||
-        learnedTitleProposal != null ||
-        folderText != null
+        userFacingSuggestion != null
     if (!shouldShow) return
 
     val label = if (ocrInProgress) {
@@ -240,14 +250,16 @@ internal fun SmartReviewStrip(
     val value = when {
         ocrInProgress -> stringResource(R.string.smart_analyzing_body)
         keptPrivate -> stringResource(R.string.smart_name_kept_private)
-        else -> learnedTitleProposal ?: suggestedName ?: recognizedText ?: folderText ?: return
+        else -> userFacingSuggestion ?: return
     }
 
     SmartStrip(
         icon = BeamIcons.Sparkle,
         label = label,
         value = value,
-        action = action
+        action = action,
+        secondaryAction = secondaryAction,
+        onClick = if (ocrReady && userFacingSuggestion != null) onReview else null
     )
 }
 

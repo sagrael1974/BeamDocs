@@ -352,12 +352,12 @@ internal fun SmartSuggestionEditSheet(
                         .heightIn(min = BeamUi.minTouchTarget)
                 ) {
                     Icon(
-                        imageVector = BeamIcons.Edit,
+                        imageVector = BeamIcons.Close,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(BeamUi.space8))
-                    Text(stringResource(R.string.smart_edit), maxLines = 2)
+                    Text(stringResource(R.string.cancel), maxLines = 2)
                 }
                 TextButton(
                     onClick = { closeThen(onIgnore) },

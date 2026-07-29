@@ -847,28 +847,19 @@ private fun PostScanReviewContent(
                 suggestedName = smartCardSuggestedName,
                 learnedTitleProposal = learnedTitleProposal,
                 proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
-                categoryLabelRes = document.categoryLabel,
-                analysisSummary = analysisSummary,
                 namePrivacyState = namePrivacyState,
                 canCreateSuggestedFolder = selectedFolder == null &&
                     !suggestedFolderName.isNullOrBlank() &&
                     folders.none { it.name.equals(suggestedFolderName, ignoreCase = true) } &&
                     canCreateFolder,
-                onApplyName = {
-                    smartCardSuggestedName?.let {
-                        name = it
-                        titleCorrectionIsExplicit = false
-                        canUndoAutoPrefill = true
-                        smartSuggestionState = PostScanSmartSuggestionState.AutoApplied
-                    }
-                },
-                onApplyLearnedTitle = {
-                    learnedTitleProposal?.let {
-                        name = it
-                        titleCorrectionIsExplicit = false
-                        canUndoAutoPrefill = true
-                        smartSuggestionState = PostScanSmartSuggestionState.AutoApplied
-                    }
+                onReview = { showDetailsSheet = true },
+                onIgnore = {
+                    canUndoAutoPrefill = false
+                    hasAutoPrefilledName = false
+                    hasAutoPrefilledFolder = false
+                    autoPrefilledNameValue = null
+                    autoPrefilledFromPreSaveHeader = false
+                    smartSuggestionState = PostScanSmartSuggestionState.Dismissed
                 },
                 onCreateSuggestedFolder = {
                     suggestedFolderName?.let(onCreateFolder)
@@ -1008,7 +999,6 @@ private fun PostScanReviewContent(
             onDismiss = { showDetailsSheet = false },
             onFolderClick = {
                 showDetailsSheet = false
-                folderSelectionIsExplicit = true
                 showFolderPicker = true
             },
             onDueDateClick = {

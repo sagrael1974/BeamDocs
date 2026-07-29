@@ -448,7 +448,7 @@
     <string name="smart_proposed_folder">Proponowany folder</string>
     <string name="smart_apply">Zastosuj</string>
     <string name="smart_edit">Zmie&#324;</string>
-    <string name="smart_ignore">Ignoruj</string>
+    <string name="smart_ignore">Ignoruj sugesti&#281;</string>
     <string name="smart_edit_title">Sprawd&#378; sugesti&#281;</string>
     <string name="smart_edit_context">BeamDocs lokalnie rozpozna&#322; nazw&#281; i folder.</string>
     <string name="smart_detected_type_value">Typ: %1$s</string>

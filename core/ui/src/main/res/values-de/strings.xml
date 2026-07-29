@@ -463,7 +463,7 @@
     <string name="smart_failed_title">Vorschl&#228;ge konnten nicht vorbereitet werden</string>
     <string name="smart_failed_body">Die Texterkennung ist f&#252;r diesen Scan fehlgeschlagen. Du kannst OCR erneut versuchen oder manuell fortfahren.</string>
     <string name="smart_prefill_applied">Vorschlag auf Basis von OCR. Vor dem Speichern prüfen.</string>
-    <string name="smart_prefill_undo">Ruckgangig</string>
+    <string name="smart_prefill_undo">R&#252;ckg&#228;ngig</string>
     <string name="no_folder">Kein Ordner</string>
 
     <!-- Smart Suggestions -->
