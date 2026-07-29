@@ -388,11 +388,11 @@
     <string name="smart_proposed_folder">Proposed folder</string>
     <string name="smart_apply">Apply</string>
     <string name="smart_edit">Edit</string>
-    <string name="smart_ignore">Ignore</string>
+    <string name="smart_ignore">Ignore suggestion</string>
     <string name="smart_edit_title">Review suggestion</string>
     <string name="smart_edit_context">BeamDocs recognized the name and folder locally.</string>
-    <string name="smart_detected_type_value">Type: %1$s</string>
-    <string name="smart_change_type">Change type</string>
+    <string name="smart_detected_type_value">Internal signal: %1$s</string>
+    <string name="smart_change_type">Change signal</string>
     <string name="smart_category">Category</string>
     <string name="smart_folder">Folder</string>
     <string name="smart_preferred_folder_value">%s (often used)</string>

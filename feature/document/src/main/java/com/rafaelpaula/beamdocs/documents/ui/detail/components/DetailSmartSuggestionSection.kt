@@ -226,8 +226,9 @@ private fun smartRowContent(
 /**
  * Modal bottom sheet for reviewing and editing the Smart suggestion.
  *
- * UI-only: the same contract as the previous dialog (name, category, folder)
- * is preserved. Local edits live only while the sheet is on screen – closing
+ * UI-only: the sheet exposes only the visible Smart draft (name and folder).
+ * The document category remains an internal signal passed through on apply.
+ * Local edits live only while the sheet is on screen – closing
  * via Apply, Cancel, Ignore, Back, scrim or drag discards them, so a cancelled
  * edit never survives to the next open.
  */
@@ -238,7 +239,6 @@ internal fun SmartSuggestionEditSheet(
     folders: List<FolderItem>,
     proposedFolderName: String?,
     onApply: (String, String?, String?) -> Unit,
-    onChangeDocumentType: () -> Unit,
     onIgnore: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -253,8 +253,6 @@ internal fun SmartSuggestionEditSheet(
             folders.map { it.name to it.name }
         )
         .distinctBy { it.first?.lowercase(Locale.ROOT) ?: "" }
-    val typeLabel = document.categoryLabel?.let { stringResource(it) }
-
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val palette = BeamColors.current
@@ -324,13 +322,6 @@ internal fun SmartSuggestionEditSheet(
                 onSelect = { folderName = it }
             )
 
-            if (typeLabel != null) {
-                SmartDocumentTypeContextRow(
-                    typeLabel = typeLabel,
-                    onChangeDocumentType = { closeThen(onChangeDocumentType) }
-                )
-            }
-
             Button(
                 onClick = { closeThen { onApply(name, document.category, folderName) } },
                 enabled = name.isNotBlank(),
@@ -366,7 +357,7 @@ internal fun SmartSuggestionEditSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(BeamUi.space8))
-                    Text(stringResource(R.string.smart_edit), maxLines = 1)
+                    Text(stringResource(R.string.smart_edit), maxLines = 2)
                 }
                 TextButton(
                     onClick = { closeThen(onIgnore) },
@@ -380,7 +371,7 @@ internal fun SmartSuggestionEditSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(BeamUi.space8))
-                    Text(stringResource(R.string.smart_ignore), maxLines = 1)
+                    Text(stringResource(R.string.smart_ignore), maxLines = 2)
                 }
             }
         }
@@ -469,42 +460,6 @@ private fun SmartFolderChoiceRow(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SmartDocumentTypeContextRow(
-    typeLabel: String,
-    onChangeDocumentType: () -> Unit
-) {
-    val palette = BeamColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = BeamIcons.Document,
-            contentDescription = null,
-            tint = palette.iconSecondary,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(BeamUi.space8))
-        Text(
-            text = stringResource(R.string.smart_detected_type_value, typeLabel),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textSub,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        TextButton(onClick = onChangeDocumentType) {
-            Text(
-                text = stringResource(R.string.smart_change_type),
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.primary,
-                maxLines = 1
-            )
         }
     }
 }

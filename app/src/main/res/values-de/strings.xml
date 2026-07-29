@@ -382,9 +382,9 @@
     <string name="smart_edit">Bearbeiten</string>
     <string name="smart_ignore">Ignorieren</string>
     <string name="smart_edit_title">Vorschlag pr&#252;fen</string>
-    <string name="smart_edit_context">BeamDocs hat Name und Ablage lokal erkannt.</string>
-    <string name="smart_detected_type_value">Typ: %1$s</string>
-    <string name="smart_change_type">Typ &#228;ndern</string>
+    <string name="smart_edit_context">BeamDocs hat Name und Ordner lokal erkannt.</string>
+    <string name="smart_detected_type_value">Internes Signal: %1$s</string>
+    <string name="smart_change_type">Signal ändern</string>
     <string name="smart_category">Kategorie</string>
     <string name="smart_folder">Ordner</string>
     <string name="smart_preferred_folder_value">%s (h&#228;ufig verwendet)</string>
@@ -393,7 +393,7 @@
     <string name="smart_failed_title">Vorschl&#228;ge konnten nicht vorbereitet werden</string>
     <string name="smart_failed_body">Die Texterkennung ist f&#252;r diesen Scan fehlgeschlagen. Du kannst OCR erneut versuchen oder manuell fortfahren.</string>
     <string name="smart_prefill_applied">Vorschlag auf Basis von OCR. Vor dem Speichern prüfen.</string>
-    <string name="smart_prefill_undo">Ruckgangig</string>
+    <string name="smart_prefill_undo">Rückgängig</string>
     <string name="no_folder">Kein Ordner</string>
 
     <!-- Smart Suggestions -->
