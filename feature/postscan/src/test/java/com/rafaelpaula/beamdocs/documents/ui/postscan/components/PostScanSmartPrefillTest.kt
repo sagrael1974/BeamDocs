@@ -104,6 +104,45 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
+    fun `document info hides proposed folder label after suggestion is dismissed`() {
+        val presentation = postScanDocumentInfoFolderPresentation(
+            state = PostScanSmartSuggestionState.Dismissed,
+            selectedFolderName = null,
+            proposedFolderName = "Invoices"
+        )
+
+        assertEquals(null, presentation.selectedFolderName)
+        assertEquals(null, presentation.proposedFolderName)
+        assertFalse(presentation.hasProposedFolder)
+    }
+
+    @Test
+    fun `document info shows no proposed folder after explicit no-folder choice`() {
+        val presentation = postScanDocumentInfoFolderPresentation(
+            state = PostScanSmartSuggestionState.ExplicitNoFolder,
+            selectedFolderName = null,
+            proposedFolderName = "Invoices"
+        )
+
+        assertEquals(null, presentation.selectedFolderName)
+        assertEquals(null, presentation.proposedFolderName)
+        assertFalse(presentation.hasProposedFolder)
+    }
+
+    @Test
+    fun `document info prefers manually selected folder over smart proposal`() {
+        val presentation = postScanDocumentInfoFolderPresentation(
+            state = PostScanSmartSuggestionState.Suggested,
+            selectedFolderName = "Receipts",
+            proposedFolderName = "Invoices"
+        )
+
+        assertEquals("Receipts", presentation.selectedFolderName)
+        assertEquals(null, presentation.proposedFolderName)
+        assertFalse(presentation.hasProposedFolder)
+    }
+
+    @Test
     fun `suggested state saves proposed folder only when no real folder is selected`() {
         assertEquals(
             "Invoices",
@@ -118,6 +157,52 @@ class PostScanSmartPrefillTest {
             postScanSaveProposedFolderName(
                 state = PostScanSmartSuggestionState.Suggested,
                 selectedFolderId = 8L,
+                proposedFolderName = "Invoices"
+            )
+        )
+    }
+
+    @Test
+    fun `undo clears proposed folder before post scan save`() {
+        val patch = postScanUndoPatch(
+            nameAutoFilled = true,
+            folderAutoFilled = true,
+            currentName = "Invoice 2026",
+            currentFolderId = 8L,
+            baselineName = "Scan 2026-07-28",
+            baselineFolderId = null
+        )
+        val stateAfterUndo = if (patch.clearProposedFolder) {
+            PostScanSmartSuggestionState.Dismissed
+        } else {
+            PostScanSmartSuggestionState.AutoApplied
+        }
+
+        assertTrue(patch.clearProposedFolder)
+        assertEquals(
+            null,
+            postScanSaveProposedFolderName(
+                state = stateAfterUndo,
+                selectedFolderId = patch.folderId,
+                proposedFolderName = "Invoices"
+            )
+        )
+    }
+
+    @Test
+    fun `manual folder selection blocks later smart folder auto apply`() {
+        assertFalse(
+            postScanShouldAutoApplyFolder(
+                hasAutoPrefilledFolder = false,
+                folderSelectionIsExplicit = true,
+                suggestedFolderName = "Invoices"
+            )
+        )
+        assertEquals(
+            null,
+            postScanSaveProposedFolderName(
+                state = PostScanSmartSuggestionState.Suggested,
+                selectedFolderId = 42L,
                 proposedFolderName = "Invoices"
             )
         )

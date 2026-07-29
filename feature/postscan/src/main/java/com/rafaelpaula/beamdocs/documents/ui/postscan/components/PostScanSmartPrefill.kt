@@ -15,6 +15,14 @@ internal data class PostScanUndoPatch(
     val clearProposedFolder: Boolean
 )
 
+internal data class PostScanDocumentInfoFolderPresentation(
+    val selectedFolderName: String?,
+    val proposedFolderName: String?
+) {
+    val hasProposedFolder: Boolean
+        get() = selectedFolderName == null && proposedFolderName != null
+}
+
 internal enum class PostScanSmartSuggestionState {
     None,
     Suggested,
@@ -65,6 +73,27 @@ internal fun postScanSaveProposedFolderName(
 ): String? = proposedFolderName
     ?.takeIf { selectedFolderId == null }
     ?.takeIf { postScanAllowsProposedFolder(state) }
+
+internal fun postScanDocumentInfoFolderPresentation(
+    state: PostScanSmartSuggestionState,
+    selectedFolderName: String?,
+    proposedFolderName: String?
+): PostScanDocumentInfoFolderPresentation =
+    PostScanDocumentInfoFolderPresentation(
+        selectedFolderName = selectedFolderName,
+        proposedFolderName = proposedFolderName
+            ?.takeIf { selectedFolderName == null }
+            ?.takeIf { postScanAllowsProposedFolder(state) }
+    )
+
+internal fun postScanShouldAutoApplyFolder(
+    hasAutoPrefilledFolder: Boolean,
+    folderSelectionIsExplicit: Boolean,
+    suggestedFolderName: String?
+): Boolean =
+    !hasAutoPrefilledFolder &&
+        !folderSelectionIsExplicit &&
+        !suggestedFolderName.isNullOrBlank()
 
 /**
  * Builds the [PostScanUndoPatch] for the current form.

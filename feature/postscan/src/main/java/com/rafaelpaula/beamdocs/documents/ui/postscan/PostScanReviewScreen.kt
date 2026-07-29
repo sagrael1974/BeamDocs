@@ -695,7 +695,13 @@ private fun PostScanReviewContent(
             titleCorrectionIsExplicit = false
             applied = true
         }
-        if (!hasAutoPrefilledFolder && !folderSelectionIsExplicit && !suggestedFolderName.isNullOrBlank()) {
+        if (
+            postScanShouldAutoApplyFolder(
+                hasAutoPrefilledFolder = hasAutoPrefilledFolder,
+                folderSelectionIsExplicit = folderSelectionIsExplicit,
+                suggestedFolderName = suggestedFolderName
+            )
+        ) {
             val matchedFolder = folders.firstOrNull {
                 it.name.equals(suggestedFolderName, ignoreCase = true)
             }
@@ -982,6 +988,11 @@ private fun PostScanReviewContent(
     }
 
     if (showDetailsSheet) {
+        val folderPresentation = postScanDocumentInfoFolderPresentation(
+            state = smartSuggestionState,
+            selectedFolderName = selectedFolder?.name,
+            proposedFolderName = suggestedFolderName
+        )
         PostScanDetailsSheet(
             name = name,
             onNameChange = {
@@ -990,8 +1001,8 @@ private fun PostScanReviewContent(
                 canUndoAutoPrefill = false
                 smartSuggestionState = PostScanSmartSuggestionState.Dismissed
             },
-            selectedFolderName = selectedFolder?.name,
-            proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
+            selectedFolderName = folderPresentation.selectedFolderName,
+            proposedFolderName = folderPresentation.proposedFolderName,
             dueDateValue = dueDateValue,
             dueDateIsSuggested = selectedDueDateIso == null && visibleDueDateSuggestion != null,
             onDismiss = { showDetailsSheet = false },

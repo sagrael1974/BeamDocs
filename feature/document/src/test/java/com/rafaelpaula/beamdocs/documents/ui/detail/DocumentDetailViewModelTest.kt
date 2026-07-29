@@ -61,6 +61,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -549,6 +550,55 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `manual post scan folder selection is not overwritten by smart proposed folder`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Invoice.pdf",
+            fileUri = "secure/invoice.bdpdf",
+            thumbnailUri = "secure/invoice.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            ocrStatus = OcrStatus.DONE,
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            isPending = false
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(
+                FolderItem(id = 8L, name = "Faktury", createdAt = 1L),
+                FolderItem(id = 12L, name = "Manual folder", createdAt = 2L)
+            )
+        )
+        val correctionMemoryRepository = FakeCorrectionMemoryRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository(),
+            foldersRepository = foldersRepository,
+            correctionMemoryRepository = correctionMemoryRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.SavePostScanReview(
+                name = "Invoice",
+                folderId = 12L,
+                requiresSignature = false,
+                signNow = false,
+                proposedFolderName = "Faktury"
+            )
+        )
+        runCurrent()
+
+        assertEquals(listOf(12L), documentsRepository.movedFolderIds)
+        assertEquals(emptyList<String>(), foldersRepository.createdFolderNames)
+        assertEquals(listOf("invoice" to 12L), foldersRepository.recordedFolderPreferences)
+        assertEquals(listOf(12L), correctionMemoryRepository.recordedFolderCorrections)
+    }
+
+    @Test
     fun `apply smart name renames, clears suggestion and records accepted fingerprint`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
@@ -726,6 +776,54 @@ class DocumentDetailViewModelTest {
         )
         assertEquals(emptyList<RenameCall>(), documentsRepository.renameCalls)
         assertEquals(emptyList<Long?>(), documentsRepository.movedFolderIds)
+    }
+
+    @Test
+    fun `ignored detail suggestion fingerprints hide same name and folder proposal`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            suggestedName = "Invoice 2026",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val invoicesFolder = FolderItem(id = 8L, name = "Invoices", createdAt = 1L)
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = settingsRepository,
+            foldersRepository = FakeFoldersRepository(
+                folders = listOf(invoicesFolder),
+                preferredByCategory = mapOf("invoice" to invoicesFolder)
+            )
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.IgnoreSmartSuggestion("Invoices"))
+        runCurrent()
+
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            SmartSuggestionUiInput(
+                ocrDone = true,
+                analysisConfidence = 0.91f,
+                suggestedName = "Invoice 2026",
+                currentName = "Scan",
+                proposedFolderName = "Invoices",
+                currentFolderId = null,
+                category = "invoice",
+                ignoredFingerprintKeys = settingsRepository.ignoredSmartKeys[7L].orEmpty()
+            )
+        )
+        assertFalse(decision.shouldShow)
+        assertEquals(SmartPolicyReason.PreviouslyIgnored, decision.name.reason)
+        assertEquals(SmartPolicyReason.PreviouslyIgnored, decision.folder.reason)
     }
 
     @Test
