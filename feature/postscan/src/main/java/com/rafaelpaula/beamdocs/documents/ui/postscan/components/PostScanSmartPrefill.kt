@@ -15,6 +15,40 @@ internal data class PostScanUndoPatch(
     val clearProposedFolder: Boolean
 )
 
+internal enum class PostScanSmartSuggestionState {
+    None,
+    Suggested,
+    AutoApplied,
+    Dismissed,
+    ExplicitNoFolder
+}
+
+internal fun postScanSmartStateForSuggestionAvailability(
+    current: PostScanSmartSuggestionState,
+    hasVisibleSuggestion: Boolean
+): PostScanSmartSuggestionState = when {
+    current == PostScanSmartSuggestionState.Dismissed -> current
+    current == PostScanSmartSuggestionState.ExplicitNoFolder -> current
+    current == PostScanSmartSuggestionState.AutoApplied -> current
+    hasVisibleSuggestion -> PostScanSmartSuggestionState.Suggested
+    else -> PostScanSmartSuggestionState.None
+}
+
+internal fun postScanAllowsSmartStrip(state: PostScanSmartSuggestionState): Boolean =
+    state != PostScanSmartSuggestionState.Dismissed
+
+internal fun postScanAllowsProposedFolder(state: PostScanSmartSuggestionState): Boolean =
+    state != PostScanSmartSuggestionState.Dismissed &&
+        state != PostScanSmartSuggestionState.ExplicitNoFolder
+
+internal fun postScanSaveProposedFolderName(
+    state: PostScanSmartSuggestionState,
+    selectedFolderId: Long?,
+    proposedFolderName: String?
+): String? = proposedFolderName
+    ?.takeIf { selectedFolderId == null }
+    ?.takeIf { postScanAllowsProposedFolder(state) }
+
 /**
  * Builds the [PostScanUndoPatch] for the current form.
  *

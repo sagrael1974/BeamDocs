@@ -514,7 +514,9 @@ private fun PostScanReviewContent(
     var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
     var titleCorrectionIsExplicit by remember(document.id) { mutableStateOf(false) }
     var folderSelectionIsExplicit by remember(document.id) { mutableStateOf(false) }
-    var showProposedFolder by remember(document.id) { mutableStateOf(true) }
+    var smartSuggestionState by remember(document.id) {
+        mutableStateOf(PostScanSmartSuggestionState.None)
+    }
     var showFolderPicker by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var showOcrRecovery by remember(document.id, document.ocrStatus) { mutableStateOf(true) }
@@ -633,11 +635,25 @@ private fun PostScanReviewContent(
         }
     }
 
+    val rawSuggestedFolderName = (proposedFolderName ?: preSaveHeaderFolderName)
+        ?.takeIf { it.isNotBlank() && it.length <= MAX_FOLDER_NAME_LENGTH }
+    val hasVisibleSmartSuggestion =
+        suggestedName != null ||
+            preSaveHeaderName != null ||
+            learnedTitleProposal != null ||
+            rawSuggestedFolderName != null
+
+    LaunchedEffect(document.id, hasVisibleSmartSuggestion) {
+        smartSuggestionState = postScanSmartStateForSuggestionAvailability(
+            current = smartSuggestionState,
+            hasVisibleSuggestion = hasVisibleSmartSuggestion
+        )
+    }
+
     val selectedFolder = folders.firstOrNull { it.id == selectedFolderId }
     val canCreateFolder = true
-    val suggestedFolderName = (proposedFolderName ?: preSaveHeaderFolderName)
-        ?.takeIf { showProposedFolder }
-        ?.takeIf { it.isNotBlank() && it.length <= MAX_FOLDER_NAME_LENGTH }
+    val suggestedFolderName = rawSuggestedFolderName
+        ?.takeIf { postScanAllowsProposedFolder(smartSuggestionState) }
     LaunchedEffect(
         document.id,
         document.ocrStatus,
@@ -647,8 +663,15 @@ private fun PostScanReviewContent(
         preSaveHeaderCanAutoFill,
         suggestedFolderName,
         learnedTitleProposal,
-        folders
+        folders,
+        smartSuggestionState
     ) {
+        if (
+            smartSuggestionState == PostScanSmartSuggestionState.Dismissed ||
+            smartSuggestionState == PostScanSmartSuggestionState.ExplicitNoFolder
+        ) {
+            return@LaunchedEffect
+        }
         var applied = false
         val fullOcrName = learnedTitleProposal
             ?.takeIf { document.canAutoPrefillLearnedTitle }
@@ -678,11 +701,11 @@ private fun PostScanReviewContent(
             }
             selectedFolderId = matchedFolder?.id
             hasAutoPrefilledFolder = true
-            showProposedFolder = true
             applied = true
         }
         if (applied) {
             canUndoAutoPrefill = true
+            smartSuggestionState = PostScanSmartSuggestionState.AutoApplied
         }
     }
 
@@ -713,9 +736,11 @@ private fun PostScanReviewContent(
     val showAutoPrefillStrip = canUndoAutoPrefill && autoPrefillSummary.isNotBlank()
     val saveReview: (Boolean, Boolean) -> Unit = { requiresSignature, signNow ->
         if (!isSaving) {
-            val effectiveProposed = suggestedFolderName.takeIf {
-                selectedFolderId == null && !folderSelectionIsExplicit
-            }
+            val effectiveProposed = postScanSaveProposedFolderName(
+                state = smartSuggestionState,
+                selectedFolderId = selectedFolderId,
+                proposedFolderName = suggestedFolderName
+            )
             onSave(
                 name.trim(),
                 selectedFolderId,
@@ -781,9 +806,6 @@ private fun PostScanReviewContent(
                     )
                     name = patch.name
                     selectedFolderId = patch.folderId
-                    if (patch.clearProposedFolder) {
-                        showProposedFolder = false
-                    }
                     hasAutoPrefilledName = false
                     hasAutoPrefilledFolder = false
                     autoPrefilledNameValue = null
@@ -791,6 +813,9 @@ private fun PostScanReviewContent(
                     canUndoAutoPrefill = false
                     titleCorrectionIsExplicit = false
                     folderSelectionIsExplicit = false
+                    if (patch.clearProposedFolder) {
+                        smartSuggestionState = PostScanSmartSuggestionState.Dismissed
+                    }
                 }
             )
         }
@@ -802,7 +827,7 @@ private fun PostScanReviewContent(
             preSaveHeaderResult != null -> OcrStatus.DONE
             else -> document.ocrStatus
         }
-        if (!showAutoPrefillStrip && (
+        if (postScanAllowsSmartStrip(smartSuggestionState) && !showAutoPrefillStrip && (
                 smartCardStatus == OcrStatus.PENDING ||
                     smartCardSuggestedName != null ||
                     suggestedFolderName != null
@@ -825,6 +850,7 @@ private fun PostScanReviewContent(
                         name = it
                         titleCorrectionIsExplicit = false
                         canUndoAutoPrefill = true
+                        smartSuggestionState = PostScanSmartSuggestionState.AutoApplied
                     }
                 },
                 onApplyLearnedTitle = {
@@ -832,6 +858,7 @@ private fun PostScanReviewContent(
                         name = it
                         titleCorrectionIsExplicit = false
                         canUndoAutoPrefill = true
+                        smartSuggestionState = PostScanSmartSuggestionState.AutoApplied
                     }
                 },
                 onCreateSuggestedFolder = {
@@ -913,7 +940,9 @@ private fun PostScanReviewContent(
                 selectedFolderId = folderId
                 folderSelectionIsExplicit = true
                 if (folderId == null) {
-                    showProposedFolder = false
+                    smartSuggestionState = PostScanSmartSuggestionState.ExplicitNoFolder
+                } else {
+                    smartSuggestionState = PostScanSmartSuggestionState.Dismissed
                 }
                 showFolderPicker = false
             },
@@ -956,6 +985,7 @@ private fun PostScanReviewContent(
                 name = it
                 titleCorrectionIsExplicit = true
                 canUndoAutoPrefill = false
+                smartSuggestionState = PostScanSmartSuggestionState.Dismissed
             },
             selectedFolderName = selectedFolder?.name,
             proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },

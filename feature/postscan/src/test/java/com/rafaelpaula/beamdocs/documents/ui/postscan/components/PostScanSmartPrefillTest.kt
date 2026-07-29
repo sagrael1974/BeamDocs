@@ -8,6 +8,78 @@ import org.junit.Test
 class PostScanSmartPrefillTest {
 
     @Test
+    fun `new visible suggestion moves empty post scan smart state to suggested`() {
+        val state = postScanSmartStateForSuggestionAvailability(
+            current = PostScanSmartSuggestionState.None,
+            hasVisibleSuggestion = true
+        )
+
+        assertEquals(PostScanSmartSuggestionState.Suggested, state)
+        assertTrue(postScanAllowsSmartStrip(state))
+        assertTrue(postScanAllowsProposedFolder(state))
+    }
+
+    @Test
+    fun `dismissed post scan smart state hides strip and proposed folder`() {
+        val state = postScanSmartStateForSuggestionAvailability(
+            current = PostScanSmartSuggestionState.Dismissed,
+            hasVisibleSuggestion = true
+        )
+
+        assertEquals(PostScanSmartSuggestionState.Dismissed, state)
+        assertFalse(postScanAllowsSmartStrip(state))
+        assertFalse(postScanAllowsProposedFolder(state))
+        assertEquals(
+            null,
+            postScanSaveProposedFolderName(
+                state = state,
+                selectedFolderId = null,
+                proposedFolderName = "Invoices"
+            )
+        )
+    }
+
+    @Test
+    fun `explicit no folder keeps smart strip available but blocks proposed folder save`() {
+        val state = postScanSmartStateForSuggestionAvailability(
+            current = PostScanSmartSuggestionState.ExplicitNoFolder,
+            hasVisibleSuggestion = true
+        )
+
+        assertEquals(PostScanSmartSuggestionState.ExplicitNoFolder, state)
+        assertTrue(postScanAllowsSmartStrip(state))
+        assertFalse(postScanAllowsProposedFolder(state))
+        assertEquals(
+            null,
+            postScanSaveProposedFolderName(
+                state = state,
+                selectedFolderId = null,
+                proposedFolderName = "Invoices"
+            )
+        )
+    }
+
+    @Test
+    fun `suggested state saves proposed folder only when no real folder is selected`() {
+        assertEquals(
+            "Invoices",
+            postScanSaveProposedFolderName(
+                state = PostScanSmartSuggestionState.Suggested,
+                selectedFolderId = null,
+                proposedFolderName = "Invoices"
+            )
+        )
+        assertEquals(
+            null,
+            postScanSaveProposedFolderName(
+                state = PostScanSmartSuggestionState.Suggested,
+                selectedFolderId = 8L,
+                proposedFolderName = "Invoices"
+            )
+        )
+    }
+
+    @Test
     fun `undo of name and folder restores both baselines`() {
         val patch = postScanUndoPatch(
             nameAutoFilled = true,
