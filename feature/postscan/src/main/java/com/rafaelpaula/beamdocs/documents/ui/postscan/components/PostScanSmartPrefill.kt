@@ -5,8 +5,9 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
  *
  * Only the fields Smart actually filled are reverted to their baseline; any
  * field the user changed by hand (or that Smart never touched) is left exactly
- * as it is. In particular a name-only auto-prefill must not reset the folder,
- * and the patch never clears a category.
+ * as it is. Undo also clears any still-visible proposed folder, because the
+ * user is undoing the whole visible Smart suggestion for this review session.
+ * The patch never clears a category.
  */
 internal data class PostScanUndoPatch(
     val name: String,
@@ -34,5 +35,5 @@ internal fun postScanUndoPatch(
 ): PostScanUndoPatch = PostScanUndoPatch(
     name = if (nameAutoFilled) baselineName else currentName,
     folderId = if (folderAutoFilled) baselineFolderId else currentFolderId,
-    clearProposedFolder = folderAutoFilled
+    clearProposedFolder = nameAutoFilled || folderAutoFilled
 )

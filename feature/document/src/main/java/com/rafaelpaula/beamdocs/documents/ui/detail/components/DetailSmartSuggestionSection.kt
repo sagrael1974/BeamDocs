@@ -6,30 +6,36 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -45,6 +52,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.SmartPresentation
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
@@ -217,9 +225,17 @@ private fun smartRowContent(
     SmartPresentation.None -> null
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Modal bottom sheet for reviewing and editing the Smart suggestion.
+ *
+ * UI-only: the same contract as the previous dialog (name, category, folder)
+ * is preserved. Local edits live only while the sheet is on screen – closing
+ * via Apply, Cancel, Ignore, Back, scrim or drag discards them, so a cancelled
+ * edit never survives to the next open.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun SmartSuggestionEditDialog(
+internal fun SmartSuggestionEditSheet(
     document: DocumentDetailUiModel,
     folders: List<FolderItem>,
     proposedFolderName: String?,
@@ -243,73 +259,161 @@ internal fun SmartSuggestionEditDialog(
         "bank" to stringResource(R.string.category_bank),
         "other" to stringResource(R.string.category_other)
     )
-    val folderOptions = listOf(null to stringResource(R.string.no_folder)) +
+    val folderOptions = (listOf(null to stringResource(R.string.no_folder)) +
         listOfNotNull(proposedFolderName?.let { it to it }) +
-        folders.map { it.name to it.name }
+        folders.map { it.name to it.name })
+        .distinctBy { it.first?.lowercase(Locale.ROOT) ?: "" }
 
-    AlertDialog(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val palette = BeamColors.current
+    // Hide the sheet with its exit animation, then run the parent callback that
+    // removes it from composition (and discards the local edits).
+    fun closeThen(action: () -> Unit) {
+        scope.launch { sheetState.hide() }
+        action()
+    }
+
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.smart_edit_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.rename_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+        sheetState = sheetState,
+        dragHandle = { BeamBottomSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = palette.surfaceHigh,
+        contentColor = palette.text
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(horizontal = BeamUi.sheetHorizontalPadding)
+                .padding(bottom = BeamUi.bottomSheetBottomPadding),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
+                Text(
+                    text = stringResource(R.string.smart_edit_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
                 )
+                Text(
+                    text = stringResource(R.string.smart_edit_context),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textSub
+                )
+            }
 
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.rename_hint)) },
+                singleLine = true,
+                isError = name.isBlank(),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
                 Text(
                     text = stringResource(R.string.smart_category),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(categoryOptions) { (key, label) ->
-                        FilterChip(
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                ) {
+                    categoryOptions.forEach { (key, label) ->
+                        SmartEditChoiceChip(
+                            label = label,
                             selected = category == key,
-                            onClick = { category = key },
-                            label = { Text(label, maxLines = 1) }
+                            onClick = { category = key }
                         )
                     }
                 }
+            }
 
+            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
                 Text(
                     text = stringResource(R.string.smart_folder),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(folderOptions.distinctBy { it.first?.lowercase(Locale.US) ?: "" }) { (key, label) ->
-                        FilterChip(
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                ) {
+                    folderOptions.forEach { (key, label) ->
+                        SmartEditChoiceChip(
+                            label = label,
                             selected = folderName == key,
-                            onClick = { folderName = key },
-                            label = { Text(label, maxLines = 1) }
+                            onClick = { folderName = key }
                         )
                     }
                 }
+            }
 
+            Button(
+                onClick = { closeThen { onApply(name, category, folderName) } },
+                enabled = name.isNotBlank(),
+                shape = RoundedCornerShape(BeamRadius.md),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BeamUi.minTouchTarget)
+            ) {
+                Text(stringResource(R.string.smart_apply))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
                 TextButton(
-                    onClick = onIgnore,
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = { closeThen(onDismiss) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = BeamUi.minTouchTarget)
+                ) {
+                    Text(stringResource(R.string.cancel), maxLines = 1)
+                }
+                TextButton(
+                    onClick = { closeThen(onIgnore) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = BeamUi.minTouchTarget)
                 ) {
                     Text(stringResource(R.string.smart_ignore), maxLines = 1)
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onApply(name, category, folderName) },
-                enabled = name.isNotBlank()
-            ) {
-                Text(stringResource(R.string.smart_apply))
+        }
+    }
+}
+
+/**
+ * Selection chip for the Smart edit sheet. Uses a leading check icon when
+ * selected so the choice is not signalled by colour alone.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SmartEditChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, maxLines = 1) },
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    imageVector = BeamIcons.Success,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
+        } else {
+            null
         }
     )
 }

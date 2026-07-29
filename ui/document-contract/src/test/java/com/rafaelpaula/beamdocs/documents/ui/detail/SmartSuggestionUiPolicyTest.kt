@@ -228,9 +228,12 @@ class SmartSuggestionUiPolicyTest {
     }
 
     @Test
-    fun `ignoring the name leaves an actionable folder reachable`() {
+    fun `ignoring the whole visible suggestion hides name and folder`() {
         val ignoredName = SmartSuggestionFingerprint
             .forName("Name", analysisConfidence = 0.91f)
+            .storageKey()
+        val ignoredFolder = SmartSuggestionFingerprint
+            .forFolder("Folder", analysisConfidence = 0.91f)
             .storageKey()
 
         val decision = SmartSuggestionUiPolicy.evaluate(
@@ -238,12 +241,13 @@ class SmartSuggestionUiPolicyTest {
                 analysisConfidence = 0.91f,
                 suggestedName = "Name",
                 proposedFolderName = "Folder",
-                ignoredFingerprintKeys = setOf(ignoredName)
+                ignoredFingerprintKeys = setOf(ignoredName, ignoredFolder)
             )
         )
 
         assertEquals(SmartActionAvailability.Hidden, decision.name.availability)
-        assertEquals(SmartPresentation.ApplyFolder("Folder"), decision.presentation)
+        assertEquals(SmartActionAvailability.Hidden, decision.folder.availability)
+        assertEquals(SmartPresentation.None, decision.presentation)
     }
 
     @Test

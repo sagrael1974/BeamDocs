@@ -449,6 +449,7 @@
     <string name="smart_edit">Edit</string>
     <string name="smart_ignore">Ignore</string>
     <string name="smart_edit_title">Edit suggestion</string>
+    <string name="smart_edit_context">Review what BeamDocs found before applying it.</string>
     <string name="smart_row_suggested_name">Suggested name</string>
     <string name="smart_row_suggested_folder">Suggested folder</string>
     <string name="smart_row_suggestions_found">BeamDocs found suggestions</string>

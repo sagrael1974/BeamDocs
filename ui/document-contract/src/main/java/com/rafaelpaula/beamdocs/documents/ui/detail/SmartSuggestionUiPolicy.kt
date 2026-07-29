@@ -8,8 +8,8 @@ import java.security.MessageDigest
  *
  * A surface never treats a medium-confidence suggestion as fact:
  * high confidence may be [SmartActionAvailability.Applyable], medium confidence
- * is capped at [SmartActionAvailability.ReviewOnly], and anything the user
- * already ignored (same [SmartSuggestionFingerprint]) stays hidden.
+ * is capped at [SmartActionAvailability.ReviewOnly], and every visible field
+ * the user already ignored (same [SmartSuggestionFingerprint]) stays hidden.
  */
 enum class SmartActionAvailability {
     /** No value or no grounds to show anything. */

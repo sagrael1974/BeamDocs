@@ -442,6 +442,7 @@
     <string name="smart_edit">Bearbeiten</string>
     <string name="smart_ignore">Ignorieren</string>
     <string name="smart_edit_title">Vorschlag bearbeiten</string>
+    <string name="smart_edit_context">Pr&#252;fe, was BeamDocs erkannt hat, bevor du es &#252;bernimmst.</string>
     <string name="smart_row_suggested_name">Vorgeschlagener Name</string>
     <string name="smart_row_suggested_folder">Vorgeschlagener Ordner</string>
     <string name="smart_row_suggestions_found">BeamDocs hat Vorschl&#228;ge gefunden</string>

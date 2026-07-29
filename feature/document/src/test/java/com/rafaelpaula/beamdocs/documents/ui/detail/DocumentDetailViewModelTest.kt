@@ -681,7 +681,7 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
-    fun `ignore smart name persists fingerprint and keeps category`() = runTest(dispatcher) {
+    fun `ignore smart suggestion persists name and folder fingerprints and keeps category`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
             fileName = "Scan.pdf",
@@ -697,19 +697,26 @@ class DocumentDetailViewModelTest {
         )
         val documentsRepository = FakeDocumentsRepository(document)
         val settingsRepository = FakeDocumentSettingsRepository()
+        val invoicesFolder = FolderItem(id = 8L, name = "Invoices", createdAt = 1L)
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(invoicesFolder),
+            preferredByCategory = mapOf("invoice" to invoicesFolder)
+        )
         val viewModel = createViewModel(
             documentsRepository = documentsRepository,
-            settingsRepository = settingsRepository
+            settingsRepository = settingsRepository,
+            foldersRepository = foldersRepository
         )
 
         viewModel.loadDocument(7L)
         runCurrent()
-        viewModel.onAction(DocumentDetailAction.IgnoreSmartName)
+        viewModel.onAction(DocumentDetailAction.IgnoreSmartSuggestion("Invoices"))
         runCurrent()
 
         assertEquals(
             setOf(
-                SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()
+                SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey(),
+                SmartSuggestionFingerprint.forFolder("Invoices", 0.91f).storageKey()
             ),
             settingsRepository.ignoredSmartKeys[7L].orEmpty()
         )
@@ -801,7 +808,8 @@ class DocumentDetailViewModelTest {
         assertEquals(listOf("invoice" to 8L), foldersRepository.recordedFolderPreferences)
         assertEquals(
             setOf(
-                SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()
+                SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey(),
+                SmartSuggestionFingerprint.forFolder("Invoices", 0.91f).storageKey()
             ),
             settingsRepository.acceptedSmartKeys[7L].orEmpty()
         )
@@ -1256,7 +1264,8 @@ private class FakeReminderScheduler : ReminderScheduler {
 }
 
 private class FakeFoldersRepository(
-    private val folders: List<FolderItem> = emptyList()
+    private val folders: List<FolderItem> = emptyList(),
+    private val preferredByCategory: Map<String, FolderItem> = emptyMap()
 ) : FoldersRepository {
     val preferredCategoryLookups = mutableListOf<String>()
     val createdFolderNames = mutableListOf<String>()
@@ -1277,7 +1286,7 @@ private class FakeFoldersRepository(
     }
     override suspend fun getPreferredFolderForCategory(category: String): FolderItem? {
         preferredCategoryLookups += category
-        return null
+        return preferredByCategory[category]
     }
 }
 

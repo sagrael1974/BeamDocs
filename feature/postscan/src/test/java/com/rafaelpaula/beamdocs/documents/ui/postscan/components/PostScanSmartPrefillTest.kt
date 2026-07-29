@@ -24,7 +24,7 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
-    fun `name-only auto-prefill does not touch a manually chosen folder`() {
+    fun `name-only auto-prefill keeps selected folder but clears proposed folder`() {
         val patch = postScanUndoPatch(
             nameAutoFilled = true,
             folderAutoFilled = false,
@@ -36,7 +36,7 @@ class PostScanSmartPrefillTest {
 
         assertEquals("Scan 2026-07-28", patch.name)
         assertEquals(42L, patch.folderId)
-        assertFalse(patch.clearProposedFolder)
+        assertTrue(patch.clearProposedFolder)
     }
 
     @Test

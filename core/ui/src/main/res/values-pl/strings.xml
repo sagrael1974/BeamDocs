@@ -450,6 +450,7 @@
     <string name="smart_edit">Zmie&#324;</string>
     <string name="smart_ignore">Ignoruj</string>
     <string name="smart_edit_title">Zmie&#324; sugesti&#281;</string>
+    <string name="smart_edit_context">Sprawd&#378;, co BeamDocs wykry&#322;, zanim zastosujesz sugesti&#281;.</string>
     <string name="smart_row_suggested_name">Proponowana nazwa</string>
     <string name="smart_row_suggested_folder">Proponowany folder</string>
     <string name="smart_row_suggestions_found">BeamDocs znalaz&#322; sugestie</string>

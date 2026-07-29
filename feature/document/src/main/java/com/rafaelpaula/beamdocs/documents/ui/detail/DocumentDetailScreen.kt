@@ -134,7 +134,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoun
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSuggestionRow
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditDialog
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditSheet
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.list.components.MoveToFolderDialog
@@ -630,7 +630,7 @@ fun DocumentDetailScreen(
     var showDocumentTypeDialog by remember { mutableStateOf(false) }
     var showForgetCorrectionMemoryDialog by remember { mutableStateOf(false) }
     var showDocumentInfoSheet by remember { mutableStateOf(false) }
-    var showSmartEditDialog by remember { mutableStateOf(false) }
+    var showSmartEditSheet by remember { mutableStateOf(false) }
     var firstPageContentSettledReported by remember(documentId) { mutableStateOf(false) }
     val successState = uiState as? DocumentDetailUiState.Success
     val doc = successState?.document
@@ -715,7 +715,7 @@ fun DocumentDetailScreen(
         !showDocumentTypeDialog &&
         !showForgetCorrectionMemoryDialog &&
         !showDocumentInfoSheet &&
-        !showSmartEditDialog
+        !showSmartEditSheet
 
     DocumentDetailPredictiveBackHandler(
         enabled = detailBackHandlerEnabled,
@@ -900,7 +900,7 @@ fun DocumentDetailScreen(
                                 onApplySmartFolder = { folderName ->
                                     onAction(DocumentDetailAction.ApplySmartFolder(folderName))
                                 },
-                                onReviewSmartSuggestion = { showSmartEditDialog = true },
+                                onReviewSmartSuggestion = { showSmartEditSheet = true },
                                 modifier = Modifier
                                     .documentWorkspaceTelemetry(
                                         onPlaced = {},
@@ -1099,7 +1099,7 @@ fun DocumentDetailScreen(
         )
     }
 
-    if (showSmartEditDialog && doc != null) {
+    if (showSmartEditSheet && doc != null) {
         val proposedFolderName = doc.preferredFolderName
             ?: folderSuggestionName(
                 FolderSuggestionPolicy.computeFolderSuggestion(
@@ -1107,19 +1107,19 @@ fun DocumentDetailScreen(
                     confidence = FolderSuggestionConfidence.fromAnalysisConfidence(doc.analysisConfidence)
                 )
             )
-        SmartSuggestionEditDialog(
+        SmartSuggestionEditSheet(
             document = doc,
             folders = folders,
             proposedFolderName = proposedFolderName,
             onApply = { name, category, folderName ->
                 onAction(DocumentDetailAction.ApplySmartEditedSuggestion(name, category, folderName))
-                showSmartEditDialog = false
+                showSmartEditSheet = false
             },
             onIgnore = {
-                onAction(DocumentDetailAction.IgnoreSmartName)
-                showSmartEditDialog = false
+                onAction(DocumentDetailAction.IgnoreSmartSuggestion(proposedFolderName))
+                showSmartEditSheet = false
             },
-            onDismiss = { showSmartEditDialog = false }
+            onDismiss = { showSmartEditSheet = false }
         )
     }
 

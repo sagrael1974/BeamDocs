@@ -47,9 +47,15 @@ sealed class DocumentDetailAction {
     ) : DocumentDetailAction()
 
     /**
-     * Ignores only the suggested name (persisted per fingerprint). Keeps the
-     * category and any folder signal intact.
+     * Ignores the visible Smart suggestion as one product decision. Name and
+     * folder fingerprints are persisted when they are part of that suggestion;
+     * category remains internal metadata and is not a standalone visible choice.
      */
+    data class IgnoreSmartSuggestion(
+        val proposedFolderName: String? = null
+    ) : DocumentDetailAction()
+
+    /** Legacy alias kept for older call sites during the Smart suggestion migration. */
     data object IgnoreSmartName : DocumentDetailAction()
     data class SavePostScanReview(
         val name: String,

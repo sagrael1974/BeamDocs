@@ -432,8 +432,11 @@ class DocumentDetailViewModel @Inject constructor(
             is DocumentDetailAction.ApplySmartEditedSuggestion ->
                 applySmartEditedSuggestion(action.name, action.category, action.folderName)
 
+            is DocumentDetailAction.IgnoreSmartSuggestion ->
+                ignoreSmartSuggestion(action.proposedFolderName)
+
             is DocumentDetailAction.IgnoreSmartName ->
-                ignoreSmartName()
+                ignoreSmartSuggestion(proposedFolderName = null)
 
             is DocumentDetailAction.SavePostScanReview ->
                 savePostScanReview(
@@ -627,6 +630,7 @@ class DocumentDetailViewModel @Inject constructor(
                     if (matchesSuggestion) SmartNamingShadowEvent.APPLIED else SmartNamingShadowEvent.EDITED
                 )
                 recordAcceptedNameFingerprint(doc, fallbackName = null)
+                recordAcceptedFolderFingerprint(doc, fallbackFolderName = folderName)
 
                 if (targetFolderId != null) {
                     demoteMemoryFolderIfCorrected(doc, targetFolderId)
@@ -647,22 +651,36 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
-    private fun ignoreSmartName() {
+    private fun ignoreSmartSuggestion(proposedFolderName: String?) {
         val doc = currentDoc() ?: return
-        val suggested = doc.suggestedName?.trim()?.takeIf { it.isNotBlank() } ?: return
+        val suggested = doc.suggestedName?.trim()?.takeIf { it.isNotBlank() }
+        val proposedFolder = proposedFolderName?.trim()?.takeIf { it.isNotBlank() }
+            ?: visibleSmartFolderName(doc)
+        if (suggested == null && proposedFolder == null) return
         viewModelScope.launch {
             try {
-                settingsRepository.recordSmartSuggestionIgnored(
-                    doc.id,
-                    SmartSuggestionFingerprint
-                        .forName(suggested, doc.analysisConfidence)
-                        .storageKey()
-                )
-                // Clears only the suggested name; category and folder signal stay.
+                suggested?.let {
+                    settingsRepository.recordSmartSuggestionIgnored(
+                        doc.id,
+                        SmartSuggestionFingerprint
+                            .forName(it, doc.analysisConfidence)
+                            .storageKey()
+                    )
+                }
+                proposedFolder?.let {
+                    settingsRepository.recordSmartSuggestionIgnored(
+                        doc.id,
+                        SmartSuggestionFingerprint
+                            .forFolder(it, doc.analysisConfidence)
+                            .storageKey()
+                    )
+                }
+                // Category stays internal; ignored folder/name fingerprints hide
+                // the visible suggestion without deleting classification metadata.
                 repository.updateSmartMetadata(doc.id, doc.category, null)
                 smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.IGNORED)
             } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "ignore_smart_name_failed")
+                errorTracker.logNonFatal(e, "ignore_smart_suggestion_failed")
             }
         }
     }
@@ -681,6 +699,24 @@ class DocumentDetailViewModel @Inject constructor(
                 .storageKey()
         )
     }
+
+    private suspend fun recordAcceptedFolderFingerprint(
+        doc: DocumentDetailUiModel,
+        fallbackFolderName: String?
+    ) {
+        val acceptedValue = fallbackFolderName?.trim()?.takeIf { it.isNotBlank() }
+            ?: visibleSmartFolderName(doc)
+            ?: return
+        settingsRepository.recordSmartSuggestionAccepted(
+            doc.id,
+            SmartSuggestionFingerprint
+                .forFolder(acceptedValue, doc.analysisConfidence)
+                .storageKey()
+        )
+    }
+
+    private fun visibleSmartFolderName(doc: DocumentDetailUiModel): String? =
+        doc.preferredFolderName
 
     private fun savePostScanReview(
         name: String,
