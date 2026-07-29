@@ -734,6 +734,21 @@ private fun PostScanReviewContent(
         name.takeIf { it.isNotBlank() && it != document.displayName }
     ).joinToString(" - ")
     val showAutoPrefillStrip = canUndoAutoPrefill && autoPrefillSummary.isNotBlank()
+    val smartCardSuggestedName = suggestedName ?: preSaveHeaderName
+    val smartCardStatus = when {
+        preSaveHeaderRecognition.status == com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus.RUNNING ->
+            OcrStatus.PENDING
+        preSaveHeaderResult != null -> OcrStatus.DONE
+        else -> document.ocrStatus
+    }
+    val hasSmartReviewSuggestion = smartCardStatus == OcrStatus.PENDING ||
+        smartCardSuggestedName != null ||
+        suggestedFolderName != null
+    val smartStripRole = postScanSmartStripRole(
+        state = smartSuggestionState,
+        hasAutoPrefillUndo = showAutoPrefillStrip,
+        hasReviewSuggestion = hasSmartReviewSuggestion
+    )
     val saveReview: (Boolean, Boolean) -> Unit = { requiresSignature, signNow ->
         if (!isSaving) {
             val effectiveProposed = postScanSaveProposedFolderName(
@@ -789,7 +804,7 @@ private fun PostScanReviewContent(
                 onTextClick = { showOcrTextViewer = true }
             )
 
-        if (showAutoPrefillStrip) {
+        if (smartStripRole == PostScanSmartStripRole.AutoPrefillUndo) {
             SmartAutoPrefillStrip(
                 summary = autoPrefillSummary,
                 onClick = { showDetailsSheet = true },
@@ -820,19 +835,7 @@ private fun PostScanReviewContent(
             )
         }
 
-        val smartCardSuggestedName = suggestedName ?: preSaveHeaderName
-        val smartCardStatus = when {
-            preSaveHeaderRecognition.status == com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus.RUNNING ->
-                OcrStatus.PENDING
-            preSaveHeaderResult != null -> OcrStatus.DONE
-            else -> document.ocrStatus
-        }
-        if (postScanAllowsSmartStrip(smartSuggestionState) && !showAutoPrefillStrip && (
-                smartCardStatus == OcrStatus.PENDING ||
-                    smartCardSuggestedName != null ||
-                    suggestedFolderName != null
-                )
-        ) {
+        if (smartStripRole == PostScanSmartStripRole.ReviewSuggestion) {
             SmartReviewStrip(
                 ocrStatus = smartCardStatus,
                 suggestedName = smartCardSuggestedName,

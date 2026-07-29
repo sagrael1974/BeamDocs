@@ -23,6 +23,12 @@ internal enum class PostScanSmartSuggestionState {
     ExplicitNoFolder
 }
 
+internal enum class PostScanSmartStripRole {
+    Hidden,
+    ReviewSuggestion,
+    AutoPrefillUndo
+}
+
 internal fun postScanSmartStateForSuggestionAvailability(
     current: PostScanSmartSuggestionState,
     hasVisibleSuggestion: Boolean
@@ -36,6 +42,17 @@ internal fun postScanSmartStateForSuggestionAvailability(
 
 internal fun postScanAllowsSmartStrip(state: PostScanSmartSuggestionState): Boolean =
     state != PostScanSmartSuggestionState.Dismissed
+
+internal fun postScanSmartStripRole(
+    state: PostScanSmartSuggestionState,
+    hasAutoPrefillUndo: Boolean,
+    hasReviewSuggestion: Boolean
+): PostScanSmartStripRole = when {
+    hasAutoPrefillUndo -> PostScanSmartStripRole.AutoPrefillUndo
+    !postScanAllowsSmartStrip(state) -> PostScanSmartStripRole.Hidden
+    hasReviewSuggestion -> PostScanSmartStripRole.ReviewSuggestion
+    else -> PostScanSmartStripRole.Hidden
+}
 
 internal fun postScanAllowsProposedFolder(state: PostScanSmartSuggestionState): Boolean =
     state != PostScanSmartSuggestionState.Dismissed &&

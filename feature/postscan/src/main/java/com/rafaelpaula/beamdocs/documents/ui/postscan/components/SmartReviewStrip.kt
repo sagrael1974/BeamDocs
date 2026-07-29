@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,14 +71,14 @@ internal fun SmartStrip(
             modifier = Modifier.fillMaxWidth(),
             onClick = onClick ?: {},
             enabled = onClick != null,
-            color = palette.secondaryCont,
+            color = palette.surface,
             shape = RoundedCornerShape(BeamRadius.lg),
-            border = BorderStroke(BeamUi.borderThin, palette.smartSuggestionBorder)
+            border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
         ) {
             Column(
                 modifier = Modifier.padding(
                     horizontal = BeamUi.space12,
-                    vertical = BeamUi.space8
+                    vertical = BeamUi.space6
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
             ) {
@@ -89,7 +90,7 @@ internal fun SmartStrip(
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
                 ) {
                     Surface(
-                        color = palette.secondary,
+                        color = palette.secondaryCont,
                         shape = RoundedCornerShape(BeamRadius.sm),
                         modifier = Modifier.size(BeamUi.smartIconContainer)
                     ) {
@@ -97,7 +98,7 @@ internal fun SmartStrip(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
-                                tint = palette.onSecondary,
+                                tint = palette.secondary,
                                 modifier = Modifier.size(BeamUi.iconSm)
                             )
                         }
@@ -106,7 +107,7 @@ internal fun SmartStrip(
                     SmartStripText(
                         label = label,
                         value = value,
-                        labelColor = palette.onSecondaryCont,
+                        labelColor = palette.secondary,
                         valueColor = palette.text,
                         modifier = Modifier.weight(1f)
                     )
@@ -158,26 +159,21 @@ private fun SmartStripActionButton(
     fillWidth: Boolean
 ) {
     val palette = postScanPalette()
-    Surface(
+    TextButton(
         onClick = action.onClick,
-        color = palette.secondary,
-        shape = RoundedCornerShape(BeamRadius.pill),
         modifier = Modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = BeamUi.minTouchTarget)
     ) {
         Row(
-            modifier = Modifier.padding(
-                horizontal = BeamUi.space12,
-                vertical = BeamUi.space8
-            ),
+            modifier = Modifier.padding(horizontal = BeamUi.space8),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             Text(
                 text = action.label,
                 style = MaterialTheme.typography.labelLarge,
-                color = palette.onSecondary,
+                color = palette.secondary,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

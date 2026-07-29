@@ -40,6 +40,50 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
+    fun `auto prefill undo role wins over review suggestion`() {
+        val role = postScanSmartStripRole(
+            state = PostScanSmartSuggestionState.AutoApplied,
+            hasAutoPrefillUndo = true,
+            hasReviewSuggestion = true
+        )
+
+        assertEquals(PostScanSmartStripRole.AutoPrefillUndo, role)
+    }
+
+    @Test
+    fun `dismissed smart state hides review suggestion role`() {
+        val role = postScanSmartStripRole(
+            state = PostScanSmartSuggestionState.Dismissed,
+            hasAutoPrefillUndo = false,
+            hasReviewSuggestion = true
+        )
+
+        assertEquals(PostScanSmartStripRole.Hidden, role)
+    }
+
+    @Test
+    fun `visible suggestion uses review role when undo is unavailable`() {
+        val role = postScanSmartStripRole(
+            state = PostScanSmartSuggestionState.Suggested,
+            hasAutoPrefillUndo = false,
+            hasReviewSuggestion = true
+        )
+
+        assertEquals(PostScanSmartStripRole.ReviewSuggestion, role)
+    }
+
+    @Test
+    fun `smart strip stays hidden without undo or review suggestion`() {
+        val role = postScanSmartStripRole(
+            state = PostScanSmartSuggestionState.Suggested,
+            hasAutoPrefillUndo = false,
+            hasReviewSuggestion = false
+        )
+
+        assertEquals(PostScanSmartStripRole.Hidden, role)
+    }
+
+    @Test
     fun `explicit no folder keeps smart strip available but blocks proposed folder save`() {
         val state = postScanSmartStateForSuggestionAvailability(
             current = PostScanSmartSuggestionState.ExplicitNoFolder,
