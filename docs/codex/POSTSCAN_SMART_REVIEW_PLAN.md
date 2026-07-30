@@ -1,6 +1,6 @@
 # PostScan Smart Review — plan wdrożenia
 
-Status: **1′, 2, 3, 4, 5, 6, F6 wdrożone i zweryfikowane na urządzeniu; legacy w VM (§20.6) posprzątane; zostaje Slice 7/8.** Punkt wejścia: §0.
+Status: **1′, 2, 3, 4, 5, 6, 7, F6 wdrożone; legacy w VM (§20.6) posprzątane; zostaje Slice 8.** Punkt wejścia: §0.
 Branch: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-30
 
@@ -22,8 +22,9 @@ Sekcja dla osoby (albo agenta), która widzi ten dokument pierwszy raz. Jeśli c
 | Slice 5 (auto-apply + rebuild paska) | ✅ **wdrożony i zweryfikowany na urządzeniu** — pasek `Hidden\|Smart`, 3 zmienne stanu, auto-apply reguła A wpięta w ekran — §8, §20 |
 | Slice 3 (outcomy zapisu) | ✅ **wdrożony** — ekran liczy `nameOutcome`/`folderOutcome` i odpala gałąź outcome-driven VM; na urządzeniu potwierdzone accepted fingerprinty (stabilny format bez pasma) — §6 |
 | Slice 6 (trzy decyzje w sheecie) | ✅ **wdrożony** — `Übernehmen`/`Vorschlag ablehnen`/`Abbrechen`, `postScanRejectSuggestionPatch` — §9, §20.4 |
+| Slice 7 (wspólna bramka widoczności) | ✅ **wdrożony** — PostScan gatuje pasek `SmartSuggestionUiPolicy.evaluate` jak Detail; `postScanPolicyAllowsStrip` (bypass dla headera bez fingerprintów, learned-title, analizy/kept-private) — §10 |
 | F6 (Remind w tool-rail) | ✅ zrobione |
-| Slice 7, 8 | ⬜ nierozpoczęte |
+| Slice 8 (PDF preview) | ⬜ nierozpoczęte |
 
 Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `65892219`, `e0282783`. Slice 2 i 4: patrz `git log`.
 
@@ -33,7 +34,8 @@ Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `658
 2. ~~**Slice 5-UI + Slice 6 razem**~~ ✅ **zrobione i zweryfikowane na urządzeniu (2026-07-30).** Ekran przepisany wg §20: stan zwinięty do 3 zmiennych (+ zachowany enum sesyjny dla folder-pickera/Slice 7), pasek `Hidden\|Smart`, auto-apply reguła A (`hasDateOrNumber = analysisDate != null`, decyzja (a) z §20.2), sheet na trzy decyzje. Testy `:feature:postscan` zielone; na Nothing Phone 2: auto-apply nazwy HOUSING_FEES + auto-wybór istniejącego folderu „Belege", `Übernehmen` → zapis z accepted fingerprintami nazwy i folderu (format bez pasma pewności).
 3. ~~**Slice 3**~~ ✅ **wpięty w ekran** — patrz punkt 2.
 4. ~~**§20.6 — usunięcie legacy**~~ ✅ **zrobione.** `SavePostScanReview` nie ma już `smartNameApplied`/`recordTitleCorrection`; folderowy nośnik fingerprintu przemianowany `acceptedSmartFolderName` → **`folderSuggestionName`** (nie był czysto legacy — w trybie outcome niesie klucz decyzji folderu, potwierdzone rejectem na urządzeniu; szkic §20.5 zakładał `proposedFolderName`, co gubiłoby accepted-fingerprint przy confirmie do istniejącego folderu). `savePostScanReview` w VM jest teraz zawsze outcome-driven (gałąź legacy usunięta); testy VM zaktualizowane. Konsekwencja zgodna z §6: ręczna zmiana nazwy dokumentu **bez** widocznej sugestii nie trenuje już correction memory (tylko `CORRECTED` trenuje) — to intencja Slice 3, nie regresja.
-5. **Pozostało:** (a) **Reject runtime** ✅ zweryfikowany na urządzeniu (draft cofnięty do baseline, pasek znika, ignored fingerprinty nazwy+folderu, zero accepted). (b) **Slice 7 i 8.**
+5. ~~**Slice 7**~~ ✅ **wdrożony.** PostScan buduje `SmartSuggestionUiInput` z tych samych pól co Detail i gatuje pasek na `evaluate(...).shouldShow` przez `postScanPolicyAllowsStrip(...)` (nowy parametr `policyAllowsStrip` w `postScanSmartStripRole`). Bramka **tylko chowa** zdecydowaną (ignored/accepted) sugestię full-OCR; header bez fingerprintów (§10.3), learned-title (principle 5), analiza i kept-private ją omijają. Testy: klucz ignored chowa pasek, brak klucza pokazuje (parytet z Detail); bypass headera/learned. Uwaga behawioralna: po OCR słaby fallback z headera (gdy `suggestedName` puste) też jest teraz chowany — to parytet z Detail (który go nie pokazuje), nie regresja.
+6. **Pozostało:** **Slice 8** (PDF preview: F11 retry + F12 bucket cache) — niezależny, wg §11.
 
 ### Zastane czerwone testy — nie panikuj, to nie Ty
 
@@ -879,6 +881,7 @@ Logika i tak przenosi się do `PostScanSmartPrefill.kt` i `PostScanAutoApplyPoli
 | 2026-07-30 | Auto-apply drogą (A): jawna reguła, nie `MIN_AUTO_APPLY_CONFIDENCE` | §19 udowodnił, że `analysisConfidence` bramkuje kategorię+encje, nie pewność. Użytkownik potwierdził A: dokumenty niepłatnicze auto-nazywają się tak samo, o ile mają issuer + date/number |
 | 2026-07-30 | **Slice 5-UI + 6 + wpięcie Slice 3 wdrożone i zweryfikowane na urządzeniu** | Atomowe przepisanie `PostScanReviewScreen.kt` wg §20. `hasDateOrNumber = analysisDate != null` (opcja (a), §20.2); enum sesyjny `smartSuggestionState` zachowany (folder-picker + Slice 7); legacy pola `SavePostScanReview` + gałąź VM zostawione jako osobny follow-up dla atomowości. Nothing Phone 2: auto-apply nazwy + auto-wybór istniejącego folderu, `Übernehmen`→zapis z accepted fingerprintami; `Abbrechen` bez efektu; `Vorschlag ablehnen`→draft do baseline, pasek znika, ignored fingerprinty (oba klucze) |
 | 2026-07-30 | **§20.6 — legacy w `SavePostScanReview`/VM usunięte** | Zdjęte `smartNameApplied`/`recordTitleCorrection` + gałąź legacy w `savePostScanReview` (zawsze outcome-driven). **Odstępstwo od szkicu §20.5:** `acceptedSmartFolderName` nie usunięty tylko przemianowany na `folderSuggestionName` — w trybie outcome jest kluczem fingerprintu decyzji folderu (accept i reject), a oparcie go na `proposedFolderName` (jak w szkicu) gubiłoby accepted-fingerprint przy confirmie do istniejącego folderu i mogłoby lazy-tworzyć odrzucony folder. Testy VM zaktualizowane; oba moduły zielone (`--rerun-tasks`) |
+| 2026-07-30 | **Slice 7 wdrożony** | PostScan gatuje pasek tą samą `SmartSuggestionUiPolicy` co Detail. Kompozycja bramki wydzielona do czystej `postScanPolicyAllowsStrip` (testowalna bez Compose): policy może **tylko chować** zdecydowaną sugestię full-OCR; header (ocrDone=false / brak `suggestedName`), learned-title i kept-private/analiza omijają ją. Świadoma konsekwencja: po OCR słaby fallback z pre-save headera jest chowany = parytet z Detail |
 
 ---
 

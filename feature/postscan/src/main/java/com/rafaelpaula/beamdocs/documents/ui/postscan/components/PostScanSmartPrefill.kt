@@ -223,17 +223,41 @@ internal fun postScanAllowsSmartStrip(state: PostScanSmartSuggestionState): Bool
 
 /**
  * The single Smart strip is shown ([Smart]) when there is something to review or
- * analysis is running, unless the review was dismissed for this session or the
- * suggestion was rejected in the sheet. Rejection hides the strip immediately so
- * the rejected suggestion does not linger.
+ * analysis is running, unless the review was dismissed for this session, the
+ * suggestion was rejected in the sheet, or the shared visibility policy has gated
+ * a decided (previously ignored/accepted) full-OCR suggestion out ([Slice 7]).
+ * Rejection hides the strip immediately so the rejected suggestion does not linger.
+ *
+ * @param policyAllowsStrip result of the shared [SmartSuggestionUiPolicy] gate,
+ *   already OR'd with the bypass reasons (pre-save header without fingerprints,
+ *   learned title, analysing/kept-private) so it can only *hide* a decided
+ *   full-OCR suggestion here — never the analysing or header strip.
  */
+/**
+ * Slice 7 gate composition: whether the strip may show, given the shared
+ * [SmartSuggestionUiPolicy] result and the bypass reasons. The policy governs
+ * only the persisted full-OCR path; the pre-save header has no fingerprints in
+ * the DB (§10.3), the learned title is the user's own prior decision
+ * (principle 5), and analysing/kept-private are session states — all bypass, so a
+ * `false` policy result can only ever hide a *decided* full-OCR suggestion here.
+ */
+internal fun postScanPolicyAllowsStrip(
+    policyShouldShow: Boolean,
+    ocrDone: Boolean,
+    isAnalyzing: Boolean,
+    keptPrivate: Boolean,
+    nameIsLearnedTitle: Boolean
+): Boolean = policyShouldShow || !ocrDone || isAnalyzing || keptPrivate || nameIsLearnedTitle
+
 internal fun postScanSmartStripRole(
     state: PostScanSmartSuggestionState,
     sheetDecision: PostScanSheetDecision,
+    policyAllowsStrip: Boolean,
     hasSuggestionOrAnalyzing: Boolean
 ): PostScanSmartStripRole = when {
     state == PostScanSmartSuggestionState.Dismissed -> PostScanSmartStripRole.Hidden
     sheetDecision == PostScanSheetDecision.Rejected -> PostScanSmartStripRole.Hidden
+    !policyAllowsStrip -> PostScanSmartStripRole.Hidden
     hasSuggestionOrAnalyzing -> PostScanSmartStripRole.Smart
     else -> PostScanSmartStripRole.Hidden
 }

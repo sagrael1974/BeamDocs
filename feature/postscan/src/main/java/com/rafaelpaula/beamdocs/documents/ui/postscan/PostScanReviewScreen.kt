@@ -130,6 +130,8 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSeed
 import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.SmartOutcome
+import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiInput
+import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiPolicy
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
@@ -731,6 +733,12 @@ private fun PostScanReviewContent(
         ?.takeIf { postScanAllowsProposedFolder(smartSuggestionState) }
     val autoSelectableFolderId =
         PostScanAutoApplyPolicy.postScanAutoSelectableFolderId(suggestion, folders)
+    // The learned title is the user's own prior decision (principle 5): highest
+    // trust, and it bypasses both the auto-apply gate and the Slice 7 visibility
+    // policy below.
+    val nameIsLearnedTitle = suggestion.name != null &&
+        suggestion.name == document.learnedTitleProposal?.trim() &&
+        document.canAutoPrefillLearnedTitle
 
     // Slice 5 §1–3 (decision A). Auto-apply writes only what the policy allows:
     // the name when analysis carries a recognized type + issuer + date/number (or
@@ -743,8 +751,6 @@ private fun PostScanReviewContent(
         if (smartSheetDecision != PostScanSheetDecision.None) return@LaunchedEffect
         val suggestedName = suggestion.name
         if (!smartNameAutoApplied && suggestedName != null && name == document.displayName) {
-            val nameIsLearnedTitle = suggestedName == document.learnedTitleProposal?.trim() &&
-                document.canAutoPrefillLearnedTitle
             val applyName = PostScanAutoApplyPolicy.postScanShouldAutoApplyName(
                 suggestion = suggestion,
                 autoApplyEnabled = PostScanAutoApplyPolicy.AUTO_APPLY_ENABLED,
@@ -784,10 +790,34 @@ private fun PostScanReviewContent(
             stringResource(R.string.smart_name_privacy_note)
         null -> null
     }
+    // Slice 7: the same persisted-suggestion visibility gate as Detail, so a
+    // suggestion the user already ignored/accepted (matching fingerprint) does not
+    // reappear here. Fed the same fields as Detail's DetailSmartSuggestionRow.
+    val smartUiDecision = SmartSuggestionUiPolicy.evaluate(
+        SmartSuggestionUiInput(
+            ocrDone = document.ocrStatus == OcrStatus.DONE,
+            analysisConfidence = document.analysisConfidence,
+            suggestedName = document.suggestedName,
+            currentName = document.displayName,
+            proposedFolderName = suggestion.folderName,
+            currentFolderId = selectedFolderId,
+            category = document.category,
+            ignoredFingerprintKeys = document.ignoredSmartFingerprintKeys,
+            acceptedFingerprintKeys = document.acceptedSmartFingerprintKeys
+        )
+    )
+    val policyAllowsStrip = postScanPolicyAllowsStrip(
+        policyShouldShow = smartUiDecision.shouldShow,
+        ocrDone = document.ocrStatus == OcrStatus.DONE,
+        isAnalyzing = suggestion.isAnalyzing,
+        keptPrivate = suggestion.namePrivacyKeptPrivate,
+        nameIsLearnedTitle = nameIsLearnedTitle
+    )
     // One strip, two presentation states, one destination (the Smart sheet).
     val stripRole = postScanSmartStripRole(
         state = smartSuggestionState,
         sheetDecision = smartSheetDecision,
+        policyAllowsStrip = policyAllowsStrip,
         hasSuggestionOrAnalyzing = suggestion.hasAnything ||
             suggestion.isAnalyzing ||
             suggestion.namePrivacyKeptPrivate

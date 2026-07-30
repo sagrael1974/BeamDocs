@@ -2,6 +2,9 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.detail.SmartOutcome
+import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionFingerprint
+import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiInput
+import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiPolicy
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -91,6 +94,7 @@ class PostScanSmartPrefillTest {
         val role = postScanSmartStripRole(
             state = PostScanSmartSuggestionState.Suggested,
             sheetDecision = PostScanSheetDecision.None,
+            policyAllowsStrip = true,
             hasSuggestionOrAnalyzing = true
         )
 
@@ -102,6 +106,7 @@ class PostScanSmartPrefillTest {
         val role = postScanSmartStripRole(
             state = PostScanSmartSuggestionState.Dismissed,
             sheetDecision = PostScanSheetDecision.None,
+            policyAllowsStrip = true,
             hasSuggestionOrAnalyzing = true
         )
 
@@ -113,6 +118,7 @@ class PostScanSmartPrefillTest {
         val role = postScanSmartStripRole(
             state = PostScanSmartSuggestionState.Suggested,
             sheetDecision = PostScanSheetDecision.Rejected,
+            policyAllowsStrip = true,
             hasSuggestionOrAnalyzing = true
         )
 
@@ -124,10 +130,83 @@ class PostScanSmartPrefillTest {
         val role = postScanSmartStripRole(
             state = PostScanSmartSuggestionState.Suggested,
             sheetDecision = PostScanSheetDecision.None,
+            policyAllowsStrip = true,
             hasSuggestionOrAnalyzing = false
         )
 
         assertEquals(PostScanSmartStripRole.Hidden, role)
+    }
+
+    @Test
+    fun `Slice 7 policy gate hides the strip even with a suggestion present`() {
+        // A full-OCR suggestion the shared policy has gated out (previously
+        // ignored/accepted) must not reappear in PostScan.
+        val role = postScanSmartStripRole(
+            state = PostScanSmartSuggestionState.Suggested,
+            sheetDecision = PostScanSheetDecision.None,
+            policyAllowsStrip = false,
+            hasSuggestionOrAnalyzing = true
+        )
+
+        assertEquals(PostScanSmartStripRole.Hidden, role)
+    }
+
+    @Test
+    fun `Slice 7 ignored fingerprint hides the strip and an absent key shows it`() {
+        val suggestedName = "Invoice 2026"
+        val confidence = 0.9f
+        val ignoredKey = SmartSuggestionFingerprint
+            .forName(suggestedName, confidence).storageKey()
+
+        fun allows(ignoredKeys: Set<String>): Boolean {
+            val decision = SmartSuggestionUiPolicy.evaluate(
+                SmartSuggestionUiInput(
+                    ocrDone = true,
+                    analysisConfidence = confidence,
+                    suggestedName = suggestedName,
+                    currentName = "Scan 2026-07-28",
+                    proposedFolderName = null,
+                    currentFolderId = null,
+                    category = "invoice",
+                    ignoredFingerprintKeys = ignoredKeys
+                )
+            )
+            return postScanPolicyAllowsStrip(
+                policyShouldShow = decision.shouldShow,
+                ocrDone = true,
+                isAnalyzing = false,
+                keptPrivate = false,
+                nameIsLearnedTitle = false
+            )
+        }
+
+        // The same suggestion shows without a matching key, and hides once it has
+        // been ignored — the DoD parity with Detail.
+        assertTrue(allows(emptySet()))
+        assertFalse(allows(setOf(ignoredKey)))
+    }
+
+    @Test
+    fun `Slice 7 policy never hides the analysing or learned-title strip`() {
+        // A gated policy result (false) is overridden by the bypass reasons.
+        assertTrue(
+            postScanPolicyAllowsStrip(
+                policyShouldShow = false,
+                ocrDone = false,
+                isAnalyzing = true,
+                keptPrivate = false,
+                nameIsLearnedTitle = false
+            )
+        )
+        assertTrue(
+            postScanPolicyAllowsStrip(
+                policyShouldShow = false,
+                ocrDone = true,
+                isAnalyzing = false,
+                keptPrivate = false,
+                nameIsLearnedTitle = true
+            )
+        )
     }
 
     @Test
