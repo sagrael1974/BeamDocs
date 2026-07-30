@@ -29,8 +29,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState
 
 /**
  * One trailing action a [SmartStrip] can carry: a label plus its click.
@@ -197,79 +195,59 @@ private fun SmartStripActionButton(
 }
 
 /**
- * Compact review strip. It shows only the user-facing name/folder suggestion;
- * category/type stays an internal Smart signal.
+ * The single PostScan Smart strip (Slice 5 §4). Two presentation states, one
+ * destination:
+ *  - [autoApplied] → "Smart named it" with an `Ändern` action,
+ *  - otherwise → "Smart proposes" with a `Prüfen` action,
+ *  - [isAnalyzing] → an analysing placeholder with no action.
+ *
+ * The whole strip and its single action open the Smart sheet ([onOpenSheet]) —
+ * never Dokumentinfo (F2), and there is no inline folder-create action (F14).
+ * Only user-facing name/folder values show; category/type stays an internal
+ * signal.
  */
 @Composable
 internal fun SmartReviewStrip(
-    ocrStatus: OcrStatus,
+    isAnalyzing: Boolean,
+    autoApplied: Boolean,
     suggestedName: String?,
-    learnedTitleProposal: String?,
     proposedFolderName: String?,
-    namePrivacyState: SmartNamePrivacyUiState?,
-    canCreateSuggestedFolder: Boolean,
-    onReview: () -> Unit,
-    onCreateSuggestedFolder: () -> Unit
+    keptPrivate: Boolean,
+    onOpenSheet: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val ocrReady = ocrStatus == OcrStatus.DONE
-    val ocrInProgress = ocrStatus == OcrStatus.PENDING || ocrStatus == OcrStatus.PROCESSING
-    val keptPrivate = namePrivacyState == SmartNamePrivacyUiState.KeptPrivate
-    val userFacingSuggestion = learnedTitleProposal ?: suggestedName ?: proposedFolderName
+    val userFacingSuggestion = suggestedName ?: proposedFolderName
+    if (!isAnalyzing && !keptPrivate && userFacingSuggestion == null) return
 
-    val action: SmartStripAction? = when {
-        ocrReady && userFacingSuggestion != null -> SmartStripAction(
-            label = stringResource(R.string.smart_row_action_review),
-            onClick = onReview
-        )
-        ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> SmartStripAction(
-            label = stringResource(R.string.smart_create_folder),
-            onClick = onCreateSuggestedFolder
-        )
-        else -> null
-    }
-    val shouldShow = ocrInProgress ||
-        keptPrivate ||
-        userFacingSuggestion != null
-    if (!shouldShow) return
-
-    val label = if (ocrInProgress) {
-        stringResource(R.string.smart_analyzing_title)
-    } else {
-        stringResource(R.string.smart_postscan_title)
+    val label = when {
+        isAnalyzing -> stringResource(R.string.smart_analyzing_title)
+        autoApplied -> stringResource(R.string.smart_auto_prefill_title)
+        else -> stringResource(R.string.smart_postscan_title)
     }
     val value = when {
-        ocrInProgress -> stringResource(R.string.smart_analyzing_body)
+        isAnalyzing -> stringResource(R.string.smart_analyzing_body)
         keptPrivate -> stringResource(R.string.smart_name_kept_private)
         else -> userFacingSuggestion ?: return
     }
+    val action: SmartStripAction? = if (isAnalyzing) {
+        null
+    } else {
+        SmartStripAction(
+            label = if (autoApplied) {
+                stringResource(R.string.smart_row_action_rename)
+            } else {
+                stringResource(R.string.smart_row_action_review)
+            },
+            onClick = onOpenSheet
+        )
+    }
 
     SmartStrip(
+        modifier = modifier,
         icon = BeamIcons.Sparkle,
         label = label,
         value = value,
         action = action,
-        onClick = if (ocrReady && userFacingSuggestion != null) onReview else null
-    )
-}
-
-/**
- * Undo strip shown after a Smart auto-prefill. Tapping the strip opens the
- * details sheet; the trailing action reverts the auto-filled fields.
- */
-@Composable
-internal fun SmartAutoPrefillStrip(
-    summary: String,
-    onClick: () -> Unit,
-    onUndo: () -> Unit
-) {
-    SmartStrip(
-        icon = BeamIcons.Sparkle,
-        label = stringResource(R.string.smart_auto_prefill_title),
-        value = summary,
-        action = SmartStripAction(
-            label = stringResource(R.string.smart_prefill_undo),
-            onClick = onUndo
-        ),
-        onClick = onClick
+        onClick = onOpenSheet
     )
 }

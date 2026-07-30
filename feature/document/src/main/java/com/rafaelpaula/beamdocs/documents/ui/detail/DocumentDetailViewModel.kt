@@ -453,11 +453,9 @@ class DocumentDetailViewModel @Inject constructor(
                     folderId = action.folderId,
                     requiresSignature = action.requiresSignature,
                     signNow = action.signNow,
-                    recordTitleCorrection = action.recordTitleCorrection,
-                    smartNameApplied = action.smartNameApplied,
-                    acceptedSmartFolderName = action.acceptedSmartFolderName,
                     proposedFolderName = action.proposedFolderName,
                     visibleSuggestedName = action.visibleSuggestedName,
+                    folderSuggestionName = action.folderSuggestionName,
                     nameOutcome = action.nameOutcome,
                     folderOutcome = action.folderOutcome
                 )
@@ -802,11 +800,9 @@ class DocumentDetailViewModel @Inject constructor(
         folderId: Long?,
         requiresSignature: Boolean,
         signNow: Boolean,
-        recordTitleCorrection: Boolean,
-        smartNameApplied: Boolean,
-        acceptedSmartFolderName: String?,
         proposedFolderName: String?,
         visibleSuggestedName: String? = null,
+        folderSuggestionName: String? = null,
         nameOutcome: SmartOutcome = SmartOutcome.NONE,
         folderOutcome: SmartOutcome = SmartOutcome.NONE
     ) {
@@ -814,54 +810,38 @@ class DocumentDetailViewModel @Inject constructor(
         val doc = currentDoc() ?: return
         isSavingPostScanReview = true
         cancelPreSaveHeaderRecognition(resetState = false)
-        // Outcome mode is Slice 3's path, used once Slice 5 makes the screen
-        // compute per-field outcomes. Until then callers leave both NONE and the
-        // legacy smartNameApplied/acceptedSmartFolderName branch runs unchanged.
-        val outcomeMode = nameOutcome != SmartOutcome.NONE || folderOutcome != SmartOutcome.NONE
+        // Outcome-driven (Slice 3/5): the screen always computes per-field
+        // outcomes. NONE means no visible suggestion for that field, so it records
+        // nothing — equivalent to a plain manual save.
         viewModelScope.launch {
             try {
                 val trimmedName = name.trim()
-                val nameIsCorrected = outcomeMode && nameOutcome == SmartOutcome.CORRECTED
+                val nameIsCorrected = nameOutcome == SmartOutcome.CORRECTED
                 val shouldRecordTitleCorrection = trimmedName.isNotBlank() &&
                     trimmedName != doc.displayName &&
-                    (recordTitleCorrection || nameIsCorrected)
+                    nameIsCorrected
                 if (trimmedName.isNotBlank() && trimmedName != doc.displayName) {
-                    val nameSource = when {
-                        outcomeMode -> when (nameOutcome) {
-                            SmartOutcome.CONFIRMED,
-                            SmartOutcome.AUTO_APPLIED_UNREVIEWED -> DocumentNameSource.SMART_APPLIED
-                            else -> DocumentNameSource.USER
-                        }
-                        recordTitleCorrection -> DocumentNameSource.USER
-                        smartNameApplied -> DocumentNameSource.SMART_APPLIED
+                    val nameSource = when (nameOutcome) {
+                        SmartOutcome.CONFIRMED,
+                        SmartOutcome.AUTO_APPLIED_UNREVIEWED -> DocumentNameSource.SMART_APPLIED
                         else -> DocumentNameSource.USER
                     }
                     repository.renameDocumentWithNameSource(doc.id, trimmedName, nameSource)
-                    if (!outcomeMode && shouldRecordTitleCorrection) {
-                        smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.EDITED)
-                    }
                 }
-                if (outcomeMode) {
-                    recordSmartOutcome(
-                        doc = doc,
-                        field = SmartSuggestionField.NAME,
-                        outcome = nameOutcome,
-                        values = listOfNotNull(visibleSuggestedName, trimmedName)
-                    )
-                    recordSmartOutcome(
-                        doc = doc,
-                        field = SmartSuggestionField.FOLDER,
-                        outcome = folderOutcome,
-                        values = listOfNotNull(acceptedSmartFolderName ?: proposedFolderName)
-                    )
-                    if (nameOutcome != SmartOutcome.NONE || folderOutcome != SmartOutcome.NONE) {
-                        repository.updateSmartMetadata(doc.id, doc.category, null)
-                    }
-                } else {
-                    if (smartNameApplied && trimmedName.isNotBlank()) {
-                        smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
-                        recordAcceptedNameFingerprint(doc, fallbackName = trimmedName)
-                    }
+                recordSmartOutcome(
+                    doc = doc,
+                    field = SmartSuggestionField.NAME,
+                    outcome = nameOutcome,
+                    values = listOfNotNull(visibleSuggestedName, trimmedName)
+                )
+                recordSmartOutcome(
+                    doc = doc,
+                    field = SmartSuggestionField.FOLDER,
+                    outcome = folderOutcome,
+                    values = listOfNotNull(folderSuggestionName ?: proposedFolderName)
+                )
+                if (nameOutcome != SmartOutcome.NONE || folderOutcome != SmartOutcome.NONE) {
+                    repository.updateSmartMetadata(doc.id, doc.category, null)
                 }
                 val resolvedProposedFolderId = if (folderId == null) {
                     resolveProposedFolderId(proposedFolderName, doc.category, doc.analysisConfidence)
@@ -870,17 +850,6 @@ class DocumentDetailViewModel @Inject constructor(
                 }
                 val effectiveFolderId = folderId ?: resolvedProposedFolderId
                 val shouldRecordFolderLearning = folderId != null || resolvedProposedFolderId != null
-                if (!outcomeMode) {
-                    acceptedSmartFolderName
-                        ?.trim()
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let { acceptedFolder ->
-                            recordAcceptedFolderFingerprint(doc, fallbackFolderName = acceptedFolder)
-                        }
-                    if (smartNameApplied || !acceptedSmartFolderName.isNullOrBlank()) {
-                        repository.updateSmartMetadata(doc.id, doc.category, null)
-                    }
-                }
                 demoteMemoryFolderIfCorrected(doc, effectiveFolderId)
                 repository.moveDocumentsToFolder(listOf(doc.id), effectiveFolderId)
                 repository.updateRequiresSignature(doc.id, requiresSignature)

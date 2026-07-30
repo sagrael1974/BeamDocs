@@ -669,8 +669,10 @@ class DocumentDetailViewModelTest {
                 folderId = 8L,
                 requiresSignature = false,
                 signNow = false,
-                smartNameApplied = true,
-                acceptedSmartFolderName = "Invoices"
+                visibleSuggestedName = "Invoice 2026",
+                folderSuggestionName = "Invoices",
+                nameOutcome = SmartOutcome.CONFIRMED,
+                folderOutcome = SmartOutcome.CONFIRMED
             )
         )
         runCurrent()
@@ -1024,7 +1026,7 @@ class DocumentDetailViewModelTest {
                     folderId = null,
                     requiresSignature = false,
                     signNow = false,
-                    acceptedSmartFolderName = "Invoices",
+                    folderSuggestionName = "Invoices",
                     visibleSuggestedName = "Invoice 2026",
                     nameOutcome = SmartOutcome.CONFIRMED,
                     folderOutcome = SmartOutcome.CORRECTED

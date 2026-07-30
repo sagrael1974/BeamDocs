@@ -125,21 +125,6 @@ internal fun postScanSmartSuggestion(
     )
 }
 
-/**
- * Result of the user undoing a Smart auto-prefill, treated as a form patch.
- *
- * Only the fields Smart actually filled are reverted to their baseline; any
- * field the user changed by hand (or that Smart never touched) is left exactly
- * as it is. Undo also clears any still-visible proposed folder, because the
- * user is undoing the whole visible Smart suggestion for this review session.
- * The patch never clears a category.
- */
-internal data class PostScanUndoPatch(
-    val name: String,
-    val folderId: Long?,
-    val clearProposedFolder: Boolean
-)
-
 internal data class PostScanDocumentInfoFolderPresentation(
     val selectedFolderName: String?,
     val proposedFolderName: String?
@@ -156,11 +141,13 @@ internal enum class PostScanSmartSuggestionState {
     ExplicitNoFolder
 }
 
-internal enum class PostScanSmartStripRole {
-    Hidden,
-    ReviewSuggestion,
-    AutoPrefillUndo
-}
+/**
+ * The Smart strip has exactly two states (Slice 5 §4): [Hidden], or [Smart] with
+ * one destination — the Smart sheet. The old two-role model (a separate
+ * auto-prefill-undo strip opening Dokumentinfo) is gone; the "applied" vs
+ * "proposed" difference is a presentation detail of the single strip, not a role.
+ */
+internal enum class PostScanSmartStripRole { Hidden, Smart }
 
 /**
  * The terminal decision the user made in the Smart sheet during one review.
@@ -234,14 +221,20 @@ internal fun postScanSmartStateForSuggestionAvailability(
 internal fun postScanAllowsSmartStrip(state: PostScanSmartSuggestionState): Boolean =
     state != PostScanSmartSuggestionState.Dismissed
 
+/**
+ * The single Smart strip is shown ([Smart]) when there is something to review or
+ * analysis is running, unless the review was dismissed for this session or the
+ * suggestion was rejected in the sheet. Rejection hides the strip immediately so
+ * the rejected suggestion does not linger.
+ */
 internal fun postScanSmartStripRole(
     state: PostScanSmartSuggestionState,
-    hasAutoPrefillUndo: Boolean,
-    hasReviewSuggestion: Boolean
+    sheetDecision: PostScanSheetDecision,
+    hasSuggestionOrAnalyzing: Boolean
 ): PostScanSmartStripRole = when {
-    hasAutoPrefillUndo -> PostScanSmartStripRole.AutoPrefillUndo
-    !postScanAllowsSmartStrip(state) -> PostScanSmartStripRole.Hidden
-    hasReviewSuggestion -> PostScanSmartStripRole.ReviewSuggestion
+    state == PostScanSmartSuggestionState.Dismissed -> PostScanSmartStripRole.Hidden
+    sheetDecision == PostScanSheetDecision.Rejected -> PostScanSmartStripRole.Hidden
+    hasSuggestionOrAnalyzing -> PostScanSmartStripRole.Smart
     else -> PostScanSmartStripRole.Hidden
 }
 
@@ -257,26 +250,6 @@ internal fun postScanSaveProposedFolderName(
     ?.takeIf { selectedFolderId == null }
     ?.takeIf { postScanAllowsProposedFolder(state) }
 
-internal fun postScanSmartFolderNameToPersist(
-    acceptedSmartFolderName: String?,
-    rawSuggestedFolderName: String?,
-    hasAutoPrefilledFolder: Boolean,
-    folderSelectionIsExplicit: Boolean,
-    state: PostScanSmartSuggestionState
-): String? =
-    acceptedSmartFolderName?.trim()?.takeIf { it.isNotBlank() }
-        ?: rawSuggestedFolderName?.trim()?.takeIf { it.isNotBlank() }?.takeIf {
-            hasAutoPrefilledFolder && !folderSelectionIsExplicit
-        }
-        ?: rawSuggestedFolderName?.trim()?.takeIf { it.isNotBlank() }?.takeIf {
-            state == PostScanSmartSuggestionState.ExplicitNoFolder
-        }
-
-internal fun postScanSmartNameApplied(
-    hasAutoPrefilledName: Boolean,
-    titleCorrectionIsExplicit: Boolean
-): Boolean = hasAutoPrefilledName && !titleCorrectionIsExplicit
-
 internal fun postScanDocumentInfoFolderPresentation(
     state: PostScanSmartSuggestionState,
     selectedFolderName: String?,
@@ -289,77 +262,25 @@ internal fun postScanDocumentInfoFolderPresentation(
             ?.takeIf { postScanAllowsProposedFolder(state) }
     )
 
-internal fun postScanShouldAutoApplyFolder(
-    hasAutoPrefilledFolder: Boolean,
-    folderSelectionIsExplicit: Boolean,
-    suggestedFolderName: String?
-): Boolean =
-    !hasAutoPrefilledFolder &&
-        !folderSelectionIsExplicit &&
-        !suggestedFolderName.isNullOrBlank()
-
-internal fun postScanApplySmartSuggestionPatch(
-    currentName: String,
-    draftName: String,
-    suggestedName: String?,
-    selectedFolderOption: PostScanSmartFolderOption,
-    proposedFolderName: String?
-): PostScanSmartSuggestionApplyPatch {
-    val trimmedName = draftName.trim()
-    val appliedName = trimmedName.takeIf { it.isNotBlank() } ?: currentName
-    val normalizedSuggestedName = suggestedName?.trim()?.takeIf { it.isNotBlank() }
-    val acceptedSuggestedName = normalizedSuggestedName != null &&
-        appliedName.equals(normalizedSuggestedName, ignoreCase = false)
-    val normalizedProposedFolder = proposedFolderName?.trim()?.takeIf { it.isNotBlank() }
-    val folderId = when (selectedFolderOption) {
-        is PostScanSmartFolderOption.Existing -> selectedFolderOption.folderId
-        PostScanSmartFolderOption.NoFolder,
-        PostScanSmartFolderOption.Proposed -> null
-    }
-    val hasFolderDecision = when (selectedFolderOption) {
-        is PostScanSmartFolderOption.Existing,
-        PostScanSmartFolderOption.NoFolder -> true
-        PostScanSmartFolderOption.Proposed -> normalizedProposedFolder != null
-    }
-    val handledProposedFolderName = when (selectedFolderOption) {
-        PostScanSmartFolderOption.Proposed,
-        PostScanSmartFolderOption.NoFolder -> normalizedProposedFolder
-        is PostScanSmartFolderOption.Existing -> null
-    }
-    return PostScanSmartSuggestionApplyPatch(
-        name = appliedName,
-        folderId = folderId,
-        smartState = if (selectedFolderOption == PostScanSmartFolderOption.NoFolder) {
-            PostScanSmartSuggestionState.ExplicitNoFolder
-        } else {
-            PostScanSmartSuggestionState.AutoApplied
-        },
-        nameApplied = appliedName != currentName,
-        nameAccepted = acceptedSuggestedName,
-        folderApplied = hasFolderDecision,
-        handledProposedFolderName = handledProposedFolderName
-    )
-}
-
 /**
- * Builds the [PostScanUndoPatch] for the current form.
+ * Patch for `Vorschlag ablehnen` in the Smart sheet (Slice 6 §3).
  *
- * @param nameAutoFilled whether Smart set the name.
- * @param folderAutoFilled whether Smart set the folder.
- * @param currentName the name in the form right now (kept when not auto-filled).
- * @param currentFolderId the folder in the form right now (kept when not auto-filled).
- * @param baselineName the name to restore when Smart had set it.
- * @param baselineFolderId the folder to restore when Smart had set it.
+ * Reverts the draft to the document's baseline name and folder and marks the
+ * suggestion [Dismissed] for this session. The caller pairs this with an ignored
+ * fingerprint ([onIgnoreSmartSuggestion]) so the rejected suggestion does not
+ * come back in Detail — rejecting means "I don't want this", not "not for five
+ * seconds" (plan §1). Nothing here is a name/folder *acceptance*, so all the
+ * applied/accepted flags are false.
  */
-internal fun postScanUndoPatch(
-    nameAutoFilled: Boolean,
-    folderAutoFilled: Boolean,
-    currentName: String,
-    currentFolderId: Long?,
+internal fun postScanRejectSuggestionPatch(
     baselineName: String,
     baselineFolderId: Long?
-): PostScanUndoPatch = PostScanUndoPatch(
-    name = if (nameAutoFilled) baselineName else currentName,
-    folderId = if (folderAutoFilled) baselineFolderId else currentFolderId,
-    clearProposedFolder = nameAutoFilled || folderAutoFilled
+): PostScanSmartSuggestionApplyPatch = PostScanSmartSuggestionApplyPatch(
+    name = baselineName,
+    folderId = baselineFolderId,
+    smartState = PostScanSmartSuggestionState.Dismissed,
+    nameApplied = false,
+    nameAccepted = false,
+    folderApplied = false,
+    handledProposedFolderName = null
 )

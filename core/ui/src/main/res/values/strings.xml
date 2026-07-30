@@ -448,6 +448,7 @@
     <string name="smart_apply">Apply</string>
     <string name="smart_edit">Edit</string>
     <string name="smart_ignore">Ignore suggestion</string>
+    <string name="smart_reject_suggestion">Reject suggestion</string>
     <string name="smart_edit_title">Review suggestion</string>
     <string name="smart_edit_context">BeamDocs recognized the name and folder locally.</string>
     <string name="smart_postscan_sheet_body">BeamDocs recognized the name and folder locally.</string>

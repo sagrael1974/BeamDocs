@@ -28,7 +28,7 @@ class PostScanSmartPrefillTest {
         )
 
         assertTrue(source.contains("var showSmartSuggestionSheet"))
-        assertTrue(source.contains("onReview = { showSmartSuggestionSheet = true }"))
+        assertTrue(source.contains("onOpenSheet = { showSmartSuggestionSheet = true }"))
         assertTrue(source.contains("onDocumentInfo = { showDetailsSheet = true }"))
     }
 
@@ -45,9 +45,11 @@ class PostScanSmartPrefillTest {
         assertTrue(sheetSource.contains("R.string.review_document_name_label"))
         assertTrue(sheetSource.contains("R.string.review_folder_label"))
         assertTrue(sheetSource.contains("R.string.no_folder"))
+        // Three decisions: Übernehmen / Vorschlag ablehnen / Abbrechen.
         assertTrue(sheetSource.contains("R.string.smart_apply"))
+        assertTrue(sheetSource.contains("R.string.smart_reject_suggestion"))
         assertTrue(sheetSource.contains("R.string.cancel"))
-        assertTrue(sheetSource.contains("R.string.smart_ignore"))
+        assertFalse(sheetSource.contains("R.string.smart_ignore"))
         assertFalse(sheetSource.contains("R.string.smart_category"))
         assertFalse(sheetSource.contains("R.string.smart_detected_type_value"))
     }
@@ -85,47 +87,63 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
-    fun `auto prefill undo role wins over review suggestion`() {
+    fun `strip is Smart when there is a suggestion or analysis and no dismissal`() {
         val role = postScanSmartStripRole(
-            state = PostScanSmartSuggestionState.AutoApplied,
-            hasAutoPrefillUndo = true,
-            hasReviewSuggestion = true
+            state = PostScanSmartSuggestionState.Suggested,
+            sheetDecision = PostScanSheetDecision.None,
+            hasSuggestionOrAnalyzing = true
         )
 
-        assertEquals(PostScanSmartStripRole.AutoPrefillUndo, role)
+        assertEquals(PostScanSmartStripRole.Smart, role)
     }
 
     @Test
-    fun `dismissed smart state hides review suggestion role`() {
+    fun `dismissed session state hides the strip`() {
         val role = postScanSmartStripRole(
             state = PostScanSmartSuggestionState.Dismissed,
-            hasAutoPrefillUndo = false,
-            hasReviewSuggestion = true
+            sheetDecision = PostScanSheetDecision.None,
+            hasSuggestionOrAnalyzing = true
         )
 
         assertEquals(PostScanSmartStripRole.Hidden, role)
     }
 
     @Test
-    fun `visible suggestion uses review role when undo is unavailable`() {
+    fun `rejecting the suggestion hides the strip immediately`() {
         val role = postScanSmartStripRole(
             state = PostScanSmartSuggestionState.Suggested,
-            hasAutoPrefillUndo = false,
-            hasReviewSuggestion = true
-        )
-
-        assertEquals(PostScanSmartStripRole.ReviewSuggestion, role)
-    }
-
-    @Test
-    fun `smart strip stays hidden without undo or review suggestion`() {
-        val role = postScanSmartStripRole(
-            state = PostScanSmartSuggestionState.Suggested,
-            hasAutoPrefillUndo = false,
-            hasReviewSuggestion = false
+            sheetDecision = PostScanSheetDecision.Rejected,
+            hasSuggestionOrAnalyzing = true
         )
 
         assertEquals(PostScanSmartStripRole.Hidden, role)
+    }
+
+    @Test
+    fun `strip is Hidden with nothing to show and no analysis`() {
+        val role = postScanSmartStripRole(
+            state = PostScanSmartSuggestionState.Suggested,
+            sheetDecision = PostScanSheetDecision.None,
+            hasSuggestionOrAnalyzing = false
+        )
+
+        assertEquals(PostScanSmartStripRole.Hidden, role)
+    }
+
+    @Test
+    fun `reject patch reverts draft to baseline and dismisses`() {
+        val patch = postScanRejectSuggestionPatch(
+            baselineName = "Scan 2026-07-28",
+            baselineFolderId = 3L
+        )
+
+        assertEquals("Scan 2026-07-28", patch.name)
+        assertEquals(3L, patch.folderId)
+        assertEquals(PostScanSmartSuggestionState.Dismissed, patch.smartState)
+        assertFalse(patch.nameApplied)
+        assertFalse(patch.nameAccepted)
+        assertFalse(patch.folderApplied)
+        assertEquals(null, patch.handledProposedFolderName)
     }
 
     @Test
@@ -208,317 +226,44 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
-    fun `undo clears proposed folder before post scan save`() {
-        val patch = postScanUndoPatch(
-            nameAutoFilled = true,
-            folderAutoFilled = true,
-            currentName = "Invoice 2026",
-            currentFolderId = 8L,
-            baselineName = "Scan 2026-07-28",
-            baselineFolderId = null
-        )
-        val stateAfterUndo = if (patch.clearProposedFolder) {
-            PostScanSmartSuggestionState.Dismissed
-        } else {
-            PostScanSmartSuggestionState.AutoApplied
-        }
-
-        assertTrue(patch.clearProposedFolder)
-        assertEquals(
-            null,
-            postScanSaveProposedFolderName(
-                state = stateAfterUndo,
-                selectedFolderId = patch.folderId,
-                proposedFolderName = "Invoices"
-            )
-        )
-    }
-
-    @Test
-    fun `manual folder selection blocks later smart folder auto apply`() {
-        assertFalse(
-            postScanShouldAutoApplyFolder(
-                hasAutoPrefilledFolder = false,
-                folderSelectionIsExplicit = true,
-                suggestedFolderName = "Invoices"
-            )
-        )
-        assertEquals(
-            null,
-            postScanSaveProposedFolderName(
-                state = PostScanSmartSuggestionState.Suggested,
-                selectedFolderId = 42L,
-                proposedFolderName = "Invoices"
-            )
-        )
-    }
-
-    @Test
-    fun `applying smart sheet patches draft name as smart applied state`() {
-        val patch = postScanApplySmartSuggestionPatch(
-            currentName = "Scan 2026-07-28",
-            draftName = "Invoice 2026",
-            suggestedName = "Invoice 2026",
-            selectedFolderOption = PostScanSmartFolderOption.NoFolder,
-            proposedFolderName = "Invoices"
-        )
-
-        assertEquals("Invoice 2026", patch.name)
-        assertEquals(null, patch.folderId)
-        assertEquals(PostScanSmartSuggestionState.ExplicitNoFolder, patch.smartState)
-        assertTrue(patch.nameApplied)
-        assertTrue(patch.nameAccepted)
-        assertTrue(patch.folderApplied)
-        assertEquals("Invoices", patch.handledProposedFolderName)
-        assertEquals(
-            null,
-            postScanSaveProposedFolderName(
-                state = patch.smartState,
-                selectedFolderId = patch.folderId,
-                proposedFolderName = "Invoices"
-            )
-        )
-    }
-
-    @Test
-    fun `applying smart sheet existing folder patches only draft folder id`() {
-        val patch = postScanApplySmartSuggestionPatch(
-            currentName = "Scan 2026-07-28",
-            draftName = "",
-            suggestedName = "Invoice 2026",
-            selectedFolderOption = PostScanSmartFolderOption.Existing(42L),
-            proposedFolderName = "Invoices"
-        )
-
-        assertEquals("Scan 2026-07-28", patch.name)
-        assertEquals(42L, patch.folderId)
-        assertEquals(PostScanSmartSuggestionState.AutoApplied, patch.smartState)
-        assertFalse(patch.nameApplied)
-        assertFalse(patch.nameAccepted)
-        assertTrue(patch.folderApplied)
-        assertEquals(null, patch.handledProposedFolderName)
-        assertEquals(
-            null,
-            postScanSaveProposedFolderName(
-                state = patch.smartState,
-                selectedFolderId = patch.folderId,
-                proposedFolderName = "Invoices"
-            )
-        )
-    }
-
-    @Test
-    fun `applying smart sheet proposed folder keeps proposed folder active for later save`() {
-        val patch = postScanApplySmartSuggestionPatch(
-            currentName = "Scan 2026-07-28",
-            draftName = "Invoice 2026",
-            suggestedName = "Invoice 2026",
-            selectedFolderOption = PostScanSmartFolderOption.Proposed,
-            proposedFolderName = "Invoices"
-        )
-
-        assertEquals("Invoice 2026", patch.name)
-        assertEquals(null, patch.folderId)
-        assertEquals(PostScanSmartSuggestionState.AutoApplied, patch.smartState)
-        assertTrue(patch.nameApplied)
-        assertTrue(patch.nameAccepted)
-        assertTrue(patch.folderApplied)
-        assertEquals("Invoices", patch.handledProposedFolderName)
-        assertEquals(
-            "Invoices",
-            postScanSaveProposedFolderName(
-                state = patch.smartState,
-                selectedFolderId = patch.folderId,
-                proposedFolderName = "Invoices"
-            )
-        )
-    }
-
-    @Test
-    fun `accepting an already prefilled smart name still marks name accepted`() {
-        val patch = postScanApplySmartSuggestionPatch(
-            currentName = "Invoice 2026",
-            draftName = "Invoice 2026",
-            suggestedName = "Invoice 2026",
-            selectedFolderOption = PostScanSmartFolderOption.Proposed,
-            proposedFolderName = null
-        )
-
-        assertEquals("Invoice 2026", patch.name)
-        assertFalse(patch.nameApplied)
-        assertTrue(patch.nameAccepted)
-    }
-
-    @Test
-    fun `editing smart sheet name away from suggestion does not mark smart accepted`() {
-        val patch = postScanApplySmartSuggestionPatch(
-            currentName = "Scan 2026-07-28",
-            draftName = "My own title",
-            suggestedName = "Invoice 2026",
-            selectedFolderOption = PostScanSmartFolderOption.NoFolder,
-            proposedFolderName = null
-        )
-
-        assertEquals("My own title", patch.name)
-        assertTrue(patch.nameApplied)
-        assertFalse(patch.nameAccepted)
-    }
-
-    @Test
-    fun `save payload keeps smart applied when accepted name was already in draft`() {
-        assertTrue(
-            postScanSmartNameApplied(
-                hasAutoPrefilledName = true,
-                titleCorrectionIsExplicit = false
-            )
-        )
-    }
-
-    @Test
-    fun `save payload treats edited smart sheet name as user title`() {
-        assertFalse(
-            postScanSmartNameApplied(
-                hasAutoPrefilledName = false,
-                titleCorrectionIsExplicit = true
-            )
-        )
-    }
-
-    @Test
-    fun `save payload persists no folder decision fingerprint without proposed folder`() {
-        assertEquals(
-            "Invoices",
-            postScanSmartFolderNameToPersist(
-                acceptedSmartFolderName = "Invoices",
-                rawSuggestedFolderName = "Invoices",
-                hasAutoPrefilledFolder = true,
-                folderSelectionIsExplicit = true,
-                state = PostScanSmartSuggestionState.ExplicitNoFolder
-            )
-        )
-        assertEquals(
-            null,
-            postScanSaveProposedFolderName(
-                state = PostScanSmartSuggestionState.ExplicitNoFolder,
-                selectedFolderId = null,
-                proposedFolderName = "Invoices"
-            )
-        )
-    }
-
-    @Test
-    fun `save payload does not persist proposed folder when user picked different existing folder`() {
-        assertEquals(
-            null,
-            postScanSmartFolderNameToPersist(
-                acceptedSmartFolderName = null,
-                rawSuggestedFolderName = "Invoices",
-                hasAutoPrefilledFolder = true,
-                folderSelectionIsExplicit = true,
-                state = PostScanSmartSuggestionState.AutoApplied
-            )
-        )
-    }
-
-    @Test
-    fun `post scan smart sheet apply does not call final save action`() {
+    fun `post scan smart sheet confirm does not call final save action`() {
         val source = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
         )
         val sheetSource = source.substringAfter("private fun PostScanSmartSuggestionSheet(")
             .substringBefore("@Composable\nprivate fun PostScanDetailsCard(")
 
-        assertTrue(sheetSource.contains("onApply("))
+        // The sheet delegates via onConfirm/onReject; it never triggers the final
+        // save action itself (that stays on the bottom bar).
+        assertTrue(sheetSource.contains("onConfirm("))
         assertFalse(sheetSource.contains("SavePostScanReview"))
     }
 
     @Test
-    fun `post scan smart sheet ignore is separate from cancel`() {
+    fun `post scan smart sheet reject is separate from cancel`() {
         val source = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
         )
         val sheetSource = source.substringAfter("private fun PostScanSmartSuggestionSheet(")
             .substringBefore("@Composable\nprivate fun PostScanDetailsCard(")
 
-        assertTrue(sheetSource.contains("onIgnore: () -> Unit"))
-        assertTrue(sheetSource.contains("onClick = onIgnore"))
+        assertTrue(sheetSource.contains("onReject: () -> Unit"))
+        assertTrue(sheetSource.contains("onClick = onReject"))
         assertTrue(sheetSource.contains("onClick = onDismiss"))
     }
 
     @Test
-    fun `post scan smart ignore persists through detail smart suggestion action`() {
+    fun `post scan smart reject persists through detail smart suggestion action`() {
         val source = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
         )
 
+        // Rejecting reverts the draft AND ignores the suggestion (both keys) so it
+        // does not return in Detail.
         assertTrue(source.contains("DocumentDetailAction.IgnoreSmartSuggestion("))
         assertTrue(source.contains("suggestedName = suggestedName"))
-        assertTrue(source.contains("onIgnoreSmartSuggestion(rawSuggestedFolderName, learnedTitleProposal ?: smartCardSuggestedName)"))
+        assertTrue(source.contains("onIgnoreSmartSuggestion(rawSuggestedFolderName, suggestion.name)"))
         assertTrue(source.contains("smartSuggestionState = PostScanSmartSuggestionState.Dismissed"))
-    }
-
-    @Test
-    fun `undo of name and folder restores both baselines`() {
-        val patch = postScanUndoPatch(
-            nameAutoFilled = true,
-            folderAutoFilled = true,
-            currentName = "Invoice 2026",
-            currentFolderId = 8L,
-            baselineName = "Scan 2026-07-28",
-            baselineFolderId = null
-        )
-
-        assertEquals("Scan 2026-07-28", patch.name)
-        assertEquals(null, patch.folderId)
-        assertTrue(patch.clearProposedFolder)
-    }
-
-    @Test
-    fun `name-only auto-prefill keeps selected folder but clears proposed folder`() {
-        val patch = postScanUndoPatch(
-            nameAutoFilled = true,
-            folderAutoFilled = false,
-            currentName = "Invoice 2026",
-            currentFolderId = 42L,
-            baselineName = "Scan 2026-07-28",
-            baselineFolderId = null
-        )
-
-        assertEquals("Scan 2026-07-28", patch.name)
-        assertEquals(42L, patch.folderId)
-        assertTrue(patch.clearProposedFolder)
-    }
-
-    @Test
-    fun `folder-only auto-prefill keeps a manually edited name`() {
-        val patch = postScanUndoPatch(
-            nameAutoFilled = false,
-            folderAutoFilled = true,
-            currentName = "My renamed doc",
-            currentFolderId = 8L,
-            baselineName = "Scan 2026-07-28",
-            baselineFolderId = 3L
-        )
-
-        assertEquals("My renamed doc", patch.name)
-        assertEquals(3L, patch.folderId)
-        assertTrue(patch.clearProposedFolder)
-    }
-
-    @Test
-    fun `nothing auto-filled leaves the whole form untouched`() {
-        val patch = postScanUndoPatch(
-            nameAutoFilled = false,
-            folderAutoFilled = false,
-            currentName = "My renamed doc",
-            currentFolderId = 42L,
-            baselineName = "Scan 2026-07-28",
-            baselineFolderId = null
-        )
-
-        assertEquals("My renamed doc", patch.name)
-        assertEquals(42L, patch.folderId)
-        assertFalse(patch.clearProposedFolder)
     }
 
     // --- Slice 4: draft-independent suggestion model -----------------------

@@ -441,6 +441,7 @@
     <string name="smart_apply">&#220;bernehmen</string>
     <string name="smart_edit">Bearbeiten</string>
     <string name="smart_ignore">Ignorieren</string>
+    <string name="smart_reject_suggestion">Vorschlag ablehnen</string>
     <string name="smart_edit_title">Vorschlag pr&#252;fen</string>
     <string name="smart_edit_context">BeamDocs hat Name und Ablage lokal erkannt.</string>
     <string name="smart_postscan_sheet_body">BeamDocs hat Name und Ordner lokal erkannt.</string>

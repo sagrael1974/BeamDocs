@@ -34,6 +34,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -78,15 +80,19 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -123,6 +129,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSeed
 import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionUiState
+import com.rafaelpaula.beamdocs.documents.ui.detail.SmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
@@ -322,25 +329,29 @@ fun PostScanReviewRoute(
                 folderId,
                 requiresSignature,
                 signNow,
-                recordTitleCorrection,
-                smartNameApplied,
-                acceptedSmartFolderName,
-                proposedFolderName ->
+                visibleSuggestedName,
+                proposedFolderName,
+                folderSuggestionName,
+                nameOutcome,
+                folderOutcome ->
             if (!isSavingReview && !isLeavingReview) {
                 isSavingReview = true
                 if (!signNow) {
                     onReviewExitStarted()
                 }
                 controller.onAction(
+                    // Slice 3 outcome-driven save: per-field outcomes drive the
+                    // fingerprints and shadow events.
                     DocumentDetailAction.SavePostScanReview(
                         name = name,
                         folderId = folderId,
                         requiresSignature = requiresSignature,
                         signNow = signNow,
-                        recordTitleCorrection = recordTitleCorrection,
-                        smartNameApplied = smartNameApplied,
-                        acceptedSmartFolderName = acceptedSmartFolderName,
-                        proposedFolderName = proposedFolderName
+                        folderSuggestionName = folderSuggestionName,
+                        proposedFolderName = proposedFolderName,
+                        visibleSuggestedName = visibleSuggestedName,
+                        nameOutcome = nameOutcome,
+                        folderOutcome = folderOutcome
                     )
                 )
             }
@@ -393,10 +404,11 @@ private fun PostScanReviewScreen(
         folderId: Long?,
         requiresSignature: Boolean,
         signNow: Boolean,
-        recordTitleCorrection: Boolean,
-        smartNameApplied: Boolean,
-        acceptedSmartFolderName: String?,
-        proposedFolderName: String?
+        visibleSuggestedName: String?,
+        proposedFolderName: String?,
+        folderSuggestionName: String?,
+        nameOutcome: SmartOutcome,
+        folderOutcome: SmartOutcome
     ) -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
@@ -522,10 +534,11 @@ private fun PostScanReviewContent(
         folderId: Long?,
         requiresSignature: Boolean,
         signNow: Boolean,
-        recordTitleCorrection: Boolean,
-        smartNameApplied: Boolean,
-        acceptedSmartFolderName: String?,
-        proposedFolderName: String?
+        visibleSuggestedName: String?,
+        proposedFolderName: String?,
+        folderSuggestionName: String?,
+        nameOutcome: SmartOutcome,
+        folderOutcome: SmartOutcome
     ) -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
@@ -547,14 +560,16 @@ private fun PostScanReviewContent(
 ) {
     var name by remember(document.id, document.displayName) { mutableStateOf(document.displayName) }
     var selectedFolderId by remember(document.id, document.folderId) { mutableStateOf(document.folderId) }
-    var hasAutoPrefilledName by remember(document.id) { mutableStateOf(false) }
-    var hasAutoPrefilledFolder by remember(document.id) { mutableStateOf(false) }
-    var autoPrefilledNameValue by remember(document.id) { mutableStateOf<String?>(null) }
-    var autoPrefilledFromPreSaveHeader by remember(document.id) { mutableStateOf(false) }
-    var acceptedSmartFolderName by remember(document.id) { mutableStateOf<String?>(null) }
-    var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
-    var titleCorrectionIsExplicit by remember(document.id) { mutableStateOf(false) }
-    var folderSelectionIsExplicit by remember(document.id) { mutableStateOf(false) }
+    // Slice 5 §7: the whole review reduces to the draft (name/selectedFolderId)
+    // plus these three. Any new flag must map to a row in postScanFieldOutcome
+    // (Slice 3 §4) or be pure telemetry — otherwise the logic belongs in the pure
+    // layer, not in Compose state.
+    var smartNameAutoApplied by remember(document.id) { mutableStateOf(false) }
+    var smartFolderAutoApplied by remember(document.id) { mutableStateOf(false) }
+    var smartSheetDecision by remember(document.id) { mutableStateOf(PostScanSheetDecision.None) }
+    // Session-only visibility state (dismiss within one review, explicit no-folder).
+    // Kept for the folder picker and Slice 7's parity gate; never a persistence
+    // signal (§10).
     var smartSuggestionState by remember(document.id) {
         mutableStateOf(PostScanSmartSuggestionState.None)
     }
@@ -565,6 +580,9 @@ private fun PostScanReviewContent(
     var showOcrTextViewer by remember(document.id) { mutableStateOf(false) }
     var showFullPreview by remember { mutableStateOf(false) }
     var showSmartSuggestionSheet by remember(document.id) { mutableStateOf(false) }
+    // Focus returns here when the Smart sheet closes, so TalkBack lands back on the
+    // strip it was opened from, not at the top of the screen (§9).
+    val smartStripFocusRequester = remember(document.id) { FocusRequester() }
     var previewBitmap by remember(document.id, document.fileUri) { mutableStateOf<Bitmap?>(null) }
     var isPreviewLoading by remember(document.id, document.fileUri) { mutableStateOf(false) }
     var previewAttemptFinished by remember(document.id, document.fileUri) { mutableStateOf(false) }
@@ -584,31 +602,53 @@ private fun PostScanReviewContent(
                 confidence = FolderSuggestionConfidence.fromAnalysisConfidence(document.analysisConfidence)
             )
         )
-    val suggestedName = document.suggestedName
-        ?.takeIf { it.isNotBlank() && it != document.displayName }
     val preSaveHeaderResult = preSaveHeaderRecognition.result
         ?.takeIf { it.hasSuggestion }
-    val preSaveHeaderName = preSaveHeaderResult
-        ?.safeSuggestedName
-        ?.takeIf { it.isNotBlank() && it != document.displayName && it != name }
+    // Raw header name — the model compares to the stable baseline, never to the
+    // live draft, so a `!= name` filter here would reintroduce F3.
+    val preSaveHeaderName = preSaveHeaderResult?.safeSuggestedName
     val preSaveHeaderCanAutoFill = preSaveHeaderRecognition.isHighConfidence
+    val preSaveHeaderRunning = preSaveHeaderRecognition.status ==
+        com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus.RUNNING
     val preSaveHeaderFolderName = folderSuggestionName(
         FolderSuggestionPolicy.computeFolderSuggestion(
             categoryKey = preSaveHeaderResult?.categoryKey,
             confidence = FolderSuggestionConfidence.fromHighConfidence(preSaveHeaderCanAutoFill)
         )
     )
-    val learnedTitleProposal = document.learnedTitleProposal
-        ?.takeIf { it.isNotBlank() && it != name }
+    val learnedTitleProposalRaw = document.learnedTitleProposal
+        ?.takeIf { it.isNotBlank() }
 
     val analysisSummary = AnalysisSummaryUi.rememberSummary(document)
     val suggestionGate = AnalysisSummaryUi.buildSuggestionGate(
         ocrStatus = document.ocrStatus,
         confidence = document.analysisConfidence,
         hasAnalysisSummary = analysisSummary != null,
-        suggestedName = suggestedName,
+        suggestedName = document.suggestedName,
         currentName = document.displayName,
         hasCategoryLabel = document.categoryLabel != null
+    )
+    val namePrivacyState = AnalysisSummaryUi.buildNamePrivacyState(
+        document = document,
+        suggestionGate = suggestionGate,
+        learnedTitleProposal = learnedTitleProposalRaw
+    )
+
+    // Slice 4: the single, draft-independent view of what Smart suggests. Every
+    // field compares to document.displayName, never to the live draft (F3 gone).
+    val suggestion = postScanSmartSuggestion(
+        baselineName = document.displayName,
+        suggestedName = document.suggestedName,
+        analysisConfidence = document.analysisConfidence,
+        learnedTitleProposal = learnedTitleProposalRaw,
+        canAutoPrefillLearnedTitle = document.canAutoPrefillLearnedTitle,
+        preSaveHeaderName = preSaveHeaderName,
+        preSaveHeaderIsHighConfidence = preSaveHeaderCanAutoFill,
+        proposedFolderName = proposedFolderName ?: preSaveHeaderFolderName,
+        maxFolderNameLength = MAX_FOLDER_NAME_LENGTH,
+        ocrStatus = document.ocrStatus,
+        preSaveHeaderRunning = preSaveHeaderRunning,
+        namePrivacyState = namePrivacyState
     )
 
     LaunchedEffect(createdFolderId) {
@@ -676,13 +716,8 @@ private fun PostScanReviewContent(
         }
     }
 
-    val rawSuggestedFolderName = (proposedFolderName ?: preSaveHeaderFolderName)
-        ?.takeIf { it.isNotBlank() && it.length <= MAX_FOLDER_NAME_LENGTH }
-    val hasVisibleSmartSuggestion =
-        suggestedName != null ||
-            preSaveHeaderName != null ||
-            learnedTitleProposal != null ||
-            rawSuggestedFolderName != null
+    val rawSuggestedFolderName = suggestion.folderName
+    val hasVisibleSmartSuggestion = suggestion.hasAnything || suggestion.namePrivacyKeptPrivate
 
     LaunchedEffect(document.id, hasVisibleSmartSuggestion) {
         smartSuggestionState = postScanSmartStateForSuggestionAvailability(
@@ -692,76 +727,50 @@ private fun PostScanReviewContent(
     }
 
     val selectedFolder = folders.firstOrNull { it.id == selectedFolderId }
-    val canCreateFolder = true
-    val suggestedFolderName = rawSuggestedFolderName
+    val suggestedFolderName = suggestion.folderName
         ?.takeIf { postScanAllowsProposedFolder(smartSuggestionState) }
-    LaunchedEffect(
-        document.id,
-        document.ocrStatus,
-        suggestedName,
-        preSaveHeaderName,
-        preSaveHeaderFolderName,
-        preSaveHeaderCanAutoFill,
-        suggestedFolderName,
-        learnedTitleProposal,
-        folders,
-        smartSuggestionState
-    ) {
-        if (
-            smartSuggestionState == PostScanSmartSuggestionState.Dismissed ||
-            smartSuggestionState == PostScanSmartSuggestionState.ExplicitNoFolder
-        ) {
-            return@LaunchedEffect
-        }
-        var applied = false
-        val fullOcrName = learnedTitleProposal
-            ?.takeIf { document.canAutoPrefillLearnedTitle }
-            ?: suggestedName
-        val headerName = preSaveHeaderName?.takeIf { preSaveHeaderCanAutoFill }
-        val autoName = fullOcrName ?: headerName
-        val canReplacePreSaveHeaderName = hasAutoPrefilledName &&
-            autoPrefilledFromPreSaveHeader &&
-            !fullOcrName.isNullOrBlank() &&
-            name == autoPrefilledNameValue
-        if (
-            !titleCorrectionIsExplicit &&
-            !autoName.isNullOrBlank() &&
-            autoName != name &&
-            (!hasAutoPrefilledName || canReplacePreSaveHeaderName)
-        ) {
-            name = autoName
-            hasAutoPrefilledName = true
-            autoPrefilledNameValue = autoName
-            autoPrefilledFromPreSaveHeader = fullOcrName == null && headerName != null
-            titleCorrectionIsExplicit = false
-            applied = true
-        }
-        if (
-            postScanShouldAutoApplyFolder(
-                hasAutoPrefilledFolder = hasAutoPrefilledFolder,
-                folderSelectionIsExplicit = folderSelectionIsExplicit,
-                suggestedFolderName = suggestedFolderName
+    val autoSelectableFolderId =
+        PostScanAutoApplyPolicy.postScanAutoSelectableFolderId(suggestion, folders)
+
+    // Slice 5 §1–3 (decision A). Auto-apply writes only what the policy allows:
+    // the name when analysis carries a recognized type + issuer + date/number (or
+    // a learned title, principle 5), and the folder only when it matches an
+    // existing one (never creates). Everything is compared to the stable baseline,
+    // so a late OCR completion still applies as long as the user hasn't touched
+    // the field, and a user edit or a sheet decision freezes it.
+    LaunchedEffect(suggestion, folders, smartSuggestionState) {
+        if (smartSuggestionState == PostScanSmartSuggestionState.Dismissed) return@LaunchedEffect
+        if (smartSheetDecision != PostScanSheetDecision.None) return@LaunchedEffect
+        val suggestedName = suggestion.name
+        if (!smartNameAutoApplied && suggestedName != null && name == document.displayName) {
+            val nameIsLearnedTitle = suggestedName == document.learnedTitleProposal?.trim() &&
+                document.canAutoPrefillLearnedTitle
+            val applyName = PostScanAutoApplyPolicy.postScanShouldAutoApplyName(
+                suggestion = suggestion,
+                autoApplyEnabled = PostScanAutoApplyPolicy.AUTO_APPLY_ENABLED,
+                nameIsLearnedTitle = nameIsLearnedTitle,
+                isRecognizedType = document.analysisType != null,
+                hasIssuer = document.analysisIssuer != null,
+                hasDateOrNumber = document.analysisDate != null
             )
-        ) {
-            val matchedFolder = folders.firstOrNull {
-                it.name.equals(suggestedFolderName, ignoreCase = true)
+            if (applyName) {
+                name = suggestedName
+                smartNameAutoApplied = true
             }
-            selectedFolderId = matchedFolder?.id
-            hasAutoPrefilledFolder = true
-            applied = true
         }
-        if (applied) {
-            canUndoAutoPrefill = true
-            smartSuggestionState = PostScanSmartSuggestionState.AutoApplied
+        if (
+            !smartFolderAutoApplied &&
+            selectedFolderId == document.folderId &&
+            smartSuggestionState != PostScanSmartSuggestionState.ExplicitNoFolder
+        ) {
+            autoSelectableFolderId?.let {
+                selectedFolderId = it
+                smartFolderAutoApplied = true
+            }
         }
     }
 
     val palette = postScanPalette()
-    val namePrivacyState = AnalysisSummaryUi.buildNamePrivacyState(
-        document = document,
-        suggestionGate = suggestionGate,
-        learnedTitleProposal = learnedTitleProposal
-    )
     val dueDateSuggestion = document.dueDateCandidate
     val visibleDueDateSuggestion = dueDateSuggestion?.takeIf {
         it.confidence >= VISIBLE_DUE_DATE_CONFIDENCE
@@ -775,54 +784,52 @@ private fun PostScanReviewContent(
             stringResource(R.string.smart_name_privacy_note)
         null -> null
     }
-    val effectiveFolderLabel = selectedFolder?.name ?: suggestedFolderName
-    val autoPrefillSummary = listOfNotNull(
-        effectiveFolderLabel,
-        name.takeIf { it.isNotBlank() && it != document.displayName }
-    ).joinToString(" - ")
-    val showAutoPrefillStrip = canUndoAutoPrefill && autoPrefillSummary.isNotBlank()
-    val smartCardSuggestedName = suggestedName ?: preSaveHeaderName
-    val smartCardStatus = when {
-        preSaveHeaderRecognition.status == com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus.RUNNING ->
-            OcrStatus.PENDING
-        preSaveHeaderResult != null -> OcrStatus.DONE
-        else -> document.ocrStatus
-    }
-    val hasSmartReviewSuggestion = smartCardStatus == OcrStatus.PENDING ||
-        smartCardSuggestedName != null ||
-        suggestedFolderName != null
-    val smartStripRole = postScanSmartStripRole(
+    // One strip, two presentation states, one destination (the Smart sheet).
+    val stripRole = postScanSmartStripRole(
         state = smartSuggestionState,
-        hasAutoPrefillUndo = showAutoPrefillStrip,
-        hasReviewSuggestion = hasSmartReviewSuggestion
+        sheetDecision = smartSheetDecision,
+        hasSuggestionOrAnalyzing = suggestion.hasAnything ||
+            suggestion.isAnalyzing ||
+            suggestion.namePrivacyKeptPrivate
     )
     val saveReview: (Boolean, Boolean) -> Unit = { requiresSignature, signNow ->
         if (!isSaving) {
+            // Lazy folder creation only; gated so reject / explicit-no-folder never
+            // resurrect a folder.
             val effectiveProposed = postScanSaveProposedFolderName(
                 state = smartSuggestionState,
                 selectedFolderId = selectedFolderId,
-                proposedFolderName = suggestedFolderName
+                proposedFolderName = suggestion.folderName
             )
-            val smartFolderNameToPersist = postScanSmartFolderNameToPersist(
-                acceptedSmartFolderName = acceptedSmartFolderName,
-                rawSuggestedFolderName = rawSuggestedFolderName,
-                hasAutoPrefilledFolder = hasAutoPrefilledFolder,
-                folderSelectionIsExplicit = folderSelectionIsExplicit,
-                state = smartSuggestionState
+            val nameOutcome = postScanFieldOutcome(
+                hadVisibleSuggestion = suggestion.name != null,
+                autoApplied = smartNameAutoApplied,
+                sheetDecision = smartSheetDecision,
+                draftMatchesSuggestion = suggestion.name != null &&
+                    name.trim() == suggestion.name.trim()
             )
-            val smartNameApplied = postScanSmartNameApplied(
-                hasAutoPrefilledName = hasAutoPrefilledName,
-                titleCorrectionIsExplicit = titleCorrectionIsExplicit
+            val folderOutcome = postScanFieldOutcome(
+                hadVisibleSuggestion = suggestion.folderName != null,
+                autoApplied = smartFolderAutoApplied,
+                sheetDecision = smartSheetDecision,
+                draftMatchesSuggestion = selectedFolderId != null &&
+                    selectedFolderId == autoSelectableFolderId
             )
+            // The suggested folder name is the fingerprint key for the folder
+            // decision (accepted or ignored); kept separate from effectiveProposed,
+            // which only drives lazy creation.
+            val folderFingerprintName = suggestion.folderName
+                ?.takeIf { folderOutcome != SmartOutcome.NONE }
             onSave(
                 name.trim(),
                 selectedFolderId,
                 requiresSignature,
                 signNow,
-                titleCorrectionIsExplicit,
-                smartNameApplied,
-                smartFolderNameToPersist,
-                effectiveProposed
+                suggestion.name,
+                effectiveProposed,
+                folderFingerprintName,
+                nameOutcome,
+                folderOutcome
             )
         }
     }
@@ -864,53 +871,18 @@ private fun PostScanReviewContent(
                 onTextClick = { showOcrTextViewer = true }
             )
 
-        if (smartStripRole == PostScanSmartStripRole.AutoPrefillUndo) {
-            SmartAutoPrefillStrip(
-                summary = autoPrefillSummary,
-                onClick = onOpenDetailsSheet,
-                onUndo = {
-                    // Undo is a form patch: revert only the fields Smart auto-set,
-                    // leaving any manually chosen name/folder untouched.
-                    val patch = postScanUndoPatch(
-                        nameAutoFilled = hasAutoPrefilledName,
-                        folderAutoFilled = hasAutoPrefilledFolder,
-                        currentName = name,
-                        currentFolderId = selectedFolderId,
-                        baselineName = document.displayName,
-                        baselineFolderId = document.folderId
-                    )
-                    name = patch.name
-                    selectedFolderId = patch.folderId
-                    hasAutoPrefilledName = false
-                    hasAutoPrefilledFolder = false
-                    autoPrefilledNameValue = null
-                    autoPrefilledFromPreSaveHeader = false
-                    acceptedSmartFolderName = null
-                    canUndoAutoPrefill = false
-                    titleCorrectionIsExplicit = false
-                    folderSelectionIsExplicit = false
-                    if (patch.clearProposedFolder) {
-                        smartSuggestionState = PostScanSmartSuggestionState.Dismissed
-                    }
-                }
-            )
-        }
-
-        if (smartStripRole == PostScanSmartStripRole.ReviewSuggestion) {
+        if (stripRole == PostScanSmartStripRole.Smart) {
+            // One strip: whether Smart auto-named the document or only proposes a
+            // value, the whole strip and its single text action open the Smart
+            // sheet. Never Dokumentinfo (F2), never inline folder creation (F14).
             SmartReviewStrip(
-                ocrStatus = smartCardStatus,
-                suggestedName = smartCardSuggestedName,
-                learnedTitleProposal = learnedTitleProposal,
+                modifier = Modifier.focusRequester(smartStripFocusRequester),
+                isAnalyzing = suggestion.isAnalyzing,
+                autoApplied = smartNameAutoApplied,
+                suggestedName = suggestion.name,
                 proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
-                namePrivacyState = namePrivacyState,
-                canCreateSuggestedFolder = selectedFolder == null &&
-                    !suggestedFolderName.isNullOrBlank() &&
-                    folders.none { it.name.equals(suggestedFolderName, ignoreCase = true) } &&
-                    canCreateFolder,
-                onReview = { showSmartSuggestionSheet = true },
-                onCreateSuggestedFolder = {
-                    suggestedFolderName?.let(onCreateFolder)
-                }
+                keptPrivate = suggestion.namePrivacyKeptPrivate,
+                onOpenSheet = { showSmartSuggestionSheet = true }
             )
         }
 
@@ -984,10 +956,13 @@ private fun PostScanReviewContent(
         FolderPickerSheet(
             folders = folders,
             selectedFolderId = selectedFolderId,
-            canCreateFolder = canCreateFolder,
+            canCreateFolder = true,
             onPick = { folderId ->
+                // Manual folder choice ends the Smart folder flow for this review:
+                // the session state (Dismissed / ExplicitNoFolder) blocks folder
+                // auto-apply, and the save-time outcome reflects the user's pick.
                 selectedFolderId = folderId
-                folderSelectionIsExplicit = true
+                smartFolderAutoApplied = false
                 if (folderId == null) {
                     smartSuggestionState = PostScanSmartSuggestionState.ExplicitNoFolder
                 } else {
@@ -1036,10 +1011,12 @@ private fun PostScanReviewContent(
         PostScanDetailsSheet(
             name = name,
             onNameChange = {
+                // Editing outside the sheet is picked up at save time: a
+                // corrected auto-applied name lands as CORRECTED, an untouched
+                // proposal as IGNORED_IMPLICIT (postScanFieldOutcome), so no flag
+                // is needed here. The baseline guard in the auto-apply effect
+                // keeps Smart from overwriting the edit.
                 name = it
-                titleCorrectionIsExplicit = true
-                canUndoAutoPrefill = false
-                smartSuggestionState = PostScanSmartSuggestionState.Dismissed
             },
             selectedFolderName = folderPresentation.selectedFolderName,
             proposedFolderName = folderPresentation.proposedFolderName,
@@ -1064,40 +1041,52 @@ private fun PostScanReviewContent(
 
     if (showSmartSuggestionSheet) {
         PostScanSmartSuggestionSheet(
-            suggestedName = learnedTitleProposal ?: smartCardSuggestedName,
+            suggestedName = suggestion.name,
             proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
             folders = folders,
             selectedFolderId = selectedFolderId,
-            isAnalyzing = smartCardStatus == OcrStatus.PENDING,
+            isAnalyzing = suggestion.isAnalyzing,
             currentName = name,
-            onApply = { patch ->
+            // Übernehmen: keep or fix. Corrected when the user edited the name or
+            // folder inside the sheet.
+            onConfirm = { draftName, folderId, explicitNoFolder, corrected ->
+                name = draftName
+                selectedFolderId = folderId
+                smartSheetDecision = if (corrected) {
+                    PostScanSheetDecision.Corrected
+                } else {
+                    PostScanSheetDecision.Confirmed
+                }
+                smartSuggestionState = when {
+                    explicitNoFolder -> PostScanSmartSuggestionState.ExplicitNoFolder
+                    else -> smartSuggestionState
+                }
+                showSmartSuggestionSheet = false
+                runCatching { smartStripFocusRequester.requestFocus() }
+            },
+            // Vorschlag ablehnen: revert the draft to baseline AND persist an
+            // ignored fingerprint (both keys) so the suggestion does not return in
+            // Detail. A permanent effect, distinct from Abbrechen (§1).
+            onReject = {
+                val patch = postScanRejectSuggestionPatch(
+                    baselineName = document.displayName,
+                    baselineFolderId = document.folderId
+                )
                 name = patch.name
                 selectedFolderId = patch.folderId
-                titleCorrectionIsExplicit = patch.nameApplied && !patch.nameAccepted
-                folderSelectionIsExplicit =
-                    patch.folderId != null ||
-                        patch.smartState == PostScanSmartSuggestionState.ExplicitNoFolder
-                hasAutoPrefilledName = patch.nameAccepted
-                hasAutoPrefilledFolder = patch.folderApplied
-                autoPrefilledNameValue = patch.name.takeIf { patch.nameAccepted }
-                autoPrefilledFromPreSaveHeader = false
-                acceptedSmartFolderName = patch.handledProposedFolderName
-                canUndoAutoPrefill = patch.nameAccepted || patch.folderApplied
-                smartSuggestionState = patch.smartState
-                showSmartSuggestionSheet = false
-            },
-            onIgnore = {
-                onIgnoreSmartSuggestion(rawSuggestedFolderName, learnedTitleProposal ?: smartCardSuggestedName)
+                smartNameAutoApplied = false
+                smartFolderAutoApplied = false
+                smartSheetDecision = PostScanSheetDecision.Rejected
                 smartSuggestionState = PostScanSmartSuggestionState.Dismissed
-                hasAutoPrefilledName = false
-                hasAutoPrefilledFolder = false
-                autoPrefilledNameValue = null
-                autoPrefilledFromPreSaveHeader = false
-                acceptedSmartFolderName = null
-                canUndoAutoPrefill = false
+                onIgnoreSmartSuggestion(rawSuggestedFolderName, suggestion.name)
                 showSmartSuggestionSheet = false
+                runCatching { smartStripFocusRequester.requestFocus() }
             },
-            onDismiss = { showSmartSuggestionSheet = false }
+            // Abbrechen / drag-to-dismiss: no decision, no effect on the outcome.
+            onDismiss = {
+                showSmartSuggestionSheet = false
+                runCatching { smartStripFocusRequester.requestFocus() }
+            }
         )
     }
 
@@ -1630,12 +1619,13 @@ private fun PostScanSmartSuggestionSheet(
     selectedFolderId: Long?,
     isAnalyzing: Boolean,
     currentName: String,
-    onApply: (PostScanSmartSuggestionApplyPatch) -> Unit,
-    onIgnore: () -> Unit,
+    onConfirm: (name: String, folderId: Long?, explicitNoFolder: Boolean, corrected: Boolean) -> Unit,
+    onReject: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val palette = BeamColors.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val initialFolderOption = remember(proposedFolderName, selectedFolderId) {
         when {
             !proposedFolderName.isNullOrBlank() -> PostScanSmartFolderOption.Proposed
@@ -1643,14 +1633,30 @@ private fun PostScanSmartSuggestionSheet(
             else -> PostScanSmartFolderOption.NoFolder
         }
     }
-    var draftName by remember(suggestedName) { mutableStateOf(suggestedName.orEmpty()) }
+    // Slice 4: the field is never empty when the document has a name. Falls back to
+    // the current draft when there is no suggested name.
+    val initialDraftName = remember(suggestedName, currentName) {
+        suggestedName?.trim()?.takeIf { it.isNotBlank() } ?: currentName
+    }
+    var draftName by remember(initialDraftName) { mutableStateOf(initialDraftName) }
     var selectedFolderOption by remember(initialFolderOption) { mutableStateOf(initialFolderOption) }
-    val canApply = !isAnalyzing && (
+    val canConfirm = !isAnalyzing && (
         draftName.isNotBlank() ||
             proposedFolderName?.isNotBlank() == true ||
             selectedFolderOption is PostScanSmartFolderOption.Existing ||
             selectedFolderOption == PostScanSmartFolderOption.NoFolder
         )
+    val confirm = {
+        val explicitNoFolder = selectedFolderOption == PostScanSmartFolderOption.NoFolder
+        val resolvedFolderId = when (val opt = selectedFolderOption) {
+            is PostScanSmartFolderOption.Existing -> opt.folderId
+            PostScanSmartFolderOption.NoFolder,
+            PostScanSmartFolderOption.Proposed -> null
+        }
+        val nameEdited = draftName.trim() != initialDraftName.trim()
+        val folderEdited = selectedFolderOption != initialFolderOption
+        onConfirm(draftName.trim(), resolvedFolderId, explicitNoFolder, nameEdited || folderEdited)
+    }
     val listItemColors = ListItemDefaults.colors(
         containerColor = Color.Transparent,
         headlineColor = palette.text,
@@ -1710,6 +1716,11 @@ private fun PostScanSmartSuggestionSheet(
                 singleLine = false,
                 maxLines = 2,
                 enabled = !isAnalyzing,
+                // Done only dismisses the keyboard — it must never trigger
+                // Übernehmen. Keyboard submit with three differently-consequential
+                // actions is an easy path to an accidental accept (§9).
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
                 supportingText = if (!isAnalyzing && suggestedName.isNullOrBlank()) {
                     {
                         Text(
@@ -1786,44 +1797,40 @@ private fun PostScanSmartSuggestionSheet(
                 )
             }
 
+            // Übernehmen (primary) / Vorschlag ablehnen (secondary, highlighted) /
+            // Abbrechen (secondary, neutral). Reject carries a permanent effect
+            // (ignored fingerprint), so it is visually and verbally distinct from
+            // Abbrechen but not destructive-red — nothing is deleted (§9).
             Button(
-                onClick = {
-                    onApply(
-                        postScanApplySmartSuggestionPatch(
-                            currentName = currentName,
-                            draftName = draftName,
-                            suggestedName = suggestedName,
-                            selectedFolderOption = selectedFolderOption,
-                            proposedFolderName = proposedFolderName
-                        )
-                    )
-                },
+                onClick = confirm,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = BeamUi.buttonHeight),
-                enabled = canApply,
+                enabled = canConfirm,
                 shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
             ) {
                 Text(stringResource(R.string.smart_apply))
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically
+            OutlinedButton(
+                onClick = onReject,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BeamUi.minTouchTarget),
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
             ) {
-                TextButton(
-                    onClick = onIgnore,
-                    modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
-                ) {
-                    Text(stringResource(R.string.smart_ignore))
-                }
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
+                Text(
+                    text = stringResource(R.string.smart_reject_suggestion),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BeamUi.minTouchTarget)
+            ) {
+                Text(stringResource(R.string.cancel))
             }
         }
     }

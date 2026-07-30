@@ -91,9 +91,6 @@ sealed class DocumentDetailAction {
         val folderId: Long?,
         val requiresSignature: Boolean,
         val signNow: Boolean,
-        val recordTitleCorrection: Boolean = false,
-        val smartNameApplied: Boolean = false,
-        val acceptedSmartFolderName: String? = null,
         /**
          * When [folderId] is null but the Smart flow proposed a folder name that
          * does not yet exist locally, this carries that proposed name so the
@@ -111,10 +108,16 @@ sealed class DocumentDetailAction {
          */
         val visibleSuggestedName: String? = null,
         /**
-         * Per-field outcomes (Slice 3). Default [SmartOutcome.NONE] keeps legacy
-         * callers working: while these are NONE the ViewModel falls back to
-         * [smartNameApplied]/[acceptedSmartFolderName]. Slice 5 makes the screen
-         * pass real outcomes and the legacy fields retire.
+         * The folder name Smart proposed, recorded as the fingerprint key for the
+         * folder decision ([folderOutcome]) whether the user accepted or rejected
+         * it. Kept separate from [proposedFolderName], which only drives lazy
+         * folder creation, so rejecting never resurrects a folder. Null when there
+         * was no folder suggestion.
+         */
+        val folderSuggestionName: String? = null,
+        /**
+         * Per-field outcomes (Slice 3). [SmartOutcome.NONE] means no visible
+         * suggestion for that field, so nothing is recorded for it.
          */
         val nameOutcome: SmartOutcome = SmartOutcome.NONE,
         val folderOutcome: SmartOutcome = SmartOutcome.NONE
