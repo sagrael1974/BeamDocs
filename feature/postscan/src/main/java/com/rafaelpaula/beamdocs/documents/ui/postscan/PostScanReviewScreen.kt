@@ -925,7 +925,9 @@ private fun PostScanReviewContent(
 
         PostScanToolRail(
             onShare = onShare,
-            onAdd = onOpenDetailsSheet,
+            // F6: the bell-icon "Remind" action must open the reminder sheet,
+            // not Dokumentinfo.
+            onAdd = { onOpenReminderSheet(null, DocumentReminderSource.MANUAL) },
             onSign = { saveReview(true, true) },
             canSign = name.isNotBlank()
         )
