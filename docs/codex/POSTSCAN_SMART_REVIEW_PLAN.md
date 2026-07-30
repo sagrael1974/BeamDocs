@@ -25,8 +25,8 @@ Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `658
 
 ### Co robić dalej
 
-1. **Rozstrzygnąć punkt 1d z §16** (rozkład `analysisConfidence` w scorerze). Zmierzone 0,865 ×4 i 0,895 ×1. Jeśli scorer emituje tylko wąskie pasmo, `MIN_AUTO_APPLY_CONFIDENCE` (Slice 5) i split HIGH/MEDIUM w Slice 4 są booleanami w przebraniu, a zasada 3 traci treść. To najtańsze do zrobienia teraz i blokuje sensowność Slice 5.
-2. **Slice 5** — rebuild paska, wpięcie modelu ze Slice 4, polityka auto-apply. Po 1d.
+1. ~~Rozstrzygnąć punkt 1d~~ ✅ **zrobione — §19.** `analysisConfidence` to suma binarnych składników, a `0,85` bramkuje kategorię dokumentu + liczbę encji, nie pewność. **Zasada 3 niewykonalna na tym sygnale.** Rekomendacja: droga (A) — jawna reguła zamiast progu. **Wymaga potwierdzenia produktowego przed Slice 5** (które dokumenty auto-nazywać).
+2. **Slice 5** — rebuild paska, wpięcie modelu ze Slice 4, bramka auto-apply **drogą (A) z §19** (nie `MIN_AUTO_APPLY_CONFIDENCE`). Po potwierdzeniu kierunku.
 3. **Slice 3** — najlepiej po Slice 5: jego pełna wartość (outcomy z sheetu) wymaga stanu ekranu, który buduje Slice 5/6. Pure function `postScanFieldOutcome` i kontrakt `SmartOutcome` można zrobić wcześniej, ale integracja czeka na Slice 5. (To była korekta z 2026-07-30 — patrz §17.)
 
 ### Zastane czerwone testy — nie panikuj, to nie Ty
@@ -514,21 +514,13 @@ Auto-prefill `LaunchedEffect` ([`PostScanReviewScreen.kt:698-757`](../../feature
 
 ### Zmiany
 
-1. **Osobny próg dla auto-apply (F16).**
+1. **Bramka auto-apply (F16).**
 
-   Dziś istnieje jeden centralny kontrakt — [`RecognitionThresholds`](../../domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/intelligence/RecognitionThresholds.kt) z `MIN_VISIBLE_CONFIDENCE = 0.4f` i `MIN_DETECTED_CONFIDENCE = 0.7f`. To dobra podstawa, ale `isDetected` znaczy „na tyle pewne, żeby pokazać jako mocną sugestię", a **nie** „na tyle pewne, żeby wpisać do dokumentu użytkownika bez pytania". Reużycie tej stałej byłoby awansem semantycznym na nieprzetestowanej liczbie — brak śladu walidacji 0.7 pod kątem false positives.
+   > ⚠️ **Zmienione przez §19 (punkt 1d).** Poniższy pierwotny pomysł na `MIN_AUTO_APPLY_CONFIDENCE = 0.85f` **nie działa** — `analysisConfidence` to suma binarnych składników, nie gładka pewność, a 0,85 bramkuje faktycznie kategorię dokumentu + liczbę encji (§19). **Realizować drogą (A) z §19, nie tą poniżej.** Tekst zostaje jako zapis pierwotnej intencji.
 
-   Dodać do tego samego obiektu:
-   ```kotlin
-   const val MIN_AUTO_APPLY_CONFIDENCE = 0.85f   // start konserwatywny
-   fun isAutoApplicable(confidence: Float?): Boolean
-   ```
+   Rekomendowana bramka (droga A z §19): auto-apply nazwy, gdy `analysisType != OTHER` **i** jest wygenerowana nazwa ≠ baseline **i** jest issuer **i** (date **lub** number). `learnedTitleProposal` z `canAutoPrefillLearnedTitle` omija bramkę całkowicie (zasada 5). Bias `structureBoost` (typy płatnicze) trzymać z dala od tej decyzji.
 
-   **Auto-apply nazwy wymaga koniunkcji, nie samej liczby:**
-   - `isAutoApplicable(analysisConfidence)` **oraz**
-   - istnieje podsumowanie analizy (rozpoznany wystawca / typ) — sama wysoka liczba bez treści to nie jest zrozumiały dla użytkownika powód.
-
-   **Wyjątek:** `learnedTitleProposal` z `canAutoPrefillLearnedTitle` omija próg całkowicie (zasada 5) — to własna wcześniejsza decyzja użytkownika, nie predykcja modelu.
+   ~~Dziś istnieje jeden centralny kontrakt — `RecognitionThresholds`… Dodać `MIN_AUTO_APPLY_CONFIDENCE = 0.85f`…~~ — patrz ostrzeżenie wyżej.
 
 2. **Ścieżka wycofania (zasada 10).** Auto-apply za przełącznikiem — flagą, jeśli Slice 0.4 potwierdzi mechanizm, w przeciwnym razie stałą kompilacyjną w `PostScanAutoApplyPolicy`. Wyłączenie degraduje ekran do zachowania „zawsze pokaż sugestię, nigdy nie wpisuj", czyli w pełni użytecznego stanu, a nie awarii.
 
@@ -828,8 +820,8 @@ Logika i tak przenosi się do `PostScanSmartPrefill.kt` i `PostScanAutoApplyPoli
 1a. ~~**Slice 1 — wariant A czy B?**~~ **Rozstrzygnięte 2026-07-30: wariant B, zakres w §4a (Slice 1′).**
 1b. ~~**Slice 1′ §3** — `REPLACE` czy `KEEP`?~~ **Rozstrzygnięte pomiarem: zostaje `REPLACE`, bez zmian.** Bramka z punktu 2 zwraca `false` dla `PENDING`/`PROCESSING`, więc zapis nie restartuje trwającej pracy — zmierzone: jeden work spec, jedna próba. `KEEP` byłby drugą warstwą obrony przed problemem, którego nie ma.
 1c. ~~**Slice 1′ §1** — ograniczyć OCR przy tworzeniu?~~ **Rozstrzygnięte: bez ograniczeń.** Skan aparatem 3 strony → 1,8 s od `PROCESSING` do `DONE`, kolejkowanie +5 ms po utworzeniu wiersza. Koszt nie uzasadnia limitu. Do rewizji, gdyby telemetria pokazała problem przy długich sesjach masowego skanowania (n = 1, nie benchmark).
-1d. **Slice 5 (nowy)** — sprawdzić rozkład `analysisConfidence` w scorerze. Pięć próbek dało 0,865 ×4 i 0,895 ×1, co sugeruje, że próg liczbowy może być w praktyce booleanem. Szczegóły w §4a, „Obserwacja do Slice 5".
-2. **Slice 5 / F16** — wartość startowa `MIN_AUTO_APPLY_CONFIDENCE`. Propozycja `0.85f` jest konserwatywnym strzałem, nie wynikiem pomiaru. Do rewizji po pierwszej telemetrii `AUTO_APPLIED` vs `CORRECTED` — wysoki udział `CORRECTED` po auto-apply oznacza, że próg jest za niski.
+1d. ~~**Slice 5 (nowy)** — sprawdzić rozkład `analysisConfidence` w scorerze.~~ **ROZSTRZYGNIĘTE 2026-07-30 analizą `ConfidenceScorer` — wynik gorszy, niż zakładała hipoteza. Pełna analiza w §19.** Skrót: `analysisConfidence` **nie jest gładką pewnością**, tylko sumą binarnych składników (issuer 0,20 / date 0,135 / number 0,035 / amount 0,03 / structureBoost 0,03), gdy `typeScore` saturuje przy 1,0 (częste). Próg `0,85` pada dokładnie w szczelinie 0,835 → 0,865. **Decydujący problem:** w pełni rozpoznany dokument (typeScore=1,0) z issuer+date, ale **spoza typów płatniczych** (INVOICE/RECEIPT/HOUSING_FEES — tylko one dostają `structureBoost`), maksuje na **0,835 → nigdy nie auto-aplikuje**. Ten sam materiał w fakturze → 0,865 → auto. Czyli `MIN_AUTO_APPLY_CONFIDENCE` bramkuje **kategorię dokumentu + liczbę encji**, nie pewność. Zweryfikowane na danych: WORK 0,865 = issuer+date+amount bez boostu; HOUSING_FEES 0,895 = to samo + boost. **Konsekwencja dla Slice 5: zasada 3 jest niewykonalna na tym sygnale — patrz §19 po rekomendację.**
+2. **Slice 5 / F16** — ~~wartość startowa `MIN_AUTO_APPLY_CONFIDENCE`~~. **Nieaktualne w tej formie: §19 pokazał, że `analysisConfidence` nie jest kalibrowaną pewnością, więc strojenie liczby nie ma sensu.** Otwarte pytanie brzmi teraz: którą drogą (A/B/C z §19) bramkować auto-apply. Rekomendacja: A. Decyzja produktowa — patrz §19.
 3. **Slice 3** — czy `AUTO_APPLIED_UNREVIEWED` i `IGNORED_IMPLICIT` mają kiedykolwiek zasilać correction memory słabszą wagą. Domyślnie **nie** — tylko fingerprint i telemetria.
 4. **Slice 3** — czy `AUTO_APPLIED_UNREVIEWED` powinien zapisywać accepted fingerprint z pełną mocą, czy potrzebny jest osobny, słabszy rodzaj wpisu. Dziś `SettingsRepository` zna tylko accepted/ignored, więc w danych trwałych zgoda milcząca i świadoma wyglądają identycznie — rozróżnienie żyje wyłącznie w telemetrii. Domyślnie: accepted, bo skutek produktowy („nie pokazuj tego znowu") jest ten sam.
 5. **Slice 6** — finalne brzmienie `Vorschlag ablehnen` do potwierdzenia z copy. Wymóg twardy: musi jednoznacznie komunikować trwały skutek i odróżniać się od `Abbrechen`; nie może sugerować globalnego wyłączenia Smart.
@@ -1007,3 +999,61 @@ Dwie odpowiedzi na to, do rozstrzygnięcia przed Slice 5:
 ### DoD Slice 0 — spełnione
 
 Cztery odpowiedzi zapisane. 18.2, 18.3 i 18.4 rozstrzygnięte w pełni. 18.1 rozstrzygnięte co do diagnozy, z zamiennikiem obserwacji w postaci testu charakteryzującego. **Slice 1 może startować.**
+
+---
+
+## 19. Punkt 1d — rozkład `analysisConfidence` (analiza scorera, 2026-07-30)
+
+Warunek wejścia do Slice 5. Analiza kodu, zero urządzenia.
+
+### Skąd bierze się liczba
+
+[`ConfidenceScorer.score`](../../domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/intelligence/components/ConfidenceScorer.kt):
+
+```
+rawOverall = typeScore*0.5 + issuer*0.25 + date*0.15 + number*0.05 + amount*0.05
+overall    = max(rawOverall + structureBoost, confidenceFloor).coerceAtMost(maxOverallFromType)
+```
+
+- **`typeScore`** = `(bestScore/12).coerceAtMost(1) * ambiguityPenalty` ([`DocumentTypeClassifier`](../../domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/intelligence/components/DocumentTypeClassifier.kt)). Dla wyraźnych typów `bestScore ≥ 12` → **`typeScore = 1,0`** (saturacja); ambiguity daje ×0,75.
+- **issuer / date / number / amount** — ściśle **binarne** (0,8 / 0,9 / 0,7 / 0,6 przed wagą). Wkład po wagach: **0,20 / 0,135 / 0,035 / 0,03**.
+- **`structureBoost` = 0,03**, ale **tylko** dla `INVOICE / RECEIPT / HOUSING_FEES` z segmentem PAYMENT/TABLE i `typeScore ≥ 0,7`.
+- **`maxOverallFromType`**: OTHER → 0,25; `typeScore<0,4` → 0,55; `<0,7` → 0,69; inaczej 1,0.
+
+### Co to znaczy dla progu 0,85
+
+Gdy `typeScore` saturuje (częste), `overall` przestaje być gładkie — staje się **kratą dyskretnych wartości** z binarnych składników. Pełny zbiór przy issuer obecnym: `0,835 · 0,865 · 0,87 · 0,895 · 0,90 · 0,93` (górny klaster) i niżej dla słabszych typów.
+
+Klaster wokół progu (typeScore=1,0):
+
+| overall | auto ≥0,85? | encje | structureBoost |
+|---|---|---|---|
+| **0,835** | **nie** | issuer+date | – |
+| 0,865 | tak | issuer+date | ✔ |
+| 0,865 | tak | issuer+date+amount | – |
+| 0,87 | tak | issuer+date+number | – |
+| 0,895 | tak | issuer+date+amount | ✔ |
+| 0,93 | tak | wszystkie | ✔ |
+
+Zgodność z danymi z urządzenia jest dokładna: **WORK 0,865** = issuer+date+amount, bez boostu (WORK nie jest typem płatniczym); **HOUSING_FEES 0,895** = to samo + boost.
+
+### Wniosek — hipoteza 1d potwierdzona i zaostrzona
+
+`MIN_AUTO_APPLY_CONFIDENCE = 0,85` **nie jest bramką pewności.** Pada w szczelinie 0,03 między dwoma punktami kraty, a o tym, po której stronie wyląduje dokument, decydują:
+
+1. **Kategoria dokumentu** — `structureBoost` dostają wyłącznie typy płatnicze. **W pełni rozpoznana umowa/list/pismo (typeScore=1,0) z issuer+date maksuje na 0,835 i nie auto-aplikuje NIGDY**, choćby nazwa była idealna. Identyczna faktura → 0,865 → auto.
+2. **Liczba encji** — dorzucenie `amount` (0,03) albo `number` (0,035) przepycha przez próg.
+
+Czyli 0,85 bramkuje „czy to dokument płatniczy z ≥3 mocnymi encjami", a nie „czy jestem pewien nazwy". **Zasada 3 (próg zapisu ≠ próg wyświetlania) jest na tym sygnale niewykonalna** — nie ma gładkiego górnego ogona, w który można podnieść poprzeczkę; przesuwanie progu tylko przełącza dyskretne punkty kraty kodujące kategorię i liczbę encji.
+
+### Rekomendacja dla Slice 5 (do decyzji przed implementacją)
+
+Nie udawać, że `MIN_AUTO_APPLY_CONFIDENCE` to kalibrowana pewność. Trzy drogi:
+
+- **(A) — rekomendowana — jawna, czytelna reguła zamiast progu.** Auto-apply nazwy, gdy: `analysisType != OTHER` **i** wygenerowano nazwę różną od baseline **i** jest issuer **i** (date **lub** number). To oddaje to, co 0,85 i tak aproksymuje, ale bez ukrytego biasu na typy płatnicze i bez fikcji „confidence 0,85". `learnedTitleProposal` nadal omija regułę (zasada 5). Stała zostaje jako *nazwa reguły*, nie liczba.
+- **(B) — minimalna.** Zostawić próg liczbowy, ale ustawić go na `isDetected` (0,70) i **nazwać wprost w kodzie/planie, że to bramka rozpoznania, nie pewności.** Wtedy realną robotę robi koniunkcja z „hasAnalysisSummary" + `learnedTitleProposal`. Uczciwe, ale słabsze — nadal przepuszcza umowę z issuer+date (0,835 ≥ 0,70), więc trzeba sprawdzić, czy to pożądane.
+- **(C) — większa praca.** Wprowadzić sygnał, który realnie się zmienia w sposób ciągły (np. margines top-2 typów, albo `semanticConfidence` z `DocumentNameGenerator`) i na nim oprzeć próg. Osobny slice.
+
+**Rekomendacja: (A).** Adresuje bias kategorii, jest zrozumiała dla następnego czytelnika i nie obiecuje kalibracji, której scorer nie daje. Bias `structureBoost` (płatnicze +0,03) i tak trzeba trzymać z dala od decyzji auto-apply niezależnie od wybranej drogi.
+
+> To jest decyzja produktowa (które dokumenty auto-nazywać), nie tylko inżynierska — dlatego Slice 5 nie startuje, dopóki nie zostanie potwierdzona.
