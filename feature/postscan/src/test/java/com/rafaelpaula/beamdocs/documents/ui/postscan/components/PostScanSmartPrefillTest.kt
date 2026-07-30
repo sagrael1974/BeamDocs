@@ -1,8 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -516,6 +519,177 @@ class PostScanSmartPrefillTest {
         assertEquals(42L, patch.folderId)
         assertFalse(patch.clearProposedFolder)
     }
+
+    // --- Slice 4: draft-independent suggestion model -----------------------
+
+    @Test
+    fun `suggestion is derived from baseline and never sees the draft`() {
+        // The function has no draft parameter at all, so a draft equal to the
+        // suggestion cannot make it vanish (F3). Baseline differs -> suggestion.
+        val suggestion = smartSuggestion(
+            baselineName = "Scan 2026-07-30",
+            suggestedName = "Invoice 2026"
+        )
+
+        assertEquals("Invoice 2026", suggestion.name)
+        assertEquals(PostScanSmartTrust.HIGH, suggestion.trust)
+        assertTrue(suggestion.hasAnything)
+    }
+
+    @Test
+    fun `name disappears when it equals the document display name`() {
+        val suggestion = smartSuggestion(
+            baselineName = "Invoice 2026",
+            suggestedName = "Invoice 2026"
+        )
+
+        assertEquals(null, suggestion.name)
+        assertEquals(PostScanSmartTrust.NONE, suggestion.trust)
+        assertFalse(suggestion.hasAnything)
+    }
+
+    @Test
+    fun `folder is dropped above the max folder name length`() {
+        val tooLong = "x".repeat(33)
+        val suggestion = smartSuggestion(
+            baselineName = "Scan",
+            proposedFolderName = tooLong,
+            maxFolderNameLength = 32
+        )
+
+        assertEquals(null, suggestion.folderName)
+    }
+
+    @Test
+    fun `kept private name does not degrade trust to none`() {
+        val suggestion = smartSuggestion(
+            baselineName = "Scan",
+            suggestedName = null,
+            namePrivacyState = SmartNamePrivacyUiState.KeptPrivate
+        )
+
+        assertEquals(null, suggestion.name)
+        assertTrue(suggestion.namePrivacyKeptPrivate)
+        assertNotEquals(PostScanSmartTrust.NONE, suggestion.trust)
+    }
+
+    @Test
+    fun `learned title outranks a fresh suggestion and is high trust`() {
+        val suggestion = smartSuggestion(
+            baselineName = "Scan",
+            suggestedName = "Model Guess",
+            analysisConfidence = 0.4f, // would be MEDIUM on its own
+            learnedTitleProposal = "User Learned Title",
+            canAutoPrefillLearnedTitle = true
+        )
+
+        assertEquals("User Learned Title", suggestion.name)
+        assertEquals(PostScanSmartTrust.HIGH, suggestion.trust)
+    }
+
+    @Test
+    fun `learned title is ignored when it is not auto-fillable`() {
+        val suggestion = smartSuggestion(
+            baselineName = "Scan",
+            suggestedName = "Model Guess",
+            analysisConfidence = 0.91f,
+            learnedTitleProposal = "User Learned Title",
+            canAutoPrefillLearnedTitle = false
+        )
+
+        assertEquals("Model Guess", suggestion.name)
+    }
+
+    @Test
+    fun `full ocr suggestion band follows recognition thresholds`() {
+        assertEquals(
+            PostScanSmartTrust.HIGH,
+            smartSuggestion(baselineName = "Scan", suggestedName = "X", analysisConfidence = 0.91f).trust
+        )
+        assertEquals(
+            PostScanSmartTrust.MEDIUM,
+            smartSuggestion(baselineName = "Scan", suggestedName = "X", analysisConfidence = 0.5f).trust
+        )
+    }
+
+    @Test
+    fun `pre-save header trust follows its high confidence flag`() {
+        assertEquals(
+            PostScanSmartTrust.HIGH,
+            smartSuggestion(
+                baselineName = "Scan",
+                suggestedName = null,
+                preSaveHeaderName = "Header Name",
+                preSaveHeaderIsHighConfidence = true
+            ).trust
+        )
+        assertEquals(
+            PostScanSmartTrust.MEDIUM,
+            smartSuggestion(
+                baselineName = "Scan",
+                suggestedName = null,
+                preSaveHeaderName = "Header Name",
+                preSaveHeaderIsHighConfidence = false
+            ).trust
+        )
+    }
+
+    @Test
+    fun `folder-only suggestion is medium trust`() {
+        val suggestion = smartSuggestion(
+            baselineName = "Scan",
+            suggestedName = null,
+            proposedFolderName = "Invoices"
+        )
+
+        assertEquals(null, suggestion.name)
+        assertEquals("Invoices", suggestion.folderName)
+        assertEquals(PostScanSmartTrust.MEDIUM, suggestion.trust)
+    }
+
+    @Test
+    fun `is analyzing reflects in-flight ocr and header work only`() {
+        assertTrue(
+            smartSuggestion(baselineName = "Scan", ocrStatus = OcrStatus.PROCESSING).isAnalyzing
+        )
+        assertTrue(
+            smartSuggestion(baselineName = "Scan", ocrStatus = OcrStatus.PENDING).isAnalyzing
+        )
+        assertTrue(
+            smartSuggestion(baselineName = "Scan", preSaveHeaderRunning = true).isAnalyzing
+        )
+        assertFalse(
+            smartSuggestion(baselineName = "Scan", ocrStatus = OcrStatus.DONE).isAnalyzing
+        )
+    }
+
+    private fun smartSuggestion(
+        baselineName: String,
+        suggestedName: String? = null,
+        analysisConfidence: Float? = 0.91f,
+        learnedTitleProposal: String? = null,
+        canAutoPrefillLearnedTitle: Boolean = false,
+        preSaveHeaderName: String? = null,
+        preSaveHeaderIsHighConfidence: Boolean = false,
+        proposedFolderName: String? = null,
+        maxFolderNameLength: Int = 32,
+        ocrStatus: OcrStatus = OcrStatus.DONE,
+        preSaveHeaderRunning: Boolean = false,
+        namePrivacyState: SmartNamePrivacyUiState? = null
+    ): PostScanSmartSuggestion = postScanSmartSuggestion(
+        baselineName = baselineName,
+        suggestedName = suggestedName,
+        analysisConfidence = analysisConfidence,
+        learnedTitleProposal = learnedTitleProposal,
+        canAutoPrefillLearnedTitle = canAutoPrefillLearnedTitle,
+        preSaveHeaderName = preSaveHeaderName,
+        preSaveHeaderIsHighConfidence = preSaveHeaderIsHighConfidence,
+        proposedFolderName = proposedFolderName,
+        maxFolderNameLength = maxFolderNameLength,
+        ocrStatus = ocrStatus,
+        preSaveHeaderRunning = preSaveHeaderRunning,
+        namePrivacyState = namePrivacyState
+    )
 
     private fun source(relativePath: String): String =
         repositoryRoot.resolve(relativePath.replace("/", File.separator)).readText()

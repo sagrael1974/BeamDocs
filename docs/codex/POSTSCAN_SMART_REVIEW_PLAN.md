@@ -1,6 +1,6 @@
 # PostScan Smart Review — plan wdrożenia
 
-Status: **Slice 1′ i Slice 2 wdrożone; Slice 3 lub 4 gotowe do startu.** Pełny stan i punkt wejścia: §0.
+Status: **Slice 1′, 2, 4 wdrożone. Następne: zbadać 1d → Slice 5.** Pełny stan i punkt wejścia: §0.
 Branch: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-30
 
@@ -18,15 +18,16 @@ Sekcja dla osoby (albo agenta), która widzi ten dokument pierwszy raz. Jeśli c
 | Slice 1 (oryginalny) | ⛔ **obalony, nie implementować** — §4 zostaje wyłącznie jako zapis diagnozy |
 | Slice 1′ (OCR przed PostScan) | ✅ **wdrożony i zmierzony na urządzeniu** — §4a |
 | Slice 2 (stabilna tożsamość sugestii) | ✅ **wdrożony**, testy zielone — §5 |
-| Slice 3, 4, 5, 6, 7, 8 | ⬜ nierozpoczęte |
+| Slice 4 (model sugestii, warstwa czysta) | ✅ **model wdrożony**, testy zielone — §7. **Wpięcie w ekran = Slice 5** |
+| Slice 3, 5, 6, 7, 8 | ⬜ nierozpoczęte |
 
-Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `65892219`, `e0282783`. Slice 2: patrz `git log` (commit „Stabilize Smart suggestion fingerprint identity").
+Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `65892219`, `e0282783`. Slice 2 i 4: patrz `git log`.
 
 ### Co robić dalej
 
-1. **Slice 4** — niezależny, może iść od razu (§7). Albo **Slice 3**, który potrzebuje stabilnego klucza ze Slice 2 (już jest).
-2. **Przed Slice 5: rozstrzygnąć punkt 1d z §16.** Zmierzone `analysisConfidence` to 0,865 ×4 i 0,895 ×1. Jeśli scorer emituje tylko wąskie pasmo, `MIN_AUTO_APPLY_CONFIDENCE` będzie booleanem w przebraniu i zasada 3 straci treść.
-3. Slice 5 i 7 dopiero po powyższym (graf w §12).
+1. **Rozstrzygnąć punkt 1d z §16** (rozkład `analysisConfidence` w scorerze). Zmierzone 0,865 ×4 i 0,895 ×1. Jeśli scorer emituje tylko wąskie pasmo, `MIN_AUTO_APPLY_CONFIDENCE` (Slice 5) i split HIGH/MEDIUM w Slice 4 są booleanami w przebraniu, a zasada 3 traci treść. To najtańsze do zrobienia teraz i blokuje sensowność Slice 5.
+2. **Slice 5** — rebuild paska, wpięcie modelu ze Slice 4, polityka auto-apply. Po 1d.
+3. **Slice 3** — najlepiej po Slice 5: jego pełna wartość (outcomy z sheetu) wymaga stanu ekranu, który buduje Slice 5/6. Pure function `postScanFieldOutcome` i kontrakt `SmartOutcome` można zrobić wcześniej, ale integracja czeka na Slice 5. (To była korekta z 2026-07-30 — patrz §17.)
 
 ### Zastane czerwone testy — nie panikuj, to nie Ty
 
@@ -442,6 +443,8 @@ Po dowolnym wyjściu z PostScan Detail nie pokazuje sugestii, którą użytkowni
 
 ## 7. Slice 4 — Jeden model sugestii, niezależny od draftu
 
+> ✅ **Model wdrożony 2026-07-30** — `PostScanSmartSuggestion` + `postScanSmartSuggestion(...)` w `PostScanSmartPrefill.kt`, 11 testów zielonych. **Wpięcie w ekran należy do Slice 5** (rebuild paska konsumuje model); pure function istnieje i jest przetestowana, ekran wciąż używa starej logiki do czasu Slice 5. Szczegóły na końcu sekcji.
+
 ### Problem
 
 `suggestedName` i `learnedTitleProposal` są liczone jako `takeIf { it != name }` ([`PostScanReviewScreen.kt:587-602`](../../feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt)), gdzie `name` to żywy draft. Gdy draft zrówna się z sugestią, sugestia znika i sheet jest pusty.
@@ -489,6 +492,17 @@ Sheet: `draftName` startuje z `suggestion.name ?: currentName`. Pole nigdy nie j
 - sugestia znika, gdy równa się `displayName`,
 - folder odpada powyżej `MAX_FOLDER_NAME_LENGTH`,
 - `KeptPrivate` nie degraduje trustu do `NONE`.
+
+### Jak zrobione (2026-07-30)
+
+- `PostScanSmartTrust { HIGH, MEDIUM, NONE }` + `PostScanSmartSuggestion(name, folderName, trust, isAnalyzing, namePrivacyKeptPrivate)` z `hasAnything`. `postScanSmartSuggestion(...)` porównuje **wyłącznie** do `baselineName` (funkcja nie ma parametru draftu — F3 znika strukturalnie, nie przez `takeIf`).
+- **Priorytet nazwy:** learnedTitleProposal (gdy `canAutoPrefillLearnedTitle`, zasada 5) → full-OCR `suggestedName` → `preSaveHeaderName`.
+- **Odstępstwo od planu:** dodałem parametr `analysisConfidence`, którego szkic sygnatury nie miał. Bez niego pasmo HIGH/MEDIUM dla ścieżki full-OCR nie dałoby się policzyć spójnie z `RecognitionThresholds`, a Slice 7 (parytet z Detail) zakłada tę samą bramkę. Próg **auto-apply** pozostaje osobny (Slice 5). Uwaga: przy kwantyzacji confidence z punktu 1d ten split też będzie prawie boolean — do rewizji razem z 1d.
+- `namePrivacyKeptPrivate` osobne pole; kept-private daje trust HIGH (pewna decyzja o ukryciu), nigdy NONE (zasada 9).
+- `isAnalyzing` = header running **lub** `ocrStatus ∈ {PENDING, PROCESSING}`.
+- 11 testów: cztery z listy planu + priorytet learned, learned nieauto-fillowalny ignorowany, pasma full-OCR/header, folder-only=MEDIUM, isAnalyzing.
+
+> **Świadomie odłożone do Slice 5:** inicjalizacja `draftName = suggestion.name ?: currentName` (zdanie „Sheet: draftName startuje…") — wymaga wpięcia modelu w ekran, co robi Slice 5. Robienie tego teraz dałoby półwpięty ekran.
 
 ---
 
@@ -846,6 +860,8 @@ Logika i tak przenosi się do `PostScanSmartPrefill.kt` i `PostScanAutoApplyPoli
 | 2026-07-30 | Slice 5 i 7 przesunięte za Slice 1′ | Próg auto-apply i wspólna bramka widoczności wymagają realnego `analysisConfidence` i `ocrDone`, których PostScan dziś nie ma |
 | 2026-07-30 | Slice 5 §2 realizowany stałą kompilacyjną, nie flagą | Projekt nie ma remote configu ani warstwy flag; jedyny precedens to `buildConfigField`, a `feature:postscan` nie ma nawet włączonego `buildConfig` |
 | 2026-07-30 | Slice 2 §3 (dwa klucze naraz) bez zmian | Storage fingerprintów jest nieprzycinanym `stringSet` w DataStore — dopisanie drugiego wpisu niczego nie wypycha |
+| 2026-07-30 | Slice 4 przed Slice 3 (odwrócenie wstępnej rekomendacji) | Slice 3 dostarcza pełną wartość dopiero ze stanem ekranu ze Slice 5 (odróżnienie auto-applied-unreviewed od confirmed); Slice 4 jest w pełni samodzielny i jest prerekwizytem Slice 5. Decyzję zmieniono po przeczytaniu wywołania `SavePostScanReview` w ekranie, przed napisaniem kodu |
+| 2026-07-30 | `postScanSmartSuggestion` dostaje `analysisConfidence` (poza szkicem sygnatury) | Bez tego split HIGH/MEDIUM ścieżki full-OCR nie byłby spójny z `RecognitionThresholds`, a Slice 7 zakłada parytet z Detail. Próg auto-apply pozostaje osobny |
 
 ---
 

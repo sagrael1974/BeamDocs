@@ -1,5 +1,129 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState
+
+/**
+ * Display trust of a Smart suggestion, driving the strip's two states:
+ * [HIGH] → "Smart named: X", [MEDIUM] → "Smart proposes: X". This is the
+ * *display* band, kept consistent with Detail via [RecognitionThresholds];
+ * the separate, higher auto-apply threshold lives in Slice 5.
+ */
+internal enum class PostScanSmartTrust { HIGH, MEDIUM, NONE }
+
+/**
+ * Draft-independent view of what Smart currently suggests for a document.
+ *
+ * Every value is derived against the document's stable baseline
+ * (`document.displayName`), never against the live draft. This is the whole
+ * point of the type: once the draft equals the suggestion, the old
+ * `takeIf { it != name }` logic made the suggestion vanish and the sheet went
+ * empty (F3). Here the suggestion persists regardless of what the user has
+ * typed.
+ */
+internal data class PostScanSmartSuggestion(
+    val name: String?,
+    val folderName: String?,
+    val trust: PostScanSmartTrust,
+    val isAnalyzing: Boolean,
+    /**
+     * True when analysis produced a name but suppressed it for privacy. A
+     * separate flag, never folded into [trust]: "kept private" is a confident
+     * decision to hide, not low confidence (principle 9).
+     */
+    val namePrivacyKeptPrivate: Boolean
+) {
+    val hasAnything: Boolean get() = name != null || folderName != null
+}
+
+/**
+ * Builds the draft-independent [PostScanSmartSuggestion].
+ *
+ * @param analysisConfidence not in the original plan sketch; added so the
+ *   HIGH/MEDIUM split matches Detail's [RecognitionThresholds] bands. Without
+ *   it PostScan and Detail would disagree on trust, which Slice 7 (parity)
+ *   relies on. The auto-apply *threshold* is still separate (Slice 5).
+ */
+internal fun postScanSmartSuggestion(
+    baselineName: String,
+    suggestedName: String?,
+    analysisConfidence: Float?,
+    learnedTitleProposal: String?,
+    canAutoPrefillLearnedTitle: Boolean,
+    preSaveHeaderName: String?,
+    preSaveHeaderIsHighConfidence: Boolean,
+    proposedFolderName: String?,
+    maxFolderNameLength: Int,
+    ocrStatus: OcrStatus,
+    preSaveHeaderRunning: Boolean,
+    namePrivacyState: SmartNamePrivacyUiState?
+): PostScanSmartSuggestion {
+    fun distinctFromBaseline(value: String?): String? =
+        value?.trim()?.takeIf { it.isNotBlank() && !it.equals(baselineName.trim(), ignoreCase = false) }
+
+    val learned = distinctFromBaseline(learnedTitleProposal)?.takeIf { canAutoPrefillLearnedTitle }
+    val fullOcr = distinctFromBaseline(suggestedName)
+    val header = distinctFromBaseline(preSaveHeaderName)
+    val keptPrivate = namePrivacyState == SmartNamePrivacyUiState.KeptPrivate
+
+    // Priority: the user's own learned title (principle 5) outranks a fresh
+    // model suggestion, which outranks the pre-save header guess.
+    val name: String?
+    val nameTrust: PostScanSmartTrust
+    when {
+        learned != null -> {
+            name = learned
+            nameTrust = PostScanSmartTrust.HIGH
+        }
+        fullOcr != null -> {
+            name = fullOcr
+            nameTrust = if (RecognitionThresholds.isDetected(analysisConfidence)) {
+                PostScanSmartTrust.HIGH
+            } else {
+                PostScanSmartTrust.MEDIUM
+            }
+        }
+        header != null -> {
+            name = header
+            nameTrust = if (preSaveHeaderIsHighConfidence) {
+                PostScanSmartTrust.HIGH
+            } else {
+                PostScanSmartTrust.MEDIUM
+            }
+        }
+        else -> {
+            name = null
+            nameTrust = PostScanSmartTrust.NONE
+        }
+    }
+
+    val folderName = proposedFolderName
+        ?.trim()
+        ?.takeIf { it.isNotBlank() && it.length <= maxFolderNameLength }
+
+    val trust = when {
+        name != null -> nameTrust
+        // A confident suggestion exists, just hidden – must not read as NONE.
+        keptPrivate -> PostScanSmartTrust.HIGH
+        // Folder-only proposals are review material, never a strong "named it".
+        folderName != null -> PostScanSmartTrust.MEDIUM
+        else -> PostScanSmartTrust.NONE
+    }
+
+    val isAnalyzing = preSaveHeaderRunning ||
+        ocrStatus == OcrStatus.PENDING ||
+        ocrStatus == OcrStatus.PROCESSING
+
+    return PostScanSmartSuggestion(
+        name = name,
+        folderName = folderName,
+        trust = trust,
+        isAnalyzing = isAnalyzing,
+        namePrivacyKeptPrivate = keptPrivate
+    )
+}
+
 /**
  * Result of the user undoing a Smart auto-prefill, treated as a form patch.
  *
