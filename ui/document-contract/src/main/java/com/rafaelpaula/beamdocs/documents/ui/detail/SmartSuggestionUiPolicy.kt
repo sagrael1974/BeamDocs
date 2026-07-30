@@ -68,6 +68,13 @@ enum class SmartSuggestionField {
 data class SmartSuggestionFingerprint(
     val field: SmartSuggestionField,
     val normalizedValue: String,
+    /**
+     * The band this suggestion was scored at when the fingerprint was built.
+     * No longer part of [storageKey] (Slice 2) – kept because the factories
+     * still derive it from confidence and because [legacyStorageKeys] needs the
+     * band type. Matching is always by key string, never object equality, so
+     * two same-value fingerprints at different bands still resolve to one key.
+     */
     val confidenceBand: SmartConfidenceBand,
     val source: String = DEFAULT_SOURCE
 ) {
@@ -75,10 +82,30 @@ data class SmartSuggestionFingerprint(
     /**
      * Stable persistence key. The suggested value is hashed so document
      * content never lands in plain text inside the settings store.
+     *
+     * Deliberately excludes [confidenceBand]: the same suggestion is scored
+     * differently between the pre-save header pass and the full OCR pass, and
+     * an ignore/accept must survive that drift. See [legacyStorageKeys] for the
+     * old band-scoped format that this key replaces.
      */
     fun storageKey(): String =
-        listOf(field.name, confidenceBand.name, source, sha256(normalizedValue))
+        listOf(field.name, source, sha256(normalizedValue))
             .joinToString(separator = ":")
+
+    /**
+     * Keys in the pre-drift format `field:band:source:hash`, one per band.
+     *
+     * Read-side only: a decision persisted before [confidenceBand] was dropped
+     * from [storageKey] was stored under whatever band it happened to carry at
+     * the time, which we can no longer reconstruct. Matching against every band
+     * keeps those decisions honoured after the upgrade. New writes always use
+     * [storageKey]; this list is never persisted.
+     */
+    fun legacyStorageKeys(): List<String> =
+        SmartConfidenceBand.entries.map { band ->
+            listOf(field.name, band.name, source, sha256(normalizedValue))
+                .joinToString(separator = ":")
+        }
 
     companion object {
         const val DEFAULT_SOURCE = "analysis_v1"
@@ -210,10 +237,10 @@ object SmartSuggestionUiPolicy {
             analysisConfidence = input.analysisConfidence,
             source = input.analysisSource
         )
-        if (fingerprint.storageKey() in input.ignoredFingerprintKeys) {
+        if (fingerprint.isRecordedIn(input.ignoredFingerprintKeys)) {
             return SmartFieldPolicy.hidden(SmartPolicyReason.PreviouslyIgnored)
         }
-        if (fingerprint.storageKey() in input.acceptedFingerprintKeys) {
+        if (fingerprint.isRecordedIn(input.acceptedFingerprintKeys)) {
             return SmartFieldPolicy.hidden(SmartPolicyReason.PreviouslyAccepted)
         }
         return when (band) {
@@ -229,6 +256,14 @@ object SmartSuggestionUiPolicy {
             )
         }
     }
+
+    /**
+     * A fingerprint is considered recorded if the current key matches or any of
+     * its legacy (band-scoped) variants does, so decisions persisted before the
+     * key format changed keep applying.
+     */
+    private fun SmartSuggestionFingerprint.isRecordedIn(keys: Set<String>): Boolean =
+        storageKey() in keys || legacyStorageKeys().any { it in keys }
 
     private fun evaluateFolder(input: SmartSuggestionUiInput): SmartFieldPolicy {
         if (!input.ocrDone) return SmartFieldPolicy.hidden(SmartPolicyReason.OcrNotReady)
@@ -246,10 +281,10 @@ object SmartSuggestionUiPolicy {
             analysisConfidence = input.analysisConfidence,
             source = input.analysisSource
         )
-        if (fingerprint.storageKey() in input.ignoredFingerprintKeys) {
+        if (fingerprint.isRecordedIn(input.ignoredFingerprintKeys)) {
             return SmartFieldPolicy.hidden(SmartPolicyReason.PreviouslyIgnored)
         }
-        if (fingerprint.storageKey() in input.acceptedFingerprintKeys) {
+        if (fingerprint.isRecordedIn(input.acceptedFingerprintKeys)) {
             return SmartFieldPolicy.hidden(SmartPolicyReason.PreviouslyAccepted)
         }
         return when (band) {

@@ -111,7 +111,10 @@ class SmartSuggestionUiPolicyTest {
     }
 
     @Test
-    fun `ignored medium fingerprint does not hide a later high confidence suggestion`() {
+    fun `ignore recorded at one band hides the suggestion after a re-score`() {
+        // Slice 2 dropped the band from the key precisely so a decision made at
+        // MEDIUM survives a re-score to HIGH. Reverses the pre-Slice-2 behaviour
+        // where the same suggestion at a new band looked like a new suggestion.
         val ignoredMediumKey = SmartSuggestionFingerprint
             .forName("ING Vertrag 2026", analysisConfidence = 0.55f)
             .storageKey()
@@ -125,7 +128,51 @@ class SmartSuggestionUiPolicyTest {
             )
         )
 
-        assertEquals(SmartActionAvailability.Applyable, decision.name.availability)
+        assertEquals(SmartActionAvailability.Hidden, decision.name.availability)
+        assertEquals(SmartPolicyReason.PreviouslyIgnored, decision.name.reason)
+    }
+
+    @Test
+    fun `key saved at high band hides suggestion read at medium band`() {
+        val savedAtHigh = SmartSuggestionFingerprint
+            .forName("ING Vertrag 2026", analysisConfidence = 0.91f)
+            .storageKey()
+
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.55f,
+                suggestedName = "ING Vertrag 2026",
+                currentName = "Scan 2026-07-06",
+                ignoredFingerprintKeys = setOf(savedAtHigh)
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Hidden, decision.name.availability)
+        assertEquals(SmartPolicyReason.PreviouslyIgnored, decision.name.reason)
+    }
+
+    @Test
+    fun `legacy band-scoped key still hides the suggestion`() {
+        // A decision persisted before Slice 2 was stored in the old
+        // field:band:source:hash format, which only legacyStorageKeys produces
+        // now. evaluate must still consult those variants.
+        val fingerprint = SmartSuggestionFingerprint
+            .forName("ING Vertrag 2026", analysisConfidence = 0.91f)
+        val legacyKey = fingerprint.legacyStorageKeys()
+            .first { it.contains(":${SmartConfidenceBand.HIGH.name}:") }
+        assertNotEquals(fingerprint.storageKey(), legacyKey)
+
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = "ING Vertrag 2026",
+                currentName = "Scan 2026-07-06",
+                ignoredFingerprintKeys = setOf(legacyKey)
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Hidden, decision.name.availability)
+        assertEquals(SmartPolicyReason.PreviouslyIgnored, decision.name.reason)
     }
 
     @Test
@@ -280,7 +327,7 @@ class SmartSuggestionUiPolicyTest {
     }
 
     @Test
-    fun `fingerprint key changes with band field and source`() {
+    fun `fingerprint key ignores band but still changes with field and source`() {
         val high = SmartSuggestionFingerprint.forName("ING Vertrag", analysisConfidence = 0.91f)
         val medium = SmartSuggestionFingerprint.forName("ING Vertrag", analysisConfidence = 0.55f)
         val folder = SmartSuggestionFingerprint.forFolder("ING Vertrag", analysisConfidence = 0.91f)
@@ -290,7 +337,9 @@ class SmartSuggestionUiPolicyTest {
             source = "analysis_v2"
         )
 
-        assertNotEquals(high.storageKey(), medium.storageKey())
+        // Band no longer participates in the key (the point of Slice 2)...
+        assertEquals(high.storageKey(), medium.storageKey())
+        // ...but field and source still do.
         assertNotEquals(high.storageKey(), folder.storageKey())
         assertNotEquals(high.storageKey(), otherSource.storageKey())
     }

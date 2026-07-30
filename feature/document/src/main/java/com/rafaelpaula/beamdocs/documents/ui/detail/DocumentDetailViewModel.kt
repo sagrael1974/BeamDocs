@@ -672,20 +672,17 @@ class DocumentDetailViewModel @Inject constructor(
 
     private fun ignoreSmartSuggestion(proposedFolderName: String?, suggestedName: String?) {
         val doc = currentDoc() ?: return
-        val suggested = suggestedName?.trim()?.takeIf { it.isNotBlank() }
-            ?: doc.suggestedName?.trim()?.takeIf { it.isNotBlank() }
+        // The same name can surface under two strings on two surfaces: PostScan
+        // shows learnedTitleProposal, Detail shows doc.suggestedName. Record a
+        // fingerprint for every distinct value so the ignore carries across both.
+        val nameKeys = smartNameFingerprintKeys(doc, suggestedName, doc.suggestedName)
         val proposedFolder = proposedFolderName?.trim()?.takeIf { it.isNotBlank() }
             ?: visibleSmartFolderName(doc)
-        if (suggested == null && proposedFolder == null) return
+        if (nameKeys.isEmpty() && proposedFolder == null) return
         viewModelScope.launch {
             try {
-                suggested?.let {
-                    settingsRepository.recordSmartSuggestionIgnored(
-                        doc.id,
-                        SmartSuggestionFingerprint
-                            .forName(it, doc.analysisConfidence)
-                            .storageKey()
-                    )
+                nameKeys.forEach { key ->
+                    settingsRepository.recordSmartSuggestionIgnored(doc.id, key)
                 }
                 proposedFolder?.let {
                     settingsRepository.recordSmartSuggestionIgnored(
@@ -705,19 +702,28 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Storage keys for every distinct visible representation of the name
+     * suggestion (deduplicated after normalization). [fallbackNames] carry the
+     * values a surface actually displayed, e.g. learnedTitleProposal, which can
+     * differ from [DocumentDetailUiModel.suggestedName] (F10).
+     */
+    private fun smartNameFingerprintKeys(
+        doc: DocumentDetailUiModel,
+        vararg fallbackNames: String?
+    ): List<String> =
+        fallbackNames
+            .mapNotNull { it?.trim()?.takeIf { value -> value.isNotBlank() } }
+            .distinctBy { SmartSuggestionFingerprint.normalize(it) }
+            .map { SmartSuggestionFingerprint.forName(it, doc.analysisConfidence).storageKey() }
+
     private suspend fun recordAcceptedNameFingerprint(
         doc: DocumentDetailUiModel,
         fallbackName: String?
     ) {
-        val acceptedValue = doc.suggestedName?.trim()?.takeIf { it.isNotBlank() }
-            ?: fallbackName?.trim()?.takeIf { it.isNotBlank() }
-            ?: return
-        settingsRepository.recordSmartSuggestionAccepted(
-            doc.id,
-            SmartSuggestionFingerprint
-                .forName(acceptedValue, doc.analysisConfidence)
-                .storageKey()
-        )
+        smartNameFingerprintKeys(doc, doc.suggestedName, fallbackName).forEach { key ->
+            settingsRepository.recordSmartSuggestionAccepted(doc.id, key)
+        }
     }
 
     private suspend fun recordAcceptedFolderFingerprint(

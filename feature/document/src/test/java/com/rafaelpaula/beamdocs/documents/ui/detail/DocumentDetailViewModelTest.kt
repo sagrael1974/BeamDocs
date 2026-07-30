@@ -921,6 +921,46 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `ignore records fingerprints for both suggested name and learned title proposal`() = runTest(dispatcher) {
+        // F10: PostScan shows learnedTitleProposal, Detail shows doc.suggestedName.
+        // Ignoring one must hide the other, so both keys have to be persisted.
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            suggestedName = "Invoice 2026",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = settingsRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.IgnoreSmartSuggestion(suggestedName = "Rechnung 2026")
+        )
+        runCurrent()
+
+        assertEquals(
+            setOf(
+                SmartSuggestionFingerprint.forName("Rechnung 2026", 0.91f).storageKey(),
+                SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()
+            ),
+            settingsRepository.ignoredSmartKeys[7L].orEmpty()
+        )
+    }
+
+    @Test
     fun `enrichment exposes handled fingerprint keys on ui model`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
