@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceT
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import javax.inject.Inject
@@ -22,6 +23,7 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val documentsRepository: DocumentsRepository,
     private val documentStore: SecureDocumentStore,
+    private val ocrScheduler: OcrScheduler,
     private val privacyLogger: PrivacyLogger
 ) {
     suspend operator fun invoke(sessionId: String): FinalizePendingScanSessionResult =
@@ -86,6 +88,7 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
                 documentId = documentId,
                 thumbnailRef = thumbnailRef
             )
+            enqueueOcrBestEffort(documentId)
             privacyLogger.debug(
                 SafeErrorCode.of("pending_session_finalized"),
                 documentMetadata(documentId)
@@ -97,6 +100,24 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
             return markFailedAndCleanup(session, artifacts, "finalize_unexpected_failure")
         }
         return FinalizePendingScanSessionResult.Finalized(documentId)
+    }
+
+    /**
+     * Starts OCR as soon as the document row exists, so the analysis (issuer,
+     * type, date, confidence) is ready while the user is still in PostScan
+     * instead of landing a second after they save.
+     *
+     * Best effort on purpose: a scheduler failure must not fail finalization.
+     * The save-time enqueue in `DocumentDetailViewModel` still covers a document
+     * left at [com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus.NONE].
+     */
+    private fun enqueueOcrBestEffort(documentId: Long) {
+        runCatching { ocrScheduler.enqueue(documentId) }.onFailure {
+            privacyLogger.warn(
+                SafeErrorCode.of("pending_session_ocr_enqueue_failed"),
+                documentMetadata(documentId)
+            )
+        }
     }
 
     private suspend fun existingFinalizedResult(

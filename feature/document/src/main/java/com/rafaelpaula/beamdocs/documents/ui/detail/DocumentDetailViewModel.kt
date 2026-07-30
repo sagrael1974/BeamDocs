@@ -838,6 +838,19 @@ class DocumentDetailViewModel @Inject constructor(
     }
 
     private suspend fun enqueuePostScanOcrBestEffort(documentId: Long) {
+        // Read a fresh snapshot: OCR queued at finalize time may have completed
+        // (or still be running) while the user reviewed. If the read itself
+        // fails we fall through and enqueue — never silently skip OCR.
+        val snapshot = runCatching {
+            repository.getDocumentSnapshot(documentId, resolveReadableThumbnail = false)
+        }.getOrNull()
+
+        val shouldEnqueue = snapshot == null || PostScanOcrEnqueuePolicy.shouldEnqueuePostScanOcr(
+            ocrStatus = snapshot.ocrStatus,
+            hasExtractedText = !snapshot.extractedText.isNullOrBlank()
+        )
+        if (!shouldEnqueue) return
+
         runCatching {
             repository.updateOcrStatus(documentId, null, OcrStatus.PENDING)
             ocrScheduler.enqueue(documentId)
