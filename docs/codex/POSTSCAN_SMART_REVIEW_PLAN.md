@@ -219,7 +219,7 @@ Nie po to, żeby naprawić F7 (obalone). Po to, żeby **PostScan w ogóle miał 
 
 4. **Anulowanie przy `Verwerfen`.** ✅ *zweryfikowane, zmiana niepotrzebna.* Obie ścieżki odrzucenia już anulują OCR: [`DiscardPendingScanSessionUseCase:37,41`](../../feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/DiscardPendingScanSessionUseCase.kt) (obie gałęzie — z `session.documentId` i bez) oraz [`DocumentDetailViewModel:1305`](../../feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt) w `discardPostScanReview`. Największy zarzut kosztowy wobec wariantu B odpada.
 
-5. **Usunąć martwy `CommitScannedDocumentUseCase`.** Nikt go nie wywołuje; `ScanViewModel` używa wyłącznie jego typów `Request`/`Result` — te przenieść obok `CreatePendingScanSessionUseCase`. To ten plik wygenerował błędne założenie w tym planie.
+5. **Usunąć martwy `CommitScannedDocumentUseCase`.** ✅ *zrobione* (`65892219`). Klasa i jej 11 czerwonych testów usunięte; żywe typy `CommitScannedDocumentRequest` i `ScanProcessingMode` przeniesione do `ScanSessionRequest.kt`. Strażnik logowania prywatnego przepięty na `CreatePendingScanSessionUseCase`. Poprawione trzy dokumenty, które opisywały usuniętą klasę jako tworzącą wiersz dokumentu — w tym `BeamDocs_Project_Memory.md`, źródło błędnego założenia w tym planie.
 
 6. **Stan „Analysiere…" przestaje być teoretyczny.** Docelowy flow z §1 przewiduje go, ale dziś nie ma jak wystąpić. Po zmianie analiza czasem dotrze, gdy użytkownik już patrzy na ekran — pasek musi to obsłużyć, a model sugestii ze Slice 4 musi porównywać do `baselineName`, nigdy do żywego draftu (to już jest w Slice 4, ale przestaje być detalem i staje się wymaganiem).
 
