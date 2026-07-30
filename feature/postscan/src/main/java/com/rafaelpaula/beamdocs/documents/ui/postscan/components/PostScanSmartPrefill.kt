@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.ui.detail.SmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState
 
 /**
@@ -169,6 +170,39 @@ internal enum class PostScanSmartStripRole {
  * sheet's three actions (Slice 6).
  */
 internal enum class PostScanSheetDecision { None, Confirmed, Corrected, Rejected }
+
+/**
+ * Maps one field's review state to its [SmartOutcome] (Slice 3 §4).
+ *
+ * Same rules for name and folder. Merely opening the sheet is not consent:
+ * [PostScanSheetDecision.None] means no sheet decision was taken, so the outcome
+ * falls back to what auto-apply and the draft imply. Seeing a suggestion and not
+ * using it is silenced ([IGNORED_IMPLICIT]) but never punished as a full reject
+ * (principle 8).
+ */
+internal fun postScanFieldOutcome(
+    hadVisibleSuggestion: Boolean,
+    autoApplied: Boolean,
+    sheetDecision: PostScanSheetDecision,
+    draftMatchesSuggestion: Boolean
+): SmartOutcome {
+    if (!hadVisibleSuggestion) return SmartOutcome.NONE
+    return when (sheetDecision) {
+        PostScanSheetDecision.Confirmed -> SmartOutcome.CONFIRMED
+        PostScanSheetDecision.Corrected -> SmartOutcome.CORRECTED
+        PostScanSheetDecision.Rejected -> SmartOutcome.REJECTED
+        PostScanSheetDecision.None -> when {
+            // Auto-applied and still matching: accepted in silence.
+            autoApplied && draftMatchesSuggestion -> SmartOutcome.AUTO_APPLIED_UNREVIEWED
+            // Auto-applied but the draft was edited elsewhere (e.g. Dokumentinfo).
+            autoApplied -> SmartOutcome.CORRECTED
+            // Not auto-applied, draft happens to equal it: still silent acceptance.
+            draftMatchesSuggestion -> SmartOutcome.AUTO_APPLIED_UNREVIEWED
+            // Shown, not used, no decision: silence it without a hard reject.
+            else -> SmartOutcome.IGNORED_IMPLICIT
+        }
+    }
+}
 
 internal sealed interface PostScanSmartFolderOption {
     data object Proposed : PostScanSmartFolderOption

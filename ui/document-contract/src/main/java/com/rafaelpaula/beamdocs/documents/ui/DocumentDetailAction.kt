@@ -3,6 +3,33 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 
 /**
+ * How one field's Smart suggestion ended up when a PostScan review was saved.
+ *
+ * Deliberately distinguishes silent acceptance from a reviewed one (principle
+ * 8): auto-applying a name the user never looked at is not the same signal as
+ * confirming it. Computed per field, never stored (see postScanFieldOutcome).
+ */
+enum class SmartOutcome {
+    /** No visible suggestion existed for this field. */
+    NONE,
+
+    /** Auto-applied, and the user took no decision on it. */
+    AUTO_APPLIED_UNREVIEWED,
+
+    /** A visible suggestion was shown, left unused, no decision taken. */
+    IGNORED_IMPLICIT,
+
+    /** Confirmed in the sheet without editing. */
+    CONFIRMED,
+
+    /** The user changed the value away from the suggestion. */
+    CORRECTED,
+
+    /** Explicitly rejected via "Vorschlag ablehnen". */
+    REJECTED
+}
+
+/**
  * All user actions from DocumentDetailScreen funneled through a single sealed class.
  */
 sealed class DocumentDetailAction {
@@ -76,7 +103,21 @@ sealed class DocumentDetailAction {
          * Null when no Smart suggestion applies or when the user explicitly
          * cleared/changed the folder selection.
          */
-        val proposedFolderName: String? = null
+        val proposedFolderName: String? = null,
+        /**
+         * What Smart actually showed for the name, so the ViewModel records the
+         * decision against the value the user saw (F10). Null when nothing was
+         * shown.
+         */
+        val visibleSuggestedName: String? = null,
+        /**
+         * Per-field outcomes (Slice 3). Default [SmartOutcome.NONE] keeps legacy
+         * callers working: while these are NONE the ViewModel falls back to
+         * [smartNameApplied]/[acceptedSmartFolderName]. Slice 5 makes the screen
+         * pass real outcomes and the legacy fields retire.
+         */
+        val nameOutcome: SmartOutcome = SmartOutcome.NONE,
+        val folderOutcome: SmartOutcome = SmartOutcome.NONE
     ) : DocumentDetailAction()
     data object DiscardPostScanReview : DocumentDetailAction()
     data class MoveToFolder(val folderId: Long?) : DocumentDetailAction()

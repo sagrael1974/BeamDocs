@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.ui.detail.SmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -662,6 +663,85 @@ class PostScanSmartPrefillTest {
             smartSuggestion(baselineName = "Scan", ocrStatus = OcrStatus.DONE).isAnalyzing
         )
     }
+
+    // --- Slice 3: field outcome transition table ---------------------------
+
+    @Test
+    fun `no visible suggestion is NONE`() {
+        assertEquals(
+            SmartOutcome.NONE,
+            postScanFieldOutcome(
+                hadVisibleSuggestion = false,
+                autoApplied = true,
+                sheetDecision = PostScanSheetDecision.Confirmed,
+                draftMatchesSuggestion = true
+            )
+        )
+    }
+
+    @Test
+    fun `auto-applied and still matching with no sheet decision is unreviewed`() {
+        assertEquals(
+            SmartOutcome.AUTO_APPLIED_UNREVIEWED,
+            outcome(autoApplied = true, sheetDecision = PostScanSheetDecision.None, draftMatches = true)
+        )
+    }
+
+    @Test
+    fun `auto-applied then edited outside the sheet is corrected`() {
+        assertEquals(
+            SmartOutcome.CORRECTED,
+            outcome(autoApplied = true, sheetDecision = PostScanSheetDecision.None, draftMatches = false)
+        )
+    }
+
+    @Test
+    fun `not auto-applied but draft matches is unreviewed`() {
+        assertEquals(
+            SmartOutcome.AUTO_APPLIED_UNREVIEWED,
+            outcome(autoApplied = false, sheetDecision = PostScanSheetDecision.None, draftMatches = true)
+        )
+    }
+
+    @Test
+    fun `shown, not used, no decision is implicit ignore`() {
+        assertEquals(
+            SmartOutcome.IGNORED_IMPLICIT,
+            outcome(autoApplied = false, sheetDecision = PostScanSheetDecision.None, draftMatches = false)
+        )
+    }
+
+    @Test
+    fun `sheet decisions override auto-apply and draft state`() {
+        // These three ignore autoApplied/draftMatches entirely.
+        for (autoApplied in listOf(true, false)) {
+            for (draftMatches in listOf(true, false)) {
+                assertEquals(
+                    SmartOutcome.CONFIRMED,
+                    outcome(autoApplied, PostScanSheetDecision.Confirmed, draftMatches)
+                )
+                assertEquals(
+                    SmartOutcome.CORRECTED,
+                    outcome(autoApplied, PostScanSheetDecision.Corrected, draftMatches)
+                )
+                assertEquals(
+                    SmartOutcome.REJECTED,
+                    outcome(autoApplied, PostScanSheetDecision.Rejected, draftMatches)
+                )
+            }
+        }
+    }
+
+    private fun outcome(
+        autoApplied: Boolean,
+        sheetDecision: PostScanSheetDecision,
+        draftMatches: Boolean
+    ): SmartOutcome = postScanFieldOutcome(
+        hadVisibleSuggestion = true,
+        autoApplied = autoApplied,
+        sheetDecision = sheetDecision,
+        draftMatchesSuggestion = draftMatches
+    )
 
     private fun smartSuggestion(
         baselineName: String,

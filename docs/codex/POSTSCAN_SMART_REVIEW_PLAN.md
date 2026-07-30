@@ -1,6 +1,6 @@
 # PostScan Smart Review — plan wdrożenia
 
-Status: **Slice 1′, 2, 4 wdrożone; Slice 5 — czysty rdzeń (polityka A) gotowy, UI do przepisania.** Punkt wejścia: §0.
+Status: **1′, 2, 4, F6 wdrożone; 3 i 5 mają gotowe rdzenie; zostaje przepisanie UI (Slice 5-UI + 6, z urządzeniem).** Punkt wejścia: §0.
 Branch: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-30
 
@@ -20,7 +20,9 @@ Sekcja dla osoby (albo agenta), która widzi ten dokument pierwszy raz. Jeśli c
 | Slice 2 (stabilna tożsamość sugestii) | ✅ **wdrożony**, testy zielone — §5 |
 | Slice 4 (model sugestii, warstwa czysta) | ✅ **model wdrożony**, testy zielone — §7. **Wpięcie w ekran = Slice 5** |
 | Slice 5 (auto-apply + rebuild paska) | 🟡 **rdzeń polityki gotowy** (reguła A, `PostScanAutoApplyPolicy`, 12 testów); **UI do przepisania** — §8 |
-| Slice 3, 6, 7, 8 | ⬜ nierozpoczęte |
+| Slice 3 (outcomy zapisu) | 🟡 **rdzeń gotowy** (kontrakt + `postScanFieldOutcome` + VM outcome-branch, 28 testów VM); ekran przełączy Slice 5 — §6 |
+| F6 (Remind w tool-rail) | ✅ zrobione |
+| Slice 6, 7, 8 | ⬜ nierozpoczęte |
 
 Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `65892219`, `e0282783`. Slice 2 i 4: patrz `git log`.
 
@@ -360,6 +362,8 @@ Zmiana formatu klucza dotyka danych trwałych. Punkt 2 jest warunkiem wejścia, 
 
 ## 6. Slice 3 — Każde wyjście zapisuje decyzję, w trzech odcieniach
 
+> 🟡 **Rdzeń wdrożony 2026-07-30** (bez UI). `SmartOutcome` (kontrakt), `postScanFieldOutcome` (8 wierszy tabeli, testy), shadow-eventy `AUTO_APPLIED`/`AUTO_IGNORED`, `recordSmartOutcome` w VM oraz **outcome-driven gałąź w `savePostScanReview`** (odpala się gdy caller poda outcome ≠ NONE). Ekran wciąż na ścieżce legacy — przełączy go Slice 5. 28 testów VM zielonych. Szczegóły na końcu sekcji.
+
 ### Problem
 
 Fingerprinty i `updateSmartMetadata` lecą tylko gdy `smartNameApplied || acceptedSmartFolderName != null` ([`DocumentDetailViewModel.kt:792`](../../feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt)). Ręczna edycja nazwy nie zostawia śladu. Do tego `smartNameApplied` = `hasAutoPrefilledName && !titleCorrectionIsExplicit`, więc ktoś, kto nigdy nie spojrzał na sugestię i nacisnął Zapisz, zostaje zapisany jako „zaakceptował".
@@ -439,6 +443,16 @@ Fingerprinty i `updateSmartMetadata` lecą tylko gdy `smartNameApplied || accept
 ### DoD
 
 Po dowolnym wyjściu z PostScan Detail nie pokazuje sugestii, którą użytkownik już rozstrzygnął. Statystyki uczenia rozróżniają zgodę milczącą od świadomej.
+
+### Jak zrobione (2026-07-30) — rdzeń bez UI
+
+- **Kontrakt:** `SmartOutcome { NONE, AUTO_APPLIED_UNREVIEWED, IGNORED_IMPLICIT, CONFIRMED, CORRECTED, REJECTED }`; `SavePostScanReview` dostał `visibleSuggestedName`, `nameOutcome`, `folderOutcome` (domyślnie NONE → legacy callers kompilują się i działają bez zmian).
+- **Pure:** `postScanFieldOutcome(hadVisibleSuggestion, autoApplied, sheetDecision, draftMatchesSuggestion)` — pełna tabela 8 wierszy, testy.
+- **Shadow-eventy:** dodane `AUTO_APPLIED`, `AUTO_IGNORED`.
+- **VM:** `recordSmartOutcome(doc, field, outcome, values)` — mapowanie z §3 (accepted/ignored fingerprint + shadow-event, dla każdej odrębnej wartości; dla nazwy dwa klucze ze Slice 2). `savePostScanReview` ma **gałąź outcome-driven** obok legacy: odpala się gdy `nameOutcome/folderOutcome ≠ NONE`, woła `recordSmartOutcome` dla nazwy i folderu, `updateSmartMetadata` raz, a correction memory dla `CORRECTED` idzie istniejącym `recordPostScanSaveLearning` (rozszerzony warunek `shouldRecordTitleCorrection`).
+- **Testy VM:** pięć outcome'ów nazwy (accepted/ignored + właściwy event, w tym rozróżnienie `AUTO_APPLIED` vs `APPLIED` — sedno zasady 8), oraz `CONFIRMED` nazwa + `CORRECTED` folder → rozłączne fingerprinty. Recorder shadow-statów wstrzyknięty do `createViewModel`, żeby dało się to zweryfikować.
+
+> **Świadomie odłożone do Slice 5:** ekran nie liczy jeszcze outcome'ów (nie ma stanu ze Slice 5). Do czasu przełączenia zostaje ścieżka legacy; gałąź outcome-driven jest pokryta testami, ale w produkcji uruchomi ją dopiero Slice 5. `Abbrechen` nie liczy się jako review (`PostScanSheetDecision.None`) i `smartSheetOpened` = telemetria — obie zasady wejdą przy wpinaniu ekranu.
 
 ---
 

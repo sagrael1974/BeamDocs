@@ -94,7 +94,13 @@ enum class SmartNamingShadowEvent {
     SHOWN,
     APPLIED,
     EDITED,
-    IGNORED
+    IGNORED,
+
+    /** Auto-applied without the user reviewing it (Slice 3). */
+    AUTO_APPLIED,
+
+    /** A visible suggestion left unused, silenced without an explicit reject (Slice 3). */
+    AUTO_IGNORED
 }
 
 data class SmartNamingLeakageMetrics(

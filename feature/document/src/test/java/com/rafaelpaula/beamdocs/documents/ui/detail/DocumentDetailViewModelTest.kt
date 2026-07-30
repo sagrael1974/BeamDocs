@@ -28,6 +28,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderConfidenceBand
@@ -921,6 +922,127 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `save with name outcomes records the right fingerprint and shadow event per outcome`() =
+        runTest(dispatcher) {
+            data class Case(
+                val outcome: SmartOutcome,
+                val accepted: Boolean,
+                val event: SmartNamingShadowEvent
+            )
+            val cases = listOf(
+                Case(SmartOutcome.CONFIRMED, accepted = true, SmartNamingShadowEvent.APPLIED),
+                Case(SmartOutcome.AUTO_APPLIED_UNREVIEWED, accepted = true, SmartNamingShadowEvent.AUTO_APPLIED),
+                Case(SmartOutcome.IGNORED_IMPLICIT, accepted = false, SmartNamingShadowEvent.AUTO_IGNORED),
+                Case(SmartOutcome.CORRECTED, accepted = false, SmartNamingShadowEvent.EDITED),
+                Case(SmartOutcome.REJECTED, accepted = false, SmartNamingShadowEvent.IGNORED)
+            )
+            val nameKey = SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()
+
+            for (case in cases) {
+                val document = DocumentItem(
+                    id = 7L,
+                    fileName = "Scan.pdf",
+                    fileUri = "secure/scan.bdpdf",
+                    thumbnailUri = "secure/scan.bdthumb",
+                    createdAt = 1L,
+                    pageCount = 1,
+                    suggestedName = "Invoice 2026",
+                    category = "invoice",
+                    analysisType = "INVOICE",
+                    analysisConfidence = 0.91f,
+                    ocrStatus = OcrStatus.DONE,
+                    isPending = false
+                )
+                val settingsRepository = FakeDocumentSettingsRepository()
+                val recorder = SmartNamingShadowStatsRecorder()
+                val viewModel = createViewModel(
+                    documentsRepository = FakeDocumentsRepository(document),
+                    settingsRepository = settingsRepository,
+                    smartNamingShadowStatsRecorder = recorder
+                )
+                viewModel.loadDocument(7L)
+                runCurrent()
+                viewModel.onAction(
+                    DocumentDetailAction.SavePostScanReview(
+                        name = "Invoice 2026",
+                        folderId = null,
+                        requiresSignature = false,
+                        signNow = false,
+                        visibleSuggestedName = "Invoice 2026",
+                        nameOutcome = case.outcome
+                    )
+                )
+                runCurrent()
+
+                val accepted = settingsRepository.acceptedSmartKeys[7L].orEmpty()
+                val ignored = settingsRepository.ignoredSmartKeys[7L].orEmpty()
+                if (case.accepted) {
+                    assertEquals("accepted for ${case.outcome}", setOf(nameKey), accepted)
+                    assertEquals("no ignored for ${case.outcome}", emptySet<String>(), ignored)
+                } else {
+                    assertEquals("ignored for ${case.outcome}", setOf(nameKey), ignored)
+                    assertEquals("no accepted for ${case.outcome}", emptySet<String>(), accepted)
+                }
+                assertEquals(
+                    "event count for ${case.outcome}",
+                    1,
+                    recorder.snapshot().eventCounts[case.event]
+                )
+            }
+        }
+
+    @Test
+    fun `save with confirmed name and corrected folder records disjoint fingerprints`() =
+        runTest(dispatcher) {
+            val document = DocumentItem(
+                id = 7L,
+                fileName = "Scan.pdf",
+                fileUri = "secure/scan.bdpdf",
+                thumbnailUri = "secure/scan.bdthumb",
+                createdAt = 1L,
+                pageCount = 1,
+                suggestedName = "Invoice 2026",
+                category = "invoice",
+                analysisType = "INVOICE",
+                analysisConfidence = 0.91f,
+                ocrStatus = OcrStatus.DONE,
+                isPending = false
+            )
+            val settingsRepository = FakeDocumentSettingsRepository()
+            val viewModel = createViewModel(
+                documentsRepository = FakeDocumentsRepository(document),
+                settingsRepository = settingsRepository,
+                foldersRepository = FakeFoldersRepository(
+                    folders = listOf(FolderItem(id = 8L, name = "Invoices", createdAt = 1L))
+                )
+            )
+            viewModel.loadDocument(7L)
+            runCurrent()
+            viewModel.onAction(
+                DocumentDetailAction.SavePostScanReview(
+                    name = "Invoice 2026",
+                    folderId = null,
+                    requiresSignature = false,
+                    signNow = false,
+                    acceptedSmartFolderName = "Invoices",
+                    visibleSuggestedName = "Invoice 2026",
+                    nameOutcome = SmartOutcome.CONFIRMED,
+                    folderOutcome = SmartOutcome.CORRECTED
+                )
+            )
+            runCurrent()
+
+            assertEquals(
+                setOf(SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()),
+                settingsRepository.acceptedSmartKeys[7L].orEmpty()
+            )
+            assertEquals(
+                setOf(SmartSuggestionFingerprint.forFolder("Invoices", 0.91f).storageKey()),
+                settingsRepository.ignoredSmartKeys[7L].orEmpty()
+            )
+        }
+
+    @Test
     fun `ignore records fingerprints for both suggested name and learned title proposal`() = runTest(dispatcher) {
         // F10: PostScan shows learnedTitleProposal, Detail shows doc.suggestedName.
         // Ignoring one must hide the other, so both keys have to be persisted.
@@ -1234,7 +1356,8 @@ class DocumentDetailViewModelTest {
         foldersRepository: FoldersRepository = FakeFoldersRepository(),
         correctionMemoryRepository: CorrectionMemoryRepository = FakeCorrectionMemoryRepository(),
         remindersRepository: DocumentRemindersRepository = FakeDocumentRemindersRepository(),
-        reminderScheduler: ReminderScheduler = FakeReminderScheduler()
+        reminderScheduler: ReminderScheduler = FakeReminderScheduler(),
+        smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder()
     ): DocumentDetailViewModel {
         return DocumentDetailViewModel(
             repository = documentsRepository,
@@ -1265,7 +1388,7 @@ class DocumentDetailViewModelTest {
                 proAccessManager = FakeProAccessManager()
             ),
             correctionMemoryRepository = correctionMemoryRepository,
-            smartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
+            smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder,
             finalPreSaveHeaderRecognition = finalPreSaveHeaderRecognition,
             privacyLogger = PrivacyLogger()
         )
