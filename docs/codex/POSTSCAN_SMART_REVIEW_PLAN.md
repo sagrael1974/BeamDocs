@@ -1,6 +1,6 @@
 # PostScan Smart Review — plan wdrożenia
 
-Status: **Slice 1′ wdrożony i zmierzony; Slice 2 i 4 gotowe do startu.** Pełny stan i punkt wejścia: §0.
+Status: **Slice 1′ i Slice 2 wdrożone; Slice 3 lub 4 gotowe do startu.** Pełny stan i punkt wejścia: §0.
 Branch: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-30
 
@@ -17,13 +17,14 @@ Sekcja dla osoby (albo agenta), która widzi ten dokument pierwszy raz. Jeśli c
 | Slice 0 (weryfikacje) | ✅ zamknięty, wyniki w §18 |
 | Slice 1 (oryginalny) | ⛔ **obalony, nie implementować** — §4 zostaje wyłącznie jako zapis diagnozy |
 | Slice 1′ (OCR przed PostScan) | ✅ **wdrożony i zmierzony na urządzeniu** — §4a |
-| Slice 2, 3, 4, 5, 6, 7, 8 | ⬜ nierozpoczęte |
+| Slice 2 (stabilna tożsamość sugestii) | ✅ **wdrożony**, testy zielone — §5 |
+| Slice 3, 4, 5, 6, 7, 8 | ⬜ nierozpoczęte |
 
-Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `65892219`, `e0282783`.
+Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `65892219`, `e0282783`. Slice 2: patrz `git log` (commit „Stabilize Smart suggestion fingerprint identity").
 
 ### Co robić dalej
 
-1. **Slice 2 albo Slice 4** — niezależne, mogą iść od razu (§5, §7).
+1. **Slice 4** — niezależny, może iść od razu (§7). Albo **Slice 3**, który potrzebuje stabilnego klucza ze Slice 2 (już jest).
 2. **Przed Slice 5: rozstrzygnąć punkt 1d z §16.** Zmierzone `analysisConfidence` to 0,865 ×4 i 0,895 ×1. Jeśli scorer emituje tylko wąskie pasmo, `MIN_AUTO_APPLY_CONFIDENCE` będzie booleanem w przebraniu i zasada 3 straci treść.
 3. Slice 5 i 7 dopiero po powyższym (graf w §12).
 
@@ -320,6 +321,9 @@ Dokument wchodzi do PostScan z `ocrStatus` zmierzającym do `DONE`, a nie `NONE`
 
 ## 5. Slice 2 — Stabilna tożsamość sugestii
 
+> ✅ **Wdrożone 2026-07-30.** Zmiany 1–3 zrobione; testy zielone
+> (`:ui:document-contract`, `:feature:document`). Szczegóły realizacji na końcu sekcji.
+
 ### Problem
 
 `storageKey()` = `field:confidenceBand:source:sha256(value)` ([`SmartSuggestionUiPolicy.kt:79`](../../ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/SmartSuggestionUiPolicy.kt)). Zmiana pewności między pre-save a pełnym OCR unieważnia decyzję użytkownika. Dodatkowo PostScan zapisuje klucz dla `learnedTitleProposal`, a Detail filtruje po `doc.suggestedName` — dwa różne stringi, dwa różne hashe.
@@ -341,6 +345,14 @@ Dokument wchodzi do PostScan z `ocrStatus` zmierzającym do `DONE`, a nie `NONE`
 ### Ryzyko
 
 Zmiana formatu klucza dotyka danych trwałych. Punkt 2 jest warunkiem wejścia, nie usprawnieniem.
+
+### Jak zrobione (2026-07-30)
+
+- **Klucz:** `SmartSuggestionFingerprint.storageKey()` = `field:source:sha256(value)`, bez pasma. Dodane `legacyStorageKeys()` iterujące po wszystkich `SmartConfidenceBand`. `evaluate` dopasowuje przez prywatny `isRecordedIn(keys)` = nowy klucz **lub** dowolny legacy, dla ignored i accepted, nazwy i folderu.
+- **Sygnatury `forName`/`forFolder` nietknięte** — pole `confidenceBand` zostaje (czytane już tylko przez equals/hashCode), z komentarzem wyjaśniającym, dlaczego nie jest w kluczu. Matching zawsze po stringu klucza, nigdy po równości obiektów.
+- **VM (punkt 3):** nowy prywatny `smartNameFingerprintKeys(doc, vararg fallbackNames)` — buduje klucze dla każdej **odrębnej** (po normalizacji) widocznej wartości nazwy. Używany w `ignoreSmartSuggestion` (`suggestedName` z UI + `doc.suggestedName`) i w `recordAcceptedNameFingerprint` (`doc.suggestedName` + `fallbackName`). Zweryfikowane, że we wszystkich trzech ścieżkach akceptacji `fallbackName` przy niepustej wartości jest reprezentacją zaakceptowanej sugestii, nie edycją — więc nie wyprzedza to Slice 3.
+
+> **Korekta §18.3.** Sekcja twierdziła „Slice 2: zero pęknięć". To było prawdą dla `DocumentDetailViewModelTest`, ale **nie** dla `SmartSuggestionUiPolicyTest` — dwa testy (`ignored medium fingerprint does not hide a later high confidence suggestion`, `fingerprint key changes with band field and source`) asercjonowały pasmo jako część klucza, czyli dokładnie zachowanie, które Slice 2 odwraca. Oba odwrócone; dodane trzy nowe (HIGH→MEDIUM, klucz legacy, oraz VM na dwa klucze).
 
 ---
 
