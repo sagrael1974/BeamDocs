@@ -1,8 +1,52 @@
 # PostScan Smart Review — plan wdrożenia
 
-Status: kierunek zatwierdzony; Slice 0 zamknięty (§18). **Slice 1 zastąpiony przez Slice 1′ (§4a) — decyzja z 2026-07-30. Gotowe do startu: 1′, 2, 4.**
+Status: **Slice 1′ wdrożony i zmierzony; Slice 2 i 4 gotowe do startu.** Pełny stan i punkt wejścia: §0.
 Branch: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-30
+
+---
+
+## 0. Start tutaj — stan na 2026-07-30
+
+Sekcja dla osoby (albo agenta), która widzi ten dokument pierwszy raz. Jeśli czytasz całość po kolei, i tak zacznij od tego akapitu, bo **część dokumentu to zapis diagnozy, która została obalona** i zostawiona celowo.
+
+### Co jest zrobione
+
+| Slice | Stan |
+|---|---|
+| Slice 0 (weryfikacje) | ✅ zamknięty, wyniki w §18 |
+| Slice 1 (oryginalny) | ⛔ **obalony, nie implementować** — §4 zostaje wyłącznie jako zapis diagnozy |
+| Slice 1′ (OCR przed PostScan) | ✅ **wdrożony i zmierzony na urządzeniu** — §4a |
+| Slice 2, 3, 4, 5, 6, 7, 8 | ⬜ nierozpoczęte |
+
+Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `65892219`, `e0282783`.
+
+### Co robić dalej
+
+1. **Slice 2 albo Slice 4** — niezależne, mogą iść od razu (§5, §7).
+2. **Przed Slice 5: rozstrzygnąć punkt 1d z §16.** Zmierzone `analysisConfidence` to 0,865 ×4 i 0,895 ×1. Jeśli scorer emituje tylko wąskie pasmo, `MIN_AUTO_APPLY_CONFIDENCE` będzie booleanem w przebraniu i zasada 3 straci treść.
+3. Slice 5 i 7 dopiero po powyższym (graf w §12).
+
+### Zastane czerwone testy — nie panikuj, to nie Ty
+
+Na czystym drzewie, przed jakąkolwiek zmianą, padają:
+
+| Test | Moduł |
+|---|---|
+| `PrivacyLoggingStaticTest.mainCodeUsesTimberOnlyAtBootstrapAndPrivacyLoggerBoundary` | `:core:privacy` |
+| `ReleaseBillingBoundaryTest`, `ColorMigrationGuardTest`, `DocumentAnalyzerTest`, `DocumentIntelligenceBenchmarkTest` | `:app` |
+
+Pierwszy z nich pada **wyłącznie** przez zalegający katalog `.claude/worktrees/unruffled-tu-210f9b` — kopię starego monolitu, którą test łapie, bo chodzi po całym repo. Wszystkie 22 zgłoszone naruszenia są w tym katalogu, zero w prawdziwym kodzie. `git worktree list` oznacza go jako `prunable`.
+
+> **Uwaga metodyczna, okupiona błędem.** Weryfikując „czy to moja awaria", nie wystarczy `git stash` + `./gradlew test` — Gradle uzna task za up-to-date i zwróci zielone bez wykonania. Trzeba `--rerun-tasks`. Pierwsze porównanie baseline'u w tej pracy było z tego powodu nierzetelne.
+
+### Jak czytać odwołania do kodu
+
+Odwołania **do symboli** (`DocumentDetailViewModel.enqueuePostScanOcrBestEffort`) są trwałe. Odwołania **z numerem linii** (`PostScanReviewScreen.kt:698-757`) pochodzą z 2026-07-30 i dryfują przy każdej zmianie pliku — traktuj je jako wskazówkę, nie adres. Numery w plikach dotkniętych przez Slice 1′ zostały już zamienione na nazwy symboli.
+
+### Jedna rzecz, którą warto zrozumieć, zanim cokolwiek zmienisz
+
+Cały pierwotny plan opierał się na lekturze kodu. Jedno zdanie — „OCR jest kolejkowany już przy tworzeniu dokumentu" — było fałszywe, bo pochodziło z pliku, którego nikt nie wywołuje. Wystarczyło, żeby przewrócić Slice 1, wygenerować F17 i przesunąć Slice 5 i 7. Szczegóły w §18.1, w tym uwaga o tym, dlaczego przechodzący test jednostkowy potwierdzał mechanizm, ale nie jego osiągalność.
 
 ---
 
@@ -138,7 +182,7 @@ Cztery odpowiedzi zapisane w tym dokumencie (§16 albo aktualizacja odpowiednich
 
 ### Problem
 
-[`DocumentDetailViewModel.kt:842`](../../feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt) woła `updateOcrStatus(id, null, PENDING)`, a ta metoda przy statusie ≠ `DONE` zeruje `extractedText`, `category`, `suggestedName`, `analysisType`, `analysisIssuer`, `analysisDate`, `analysisConfidence`, `analysisSignalFingerprint`, `namingFinalPrivacyBand`, `namingSuppressedFieldCount` ([`DocumentsRepositoryImpl.kt:389-407`](../../data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt)).
+[`DocumentDetailViewModel.enqueuePostScanOcrBestEffort`](../../feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt) woła `updateOcrStatus(id, null, PENDING)`, a ta metoda przy statusie ≠ `DONE` zeruje `extractedText`, `category`, `suggestedName`, `analysisType`, `analysisIssuer`, `analysisDate`, `analysisConfidence`, `analysisSignalFingerprint`, `namingFinalPrivacyBand`, `namingSuppressedFieldCount` ([`DocumentsRepositoryImpl.kt:389-407`](../../data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt)).
 
 ### Ustalenie, które upraszcza slice
 
@@ -217,7 +261,7 @@ Nie po to, żeby naprawić F7 (obalone). Po to, żeby **PostScan w ogóle miał 
 
 3. **`ExistingWorkPolicy.REPLACE` → do przemyślenia.** [`WorkManagerOcrScheduler.kt:24`](../../data/ocr/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/WorkManagerOcrScheduler.kt) używa `REPLACE`, więc drugie kolejkowanie **przerywa trwający OCR i startuje go od zera**. Dziś niewidoczne, bo kolejkowanie jest jedno. Po punkcie 1 stają się dwa. Punkt 2 to neutralizuje, ale `KEEP` dla stanów `PENDING`/`PROCESSING` byłby drugą warstwą obrony.
 
-4. **Anulowanie przy `Verwerfen`.** ✅ *zweryfikowane, zmiana niepotrzebna.* Obie ścieżki odrzucenia już anulują OCR: [`DiscardPendingScanSessionUseCase:37,41`](../../feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/DiscardPendingScanSessionUseCase.kt) (obie gałęzie — z `session.documentId` i bez) oraz [`DocumentDetailViewModel:1305`](../../feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt) w `discardPostScanReview`. Największy zarzut kosztowy wobec wariantu B odpada.
+4. **Anulowanie przy `Verwerfen`.** ✅ *zweryfikowane, zmiana niepotrzebna.* Obie ścieżki odrzucenia już anulują OCR: [`DiscardPendingScanSessionUseCase`](../../feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/DiscardPendingScanSessionUseCase.kt) (obie gałęzie — z `session.documentId` i bez) oraz [`DocumentDetailViewModel.discardPostScanReview`](../../feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt) w `discardPostScanReview`. Największy zarzut kosztowy wobec wariantu B odpada.
 
 5. **Usunąć martwy `CommitScannedDocumentUseCase`.** ✅ *zrobione* (`65892219`). Klasa i jej 11 czerwonych testów usunięte; żywe typy `CommitScannedDocumentRequest` i `ScanProcessingMode` przeniesione do `ScanSessionRequest.kt`. Strażnik logowania prywatnego przepięty na `CreatePendingScanSessionUseCase`. Poprawione trzy dokumenty, które opisywały usuniętą klasę jako tworzącą wiersz dokumentu — w tym `BeamDocs_Project_Memory.md`, źródło błędnego założenia w tym planie.
 
@@ -830,9 +874,9 @@ Plan zakładał (§4, §17): *„OCR jest kolejkowany już przy tworzeniu dokume
 
 `CommitScannedDocumentUseCase` **nie jest przez nikogo wywoływany.** [`ScanViewModel.kt:152`](../../feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/ui/ScanViewModel.kt) używa wyłącznie jego typów `CommitScannedDocumentRequest` / `Result`, a woła `createPendingScanSessionUseCase(...)`. W `CreatePendingScanSessionUseCase` **nie ma ani jednego odwołania do OCR** (zweryfikowane grepem), tak samo w `PendingScanSessionFinalizeWorker`. Sam use case jest martwym kodem — stąd mylące wrażenie przy lekturze.
 
-Potwierdzenie w bazie WorkManagera (`no_backup/androidx.work.workdb`) — sześć dokumentów, sześć zadań OCR, wszystkie `SUCCEEDED`, i **żadnego `ocr_work_10`** w chwili, gdy dokument 10 wisiał w PostScan od sześciu minut. Co więcej, dla każdego dokumentu `OcrWorker` jest kolejkowany w tej samej milisekundzie co `AutoBackupWorker` — a ten idzie z `commitPendingDocument` ([`DocumentsRepositoryImpl.kt:375`](../../data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt)), czyli z zapisu. Kilkanaście–kilkadziesiąt sekund po utworzeniu wiersza, nie razem z nim.
+Potwierdzenie w bazie WorkManagera (`no_backup/androidx.work.workdb`) — sześć dokumentów, sześć zadań OCR, wszystkie `SUCCEEDED`, i **żadnego `ocr_work_10`** w chwili, gdy dokument 10 wisiał w PostScan od sześciu minut. Co więcej, dla każdego dokumentu `OcrWorker` jest kolejkowany w tej samej milisekundzie co `AutoBackupWorker` — a ten idzie z `commitPendingDocument` ([`DocumentsRepositoryImpl.commitPendingDocument`](../../data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt)), czyli z zapisu. Kilkanaście–kilkadziesiąt sekund po utworzeniu wiersza, nie razem z nim.
 
-**Jedyne żywe wywołanie `ocrScheduler.enqueue` na ścieżce skan/import to [`DocumentDetailViewModel.kt:843`](../../feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt) — czyli `enqueuePostScanOcrBestEffort`, dokładnie ten kod, który Slice 1 miał uznać za zbędną siatkę bezpieczeństwa.** Pozostałe (`CommitBdbakRestoreUseCase`, `RunAutoRestoreUseCase`, `CreateA4CopyUseCase`, `retryOcr`) to inne przepływy.
+**Jedyne żywe wywołanie `ocrScheduler.enqueue` na ścieżce skan/import to [`DocumentDetailViewModel.enqueuePostScanOcrBestEffort`](../../feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt) — czyli `enqueuePostScanOcrBestEffort`, dokładnie ten kod, który Slice 1 miał uznać za zbędną siatkę bezpieczeństwa.** Pozostałe (`CommitBdbakRestoreUseCase`, `RunAutoRestoreUseCase`, `CreateA4CopyUseCase`, `retryOcr`) to inne przepływy.
 
 #### Konsekwencje dla Slice 1 — dwie, obie poważne
 
