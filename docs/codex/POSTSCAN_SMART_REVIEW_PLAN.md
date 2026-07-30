@@ -29,7 +29,7 @@ Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `658
 ### Co robić dalej
 
 1. ~~Rozstrzygnąć punkt 1d~~ ✅ **zrobione — §19.** `analysisConfidence` to suma binarnych składników, a `0,85` bramkuje kategorię dokumentu + liczbę encji, nie pewność. **Zasada 3 niewykonalna na tym sygnale.** Rekomendacja: droga (A) — jawna reguła zamiast progu. **Wymaga potwierdzenia produktowego przed Slice 5** (które dokumenty auto-nazywać).
-2. **Slice 5** — czysty rdzeń ✅ zrobiony (`PostScanAutoApplyPolicy`, reguła A, 12 testów). Zostało **przepisanie UI** (role paska, usunięcie `SmartAutoPrefillStrip`, trzy zmienne stanu, F6, wpięcie modelu+polityki). Duże i sprzężone ze Slice 6 — najlepiej robić Slice 5-UI i Slice 6 razem, z weryfikacją na urządzeniu.
+2. **Slice 5-UI + Slice 6 razem** — jedyny pozostały duży kawałek: przepisanie ekranu (kolaps stanu, role paska, sheet na trzy decyzje). Wszystkie rdzenie gotowe i przetestowane. **Gotowa mapa wiringu: §20.** Robić z podpiętym telefonem.
 3. **Slice 3** — najlepiej po Slice 5: jego pełna wartość (outcomy z sheetu) wymaga stanu ekranu, który buduje Slice 5/6. Pure function `postScanFieldOutcome` i kontrakt `SmartOutcome` można zrobić wcześniej, ale integracja czeka na Slice 5. (To była korekta z 2026-07-30 — patrz §17.)
 
 ### Zastane czerwone testy — nie panikuj, to nie Ty
@@ -1077,3 +1077,71 @@ Nie udawać, że `MIN_AUTO_APPLY_CONFIDENCE` to kalibrowana pewność. Trzy drog
 **Rekomendacja: (A).** Adresuje bias kategorii, jest zrozumiała dla następnego czytelnika i nie obiecuje kalibracji, której scorer nie daje. Bias `structureBoost` (płatnicze +0,03) i tak trzeba trzymać z dala od decyzji auto-apply niezależnie od wybranej drogi.
 
 > To jest decyzja produktowa (które dokumenty auto-nazywać), nie tylko inżynierska — dlatego Slice 5 nie startuje, dopóki nie zostanie potwierdzona.
+
+---
+
+## 20. Aneks: jak wpiąć rdzenie w ekran (mapa dla Slice 5-UI + 6)
+
+Wszystkie funkcje, które ekran ma wywołać, już istnieją i są przetestowane (stan na 2026-07-30). Ta sekcja to mapa wiringu, nie nowy projekt. Robić z podpiętym telefonem — plik `PostScanReviewScreen.kt` (~2300 linii) jest najbardziej regresyjnym miejscem funkcji.
+
+### 20.1 Zmienne stanu: ~9 → 3
+
+Usunąć: `hasAutoPrefilledName`, `hasAutoPrefilledFolder`, `autoPrefilledNameValue`, `autoPrefilledFromPreSaveHeader`, `acceptedSmartFolderName`, `titleCorrectionIsExplicit`, `folderSelectionIsExplicit`, `canUndoAutoPrefill` oraz enum `PostScanSmartSuggestionState`/`smartSuggestionState` (o ile Slice 7 go nie potrzebuje — patrz §10, `preSaveHeader` zostaje na stanie sesji).
+
+Wprowadzić (Slice 5 §7):
+```kotlin
+var smartNameAutoApplied   by remember(document.id) { mutableStateOf(false) }
+var smartFolderAutoApplied by remember(document.id) { mutableStateOf(false) }
+var smartSheetDecision     by remember(document.id) { mutableStateOf(PostScanSheetDecision.None) }
+```
+`smartSheetOpened` — jeśli w ogóle, to tylko telemetria, poza warunkami.
+
+### 20.2 LaunchedEffect auto-prefill → model + polityka
+
+Dzisiejszy efekt (liczy `fullOcrName`/`headerName` i pisze do `name`) zastąpić:
+1. Zbuduj model: `postScanSmartSuggestion(baselineName = document.displayName, analysisConfidence = document.analysisConfidence, …)` (Slice 4).
+2. Nazwa: `if (postScanShouldAutoApplyName(suggestion, AUTO_APPLY_ENABLED, nameIsLearnedTitle, isRecognizedType, hasIssuer, hasDateOrNumber)) { name = suggestion.name; smartNameAutoApplied = true }`.
+3. Folder: `postScanAutoSelectableFolderId(suggestion, folders)?.let { selectedFolderId = it; smartFolderAutoApplied = true }` — nigdy nie tworzy.
+
+Skąd wejścia polityki:
+- `isRecognizedType` = `document.analysisType != null` (typ OTHER nie ustawia `analysisType` w praktyce — zweryfikować, ale `analysisType` jest null dla nierozpoznanych).
+- `hasIssuer` = `document.analysisIssuer != null`.
+- `nameIsLearnedTitle` = `suggestion.name != null && suggestion.name == document.learnedTitleProposal?.trim() && document.canAutoPrefillLearnedTitle`.
+- **`hasDateOrNumber` — UWAGA (rozjazd modelu):** `DocumentDetailUiModel` ma `analysisDate`, ale **nie ma numeru dokumentu**. Scorer używa `entities.documentNumber`, lecz nie jest on wystawiony na modelu UI. Dwie opcje: (a) zasilić `hasDateOrNumber = document.analysisDate != null` i przyjąć, że numer nie uczestniczy w bramce na tej powierzchni; (b) doprowadzić `documentNumber` na `DocumentDetailUiModel` (osobna, mała robota w mapperze). Rekomendacja: (a) na start, (b) jeśli telemetria pokaże, że dokumenty z numerem bez daty za często nie auto-aplikują.
+
+### 20.3 Rola paska: Hidden | Smart
+
+`postScanSmartStripRole` (Slice 5 §4) zwrócić do dwóch stanów. Pasek: `onClick` całego paska **oraz** akcja tekstowa (`Ändern` gdy `smartNameAutoApplied`, inaczej `Prüfen`) → **zawsze** `showSmartSuggestionSheet = true`. Nigdy `onOpenDetailsSheet`. Usunąć `SmartAutoPrefillStrip` (jego treść = stan „zastosowane" jedynego paska) i akcję `smart_create_folder` z paska (F14).
+
+### 20.4 Sheet: trzy decyzje (Slice 6)
+
+`PostScanSmartSuggestionSheet` przepisać na `Übernehmen` / `Vorschlag ablehnen` / `Abbrechen`:
+- `Übernehmen` → `smartSheetDecision = Confirmed` (albo `Corrected` gdy pole edytowane w sheecie); draft ← wartości z sheetu.
+- `Vorschlag ablehnen` → `smartSheetDecision = Rejected`; zastosuj `postScanRejectSuggestionPatch(baselineName, baselineFolderId)` (do dodania, Slice 6 §3) **oraz** `onIgnoreSmartSuggestion(rawSuggestedFolderName, learnedTitleProposal ?: smartCardSuggestedName)` (kontrakt ze Slice 2, oba klucze).
+- `Abbrechen` → `smartSheetDecision` pozostaje `None`; nic więcej.
+Dostępność: IME `Done` tylko chowa klawiaturę (nie robi `Übernehmen`); powrót fokusu na pasek po zamknięciu; font scale 2.0 układa trzy akcje pionowo (jest `BeamUi.adaptivePolicyFor`). Szczegóły §9.
+
+### 20.5 Zapis: policz outcomy i przekaż je
+
+W `saveReview` zamiast `smartNameApplied`/`acceptedSmartFolderName` policzyć:
+```kotlin
+val nameOutcome = postScanFieldOutcome(
+    hadVisibleSuggestion = suggestion.name != null,
+    autoApplied = smartNameAutoApplied,
+    sheetDecision = smartSheetDecision,
+    draftMatchesSuggestion = name.trim() == suggestion.name?.trim()
+)
+// analogicznie folderOutcome (draftMatches = selectedFolderId odpowiada auto-wybranemu)
+onSave(name.trim(), selectedFolderId, requiresSignature, signNow,
+       recordTitleCorrection = false,          // legacy, zostawić do usunięcia
+       smartNameApplied = false, acceptedSmartFolderName = null, proposedFolderName = …,
+       visibleSuggestedName = suggestion.name,
+       nameOutcome = nameOutcome, folderOutcome = folderOutcome)
+```
+VM już ma gałąź outcome-driven (Slice 3) — przekazanie outcome'ów ≠ NONE ją uruchamia i wyłącza legacy.
+
+### 20.6 Sprzątanie po przełączeniu
+
+Gdy ekran przekazuje outcomy, usunąć z `SavePostScanReview` pola `smartNameApplied`/`acceptedSmartFolderName`/`recordTitleCorrection` i legacy gałąź w `savePostScanReview` (VM), oraz martwe helpery (`postScanSmartNameApplied`, `postScanSmartFolderNameToPersist`, `postScanUndoPatch` jeśli sheet przejął reject). Zaktualizować testy z §13.
+
+> **Regresja do pilnowania (Slice 5 §7):** każda nowa flaga w ekranie musi mieć wiersz w tabeli `postScanFieldOutcome` albo być czystą telemetrią. Jeśli nie — logika należy do warstwy czystych funkcji, nie do stanu Compose.
