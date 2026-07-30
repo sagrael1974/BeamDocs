@@ -629,15 +629,25 @@ Current product decisions:
   last-moment visual swap before the final review. The visible handoff surface
   is implemented in `feature:postscan` as `PostScanReviewHandoffSurface` and
   reuses final post-scan UI components instead of a local `NavGraph` skeleton.
-  This does not change scan/import commit semantics:
-  `CommitScannedDocumentUseCase` still creates the hidden pending document row
-  before the existing `postScanReview/{id}` route can fully load.
+  This does not change scan/import commit semantics: the hidden pending
+  document row is created before the existing `postScanReview/{id}` route can
+  fully load. That row is written by `FinalizePendingScanSessionUseCase`
+  (`app/.../data/worker/`), driven by `PendingScanSessionFinalizeWorker`.
+  An earlier version of this note named `CommitScannedDocumentUseCase`, which
+  was never wired to anything and has been deleted; `ScanViewModel` calls
+  `CreatePendingScanSessionUseCase`, which creates the session, not the row.
 - Long-term scan/import review refactor is planned around a durable
   `PendingScanSession` model. The target contract is: `READY_FOR_REVIEW` means
   the staged PDF is copied to app-private staging, validated and safe for
   preview, but not technically finalized; `FINALIZED` means the secure PDF,
-  thumbnail status and hidden pending document row are complete. OCR enqueue is
-  part of the later `Save document` commit path, not technical finalization.
+  thumbnail status and hidden pending document row are complete. OCR enqueue
+  happens at finalization, right after the document row is attached to the
+  session, so the analysis is available while the user is still in PostScan.
+  The `Save document` path keeps a guarded second enqueue as a safety net: it
+  fires only when the document would otherwise have no OCR (`NONE`, `NO_TEXT`,
+  `FAILED`, or `DONE` with no text), never on work in flight or on a finished
+  analysis. Until 2026-07-30 the save path was the *only* enqueue, which left
+  PostScan with no analysis at all.
   Until `FINALIZED`, the session is the review source of truth; the hidden
   pending document row is only an adapter to the existing save/detail/OCR
   pipeline. Finalization should be idempotent, run as unique WorkManager work by

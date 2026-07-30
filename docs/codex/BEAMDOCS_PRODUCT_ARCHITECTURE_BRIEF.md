@@ -230,7 +230,7 @@ composition responsibilities.
 - `core/scanner/src/main/java/com/rafaelpaula/beamdocs/scanner/scannerapi/ScannerOptionsFactory.kt`
 - `feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/ui/ScanViewModel.kt`
 - `feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/usecase/CreatePendingScanSessionUseCase.kt`
-- `feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/usecase/CommitScannedDocumentUseCase.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/FinalizePendingScanSessionUseCase.kt`
 - `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/model/PendingScanSession.kt`
 - `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/repository/PendingScanSessionRepository.kt`
 - `data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/PendingScanSessionRepositoryImpl.kt`

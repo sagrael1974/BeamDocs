@@ -353,8 +353,10 @@ Completed baseline:
 - Regression gates cover production source sets, feature presentation
   boundaries, fake entitlement bypasses, feature-to-data imports and JVM-pure
   domain modules.
-- Scan/import commit orchestration moved behind `CommitScannedDocumentUseCase`;
-  quota/eligibility is enforced at the use-case boundary.
+- Scan/import staging orchestration sits behind `CreatePendingScanSessionUseCase`;
+  quota/eligibility is enforced at the use-case boundary. (The earlier
+  `CommitScannedDocumentUseCase` was superseded by the `PendingScanSession`
+  model and deleted once it was found to be unreachable.)
 - Signing uses focused session/save/select use cases instead of ViewModel-owned
   signing orchestration.
 - Settings state ownership is split by area, and backup platform/data ownership

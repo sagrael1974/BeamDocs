@@ -45,7 +45,7 @@ class PrivacyLoggingStaticTest {
             "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/cleanup/AndroidPdfScanEnhancer.kt",
             "core/scanner/src/main/java/com/rafaelpaula/beamdocs/scanner/scannerapi/ScannerClient.kt",
             "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/ui/ScanViewModel.kt",
-            "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/usecase/CommitScannedDocumentUseCase.kt",
+            "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/usecase/CreatePendingScanSessionUseCase.kt",
             "data/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/data/PdfSigningRepository.kt",
             "data/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/data/SignatureRepository.kt"
         )
