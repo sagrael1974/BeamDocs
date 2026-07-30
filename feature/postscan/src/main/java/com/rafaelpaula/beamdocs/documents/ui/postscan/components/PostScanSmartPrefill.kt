@@ -161,6 +161,15 @@ internal enum class PostScanSmartStripRole {
     AutoPrefillUndo
 }
 
+/**
+ * The terminal decision the user made in the Smart sheet during one review.
+ *
+ * Pure state, no confirmation is inferred: merely opening and closing the sheet
+ * leaves [None] (Slice 3 §5). Consumed by outcome computation (Slice 3) and the
+ * sheet's three actions (Slice 6).
+ */
+internal enum class PostScanSheetDecision { None, Confirmed, Corrected, Rejected }
+
 internal sealed interface PostScanSmartFolderOption {
     data object Proposed : PostScanSmartFolderOption
     data object NoFolder : PostScanSmartFolderOption

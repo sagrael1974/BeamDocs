@@ -1,6 +1,6 @@
 # PostScan Smart Review — plan wdrożenia
 
-Status: **Slice 1′, 2, 4 wdrożone. Następne: zbadać 1d → Slice 5.** Pełny stan i punkt wejścia: §0.
+Status: **Slice 1′, 2, 4 wdrożone; Slice 5 — czysty rdzeń (polityka A) gotowy, UI do przepisania.** Punkt wejścia: §0.
 Branch: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-30
 
@@ -19,14 +19,15 @@ Sekcja dla osoby (albo agenta), która widzi ten dokument pierwszy raz. Jeśli c
 | Slice 1′ (OCR przed PostScan) | ✅ **wdrożony i zmierzony na urządzeniu** — §4a |
 | Slice 2 (stabilna tożsamość sugestii) | ✅ **wdrożony**, testy zielone — §5 |
 | Slice 4 (model sugestii, warstwa czysta) | ✅ **model wdrożony**, testy zielone — §7. **Wpięcie w ekran = Slice 5** |
-| Slice 3, 5, 6, 7, 8 | ⬜ nierozpoczęte |
+| Slice 5 (auto-apply + rebuild paska) | 🟡 **rdzeń polityki gotowy** (reguła A, `PostScanAutoApplyPolicy`, 12 testów); **UI do przepisania** — §8 |
+| Slice 3, 6, 7, 8 | ⬜ nierozpoczęte |
 
 Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `65892219`, `e0282783`. Slice 2 i 4: patrz `git log`.
 
 ### Co robić dalej
 
 1. ~~Rozstrzygnąć punkt 1d~~ ✅ **zrobione — §19.** `analysisConfidence` to suma binarnych składników, a `0,85` bramkuje kategorię dokumentu + liczbę encji, nie pewność. **Zasada 3 niewykonalna na tym sygnale.** Rekomendacja: droga (A) — jawna reguła zamiast progu. **Wymaga potwierdzenia produktowego przed Slice 5** (które dokumenty auto-nazywać).
-2. **Slice 5** — rebuild paska, wpięcie modelu ze Slice 4, bramka auto-apply **drogą (A) z §19** (nie `MIN_AUTO_APPLY_CONFIDENCE`). Po potwierdzeniu kierunku.
+2. **Slice 5** — czysty rdzeń ✅ zrobiony (`PostScanAutoApplyPolicy`, reguła A, 12 testów). Zostało **przepisanie UI** (role paska, usunięcie `SmartAutoPrefillStrip`, trzy zmienne stanu, F6, wpięcie modelu+polityki). Duże i sprzężone ze Slice 6 — najlepiej robić Slice 5-UI i Slice 6 razem, z weryfikacją na urządzeniu.
 3. **Slice 3** — najlepiej po Slice 5: jego pełna wartość (outcomy z sheetu) wymaga stanu ekranu, który buduje Slice 5/6. Pure function `postScanFieldOutcome` i kontrakt `SmartOutcome` można zrobić wcześniej, ale integracja czeka na Slice 5. (To była korekta z 2026-07-30 — patrz §17.)
 
 ### Zastane czerwone testy — nie panikuj, to nie Ty
@@ -508,6 +509,8 @@ Sheet: `draftName` startuje z `suggestion.name ?: currentName`. Pole nigdy nie j
 
 ## 8. Slice 5 — Jeden pasek, jedno miejsce docelowe, jedna polityka trustu
 
+> 🟡 **Częściowo wdrożone 2026-07-30.** Gotowy **czysty rdzeń**: `PostScanAutoApplyPolicy.kt` (reguła A z §19 + kill-switch `AUTO_APPLY_ENABLED`), enum `PostScanSheetDecision`, 12 testów zielonych. **Pozostaje przepisanie UI** (punkty 4–8: role paska, usunięcie `SmartAutoPrefillStrip`, trzy zmienne stanu, F6, wpięcie modelu ze Slice 4 + tej polityki) — duże, sprzężone ze Slice 6, wymaga weryfikacji na urządzeniu. **Decyzja produktowa A potwierdzona przez użytkownika 2026-07-30.**
+
 ### Problemy
 
 Auto-prefill `LaunchedEffect` ([`PostScanReviewScreen.kt:698-757`](../../feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt)) powoduje, że `postScanSmartStripRole` zawsze zwraca `AutoPrefillUndo`, a ten pasek otwiera Dokumentinfo. Pasek pozwala też jednym tapnięciem utworzyć folder, decyzja o auto-apply jest rozproszona, a próg wzięty z wyświetlania.
@@ -518,7 +521,9 @@ Auto-prefill `LaunchedEffect` ([`PostScanReviewScreen.kt:698-757`](../../feature
 
    > ⚠️ **Zmienione przez §19 (punkt 1d).** Poniższy pierwotny pomysł na `MIN_AUTO_APPLY_CONFIDENCE = 0.85f` **nie działa** — `analysisConfidence` to suma binarnych składników, nie gładka pewność, a 0,85 bramkuje faktycznie kategorię dokumentu + liczbę encji (§19). **Realizować drogą (A) z §19, nie tą poniżej.** Tekst zostaje jako zapis pierwotnej intencji.
 
-   Rekomendowana bramka (droga A z §19): auto-apply nazwy, gdy `analysisType != OTHER` **i** jest wygenerowana nazwa ≠ baseline **i** jest issuer **i** (date **lub** number). `learnedTitleProposal` z `canAutoPrefillLearnedTitle` omija bramkę całkowicie (zasada 5). Bias `structureBoost` (typy płatnicze) trzymać z dala od tej decyzji.
+   Bramka (droga A z §19, **potwierdzona przez użytkownika 2026-07-30**): auto-apply nazwy, gdy `analysisType != OTHER` **i** jest wygenerowana nazwa ≠ baseline **i** jest issuer **i** (date **lub** number). `learnedTitleProposal` z `canAutoPrefillLearnedTitle` omija bramkę całkowicie (zasada 5). Bias `structureBoost` (typy płatnicze) trzymać z dala od tej decyzji. ✅ **Zaimplementowane w** `PostScanAutoApplyPolicy.postScanShouldAutoApplyName`.
+
+   > **Wpięcie w ekran (do zrobienia):** polityka bierze jawne sygnały encji (`isRecognizedType`, `hasIssuer`, `hasDateOrNumber`, `nameIsLearnedTitle`), których model `PostScanSmartSuggestion` nie niesie — ekran musi je policzyć z `document.analysisType/analysisIssuer/analysisDate/…` i z `learnedTitleProposal`+`canAutoPrefillLearnedTitle`.
 
    ~~Dziś istnieje jeden centralny kontrakt — `RecognitionThresholds`… Dodać `MIN_AUTO_APPLY_CONFIDENCE = 0.85f`…~~ — patrz ostrzeżenie wyżej.
 
@@ -854,6 +859,7 @@ Logika i tak przenosi się do `PostScanSmartPrefill.kt` i `PostScanAutoApplyPoli
 | 2026-07-30 | Slice 2 §3 (dwa klucze naraz) bez zmian | Storage fingerprintów jest nieprzycinanym `stringSet` w DataStore — dopisanie drugiego wpisu niczego nie wypycha |
 | 2026-07-30 | Slice 4 przed Slice 3 (odwrócenie wstępnej rekomendacji) | Slice 3 dostarcza pełną wartość dopiero ze stanem ekranu ze Slice 5 (odróżnienie auto-applied-unreviewed od confirmed); Slice 4 jest w pełni samodzielny i jest prerekwizytem Slice 5. Decyzję zmieniono po przeczytaniu wywołania `SavePostScanReview` w ekranie, przed napisaniem kodu |
 | 2026-07-30 | `postScanSmartSuggestion` dostaje `analysisConfidence` (poza szkicem sygnatury) | Bez tego split HIGH/MEDIUM ścieżki full-OCR nie byłby spójny z `RecognitionThresholds`, a Slice 7 zakłada parytet z Detail. Próg auto-apply pozostaje osobny |
+| 2026-07-30 | Auto-apply drogą (A): jawna reguła, nie `MIN_AUTO_APPLY_CONFIDENCE` | §19 udowodnił, że `analysisConfidence` bramkuje kategorię+encje, nie pewność. Użytkownik potwierdził A: dokumenty niepłatnicze auto-nazywają się tak samo, o ile mają issuer + date/number |
 
 ---
 
