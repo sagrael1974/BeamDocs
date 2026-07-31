@@ -60,6 +60,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -203,6 +204,7 @@ fun DocumentDetailRoute(
     viewModel.onShellComposed(documentId, routeTelemetryKey)
 
     LaunchedEffect(documentId) {
+        DebugTimelineLogger.mark("detail.enter", "documentId" to documentId)
         viewModel.loadDocumentForPreview(documentId)
     }
 
@@ -352,6 +354,7 @@ fun DocumentDetailRoute(
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
         onRetryPage = pdfViewerViewModel::retryPage,
         onPdfFirstPageRendered = {
+            DebugTimelineLogger.mark("detail.pdf_first_page_rendered", "documentId" to documentId)
             viewModel.onPdfPageZeroShown(documentId)
             onPdfFirstPageRendered(documentId)
         },

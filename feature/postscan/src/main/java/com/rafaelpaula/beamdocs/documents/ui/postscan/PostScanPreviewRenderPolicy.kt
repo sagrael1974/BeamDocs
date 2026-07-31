@@ -4,10 +4,21 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
  * Render width for the PostScan first-page preview.
  *
  * F12 (plan §11) — raising this to Detail's 1200 px would share the first-page
- * cache bucket (`w1200`) so a PostScan warm-up also serves Detail. That change is
- * **measurement-gated** (§11 protocol, §16.6): it only lands if p50 of
- * `postscan.preview_ready` stays in budget (≤ +15 % and ≤ +150 ms) while p50 of
- * Detail's first page drops ≥ 100 ms. Until that benchmark is run, it stays 720.
+ * cache bucket (`w1200`, vs `w800` at 720) so a PostScan warm-up also serves
+ * Detail's first page. **Measured and rejected (2026-07-31, Nothing Phone 2,
+ * 10× p50 per variant, import from cold start):**
+ *
+ *   | metric                    | 720 px | 1200 px | Δ      |
+ *   | PostScan preview cost (A) | 106 ms | 104 ms  | −2 ms  |
+ *   | Detail first page  (B)    | 250 ms | 229 ms  | −21 ms |
+ *
+ * Cost stayed in budget (no regression, ≤ +15 %/+150 ms), but the Detail win was
+ * only 21 ms — far below the §11 acceptance threshold of ≥ 100 ms. The cache hit
+ * works, yet Detail's first-page render is cheap enough on-device that sharing the
+ * bucket barely helps, while a 1200 px cached bitmap costs ~2.8× the memory/disk
+ * of an 800 px one. So it stays 720. Metrics from timeline markers
+ * `postscan.enter`→`postscan.preview_ready` (A) and
+ * `detail.enter`→`detail.pdf_first_page_rendered` (B).
  */
 const val POST_SCAN_PREVIEW_RENDER_WIDTH = 720
 

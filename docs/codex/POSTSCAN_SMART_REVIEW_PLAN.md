@@ -1,6 +1,6 @@
 # PostScan Smart Review — plan wdrożenia
 
-Status: **1′, 2, 3, 4, 5, 6, 7, F6 wdrożone; legacy w VM (§20.6) posprzątane; Slice 8 F11 zrobione, F12 measurement-gated.** Punkt wejścia: §0.
+Status: **WSZYSTKIE slice'y (1′–8) + F6 + §20.6 wdrożone i zweryfikowane; F12 zmierzone na urządzeniu i odrzucone (zostaje 720). Plan domknięty.** Punkt wejścia: §0.
 Branch: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-30
 
@@ -24,7 +24,7 @@ Sekcja dla osoby (albo agenta), która widzi ten dokument pierwszy raz. Jeśli c
 | Slice 6 (trzy decyzje w sheecie) | ✅ **wdrożony** — `Übernehmen`/`Vorschlag ablehnen`/`Abbrechen`, `postScanRejectSuggestionPatch` — §9, §20.4 |
 | Slice 7 (wspólna bramka widoczności) | ✅ **wdrożony** — PostScan gatuje pasek `SmartSuggestionUiPolicy.evaluate` jak Detail; `postScanPolicyAllowsStrip` (bypass dla headera bez fingerprintów, learned-title, analizy/kept-private) — §10 |
 | F6 (Remind w tool-rail) | ✅ zrobione |
-| Slice 8 (PDF preview) | 🟡 **F11 (retry) wdrożone** — `PostScanPreviewRenderPolicy` (`shouldRetryPreview`, cap 3, backoff), `previewAttempt` w kluczach efektu; **F12 (bump 720→1200) measurement-gated** (§11/§16.6, protokół nieprzeprowadzony) |
+| Slice 8 (PDF preview) | ✅ **F11 (retry) wdrożone**; **F12 zmierzone i odrzucone** — bump 720→1200 daje w Detail tylko −21 ms p50 (< próg 100 ms), zostaje 720. Pomiar: 10× p50/wariant na urządzeniu, wynik w komentarzu `PostScanPreviewRenderPolicy.kt` — §11 |
 
 Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `65892219`, `e0282783`. Slice 2 i 4: patrz `git log`.
 
@@ -35,7 +35,9 @@ Commity Slice 1′ na `codex/document-viewer-flow`: `7c04e161`, `973cafbc`, `658
 3. ~~**Slice 3**~~ ✅ **wpięty w ekran** — patrz punkt 2.
 4. ~~**§20.6 — usunięcie legacy**~~ ✅ **zrobione.** `SavePostScanReview` nie ma już `smartNameApplied`/`recordTitleCorrection`; folderowy nośnik fingerprintu przemianowany `acceptedSmartFolderName` → **`folderSuggestionName`** (nie był czysto legacy — w trybie outcome niesie klucz decyzji folderu, potwierdzone rejectem na urządzeniu; szkic §20.5 zakładał `proposedFolderName`, co gubiłoby accepted-fingerprint przy confirmie do istniejącego folderu). `savePostScanReview` w VM jest teraz zawsze outcome-driven (gałąź legacy usunięta); testy VM zaktualizowane. Konsekwencja zgodna z §6: ręczna zmiana nazwy dokumentu **bez** widocznej sugestii nie trenuje już correction memory (tylko `CORRECTED` trenuje) — to intencja Slice 3, nie regresja.
 5. ~~**Slice 7**~~ ✅ **wdrożony.** PostScan buduje `SmartSuggestionUiInput` z tych samych pól co Detail i gatuje pasek na `evaluate(...).shouldShow` przez `postScanPolicyAllowsStrip(...)` (nowy parametr `policyAllowsStrip` w `postScanSmartStripRole`). Bramka **tylko chowa** zdecydowaną (ignored/accepted) sugestię full-OCR; header bez fingerprintów (§10.3), learned-title (principle 5), analiza i kept-private ją omijają. Testy: klucz ignored chowa pasek, brak klucza pokazuje (parytet z Detail); bypass headera/learned. Uwaga behawioralna: po OCR słaby fallback z headera (gdy `suggestedName` puste) też jest teraz chowany — to parytet z Detail (który go nie pokazuje), nie regresja.
-6. **Slice 8:** ✅ **F11 (retry) zrobione** — nieudane `openDocument`/render (plik jeszcze kopiowany po imporcie) jest ponawiane do 3 prób z krótkim, rosnącym backoffem, potem fallback do placeholdera. Polityka w `PostScanPreviewRenderPolicy.kt` (`shouldRetryPreview`, `postScanPreviewRetryDelayMillis`, `POST_SCAN_PREVIEW_MAX_ATTEMPTS`), testowalna bez Compose; ekran dodaje `previewAttempt` do kluczy efektu. **F12 (720→1200) świadomie NIE ruszone** — §16.6 wymaga decyzji po pomiarze wg protokołu §11 (10× p50, budżet ≤ +15 %/+150 ms, zysk ≥ 100 ms w Detail); protokół nieprzeprowadzony, stała zostaje 720 z komentarzem w kodzie. To jedyny otwarty punkt planu.
+6. **Slice 8:** ✅ **F11 (retry) zrobione** — nieudane `openDocument`/render (plik jeszcze kopiowany po imporcie) jest ponawiane do 3 prób z krótkim, rosnącym backoffem, potem fallback do placeholdera. Polityka w `PostScanPreviewRenderPolicy.kt` (`shouldRetryPreview`, `postScanPreviewRetryDelayMillis`, `POST_SCAN_PREVIEW_MAX_ATTEMPTS`), testowalna bez Compose; ekran dodaje `previewAttempt` do kluczy efektu. **F12 zmierzone i ODRZUCONE (2026-07-31)** — protokół §11 przeprowadzony (Nothing Phone 2, 10× p50/wariant, import z zimnego startu): koszt A 106→104 ms (w budżecie), zysk B w Detail 250→229 ms = **tylko −21 ms**, poniżej progu ≥ 100 ms. Zostaje 720; pełna tabela w komentarzu `PostScanPreviewRenderPolicy.kt`. Do pomiaru dodano trwałe markery `detail.enter` / `detail.pdf_first_page_rendered` (metryka B nie była wcześniej logowana).
+
+**Plan nie ma już otwartych punktów.**
 
 ### Zastane czerwone testy — nie panikuj, to nie Ty
 
@@ -849,7 +851,7 @@ Logika i tak przenosi się do `PostScanSmartPrefill.kt` i `PostScanAutoApplyPoli
 3. **Slice 3** — czy `AUTO_APPLIED_UNREVIEWED` i `IGNORED_IMPLICIT` mają kiedykolwiek zasilać correction memory słabszą wagą. Domyślnie **nie** — tylko fingerprint i telemetria.
 4. **Slice 3** — czy `AUTO_APPLIED_UNREVIEWED` powinien zapisywać accepted fingerprint z pełną mocą, czy potrzebny jest osobny, słabszy rodzaj wpisu. Dziś `SettingsRepository` zna tylko accepted/ignored, więc w danych trwałych zgoda milcząca i świadoma wyglądają identycznie — rozróżnienie żyje wyłącznie w telemetrii. Domyślnie: accepted, bo skutek produktowy („nie pokazuj tego znowu") jest ten sam.
 5. **Slice 6** — finalne brzmienie `Vorschlag ablehnen` do potwierdzenia z copy. Wymóg twardy: musi jednoznacznie komunikować trwały skutek i odróżniać się od `Abbrechen`; nie może sugerować globalnego wyłączenia Smart.
-6. **Slice 8 / F12** — decyzja o szerokości renderu zapada po pomiarze wg protokołu z §11, nie z góry.
+6. ~~**Slice 8 / F12**~~ **ROZSTRZYGNIĘTE 2026-07-31 pomiarem: zostaje 720.** Protokół §11 wykonany na urządzeniu (10× p50/wariant): zysk w Detail tylko −21 ms, poniżej progu 100 ms; bump 720→1200 nieuzasadniony. Wynik w komentarzu `PostScanPreviewRenderPolicy.kt`.
 
 ---
 
@@ -883,6 +885,7 @@ Logika i tak przenosi się do `PostScanSmartPrefill.kt` i `PostScanAutoApplyPoli
 | 2026-07-30 | **§20.6 — legacy w `SavePostScanReview`/VM usunięte** | Zdjęte `smartNameApplied`/`recordTitleCorrection` + gałąź legacy w `savePostScanReview` (zawsze outcome-driven). **Odstępstwo od szkicu §20.5:** `acceptedSmartFolderName` nie usunięty tylko przemianowany na `folderSuggestionName` — w trybie outcome jest kluczem fingerprintu decyzji folderu (accept i reject), a oparcie go na `proposedFolderName` (jak w szkicu) gubiłoby accepted-fingerprint przy confirmie do istniejącego folderu i mogłoby lazy-tworzyć odrzucony folder. Testy VM zaktualizowane; oba moduły zielone (`--rerun-tasks`) |
 | 2026-07-30 | **Slice 7 wdrożony** | PostScan gatuje pasek tą samą `SmartSuggestionUiPolicy` co Detail. Kompozycja bramki wydzielona do czystej `postScanPolicyAllowsStrip` (testowalna bez Compose): policy może **tylko chować** zdecydowaną sugestię full-OCR; header (ocrDone=false / brak `suggestedName`), learned-title i kept-private/analiza omijają ją. Świadoma konsekwencja: po OCR słaby fallback z pre-save headera jest chowany = parytet z Detail |
 | 2026-07-30 | **Slice 8 F11 zrobione; F12 wstrzymane (measurement-gated)** | Retry podglądu wydzielony do `PostScanPreviewRenderPolicy` (pure, cap 3, backoff 150/400 ms), `previewAttempt` w kluczach efektu — placeholder przestaje być trwały przy imporcie kopiowanym w tle. F12 (720→1200 px) NIE zmienione, bo §16.6 gatuje tę decyzję pomiarem wg protokołu §11, którego nie przeprowadzono; bump byłby uznaniowy. Komentarz w kodzie odsyła do protokołu |
+| 2026-07-31 | **F12 zmierzone i ODRZUCONE — zostaje 720** | Protokół §11 wykonany na Nothing Phone 2 (10× p50/wariant, import z zimnego startu, log strumieniowany do pliku bo domyślny ring logcata przepełniał się na 10 rundach). Wynik: koszt PostScan 106→104 ms (w budżecie), zysk pierwszej strony w Detail 250→229 ms = −21 ms, poniżej progu ≥ 100 ms. Cache-hit działa, ale render 1. strony w Detail jest tani, a bitmapa 1200 px to ~2,8× pamięci vs 800 px. Dodano trwałe markery `detail.enter`/`detail.pdf_first_page_rendered` (metryka B wcześniej nielogowana). Cały plan domknięty |
 
 ---
 
