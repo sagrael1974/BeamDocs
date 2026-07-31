@@ -15,6 +15,12 @@ work requires it.
 - `docs/codex/ACCEPTANCE_CRITERIA.md` - done criteria by change type.
 - `docs/codex/REVIEW_CHECKLIST.md` - practical code review checklist.
 - `docs/codex/FEEDBACK_LOOPS.md` - reproducible local feedback loops.
+- `docs/codex/POSTSCAN_SMART_REVIEW_PLAN.md` - implementation plan and record
+  for the PostScan Smart Review rework (Slices 1'-8: OCR-before-PostScan,
+  stable fingerprints, per-field save outcomes, high-confidence auto-apply,
+  single Smart strip, three-decision sheet, shared visibility gate with Detail,
+  preview retry). All slices landed and device-verified; F12 measured and kept
+  at 720. Closed 2026-07-31.
 - `docs/qa/release-qa-matrix.md` - final release QA matrix for light/dark,
   PL/DE, 360dp-class width, 100/150/200% font scale, core workflows and trust
   smoke.
