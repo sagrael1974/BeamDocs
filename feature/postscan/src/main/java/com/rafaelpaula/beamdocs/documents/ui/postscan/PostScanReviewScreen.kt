@@ -588,6 +588,10 @@ private fun PostScanReviewContent(
     var previewBitmap by remember(document.id, document.fileUri) { mutableStateOf<Bitmap?>(null) }
     var isPreviewLoading by remember(document.id, document.fileUri) { mutableStateOf(false) }
     var previewAttemptFinished by remember(document.id, document.fileUri) { mutableStateOf(false) }
+    // F11: retry counter (0-based) fed into the render effect's keys, so a failed
+    // open/render (file still landing after import) is retried a few times with a
+    // short backoff instead of leaving a placeholder for the whole session.
+    var previewAttempt by remember(document.id, document.fileUri) { mutableStateOf(0) }
     val context = LocalContext.current
     val applicationContext = context.applicationContext
     val pdfPageRepository = remember(applicationContext) {
@@ -660,18 +664,20 @@ private fun PostScanReviewContent(
         onFolderCreatedConsumed()
     }
 
-    LaunchedEffect(document.id, document.fileUri, isSaving) {
-        if (isSaving || previewBitmap != null || isPreviewLoading) return@LaunchedEffect
+    LaunchedEffect(document.id, document.fileUri, isSaving, previewAttempt) {
+        if (isSaving || previewBitmap != null) return@LaunchedEffect
         previewAttemptFinished = false
         isPreviewLoading = true
-        try {
+        val result = try {
             val openResult = pdfPageRepository.openDocument(
                 documentId = document.id,
                 pdfPath = document.fileUri,
                 purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW
             )
-            if (openResult is PdfPageOpenResult.Success) {
-                previewBitmap = when (
+            if (openResult !is PdfPageOpenResult.Success) {
+                PostScanPreviewAttemptResult.OPEN_FAILED
+            } else {
+                when (
                     val renderResult = pdfPageRepository.renderPage(
                         documentId = document.id,
                         pageIndex = 0,
@@ -679,13 +685,24 @@ private fun PostScanReviewContent(
                         priority = PdfPageRenderPriority.VISIBLE
                     )
                 ) {
-                    is PdfPageResult.Ready -> renderResult.bitmap
+                    is PdfPageResult.Ready -> {
+                        previewBitmap = renderResult.bitmap
+                        PostScanPreviewAttemptResult.SUCCESS
+                    }
                     is PdfPageResult.Error,
-                    is PdfPageResult.SessionError -> null
+                    is PdfPageResult.SessionError -> PostScanPreviewAttemptResult.RENDER_FAILED
                 }
             }
         } finally {
             isPreviewLoading = false
+        }
+        // F11: retry a transient failure a few times before falling back to the
+        // placeholder, so an import that is still copying eventually renders.
+        val attemptNumber = previewAttempt + 1
+        if (shouldRetryPreview(attemptNumber, result)) {
+            delay(postScanPreviewRetryDelayMillis(attemptNumber))
+            previewAttempt = attemptNumber
+        } else {
             previewAttemptFinished = true
         }
     }
