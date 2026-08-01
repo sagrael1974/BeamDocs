@@ -376,10 +376,16 @@ fun DocumentsRoute(
                 is DocumentsAction.ImportPdfClick -> {
                     onImportPdfClick()
                 }
-                is DocumentsAction.DocumentClick -> onNavigateToDetail(
-                    action.document.id,
-                    action.document.thumbnailUri
-                )
+                is DocumentsAction.DocumentClick -> {
+                    DebugTimelineLogger.mark(
+                        "home.document_open",
+                        "documentId" to action.document.id
+                    )
+                    onNavigateToDetail(
+                        action.document.id,
+                        action.document.thumbnailUri
+                    )
+                }
                 is DocumentsAction.AddReminderClick -> onNavigateToDocumentReminder(action.id)
                 is DocumentsAction.ViewAllRemindersClick -> onNavigateToReminders()
                 is DocumentsAction.SettingsClick -> onNavigateToSettings()

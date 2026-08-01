@@ -21,6 +21,12 @@ work requires it.
   single Smart strip, three-decision sheet, shared visibility gate with Detail,
   preview retry). All slices landed and device-verified; F12 measured and kept
   at 720. Closed 2026-07-31.
+- `docs/codex/DOCUMENT_OPEN_PERFORMANCE_PLAN.md` - implementation plan for the
+  Home -> Detail -> PDF preview open path (Slices 0-7: measurement baseline,
+  warmup wiring, duplicate DB read, single page-0 render, render queue cleanup,
+  bitmap memory budget, Baseline Profile/macrobenchmark, technical debt).
+  Slice 0 done (baseline measured 2026-08-01, 40 ms threshold set); Slice 3 next.
+  Raw baseline data in `docs/codex/DOCUMENT_OPEN_baseline_results.csv`.
 - `docs/qa/release-qa-matrix.md` - final release QA matrix for light/dark,
   PL/DE, 360dp-class width, 100/150/200% font scale, core workflows and trust
   smoke.
