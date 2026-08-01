@@ -3,28 +3,113 @@ package com.rafaelpaula.beamdocs.core.file
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.CipherInputStream
 import javax.crypto.CipherOutputStream
 import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** On-disk envelope format of a secured document artifact. */
+enum class DocumentEnvelopeFormat { V1, V2, PLAINTEXT, UNKNOWN }
+
+/**
+ * Encrypts/decrypts secured document artifacts (PDFs, thumbnails, OCR text) on disk.
+ *
+ * Two on-disk formats coexist:
+ *
+ * **v1 (`BDPDF1`, legacy)** — the whole file is encrypted directly with the Keystore/StrongBox key:
+ * ```
+ * [HEADER "BDPDF1" (6B)] [nonce (12B)] [AES-256-GCM(keystoreKey, AAD=HEADER) content+tag]
+ * ```
+ * StrongBox bulk crypto is ~hundreds of KB/s, so large files are slow to open. See
+ * `docs/codex/DOCUMENT_DECRYPTION_ENVELOPE_PLAN.md`.
+ *
+ * **v2 (`BDPDF2`, envelope)** — a per-document Data Encryption Key (DEK) is wrapped by the Keystore
+ * key (one small secure-element operation); the bulk content is encrypted with the DEK in software
+ * (hardware-accelerated AES), which is orders of magnitude faster:
+ * ```
+ * off  field          size   layer
+ * 0    HEADER "BDPDF2" 6B     —
+ * 6    dekNonce        12B    wrap
+ * 18   wrappedDek      48B    wrap  (32B DEK + 16B GCM tag)
+ * 66   contentNonce    12B    content
+ * 78   contentCipher   var.   content ciphertext + 16B GCM tag
+ * ```
+ *
+ * **AAD binding (v2):** each GCM layer authenticates every format byte that precedes it, so tampering
+ * with (or splicing in) any earlier segment fails the GCM tag on that same layer, not one layer later:
+ * ```
+ * AAD_wrap    = HEADER || dekNonce                                (18B)
+ * AAD_content = HEADER || dekNonce || wrappedDek || contentNonce  (78B)
+ * ```
+ *
+ * Read side is dual-format. Write side currently emits v1 ([encrypt]); [encryptV2] exists and is
+ * fully tested but is not yet the default (envelope plan stage E0 — no store/migration integration).
+ */
 @Singleton
 class DocumentEnvelopeCipher @Inject constructor(
     private val keyProvider: DocumentEncryptionKeyProvider
 ) {
+    /**
+     * Encrypts [inputFile] into [outputFile]. Currently writes v1 (envelope plan stage E0 keeps the
+     * default unchanged); E1 switches the default to [encryptV2].
+     */
     fun encrypt(inputFile: File, outputFile: File) {
+        encryptV1(inputFile, outputFile)
+    }
+
+    /** Decrypts [inputFile] into [outputFile], dispatching on the on-disk format (v1 or v2). */
+    fun decrypt(inputFile: File, outputFile: File) {
+        FileInputStream(inputFile).use { rawInput ->
+            val magic = rawInput.readExact(MAGIC_BYTES)
+            outputFile.parentFile?.mkdirs()
+            when {
+                magic.contentEquals(HEADER_V1) -> decryptV1Body(rawInput, outputFile)
+                magic.contentEquals(HEADER_V2) -> decryptV2Body(rawInput, outputFile)
+                else -> error("unsupported_document_envelope")
+            }
+        }
+    }
+
+    fun isEncrypted(file: File): Boolean =
+        when (formatVersion(file)) {
+            DocumentEnvelopeFormat.V1, DocumentEnvelopeFormat.V2 -> true
+            DocumentEnvelopeFormat.PLAINTEXT, DocumentEnvelopeFormat.UNKNOWN -> false
+        }
+
+    /** Reports the on-disk envelope format of [file] from its magic header. */
+    fun formatVersion(file: File): DocumentEnvelopeFormat {
+        if (!file.exists() || !file.isFile) return DocumentEnvelopeFormat.UNKNOWN
+        if (file.length() < MAGIC_BYTES) return DocumentEnvelopeFormat.PLAINTEXT
+        return runCatching {
+            FileInputStream(file).use { input ->
+                val magic = input.readExact(MAGIC_BYTES)
+                when {
+                    magic.contentEquals(HEADER_V1) -> DocumentEnvelopeFormat.V1
+                    magic.contentEquals(HEADER_V2) -> DocumentEnvelopeFormat.V2
+                    else -> DocumentEnvelopeFormat.PLAINTEXT
+                }
+            }
+        }.getOrDefault(DocumentEnvelopeFormat.UNKNOWN)
+    }
+
+    // --- v1 (legacy) ---------------------------------------------------------
+
+    private fun encryptV1(inputFile: File, outputFile: File) {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
             init(Cipher.ENCRYPT_MODE, keyProvider.getOrCreateKey())
-            updateAAD(HEADER)
+            updateAAD(HEADER_V1)
         }
         val nonce = requireNotNull(cipher.iv) { "missing_document_envelope_nonce" }
         require(nonce.size == NONCE_BYTES) { "invalid_document_envelope_nonce" }
         outputFile.parentFile?.mkdirs()
         FileInputStream(inputFile).use { input ->
             FileOutputStream(outputFile).use { rawOutput ->
-                rawOutput.write(HEADER)
+                rawOutput.write(HEADER_V1)
                 rawOutput.write(nonce)
                 CipherOutputStream(rawOutput, cipher).use { encryptedOutput ->
                     input.copyTo(encryptedOutput, bufferSize = IO_BUFFER_BYTES)
@@ -33,34 +118,96 @@ class DocumentEnvelopeCipher @Inject constructor(
         }
     }
 
-    fun decrypt(inputFile: File, outputFile: File) {
-        FileInputStream(inputFile).use { rawInput ->
-            val header = rawInput.readExact(HEADER.size)
-            require(header.contentEquals(HEADER)) { "unsupported_document_envelope" }
-            val nonce = rawInput.readExact(NONCE_BYTES)
-            val cipher = Cipher.getInstance(TRANSFORMATION).apply {
-                init(Cipher.DECRYPT_MODE, keyProvider.getOrCreateKey(), GCMParameterSpec(TAG_BITS, nonce))
-                updateAAD(HEADER)
-            }
-            outputFile.parentFile?.mkdirs()
-            CipherInputStream(rawInput, cipher).use { decryptedInput ->
-                FileOutputStream(outputFile).use { output ->
-                    decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
-                }
+    private fun decryptV1Body(rawInput: InputStream, outputFile: File) {
+        val nonce = rawInput.readExact(NONCE_BYTES)
+        val cipher = Cipher.getInstance(TRANSFORMATION).apply {
+            init(Cipher.DECRYPT_MODE, keyProvider.getOrCreateKey(), GCMParameterSpec(TAG_BITS, nonce))
+            updateAAD(HEADER_V1)
+        }
+        CipherInputStream(rawInput, cipher).use { decryptedInput ->
+            FileOutputStream(outputFile).use { output ->
+                decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
             }
         }
     }
 
-    fun isEncrypted(file: File): Boolean {
-        if (!file.exists() || !file.isFile || file.length() < HEADER.size + NONCE_BYTES) return false
-        return runCatching {
-            FileInputStream(file).use { input ->
-                input.readExact(HEADER.size).contentEquals(HEADER)
+    // --- v2 (envelope) -------------------------------------------------------
+
+    /**
+     * Writes [inputFile] into [outputFile] in the v2 envelope format. Not yet the default writer
+     * (see class KDoc / envelope plan stage E0). Exposed for unit tests until E1 wires it in.
+     */
+    internal fun encryptV2(inputFile: File, outputFile: File) {
+        val dekBytes = ByteArray(DEK_BYTES).also { SecureRandom().nextBytes(it) }
+        try {
+            // Wrap the DEK with the Keystore key. AAD_wrap = HEADER || dekNonce.
+            val wrapCipher = Cipher.getInstance(TRANSFORMATION).apply {
+                init(Cipher.ENCRYPT_MODE, keyProvider.getOrCreateKey())
             }
-        }.getOrDefault(false)
+            val dekNonce = requireNotNull(wrapCipher.iv) { "missing_dek_nonce" }
+            require(dekNonce.size == NONCE_BYTES) { "invalid_dek_nonce" }
+            wrapCipher.updateAAD(aadWrap(dekNonce))
+            val wrappedDek = wrapCipher.doFinal(dekBytes)
+            require(wrappedDek.size == WRAPPED_DEK_BYTES) { "invalid_wrapped_dek_size" }
+
+            // Encrypt the content with the DEK in software. AAD_content = full preceding prefix.
+            val contentCipher = Cipher.getInstance(TRANSFORMATION).apply {
+                init(Cipher.ENCRYPT_MODE, SecretKeySpec(dekBytes, AES))
+            }
+            val contentNonce = requireNotNull(contentCipher.iv) { "missing_content_nonce" }
+            require(contentNonce.size == NONCE_BYTES) { "invalid_content_nonce" }
+            contentCipher.updateAAD(aadContent(dekNonce, wrappedDek, contentNonce))
+
+            outputFile.parentFile?.mkdirs()
+            FileInputStream(inputFile).use { input ->
+                FileOutputStream(outputFile).use { rawOutput ->
+                    rawOutput.write(HEADER_V2)
+                    rawOutput.write(dekNonce)
+                    rawOutput.write(wrappedDek)
+                    rawOutput.write(contentNonce)
+                    CipherOutputStream(rawOutput, contentCipher).use { encryptedOutput ->
+                        input.copyTo(encryptedOutput, bufferSize = IO_BUFFER_BYTES)
+                    }
+                }
+            }
+        } finally {
+            dekBytes.fill(0)
+        }
     }
 
-    private fun FileInputStream.readExact(size: Int): ByteArray {
+    private fun decryptV2Body(rawInput: InputStream, outputFile: File) {
+        val dekNonce = rawInput.readExact(NONCE_BYTES)
+        val wrappedDek = rawInput.readExact(WRAPPED_DEK_BYTES)
+        val contentNonce = rawInput.readExact(NONCE_BYTES)
+
+        // Unwrap the DEK. A mismatch in HEADER/dekNonce fails here (AAD_wrap), before any content read.
+        val dekBytes = Cipher.getInstance(TRANSFORMATION).run {
+            init(Cipher.DECRYPT_MODE, keyProvider.getOrCreateKey(), GCMParameterSpec(TAG_BITS, dekNonce))
+            updateAAD(aadWrap(dekNonce))
+            doFinal(wrappedDek)
+        }
+        try {
+            require(dekBytes.size == DEK_BYTES) { "invalid_dek_size" }
+            val contentCipher = Cipher.getInstance(TRANSFORMATION).apply {
+                init(Cipher.DECRYPT_MODE, SecretKeySpec(dekBytes, AES), GCMParameterSpec(TAG_BITS, contentNonce))
+                updateAAD(aadContent(dekNonce, wrappedDek, contentNonce))
+            }
+            CipherInputStream(rawInput, contentCipher).use { decryptedInput ->
+                FileOutputStream(outputFile).use { output ->
+                    decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
+                }
+            }
+        } finally {
+            dekBytes.fill(0)
+        }
+    }
+
+    private fun aadWrap(dekNonce: ByteArray): ByteArray = HEADER_V2 + dekNonce
+
+    private fun aadContent(dekNonce: ByteArray, wrappedDek: ByteArray, contentNonce: ByteArray): ByteArray =
+        HEADER_V2 + dekNonce + wrappedDek + contentNonce
+
+    private fun InputStream.readExact(size: Int): ByteArray {
         val buffer = ByteArray(size)
         var offset = 0
         while (offset < size) {
@@ -72,10 +219,16 @@ class DocumentEnvelopeCipher @Inject constructor(
     }
 
     private companion object {
-        val HEADER = byteArrayOf('B'.code.toByte(), 'D'.code.toByte(), 'P'.code.toByte(), 'D'.code.toByte(), 'F'.code.toByte(), '1'.code.toByte())
+        val HEADER_V1 = "BDPDF1".toByteArray(Charsets.US_ASCII)
+        val HEADER_V2 = "BDPDF2".toByteArray(Charsets.US_ASCII)
+        const val MAGIC_BYTES = 6
+        const val AES = "AES"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val NONCE_BYTES = 12
         const val TAG_BITS = 128
+        const val TAG_BYTES = 16
+        const val DEK_BYTES = 32
+        const val WRAPPED_DEK_BYTES = DEK_BYTES + TAG_BYTES
         const val IO_BUFFER_BYTES = 256 * 1024
     }
 }
