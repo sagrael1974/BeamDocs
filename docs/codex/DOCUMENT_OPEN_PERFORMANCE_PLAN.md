@@ -1,6 +1,6 @@
 # Otwieranie dokumentu (Home → Detail → podgląd PDF) — plan wdrożenia
 
-Status: **Slice 0 ukończony (baseline zmierzony 2026-08-01, próg 40 ms ustalony — §11). Decyzje wstępne zatwierdzone 2026-07-31** (próg akceptacji §3.4, los trasy `PDF_VIEWER` §10.1, kolejność 3 → 1a, warunkowość 1b i Slice 5). Następny w kolejności: Slice 3. Punkt wejścia: §0. Dwa findingi spoza §2 do rozważenia: F4 nie odtworzył się (§11.3), deszyfracja dominuje O dla dużych plików (§11.4).
+Status: **Slice 0 ukończony (baseline zmierzony 2026-08-01, próg 40 ms ustalony — §11). Decyzje wstępne zatwierdzone 2026-07-31** (próg akceptacji §3.4, los trasy `PDF_VIEWER` §10.1, kolejność 3 → 1a, warunkowość 1b i Slice 5). Następny w kolejności: Slice 3. Punkt wejścia: §0. Uwagi po baseline: F4 istnieje, ale manifestuje się jako anulowany render #1 — kryterium §6.6 zrewidowane (§11.3); deszyfracja dominuje O dla dużych plików (§11.4, kandydat na osobny ticket).
 Branch bazowy: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-31
 Podstawa: analiza statyczna kodu + review korygujący (trzy tezy pierwotnej analizy obalone, patrz §2.1)
@@ -438,16 +438,23 @@ Kolumna „werdykt": **zostaje** / **wycofane** wg progu z §3.4. Wycofane slice
 - **Build:** `:app:installDebug` z markerem `home.document_open` (Slice 0).
 - **Powtórzenia:** A i B po 10/wariant; **C po 5/wariant** (zimne otwarcie C trwa ~17 s przy znikomej wariancji deszyfracji — 5 próbek wystarcza na stabilne p50, decyzja Rafaela 2026-08-01). Raportowane p50. Zbiór surowy: `docs/codex/DOCUMENT_OPEN_baseline_results.csv` (50 pomiarów).
 - **Definicja „zimno" (wariant A):** `am force-stop` **wykonany, gdy użytkownik jest na Home** (kluczowe — force-stop na ekranie Detail powoduje, że Android przywraca Detail przy restarcie i otwiera sesję PDF, zafałszowując pomiar jako „ciepły"). Każde zimne otwarcie = świeży proces + pełna deszyfracja (`pdf_page_open_timing reused=false`, O ≈ 190–290 ms).
-- **Cache dyskowy podglądu przeżywa force-stop.** Zgodnie z literalną definicją §3.3 (czyścimy tylko *readable* cache) nie czyścimy dyskowego cache pierwszej strony. Skutek: w wariancie zimnym render trafia w cache (`fromCache=true`, R ≈ 30–50 ms) **poza pierwszym otwarciem dokumentu z zimnym dyskiem** (wtedy `fromCache=false`). Kolumna „R zimny" to p50 z 10 powtórzeń, więc odzwierciedla głównie trafienia w cache — realny zysk Slice 3 mierzymy metryką jakościową §6.6, nie tą kolumną.
+- **Cache dyskowy podglądu przeżywa force-stop.** Zgodnie z literalną definicją §3.3 (czyścimy tylko *readable* cache) nie czyścimy dyskowego cache pierwszej strony. Skutek: w wariancie zimnym render trafia w cache (`fromCache=true`, R ≈ 30–50 ms) **poza pierwszym otwarciem dokumentu z zimnym dyskiem** (wtedy `fromCache=false`). Kolumna „R zimny" to p50 z 10 powtórzeń, więc odzwierciedla głównie trafienia w cache — realny zysk Slice 3 mierzymy kryterium jakościowym (§6.6 zrewidowane w §11.3), nie tą kolumną.
 - **Dok C** (14 str.) zastąpił planowany 40-stronicowy (limit importu 30 str.). Zmierzony — patrz §11.4 (deszyfracja dominuje i skaluje się nieliniowo).
 
 ### 11.2 Próg akceptacji — ustalony z baseline'u
 
 Wg reguły §3.4: próg = `max(30, min(40, 10%·T))`. Dla T zimny B = 842 ms → 10% = 84 ms → **próg = 40 ms** na **T (p50, wariant A)** dla slice'ów 1, 4, 5. Slice 2 i 3 korzystają z wyjątku o duplikacji pracy (§3.4).
 
-### 11.3 UWAGA: F4 (duplikat renderu) nie odtworzył się w baseline
+### 11.3 F4 istnieje, ale manifestuje się jako anulowany render #1 — kryterium §6.6 wymaga rewizji (zweryfikowane w kodzie 2026-08-01)
 
-Na każde wejście w Detail zaobserwowano **dokładnie jeden** wpis `pdf_first_page_render_timing` (nie dwa, jak zakłada §6.6 „dziś są dwa"). Możliwe przyczyny: (a) na tym urządzeniu przewidywana szerokość = zmierzona, więc drugi render nie zachodzi; (b) F4 wymaga specyficznych warunków (obrót, multi-okno); (c) kod zmienił się od analizy z 2026-07-31. **Do rozstrzygnięcia przed Slice 3** — jeśli duplikat faktycznie nie zachodzi, kryterium §6.6 („z dwóch do jednego") jest bezprzedmiotowe, a Slice 3 sprowadza się do trafienia warmupu/pierwszego renderu w ten sam bucket cache (nadal wartościowe dla wariantu z zimnym dyskiem, ale bez efektu „usunięcia drugiego renderu"). Zweryfikować w kodzie `PdfViewerViewModel` + `PdfWorkspaceContent`, czy `renderedPageWidths[0] == targetWidthPx` już dziś trafia.
+W baseline widać **jeden** wpis `pdf_first_page_render_timing` na wejście, nie dwa. Weryfikacja w kodzie wyjaśnia dlaczego — i **potwierdza, że F4 zachodzi**, tylko inaczej niż zakłada §6.6:
+
+- Na wejściu strona 0 renderowana jest dwa razy przy różnych szerokościach: (1) `DocumentDetailScreen.kt:215` woła `loadDocument(id)` bez szerokości → `DEFAULT_TARGET_WIDTH_PX = 1200` → `renderPage(0, 1200)` (render #1); (2) `PdfWorkspaceContent` mierzy panel (`PdfViewerRoute.kt:332` `targetWidthPx = maxWidth.toPx()`, ≥ `MinRenderWidthPx=600`) — na urządzeniu testowym ~1080 px, **≠ 1200** — i `snapshotFlow { currentPage }` emituje 0 → `onVisiblePageChanged(0, ~1080)` → `renderPage(0, ~1080)` (render #2).
+- **Dlaczego jeden log:** render #2 (`VISIBLE`) w `PdfViewerViewModel.kt:260` robi `visibleRenderJob?.cancel()` — anuluje korutynę render #1 zanim ta się zaloguje. Ale `page.render()` jest **niewywłaszczalny** (§7.1): anulowanie korutyny nie zatrzymuje natywnego renderu w locie, więc zmarnowana praca jest realna, tylko niewidoczna jako drugi log. Na wolniejszym urządzeniu (render #1 kończy się przed pomiarem) pojawią się **dwa** logi — klasyczny F4. Manifestacja jest zależna od czasu.
+
+Konsekwencje dla Slice 3:
+- **Slice 3 pozostaje uzasadniony** (usuwa obiektywną duplikację — wyjątek §3.4). Przewidziana z góry szerokość = zmierzona → oba wywołania `renderPage` mają tę samą szerokość → drugie trafia w guard `PdfViewerViewModel.kt:252-258` (`renderedPageWidths`/`pendingRenderWidths`) i **zwraca się bez uruchamiania renderu** → nie ma anulowanego render #1.
+- **Kryterium §6.6 zrewidowane:** „dokładnie jeden `pdf_first_page_render_timing fromCache=false`" **nie jest** wiarygodnym sygnałem przed/po na tym urządzeniu (baseline już pokazuje jeden). Zamiast tego kryterium akceptacji Slice 3 to **test jednostkowy §6.5 przypadek 2** (dwa `renderPage` z tą samą szerokością → loader wołany raz) **oraz** brak anulowanego widocznego renderu na wejściu (opcjonalnie dołożyć licznik/log anulowań `visibleRenderJob` na czas weryfikacji Slice 3). Zaktualizować §6.6 przy realizacji Slice 3.
 
 ### 11.4 UWAGA: deszyfracja dominuje O i skaluje się nieliniowo (nowy finding, poza §2)
 
