@@ -1,6 +1,6 @@
 # Otwieranie dokumentu (Home → Detail → podgląd PDF) — plan wdrożenia
 
-Status: **Slice 0, 3, 1a i 2 ukończone (2026-08-01). Decyzje wstępne zatwierdzone 2026-07-31** (próg akceptacji §3.4, los trasy `PDF_VIEWER` §10.1, kolejność 3 → 1a, warunkowość 1b i Slice 5). Slice 0: baseline zmierzony, próg 40 ms (§11). Slice 3: `PdfPreviewRenderWidthPolicy` + FitHeight-aware pomiar, dedup renderu strony 0, T zimny bez regresji. Slice 1a: warmup na kliknięciu — **T zimny 842→570 ms (−272 ms)**, otwarcie sesji zeszło z krytycznej ścieżki (F2), testy zielone (§11 „Po Slice 1a"). Slice 2: `openResolvedDocument` — Detail przekazuje rozwiązany wiersz wprost do viewera, drugi odczyt `documentResolver.getDocument` znika z krytycznej ścieżki (F3), akceptacja przez test (wyjątek §3.4), testy zielone (§11 „Po Slice 2"). Następny w kolejności: Slice 4 (kolejka renderów). **Slice 1b (warunkowy) — do rozważenia:** T zimny 570 ms jest już bardzo dobry, więc ryzyko fałszywych wyzwoleń przy scrollu (§4.1) prawdopodobnie nie jest warte ostatnich ms; decyzja przy Slice 2/4. Punkt wejścia: §0. Uwagi po baseline: F4 istnieje, ale manifestuje się jako anulowany render #1 — kryterium §6.6 zrewidowane (§11.3); deszyfracja dominuje O dla dużych plików (§11.4, kandydat na osobny ticket).
+Status: **Slice 0, 3, 1a i 2 ukończone (2026-08-01). Decyzje wstępne zatwierdzone 2026-07-31** (próg akceptacji §3.4, los trasy `PDF_VIEWER` §10.1, kolejność 3 → 1a, warunkowość 1b i Slice 5). Slice 0: baseline zmierzony, próg 40 ms (§11). Slice 3: `PdfPreviewRenderWidthPolicy` + FitHeight-aware pomiar, dedup renderu strony 0, T zimny bez regresji. Slice 1a: warmup na kliknięciu — **T zimny 842→570 ms (−272 ms)**, otwarcie sesji zeszło z krytycznej ścieżki (F2), testy zielone (§11 „Po Slice 1a"). Slice 2: `openResolvedDocument` — Detail przekazuje rozwiązany wiersz wprost do viewera, drugi odczyt `documentResolver.getDocument` znika z krytycznej ścieżki (F3), akceptacja przez test (wyjątek §3.4), testy zielone (§11 „Po Slice 2"). **Slice 4: WYCOFANY** (2026-08-01) — kod F6/F7 napisany i przetestowany, ale pomiar na urządzeniu wykazał **0 odpaleń `dropPending`** (normal/stress/slow-render) i zero zysku; cofnięty wg precedensu F12 (§7.6). **Ustalono, że realny ból wielostronicowych PDF-ów to deszyfracja całego pliku (§11.4), nie kolejka renderów — to następny cel, jako osobny ticket poza serią.** Pozostałe w serii: Slice 1b (warunkowy, prawdopodobnie pomijany), Slice 5 (warunkowy), Slice 6 (Baseline Profile). **Slice 1b (warunkowy) — do rozważenia:** T zimny 570 ms jest już bardzo dobry, więc ryzyko fałszywych wyzwoleń przy scrollu (§4.1) prawdopodobnie nie jest warte ostatnich ms; decyzja przy Slice 2/4. Punkt wejścia: §0. Uwagi po baseline: F4 istnieje, ale manifestuje się jako anulowany render #1 — kryterium §6.6 zrewidowane (§11.3); deszyfracja dominuje O dla dużych plików (§11.4, kandydat na osobny ticket).
 Branch bazowy: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-31
 Podstawa: analiza statyczna kodu + review korygujący (trzy tezy pierwotnej analizy obalone, patrz §2.1)
@@ -344,6 +344,18 @@ Migotanie miniatur przy powrocie do listy jest już znane i obchodzone przez wcz
 
 Metryka pomocnicza: liczba wpisów `pdf_render_worker_timing` ze statusem `ready` na jedną sesję przeglądania 5 stron — powinna spaść. Plus brak regresji wizualnej na powrocie.
 
+### 7.6 WYNIK: Slice 4 wycofany — F6 nie odpala się w praktyce (zmierzone 2026-08-01)
+
+Kod Slice 4 (F6 `PdfRenderJobQueue.dropPending` + `PdfViewerPageRenderError.CANCELLED` + F7 celowane czyszczenie `pendingRenderWidths`) został w pełni napisany z testami jednostkowymi (deterministycznie zielone: dropPending wycina spoza okna i kończy `CANCELLED`; `CANCELLED` nie ustawia slotu `Error` w VM; regresja close→`SESSION_CLOSED`). Ale **pomiar na urządzeniu (Nothing Phone 2a) wykazał brak zysku i brak wykonania F6**:
+
+- **Metryka §7.5 płaska:** worker `ready` na 5-stronicowe przeglądanie: baseline 20 → Slice 4 19 (szum). QA wizualne powrotu Home←Detail: **czyste** (bez migotania, bez komunikatów błędu).
+- **Bezpośredni dowód (tymczasowy licznik w `dropPending`):** przez trzy przebiegi — normalny, „stress" (gwałtowne flingi przód/tył ×3–4), oraz na wolno-renderującym 12–14-stronicowym PDF ze skokami — `dropPending` wyciął **dokładnie 0 zadań**. Nigdy nie odpalił.
+- **Mechanizm:** render pojedynczej strony to ~30–50 ms (R z baseline). Jednowątkowy worker opróżnia prefetche z kolejki szybciej, niż użytkownik zdąży przewinąć, więc w chwili żądania `VISIBLE` kolejka nie zawiera zaległych prefetchów spoza okna. F6 płaci się dopiero pod realnym zatorem kolejki renderów, którego ta aplikacja/urządzenie nie generuje. **Perceived „wolne przewijanie" wielostronicowych PDF-ów to NIE kolejka renderów — to deszyfracja (§11.4), która nie przechodzi przez `PdfRenderJobQueue`.**
+
+Decyzja (§3.4 — Slice 4 bez wyjątku o duplikacji; §12.3; precedens F12): **wycofany**, `git restore` do stanu po Slice 2, bez commita. F7 (drobny fix VM) także cofnięty — bez F6 jego zysk jest marginalny i niepotwierdzony, a nie warto zostawiać połowy wycofanego slice'a.
+
+**Konsekwencja dla kolejności:** realny ból użytkownika przy wielostronicowych PDF-ach to deszyfracja całego pliku przed udostępnieniem stron 1+ (§11.4) — kandydat na osobny plan/ticket, potencjalnie największy zysk. To następny cel po tej serii, poza slice'ami 1–5.
+
 ---
 
 ## 8. Slice 5 — budżet pamięci (warunkowy)
@@ -427,12 +439,14 @@ Twierdzi, że wyścig z `loadDocument` jest bezpieczny. Prawda tylko dla tego sa
 | Po Slice 3 | B (3 str.) | 837 | 399¹ | 633 | 265 | 41 | **zostaje** (wyjątek §3.4; T zimny 837 vs 842 = bez regresji) |
 | Po Slice 1a | B (3 str.) | 570 | 373 | 336 | 0² | 0² | **zostaje** (T zimny −272 ms vs 842 ≫ próg 40 ms) |
 | Po Slice 2 | B (3 str.) | —³ | —³ | —³ | —³ | —³ | **zostaje** (wyjątek §3.4; usuwa drugi odczyt wiersza — F3; akceptacja = test §5.5) |
-| Po Slice 4 | B | | | | | | |
+| Po Slice 4 | B (3 str.) | —⁴ | —⁴ | —⁴ | —⁴ | —⁴ | **WYCOFANE** (F6 nie odpala się w praktyce; precedens F12 — patrz §7.6) |
 | Po Slice 1b (jeśli) | B | | | | | | |
 | Po Slice 5 (jeśli) | B | | | | | | |
 | Po Slice 6 | B | | | | | | |
 
 Kolumna „werdykt": **zostaje** / **wycofane** wg progu z §3.4. Wycofane slice'y zostają opisane tutaj i w komentarzu w kodzie — tak jak F12 w planie PostScan.
+
+⁴ Slice 4: **wycofane 2026-08-01** po pomiarze na urządzeniu (Nothing Phone 2a). Kod (F6 `dropPending`+`CANCELLED`, F7 celowane czyszczenie `pendingRenderWidths`) był napisany, testy zielone, ale pomiar wykazał **zero zysku** i **zero odpaleń F6** — pełne rozliczenie w §7.6. Zgodnie z §3.4/§12.3 (Slice 4 nie ma wyjątku o duplikacji) i precedensem F12 slice cofnięty do stanu po Slice 2, `git restore`, bez commita. Metryki T/D/O/R niemierzone (bez sensu — slice dotyczy kolejki renderów, nie ścieżki wejścia).
 
 ³ Slice 2: akceptowany przez test (§5.5, wyjątek §3.4 — usuwa obiektywną duplikację: `documentResolver.getDocument` przestaje być wołane na ścieżce Detail, `DocumentDetailScreen` przekazuje już rozwiązane pola do `openResolvedDocument`). Pomiar na urządzeniu pominięty świadomie: po Slice 1a Detail reużywa sesji otwartej przez warmup (`reused=true`), więc drugi odczyt wiersza i tak nie leżał na krytycznej ścieżce po Slice 1a — zysk czasowy na T byłby w granicach szumu. Testy zielone: 3 nowe w `PdfViewerViewModelTest` (resolver 0 wywołań; documentTitle/thumbnailUri z przekazanych pól; `restoreAfterBackgroundIfNeeded()` nadal przechodzi przez resolver). Lint `:app:lintDebug` pada na zastanym crashu detektora `ComposableFlowOperatorDetector` (`IncompatibleClassChangeError`) — powtarza się identycznie na czystym drzewie (stash), nie jest skutkiem tej zmiany.
 
@@ -472,6 +486,8 @@ Konsekwencje dla tej serii:
 - Dla dużych/zaszyfrowanych plików T zimny jest zdominowany przez deszyfrację, na którą **żaden slice tego planu nie wpływa istotnie** — Slice 1 (warmup) zacznie ją tylko ~200 ms wcześniej (nakład nawigacji), co przy 16,7 s jest nieistotne. Próg §3.4 (T zimny, wariant A) mierzymy na **Dok B**, nie C — i słusznie, bo C mierzy inny problem.
 - **To jest osobny finding, spoza mapy §2.** Kandydat na osobny ticket: deszyfracja strumieniowa / leniwa (materializować tylko to, co potrzebne do strony 0) albo cache zdeszyfrowanego pliku. **Nie poszerzamy o to tej serii** (zasada §12.4), ale warto zapisać — potencjalnie największy pojedynczy zysk dla dużych dokumentów, rząd wielkości większy niż cokolwiek w slice'ach 1-5.
 - Anomalia wymaga potwierdzenia, że dotyczy klasy plików, nie jednego uszkodzonego dokumentu (id 6). Do sprawdzenia na drugim ~10-15-stronicowym pliku, zanim powstanie ticket.
+
+**ROZPOZNANE 2026-08-01 — przyczyna źródłowa ustalona, spisana w osobnym tickecie.** Podczas rozpoznania (po wycofaniu Slice 4) prześledzono ścieżkę materializacji. Przyczyna: **cały plik jest bulk-deszyfrowany kluczem AES-256 backed przez StrongBox** (`DocumentEncryptionKeyProvider` z `setIsStrongBoxBacked(true)`); bulk-crypto przez secure element ma przepustowość rzędu setek KB/s → ~600 KB/s → 16,7 s dla ~10 MB. Nie algorytm ani dysk — architektura klucza. Konieczność deszyfracji **całego** pliku wynika z `PdfRenderer`, który wymaga kompletnego seekowalnego pliku (deszyfracja strumieniowa tylko strony 0 — **niewykonalna**). Właściwy fix: **envelope encryption z per-dokument DEK** (StrongBox owija DEK, bulk-crypto DEK-iem w software → setki MB/s, ~17 s → <1 s także za pierwszym razem) — duży ticket (nowy format + migracja + review bezpieczeństwa). Tańsza półka: reużycie zdeszyfrowanego cache dyskowego między procesami (dziś `reusableReadablePdfLocked` sprawdza tylko mapę in-memory) — pomaga tylko powtórnym otwarciom w 10-min TTL, o ile app-lock nie wyczyści cache. **Pełne rozpoznanie, opcje, ryzyka i pytania do Rafaela: `docs/codex/DECRYPTION_STRONGBOX_TICKET.md`. Plan A (envelope+DEK) — zatwierdzony kierunek „na później" (Rafael, 2026-08-01), jako osobny plan poza tą serią.**
 
 ---
 
