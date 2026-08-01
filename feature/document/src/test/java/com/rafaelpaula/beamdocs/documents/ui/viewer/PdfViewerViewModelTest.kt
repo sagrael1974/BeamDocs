@@ -268,6 +268,56 @@ class PdfViewerViewModelTest {
         assertTrue(slot is PdfViewerPageSlot.Ready)
         assertSame(bitmap, (slot as PdfViewerPageSlot.Ready).bitmap)
     }
+
+    @Test
+    fun `entering detail at the predicted width renders page zero once`() = runTest(dispatcher) {
+        // Slice 3: the initial open and the on-screen measurement use the same
+        // (bucketed) width, so the measurement-driven render deduplicates and
+        // the loader renders page 0 exactly once.
+        val bitmap = mock<Bitmap>()
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false),
+            renderResult = PdfPageResult.Ready(pageIndex = 0, bitmap = bitmap, fromCache = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref", targetWidthPx = 1100)
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 0, targetWidthPx = 1100)
+        runCurrent()
+
+        assertEquals(
+            listOf(RenderCall(10L, 0, PdfPageRenderPriority.VISIBLE)),
+            loader.renderCalls
+        )
+    }
+
+    @Test
+    fun `prediction miss triggers a second render by design`() = runTest(dispatcher) {
+        // DOCUMENT_OPEN_PERFORMANCE_PLAN §6.4: when the measured width differs
+        // from the predicted width, page 0 renders again at the measured width.
+        // This is the pre-change fallback, by design — it must NOT be "fixed"
+        // into a dedup.
+        val bitmap = mock<Bitmap>()
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false),
+            renderResult = PdfPageResult.Ready(pageIndex = 0, bitmap = bitmap, fromCache = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref", targetWidthPx = 1100)
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 0, targetWidthPx = 1000)
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                RenderCall(10L, 0, PdfPageRenderPriority.VISIBLE),
+                RenderCall(10L, 0, PdfPageRenderPriority.VISIBLE)
+            ),
+            loader.renderCalls
+        )
+    }
 }
 
 private class FakePdfViewerDocumentResolver(

@@ -147,6 +147,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceContent
@@ -210,9 +211,23 @@ fun DocumentDetailRoute(
 
     val previewDocument = (uiState as? DocumentDetailUiState.Success)?.document
     val canAttachPdfWorkspace = previewDocument != null && hasStableShellDrawn && isRouteForeground
+    // Predict the width PdfWorkspaceContent will measure so the first render and
+    // the measurement-driven render target the same value and the second
+    // deduplicates (F4). The measured width stays authoritative (§6.2/§6.4).
+    val predictedPreviewWidthPx = remember {
+        val metrics = context.resources.displayMetrics
+        PdfPreviewRenderWidthPolicy.predictedDetailPreviewWidthPx(
+            screenWidthPx = metrics.widthPixels,
+            screenHeightPx = metrics.heightPixels,
+            density = metrics.density
+        )
+    }
     LaunchedEffect(previewDocument?.id, canAttachPdfWorkspace) {
         if (previewDocument != null && canAttachPdfWorkspace) {
-            pdfViewerViewModel.loadDocument(documentId = previewDocument.id)
+            pdfViewerViewModel.loadDocument(
+                documentId = previewDocument.id,
+                targetWidthPx = predictedPreviewWidthPx
+            )
         }
     }
 

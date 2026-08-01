@@ -329,8 +329,19 @@ internal fun PdfWorkspaceContent(
                 traversalIndex = PdfWorkspaceTraversalIndex
             }
     ) {
+        // Match the width the prediction (PdfPreviewRenderWidthPolicy) targets so
+        // the measurement-driven render deduplicates instead of re-rendering
+        // page 0 (F4). FitHeight is inscribed in the panel height at the A4
+        // ratio, so it is narrower than the raw panel width (F5). This measured
+        // width stays authoritative; the prediction only tries to match it.
         val targetWidthPx = with(density) {
-            maxWidth.toPx().toInt().coerceAtLeast(MinRenderWidthPx)
+            val panelWidthPx = maxWidth.toPx().toInt()
+            val effectiveWidthPx = when (pageSizing) {
+                PdfWorkspacePageSizing.FitHeight ->
+                    PdfPreviewRenderWidthPolicy.fitHeightWidthPx(panelWidthPx, maxHeight.toPx().toInt())
+                else -> panelWidthPx
+            }
+            PdfPreviewRenderWidthPolicy.bucketWidthPx(effectiveWidthPx)
         }
         val pageIndexes = remember(uiState.pageCount) {
             if (uiState.pageCount > 0) {
@@ -741,7 +752,6 @@ private suspend fun handlePrint(
     }
 }
 
-private const val MinRenderWidthPx = 600
 private const val PdfPageContentCrossfadeMillis = 120
 private const val DefaultPdfPageAspectRatio = 0.707f
 private val PdfViewerPageIndicatorMaxWidth = 132.dp

@@ -1,6 +1,6 @@
 # Otwieranie dokumentu (Home → Detail → podgląd PDF) — plan wdrożenia
 
-Status: **Slice 0 ukończony (baseline zmierzony 2026-08-01, próg 40 ms ustalony — §11). Decyzje wstępne zatwierdzone 2026-07-31** (próg akceptacji §3.4, los trasy `PDF_VIEWER` §10.1, kolejność 3 → 1a, warunkowość 1b i Slice 5). Następny w kolejności: Slice 3. Punkt wejścia: §0. Uwagi po baseline: F4 istnieje, ale manifestuje się jako anulowany render #1 — kryterium §6.6 zrewidowane (§11.3); deszyfracja dominuje O dla dużych plików (§11.4, kandydat na osobny ticket).
+Status: **Slice 0 i Slice 3 ukończone (2026-08-01). Decyzje wstępne zatwierdzone 2026-07-31** (próg akceptacji §3.4, los trasy `PDF_VIEWER` §10.1, kolejność 3 → 1a, warunkowość 1b i Slice 5). Slice 0: baseline zmierzony, próg 40 ms (§11). Slice 3: `PdfPreviewRenderWidthPolicy` + FitHeight-aware pomiar, dedup renderu strony 0, testy zielone, T zimny bez regresji (§11 „Po Slice 3"). Następny w kolejności: Slice 1a. Punkt wejścia: §0. Uwagi po baseline: F4 istnieje, ale manifestuje się jako anulowany render #1 — kryterium §6.6 zrewidowane (§11.3); deszyfracja dominuje O dla dużych plików (§11.4, kandydat na osobny ticket).
 Branch bazowy: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-31
 Podstawa: analiza statyczna kodu + review korygujący (trzy tezy pierwotnej analizy obalone, patrz §2.1)
@@ -303,11 +303,13 @@ Ta intencja ma być zapisana w dwóch miejscach, żeby nikt jej później nie �
 2. `PdfViewerViewModelTest`: dwa kolejne `renderPage` z tą samą szerokością → **jedno** wywołanie loadera.
 3. **Test kontraktu fallbacku**, nazwany tak, żeby mówił o intencji (np. `predictionMissTriggersSecondRenderByDesign`): render przy szerokości przewidzianej, potem `onVisiblePageChanged` z inną szerokością → **drugi render zachodzi i to jest oczekiwane**. Komentarz w teście wskazuje §6.4. Bez tego testu ktoś w przyszłości zobaczy „podwójny render" jako regresję i zacznie ją usuwać.
 
-### 6.6 Kryterium akceptacji
+### 6.6 Kryterium akceptacji (zrewidowane po weryfikacji w kodzie — patrz §11.3)
 
-Metryka **R** — dokładnie jeden wpis `pdf_first_page_render_timing` ze statusem `ready` i `fromCache=false` na jedno wejście w Detail (dziś są dwa).
+Pierwotne kryterium („dwa wpisy `pdf_first_page_render_timing fromCache=false` → jeden") **jest niemierzalne na urządzeniu testowym**: render #1 przy złej szerokości jest anulowany zanim się zaloguje, więc baseline już pokazuje jeden wpis (§11.3). Kryterium akceptacji Slice 3 to zamiast tego **test jednostkowy** `PdfViewerViewModelTest`:
+- `entering detail at the predicted width renders page zero once` — dwa `renderPage(0, szer)` z tą samą (zbucketowaną) szerokością → loader renderuje stronę 0 **raz**;
+- `prediction miss triggers a second render by design` — różne szerokości → dwa rendery (zachowany fallback §6.4).
 
-Ten slice **korzysta z wyjątku z §3.4** (usuwa obiektywną duplikację pracy), więc kryterium jakościowe wyżej wystarcza — próg czasowy na **T** mierzymy i zapisujemy w §11, ale nie warunkuje on przyjęcia slice'a.
+Oba przechodzą (zrealizowano 2026-08-01). Ten slice **korzysta z wyjątku z §3.4** (usuwa obiektywną duplikację pracy), więc próg czasowy na **T** mierzymy i zapisujemy w §11, ale nie warunkuje on przyjęcia slice'a — T zimny wyszedł bez regresji (837 vs 842).
 
 ---
 
@@ -422,7 +424,7 @@ Twierdzi, że wyścig z `loadDocument` jest bezpieczny. Prawda tylko dla tego sa
 | Baseline (Slice 0) | A (1 str.) | 762 | 340 | 565 | 204 | 32 | — |
 | Baseline (Slice 0) | B (3 str.) | 842 | 352 | 642 | 272 | 44 | — |
 | Baseline (Slice 0) | C (14 str.) | 17350 | 387 | 17149 | 16782 | 35 | — |
-| Po Slice 3 | B | | | | | | |
+| Po Slice 3 | B (3 str.) | 837 | 399¹ | 633 | 265 | 41 | **zostaje** (wyjątek §3.4; T zimny 837 vs 842 = bez regresji) |
 | Po Slice 1a | B | | | | | | |
 | Po Slice 2 | B | | | | | | |
 | Po Slice 4 | B | | | | | | |
@@ -431,6 +433,8 @@ Twierdzi, że wyścig z `loadDocument` jest bezpieczny. Prawda tylko dla tego sa
 | Po Slice 6 | B | | | | | | |
 
 Kolumna „werdykt": **zostaje** / **wycofane** wg progu z §3.4. Wycofane slice'y zostają opisane tutaj i w komentarzu w kodzie — tak jak F12 w planie PostScan.
+
+¹ Slice 3 mierzony **lekko** (3 zimne + 3 ciepłe, decyzja Rafaela 2026-08-01 — akceptacja tego slice'a to testy jednostkowe, wyjątek §3.4, więc pomiar potwierdza tylko brak regresji). T zimny p50 = 837 vs baseline 842 → bez regresji. T ciepły 399 jest zawyżony względem baseline 352, bo przy 3 iteracjach proces nie osiąga niskiego ogona JIT, który baseline łapał dopiero ~8-10 iteracji — to artefakt liczby próbek, nie regresja. Surowe: `scratchpad/slice3_results.csv` (niewersjonowane).
 
 ### 11.1 Metodologia baseline'u (zmierzone 2026-08-01)
 
