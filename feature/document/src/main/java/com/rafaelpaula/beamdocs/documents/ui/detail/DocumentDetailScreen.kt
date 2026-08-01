@@ -222,8 +222,16 @@ fun DocumentDetailRoute(
             density = metrics.density
         )
     }
+    // Open the workspace once per document entry. Returning from background must NOT
+    // re-open here: canAttachPdfWorkspace flips false→true on resume, so a re-open would
+    // race restoreAfterBackgroundIfNeeded (the resume owner, which restores the saved
+    // page). Since Slice 2 made openResolvedDocument synchronous, that re-open wins the
+    // race and resets the viewer to page 0, dropping the saved page. Resume is handled
+    // solely by restoreAfterBackgroundIfNeeded below.
+    var hasOpenedPdfWorkspace by remember(documentId) { mutableStateOf(false) }
     LaunchedEffect(previewDocument?.id, canAttachPdfWorkspace) {
-        if (previewDocument != null && canAttachPdfWorkspace) {
+        if (previewDocument != null && canAttachPdfWorkspace && !hasOpenedPdfWorkspace) {
+            hasOpenedPdfWorkspace = true
             // Detail already resolved the row (loadDocumentForPreview), so hand the
             // resolved fields straight to the viewer instead of re-reading the row
             // through documentResolver (F3, plan §5).
