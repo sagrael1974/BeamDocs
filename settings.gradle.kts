@@ -23,6 +23,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "BeamDocs"
 include(":app")
+include(":benchmark")
 include(":core:common")
 include(":core:navigation-contract")
 include(":core:platform")

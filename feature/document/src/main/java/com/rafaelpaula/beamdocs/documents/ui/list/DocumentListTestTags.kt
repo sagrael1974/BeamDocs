@@ -6,6 +6,7 @@ object DocumentListTestTags {
     const val Section = "documents_section"
     const val Sort = "documents_sort"
     const val List = "documents_list"
+    const val HomeRecentCard = "home_recent_document_card"
 
     fun card(documentId: Long): String = "document_card_$documentId"
 }

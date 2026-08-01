@@ -11,6 +11,7 @@
 .DS_Store
 /build
 /build-logic/build
+/benchmark/build
 /data/*/build
 /domain/*/build
 /feature/*/build

@@ -134,6 +134,25 @@ Install debug APK:
 Use device/screenshot QA for UI work when practical, especially Polish/German,
 small screens, light/dark and 150%/200% font scale.
 
+## Document Open Performance
+
+Generate the local Baseline Profile for the Home -> Detail first-page path:
+
+```powershell
+$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
+$env:ANDROID_SDK_ROOT=$env:ANDROID_HOME
+.\gradlew.bat :app:generateBaselineProfile --console=plain
+```
+
+Run the local macrobenchmark gate for document opening. This requires a
+connected device or emulator seeded with at least one saved document on Home:
+
+```powershell
+$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
+$env:ANDROID_SDK_ROOT=$env:ANDROID_HOME
+.\gradlew.bat :benchmark:connectedCheck --console=plain
+```
+
 For the final release QA pass, use `docs/qa/release-qa-matrix.md` as the
 screen/state checklist and record any blocked or deferred rows with a concrete
 owner.
