@@ -318,12 +318,108 @@ class PdfViewerViewModelTest {
             loader.renderCalls
         )
     }
+
+    @Test
+    fun `openResolvedDocument opens the document without a second row read`() = runTest(dispatcher) {
+        // Slice 2 (F3, §5.5): Detail already resolved the row, so opening a
+        // resolved document must NOT go back to the resolver.
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver()
+        val viewModel = PdfViewerViewModel(loader, resolver)
+
+        viewModel.openResolvedDocument(
+            documentId = 10L,
+            pdfPath = "secure-ref",
+            displayName = "Document",
+            fileName = "document.pdf",
+            thumbnailUri = "thumb-ref",
+            pageCount = 3,
+            targetWidthPx = 900
+        )
+        runCurrent()
+
+        assertEquals(0, resolver.getDocumentCalls)
+        assertEquals(listOf(10L to "secure-ref"), loader.openCalls)
+        assertEquals(3, viewModel.uiState.value.pageCount)
+    }
+
+    @Test
+    fun `openResolvedDocument publishes title and thumbnail from the passed fields`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openResolvedDocument(
+            documentId = 10L,
+            pdfPath = "secure-ref",
+            displayName = "Document",
+            fileName = "document.pdf",
+            thumbnailUri = "thumb-ref",
+            pageCount = 3,
+            targetWidthPx = 900
+        )
+        runCurrent()
+
+        assertEquals("Document", viewModel.uiState.value.documentTitle)
+        assertEquals("thumb-ref", viewModel.uiState.value.thumbnailUri)
+    }
+
+    @Test
+    fun `restore after background still works after openResolvedDocument`() = runTest(dispatcher) {
+        // The fallback path (loadDocument via resolver) must stay intact: after
+        // opening a resolved document, backgrounding and restoring reopens the
+        // session at the last visible page.
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver(
+            document = PdfViewerDocument(
+                id = 10L,
+                fileName = "document.pdf",
+                displayName = "Document",
+                fileUri = "secure-ref",
+                thumbnailUri = null,
+                pageCount = 5
+            )
+        )
+        val viewModel = PdfViewerViewModel(loader, resolver)
+
+        viewModel.openResolvedDocument(
+            documentId = 10L,
+            pdfPath = "secure-ref",
+            displayName = "Document",
+            fileName = "document.pdf",
+            thumbnailUri = null,
+            pageCount = 5,
+            targetWidthPx = 900
+        )
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 3, targetWidthPx = 900)
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+        viewModel.restoreAfterBackgroundIfNeeded()
+        runCurrent()
+
+        assertEquals(1, resolver.getDocumentCalls)
+        assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
+        assertEquals(3, viewModel.uiState.value.visiblePage)
+    }
 }
 
 private class FakePdfViewerDocumentResolver(
     private val document: PdfViewerDocument? = null
 ) : PdfViewerDocumentResolver {
-    override suspend fun getDocument(documentId: Long): PdfViewerDocument? = document?.takeIf { it.id == documentId }
+    var getDocumentCalls = 0
+        private set
+
+    override suspend fun getDocument(documentId: Long): PdfViewerDocument? {
+        getDocumentCalls += 1
+        return document?.takeIf { it.id == documentId }
+    }
 }
 
 private class FakePdfViewerPageLoader(

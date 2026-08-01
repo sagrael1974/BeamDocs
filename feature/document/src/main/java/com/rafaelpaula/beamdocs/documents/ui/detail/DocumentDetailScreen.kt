@@ -224,8 +224,16 @@ fun DocumentDetailRoute(
     }
     LaunchedEffect(previewDocument?.id, canAttachPdfWorkspace) {
         if (previewDocument != null && canAttachPdfWorkspace) {
-            pdfViewerViewModel.loadDocument(
+            // Detail already resolved the row (loadDocumentForPreview), so hand the
+            // resolved fields straight to the viewer instead of re-reading the row
+            // through documentResolver (F3, plan §5).
+            pdfViewerViewModel.openResolvedDocument(
                 documentId = previewDocument.id,
+                pdfPath = previewDocument.fileUri,
+                displayName = previewDocument.displayName,
+                fileName = previewDocument.fileName,
+                thumbnailUri = previewDocument.thumbnailUri,
+                pageCount = previewDocument.pageCount,
                 targetWidthPx = predictedPreviewWidthPx
             )
         }

@@ -76,6 +76,41 @@ class PdfViewerViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Opens a document that the caller has already resolved (Detail already read the row via
+     * [DocumentsRepository.getDocumentSnapshot]), skipping the second, sequential DB read that
+     * [loadDocument] performs through [documentResolver] (F3, plan §5). Also populates
+     * [activeExternalDocument] from the passed fields so a revived [Routes.PDF_VIEWER] route would
+     * still have share/print/open-externally metadata (§5.3).
+     */
+    fun openResolvedDocument(
+        documentId: Long,
+        pdfPath: String,
+        displayName: String,
+        fileName: String,
+        thumbnailUri: String?,
+        pageCount: Int,
+        initialPage: Int = 0,
+        targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX
+    ) {
+        activeExternalDocument = PdfViewerDocument(
+            id = documentId,
+            fileName = fileName,
+            displayName = displayName,
+            fileUri = pdfPath,
+            thumbnailUri = thumbnailUri,
+            pageCount = pageCount
+        )
+        openDocument(
+            documentId = documentId,
+            pdfPath = pdfPath,
+            initialPage = initialPage,
+            targetWidthPx = targetWidthPx,
+            title = displayName,
+            thumbnailUri = thumbnailUri
+        )
+    }
+
     fun openDocument(documentId: Long, pdfPath: String, initialPage: Int = 0, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         openDocument(
             documentId = documentId,

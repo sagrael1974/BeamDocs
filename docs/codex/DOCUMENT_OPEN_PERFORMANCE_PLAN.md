@@ -1,6 +1,6 @@
 # Otwieranie dokumentu (Home → Detail → podgląd PDF) — plan wdrożenia
 
-Status: **Slice 0, 3 i 1a ukończone (2026-08-01). Decyzje wstępne zatwierdzone 2026-07-31** (próg akceptacji §3.4, los trasy `PDF_VIEWER` §10.1, kolejność 3 → 1a, warunkowość 1b i Slice 5). Slice 0: baseline zmierzony, próg 40 ms (§11). Slice 3: `PdfPreviewRenderWidthPolicy` + FitHeight-aware pomiar, dedup renderu strony 0, T zimny bez regresji. Slice 1a: warmup na kliknięciu — **T zimny 842→570 ms (−272 ms)**, otwarcie sesji zeszło z krytycznej ścieżki (F2), testy zielone (§11 „Po Slice 1a"). Następny w kolejności: Slice 2. **Slice 1b (warunkowy) — do rozważenia:** T zimny 570 ms jest już bardzo dobry, więc ryzyko fałszywych wyzwoleń przy scrollu (§4.1) prawdopodobnie nie jest warte ostatnich ms; decyzja przy Slice 2/4. Punkt wejścia: §0. Uwagi po baseline: F4 istnieje, ale manifestuje się jako anulowany render #1 — kryterium §6.6 zrewidowane (§11.3); deszyfracja dominuje O dla dużych plików (§11.4, kandydat na osobny ticket).
+Status: **Slice 0, 3, 1a i 2 ukończone (2026-08-01). Decyzje wstępne zatwierdzone 2026-07-31** (próg akceptacji §3.4, los trasy `PDF_VIEWER` §10.1, kolejność 3 → 1a, warunkowość 1b i Slice 5). Slice 0: baseline zmierzony, próg 40 ms (§11). Slice 3: `PdfPreviewRenderWidthPolicy` + FitHeight-aware pomiar, dedup renderu strony 0, T zimny bez regresji. Slice 1a: warmup na kliknięciu — **T zimny 842→570 ms (−272 ms)**, otwarcie sesji zeszło z krytycznej ścieżki (F2), testy zielone (§11 „Po Slice 1a"). Slice 2: `openResolvedDocument` — Detail przekazuje rozwiązany wiersz wprost do viewera, drugi odczyt `documentResolver.getDocument` znika z krytycznej ścieżki (F3), akceptacja przez test (wyjątek §3.4), testy zielone (§11 „Po Slice 2"). Następny w kolejności: Slice 4 (kolejka renderów). **Slice 1b (warunkowy) — do rozważenia:** T zimny 570 ms jest już bardzo dobry, więc ryzyko fałszywych wyzwoleń przy scrollu (§4.1) prawdopodobnie nie jest warte ostatnich ms; decyzja przy Slice 2/4. Punkt wejścia: §0. Uwagi po baseline: F4 istnieje, ale manifestuje się jako anulowany render #1 — kryterium §6.6 zrewidowane (§11.3); deszyfracja dominuje O dla dużych plików (§11.4, kandydat na osobny ticket).
 Branch bazowy: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-31
 Podstawa: analiza statyczna kodu + review korygujący (trzy tezy pierwotnej analizy obalone, patrz §2.1)
@@ -426,13 +426,15 @@ Twierdzi, że wyścig z `loadDocument` jest bezpieczny. Prawda tylko dla tego sa
 | Baseline (Slice 0) | C (14 str.) | 17350 | 387 | 17149 | 16782 | 35 | — |
 | Po Slice 3 | B (3 str.) | 837 | 399¹ | 633 | 265 | 41 | **zostaje** (wyjątek §3.4; T zimny 837 vs 842 = bez regresji) |
 | Po Slice 1a | B (3 str.) | 570 | 373 | 336 | 0² | 0² | **zostaje** (T zimny −272 ms vs 842 ≫ próg 40 ms) |
-| Po Slice 2 | B | | | | | | |
+| Po Slice 2 | B (3 str.) | —³ | —³ | —³ | —³ | —³ | **zostaje** (wyjątek §3.4; usuwa drugi odczyt wiersza — F3; akceptacja = test §5.5) |
 | Po Slice 4 | B | | | | | | |
 | Po Slice 1b (jeśli) | B | | | | | | |
 | Po Slice 5 (jeśli) | B | | | | | | |
 | Po Slice 6 | B | | | | | | |
 
 Kolumna „werdykt": **zostaje** / **wycofane** wg progu z §3.4. Wycofane slice'y zostają opisane tutaj i w komentarzu w kodzie — tak jak F12 w planie PostScan.
+
+³ Slice 2: akceptowany przez test (§5.5, wyjątek §3.4 — usuwa obiektywną duplikację: `documentResolver.getDocument` przestaje być wołane na ścieżce Detail, `DocumentDetailScreen` przekazuje już rozwiązane pola do `openResolvedDocument`). Pomiar na urządzeniu pominięty świadomie: po Slice 1a Detail reużywa sesji otwartej przez warmup (`reused=true`), więc drugi odczyt wiersza i tak nie leżał na krytycznej ścieżce po Slice 1a — zysk czasowy na T byłby w granicach szumu. Testy zielone: 3 nowe w `PdfViewerViewModelTest` (resolver 0 wywołań; documentTitle/thumbnailUri z przekazanych pól; `restoreAfterBackgroundIfNeeded()` nadal przechodzi przez resolver). Lint `:app:lintDebug` pada na zastanym crashu detektora `ComposableFlowOperatorDetector` (`IncompatibleClassChangeError`) — powtarza się identycznie na czystym drzewie (stash), nie jest skutkiem tej zmiany.
 
 ² Slice 1a: warmup na kliknięciu otwiera sesję na własnym wątku IO **równolegle z nawigacją/animacją**, więc na krytycznej ścieżce Detail otwarcie jest reużyte (`pdf_page_open_timing reused=true, durationMs=0`) a render trafia w cache (`durationMs=0`). Sam warmup mierzy `open ≈ 245–333 ms`, ale poza ścieżką odczuwaną przez użytkownika. Stąd O/R zimne = 0 w kolumnach, a cały zysk widać na T/D. Mierzony **lekko** (5 zimnych + 3 ciepłe, decyzja Rafaela 2026-08-01). Surowe: `scratchpad/slice1a_results.csv`. Ciepłe T 373 ≈ baseline 352 (warmup nie pomaga na ciepło — sesja i tak była szybka).
 
