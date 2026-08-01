@@ -22,7 +22,7 @@ import kotlin.math.min
  * tolerance against small differences such as panel padding, and (b) both hit
  * the same `PdfFirstPagePreviewCache` disk bucket (`w<bucket>`).
  */
-internal object PdfPreviewRenderWidthPolicy {
+object PdfPreviewRenderWidthPolicy {
 
     /** A4 portrait aspect ratio (width / height); mirrors `DefaultPdfPageAspectRatio`. */
     private const val PAGE_ASPECT_RATIO = 0.707f

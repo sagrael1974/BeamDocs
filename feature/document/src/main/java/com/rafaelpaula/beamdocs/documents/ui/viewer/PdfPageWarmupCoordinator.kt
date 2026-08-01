@@ -18,11 +18,24 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Starts opening the PDF session and rendering page zero as soon as the user
- * presses a document row, before navigation even reaches the Detail destination.
- * [PdfPageRepository] keeps only one active session, so this is safe to race
- * against [PdfViewerViewModel.loadDocument]: whichever call lands first opens
- * the session, and the other reuses it (cache hit on the page render).
+ * Starts opening the PDF session and rendering page zero when the user opens a
+ * document (Slice 1a wires this to the row click, before navigation reaches the
+ * Detail destination; the press-start variant is Slice 1b).
+ *
+ * [PdfPageRepository] keeps only one active session, so racing this against
+ * [PdfViewerViewModel.loadDocument] is safe **only for the same document**:
+ * whichever call lands first opens the session, and the other reuses it (cache
+ * hit on the page render). For a *different* document the warm-up takes over the
+ * single session — that is intended (the previous document is no longer needed),
+ * but it does mean warming up B while A is loading will close A's session.
+ *
+ * Pass the width from [PdfPreviewRenderWidthPolicy] so the warm-up render and the
+ * Detail render hit the same 100px disk bucket (see plan §6.2).
+ *
+ * [job]/[jobDocumentId] are `@Volatile`: [warmUpFirstPage] mutates them on the
+ * caller (main) thread while the coroutine's `finally` clears [jobDocumentId] on
+ * the IO thread (F11). The `finally` only clears its own document, so volatile
+ * visibility is enough — no lost or stale marker.
  */
 @Singleton
 class PdfPageWarmupCoordinator @Inject constructor(
@@ -31,8 +44,8 @@ class PdfPageWarmupCoordinator @Inject constructor(
     private val dispatchers: CoroutineDispatchers
 ) {
     private val scope = CoroutineScope(SupervisorJob())
-    private var job: Job? = null
-    private var jobDocumentId: Long? = null
+    @Volatile private var job: Job? = null
+    @Volatile private var jobDocumentId: Long? = null
 
     fun warmUpFirstPage(documentId: Long, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         if (jobDocumentId == documentId && job?.isActive == true) return

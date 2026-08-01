@@ -39,6 +39,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSessionRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPageWarmupCoordinatorEntryPoints
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerRoute
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedTransitionContext
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
@@ -88,6 +90,21 @@ internal fun BeamDocsAppNavHost(
     onWelcomeBack: () -> Unit
 ) {
     val context = LocalContext.current
+    // Slice 1a: warm up the PDF session + page-0 render on document click, so IO
+    // starts in parallel with navigation/animation instead of after the Detail
+    // shell's first frame (F2). Same predicted width as the Detail render (Slice
+    // 3) so both hit the same disk bucket.
+    val pdfWarmupCoordinator = remember(context) {
+        PdfPageWarmupCoordinatorEntryPoints.from(context)
+    }
+    val predictedPreviewWidthPx = remember(context) {
+        val metrics = context.resources.displayMetrics
+        PdfPreviewRenderWidthPolicy.predictedDetailPreviewWidthPx(
+            screenWidthPx = metrics.widthPixels,
+            screenHeightPx = metrics.heightPixels,
+            density = metrics.density
+        )
+    }
     DocumentsSharedTransitionHost {
     NavHost(
         navController = navController,
@@ -135,6 +152,7 @@ internal fun BeamDocsAppNavHost(
                     importPdfEnabled = importPdfEnabled,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
+                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
@@ -249,6 +267,7 @@ internal fun BeamDocsAppNavHost(
                     importPdfEnabled = importPdfEnabled,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
+                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
@@ -331,6 +350,7 @@ internal fun BeamDocsAppNavHost(
                     importPdfEnabled = importPdfEnabled,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
+                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
@@ -417,6 +437,7 @@ internal fun BeamDocsAppNavHost(
                     importPdfEnabled = importPdfEnabled,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
+                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,

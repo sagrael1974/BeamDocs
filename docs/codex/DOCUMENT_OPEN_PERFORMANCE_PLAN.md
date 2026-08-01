@@ -1,6 +1,6 @@
 # Otwieranie dokumentu (Home → Detail → podgląd PDF) — plan wdrożenia
 
-Status: **Slice 0 i Slice 3 ukończone (2026-08-01). Decyzje wstępne zatwierdzone 2026-07-31** (próg akceptacji §3.4, los trasy `PDF_VIEWER` §10.1, kolejność 3 → 1a, warunkowość 1b i Slice 5). Slice 0: baseline zmierzony, próg 40 ms (§11). Slice 3: `PdfPreviewRenderWidthPolicy` + FitHeight-aware pomiar, dedup renderu strony 0, testy zielone, T zimny bez regresji (§11 „Po Slice 3"). Następny w kolejności: Slice 1a. Punkt wejścia: §0. Uwagi po baseline: F4 istnieje, ale manifestuje się jako anulowany render #1 — kryterium §6.6 zrewidowane (§11.3); deszyfracja dominuje O dla dużych plików (§11.4, kandydat na osobny ticket).
+Status: **Slice 0, 3 i 1a ukończone (2026-08-01). Decyzje wstępne zatwierdzone 2026-07-31** (próg akceptacji §3.4, los trasy `PDF_VIEWER` §10.1, kolejność 3 → 1a, warunkowość 1b i Slice 5). Slice 0: baseline zmierzony, próg 40 ms (§11). Slice 3: `PdfPreviewRenderWidthPolicy` + FitHeight-aware pomiar, dedup renderu strony 0, T zimny bez regresji. Slice 1a: warmup na kliknięciu — **T zimny 842→570 ms (−272 ms)**, otwarcie sesji zeszło z krytycznej ścieżki (F2), testy zielone (§11 „Po Slice 1a"). Następny w kolejności: Slice 2. **Slice 1b (warunkowy) — do rozważenia:** T zimny 570 ms jest już bardzo dobry, więc ryzyko fałszywych wyzwoleń przy scrollu (§4.1) prawdopodobnie nie jest warte ostatnich ms; decyzja przy Slice 2/4. Punkt wejścia: §0. Uwagi po baseline: F4 istnieje, ale manifestuje się jako anulowany render #1 — kryterium §6.6 zrewidowane (§11.3); deszyfracja dominuje O dla dużych plików (§11.4, kandydat na osobny ticket).
 Branch bazowy: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-31
 Podstawa: analiza statyczna kodu + review korygujący (trzy tezy pierwotnej analizy obalone, patrz §2.1)
@@ -425,7 +425,7 @@ Twierdzi, że wyścig z `loadDocument` jest bezpieczny. Prawda tylko dla tego sa
 | Baseline (Slice 0) | B (3 str.) | 842 | 352 | 642 | 272 | 44 | — |
 | Baseline (Slice 0) | C (14 str.) | 17350 | 387 | 17149 | 16782 | 35 | — |
 | Po Slice 3 | B (3 str.) | 837 | 399¹ | 633 | 265 | 41 | **zostaje** (wyjątek §3.4; T zimny 837 vs 842 = bez regresji) |
-| Po Slice 1a | B | | | | | | |
+| Po Slice 1a | B (3 str.) | 570 | 373 | 336 | 0² | 0² | **zostaje** (T zimny −272 ms vs 842 ≫ próg 40 ms) |
 | Po Slice 2 | B | | | | | | |
 | Po Slice 4 | B | | | | | | |
 | Po Slice 1b (jeśli) | B | | | | | | |
@@ -433,6 +433,8 @@ Twierdzi, że wyścig z `loadDocument` jest bezpieczny. Prawda tylko dla tego sa
 | Po Slice 6 | B | | | | | | |
 
 Kolumna „werdykt": **zostaje** / **wycofane** wg progu z §3.4. Wycofane slice'y zostają opisane tutaj i w komentarzu w kodzie — tak jak F12 w planie PostScan.
+
+² Slice 1a: warmup na kliknięciu otwiera sesję na własnym wątku IO **równolegle z nawigacją/animacją**, więc na krytycznej ścieżce Detail otwarcie jest reużyte (`pdf_page_open_timing reused=true, durationMs=0`) a render trafia w cache (`durationMs=0`). Sam warmup mierzy `open ≈ 245–333 ms`, ale poza ścieżką odczuwaną przez użytkownika. Stąd O/R zimne = 0 w kolumnach, a cały zysk widać na T/D. Mierzony **lekko** (5 zimnych + 3 ciepłe, decyzja Rafaela 2026-08-01). Surowe: `scratchpad/slice1a_results.csv`. Ciepłe T 373 ≈ baseline 352 (warmup nie pomaga na ciepło — sesja i tak była szybka).
 
 ¹ Slice 3 mierzony **lekko** (3 zimne + 3 ciepłe, decyzja Rafaela 2026-08-01 — akceptacja tego slice'a to testy jednostkowe, wyjątek §3.4, więc pomiar potwierdza tylko brak regresji). T zimny p50 = 837 vs baseline 842 → bez regresji. T ciepły 399 jest zawyżony względem baseline 352, bo przy 3 iteracjach proces nie osiąga niskiego ogona JIT, który baseline łapał dopiero ~8-10 iteracji — to artefakt liczby próbek, nie regresja. Surowe: `scratchpad/slice3_results.csv` (niewersjonowane).
 
