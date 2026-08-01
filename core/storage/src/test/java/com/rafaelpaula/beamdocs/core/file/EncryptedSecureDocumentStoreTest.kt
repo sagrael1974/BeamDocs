@@ -56,6 +56,35 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
+    fun `reads a legacy v1 document from disk without migrating it`() {
+        // Envelope plan §5.2.2 / E1 regression guard: after the writer flipped to v2, a document
+        // already stored in the legacy v1 format must still materialize to its original bytes.
+        val root = Files.createTempDirectory("beamdocs-encrypted-store-v1").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        val plainBytes = byteArrayOf(11, 22, 33, 44, 55)
+        val plain = root.resolve("plain.pdf").also { it.writeBytes(plainBytes) }
+        val legacy = root.resolve("files").resolve("legacy.bdpdf")
+        cipher.encryptV1(plain, legacy)
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = cipher
+        )
+
+        assertEquals(DocumentEnvelopeFormat.V1, cipher.formatVersion(legacy))
+        assertTrue(store.isSecurePath(legacy.absolutePath))
+        val readableBytes = store.withReadablePdf(legacy.absolutePath, ReadablePdfPurpose.VALIDATION) { readable ->
+            readable.readBytes()
+        }
+        assertArrayEquals(plainBytes, readableBytes)
+    }
+
+    @Test
     fun `secure pdf seeds reusable readable cache from plaintext source`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {

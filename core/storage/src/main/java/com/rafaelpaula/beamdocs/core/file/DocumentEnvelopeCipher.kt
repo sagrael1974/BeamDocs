@@ -47,19 +47,17 @@ enum class DocumentEnvelopeFormat { V1, V2, PLAINTEXT, UNKNOWN }
  * AAD_content = HEADER || dekNonce || wrappedDek || contentNonce  (78B)
  * ```
  *
- * Read side is dual-format. Write side currently emits v1 ([encrypt]); [encryptV2] exists and is
- * fully tested but is not yet the default (envelope plan stage E0 — no store/migration integration).
+ * Read side is dual-format (legacy v1 still decrypts unchanged). Write side emits v2 ([encrypt] ->
+ * [encryptV2]); [encryptV1] is retained only so tests can produce legacy fixtures and is never the
+ * production writer.
  */
 @Singleton
 class DocumentEnvelopeCipher @Inject constructor(
     private val keyProvider: DocumentEncryptionKeyProvider
 ) {
-    /**
-     * Encrypts [inputFile] into [outputFile]. Currently writes v1 (envelope plan stage E0 keeps the
-     * default unchanged); E1 switches the default to [encryptV2].
-     */
+    /** Encrypts [inputFile] into [outputFile] using the v2 envelope format. */
     fun encrypt(inputFile: File, outputFile: File) {
-        encryptV1(inputFile, outputFile)
+        encryptV2(inputFile, outputFile)
     }
 
     /** Decrypts [inputFile] into [outputFile], dispatching on the on-disk format (v1 or v2). */
@@ -99,7 +97,8 @@ class DocumentEnvelopeCipher @Inject constructor(
 
     // --- v1 (legacy) ---------------------------------------------------------
 
-    private fun encryptV1(inputFile: File, outputFile: File) {
+    /** Writes v1 format. Retained for test fixtures only; production writes v2 via [encrypt]. */
+    internal fun encryptV1(inputFile: File, outputFile: File) {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
             init(Cipher.ENCRYPT_MODE, keyProvider.getOrCreateKey())
             updateAAD(HEADER_V1)

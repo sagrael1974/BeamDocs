@@ -15,7 +15,7 @@ class DocumentEnvelopeCipherTest {
     private val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
 
     @Test
-    fun `encrypt writes envelope that decrypts to original bytes`() {
+    fun `encrypt writes v2 envelope that decrypts to original bytes`() {
         val dir = tempDir("beamdocs-cipher")
         val source = dir.resolve("source.pdf").also { it.writeBytes(byteArrayOf(1, 2, 3, 4, 5)) }
         val encrypted = dir.resolve("secure.bdpdf")
@@ -26,6 +26,8 @@ class DocumentEnvelopeCipherTest {
 
         assertTrue(cipher.isEncrypted(encrypted))
         assertFalse(cipher.isEncrypted(source))
+        // Production writer now emits v2 (envelope plan stage E1).
+        assertEquals(DocumentEnvelopeFormat.V2, cipher.formatVersion(encrypted))
         assertArrayEquals(source.readBytes(), decrypted.readBytes())
         assertNotEquals(source.readBytes().toList(), encrypted.readBytes().toList())
     }
@@ -80,7 +82,7 @@ class DocumentEnvelopeCipherTest {
     fun `formatVersion distinguishes v1 v2 plaintext and unknown`() {
         val dir = tempDir("beamdocs-cipher-fmt")
         val source = dir.resolve("s.pdf").also { it.writeBytes(sampleBytes(50)) }
-        val v1 = dir.resolve("v1.bdpdf").also { cipher.encrypt(source, it) }
+        val v1 = dir.resolve("v1.bdpdf").also { cipher.encryptV1(source, it) }
         val v2 = dir.resolve("v2.bdpdf").also { cipher.encryptV2(source, it) }
 
         assertEquals(DocumentEnvelopeFormat.V1, cipher.formatVersion(v1))
@@ -91,10 +93,11 @@ class DocumentEnvelopeCipherTest {
 
     @Test
     fun `decrypt still reads legacy v1 files`() {
-        // encrypt() writes v1; decrypt() must keep reading it (regression guard, envelope plan §5.1.3).
+        // Legacy v1 fixtures must keep decrypting after E1 flipped the writer to v2 (regression
+        // guard, envelope plan §5.1.3).
         val dir = tempDir("beamdocs-cipher-v1-read")
         val source = dir.resolve("source.pdf").also { it.writeBytes(sampleBytes(128)) }
-        val encrypted = dir.resolve("secure.bdpdf").also { cipher.encrypt(source, it) }
+        val encrypted = dir.resolve("secure.bdpdf").also { cipher.encryptV1(source, it) }
         val decrypted = dir.resolve("readable.pdf")
 
         assertEquals(DocumentEnvelopeFormat.V1, cipher.formatVersion(encrypted))
