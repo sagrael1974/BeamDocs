@@ -383,6 +383,7 @@ fun DocumentDetailRoute(
         onOpenReminderSheetConsumed = { onOpenReminderSheetConsumed(documentId) },
         detailChromeVisible = detailChromeVisible,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
+        onPageNeedsRender = pdfViewerViewModel::onPageNeedsRender,
         onRetryPage = pdfViewerViewModel::retryPage,
         onPdfFirstPageRendered = {
             DebugTimelineLogger.mark("detail.pdf_first_page_rendered", "documentId" to documentId)
@@ -641,6 +642,7 @@ fun DocumentDetailScreen(
     onOpenReminderSheetConsumed: () -> Unit = {},
     detailChromeVisible: Boolean = true,
     onVisiblePageChanged: (Int, Int) -> Unit,
+    onPageNeedsRender: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onPdfFirstPageRendered: () -> Unit = {},
     onPdfFirstPageStateReady: () -> Unit = {},
@@ -881,6 +883,7 @@ fun DocumentDetailScreen(
                                 document = state.document,
                                 previewPdfState = previewPdfStateWithHandoff,
                                 onVisiblePageChanged = onVisiblePageChanged,
+                                onPageNeedsRender = onPageNeedsRender,
                                 onRetryPage = onRetryPage,
                                 onFirstPageContentSettled = {
                                     if (!firstPageContentSettledReported) {
@@ -1171,6 +1174,7 @@ private fun DetailPreviewPanel(
     document: DocumentDetailUiModel,
     previewPdfState: PdfViewerUiState,
     onVisiblePageChanged: (Int, Int) -> Unit,
+    onPageNeedsRender: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onFirstPageContentSettled: () -> Unit,
     onFirstDraw: () -> Unit,
@@ -1231,6 +1235,7 @@ private fun DetailPreviewPanel(
                         PdfWorkspaceContent(
                             uiState = previewPdfState,
                             onVisiblePageChanged = onVisiblePageChanged,
+                            onPageNeedsRender = onPageNeedsRender,
                             pageLayout = PdfWorkspacePageLayout.Horizontal,
                             pageSizing = PdfWorkspacePageSizing.FitHeight,
                             backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,

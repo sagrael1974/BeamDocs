@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -350,11 +351,32 @@ internal fun PdfWorkspaceContent(
                 listOf(0)
             }
         }
+        val pageScrollRequest = uiState.pageScrollRequest
+        var handledPageScrollRequestId by remember { mutableStateOf<Long?>(null) }
+        val hasPendingPageScrollRequest =
+            pageScrollRequest != null &&
+                handledPageScrollRequestId != pageScrollRequest.id &&
+                uiState.pageCount > 0
 
         when {
             uiState.viewerError != null -> PdfViewerErrorContent()
             pageLayout == PdfWorkspacePageLayout.Horizontal -> {
-                LaunchedEffect(pagerState, uiState.pageCount, targetWidthPx) {
+                LaunchedEffect(pagerState, pageScrollRequest?.id, uiState.pageCount) {
+                    val request = pageScrollRequest ?: return@LaunchedEffect
+                    if (uiState.pageCount <= 0 || handledPageScrollRequestId == request.id) return@LaunchedEffect
+                    pagerState.scrollToPage(
+                        request.pageIndex.coerceIn(0, (uiState.pageCount - 1).coerceAtLeast(0))
+                    )
+                    handledPageScrollRequestId = request.id
+                }
+                LaunchedEffect(
+                    pagerState,
+                    uiState.pageCount,
+                    targetWidthPx,
+                    pageScrollRequest?.id,
+                    handledPageScrollRequestId
+                ) {
+                    if (hasPendingPageScrollRequest) return@LaunchedEffect
                     snapshotFlow { pagerState.currentPage }
                         .distinctUntilChanged()
                         .collect { pageIndex ->
@@ -407,8 +429,23 @@ internal fun PdfWorkspaceContent(
                 }
             }
             else -> {
-                LaunchedEffect(listState, uiState.pageCount, targetWidthPx) {
-                    snapshotFlow { listState.firstVisibleItemIndex }
+                LaunchedEffect(listState, pageScrollRequest?.id, uiState.pageCount) {
+                    val request = pageScrollRequest ?: return@LaunchedEffect
+                    if (uiState.pageCount <= 0 || handledPageScrollRequestId == request.id) return@LaunchedEffect
+                    listState.scrollToItem(
+                        request.pageIndex.coerceIn(0, (uiState.pageCount - 1).coerceAtLeast(0))
+                    )
+                    handledPageScrollRequestId = request.id
+                }
+                LaunchedEffect(
+                    listState,
+                    uiState.pageCount,
+                    targetWidthPx,
+                    pageScrollRequest?.id,
+                    handledPageScrollRequestId
+                ) {
+                    if (hasPendingPageScrollRequest) return@LaunchedEffect
+                    snapshotFlow { listState.centerVisibleItemIndex() }
                         .distinctUntilChanged()
                         .collect { pageIndex ->
                             onVisiblePageChanged(pageIndex, targetWidthPx)
@@ -466,6 +503,18 @@ private fun pageSlot(uiState: PdfViewerUiState, pageIndex: Int): PdfViewerPageSl
     } else {
         uiState.slots[pageIndex] ?: PdfViewerPageSlot.Empty
     }
+
+private fun LazyListState.centerVisibleItemIndex(): Int {
+    val layoutInfo = layoutInfo
+    val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+    return layoutInfo.visibleItemsInfo
+        .minByOrNull { item ->
+            val itemCenter = item.offset + item.size / 2
+            kotlin.math.abs(itemCenter - viewportCenter)
+        }
+        ?.index
+        ?: firstVisibleItemIndex
+}
 
 @Composable
 private fun PdfViewerPageItem(

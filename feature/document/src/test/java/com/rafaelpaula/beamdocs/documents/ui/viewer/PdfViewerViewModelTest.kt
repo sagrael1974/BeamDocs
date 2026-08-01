@@ -129,6 +129,7 @@ class PdfViewerViewModelTest {
         assertEquals(1, loader.purgeCalls)
         assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
         assertEquals(3, viewModel.uiState.value.visiblePage)
+        assertEquals(3, viewModel.uiState.value.pageScrollRequest?.pageIndex)
         assertTrue(
             loader.renderCalls.any {
                 it.documentId == 10L &&
@@ -407,6 +408,7 @@ class PdfViewerViewModelTest {
         assertEquals(1, resolver.getDocumentCalls)
         assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
         assertEquals(3, viewModel.uiState.value.visiblePage)
+        assertEquals(3, viewModel.uiState.value.pageScrollRequest?.pageIndex)
     }
 }
 

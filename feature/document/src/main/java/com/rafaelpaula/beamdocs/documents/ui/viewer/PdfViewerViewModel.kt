@@ -48,6 +48,7 @@ class PdfViewerViewModel @Inject constructor(
     private val renderedPageWidths = mutableMapOf<Int, Int>()
     private val pendingRenderWidths = mutableMapOf<Int, Int>()
     private var sessionGeneration: Long = 0L
+    private var pageScrollRequestId: Long = 0L
 
     fun loadDocument(documentId: Long, initialPage: Int = 0, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         preloadJob?.cancel()
@@ -134,9 +135,20 @@ class PdfViewerViewModel @Inject constructor(
         preloadJob?.cancel()
         val current = activeDocument
         if (current?.documentId == documentId && current.pdfPath == pdfPath) {
-            _uiState.value = _uiState.value.copy(documentTitle = title, thumbnailUri = thumbnailUri)
-            renderPage(initialPage, targetWidthPx, PdfPageRenderPriority.VISIBLE)
-            scheduleAdjacentPrefetch(initialPage, targetWidthPx)
+            val currentPageCount = _uiState.value.pageCount
+            val restoredPage = if (currentPageCount > 0) {
+                initialPage.coerceIn(0, currentPageCount - 1)
+            } else {
+                initialPage
+            }
+            _uiState.value = _uiState.value.copy(
+                documentTitle = title,
+                thumbnailUri = thumbnailUri,
+                visiblePage = restoredPage,
+                pageScrollRequest = nextPageScrollRequest(restoredPage)
+            )
+            renderPage(restoredPage, targetWidthPx, PdfPageRenderPriority.VISIBLE)
+            scheduleAdjacentPrefetch(restoredPage, targetWidthPx)
             return
         }
 
@@ -172,6 +184,7 @@ class PdfViewerViewModel @Inject constructor(
                         visiblePage = restoredPage,
                         isSessionOpening = false,
                         viewerError = null,
+                        pageScrollRequest = nextPageScrollRequest(restoredPage),
                         slots = pageSlots(openResult.pageCount, restoredPage)
                     )
                     renderPage(
@@ -247,6 +260,7 @@ class PdfViewerViewModel @Inject constructor(
                         visiblePage = 0,
                         isSessionOpening = false,
                         viewerError = null,
+                        pageScrollRequest = nextPageScrollRequest(0),
                         slots = pageSlots(openResult.pageCount, 0)
                     )
                     renderPage(0, targetWidthPx, PdfPageRenderPriority.DELAYED_PRELOAD)
@@ -398,6 +412,11 @@ class PdfViewerViewModel @Inject constructor(
         return sessionGeneration
     }
 
+    private fun nextPageScrollRequest(pageIndex: Int): PdfViewerPageScrollRequest {
+        pageScrollRequestId += 1L
+        return PdfViewerPageScrollRequest(id = pageScrollRequestId, pageIndex = pageIndex)
+    }
+
     private fun isCurrentDocument(documentId: Long, pdfPath: String, generation: Long): Boolean =
         activeDocument == ActiveViewerDocument(
             documentId = documentId,
@@ -429,9 +448,15 @@ data class PdfViewerUiState(
     val thumbnailUri: String? = null,
     val pageCount: Int = 0,
     val visiblePage: Int = 0,
+    val pageScrollRequest: PdfViewerPageScrollRequest? = null,
     val slots: Map<Int, PdfViewerPageSlot> = emptyMap(),
     val isSessionOpening: Boolean = false,
     val viewerError: PdfViewerSessionError? = null
+)
+
+data class PdfViewerPageScrollRequest(
+    val id: Long,
+    val pageIndex: Int
 )
 
 sealed interface PdfViewerPageSlot {
