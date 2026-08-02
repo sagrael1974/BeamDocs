@@ -4,7 +4,7 @@ object PdfProcessingPolicy {
     data class BitmapSize(val width: Int, val height: Int)
 
     const val MAX_PDF_PAGES = 150
-    const val MAX_OCR_PAGES = 30
+    const val MAX_OCR_PAGES = 40
     const val MAX_SIGNING_PAGES = 30
     const val MAX_PDF_FILE_BYTES = 50L * 1024L * 1024L
     const val MAX_OCR_PIXELS = 5_000_000L

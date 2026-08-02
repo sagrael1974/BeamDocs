@@ -67,25 +67,28 @@ class OcrManager @Inject constructor(
             observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_OPEN_STARTED))
             pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
             renderer = PdfRenderer(pfd)
-            if (!PdfProcessingPolicy.isWithinOcrPageLimit(renderer.pageCount)) {
-                observer.record(
-                    OcrExtractionEvent(
-                        stage = OcrExtractionStage.PDF_REJECTED_PAGE_COUNT,
-                        pageCount = renderer.pageCount
-                    )
-                )
-                privacyLogger.warn(
-                    SafeErrorCode.of("ocr_pdf_rejected_page_count"),
-                    PrivacyMetadata.of("pageCount" to PrivacySafeString.count(renderer.pageCount))
-                )
-                return@withContext null
-            }
 
             val nativeResult = extractNativePdfTextIfUsable(renderer, observer)
             sourceReport = nativeResult.report
             nativeResult.result?.let { return@withContext it }
 
-            for (i in 0 until renderer.pageCount) {
+            // Bitmap OCR renders and recognizes each page, so a long document is
+            // capped to its first MAX_OCR_PAGES pages instead of being rejected.
+            // The page text usually needed to name, categorize and find a document
+            // lives at its head; the remaining pages are reported as not covered.
+            val documentPageCount = renderer.pageCount
+            val pagesToOcr = minOf(documentPageCount, PdfProcessingPolicy.MAX_OCR_PAGES)
+            if (pagesToOcr < documentPageCount) {
+                privacyLogger.debug(
+                    SafeErrorCode.of("ocr_pdf_head_only"),
+                    PrivacyMetadata.of(
+                        "documentPageCount" to PrivacySafeString.count(documentPageCount),
+                        "ocrPageCount" to PrivacySafeString.count(pagesToOcr)
+                    )
+                )
+            }
+
+            for (i in 0 until pagesToOcr) {
                 coroutineContext.ensureActive()
                 val page = renderer.openPage(i)
                 try {
@@ -121,19 +124,20 @@ class OcrManager @Inject constructor(
             observer.record(
                 OcrExtractionEvent(
                     stage = OcrExtractionStage.EXTRACTION_DONE,
-                    pageCount = renderer.pageCount,
+                    pageCount = pagesToOcr,
                     successfulPages = successfulPages,
                     failedPages = failedPages
                 )
             )
             OcrExtractionResult(
                 text = fullText.toString().trim(),
-                pageCount = renderer.pageCount,
+                pageCount = pagesToOcr,
                 successfulPages = successfulPages,
                 failedPages = failedPages,
+                documentPageCount = documentPageCount,
                 blocks = blocks,
                 source = OcrExtractionSource.OCR,
-                sourceReport = sourceReport ?: OcrSourceTriagePolicy.nativeUnavailable(renderer.pageCount),
+                sourceReport = sourceReport ?: OcrSourceTriagePolicy.nativeUnavailable(pagesToOcr),
                 qualitySummary = OcrQualityScorer.summarize(pageQuality)
             )
         } catch (e: Exception) {

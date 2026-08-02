@@ -228,7 +228,7 @@ class OcrWorkProcessorTest {
     }
 
     @Test
-    fun `process keeps readable text but marks failed on partial page failure`() = runTest {
+    fun `process persists usable text as success on partial page failure`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
@@ -242,19 +242,22 @@ class OcrWorkProcessorTest {
         val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
 
         assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        // Only PROCESSING is written; the document is NOT marked FAILED because it
+        // holds readable text from the pages that succeeded.
         assertEquals(
-            listOf(
-                StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
-                StatusUpdate(DOCUMENT_ID, "Page one text", OcrStatus.FAILED)
-            ),
-            repository.statusUpdates
+            StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
+            repository.statusUpdates.single()
         )
-        assertNull(repository.successUpdate)
-        assertEquals(OcrFlowEvent.PARTIAL_FAILURE, repository.flowObserver.events.last().event)
+        val update = requireNotNull(repository.successUpdate)
+        assertEquals("Page one text", update.text)
+        assertEquals(DocumentOcrArtifactStatus.READY, update.artifact?.status)
+        // The partial failure is still recorded for observability, ahead of success.
+        val partial = repository.flowObserver.events.first { it.event == OcrFlowEvent.PARTIAL_FAILURE }
         assertEquals(
             mapOf("pageCount" to "2", "successfulPages" to "1", "failedPages" to "1"),
-            repository.flowObserver.events.last().metadata
+            partial.metadata
         )
+        assertEquals(OcrFlowEvent.SUCCESS_WRITTEN, repository.flowObserver.events.last().event)
     }
 
     @Test
@@ -718,6 +721,7 @@ class OcrWorkProcessorTest {
         override val themeModeFlow: Flow<ThemeMode> = MutableStateFlow(ThemeMode.SYSTEM)
         override val documentNamingModeFlow: Flow<DocumentNamingMode> = MutableStateFlow(initialNamingMode)
         override val appLockEnabledFlow: Flow<Boolean> = MutableStateFlow(false)
+        override val hasSeenWelcomeValueFlow: Flow<Boolean> = MutableStateFlow(true)
         override val backupSettingsFlow: Flow<BackupSettings> = MutableStateFlow(BackupSettings())
         override val analyticsEnabledFlow: Flow<Boolean> = MutableStateFlow(false)
 
@@ -725,6 +729,7 @@ class OcrWorkProcessorTest {
         override suspend fun setThemeMode(mode: ThemeMode) = Unit
         override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) = Unit
         override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
+        override suspend fun markWelcomeValueSeen() = Unit
         override suspend fun saveBackupFolder(
             uri: OperationalUri,
             persistableFlags: Int,
@@ -833,6 +838,7 @@ class OcrWorkProcessorTest {
             fileUri: String,
             thumbnailUri: String?,
             pageCount: Int,
+            fileSizeBytes: Long?,
             requiresSignature: Boolean,
             sourceType: String,
             isPending: Boolean
@@ -846,7 +852,8 @@ class OcrWorkProcessorTest {
             fileName: String,
             fileUri: String,
             thumbnailUri: String?,
-            pageCount: Int
+            pageCount: Int,
+            fileSizeBytes: Long?
         ): Long = unsupported()
 
         override suspend fun renameDocument(id: Long, newName: String): Unit = unsupported()

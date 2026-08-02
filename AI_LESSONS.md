@@ -247,5 +247,11 @@ code.
 - Do not use one low page-count limit for every PDF operation: lightweight
   import/viewer acceptance can allow more pages than OCR, scanning or signing
   rasterization.
+- A per-operation page cap that *rejects* accepted documents surfaces to the
+  user as a bogus terminal FAILED with a retry that can never succeed. Prefer
+  head-capping OCR (recognize the first `MAX_OCR_PAGES` pages, report the rest
+  as not covered) over rejecting, and never mark a document FAILED when some
+  pages produced usable text — a mid-OCR page error should degrade to a normal
+  DONE result carrying the text that succeeded.
 - Avoid pasted typographic separators in Settings copy when ASCII works; a
   middle dot can surface as `Â·`/mojibake on device.

@@ -290,8 +290,13 @@ PDF guard note from 2026-05-25, updated 2026-08-02: after any scan/import PDF
 is copied into app storage, BeamDocs validates that the file can be opened, has
 at least one page, is at most 50 MB and has at most 150 pages before creating
 thumbnails, DB rows or OCR work. Invalid files are deleted and surfaced as
-localized import/save errors. OCR and signing keep separate 30-page safety caps
-because they perform local page-by-page rendering/recognition work.
+localized import/save errors. Signing keeps a separate 30-page safety cap.
+Bitmap OCR is not a rejection cap: a document longer than `MAX_OCR_PAGES`
+(40) is OCR'd for its first 40 pages instead of being rejected — the head of a
+document carries the text needed to name, categorize and find it — and the
+remaining pages are reported as not covered rather than failing the document.
+A page that errors mid-OCR no longer fails the whole document either; the text
+from the pages that succeeded is persisted as a normal DONE result.
 
 Free users have every app feature and may create up to 60 committed documents.
 Pro users may create unlimited committed documents. A scan, import, signed copy

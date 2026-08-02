@@ -95,7 +95,10 @@ class OcrWorkProcessor @Inject constructor(
                 }
 
                 if (extraction.failedPages > 0) {
-                    repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
+                    // Some pages failed to OCR, but the pages that succeeded produced
+                    // usable text. Persist that text as a normal success instead of
+                    // discarding the whole document as FAILED; record the partial
+                    // failure for observability and fall through to the success path.
                     flowObserver.record(
                         documentId = documentId,
                         event = OcrFlowEvent.PARTIAL_FAILURE,
@@ -114,7 +117,6 @@ class OcrWorkProcessor @Inject constructor(
                             "failedPages" to PrivacySafeString.count(extraction.failedPages)
                         )
                     )
-                    return OcrWorkOutcome.SUCCESS
                 }
 
                 val layout = CanonicalOcrLayoutBuilder.fromExtraction(extraction)

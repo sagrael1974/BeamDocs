@@ -9,9 +9,15 @@ interface OcrTextExtractor {
 
 data class OcrExtractionResult(
     val text: String,
+    /** Number of pages this result actually covers (blocks, quality and layout span these). */
     val pageCount: Int,
     val successfulPages: Int,
     val failedPages: Int,
+    /**
+     * Total pages in the source PDF. Equals [pageCount] unless OCR was capped to
+     * the first [pageCount] pages (head-only OCR of a long document).
+     */
+    val documentPageCount: Int = pageCount,
     val blocks: List<OcrExtractedTextBlock> = emptyList(),
     val source: OcrExtractionSource = OcrExtractionSource.OCR,
     val sourceReport: OcrSourceTriageReport = defaultSourceReport(source = source, pageCount = pageCount),
@@ -23,6 +29,9 @@ data class OcrExtractionResult(
     )
 ) {
     val hasText: Boolean = text.isNotBlank()
+
+    /** True when OCR covered fewer pages than the source PDF has (head-only OCR). */
+    val wasTruncated: Boolean = documentPageCount > pageCount
 }
 
 private fun defaultQualitySummary(
