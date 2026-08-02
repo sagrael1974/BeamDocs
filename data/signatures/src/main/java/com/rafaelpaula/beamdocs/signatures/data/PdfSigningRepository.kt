@@ -10,6 +10,7 @@ import android.graphics.Rect
 import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
@@ -18,6 +19,8 @@ import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
@@ -45,6 +48,7 @@ class PdfSigningRepository @Inject constructor(
 ) : com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository {
     override suspend fun renderFirstPage(pdfPath: String, targetWidth: Int): SignaturePagePreview? =
         withContext(Dispatchers.IO) {
+            val startMs = SystemClock.elapsedRealtime()
             runCatching {
                 documentStore.withReadablePdf(pdfPath, ReadablePdfPurpose.SIGNING) { pdfFile ->
                     if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withReadablePdf null
@@ -58,10 +62,21 @@ class PdfSigningRepository @Inject constructor(
                         }
                     }
                 }
-            }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_pdf_preview_failed")) }.getOrNull()
+            }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_pdf_preview_failed")) }
+                .getOrNull()
+                .also { logDurationMs("sign_render", startMs) }
         }
 
     override suspend fun findSignatureField(pagePreview: SignaturePagePreview): SignatureFieldSuggestion? {
+        val startMs = SystemClock.elapsedRealtime()
+        return try {
+            findSignatureFieldInternal(pagePreview)
+        } finally {
+            logDurationMs("sign_ocr", startMs)
+        }
+    }
+
+    private suspend fun findSignatureFieldInternal(pagePreview: SignaturePagePreview): SignatureFieldSuggestion? {
         val pageBitmap = pagePreview.decodeBitmap() ?: return null
         return try {
             val input = InputImage.fromBitmap(pageBitmap, 0)
@@ -117,6 +132,7 @@ class PdfSigningRepository @Inject constructor(
         signaturePath: String,
         placement: SignaturePlacement
     ): SignedPdfOutcome = withContext(Dispatchers.IO) {
+        val startMs = SystemClock.elapsedRealtime()
         runCatching {
             documentStore.withReadablePdf(document.fileUri, ReadablePdfPurpose.SIGNING) { original ->
                 if (!original.exists()) return@withReadablePdf SignedPdfOutcome.UnreadablePdf
@@ -180,6 +196,15 @@ class PdfSigningRepository @Inject constructor(
                     throw error
                 }
                 val finalOutput = outputFile ?: return@withReadablePdf SignedPdfOutcome.UnreadablePdf
+                privacyLogger.debug(
+                    SafeErrorCode.of("sign_save"),
+                    PrivacyMetadata.of(
+                        "duration_ms" to PrivacySafeString.count(SystemClock.elapsedRealtime() - startMs),
+                        "pages" to PrivacySafeString.count(actualPageCount),
+                        "in_kb" to PrivacySafeString.count(original.length() / 1024L),
+                        "out_kb" to PrivacySafeString.count(finalOutput.length() / 1024L)
+                    )
+                )
                 SignedPdfOutcome.Success(
                     SignedPdfResult(
                         fileName = finalOutput.name,
@@ -238,6 +263,15 @@ class PdfSigningRepository @Inject constructor(
             (top + height).toInt()
         )
         canvas.drawBitmap(signature, null, dest, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    }
+
+    private fun logDurationMs(code: String, startMs: Long) {
+        privacyLogger.debug(
+            SafeErrorCode.of(code),
+            PrivacyMetadata.of(
+                "duration_ms" to PrivacySafeString.count(SystemClock.elapsedRealtime() - startMs)
+            )
+        )
     }
 
     private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {

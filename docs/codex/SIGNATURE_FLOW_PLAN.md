@@ -15,7 +15,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 
 | Slice | Zakres | Rozmiar | Zależy od | Stan |
 |---|---|---|---|---|
-| S0 | Pomiary bazowe + testy charakteryzujące | S | — | ⬜ |
+| S0 | Pomiary bazowe + testy charakteryzujące | S | — | 🟡 pomiary w §M (n=3); testy charakteryzujące ⬜ |
 | S1 | Bramka limitu stron na wejściu | S | S0 | ✅ |
 | S2 | Wybór strony (`pageIndex`) na `PdfPageRepository` | **L** | S1 | ⬜ |
 | S3 | OCR pola podpisu: asynchronicznie + właściwy zakres stron | M | S2 | ⬜ |
@@ -540,17 +540,54 @@ Dziś limit istnieje, bo rasteryzacja kosztuje liniowo. Po S5 ten koszt znika. R
 
 ## M. Pomiary
 
-Tabela do wypełnienia w S0 i uzupełnienia po S5 i S9. Urządzenie referencyjne: to samo w obu przebiegach, zimny start, 10× p50.
+Kolumna „Po" do uzupełnienia po S5 i S9.
+
+**Urządzenie referencyjne:** A065 „Pong", Android (fizyczne). **Zimny start** (proces ubijany
+`am force-stop` przed każdą próbą — potwierdzone zmianą PID w logach). **n = 3, p50** (plan
+docelowo chce 10× — to szybki sygnał; do dobicia). Data: 2026-08-02.
+
+**Metodyka:** czasy z instrumentacji `PrivacyLogger` w `data:signatures` (markery
+`sign_render`, `sign_ocr`, `sign_save` z `duration_ms` + `in_kb`/`out_kb`/`pages`;
+`signature_saved_from_image` dla importu). `preview_ready` liczone jako
+`sign_render + sign_ocr` — dwa blokujące koszty, po których ViewModel ustawia stan gotowy
+(pomija drobny odczyt z DB i dekod bitmapy). OCR jest dziś **w ścieżce blokującej** (diagnoza #2),
+więc jego udział = cały czas OCR.
 
 | Metryka | Dokument | Przed | Po | Próg akceptacji |
 |---|---|---|---|---|
-| `sign.enter` → `preview_ready` | native_28p | | | ≤ 800 ms |
-| udział OCR w powyższym | native_28p | | | 0 ms (po S3) |
-| `save_start` → `save_done` | native_2p | | | |
-| `save_start` → `save_done` | native_28p | | | ≤ 2× czasu dla 2 stron (po S5) |
-| rozmiar wyjścia / wejścia | native_28p | | | ≤ 1,1× (po S5) |
+| `sign.enter` → `preview_ready` | native_28p | **494 ms** (render 103 + OCR 391) | | ≤ 800 ms |
+| udział OCR w powyższym | native_28p | **391 ms (~79%)** | | 0 ms (po S3) |
+| `save_start` → `save_done` | native_2p | **47 ms** | | |
+| `save_start` → `save_done` | native_28p | **378 ms (≈ 8,0× czasu 2 stron)** | | ≤ 2× czasu dla 2 stron (po S5) |
+| rozmiar wyjścia / wejścia | native_28p | **2318 kb / 25 kb ≈ 92,7×** | | ≤ 1,1× (po S5) |
 | warstwa tekstowa zachowana | native_28p | nie | tak | tak |
-| import zdjęcia 12 Mpx | — | | | ≤ 500 ms |
+| import zdjęcia 12 Mpx | — | **486 ms** (n=1) | | ≤ 500 ms |
+
+**Pełne dane p50 (render / OCR / zapis / rozmiar):**
+
+| Dokument | render | OCR | zapis | wejście → wyjście | strony |
+|---|---|---|---|---|---|
+| native_2p | 102 ms | 396 ms | 47 ms | 2 kb → 179 kb (**89×**) | 2 |
+| native_28p | 103 ms | 391 ms | 378 ms | 25 kb → 2318 kb (**93×**) | 28 |
+| scan_5p | 159 ms | 322 ms | 191 ms | 1108 kb → 564 kb (**0,51×**) | 5 |
+
+**Wnioski dla decyzji D1 (uzasadnienie S5):**
+
+1. **Rasteryzacja niszczy natywny PDF:** wyjście puchnie ~90× (2 kb→179 kb, 25 kb→2318 kb)
+   i traci warstwę tekstową. Dla skanu jest odwrotnie — wyjście *maleje* (0,51×), bo wejście
+   to już JPEG-i. To potwierdza, że raster to zło **wyłącznie** dla natywnych — dokładnie
+   klasa dokumentów, którą S5 ratuje.
+2. **Zapis rośnie liniowo z liczbą stron** (47 ms @2 str → 378 ms @28 str, ~8×), bo każda
+   strona jest rasteryzowana. Po S5 (overlay) koszt przestaje rosnąć z liczbą stron.
+3. **OCR dominuje czas do podglądu** (~79% z 494 ms) i blokuje go — to sedno S3.
+   Render pierwszej strony jest tani i stały (~102 ms niezależnie od liczby stron, bo tylko
+   strona 0). Po S3 podgląd powinien pojawiać się w ~100–160 ms.
+4. **Import 12 Mpx = 486 ms** — ledwo pod progiem 500 ms; S9 (`getPixels`/`setPixels`) ma tu
+   zapas na regresję i margines.
+
+**Walidacja Slice 1 na urządzeniu (przy okazji S0):** native_45p (45 str) → karta
+„Zu viele Seiten zum Signieren" wyskoczyła natychmiast; w logach **brak** `sign_render`,
+`sign_ocr` i `secure_pdf_materialize` — dokument ponad limit nie dotknął nawet odszyfrowania.
 
 ---
 

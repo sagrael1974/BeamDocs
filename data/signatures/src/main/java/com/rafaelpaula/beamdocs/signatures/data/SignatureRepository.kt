@@ -9,10 +9,13 @@ import android.graphics.Rect
 import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -54,11 +57,17 @@ class SignatureRepository @Inject constructor(
     }
 
     override suspend fun saveSignatureFromImage(uri: OperationalUri): SignatureItem? = withContext(Dispatchers.IO) {
+        val startMs = SystemClock.elapsedRealtime()
         runCatching {
             val source = decodeSignatureBitmap(uri) ?: return@withContext null
             saveProcessed(source)
         }.onSuccess {
-            privacyLogger.debug(SafeErrorCode.of("signature_saved_from_image"))
+            privacyLogger.debug(
+                SafeErrorCode.of("signature_saved_from_image"),
+                PrivacyMetadata.of(
+                    "duration_ms" to PrivacySafeString.count(SystemClock.elapsedRealtime() - startMs)
+                )
+            )
             refreshSignature()
         }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_image_import_failed")) }.getOrNull()
     }
