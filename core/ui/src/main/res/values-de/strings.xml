@@ -49,7 +49,8 @@
     <string name="error_save_failed">PDF konnte nicht gespeichert werden. Es wurde kein neues Dokument hinzugefügt.</string>
     <string name="error_pdf_unreadable">BeamDocs konnte diese PDF nicht lesen. Wähle eine andere PDF; die Originaldatei bleibt unverändert.</string>
     <string name="error_pdf_too_large">Diese PDF ist derzeit zu groß für BeamDocs. Wähle eine kleinere PDF.</string>
-    <string name="error_pdf_too_many_pages">BeamDocs unterstützt PDFs mit bis zu 30 Seiten.</string>
+    <string name="error_pdf_too_many_pages">BeamDocs unterstützt PDFs mit bis zu 150 Seiten.</string>
+    <string name="error_signing_too_many_pages">Signieren unterstützt PDFs mit bis zu 30 Seiten.</string>
 
     <!-- Document Detail -->
     <string name="detail_title">Details</string>

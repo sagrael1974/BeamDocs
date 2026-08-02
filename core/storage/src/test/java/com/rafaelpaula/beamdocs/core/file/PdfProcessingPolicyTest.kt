@@ -15,6 +15,16 @@ class PdfProcessingPolicyTest {
     }
 
     @Test
+    fun `keeps OCR and signing limits below accepted document limit`() {
+        assertTrue(PdfProcessingPolicy.MAX_PDF_PAGES > PdfProcessingPolicy.MAX_OCR_PAGES)
+        assertTrue(PdfProcessingPolicy.MAX_PDF_PAGES > PdfProcessingPolicy.MAX_SIGNING_PAGES)
+        assertTrue(PdfProcessingPolicy.isWithinOcrPageLimit(PdfProcessingPolicy.MAX_OCR_PAGES))
+        assertFalse(PdfProcessingPolicy.isWithinOcrPageLimit(PdfProcessingPolicy.MAX_OCR_PAGES + 1))
+        assertTrue(PdfProcessingPolicy.isWithinSigningPageLimit(PdfProcessingPolicy.MAX_SIGNING_PAGES))
+        assertFalse(PdfProcessingPolicy.isWithinSigningPageLimit(PdfProcessingPolicy.MAX_SIGNING_PAGES + 1))
+    }
+
+    @Test
     fun `accepts files up to configured size limit`() {
         assertTrue(PdfProcessingPolicy.isWithinFileSizeLimit(PdfProcessingPolicy.MAX_PDF_FILE_BYTES))
         assertFalse(PdfProcessingPolicy.isWithinFileSizeLimit(PdfProcessingPolicy.MAX_PDF_FILE_BYTES + 1))

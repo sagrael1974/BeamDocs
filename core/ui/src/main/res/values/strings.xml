@@ -124,7 +124,8 @@
     <string name="error_save_failed">Could not save the PDF. No new document was added.</string>
     <string name="error_pdf_unreadable">BeamDocs could not read this PDF. Choose another PDF; the original file stays unchanged.</string>
     <string name="error_pdf_too_large">This PDF is too large for BeamDocs right now. Choose a smaller PDF.</string>
-    <string name="error_pdf_too_many_pages">BeamDocs supports PDFs up to 30 pages.</string>
+    <string name="error_pdf_too_many_pages">BeamDocs supports PDFs up to 150 pages.</string>
+    <string name="error_signing_too_many_pages">Signing supports PDFs up to 30 pages.</string>
     <string name="error_share_failed">No app can share this PDF. The document stays saved in BeamDocs.</string>
     <string name="error_file_missing">The local document file is unavailable.</string>
     <string name="error_no_storage">Not enough storage space on your device. Free up space and try again.</string>

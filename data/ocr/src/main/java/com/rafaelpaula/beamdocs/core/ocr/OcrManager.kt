@@ -67,7 +67,7 @@ class OcrManager @Inject constructor(
             observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_OPEN_STARTED))
             pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
             renderer = PdfRenderer(pfd)
-            if (!PdfProcessingPolicy.isWithinPageLimit(renderer.pageCount)) {
+            if (!PdfProcessingPolicy.isWithinOcrPageLimit(renderer.pageCount)) {
                 observer.record(
                     OcrExtractionEvent(
                         stage = OcrExtractionStage.PDF_REJECTED_PAGE_COUNT,

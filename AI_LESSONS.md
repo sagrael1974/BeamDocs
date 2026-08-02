@@ -244,5 +244,8 @@ code.
 - Shell-owned empty-state flags from one top-level route must be route-gated or
   cleared when leaving that route; otherwise hidden Scan/FAB state can leak into
   other top-level destinations.
+- Do not use one low page-count limit for every PDF operation: lightweight
+  import/viewer acceptance can allow more pages than OCR, scanning or signing
+  rasterization.
 - Avoid pasted typographic separators in Settings copy when ASCII works; a
   middle dot can surface as `Â·`/mojibake on device.

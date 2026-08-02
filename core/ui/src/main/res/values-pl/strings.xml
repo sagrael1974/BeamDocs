@@ -145,7 +145,8 @@
     <string name="error_save_failed">Nie udało się zapisać PDF. Nie dodano nowego dokumentu.</string>
     <string name="error_pdf_unreadable">BeamDocs nie odczytał tego PDF. Wybierz inny PDF; oryginalny plik pozostaje bez zmian.</string>
     <string name="error_pdf_too_large">Ten PDF jest obecnie zbyt duży dla BeamDocs. Wybierz mniejszy PDF.</string>
-    <string name="error_pdf_too_many_pages">BeamDocs obsługuje PDF-y do 30 stron.</string>
+    <string name="error_pdf_too_many_pages">BeamDocs obsługuje PDF-y do 150 stron.</string>
+    <string name="error_signing_too_many_pages">Podpisywanie obsługuje PDF-y do 30 stron.</string>
     <string name="error_share_failed">Żadna aplikacja nie może udostępnić tego PDF. Dokument pozostaje zapisany w BeamDocs.</string>
     <string name="error_file_missing">Lokalny plik dokumentu jest niedostępny.</string>
     <string name="error_no_storage">Brak wolnego miejsca na urządzeniu. Zwolnij miejsce i spróbuj ponownie.</string>

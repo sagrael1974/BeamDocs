@@ -138,7 +138,7 @@ class SignDocumentViewModel @Inject constructor(
     private fun SaveSignedCopyError.message(): String {
         val resId = when (this) {
             SaveSignedCopyError.TooLarge -> R.string.error_pdf_too_large
-            SaveSignedCopyError.TooManyPages -> R.string.error_pdf_too_many_pages
+            SaveSignedCopyError.TooManyPages -> R.string.error_signing_too_many_pages
             SaveSignedCopyError.UnreadablePdf -> R.string.error_pdf_unreadable
             SaveSignedCopyError.InvalidPlacement,
             SaveSignedCopyError.DocumentMissing,

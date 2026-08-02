@@ -134,7 +134,7 @@ class PdfSigningRepository @Inject constructor(
                             if (renderer.pageCount <= 0) {
                                 return@withReadablePdf SignedPdfOutcome.UnreadablePdf
                             }
-                            if (renderer.pageCount > MAX_SIGNING_PAGES) {
+                            if (!PdfProcessingPolicy.isWithinSigningPageLimit(renderer.pageCount)) {
                                 return@withReadablePdf SignedPdfOutcome.TooManyPages
                             }
                             if (placement.pageIndex !in 0 until renderer.pageCount) {
@@ -265,7 +265,7 @@ class PdfSigningRepository @Inject constructor(
     }
 
     private companion object {
-        const val MAX_SIGNING_PAGES = PdfProcessingPolicy.MAX_PDF_PAGES
+        const val MAX_SIGNING_PAGES = PdfProcessingPolicy.MAX_SIGNING_PAGES
         const val SIGNING_RENDER_MAX_WIDTH = PdfProcessingPolicy.SIGNING_RENDER_MAX_WIDTH
     }
 }

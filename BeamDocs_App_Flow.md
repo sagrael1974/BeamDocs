@@ -286,17 +286,19 @@ unique OCR work before file deletion when such work exists, and Home/list
 startup cleans pending drafts older than 24 hours so crash/process-death
 leftovers do not stay hidden forever.
 
-PDF guard note from 2026-05-25: after any scan/import PDF is copied into app
-storage, BeamDocs validates that the file can be opened, has at least one page,
-is at most 50 MB and has at most 30 pages before creating thumbnails, DB rows or
-OCR work. Invalid files are deleted and surfaced as localized import/save
-errors. Signing uses the same 30-page safety cap and bounded render width.
+PDF guard note from 2026-05-25, updated 2026-08-02: after any scan/import PDF
+is copied into app storage, BeamDocs validates that the file can be opened, has
+at least one page, is at most 50 MB and has at most 150 pages before creating
+thumbnails, DB rows or OCR work. Invalid files are deleted and surfaced as
+localized import/save errors. OCR and signing keep separate 30-page safety caps
+because they perform local page-by-page rendering/recognition work.
 
 Free users have every app feature and may create up to 60 committed documents.
 Pro users may create unlimited committed documents. A scan, import, signed copy
 and A4 copy each count as one; pending review rows do not. The technical PDF
-limits remain 30 pages and 50 MB for every tier. Restore is never capacity
-limited.
+acceptance limits remain 150 pages and 50 MB for every tier, with narrower
+operation-specific safety caps where local rendering work is heavier. Restore
+is never capacity limited.
 
 PDF import uses Android Storage Access Framework with
 `ActivityResultContracts.OpenDocument()` / `ACTION_OPEN_DOCUMENT` and the

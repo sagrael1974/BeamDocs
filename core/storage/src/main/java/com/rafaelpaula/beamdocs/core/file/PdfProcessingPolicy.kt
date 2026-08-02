@@ -3,7 +3,9 @@ package com.rafaelpaula.beamdocs.core.file
 object PdfProcessingPolicy {
     data class BitmapSize(val width: Int, val height: Int)
 
-    const val MAX_PDF_PAGES = 30
+    const val MAX_PDF_PAGES = 150
+    const val MAX_OCR_PAGES = 30
+    const val MAX_SIGNING_PAGES = 30
     const val MAX_PDF_FILE_BYTES = 50L * 1024L * 1024L
     const val MAX_OCR_PIXELS = 5_000_000L
     const val MAX_SIGNING_RENDER_PIXELS = 4_000_000L
@@ -22,6 +24,10 @@ object PdfProcessingPolicy {
     fun isWithinFileSizeLimit(sizeBytes: Long): Boolean = sizeBytes <= MAX_PDF_FILE_BYTES
 
     fun isWithinPageLimit(pageCount: Int): Boolean = pageCount in 1..MAX_PDF_PAGES
+
+    fun isWithinOcrPageLimit(pageCount: Int): Boolean = pageCount in 1..MAX_OCR_PAGES
+
+    fun isWithinSigningPageLimit(pageCount: Int): Boolean = pageCount in 1..MAX_SIGNING_PAGES
 
     fun calculateBoundedBitmapSize(
         pageWidth: Int,

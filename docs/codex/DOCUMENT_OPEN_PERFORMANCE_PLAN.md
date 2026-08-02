@@ -429,7 +429,7 @@ Twierdzi, że wyścig z `loadDocument` jest bezpieczny. Prawda tylko dla tego sa
 
 ## 11. Tabela wyników (do wypełnienia)
 
-**Faktycznie użyte dokumenty** (dostępne w bibliotece testowej 2026-08-01; plan zakładał 1/10/40 str., ale import ogranicza do 30 str. i brak było dokumentów w tych rozmiarach): **A = 1 strona** (id 5), **B = 3 strony** (id 1), **C = 14 stron** (id 6). Liczby to **p50** (A/B z 10 powtórzeń, C z 5 — patrz §11.1). ms.
+**Faktycznie użyte dokumenty** (dostępne w bibliotece testowej 2026-08-01; plan zakładał 1/10/40 str., ale historyczny import ograniczał do 30 str. i brak było dokumentów w tych rozmiarach): **A = 1 strona** (id 5), **B = 3 strony** (id 1), **C = 14 stron** (id 6). Liczby to **p50** (A/B z 10 powtórzeń, C z 5 — patrz §11.1). ms.
 
 | Etap | Dok | T zimny | T ciepły | D zimny | O zimny | R zimny | Werdykt |
 |---|---|---|---|---|---|---|---|
