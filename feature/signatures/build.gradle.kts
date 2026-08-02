@@ -5,6 +5,10 @@ plugins {
 
 android {
     namespace = "com.rafaelpaula.beamdocs.feature.signatures"
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {

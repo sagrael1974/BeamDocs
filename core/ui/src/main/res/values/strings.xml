@@ -126,6 +126,10 @@
     <string name="error_pdf_too_large">This PDF is too large for BeamDocs right now. Choose a smaller PDF.</string>
     <string name="error_pdf_too_many_pages">BeamDocs supports PDFs up to 150 pages.</string>
     <string name="error_signing_too_many_pages">Signing supports PDFs up to 30 pages.</string>
+    <string name="signature_unavailable_too_many_pages_title">Too many pages to sign</string>
+    <string name="signature_unavailable_too_many_pages_body">This PDF has %1$d pages. Signing supports up to %2$d pages. The original file was not changed.</string>
+    <string name="signature_unavailable_too_large_title">PDF too large</string>
+    <string name="signature_unavailable_too_large_body">This PDF is too large to sign right now. The original file was not changed.</string>
     <string name="error_share_failed">No app can share this PDF. The document stays saved in BeamDocs.</string>
     <string name="error_file_missing">The local document file is unavailable.</string>
     <string name="error_no_storage">Not enough storage space on your device. Free up space and try again.</string>

@@ -51,6 +51,10 @@
     <string name="error_pdf_too_large">Diese PDF ist derzeit zu groß für BeamDocs. Wähle eine kleinere PDF.</string>
     <string name="error_pdf_too_many_pages">BeamDocs unterstützt PDFs mit bis zu 150 Seiten.</string>
     <string name="error_signing_too_many_pages">Signieren unterstützt PDFs mit bis zu 30 Seiten.</string>
+    <string name="signature_unavailable_too_many_pages_title">Zu viele Seiten zum Signieren</string>
+    <string name="signature_unavailable_too_many_pages_body">Diese PDF hat %1$d Seiten. Signieren unterstützt bis zu %2$d Seiten. Die Originaldatei wurde nicht geändert.</string>
+    <string name="signature_unavailable_too_large_title">PDF zu groß</string>
+    <string name="signature_unavailable_too_large_body">Diese PDF ist derzeit zu groß zum Signieren. Die Originaldatei wurde nicht geändert.</string>
 
     <!-- Document Detail -->
     <string name="detail_title">Details</string>

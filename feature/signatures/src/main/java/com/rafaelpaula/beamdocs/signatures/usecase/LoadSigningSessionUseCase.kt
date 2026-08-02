@@ -7,7 +7,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
+import com.rafaelpaula.beamdocs.signatures.policy.SigningEntryPolicy
 import javax.inject.Inject
 
 class LoadSigningSessionUseCase @Inject constructor(
@@ -18,6 +20,20 @@ class LoadSigningSessionUseCase @Inject constructor(
     suspend operator fun invoke(documentId: Long): LoadSigningSessionResult {
         val document = documentsRepository.getDocument(documentId)
             ?: return LoadSigningSessionResult.DocumentMissing
+
+        // Gate on document metadata before rendering: an over-limit document is
+        // rejected instantly instead of after a full rasterization pass.
+        SigningEntryPolicy.evaluate(document.pageCount, document.fileSizeBytes)?.let { reason ->
+            return LoadSigningSessionResult.Success(
+                document = document,
+                pagePreview = null,
+                signaturePreview = null,
+                hasSavedSignature = false,
+                unavailableReason = reason,
+                placement = DEFAULT_PLACEMENT,
+                foundSignatureField = false
+            )
+        }
 
         val pagePreview = pdfSigningRepository.renderFirstPage(document.fileUri)
         val suggestion = pagePreview?.let { pdfSigningRepository.findSignatureField(it) }
@@ -35,7 +51,7 @@ class LoadSigningSessionUseCase @Inject constructor(
             pagePreview = pagePreview?.decodeBitmap(),
             signaturePreview = signature?.filePath?.let(BitmapFactory::decodeFile),
             hasSavedSignature = signature != null,
-            previewUnavailable = pagePreview == null,
+            unavailableReason = if (pagePreview == null) SigningUnavailableReason.Unreadable else null,
             placement = placement,
             foundSignatureField = suggestion != null
         )
@@ -61,7 +77,7 @@ sealed interface LoadSigningSessionResult {
         val pagePreview: Bitmap?,
         val signaturePreview: Bitmap?,
         val hasSavedSignature: Boolean,
-        val previewUnavailable: Boolean,
+        val unavailableReason: SigningUnavailableReason?,
         val placement: SignaturePlacement,
         val foundSignatureField: Boolean
     ) : LoadSigningSessionResult

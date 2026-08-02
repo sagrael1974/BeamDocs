@@ -51,7 +51,7 @@ class PdfSigningRepository @Inject constructor(
                     val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
                     pfd.use {
                         PdfRenderer(it).use { renderer ->
-                            if (!PdfProcessingPolicy.isWithinPageLimit(renderer.pageCount)) return@withReadablePdf null
+                            if (!PdfProcessingPolicy.isWithinSigningPageLimit(renderer.pageCount)) return@withReadablePdf null
                             renderer.openPage(0).use { page ->
                                 renderPage(page, targetWidth).toPagePreview()
                             }

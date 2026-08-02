@@ -89,6 +89,7 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
@@ -244,6 +245,12 @@ private fun SignDocumentScreen(
                 Text(state.errorMessage, textAlign = TextAlign.Center)
             }
 
+            state.unavailableReason != null -> SigningUnavailableContent(
+                reason = state.unavailableReason,
+                onBack = onBack,
+                modifier = Modifier.padding(padding)
+            )
+
             else -> SignContent(
                 state = state,
                 modifier = Modifier.padding(padding),
@@ -286,7 +293,6 @@ private fun SignContent(
                 DocumentPreview(
                     pageBitmap = state.pagePreview,
                     signatureBitmap = state.signaturePreview,
-                    previewUnavailable = state.previewUnavailable,
                     placement = state.placement,
                     onPlacementChange = onPlacementChange,
                     modifier = Modifier
@@ -591,45 +597,76 @@ private fun SignedCopyReadyDialog(
 
 
 @Composable
+private fun SigningUnavailableContent(
+    reason: SigningUnavailableReason,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val title = when (reason) {
+        is SigningUnavailableReason.TooManyPages ->
+            stringResource(R.string.signature_unavailable_too_many_pages_title)
+        SigningUnavailableReason.TooLarge ->
+            stringResource(R.string.signature_unavailable_too_large_title)
+        SigningUnavailableReason.Unreadable ->
+            stringResource(R.string.signature_preview_unavailable_title)
+    }
+    val body = when (reason) {
+        is SigningUnavailableReason.TooManyPages ->
+            stringResource(R.string.signature_unavailable_too_many_pages_body, reason.actual, reason.limit)
+        SigningUnavailableReason.TooLarge ->
+            stringResource(R.string.signature_unavailable_too_large_body)
+        SigningUnavailableReason.Unreadable ->
+            stringResource(R.string.signature_preview_unavailable_body)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(BeamUi.space24),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(BeamRadius.md),
+            color = BeamColors.current.dangerCont,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(BeamUi.space20),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    textAlign = TextAlign.Center
+                )
+                Button(onClick = onBack) {
+                    Text(stringResource(R.string.back))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun DocumentPreview(
     pageBitmap: Bitmap?,
     signatureBitmap: Bitmap?,
-    previewUnavailable: Boolean,
     placement: SignaturePlacement,
     onPlacementChange: (SignaturePlacement) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (pageBitmap == null) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
-            if (previewUnavailable) {
-                Surface(
-                    shape = RoundedCornerShape(BeamRadius.md),
-                    color = BeamColors.current.dangerCont,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(BeamUi.space20),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.signature_preview_unavailable_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = stringResource(R.string.signature_preview_unavailable_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            } else {
-                CircularProgressIndicator()
-            }
+            CircularProgressIndicator()
         }
         return
     }

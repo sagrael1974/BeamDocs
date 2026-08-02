@@ -109,6 +109,12 @@
     <string name="error_pdf_too_large">Ce PDF est trop volumineux pour BeamDocs pour le moment.</string>
     <string name="error_pdf_too_many_pages">BeamDocs prend en charge les PDF jusqu’à 150 pages.</string>
     <string name="error_signing_too_many_pages">La signature prend en charge les PDF jusqu’à 30 pages.</string>
+    <string name="signature_preview_unavailable_title">Aperçu indisponible</string>
+    <string name="signature_preview_unavailable_body">Ce PDF ne peut pas être affiché pour la signature pour le moment. Le fichier original n’a pas été modifié.</string>
+    <string name="signature_unavailable_too_many_pages_title">Trop de pages à signer</string>
+    <string name="signature_unavailable_too_many_pages_body">Ce PDF comporte %1$d pages. La signature prend en charge jusqu’à %2$d pages. Le fichier original n’a pas été modifié.</string>
+    <string name="signature_unavailable_too_large_title">PDF trop volumineux</string>
+    <string name="signature_unavailable_too_large_body">Ce PDF est trop volumineux pour être signé pour le moment. Le fichier original n’a pas été modifié.</string>
     <string name="error_share_failed">Aucune application trouvée pour partager le fichier.</string>
     <string name="error_file_missing">Le fichier du document est indisponible.</string>
     <string name="error_no_storage">Espace de stockage insuffisant sur votre appareil.</string>

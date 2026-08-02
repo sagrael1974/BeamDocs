@@ -147,6 +147,10 @@
     <string name="error_pdf_too_large">Ten PDF jest obecnie zbyt duży dla BeamDocs. Wybierz mniejszy PDF.</string>
     <string name="error_pdf_too_many_pages">BeamDocs obsługuje PDF-y do 150 stron.</string>
     <string name="error_signing_too_many_pages">Podpisywanie obsługuje PDF-y do 30 stron.</string>
+    <string name="signature_unavailable_too_many_pages_title">Za dużo stron do podpisania</string>
+    <string name="signature_unavailable_too_many_pages_body">Ten PDF ma %1$d stron. Podpisywanie obsługuje do %2$d stron. Oryginalny plik nie został zmieniony.</string>
+    <string name="signature_unavailable_too_large_title">PDF zbyt duży</string>
+    <string name="signature_unavailable_too_large_body">Ten PDF jest obecnie zbyt duży do podpisania. Oryginalny plik nie został zmieniony.</string>
     <string name="error_share_failed">Żadna aplikacja nie może udostępnić tego PDF. Dokument pozostaje zapisany w BeamDocs.</string>
     <string name="error_file_missing">Lokalny plik dokumentu jest niedostępny.</string>
     <string name="error_no_storage">Brak wolnego miejsca na urządzeniu. Zwolnij miejsce i spróbuj ponownie.</string>

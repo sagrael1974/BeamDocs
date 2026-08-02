@@ -53,7 +53,7 @@ class SignDocumentViewModel @Inject constructor(
                         pagePreview = result.pagePreview,
                         signaturePreview = result.signaturePreview,
                         hasSavedSignature = result.hasSavedSignature,
-                        previewUnavailable = result.previewUnavailable,
+                        unavailableReason = result.unavailableReason,
                         placement = result.placement,
                         foundSignatureField = result.foundSignatureField
                     )
