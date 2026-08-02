@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -53,10 +55,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -175,6 +179,8 @@ fun SignDocumentRoute(
         state = state,
         snackbarHostState = snackbarHostState,
         onBack = viewModel::back,
+        onPageChanged = viewModel::onPageChanged,
+        renderPage = viewModel::renderPage,
         onUseSavedSignature = viewModel::useSavedSignature,
         onScanSignature = {
             val activity = context as? Activity ?: return@SignDocumentScreen
@@ -198,6 +204,8 @@ private fun SignDocumentScreen(
     state: SignDocumentUiState,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
+    onPageChanged: (Int) -> Unit,
+    renderPage: suspend (Int) -> Bitmap?,
     onUseSavedSignature: () -> Unit,
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit,
@@ -254,6 +262,8 @@ private fun SignDocumentScreen(
             else -> SignContent(
                 state = state,
                 modifier = Modifier.padding(padding),
+                onPageChanged = onPageChanged,
+                renderPage = renderPage,
                 onUseSavedSignature = onUseSavedSignature,
                 onScanSignature = onScanSignature,
                 onPickSignature = onPickSignature,
@@ -269,6 +279,8 @@ private fun SignDocumentScreen(
 private fun SignContent(
     state: SignDocumentUiState,
     modifier: Modifier,
+    onPageChanged: (Int) -> Unit,
+    renderPage: suspend (Int) -> Bitmap?,
     onUseSavedSignature: () -> Unit,
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit,
@@ -290,14 +302,12 @@ private fun SignContent(
                     .padding(top = BeamUi.space16, bottom = BeamUi.space12),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                DocumentPreview(
-                    pageBitmap = state.pagePreview,
-                    signatureBitmap = state.signaturePreview,
-                    placement = state.placement,
+                SigningPagerPreview(
+                    state = state,
                     onPlacementChange = onPlacementChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(BeamUi.Preview.postScanHeight)
+                    onPageChanged = onPageChanged,
+                    renderPage = renderPage,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 SignatureSourcePanel(
@@ -316,14 +326,14 @@ private fun SignContent(
                             style = MaterialTheme.typography.labelLarge
                         )
                         Slider(
-                            value = state.placement.widthPercent,
+                            value = state.currentPlacement.widthPercent,
                             onValueChange = {
                                 onPlacementChange(
-                                    state.placement.copy(widthPercent = it.coerceIn(0.18f, 0.62f))
+                                    state.currentPlacement.copy(widthPercent = it.coerceIn(0.18f, 0.62f))
                                 )
                             },
                             valueRange = 0.18f..0.62f,
-                            enabled = state.pagePreview != null && !state.isSaving
+                            enabled = state.pageCount > 0 && !state.isSaving
                         )
                     }
                 }
@@ -423,7 +433,7 @@ private fun SignatureSaveButton(
 ) {
     Button(
         onClick = onSave,
-        enabled = state.signaturePreview != null && state.pagePreview != null && !state.isSaving,
+        enabled = state.signaturePreview != null && state.pageCount > 0 && !state.isSaving,
         modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
         shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
     ) {
@@ -657,23 +667,86 @@ private fun SigningUnavailableContent(
 }
 
 @Composable
-private fun DocumentPreview(
-    pageBitmap: Bitmap?,
+private fun SigningPagerPreview(
+    state: SignDocumentUiState,
+    onPlacementChange: (SignaturePlacement) -> Unit,
+    onPageChanged: (Int) -> Unit,
+    renderPage: suspend (Int) -> Bitmap?,
+    modifier: Modifier = Modifier
+) {
+    val pagerState = rememberPagerState(initialPage = state.currentPageIndex) { state.pageCount }
+
+    // Drive page changes off settledPage (not currentPage) so the counter does not
+    // flash intermediate pages during a fling. The pager is created after load with
+    // initialPage = restored/default page, so no VM->pager scroll sync is needed here
+    // (unlike the viewer). See memory: viewer-pager-restore-sync.
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect(onPageChanged)
+    }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        if (state.pageCount > 1) {
+            // Indicator follows currentPage so it tracks the swipe instantly; the
+            // signed-page state below is driven by settledPage (stable). A hard
+            // fling can flash intermediate numbers before landing — cosmetic only.
+            Text(
+                text = stringResource(
+                    R.string.signature_page_indicator,
+                    pagerState.currentPage + 1,
+                    state.pageCount
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = BeamColors.current.textSub,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+        }
+        HorizontalPager(
+            state = pagerState,
+            beyondViewportPageCount = 1,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(BeamUi.Preview.postScanHeight)
+        ) { pageIndex ->
+            SigningPage(
+                pageIndex = pageIndex,
+                isCurrent = pageIndex == state.currentPageIndex,
+                signatureBitmap = state.signaturePreview,
+                placement = state.currentPlacement,
+                onPlacementChange = onPlacementChange,
+                renderPage = renderPage
+            )
+        }
+    }
+}
+
+@Composable
+private fun SigningPage(
+    pageIndex: Int,
+    isCurrent: Boolean,
     signatureBitmap: Bitmap?,
     placement: SignaturePlacement,
     onPlacementChange: (SignaturePlacement) -> Unit,
+    renderPage: suspend (Int) -> Bitmap?,
     modifier: Modifier = Modifier
 ) {
-    if (pageBitmap == null) {
-        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    val pageBitmap by produceState<Bitmap?>(initialValue = null, pageIndex) {
+        value = renderPage(pageIndex)
+    }
+
+    val bitmap = pageBitmap
+    if (bitmap == null) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
         return
     }
 
-    val aspectRatio = pageBitmap.width.toFloat() / pageBitmap.height.toFloat()
+    val aspectRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
     BoxWithConstraints(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
         val density = LocalDensity.current
@@ -697,13 +770,13 @@ private fun DocumentPreview(
             contentAlignment = Alignment.TopStart
         ) {
             Image(
-                bitmap = pageBitmap.asImageBitmap(),
+                bitmap = bitmap.asImageBitmap(),
                 contentDescription = stringResource(R.string.cd_document_thumbnail),
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxSize()
             )
 
-            if (signatureBitmap != null) {
+            if (isCurrent && signatureBitmap != null) {
                 val currentPlacement by rememberUpdatedState(placement)
                 val signatureWidth = pageWidthPx * placement.widthPercent
                 val signatureHeight = signatureWidth / signatureBitmap.width * signatureBitmap.height

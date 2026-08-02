@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import android.graphics.Bitmap
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
@@ -8,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
+import com.rafaelpaula.beamdocs.signatures.usecase.RenderSigningPageUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyError
 import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
@@ -26,9 +29,11 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SignDocumentViewModel @Inject constructor(
     private val loadSigningSessionUseCase: LoadSigningSessionUseCase,
+    private val renderSigningPageUseCase: RenderSigningPageUseCase,
     private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase,
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase,
-    private val stringResourceProvider: StringResourceProvider
+    private val stringResourceProvider: StringResourceProvider,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SignDocumentUiState())
     val uiState: StateFlow<SignDocumentUiState> = _uiState.asStateFlow()
@@ -47,19 +52,46 @@ class SignDocumentViewModel @Inject constructor(
                     )
                 }
                 is LoadSigningSessionResult.Success -> {
+                    // Prefer page + placements that survived process death; otherwise
+                    // seed from the freshly computed default (last page).
+                    val lastIndex = (result.pageCount - 1).coerceAtLeast(0)
+                    val restoredPage = savedStateHandle.get<Int>(KEY_PAGE_INDEX)?.coerceIn(0, lastIndex)
+                    val restoredPlacements = savedStateHandle.get<HashMap<Int, SignaturePlacement>>(KEY_PLACEMENTS)
+
+                    val pageIndex = restoredPage ?: result.currentPageIndex
+                    val placements: Map<Int, SignaturePlacement> =
+                        restoredPlacements ?: mapOf(result.currentPageIndex to result.placement)
+
+                    savedStateHandle[KEY_PAGE_INDEX] = pageIndex
+                    savedStateHandle[KEY_PLACEMENTS] = HashMap(placements)
+
                     SignDocumentUiState(
                         isLoading = false,
                         document = result.document,
-                        pagePreview = result.pagePreview,
                         signaturePreview = result.signaturePreview,
                         hasSavedSignature = result.hasSavedSignature,
                         unavailableReason = result.unavailableReason,
-                        placement = result.placement,
+                        pageCount = result.pageCount,
+                        currentPageIndex = pageIndex,
+                        placementByPage = placements,
                         foundSignatureField = result.foundSignatureField
                     )
                 }
             }
         }
+    }
+
+    /** Renders a page bitmap on demand for the pager; not held in UI state. */
+    suspend fun renderPage(pageIndex: Int): Bitmap? {
+        val path = _uiState.value.document?.fileUri ?: return null
+        return renderSigningPageUseCase(path, pageIndex)
+    }
+
+    fun onPageChanged(pageIndex: Int) {
+        val state = _uiState.value
+        if (pageIndex == state.currentPageIndex || pageIndex !in 0 until state.pageCount) return
+        savedStateHandle[KEY_PAGE_INDEX] = pageIndex
+        _uiState.value = state.copy(currentPageIndex = pageIndex)
     }
 
     fun saveSignatureFromImage(uri: OperationalUri) {
@@ -81,7 +113,11 @@ class SignDocumentViewModel @Inject constructor(
     }
 
     fun updatePlacement(placement: SignaturePlacement) {
-        _uiState.value = _uiState.value.copy(placement = placement)
+        val state = _uiState.value
+        val normalized = placement.copy(pageIndex = state.currentPageIndex)
+        val updated = state.placementByPage + (state.currentPageIndex to normalized)
+        savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
+        _uiState.value = state.copy(placementByPage = updated)
     }
 
     fun saveSignedCopy() {
@@ -92,7 +128,7 @@ class SignDocumentViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.value = state.copy(isSaving = true)
-            when (val result = saveSignedCopyUseCase(document.id, state.placement)) {
+            when (val result = saveSignedCopyUseCase(document.id, state.currentPlacement)) {
                 is SaveSignedCopyResult.Failure -> {
                     _uiState.value = _uiState.value.copy(isSaving = false)
                     if (result.error == SaveSignedCopyError.LimitReached) {
@@ -140,12 +176,17 @@ class SignDocumentViewModel @Inject constructor(
             SaveSignedCopyError.TooLarge -> R.string.error_pdf_too_large
             SaveSignedCopyError.TooManyPages -> R.string.error_signing_too_many_pages
             SaveSignedCopyError.UnreadablePdf -> R.string.error_pdf_unreadable
-            SaveSignedCopyError.InvalidPlacement,
+            SaveSignedCopyError.InvalidPlacement -> R.string.signature_error_invalid_page
             SaveSignedCopyError.DocumentMissing,
             SaveSignedCopyError.SignatureMissing,
             SaveSignedCopyError.LimitReached,
             SaveSignedCopyError.SaveFailed -> R.string.signature_error_save
         }
         return stringResourceProvider.getString(resId)
+    }
+
+    private companion object {
+        const val KEY_PAGE_INDEX = "sign_current_page_index"
+        const val KEY_PLACEMENTS = "sign_placement_by_page"
     }
 }

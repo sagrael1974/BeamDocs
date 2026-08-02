@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -53,8 +54,7 @@ class LoadSigningSessionUseCaseTest {
 
         val success = result as LoadSigningSessionResult.Success
         assertEquals(SigningUnavailableReason.TooManyPages(actual = 45, limit = 30), success.unavailableReason)
-        assertNull(success.pagePreview)
-        verify(pdfSigningRepository, never()).renderFirstPage(any(), any())
+        verify(pdfSigningRepository, never()).renderPage(any(), any(), any())
     }
 
     @Test
@@ -66,14 +66,14 @@ class LoadSigningSessionUseCaseTest {
 
         val success = result as LoadSigningSessionResult.Success
         assertEquals(SigningUnavailableReason.TooLarge, success.unavailableReason)
-        verify(pdfSigningRepository, never()).renderFirstPage(any(), any())
+        verify(pdfSigningRepository, never()).renderPage(any(), any(), any())
     }
 
     @Test
-    fun `document within the limit renders and stays available`() = runTest {
-        whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 28))
+    fun `multi-page document defaults to the last page and renders it`() = runTest {
+        whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 20))
         whenever(signatureRepository.getDefaultSignature()).thenReturn(null)
-        whenever(pdfSigningRepository.renderFirstPage(any(), any()))
+        whenever(pdfSigningRepository.renderPage(any(), any(), any()))
             .thenReturn(SignaturePagePreview(ByteArray(1)))
         whenever(pdfSigningRepository.findSignatureField(any())).thenReturn(null)
 
@@ -81,14 +81,33 @@ class LoadSigningSessionUseCaseTest {
 
         val success = result as LoadSigningSessionResult.Success
         assertNull(success.unavailableReason)
-        verify(pdfSigningRepository).renderFirstPage(any(), any())
+        assertEquals(20, success.pageCount)
+        assertEquals(19, success.currentPageIndex)
+        assertEquals(19, success.placement.pageIndex)
+        verify(pdfSigningRepository).renderPage(eq("secure/source.pdf"), eq(19), any())
+    }
+
+    @Test
+    fun `single-page document defaults to page zero`() = runTest {
+        whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 1))
+        whenever(signatureRepository.getDefaultSignature()).thenReturn(null)
+        whenever(pdfSigningRepository.renderPage(any(), any(), any()))
+            .thenReturn(SignaturePagePreview(ByteArray(1)))
+        whenever(pdfSigningRepository.findSignatureField(any())).thenReturn(null)
+
+        val result = useCase(1L)
+
+        val success = result as LoadSigningSessionResult.Success
+        assertEquals(0, success.currentPageIndex)
+        assertEquals(0, success.placement.pageIndex)
+        verify(pdfSigningRepository).renderPage(eq("secure/source.pdf"), eq(0), any())
     }
 
     @Test
     fun `unrenderable document within the limit reports unreadable`() = runTest {
         whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 3))
         whenever(signatureRepository.getDefaultSignature()).thenReturn(null)
-        whenever(pdfSigningRepository.renderFirstPage(any(), any())).thenReturn(null)
+        whenever(pdfSigningRepository.renderPage(any(), any(), any())).thenReturn(null)
 
         val result = useCase(1L)
 

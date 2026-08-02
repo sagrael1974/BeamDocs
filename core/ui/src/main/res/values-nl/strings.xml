@@ -117,6 +117,8 @@
     <string name="signature_unavailable_too_many_pages_body">Deze PDF heeft %1$d pagina’s. Ondertekenen ondersteunt tot %2$d pagina’s. Het originele bestand is niet gewijzigd.</string>
     <string name="signature_unavailable_too_large_title">PDF te groot</string>
     <string name="signature_unavailable_too_large_body">Deze PDF is momenteel te groot om te ondertekenen. Het originele bestand is niet gewijzigd.</string>
+    <string name="signature_page_indicator">Pagina %1$d van %2$d</string>
+    <string name="signature_error_invalid_page">Deze pagina kan niet meer worden ondertekend. Ga terug en probeer opnieuw.</string>
     <string name="error_share_failed">Geen app gevonden om het bestand te delen.</string>
     <string name="error_file_missing">Het documentbestand is niet beschikbaar.</string>
     <string name="error_no_storage">Onvoldoende opslagruimte op uw apparaat.</string>

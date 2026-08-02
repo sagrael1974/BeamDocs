@@ -5,7 +5,6 @@ import android.graphics.BitmapFactory
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
@@ -26,39 +25,43 @@ class LoadSigningSessionUseCase @Inject constructor(
         SigningEntryPolicy.evaluate(document.pageCount, document.fileSizeBytes)?.let { reason ->
             return LoadSigningSessionResult.Success(
                 document = document,
-                pagePreview = null,
                 signaturePreview = null,
                 hasSavedSignature = false,
                 unavailableReason = reason,
+                pageCount = document.pageCount,
+                currentPageIndex = 0,
                 placement = DEFAULT_PLACEMENT,
                 foundSignatureField = false
             )
         }
 
-        val pagePreview = pdfSigningRepository.renderFirstPage(document.fileUri)
+        // Contracts are signed on the last page — default there for multi-page
+        // documents (OCR in S3 may later point somewhere more specific).
+        val defaultPageIndex = if (document.pageCount > 1) document.pageCount - 1 else 0
+
+        val pagePreview = pdfSigningRepository.renderPage(document.fileUri, defaultPageIndex)
         val suggestion = pagePreview?.let { pdfSigningRepository.findSignatureField(it) }
         val placement = suggestion?.let {
             SignaturePlacement(
+                pageIndex = defaultPageIndex,
                 xPercent = it.xPercent,
                 yPercent = it.yPercent,
                 widthPercent = it.widthPercent
             )
-        } ?: DEFAULT_PLACEMENT
+        } ?: DEFAULT_PLACEMENT.copy(pageIndex = defaultPageIndex)
         val signature = signatureRepository.getDefaultSignature()
 
         return LoadSigningSessionResult.Success(
             document = document,
-            pagePreview = pagePreview?.decodeBitmap(),
             signaturePreview = signature?.filePath?.let(BitmapFactory::decodeFile),
             hasSavedSignature = signature != null,
             unavailableReason = if (pagePreview == null) SigningUnavailableReason.Unreadable else null,
+            pageCount = document.pageCount,
+            currentPageIndex = defaultPageIndex,
             placement = placement,
             foundSignatureField = suggestion != null
         )
     }
-
-    private fun SignaturePagePreview.decodeBitmap(): Bitmap? =
-        BitmapFactory.decodeByteArray(pngBytes, 0, sizeBytes)
 
     private companion object {
         val DEFAULT_PLACEMENT = SignaturePlacement(
@@ -74,10 +77,11 @@ sealed interface LoadSigningSessionResult {
 
     data class Success(
         val document: DocumentItem,
-        val pagePreview: Bitmap?,
         val signaturePreview: Bitmap?,
         val hasSavedSignature: Boolean,
         val unavailableReason: SigningUnavailableReason?,
+        val pageCount: Int,
+        val currentPageIndex: Int,
         val placement: SignaturePlacement,
         val foundSignatureField: Boolean
     ) : LoadSigningSessionResult

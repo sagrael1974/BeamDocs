@@ -9,18 +9,24 @@ data class SignDocumentUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val document: DocumentItem? = null,
-    val pagePreview: Bitmap? = null,
     val signaturePreview: Bitmap? = null,
     val hasSavedSignature: Boolean = false,
     val unavailableReason: SigningUnavailableReason? = null,
-    val placement: SignaturePlacement = SignaturePlacement(
-        xPercent = 0.32f,
-        yPercent = 0.72f,
-        widthPercent = 0.36f
-    ),
+    val pageCount: Int = 0,
+    val currentPageIndex: Int = 0,
+    val placementByPage: Map<Int, SignaturePlacement> = emptyMap(),
     val foundSignatureField: Boolean = false,
     val errorMessage: String? = null
-)
+) {
+    /** Placement for the page currently shown in the pager (the page that will be signed). */
+    val currentPlacement: SignaturePlacement
+        get() = placementByPage[currentPageIndex] ?: SignaturePlacement(
+            pageIndex = currentPageIndex,
+            xPercent = 0.32f,
+            yPercent = 0.72f,
+            widthPercent = 0.36f
+        )
+}
 
 sealed class SignDocumentEvent {
     data object NavigateBack : SignDocumentEvent()

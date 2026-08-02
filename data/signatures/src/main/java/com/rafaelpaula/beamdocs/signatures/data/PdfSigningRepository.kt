@@ -46,7 +46,7 @@ class PdfSigningRepository @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val privacyLogger: PrivacyLogger
 ) : com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository {
-    override suspend fun renderFirstPage(pdfPath: String, targetWidth: Int): SignaturePagePreview? =
+    override suspend fun renderPage(pdfPath: String, pageIndex: Int, targetWidth: Int): SignaturePagePreview? =
         withContext(Dispatchers.IO) {
             val startMs = SystemClock.elapsedRealtime()
             runCatching {
@@ -56,7 +56,8 @@ class PdfSigningRepository @Inject constructor(
                     pfd.use {
                         PdfRenderer(it).use { renderer ->
                             if (!PdfProcessingPolicy.isWithinSigningPageLimit(renderer.pageCount)) return@withReadablePdf null
-                            renderer.openPage(0).use { page ->
+                            if (pageIndex !in 0 until renderer.pageCount) return@withReadablePdf null
+                            renderer.openPage(pageIndex).use { page ->
                                 renderPage(page, targetWidth).toPagePreview()
                             }
                         }

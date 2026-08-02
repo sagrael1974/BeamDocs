@@ -17,7 +17,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 |---|---|---|---|---|
 | S0 | Pomiary bazowe + testy charakteryzujące | S | — | ✅ pomiary w §M (n=3, przyjęte jako wystarczające); testy charakteryzujące pominięte świadomie |
 | S1 | Bramka limitu stron na wejściu | S | S0 | ✅ |
-| S2 | Wybór strony (`pageIndex`) na `PdfPageRepository` | **L** | S1 | ⬜ |
+| S2 | Wybór strony (`pageIndex`) | **L** | S1 | ✅ (Approach B — bez PdfPageRepository, patrz nota w §Slice 2) |
 | S3 | OCR pola podpisu: asynchronicznie + właściwy zakres stron | M | S2 | ⬜ |
 | S4 | Rozdzielenie podpisu jednorazowego od zapisanego | M | — | ⬜ |
 | **S4a** | **Podpis rysowany odręcznie (nowy feature)** | **L** | S4 | ⬜ |
@@ -150,6 +150,46 @@ Pełne uzasadnienie w rozmowie audytowej; tu tylko kotwice w kodzie.
 ---
 
 ## Slice 2 — wybór strony
+
+**Stan: ✅ zrobione (2026-08-02), Approach B.** Zweryfikowane na urządzeniu (A065).
+Testy zielone, żaden wcześniej zielony test nie spadł.
+
+**Rozbieżność z planem (świadoma, uzgodniona):** plan mówił „przejdź na `PdfPageRepository`",
+ale po S1 przesłanka odpadła i wybrano lżejszą drogę:
+
+- **Nie wpięto `PdfPageRepository`.** Sparametryzowano istniejący renderer:
+  `renderFirstPage` → `renderPage(pdfPath, pageIndex, targetWidth)` (bounds-check strony).
+  Powód: `PdfPageRepository` trzyma jedną sesję współdzieloną z viewerem i recyklinguje
+  bitmapy — pager podpisu mógłby trzymać zrecyklowaną; do tego domenowy interfejs jest
+  Android-free (`SignaturePagePreview` = PNG bytes), więc integracja wymuszała round-trip
+  PNG. Żaden z tych kosztów nie jest potrzebny do kryteriów S2.
+- **Brak `openSigningSession`.** S1 przeniósł walidację do `SigningEntryPolicy` na metadanych,
+  a `pageCount` jest w `DocumentItem` — osobna sesja tylko po liczbę stron była redundantna.
+- **Bitmapa strony usunięta ze stanu** (`SignDocumentUiState.pagePreview` znika). Strona jest
+  renderowana per-index w composable przez `produceState` (nowy `RenderSigningPageUseCase`) —
+  realizuje postulat pamięciowy planu inaczej: memory-safe z natury (jedna strona naraz,
+  brak cache trzymającego 5 bitmap).
+- **`placementByPage: Map<Int, SignaturePlacement>` + `currentPageIndex`** w stanie i w
+  `SavedStateHandle` (`SignaturePlacement : Serializable`). `SignaturePlacement.pageIndex`
+  przestaje być martwe — ustawiane przy każdej zmianie strony. Przeżywa rotację (ViewModel)
+  **i** process death (SavedStateHandle) — zweryfikowane `adb am kill` + powrót z recents.
+- **Domyślna strona = ostatnia** dla dokumentów wielostronicowych.
+- **Pager (`HorizontalPager`) + licznik „Strona X / Y".** Licznik sterowany
+  `pagerState.currentPage` (natychmiastowy), a stan podpisywanej strony `pagerState.settledPage`
+  (stabilny). Pułapkę z [[viewer-pager-restore-sync]] (settledPage kontra restore) rozwiązano
+  inaczej niż w viewerze: pager tworzony **po** load z `initialPage = przywrócona/domyślna
+  strona`, więc nie potrzeba synchronizacji VM→pager (scroll-request).
+- **`InvalidPlacement`** dostał własny komunikat (`signature_error_invalid_page`, 8 języków)
+  zamiast wspólnego `signature_error_save`.
+
+**Weryfikacja na urządzeniu (A065, wymagana dla S2):** native_28p — domyślnie strona 28/28;
+przewijanie płynne (render per-strona ~100 ms), licznik natychmiastowy; podpis ustawiony na
+stronie 14 trafił **wyłącznie** na stronę 14; rotacja i process death (nowy PID po `am kill`,
+powrót z recents) zachowały stronę i pozycję; zero crashy.
+
+**Testy:** `LoadSigningSessionUseCaseTest` (domyślna strona = ostatnia/0, render właściwego
+indeksu), `SignDocumentViewModelTest` (zmiana strony zachowuje placement per strona; restore
+z `SavedStateHandle`; zapis podpisuje bieżącą stronę).
 
 **Problem:** #1, #2. To jest slice, który zamienia demo w produkt.
 

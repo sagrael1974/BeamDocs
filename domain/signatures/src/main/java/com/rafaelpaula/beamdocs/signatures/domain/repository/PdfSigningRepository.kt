@@ -7,8 +7,9 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 
 interface PdfSigningRepository {
-    suspend fun renderFirstPage(
+    suspend fun renderPage(
         pdfPath: String,
+        pageIndex: Int,
         targetWidth: Int = DEFAULT_SIGNING_PREVIEW_MAX_WIDTH
     ): SignaturePagePreview?
 

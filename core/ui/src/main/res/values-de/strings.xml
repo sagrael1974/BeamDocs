@@ -55,6 +55,8 @@
     <string name="signature_unavailable_too_many_pages_body">Diese PDF hat %1$d Seiten. Signieren unterstützt bis zu %2$d Seiten. Die Originaldatei wurde nicht geändert.</string>
     <string name="signature_unavailable_too_large_title">PDF zu groß</string>
     <string name="signature_unavailable_too_large_body">Diese PDF ist derzeit zu groß zum Signieren. Die Originaldatei wurde nicht geändert.</string>
+    <string name="signature_page_indicator">Seite %1$d von %2$d</string>
+    <string name="signature_error_invalid_page">Diese Seite kann nicht mehr signiert werden. Geh zurück und versuch es erneut.</string>
 
     <!-- Document Detail -->
     <string name="detail_title">Details</string>
