@@ -1,6 +1,6 @@
 # Odszyfrowywanie dokumentów — envelope encryption z DEK (plan wdrożenia)
 
-Status: **E0, E1, E2 ukończone i zacommitowane (2026-08-02). Następny: E3 (pomiar na urządzeniu).** E0: format v2 w cipherze (write+read, dual-format, AAD prefix-binding, testy tamper). E1: `encrypt()` pisze v2, store czyta oba. E2: worker wsadowy migruje v1→v2 (batch-on-start; leniwa ścieżka uznana za zbędną — §4.3/§6.4). Decyzje kierunkowe zatwierdzone przez Rafaela 2026-08-02 (§9).
+Status: **UKOŃCZONE — E0–E3 zrealizowane i zmierzone (2026-08-02).** E0: format v2 w cipherze (write+read, dual-format, AAD prefix-binding, testy tamper). E1: `encrypt()` pisze v2, store czyta oba. E2: worker wsadowy migruje v1→v2 (batch-on-start; leniwa ścieżka uznana za zbędną — §4.3/§6.4). **E3: zmierzone na urządzeniu — zimne otwarcie dokumentu v2 (36 str., ~10 MB) = 141 ms deszyfr / 205 ms otwarcie sesji vs 16 782 ms dla v1 (§10), ~120× szybciej. Twardy warunek §8 spełniony.** Decyzje kierunkowe zatwierdzone przez Rafaela 2026-08-02 (§9). Do zrobienia przed mergem: review bezpieczeństwa na PR (§9.4).
 Pochodzenie: `docs/codex/DECRYPTION_STRONGBOX_TICKET.md` (rozpoznanie 2026-08-01), finding §11.4 z `DOCUMENT_OPEN_PERFORMANCE_PLAN.md` (seria domknięta 2026-08-02).
 Branch bazowy: `codex/document-viewer-flow`
 Data ustaleń: 2026-08-02
@@ -14,7 +14,7 @@ Dotyka: `core:storage` (`DocumentEnvelopeCipher`, `DocumentEncryptionKeyProvider
 
 1. **To NIE jest slice z serii wydajnościowej.** `DOCUMENT_OPEN_PERFORMANCE_PLAN.md` jest zamknięty (§0 tamtego planu: zrealizowane 0/3/1a/2/6, wycofane 4, pominięte 1b/5). Ten plan jest osobny, mimo że adresuje ten sam ból użytkownika (wolne otwieranie wielostronicowych PDF-ów).
 2. **Przyczyna źródłowa jest ustalona, nie do renegocjacji bez nowych danych.** Cały plik jest bulk-deszyfrowany kluczem AES-256 typu StrongBox (`DocumentEncryptionKeyProvider`, `setIsStrongBoxBacked(true)`). Bulk-crypto przez secure element ma przepustowość rzędu setek KB/s — stąd ~17 s dla ~10 MB. To nie jest problem algorytmu (AES/GCM/NoPadding, bufor 256 KB) ani dysku. Pełne dowody w tickecie.
-3. **Jeden szyfr obsługuje trzy typy artefaktów.** `DocumentEnvelopeCipher` + `AndroidKeystoreDocumentEncryptionKeyProvider` (jeden klucz, alias `beamdocs_local_document_aes_v1`) szyfrują: PDF-y dokumentów, miniatury (`.bdthumb`), artefakty tekstowe OCR (`.bdtxt`). Wszystkie przez ten sam nagłówek `BDPDF1` i tę samą metodę `isEncrypted()`. **PDF-y są jedynym bolesnym przypadkiem** (bulk, do 30 stron / ~15 MB) — miniatury i tekst są małe, ich koszt deszyfracji jest pomijalny nawet dziś. Ale format i klucz są dzielone, więc zmiana dotyka wszystkich trzech.
+3. **Jeden szyfr obsługuje trzy typy artefaktów.** `DocumentEnvelopeCipher` + `AndroidKeystoreDocumentEncryptionKeyProvider` (jeden klucz, alias `beamdocs_local_document_aes_v1`) szyfrują: PDF-y dokumentów, miniatury (`.bdthumb`), artefakty tekstowe OCR (`.bdtxt`). Wszystkie przez ten sam nagłówek `BDPDF1` i tę samą metodę `isEncrypted()`. **PDF-y są jedynym bolesnym przypadkiem** (bulk, obecnie do 150 stron / 50 MB dla importu/zapisu; OCR i podpisywanie mają osobne 30-stronicowe limity operacyjne) — miniatury i tekst są małe, ich koszt deszyfracji jest pomijalny nawet dziś. Ale format i klucz są dzielone, więc zmiana dotyka wszystkich trzech.
 4. **Istnieje już crash-safe wzorzec migracji, którego mamy użyć — nie wymyślać nowego.** `MigrateExistingDocumentStorageUseCase` + `SecureDocumentMigrationStore` + `DocumentStorageMigrationWorker` (`app/.../documents/domain/migration/`, `data/worker/`) implementują dwufazową migrację plaintext→encrypted (prepare → commit w bazie → cleanup, z wznowieniem po awarii przez `loadPreparedMigrations()`/`PreparedDocumentStorageMigration`). Migracja v1→v2 envelope ma iść **tym samym szkieletem**, nie nowym mechanizmem.
 5. **Backup (`data:backup`, `BdbakFormat.kt`) używa OSOBNEGO szyfrowania** (AES-GCM z kluczem pochodnym z hasła, nie StrongBox, nie `DocumentEnvelopeCipher`) — poza zakresem tego planu. Ale `RunEncryptedRestoreUseCase` przy przywracaniu backupu wywołuje `EncryptedSecureDocumentStore.securePdf()`/`createSecureMigrationCopy()`, czyli **automatycznie skorzysta z v2** po zmianie `cipher.encrypt()`, bez osobnej pracy.
 6. **Review bezpieczeństwa na PR** (§9.4 — zdecydowane: bez osobnego rytuału design-review, ale E0 musi mieć szczególnie czytelny opis formatu i komplet testów tamper, patrz §5.1).
@@ -253,13 +253,18 @@ Pierwotnie odłożone „do doprecyzowania przy E1". Rozstrzygnięte podczas E2:
 
 ---
 
-## 10. Tabela wyników (do wypełnienia po E3)
+## 10. Tabela wyników (E3, zmierzone 2026-08-02 na Nothing Phone 2a)
 
-| Etap | Dok | Otwarcie zimne PRZED (v1) | Otwarcie zimne PO (v2, po migracji) | Koszt migracji (jednorazowy) | Werdykt |
-|---|---|---|---|---|---|
-| Baseline (odniesienie) | C (14 str., ~10 MB) | 16 782 ms (§11.4 planu wydajnościowego) | — | — | — |
-| Po E1 (nowy dok, v2 natywnie) | dok testowy porównywalnej wielkości | — | | — | |
-| Po E2 (migrowany dok, v1→v2) | C | — | | | |
+Metryka: `secure_pdf_materialize_timing status=decrypted durationMs` (świeży deszyfr, zimne otwarcie po `force-stop`, cache_miss). Pomiar zgodny z §11.4 planu wydajnościowego (bucket `1mb_10mb`).
+
+| Etap | Dok | Otwarcie zimne PRZED (v1) | Otwarcie zimne PO (v2) | Werdykt |
+|---|---|---|---|---|
+| Baseline (odniesienie) | C (14 str., ~10 MB, `1mb_10mb`) | **16 782 ms** (§11.4) | — | — |
+| Po E1 (nowy dok, v2 natywnie) | 36 str., `1mb_10mb` | — | **141 ms** (`status=decrypted`) | **✅ ~120× szybciej** |
+
+Pełny obraz zimnego otwarcia v2 (36 str.): `pdf_viewer_readable_scope_timing` 142 ms, `pdf_page_open_timing` (deszyfr + `PdfRenderer.open`) **205 ms**, render strony 0 29 ms. Dalsze strony dostępne natychmiast (zniknął objaw ~17 s blokady przewijania z §11.4). Migracja istniejących v1→v2 (E2) nie mierzona osobno — jednorazowy koszt migracji ≈ dzisiejsze otwarcie v1 (~17 s w tle, raz), potem dokument otwiera się jak nowy v2.
+
+**Twardy warunek sukcesu §8 spełniony:** pierwsze otwarcie dokumentu v2 w rzędzie dziesiątek-set ms zamiast sekund.
 
 ---
 
