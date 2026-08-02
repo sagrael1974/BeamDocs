@@ -179,6 +179,7 @@ Nawet po pełnej migracji, kod odczytu v1 **zostaje w `DocumentEnvelopeCipher` b
    - **Splicing:** wklejenie `dekNonce`+`wrappedDek` z pliku A w miejsce tych pól w pliku B (content B nietknięty) → `decrypt` rzuca (AAD_content się nie zgadza — dowód, że wiązanie z §2.2 działa, nie tylko warstwa wrap).
    - Nagłówek podmieniony `"BDPDF2"`→`"BDPDF1"` bez zmiany reszty bajtów → `decrypt` nie próbuje interpretować jako v1 w sposób, który by się "powiódł" z błędnym wynikiem (albo jawnie rzuca przy niezgodnej długości/formacie, albo AAD się nie zgadza przy próbie v1-decode — do zweryfikowania w implementacji, ale wynik musi być: błąd, nigdy cichy zły plaintext).
 6. Wymiary segmentów: `wrappedDek` zawsze 48 B (32B DEK + 16B tag), zgodnie z `Cipher.getInstance("AES/GCM/NoPadding")` — test na stały rozmiar, nie zgadywanie.
+7. **Test instrumentalny (`androidTest`, na urządzeniu/Conscrypt):** `DocumentEnvelopeCipherTamperInstrumentedTest` powtarza tamper warstwy treści (content ciphertext + contentNonce) przy 300 KB (> bufor 256 KB) na realnym runtime. Powód: warstwa treści deszyfruje przez `CipherInputStream`, którego propagacja błędu tagu GCM jest zależna od providera (OpenJDK/libcore historycznie połyka `BadPaddingException`). Testy JVM walidują tylko provider desktopowy. **Zweryfikowane 2026-08-02 na Nothing Phone 2a: Conscrypt rzuca — integralność treści egzekwowana na urządzeniu** (ustalenie główne z review bezpieczeństwa zamknięte).
 
 ### 5.2 `EncryptedSecureDocumentStoreTest`
 1. Nowy dokument zapisany dziś → plik na dysku ma nagłówek v2 (nie v1).
