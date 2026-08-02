@@ -1,6 +1,6 @@
 # Odszyfrowywanie dokumentów — envelope encryption z DEK (plan wdrożenia)
 
-Status: **Decyzje kierunkowe zatwierdzone przez Rafaela 2026-08-02 (§9). E0 gotowe do rozpoczęcia** — patrz §0 kolejność etapów. Format v2 sprecyzowany o jawne wiązanie AAD (§2.2/§2.3) po review Rafaela.
+Status: **E0, E1, E2 ukończone i zacommitowane (2026-08-02). Następny: E3 (pomiar na urządzeniu).** E0: format v2 w cipherze (write+read, dual-format, AAD prefix-binding, testy tamper). E1: `encrypt()` pisze v2, store czyta oba. E2: worker wsadowy migruje v1→v2 (batch-on-start; leniwa ścieżka uznana za zbędną — §4.3/§6.4). Decyzje kierunkowe zatwierdzone przez Rafaela 2026-08-02 (§9).
 Pochodzenie: `docs/codex/DECRYPTION_STRONGBOX_TICKET.md` (rozpoznanie 2026-08-01), finding §11.4 z `DOCUMENT_OPEN_PERFORMANCE_PLAN.md` (seria domknięta 2026-08-02).
 Branch bazowy: `codex/document-viewer-flow`
 Data ustaleń: 2026-08-02
@@ -23,9 +23,9 @@ Dotyka: `core:storage` (`DocumentEnvelopeCipher`, `DocumentEncryptionKeyProvider
 
 | # | Etap | Zakres | Zależności | Ryzyko |
 |---|---|---|---|---|
-| 1. | **E0** | Format v2 + `DocumentEnvelopeCipherV2` (czysta implementacja, brak integracji) | — | niskie |
-| 2. | **E1** | Dual-read: `EncryptedSecureDocumentStore` czyta v1 i v2, pisze tylko v2 dla nowych dokumentów | E0 | średnie |
-| 3. | **E2** | Migracja: hybryda — leniwie przy dostępie (główny mechanizm) + worker wsadowy jako dogrywka | E1 | średnie-wysokie |
+| 1. | **E0** ✅ | Format v2 + cipher (write+read, dual-format, testy tamper) | — | niskie |
+| 2. | **E1** ✅ | Dual-read: store czyta v1 i v2, pisze v2 dla nowych dokumentów | E0 | średnie |
+| 3. | **E2** ✅ | Migracja v1→v2 przez worker wsadowy (batch-on-start; bez leniwej ścieżki — §4.3) | E1 | średnie-wysokie |
 | 4. | **E3** | Pomiar na urządzeniu + zamknięcie (analogiczne do §11 planu wydajnościowego) | E2 | niskie |
 
 **Dlaczego dual-read przed migracją, nie odwrotnie.** Migracja wsadowa dużej biblioteki dokumentów na starcie apki jest ryzykowna (crash w trakcie, low battery, storage full). Dual-read (E1) pozwala nowym dokumentom być od razu szybkimi (v2), a istniejące zostają czytelne (v1) niezależnie od tego, kiedy/czy migracja się skończy. Migracja (E2) jest wtedy przyspieszeniem w tle, nie warunkiem działania appki.
@@ -145,13 +145,18 @@ val pdfNeedsMigration = !migrationStore.isSecurePath(document.fileUri) ||
 
 Migracja v1→v2 dla dokumentu wymaga **jednego** pełnego przebiegu starym powolnym kluczem StrongBox (deszyfracja v1) + jednego szybkiego zapisu v2. Dla dużego dokumentu (~15 MB) to nadal ~17-25 s **per dokument, ale tylko raz, w tle, poza ścieżką otwierania**.
 
-### 4.3 Kiedy migrować — ZATWIERDZONE: hybryda
+### 4.3 Kiedy migrować — ZREWIDOWANE 2026-08-02: batch-on-start, bez leniwej ścieżki
 
-**Decyzja Rafaela 2026-08-02:**
-- **Główny mechanizm: leniwie przy dostępie.** Dokument migruje się do v2 przy pierwszym otwarciu po aktualizacji — użytkownik i tak czeka na deszyfrację v1 tego otwarcia, dopisujemy v2 zamiast tylko czytać. Pierwsze otwarcie po update nie jest szybsze (nadal v1), ale **drugie już tak**. Zero dodatkowego kosztu baterii dla nieużywanych dokumentów.
-- **Dogrywka: worker wsadowy w tle** (`DocumentStorageMigrationWorker`, `WorkManager Constraints`: WiFi/ładowanie/idle), żeby dokumenty nigdy nieotwierane też się kiedyś zmigrowały, nie zostając trwale na wolnym v1.
+Pierwotnie zatwierdzono hybrydę (leniwie przy dostępie + wsadowa dogrywka). **Podczas E2 odkryto, że założenie hybrydy było zbędne:**
 
-Uzasadnienie: najszybszy odczuwalny efekt (aktywnie używane dokumenty migrują się organicznie) bez ryzyka telefonu grzejącego się w tle nad całą biblioteką na starcie.
+- `MainActivity.onCreate` woła `documentStorageMigrationScheduler.enqueue()` **na każdym starcie aplikacji** (`ExistingWorkPolicy.KEEP`). Worker wsadowy już dziś przechodzi całą bibliotekę, a po E2 migruje też v1→v2 dla wszystkich dokumentów. To ten sam, już zaakceptowany wzorzec, którym działa istniejąca migracja plaintext→encrypted (również wolny bulk-crypto StrongBox na starcie).
+- Migracja jest więc **kompletna bez osobnej ścieżki leniwej** — batch pokrywa całą bibliotekę, jest crash-safe i wznawialny (`resumePreparedMigrations` + `KEEP` re-enqueue na kolejnym starcie).
+- Ścieżka leniwa dałaby tylko **zmianę kolejności** (dokument otwarty migruje przed innymi w kolejce batcha) — zysk marginalny, bo batch i tak do niego dojdzie.
+- **Prawdziwy koszt leniwej ścieżki jest realny:** migracja zmienia ścieżkę pliku (§6.1, nowy plik + update bazy), więc trigger musi sięgnąć z `EncryptedSecureDocumentStore` (`core:storage`) do bazy w warstwie `app` (`DocumentsRepository.updateDocumentStorage`) — store nie zna ani repozytorium, ani `documentId`. To oznacza nowy single-doc use case + trigger w gorącej ścieżce otwierania + wiring DB. Złożoność w gorącym miejscu, dla marginalnego zysku.
+
+**Decyzja: E2 zamknięte na samym workerze wsadowym (batch-on-start), leniwa ścieżka pominięta** — ta sama dyscyplina co przy wycofaniu Slice 4 (precedens F12: nie dokładać złożoności bez wykazanej wartości). **Constraints:** worker świadomie **bez** `WorkManager Constraints` — jest współdzielony z pilną dla bezpieczeństwa migracją plaintext→encrypted, która nie może czekać na ładowanie/idle; to samo pacing dotyczy więc v1→v2.
+
+**Warunek powrotu do leniwej ścieżki:** jeśli pomiar/dogfooding (E3) pokaże, że batch-on-start zauważalnie grzeje/rozładowuje przy dużych bibliotekach, wracamy do leniwej migracji jako świadomej optymalizacji — z danymi, nie z góry.
 
 ### 4.4 v1 nigdy nie znika przymusowo
 
@@ -208,9 +213,9 @@ Dzisiejsza migracja plaintext→encrypted **tworzy nowy plik** (`createSecureDoc
 
 **Decyzja Rafaela 2026-08-02:** żadne różnicowanie migracji po typie dokumentu (`DocumentClassifier.KEY_MEDICAL`, `KEY_BANK` itd.). Ostrożność ma wynikać z samego mechanizmu migracji (crash-safe prepare/commit/cleanup, §4.1), nie z klasyfikacji treści — inaczej storage dostaje coupling do warstwy klasyfikacji dokumentów, co jest niepotrzebną komplikacją.
 
-### 6.4 Do doprecyzowania przy E1 (nie blokuje E0)
+### 6.4 Leniwa ścieżka — ROZSTRZYGNIĘTE 2026-08-02: nie robimy
 
-Dokładny punkt w ścieżce otwierania viewera, gdzie wpina się leniwy zapis v2 po odczycie v1 (§4.3) — prawdopodobnie w `EncryptedSecureDocumentStore.prepareReadablePdf`/`reusableReadablePdfLocked`, po udanym `cipher.decrypt()` v1, dopisać asynchroniczny re-encrypt do v2 + update bazy przez ten sam `SecureDocumentMigrationStore`. Nie projektować szczegółowo teraz — E0 nie tego dotyczy.
+Pierwotnie odłożone „do doprecyzowania przy E1". Rozstrzygnięte podczas E2: **leniwej ścieżki nie implementujemy** — batch-on-start pokrywa całą bibliotekę (§4.3), a wpięcie leniwego re-encryptu wymagałoby dostępu do bazy z warstwy storage (zmiana ścieżki pliku, §6.1), czyli sporej złożoności w gorącej ścieżce otwierania dla marginalnego zysku (jedynie kolejność migracji). Zostawione jako warunkowa przyszła optymalizacja (§4.3, warunek powrotu).
 
 ---
 
