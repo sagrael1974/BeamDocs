@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.migration
 
+import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeFormat
 import com.rafaelpaula.beamdocs.core.file.PreparedDocumentStorageMigration
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
@@ -37,6 +38,34 @@ class MigrateExistingDocumentStorageUseCaseTest {
         assertEquals(DocumentStorageMigrationResult(migrated = 1, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
         assertEquals(listOf(StorageUpdate(1L, "secure/one.bdpdf", "secure/one.bdthumb")), repository.storageUpdates)
         assertEquals(listOf("plain/one.pdf", "plain/one.jpg"), store.deletedPlaintext)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
+    }
+
+    @Test
+    fun invoke_migratesLegacyV1DocumentsToV2() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(
+                document(id = 3L, fileUri = "secure/legacy.bdpdf", thumbnailUri = "secure/legacy.bdthumb")
+            )
+        )
+        val store = FakeMigrationStore(
+            legacyV1Paths = setOf("secure/legacy.bdpdf", "secure/legacy.bdthumb"),
+            copies = mapOf(
+                "secure/legacy.bdpdf" to SecureDocumentMigrationCopyResult.Created("secure/legacy.bdpdf", "secure/legacy-v2.bdpdf")
+            ),
+            thumbnailCopies = mapOf(
+                "secure/legacy.bdthumb" to SecureDocumentMigrationCopyResult.Created("secure/legacy.bdthumb", "secure/legacy-v2.bdthumb")
+            )
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 1, skipped = 0, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(
+            listOf(StorageUpdate(3L, "secure/legacy-v2.bdpdf", "secure/legacy-v2.bdthumb")),
+            repository.storageUpdates
+        )
+        assertEquals(listOf("secure/legacy.bdpdf", "secure/legacy.bdthumb"), store.deletedPlaintext)
         assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
     }
 
@@ -218,6 +247,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
 
     private class FakeMigrationStore(
         private val securePaths: Set<String> = emptySet(),
+        private val legacyV1Paths: Set<String> = emptySet(),
         private val copies: Map<String, SecureDocumentMigrationCopyResult> = emptyMap(),
         private val thumbnailCopies: Map<String, SecureDocumentMigrationCopyResult> = emptyMap(),
         private val plaintextDeleteFailures: Set<String> = emptySet(),
@@ -229,6 +259,12 @@ class MigrateExistingDocumentStorageUseCaseTest {
         val deletedSecureCopies = mutableListOf<String>()
 
         override fun isSecurePath(path: String): Boolean = path in securePaths
+
+        override fun formatVersion(path: String): DocumentEnvelopeFormat = when {
+            path in securePaths -> DocumentEnvelopeFormat.V2
+            path in legacyV1Paths -> DocumentEnvelopeFormat.V1
+            else -> DocumentEnvelopeFormat.PLAINTEXT
+        }
 
         override fun createSecureMigrationCopy(plainPdfPath: String): SecureDocumentMigrationCopyResult {
             createdCopySources += plainPdfPath

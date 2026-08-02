@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.migration
 
+import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeFormat
 import com.rafaelpaula.beamdocs.core.file.PreparedDocumentStorageMigration
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
@@ -24,7 +25,9 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
             plaintextLeftovers += resumePreparedMigrations(documents)
 
             documents.forEach { document ->
-                val pdfNeedsMigration = !migrationStore.isSecurePath(document.fileUri)
+                // Migrate anything that is not yet v2: plaintext (legacy unencrypted) or a v1
+                // envelope (slow StrongBox bulk crypto). See DOCUMENT_DECRYPTION_ENVELOPE_PLAN §4.1.
+                val pdfNeedsMigration = migrationStore.formatVersion(document.fileUri) != DocumentEnvelopeFormat.V2
                 val thumbnailNeedsMigration = document.thumbnailUri.needsMigration()
                 if (!pdfNeedsMigration && !thumbnailNeedsMigration) {
                     skipped += 1
@@ -74,7 +77,7 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
         }
 
     private fun String?.needsMigration(): Boolean =
-        !isNullOrBlank() && !migrationStore.isSecurePath(this)
+        !isNullOrBlank() && migrationStore.formatVersion(this) != DocumentEnvelopeFormat.V2
 
     private fun prepareMigration(
         document: DocumentItem,

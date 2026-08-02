@@ -3,6 +3,9 @@ package com.rafaelpaula.beamdocs.core.file
 interface SecureDocumentMigrationStore {
     fun isSecurePath(path: String): Boolean
 
+    /** On-disk envelope format of the artifact at [path] (drives v1->v2 upgrade decisions). */
+    fun formatVersion(path: String): DocumentEnvelopeFormat
+
     fun createSecureMigrationCopy(plainPdfPath: String): SecureDocumentMigrationCopyResult
 
     fun createSecureThumbnailMigrationCopy(plainThumbnailPath: String): SecureDocumentMigrationCopyResult

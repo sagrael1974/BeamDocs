@@ -260,50 +260,75 @@ class EncryptedSecureDocumentStore @Inject constructor(
     override fun isSecurePath(path: String): Boolean =
         cipher.isEncrypted(File(path))
 
-    override fun createSecureMigrationCopy(plainPdfPath: String): SecureDocumentMigrationCopyResult {
-        val plainFile = File(plainPdfPath)
-        if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) {
+    override fun formatVersion(path: String): DocumentEnvelopeFormat = cipher.formatVersion(File(path))
+
+    override fun createSecureMigrationCopy(plainPdfPath: String): SecureDocumentMigrationCopyResult =
+        createSecureUpgradeCopy(plainPdfPath, ::createSecureDocumentFile, "secure_migration_copy_failed")
+
+    override fun createSecureThumbnailMigrationCopy(plainThumbnailPath: String): SecureDocumentMigrationCopyResult =
+        createSecureUpgradeCopy(plainThumbnailPath, ::createSecureThumbnailFile, "secure_thumbnail_migration_copy_failed")
+
+    /**
+     * Produces a fresh v2-encrypted copy of [sourcePath], whether the source is plaintext or a
+     * legacy v1 envelope. A v1 source is decrypted to a short-lived readable temp file (in the
+     * lock-wiped readable cache dir) and re-encrypted to v2; the temp is always deleted. Already-v2
+     * sources are left in place.
+     */
+    private fun createSecureUpgradeCopy(
+        sourcePath: String,
+        destinationFactory: (String) -> File,
+        errorCode: String
+    ): SecureDocumentMigrationCopyResult {
+        val sourceFile = File(sourcePath)
+        if (!sourceFile.exists() || !sourceFile.isFile || !sourceFile.canRead()) {
             return SecureDocumentMigrationCopyResult.SourceMissing
         }
-        if (cipher.isEncrypted(plainFile)) return SecureDocumentMigrationCopyResult.AlreadySecure
+        return when (cipher.formatVersion(sourceFile)) {
+            DocumentEnvelopeFormat.V2 -> SecureDocumentMigrationCopyResult.AlreadySecure
+            DocumentEnvelopeFormat.UNKNOWN -> SecureDocumentMigrationCopyResult.Failed
+            DocumentEnvelopeFormat.PLAINTEXT ->
+                writeV2Copy(sourceFile, destinationFactory, errorCode) { dest -> cipher.encrypt(sourceFile, dest) }
+            DocumentEnvelopeFormat.V1 ->
+                writeV2Copy(sourceFile, destinationFactory, errorCode) { dest -> reEncryptV1ToV2(sourceFile, dest) }
+        }
+    }
 
-        val encryptedFile = createSecureDocumentFile(plainFile.nameWithoutExtension)
+    private fun writeV2Copy(
+        sourceFile: File,
+        destinationFactory: (String) -> File,
+        errorCode: String,
+        write: (File) -> Unit
+    ): SecureDocumentMigrationCopyResult {
+        val encryptedFile = destinationFactory(sourceFile.nameWithoutExtension)
         return runCatching {
-            cipher.encrypt(plainFile, encryptedFile)
+            write(encryptedFile)
             SecureDocumentMigrationCopyResult.Created(
-                plainPdfPath = plainFile.absolutePath,
+                plainPdfPath = sourceFile.absolutePath,
                 securePdfPath = encryptedFile.absolutePath
             )
         }.onFailure {
             encryptedFile.delete()
-            privacyLogger.error(SafeErrorCode.of("secure_migration_copy_failed"))
+            privacyLogger.error(SafeErrorCode.of(errorCode))
         }.getOrDefault(SecureDocumentMigrationCopyResult.Failed)
     }
 
-    override fun createSecureThumbnailMigrationCopy(plainThumbnailPath: String): SecureDocumentMigrationCopyResult {
-        val plainFile = File(plainThumbnailPath)
-        if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) {
-            return SecureDocumentMigrationCopyResult.SourceMissing
+    private fun reEncryptV1ToV2(v1File: File, destinationV2File: File) {
+        val tempPlain = createReadableTempFile(v1File)
+        try {
+            cipher.decrypt(v1File, tempPlain)
+            cipher.encrypt(tempPlain, destinationV2File)
+        } finally {
+            tempPlain.delete()
         }
-        if (cipher.isEncrypted(plainFile)) return SecureDocumentMigrationCopyResult.AlreadySecure
-
-        val encryptedFile = createSecureThumbnailFile(plainFile.nameWithoutExtension)
-        return runCatching {
-            cipher.encrypt(plainFile, encryptedFile)
-            SecureDocumentMigrationCopyResult.Created(
-                plainPdfPath = plainFile.absolutePath,
-                securePdfPath = encryptedFile.absolutePath
-            )
-        }.onFailure {
-            encryptedFile.delete()
-            privacyLogger.error(SafeErrorCode.of("secure_thumbnail_migration_copy_failed"))
-        }.getOrDefault(SecureDocumentMigrationCopyResult.Failed)
     }
 
     override fun deleteMigratedPlaintext(plainPdfPath: String): Boolean {
         val plainFile = File(plainPdfPath)
         if (!plainFile.exists()) return true
-        if (cipher.isEncrypted(plainFile)) return true
+        // The migrated-away original is either plaintext or a legacy v1 envelope; both are safe to
+        // remove once their v2 replacement committed. Never delete a v2 file here — it may be the
+        // live secured copy.
+        if (cipher.formatVersion(plainFile) == DocumentEnvelopeFormat.V2) return true
         return runCatching { plainFile.delete() }
             .onFailure { privacyLogger.error(SafeErrorCode.of("migrated_plaintext_delete_failed")) }
             .getOrDefault(false)
