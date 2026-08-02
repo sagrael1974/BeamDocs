@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.RenderSigningPageUseCase
@@ -20,6 +22,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -33,6 +38,7 @@ import org.mockito.kotlin.whenever
 class SignDocumentViewModelTest {
     private val loadSigningSessionUseCase: LoadSigningSessionUseCase = mock()
     private val renderSigningPageUseCase: RenderSigningPageUseCase = mock()
+    private val detectSignatureFieldUseCase: DetectSignatureFieldUseCase = mock()
     private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase = mock()
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase = mock()
     private val stringResourceProvider: StringResourceProvider = mock()
@@ -62,6 +68,7 @@ class SignDocumentViewModelTest {
         SignDocumentViewModel(
             loadSigningSessionUseCase = loadSigningSessionUseCase,
             renderSigningPageUseCase = renderSigningPageUseCase,
+            detectSignatureFieldUseCase = detectSignatureFieldUseCase,
             selectSigningSignatureUseCase = selectSigningSignatureUseCase,
             saveSignedCopyUseCase = saveSignedCopyUseCase,
             stringResourceProvider = stringResourceProvider,
@@ -163,5 +170,49 @@ class SignDocumentViewModelTest {
             eq(7L),
             check { placement -> assertEquals(12, placement.pageIndex) }
         )
+    }
+
+    @Test
+    fun `applies detected field automatically when the user has not moved`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(detectSignatureFieldUseCase(any(), any())).thenReturn(
+            SignatureFieldSuggestion(xPercent = 0.4f, yPercent = 0.8f, widthPercent = 0.3f, pageIndex = 3)
+        )
+        val vm = viewModel()
+
+        vm.load(7L)
+
+        assertEquals(3, vm.uiState.value.currentPageIndex)
+        assertEquals(0.4f, vm.uiState.value.currentPlacement.xPercent)
+        assertTrue(vm.uiState.value.foundSignatureField)
+        assertNull(vm.uiState.value.pendingFieldSuggestion)
+    }
+
+    @Test
+    fun `does not steal control when the user already moved`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(detectSignatureFieldUseCase(any(), any())).thenReturn(
+            SignatureFieldSuggestion(xPercent = 0.4f, yPercent = 0.8f, widthPercent = 0.3f, pageIndex = 3)
+        )
+        val vm = viewModel(
+            SavedStateHandle(
+                mapOf(
+                    "sign_current_page_index" to 19,
+                    "sign_user_moved" to true
+                )
+            )
+        )
+
+        vm.load(7L)
+
+        // Stayed on the user's page; the field is offered, not applied.
+        assertEquals(19, vm.uiState.value.currentPageIndex)
+        assertNotNull(vm.uiState.value.pendingFieldSuggestion)
+        assertEquals(3, vm.uiState.value.pendingFieldSuggestion!!.pageIndex)
+
+        // Opting in applies it.
+        vm.goToFoundField()
+        assertEquals(3, vm.uiState.value.currentPageIndex)
+        assertNull(vm.uiState.value.pendingFieldSuggestion)
     }
 }

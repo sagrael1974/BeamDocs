@@ -36,19 +36,13 @@ class LoadSigningSessionUseCase @Inject constructor(
         }
 
         // Contracts are signed on the last page — default there for multi-page
-        // documents (OCR in S3 may later point somewhere more specific).
+        // documents. OCR (DetectSignatureFieldUseCase) runs asynchronously after
+        // this returns and may move the signature to a detected field.
         val defaultPageIndex = if (document.pageCount > 1) document.pageCount - 1 else 0
 
+        // Render the default page only to confirm the PDF is readable; the preview
+        // itself is drawn per-page in the UI. No OCR on the load path.
         val pagePreview = pdfSigningRepository.renderPage(document.fileUri, defaultPageIndex)
-        val suggestion = pagePreview?.let { pdfSigningRepository.findSignatureField(it) }
-        val placement = suggestion?.let {
-            SignaturePlacement(
-                pageIndex = defaultPageIndex,
-                xPercent = it.xPercent,
-                yPercent = it.yPercent,
-                widthPercent = it.widthPercent
-            )
-        } ?: DEFAULT_PLACEMENT.copy(pageIndex = defaultPageIndex)
         val signature = signatureRepository.getDefaultSignature()
 
         return LoadSigningSessionResult.Success(
@@ -58,8 +52,8 @@ class LoadSigningSessionUseCase @Inject constructor(
             unavailableReason = if (pagePreview == null) SigningUnavailableReason.Unreadable else null,
             pageCount = document.pageCount,
             currentPageIndex = defaultPageIndex,
-            placement = placement,
-            foundSignatureField = suggestion != null
+            placement = DEFAULT_PLACEMENT.copy(pageIndex = defaultPageIndex),
+            foundSignatureField = false
         )
     }
 

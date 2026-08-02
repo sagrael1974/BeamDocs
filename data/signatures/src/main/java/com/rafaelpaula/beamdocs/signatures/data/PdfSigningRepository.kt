@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldKeywords
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
@@ -93,20 +94,10 @@ class PdfSigningRepository @Inject constructor(
 
             val pageWidth = pageBitmap.width.toFloat()
             val pageHeight = pageBitmap.height.toFloat()
-            val keywords = listOf(
-                "signature",
-                "signed by",
-                "podpis",
-                "data i podpis",
-                "unterschrift"
-            )
 
             val candidate = text.textBlocks
                 .flatMap { it.lines }
-                .firstOrNull { line ->
-                    val normalized = line.text.lowercase()
-                    keywords.any { normalized.contains(it) }
-                }
+                .firstOrNull { line -> SignatureFieldKeywords.matches(line.text) }
                 ?: return null
 
             val box = candidate.boundingBox ?: return null

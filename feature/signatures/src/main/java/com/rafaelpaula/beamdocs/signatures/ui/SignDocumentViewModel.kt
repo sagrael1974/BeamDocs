@@ -7,7 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.RenderSigningPageUseCase
@@ -30,6 +32,7 @@ import kotlinx.coroutines.launch
 class SignDocumentViewModel @Inject constructor(
     private val loadSigningSessionUseCase: LoadSigningSessionUseCase,
     private val renderSigningPageUseCase: RenderSigningPageUseCase,
+    private val detectSignatureFieldUseCase: DetectSignatureFieldUseCase,
     private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase,
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase,
     private val stringResourceProvider: StringResourceProvider,
@@ -41,12 +44,19 @@ class SignDocumentViewModel @Inject constructor(
     private val _events = Channel<SignDocumentEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
+    // One-shot page scrolls the pager applies (OCR jump / "go to found field").
+    private val _scrollToPage = Channel<Int>(Channel.BUFFERED)
+    val scrollToPage = _scrollToPage.receiveAsFlow()
+
+    // Survives configuration changes (ViewModel is retained) so OCR runs once.
+    private var detectionStarted = false
+
     fun load(documentId: Long) {
         viewModelScope.launch {
             _uiState.value = SignDocumentUiState(isLoading = true)
-            _uiState.value = when (val result = loadSigningSessionUseCase(documentId)) {
+            when (val result = loadSigningSessionUseCase(documentId)) {
                 LoadSigningSessionResult.DocumentMissing -> {
-                    SignDocumentUiState(
+                    _uiState.value = SignDocumentUiState(
                         isLoading = false,
                         errorMessage = stringResourceProvider.getString(R.string.signature_error_document)
                     )
@@ -57,6 +67,7 @@ class SignDocumentViewModel @Inject constructor(
                     val lastIndex = (result.pageCount - 1).coerceAtLeast(0)
                     val restoredPage = savedStateHandle.get<Int>(KEY_PAGE_INDEX)?.coerceIn(0, lastIndex)
                     val restoredPlacements = savedStateHandle.get<HashMap<Int, SignaturePlacement>>(KEY_PLACEMENTS)
+                    val restoredUserMoved = savedStateHandle.get<Boolean>(KEY_USER_MOVED) ?: false
 
                     val pageIndex = restoredPage ?: result.currentPageIndex
                     val placements: Map<Int, SignaturePlacement> =
@@ -64,8 +75,9 @@ class SignDocumentViewModel @Inject constructor(
 
                     savedStateHandle[KEY_PAGE_INDEX] = pageIndex
                     savedStateHandle[KEY_PLACEMENTS] = HashMap(placements)
+                    savedStateHandle[KEY_USER_MOVED] = restoredUserMoved
 
-                    SignDocumentUiState(
+                    _uiState.value = SignDocumentUiState(
                         isLoading = false,
                         document = result.document,
                         signaturePreview = result.signaturePreview,
@@ -74,8 +86,14 @@ class SignDocumentViewModel @Inject constructor(
                         pageCount = result.pageCount,
                         currentPageIndex = pageIndex,
                         placementByPage = placements,
+                        userMovedSignature = restoredUserMoved,
                         foundSignatureField = result.foundSignatureField
                     )
+
+                    if (result.unavailableReason == null && !detectionStarted) {
+                        detectionStarted = true
+                        detectSignatureField(result.document.fileUri, result.pageCount)
+                    }
                 }
             }
         }
@@ -117,7 +135,13 @@ class SignDocumentViewModel @Inject constructor(
         val normalized = placement.copy(pageIndex = state.currentPageIndex)
         val updated = state.placementByPage + (state.currentPageIndex to normalized)
         savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
-        _uiState.value = state.copy(placementByPage = updated)
+        savedStateHandle[KEY_USER_MOVED] = true
+        _uiState.value = state.copy(placementByPage = updated, userMovedSignature = true)
+    }
+
+    /** User tapped the opt-in action to jump to the detected field. */
+    fun goToFoundField() {
+        _uiState.value.pendingFieldSuggestion?.let(::applyFieldSuggestion)
     }
 
     fun saveSignedCopy() {
@@ -157,6 +181,39 @@ class SignDocumentViewModel @Inject constructor(
         _events.trySend(SignDocumentEvent.NavigateBack)
     }
 
+    private fun detectSignatureField(pdfPath: String, pageCount: Int) {
+        viewModelScope.launch {
+            val suggestion = detectSignatureFieldUseCase(pdfPath, pageCount) ?: return@launch
+            val state = _uiState.value
+            if (state.userMovedSignature) {
+                // Don't steal control — offer it instead.
+                _uiState.value = state.copy(pendingFieldSuggestion = suggestion)
+            } else {
+                applyFieldSuggestion(suggestion)
+            }
+        }
+    }
+
+    private fun applyFieldSuggestion(suggestion: SignatureFieldSuggestion) {
+        val state = _uiState.value
+        val placement = SignaturePlacement(
+            pageIndex = suggestion.pageIndex,
+            xPercent = suggestion.xPercent,
+            yPercent = suggestion.yPercent,
+            widthPercent = suggestion.widthPercent
+        )
+        val updated = state.placementByPage + (suggestion.pageIndex to placement)
+        savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
+        savedStateHandle[KEY_PAGE_INDEX] = suggestion.pageIndex
+        _uiState.value = state.copy(
+            currentPageIndex = suggestion.pageIndex,
+            placementByPage = updated,
+            foundSignatureField = true,
+            pendingFieldSuggestion = null
+        )
+        _scrollToPage.trySend(suggestion.pageIndex)
+    }
+
     private suspend fun selectSignature(request: SelectSigningSignatureRequest) {
         when (val result = selectSigningSignatureUseCase(request)) {
             SelectSigningSignatureResult.Missing -> {
@@ -188,5 +245,6 @@ class SignDocumentViewModel @Inject constructor(
     private companion object {
         const val KEY_PAGE_INDEX = "sign_current_page_index"
         const val KEY_PLACEMENTS = "sign_placement_by_page"
+        const val KEY_USER_MOVED = "sign_user_moved"
     }
 }

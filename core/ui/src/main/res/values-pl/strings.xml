@@ -153,6 +153,7 @@
     <string name="signature_unavailable_too_large_body">Ten PDF jest obecnie zbyt duży do podpisania. Oryginalny plik nie został zmieniony.</string>
     <string name="signature_page_indicator">Strona %1$d z %2$d</string>
     <string name="signature_error_invalid_page">Tej strony nie można już podpisać. Wróć i spróbuj ponownie.</string>
+    <string name="signature_go_to_found_field">Przejdź do znalezionego pola podpisu</string>
     <string name="error_share_failed">Żadna aplikacja nie może udostępnić tego PDF. Dokument pozostaje zapisany w BeamDocs.</string>
     <string name="error_file_missing">Lokalny plik dokumentu jest niedostępny.</string>
     <string name="error_no_storage">Brak wolnego miejsca na urządzeniu. Zwolnij miejsce i spróbuj ponownie.</string>

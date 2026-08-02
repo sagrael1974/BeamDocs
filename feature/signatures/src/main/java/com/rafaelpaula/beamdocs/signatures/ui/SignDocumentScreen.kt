@@ -98,6 +98,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -179,6 +180,8 @@ fun SignDocumentRoute(
         state = state,
         snackbarHostState = snackbarHostState,
         onBack = viewModel::back,
+        scrollToPage = viewModel.scrollToPage,
+        onGoToFoundField = viewModel::goToFoundField,
         onPageChanged = viewModel::onPageChanged,
         renderPage = viewModel::renderPage,
         onUseSavedSignature = viewModel::useSavedSignature,
@@ -204,6 +207,8 @@ private fun SignDocumentScreen(
     state: SignDocumentUiState,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
+    scrollToPage: Flow<Int>,
+    onGoToFoundField: () -> Unit,
     onPageChanged: (Int) -> Unit,
     renderPage: suspend (Int) -> Bitmap?,
     onUseSavedSignature: () -> Unit,
@@ -262,6 +267,8 @@ private fun SignDocumentScreen(
             else -> SignContent(
                 state = state,
                 modifier = Modifier.padding(padding),
+                scrollToPage = scrollToPage,
+                onGoToFoundField = onGoToFoundField,
                 onPageChanged = onPageChanged,
                 renderPage = renderPage,
                 onUseSavedSignature = onUseSavedSignature,
@@ -279,6 +286,8 @@ private fun SignDocumentScreen(
 private fun SignContent(
     state: SignDocumentUiState,
     modifier: Modifier,
+    scrollToPage: Flow<Int>,
+    onGoToFoundField: () -> Unit,
     onPageChanged: (Int) -> Unit,
     renderPage: suspend (Int) -> Bitmap?,
     onUseSavedSignature: () -> Unit,
@@ -304,11 +313,27 @@ private fun SignContent(
             ) {
                 SigningPagerPreview(
                     state = state,
+                    scrollToPage = scrollToPage,
                     onPlacementChange = onPlacementChange,
                     onPageChanged = onPageChanged,
                     renderPage = renderPage,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (state.pendingFieldSuggestion != null) {
+                    TextButton(
+                        onClick = onGoToFoundField,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Icon(
+                            BeamIcons.Info,
+                            contentDescription = null,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                        Spacer(Modifier.width(BeamUi.space8))
+                        Text(stringResource(R.string.signature_go_to_found_field))
+                    }
+                }
 
                 SignatureSourcePanel(
                     hasSignature = state.signaturePreview != null,
@@ -669,6 +694,7 @@ private fun SigningUnavailableContent(
 @Composable
 private fun SigningPagerPreview(
     state: SignDocumentUiState,
+    scrollToPage: Flow<Int>,
     onPlacementChange: (SignaturePlacement) -> Unit,
     onPageChanged: (Int) -> Unit,
     renderPage: suspend (Int) -> Bitmap?,
@@ -678,10 +704,16 @@ private fun SigningPagerPreview(
 
     // Drive page changes off settledPage (not currentPage) so the counter does not
     // flash intermediate pages during a fling. The pager is created after load with
-    // initialPage = restored/default page, so no VM->pager scroll sync is needed here
-    // (unlike the viewer). See memory: viewer-pager-restore-sync.
+    // initialPage = restored/default page, so no VM->pager scroll sync is needed for
+    // restore (unlike the viewer). See memory: viewer-pager-restore-sync.
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect(onPageChanged)
+    }
+
+    // Programmatic jumps: the OCR field-detection result (or the "go to found
+    // field" action) asks the pager to animate to a specific page.
+    LaunchedEffect(pagerState) {
+        scrollToPage.collect { page -> pagerState.animateScrollToPage(page) }
     }
 
     Column(

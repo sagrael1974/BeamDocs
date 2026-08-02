@@ -18,7 +18,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S0 | Pomiary bazowe + testy charakteryzujące | S | — | ✅ pomiary w §M (n=3, przyjęte jako wystarczające); testy charakteryzujące pominięte świadomie |
 | S1 | Bramka limitu stron na wejściu | S | S0 | ✅ |
 | S2 | Wybór strony (`pageIndex`) | **L** | S1 | ✅ (Approach B — bez PdfPageRepository, patrz nota w §Slice 2) |
-| S3 | OCR pola podpisu: asynchronicznie + właściwy zakres stron | M | S2 | ⬜ |
+| S3 | OCR pola podpisu: asynchronicznie + właściwy zakres stron | M | S2 | ✅ |
 | S4 | Rozdzielenie podpisu jednorazowego od zapisanego | M | — | ⬜ |
 | **S4a** | **Podpis rysowany odręcznie (nowy feature)** | **L** | S4 | ⬜ |
 | S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | ⬜ |
@@ -243,6 +243,34 @@ interface PdfSigningRepository {
 ---
 
 ## Slice 3 — OCR pola podpisu: asynchronicznie i we właściwym zakresie
+
+**Stan: ✅ zrobione (2026-08-02).** Testy zielone, żaden wcześniej zielony test nie spadł.
+
+**Co zrobiono:**
+
+- **OCR wyjęty ze ścieżki load.** `LoadSigningSessionUseCase` już nie woła `findSignatureField` —
+  renderuje domyślną (ostatnią) stronę tylko po to, by sprawdzić czytelność (`Unreadable`).
+  `preview_ready` = sam render (~100 ms) zamiast ~500 ms z OCR (por. §M / S0). Nowy
+  `DetectSignatureFieldUseCase` odpalany z ViewModelu **po** ustawieniu stanu, na osobnym `launch`
+  (flaga `detectionStarted` — jeden przebieg na sesję, przeżywa rotację).
+- **`SignatureFieldScanPolicy`** (testowalna, bez Androida): `pageCount ≤ 3` → wszystkie strony,
+  `> 3` → ostatnie 3, kolejność last-first, twardy budżet 3 strony.
+- **`SignatureFieldSuggestion` + `pageIndex`.** `DetectSignatureFieldUseCase` renderuje i OCRuje
+  strony z policy, zwraca pierwszy trafiony wynik otagowany stroną.
+- **Słowa kluczowe wyjęte do `SignatureFieldKeywords`** (domain, czysty Kotlin, testowalny) i
+  rozszerzone na 7 języków (m.in. `firma, handtekening, assinatura, unterzeichnet, sygnatura,
+  miejscowość i data, signé, firmato, ondertekend`).
+- **Nie kradnie kontroli.** Jeśli użytkownik **nie ruszył** podpisu → auto-skok na wskazaną stronę
+  (VM→pager `scrollToPage` + `animateScrollToPage`, ustawienie pozycji, `foundSignatureField=true`).
+  Jeśli **ruszył** (flaga `userMovedSignature`, persystowana w `SavedStateHandle`) → nieinwazyjny
+  przycisk „Przejdź do znalezionego pola" (`signature_go_to_found_field`, 8 języków). Flaga
+  ustawiana przy każdej ręcznej zmianie (drag/slider).
+- **VM→pager scroll-request wprowadzony tutaj** (w S2 świadomie pominięty jako niepotrzebny) —
+  bo dopiero teraz jest realny programowy skok na stronę. Wzorzec jak w viewerze
+  ([[viewer-pager-restore-sync]]), ale lżejszy (`Channel<Int>` → `animateScrollToPage`).
+
+**Testy:** `SignatureFieldScanPolicyTest` (kolejność i budżet dla 1/3/4/30 stron);
+`SignDocumentViewModelTest` (auto-skok gdy użytkownik nie ruszył; brak nadpisania + opt-in gdy ruszył).
 
 **Problem:** #2. Dziś OCR jest w ścieżce blokującej i szuka na stronie, na której pola podpisu zwykle nie ma.
 

@@ -119,6 +119,7 @@
     <string name="signature_unavailable_too_large_body">Este PDF es demasiado grande para firmarlo ahora. El archivo original no se modificó.</string>
     <string name="signature_page_indicator">Página %1$d de %2$d</string>
     <string name="signature_error_invalid_page">Esta página ya no se puede firmar. Vuelve e inténtalo de nuevo.</string>
+    <string name="signature_go_to_found_field">Ir al campo de firma encontrado</string>
     <string name="error_share_failed">No se encontró ninguna aplicación para compartir el archivo.</string>
     <string name="error_file_missing">El archivo del documento no está disponible.</string>
     <string name="error_no_storage">Espacio de almacenamiento insuficiente en tu dispositivo.</string>
