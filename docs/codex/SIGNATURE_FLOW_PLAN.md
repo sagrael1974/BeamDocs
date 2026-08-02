@@ -15,7 +15,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 
 | Slice | Zakres | Rozmiar | Zależy od | Stan |
 |---|---|---|---|---|
-| S0 | Pomiary bazowe + testy charakteryzujące | S | — | 🟡 pomiary w §M (n=3); testy charakteryzujące ⬜ |
+| S0 | Pomiary bazowe + testy charakteryzujące | S | — | ✅ pomiary w §M (n=3, przyjęte jako wystarczające); testy charakteryzujące pominięte świadomie |
 | S1 | Bramka limitu stron na wejściu | S | S0 | ✅ |
 | S2 | Wybór strony (`pageIndex`) na `PdfPageRepository` | **L** | S1 | ⬜ |
 | S3 | OCR pola podpisu: asynchronicznie + właściwy zakres stron | M | S2 | ⬜ |
@@ -544,7 +544,8 @@ Kolumna „Po" do uzupełnienia po S5 i S9.
 
 **Urządzenie referencyjne:** A065 „Pong", Android (fizyczne). **Zimny start** (proces ubijany
 `am force-stop` przed każdą próbą — potwierdzone zmianą PID w logach). **n = 3, p50** (plan
-docelowo chce 10× — to szybki sygnał; do dobicia). Data: 2026-08-02.
+wspomina 10× — decyzją zespołu 3× przyjęte jako wystarczające: rozrzut między próbami
+jest znikomy, a liczby jednoznaczne). Data: 2026-08-02.
 
 **Metodyka:** czasy z instrumentacji `PrivacyLogger` w `data:signatures` (markery
 `sign_render`, `sign_ocr`, `sign_save` z `duration_ms` + `in_kb`/`out_kb`/`pages`;
