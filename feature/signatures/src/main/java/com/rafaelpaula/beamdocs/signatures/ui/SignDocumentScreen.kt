@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -67,7 +67,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -94,12 +93,14 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @Composable
 fun SignDocumentRoute(
@@ -362,25 +363,6 @@ private fun SignContent(
                         onScanSignature = onScanSignature,
                         onPickSignature = onPickSignature
                     )
-
-                    if (hasSignature) {
-                        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-                            Text(
-                                text = stringResource(R.string.signature_size),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                            Slider(
-                                value = state.currentPlacement.widthPercent,
-                                onValueChange = {
-                                    onPlacementChange(
-                                        state.currentPlacement.copy(widthPercent = it.coerceIn(0.18f, 0.62f))
-                                    )
-                                },
-                                valueRange = 0.18f..0.62f,
-                                enabled = state.pageCount > 0 && !state.isSaving
-                            )
-                        }
-                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -910,30 +892,40 @@ private fun SigningPage(
                 val signatureHeight = signatureWidth / signatureBitmap.width * signatureBitmap.height
                 val x = (pageWidthPx * placement.xPercent).toInt()
                 val y = (pageHeightPx * placement.yPercent).toInt()
+                val signatureAspectRatio = signatureBitmap.width.toFloat() / signatureBitmap.height.toFloat()
 
                 Box(
                     modifier = Modifier
                         .offset { IntOffset(x, y) }
                         .sizeIn(minWidth = BeamUi.minTouchTarget, minHeight = BeamUi.minTouchTarget)
-                        .pointerInput(pageWidthPx, pageHeightPx, signatureWidth, signatureHeight) {
-                            var startPlacement = currentPlacement
-                            var dragOffset = Offset.Zero
-                            detectDragGestures(
-                                onDragStart = {
-                                    startPlacement = currentPlacement
-                                    dragOffset = Offset.Zero
-                                }
-                            ) { change, dragAmount ->
-                                change.consume()
-                                dragOffset += dragAmount
-                                val newX = (pageWidthPx * startPlacement.xPercent + dragOffset.x)
-                                    .coerceIn(0f, pageWidthPx - signatureWidth)
-                                val newY = (pageHeightPx * startPlacement.yPercent + dragOffset.y)
-                                    .coerceIn(0f, pageHeightPx - signatureHeight)
+                        .pointerInput(pageWidthPx, pageHeightPx, signatureAspectRatio) {
+                            detectTransformGestures(
+                                panZoomLock = true
+                            ) { _, pan, zoom, _ ->
+                                val basePlacement = currentPlacement
+                                val oldWidth = pageWidthPx * basePlacement.widthPercent
+                                val oldHeight = oldWidth / signatureAspectRatio
+                                val newWidthPercent = SignatureScalePolicy.scaleWidth(
+                                    widthPercent = basePlacement.widthPercent,
+                                    zoomChange = zoom
+                                )
+                                val newWidth = pageWidthPx * newWidthPercent
+                                val newHeight = newWidth / signatureAspectRatio
+                                val newX = (
+                                    pageWidthPx * basePlacement.xPercent +
+                                        pan.x -
+                                        (newWidth - oldWidth) / 2f
+                                    ).coerceIn(0f, (pageWidthPx - newWidth).coerceAtLeast(0f))
+                                val newY = (
+                                    pageHeightPx * basePlacement.yPercent +
+                                        pan.y -
+                                        (newHeight - oldHeight) / 2f
+                                    ).coerceIn(0f, (pageHeightPx - newHeight).coerceAtLeast(0f))
                                 onPlacementChange(
-                                    startPlacement.copy(
+                                    basePlacement.copy(
                                         xPercent = newX / pageWidthPx,
-                                        yPercent = newY / pageHeightPx
+                                        yPercent = newY / pageHeightPx,
+                                        widthPercent = newWidthPercent
                                     )
                                 )
                             }
@@ -952,7 +944,43 @@ private fun SigningPage(
                         modifier = Modifier.size(
                             with(density) { signatureWidth.toDp() },
                             with(density) { signatureHeight.toDp() }
-                        )
+                        ),
+                        onCornerDrag = { corner, dragAmount ->
+                            val basePlacement = currentPlacement
+                            val oldWidth = pageWidthPx * basePlacement.widthPercent
+                            val oldHeight = oldWidth / signatureAspectRatio
+                            val horizontalDelta = dragAmount.x * corner.horizontalDirection
+                            val verticalDelta = dragAmount.y * corner.verticalDirection * signatureAspectRatio
+                            val sizeDelta = if (abs(horizontalDelta) >= abs(verticalDelta)) {
+                                horizontalDelta
+                            } else {
+                                verticalDelta
+                            }
+                            val newWidthPercent = SignatureScalePolicy.clampWidth(
+                                (oldWidth + sizeDelta) / pageWidthPx
+                            )
+                            val newWidth = pageWidthPx * newWidthPercent
+                            val newHeight = newWidth / signatureAspectRatio
+                            val oldX = pageWidthPx * basePlacement.xPercent
+                            val oldY = pageHeightPx * basePlacement.yPercent
+                            val newX = if (corner.anchorsRight) {
+                                oldX + oldWidth - newWidth
+                            } else {
+                                oldX
+                            }.coerceIn(0f, (pageWidthPx - newWidth).coerceAtLeast(0f))
+                            val newY = if (corner.anchorsBottom) {
+                                oldY + oldHeight - newHeight
+                            } else {
+                                oldY
+                            }.coerceIn(0f, (pageHeightPx - newHeight).coerceAtLeast(0f))
+                            onPlacementChange(
+                                basePlacement.copy(
+                                    xPercent = newX / pageWidthPx,
+                                    yPercent = newY / pageHeightPx,
+                                    widthPercent = newWidthPercent
+                                )
+                            )
+                        }
                     )
                 }
             }
@@ -961,23 +989,78 @@ private fun SigningPage(
 }
 
 @Composable
-private fun SignatureEditCorners(modifier: Modifier = Modifier) {
+private fun SignatureEditCorners(
+    modifier: Modifier = Modifier,
+    onCornerDrag: (SignatureEditCorner, Offset) -> Unit
+) {
     val color = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
-    Canvas(modifier = modifier) {
-        val strokeWidth = 2.dp.toPx()
-        val cornerLength = minOf(size.width, size.height) * 0.22f
-        val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+    Box(modifier = modifier) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokeWidth = 2.dp.toPx()
+            val cornerLength = minOf(size.width, size.height) * 0.22f
 
-        drawLine(color, Offset.Zero, Offset(cornerLength, 0f), strokeWidth, StrokeCap.Round)
-        drawLine(color, Offset.Zero, Offset(0f, cornerLength), strokeWidth, StrokeCap.Round)
+            drawLine(color, Offset.Zero, Offset(cornerLength, 0f), strokeWidth, StrokeCap.Round)
+            drawLine(color, Offset.Zero, Offset(0f, cornerLength), strokeWidth, StrokeCap.Round)
 
-        drawLine(color, Offset(size.width, 0f), Offset(size.width - cornerLength, 0f), strokeWidth, StrokeCap.Round)
-        drawLine(color, Offset(size.width, 0f), Offset(size.width, cornerLength), strokeWidth, StrokeCap.Round)
+            drawLine(color, Offset(size.width, 0f), Offset(size.width - cornerLength, 0f), strokeWidth, StrokeCap.Round)
+            drawLine(color, Offset(size.width, 0f), Offset(size.width, cornerLength), strokeWidth, StrokeCap.Round)
 
-        drawLine(color, Offset(0f, size.height), Offset(cornerLength, size.height), strokeWidth, StrokeCap.Round)
-        drawLine(color, Offset(0f, size.height), Offset(0f, size.height - cornerLength), strokeWidth, StrokeCap.Round)
+            drawLine(color, Offset(0f, size.height), Offset(cornerLength, size.height), strokeWidth, StrokeCap.Round)
+            drawLine(color, Offset(0f, size.height), Offset(0f, size.height - cornerLength), strokeWidth, StrokeCap.Round)
 
-        drawLine(color, Offset(size.width, size.height), Offset(size.width - cornerLength, size.height), strokeWidth, StrokeCap.Round)
-        drawLine(color, Offset(size.width, size.height), Offset(size.width, size.height - cornerLength), strokeWidth, StrokeCap.Round)
+            drawLine(color, Offset(size.width, size.height), Offset(size.width - cornerLength, size.height), strokeWidth, StrokeCap.Round)
+            drawLine(color, Offset(size.width, size.height), Offset(size.width, size.height - cornerLength), strokeWidth, StrokeCap.Round)
+        }
+
+        SignatureEditCorner.values().forEach { corner ->
+            Box(
+                modifier = Modifier
+                    .align(corner.alignment)
+                    .size(BeamUi.minTouchTarget)
+                    .pointerInput(corner) {
+                        detectDragGestures { change, dragAmount ->
+                            change.consume()
+                            onCornerDrag(corner, dragAmount)
+                        }
+                    }
+            )
+        }
     }
+}
+
+private enum class SignatureEditCorner(
+    val alignment: Alignment,
+    val horizontalDirection: Float,
+    val verticalDirection: Float,
+    val anchorsRight: Boolean,
+    val anchorsBottom: Boolean
+) {
+    TopStart(
+        alignment = Alignment.TopStart,
+        horizontalDirection = -1f,
+        verticalDirection = -1f,
+        anchorsRight = true,
+        anchorsBottom = true
+    ),
+    TopEnd(
+        alignment = Alignment.TopEnd,
+        horizontalDirection = 1f,
+        verticalDirection = -1f,
+        anchorsRight = false,
+        anchorsBottom = true
+    ),
+    BottomStart(
+        alignment = Alignment.BottomStart,
+        horizontalDirection = -1f,
+        verticalDirection = 1f,
+        anchorsRight = true,
+        anchorsBottom = false
+    ),
+    BottomEnd(
+        alignment = Alignment.BottomEnd,
+        horizontalDirection = 1f,
+        verticalDirection = 1f,
+        anchorsRight = false,
+        anchorsBottom = false
+    )
 }

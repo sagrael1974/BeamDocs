@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -152,7 +153,10 @@ class SignDocumentViewModel @Inject constructor(
 
     fun updatePlacement(placement: SignaturePlacement) {
         val state = _uiState.value
-        val normalized = placement.copy(pageIndex = state.currentPageIndex)
+        val normalized = placement.copy(
+            pageIndex = state.currentPageIndex,
+            widthPercent = SignatureScalePolicy.clampWidth(placement.widthPercent)
+        )
         val updated = state.placementByPage + (state.currentPageIndex to normalized)
         savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
         savedStateHandle[KEY_USER_MOVED] = true
@@ -221,7 +225,7 @@ class SignDocumentViewModel @Inject constructor(
             pageIndex = suggestion.pageIndex,
             xPercent = suggestion.xPercent,
             yPercent = suggestion.yPercent,
-            widthPercent = suggestion.widthPercent
+            widthPercent = SignatureScalePolicy.clampWidth(suggestion.widthPercent)
         )
         val updated = state.placementByPage + (suggestion.pageIndex to placement)
         savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)

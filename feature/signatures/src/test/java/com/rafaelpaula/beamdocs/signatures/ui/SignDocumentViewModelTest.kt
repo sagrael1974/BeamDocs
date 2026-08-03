@@ -138,6 +138,17 @@ class SignDocumentViewModelTest {
     }
 
     @Test
+    fun `placement update clamps signature width to allowed gesture range`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+        vm.load(7L)
+
+        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(widthPercent = 0.9f))
+
+        assertEquals(0.62f, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+    }
+
+    @Test
     fun `restores page and placement from SavedStateHandle`() = runTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         val restored = hashMapOf(
