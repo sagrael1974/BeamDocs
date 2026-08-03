@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.policy
 
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -58,6 +59,48 @@ class SignatureScalePolicyTest {
             SignatureScalePolicy.scaleWidth(0.32f, Float.NaN),
             DELTA
         )
+    }
+
+    @Test
+    fun `nudge moves placement by a small normalized step`() {
+        val placement = SignaturePlacement(
+            pageIndex = 2,
+            xPercent = 0.4f,
+            yPercent = 0.5f,
+            widthPercent = 0.3f
+        )
+
+        val nudged = SignatureScalePolicy.nudgePlacement(
+            placement = placement,
+            direction = SignatureNudgeDirection.Left,
+            signatureAspectRatio = 3f,
+            pageAspectRatio = 0.7f
+        )
+
+        assertEquals(2, nudged.pageIndex)
+        assertEquals(0.395f, nudged.xPercent, DELTA)
+        assertEquals(0.5f, nudged.yPercent, DELTA)
+        assertEquals(0.3f, nudged.widthPercent, DELTA)
+    }
+
+    @Test
+    fun `nudge keeps placement inside page bounds`() {
+        val placement = SignaturePlacement(
+            pageIndex = 0,
+            xPercent = 0.99f,
+            yPercent = 0.99f,
+            widthPercent = 0.4f
+        )
+
+        val nudged = SignatureScalePolicy.nudgePlacement(
+            placement = placement,
+            direction = SignatureNudgeDirection.Down,
+            signatureAspectRatio = 2f,
+            pageAspectRatio = 0.5f
+        )
+
+        assertEquals(0.6f, nudged.xPercent, DELTA)
+        assertEquals(0.9f, nudged.yPercent, DELTA)
     }
 
     private companion object {
