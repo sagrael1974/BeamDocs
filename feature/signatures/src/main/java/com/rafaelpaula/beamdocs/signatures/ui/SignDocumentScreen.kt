@@ -53,7 +53,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -855,6 +854,7 @@ private fun SigningPage(
     }
 
     val aspectRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
+
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -871,12 +871,18 @@ private fun SigningPage(
         val pageWidthDp = with(density) { pageWidthPx.toDp() }
         val pageHeightDp = with(density) { pageHeightPx.toDp() }
 
+        // The document is fixed (no zoom/pan): it fits the viewport and only the
+        // signature is interactive — drag to move, pinch or corner handles to scale.
         Box(
             modifier = Modifier
                 .size(pageWidthDp, pageHeightDp)
                 .clip(RoundedCornerShape(BeamRadius.sm))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(BeamRadius.sm)),
+                .border(
+                    BeamUi.borderThin,
+                    MaterialTheme.colorScheme.outlineVariant,
+                    RoundedCornerShape(BeamRadius.sm)
+                ),
             contentAlignment = Alignment.TopStart
         ) {
             Image(
