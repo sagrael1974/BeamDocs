@@ -6,12 +6,12 @@ import android.app.Activity
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -31,9 +30,10 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -299,6 +299,7 @@ private fun SignDocumentScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SignContent(
     state: SignDocumentUiState,
@@ -317,104 +318,138 @@ private fun SignContent(
 ) {
     BeamAdaptiveContent { metrics ->
         val policy = metrics.adaptivePolicy
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(horizontal = metrics.screenPaddingHorizontal)
-        ) {
+        val palette = BeamColors.current
+        val scaffoldState = rememberBottomSheetScaffoldState()
+        val hasSignature = state.signaturePreview != null
+
+        // The controls sheet leads expanded so the user can pick a source; once a
+        // signature is placed it collapses to its peek, handing the screen to the document.
+        LaunchedEffect(hasSignature) {
+            if (hasSignature) scaffoldState.bottomSheetState.partialExpand()
+            else scaffoldState.bottomSheetState.expand()
+        }
+
+        BottomSheetScaffold(
+            modifier = modifier.fillMaxSize(),
+            scaffoldState = scaffoldState,
+            sheetPeekHeight = SignSheetPeekHeight,
+            sheetContainerColor = palette.surface,
+            containerColor = palette.bg,
+            sheetContent = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = metrics.screenPaddingHorizontal)
+                        .navigationBarsPadding()
+                        .padding(bottom = BeamUi.space12),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                ) {
+                    // Actions come first so they stay visible in the collapsed peek.
+                    SignatureBottomActions(
+                        state = state,
+                        useStackedActions = policy.useStackedActionCta || policy.isLargeFontScale,
+                        onCancel = onCancel,
+                        onSave = onSave,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    SignatureSourcePanel(
+                        hasSignature = hasSignature,
+                        hasSavedSignature = state.hasSavedSignature,
+                        foundField = state.foundSignatureField,
+                        onDrawSignature = onDrawSignature,
+                        onUseSavedSignature = onUseSavedSignature,
+                        onScanSignature = onScanSignature,
+                        onPickSignature = onPickSignature
+                    )
+
+                    if (hasSignature) {
+                        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                            Text(
+                                text = stringResource(R.string.signature_size),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Slider(
+                                value = state.currentPlacement.widthPercent,
+                                onValueChange = {
+                                    onPlacementChange(
+                                        state.currentPlacement.copy(widthPercent = it.coerceIn(0.18f, 0.62f))
+                                    )
+                                },
+                                valueRange = 0.18f..0.62f,
+                                enabled = state.pageCount > 0 && !state.isSaving
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            BeamIcons.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                        Spacer(Modifier.width(BeamUi.space8))
+                        Text(
+                            text = stringResource(R.string.signing_trust_original_stays),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSub
+                        )
+                    }
+                }
+            }
+        ) { _ ->
+            // The document owns the screen inside a rounded card (like the PDF viewer), so
+            // the space around a portrait page reads as the card surface, not a black void.
+            // The card fills right down to the collapsed sheet (no innerPadding double-count).
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(top = BeamUi.space16, bottom = BeamUi.space12),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                    .fillMaxSize()
+                    .padding(horizontal = BeamUi.space16)
+                    .padding(top = BeamUi.space12, bottom = SignSheetPeekHeight),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
-                SigningPagerPreview(
-                    state = state,
-                    scrollToPage = scrollToPage,
-                    onPlacementChange = onPlacementChange,
-                    onPageChanged = onPageChanged,
-                    renderPage = renderPage,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    color = BeamColors.current.surface,
+                    shape = RoundedCornerShape(BeamRadius.lg)
+                ) {
+                    SigningPagerPreview(
+                        state = state,
+                        scrollToPage = scrollToPage,
+                        onPlacementChange = onPlacementChange,
+                        onPageChanged = onPageChanged,
+                        renderPage = renderPage,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(BeamUi.space12)
+                    )
+                }
 
                 if (state.pendingFieldSuggestion != null) {
                     TextButton(
                         onClick = onGoToFoundField,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     ) {
-                        Icon(
-                            BeamIcons.Info,
-                            contentDescription = null,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
+                        Icon(BeamIcons.Info, contentDescription = null, modifier = Modifier.size(BeamUi.iconSm))
                         Spacer(Modifier.width(BeamUi.space8))
                         Text(stringResource(R.string.signature_go_to_found_field))
                     }
                 }
-
-                SignatureSourcePanel(
-                    hasSignature = state.signaturePreview != null,
-                    hasSavedSignature = state.hasSavedSignature,
-                    foundField = state.foundSignatureField,
-                    onDrawSignature = onDrawSignature,
-                    onUseSavedSignature = onUseSavedSignature,
-                    onScanSignature = onScanSignature,
-                    onPickSignature = onPickSignature
-                )
-
-                if (state.signaturePreview != null) {
-                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-                        Text(
-                            text = stringResource(R.string.signature_size),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        Slider(
-                            value = state.currentPlacement.widthPercent,
-                            onValueChange = {
-                                onPlacementChange(
-                                    state.currentPlacement.copy(widthPercent = it.coerceIn(0.18f, 0.62f))
-                                )
-                            },
-                            valueRange = 0.18f..0.62f,
-                            enabled = state.pageCount > 0 && !state.isSaving
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        BeamIcons.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
-                    Spacer(Modifier.width(BeamUi.space8))
-                    Text(
-                        text = stringResource(R.string.signing_trust_original_stays),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BeamColors.current.textSub
-                    )
-                }
             }
-
-            SignatureBottomActions(
-                state = state,
-                useStackedActions = policy.useStackedActionCta || policy.isLargeFontScale,
-                onCancel = onCancel,
-                onSave = onSave,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(top = BeamUi.space8, bottom = BeamUi.space12)
-            )
         }
     } // close BeamAdaptiveContent
 }
+
+// Collapsed height of the controls sheet — just enough for the Save/Cancel row, so the
+// document keeps as much height as possible.
+private val SignSheetPeekHeight = 132.dp
 
 @Composable
 private fun SignatureBottomActions(
@@ -763,31 +798,11 @@ private fun SigningPagerPreview(
         scrollToPage.collect { page -> pagerState.animateScrollToPage(page) }
     }
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-    ) {
-        if (state.pageCount > 1) {
-            // Indicator follows currentPage so it tracks the swipe instantly; the
-            // signed-page state below is driven by settledPage (stable). A hard
-            // fling can flash intermediate numbers before landing — cosmetic only.
-            Text(
-                text = stringResource(
-                    R.string.signature_page_indicator,
-                    pagerState.currentPage + 1,
-                    state.pageCount
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = BeamColors.current.textSub,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-        }
+    Box(modifier = modifier) {
         HorizontalPager(
             state = pagerState,
             beyondViewportPageCount = 1,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(BeamUi.Preview.postScanHeight)
+            modifier = Modifier.fillMaxSize()
         ) { pageIndex ->
             SigningPage(
                 pageIndex = pageIndex,
@@ -798,6 +813,40 @@ private fun SigningPagerPreview(
                 renderPage = renderPage
             )
         }
+
+        if (state.pageCount > 1) {
+            // Page counter as a top-right pill, matching the PDF viewer's indicator.
+            // Follows currentPage so it tracks the swipe instantly.
+            SigningPageIndicator(
+                page = pagerState.currentPage,
+                pageCount = state.pageCount,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(BeamUi.space8)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SigningPageIndicator(
+    page: Int,
+    pageCount: Int,
+    modifier: Modifier = Modifier
+) {
+    val displayPage = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0)) + 1
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Text(
+            text = stringResource(R.string.pdf_viewer_page_indicator, displayPage, pageCount),
+            modifier = Modifier.padding(horizontal = BeamUi.space10, vertical = BeamUi.space4),
+            style = MaterialTheme.typography.labelMedium
+        )
     }
 }
 
@@ -826,7 +875,7 @@ private fun SigningPage(
     val aspectRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.Center
     ) {
         val density = LocalDensity.current
         val maxWidthPx = with(density) { maxWidth.toPx() }
