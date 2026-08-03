@@ -26,7 +26,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S7 | Pełnoekranowy podgląd, gesty transformacji | **L** | S2 | ✅ Increment A+B+C zrobione i zatwierdzone dotykowo (A: dokument w karcie na `weight(1f)` jak viewer, licznik-pill prawy-górny, kontrolki w `BottomSheetScaffold` zwijanym po wybraniu podpisu; commit `44e2d09c`. B: pinch/pan na podpisie przez `detectTransformGestures`, narożniki jako realne uchwyty skalowania, usunięty suwak rozmiaru, `SignatureScalePolicy` z testem JVM. C: dokument statyczny, interaktywny tylko podpis — drag przesuwa, pinch/narożniki skalują; **zoom dokumentu + nudge wycofane na życzenie użytkownika** po QA dotykowym, patrz nota niżej) |
 | S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | ✅ A (fix clampu #9, semantyka + 6 custom actions #10) + B (kompaktowy pasek precyzyjny nad panelem, potwierdzony dotykowo) + C (helper text pod nieaktywnym CTA; audyt kontrastu). Nota niżej |
 | S9 | Wydajność `cleanSignature` + progres/anulowanie zapisu | M | — | ✅ A (perf pikseli) + B1 (ekran podpisu: spinner importu + anulowanie zapisu, potwierdzone wideo) + B2 (spinner importu w Ustawieniach). Procenty `onProgress` świadomie pominięte (nota). Test regresyjny bit-w-bit odłożony (brak Robolectrica) |
-| S10 | Porządki: spójność UI, martwy kod, stringi | S | S4, S7 | 🚧 Bezpieczne usunięcia zrobione (Sparkle→Signature, martwy `signature_size` ×8, nieużyty `val palette`, 4 importy `MySignatureSection`). Otwarte decyzje: unifikacja komponentu źródła + ujednolicenie słownictwa. Nota niżej |
+| S10 | Porządki: spójność UI, martwy kod, stringi | S | S4, S7 | ✅ Bezpieczne usunięcia zrobione (Sparkle→Signature, martwy `signature_size` ×8, nieużyty `val palette`, 4 importy `MySignatureSection`). Unifikacja komponentu źródła + ujednolicenie słownictwa świadomie pominięte (decyzja Rafaela 2026-08-03: różne zadania/subiektywne, niski zysk). Nota niżej |
 
 **Decyzje do potwierdzenia przed startem:** §D1 (biblioteka PDF), §D2 (liczba slotów podpisu), §D3 (limit 30 stron).
 
@@ -699,9 +699,9 @@ Layout przerobiony na wzór viewera (`PdfViewerRoute`): dokument w zaokrąglonej
 - `MAX_SIGNING_PAGES` w companion `PdfSigningRepository` — **nie istnieje** (jedyny to `PdfProcessingPolicy.MAX_SIGNING_PAGES`, używany). Punkt planu nieaktualny.
 - Deduplikacja `signature_local_private_note` — string jest teraz na **dwóch różnych** ekranach (Ustawienia `SignatureTrustCard` + podpis `SignatureSourcePanel`), raz na każdym; to nie duplikat na jednym ekranie (rozwiązane przez refaktor S7). Zostawione.
 
-**Otwarte decyzje (nie „sprzątanie" — realna zmiana, czekają na Rafaela):**
-- **Unifikacja komponentu źródła:** `SignatureSourceSelectionSheet` (Ustawienia: Skan/Foto) vs `BeamQuickActions` w `SignatureSourcePanel` (Podpis: Rysuj/Użyj zapisanego/Skan/Foto) — różne zestawy akcji, więc unifikacja zmienia UX, nie tylko kod.
-- **Ujednolicenie słownictwa** tytuł vs CTA w 7 językach — subiektywne, tłumaczeniowe.
+**Świadomie pominięte (decyzja Rafaela 2026-08-03 — nie „sprzątanie", realna zmiana):**
+- **Unifikacja komponentu źródła:** `SignatureSourceSelectionSheet` (Ustawienia: Skan/Foto) vs `BeamQuickActions` w `SignatureSourcePanel` (Podpis: Rysuj/Użyj zapisanego/Skan/Foto) — różne zestawy akcji dla różnych zadań (ustaw domyślny vs wybierz do stemplowania), więc unifikacja zmieniłaby UX i niesie ryzyko regresji. Pozostawione osobno.
+- **Ujednolicenie słownictwa** tytuł „Dokument signieren" vs CTA „Signierte Kopie speichern" w 7 językach — opisują różne rzeczy (ekran vs akcja), subiektywne, niski zysk. Pozostawione.
 
 ---
 
