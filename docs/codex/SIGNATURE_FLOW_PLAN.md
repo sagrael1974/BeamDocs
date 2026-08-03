@@ -25,7 +25,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S6 | Podpis w szyfrowanym magazynie | M | S4 | ✅ szyfrowanie at-rest (koperta v2), secure-delete, migracja legacy, konsumenci przez repo; 4 testy instrumentalne. Divergencja: cipher wstrzyknięty do repo zamiast API na SecureDocumentStore (nota w §Slice 6) |
 | S7 | Pełnoekranowy podgląd, gesty transformacji | **L** | S2 | ✅ Increment A+B+C zrobione i zatwierdzone dotykowo (A: dokument w karcie na `weight(1f)` jak viewer, licznik-pill prawy-górny, kontrolki w `BottomSheetScaffold` zwijanym po wybraniu podpisu; commit `44e2d09c`. B: pinch/pan na podpisie przez `detectTransformGestures`, narożniki jako realne uchwyty skalowania, usunięty suwak rozmiaru, `SignatureScalePolicy` z testem JVM. C: dokument statyczny, interaktywny tylko podpis — drag przesuwa, pinch/narożniki skalują; **zoom dokumentu + nudge wycofane na życzenie użytkownika** po QA dotykowym, patrz nota niżej) |
 | S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | ✅ A (fix clampu #9, semantyka + 6 custom actions #10) + B (kompaktowy pasek precyzyjny nad panelem, potwierdzony dotykowo) + C (helper text pod nieaktywnym CTA; audyt kontrastu). Nota niżej |
-| S9 | Wydajność `cleanSignature` + progres/anulowanie zapisu | M | — | ⬜ |
+| S9 | Wydajność `cleanSignature` + progres/anulowanie zapisu | M | — | 🚧 A: perf `cleanSignature`/`trimLightMargins` (bulk `getPixels`/`setPixels`, wynik logicznie identyczny) zrobione. Zostaje B: progres importu + progres/anulowanie zapisu (UI). Nota niżej |
 | S10 | Porządki: spójność UI, martwy kod, stringi | S | S4, S7 | ⬜ |
 
 **Decyzje do potwierdzenia przed startem:** §D1 (biblioteka PDF), §D2 (liczba slotów podpisu), §D3 (limit 30 stron).
@@ -665,6 +665,14 @@ Layout przerobiony na wzór viewera (`PdfViewerRoute`): dokument w zaokrąglonej
 - CTA w stanie zapisu pokazuje postęp; obok pojawia się anulowanie. `ensureActive()` w pętli już jest — brakuje tylko przycisku i przechowania `Job`.
 
 **Kryteria akceptacji:** import zdjęcia 12 Mpx < 500 ms (mierzone na urządzeniu z S0) i zawsze z widocznym wskaźnikiem; zapis możliwy do anulowania.
+
+### Nota implementacyjna S9 — Increment A (zrobione 2026-08-03)
+
+`cleanSignature` i `trimLightMargins` w `SignatureRepository` czytają teraz cały bitmap jednym `getPixels(IntArray)` i (dla `cleanSignature`) zapisują jednym `setPixels`, zamiast `width*height` wywołań JNI `getPixel`/`setPixel`. Matematyka per-piksel i kolejność (row-major) **bez zmian** — wynik logicznie bit-w-bit identyczny; to refaktor wyłącznie mechanizmu dostępu do pikseli. `estimateBackgroundBrightness` zostaje na strided `getPixel` (próbkuje ~80×80; bulk-read czytałby więcej pikseli niż próbkuje → wolniej). `DrawnSignatureRenderer` rysuje po Canvasie, bez pętli per-pixel — nietknięty.
+
+**Test regresyjny bit-w-bit:** niewykonany jako automat — moduł nie ma Robolectrica (a `Bitmap`/`Color` są stubami w JVM unit-testach), więc rzetelny test wymaga instrumentacji na urządzeniu. Odłożone; równoważność opiera się na identyczności logiki + wizualnej weryfikacji użytkownika. Kandydat: instrumentalny test hashujący wyjście dla ustalonej bitmapy.
+
+**Increment B (do zrobienia):** stan `isImportingSignature` (ustawienia + ekran podpisu) → wskaźnik postępu przy imporcie zdjęcia; `createSignedCopy(onProgress)` + przycisk anulowania obok CTA (przechowanie `Job`, `ensureActive()` w pętli rasterowej już jest).
 
 ---
 

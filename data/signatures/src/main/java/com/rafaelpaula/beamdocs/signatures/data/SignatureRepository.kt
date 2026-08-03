@@ -304,24 +304,29 @@ class SignatureRepository @Inject constructor(
         val trimmed = trimLightMargins(source, backgroundBrightness)
         val trimmedBackground = estimateBackgroundBrightness(trimmed)
         val inkThreshold = (trimmedBackground - 76).coerceIn(80, 175)
-        val output = Bitmap.createBitmap(trimmed.width, trimmed.height, Bitmap.Config.ARGB_8888)
-        for (y in 0 until trimmed.height) {
-            for (x in 0 until trimmed.width) {
-                val color = trimmed.getPixel(x, y)
-                val red = Color.red(color)
-                val green = Color.green(color)
-                val blue = Color.blue(color)
-                val brightness = (red + green + blue) / 3
-                val inkStrength = (inkThreshold - brightness).coerceAtLeast(0)
-                val alpha = when {
-                    brightness >= inkThreshold -> 0
-                    inkStrength < 22 -> (inkStrength * 5).coerceIn(0, 110)
-                    inkStrength < 58 -> (110 + (inkStrength - 22) * 4).coerceIn(110, 255)
-                    else -> 255
-                }
-                output.setPixel(x, y, signatureInkColor(color, alpha))
+        val width = trimmed.width
+        val height = trimmed.height
+        // One bulk read + one bulk write instead of width*height getPixel/setPixel
+        // JNI calls. The per-pixel maths below is byte-for-byte the same as before.
+        val pixels = IntArray(width * height)
+        trimmed.getPixels(pixels, 0, width, 0, 0, width, height)
+        for (i in pixels.indices) {
+            val color = pixels[i]
+            val red = Color.red(color)
+            val green = Color.green(color)
+            val blue = Color.blue(color)
+            val brightness = (red + green + blue) / 3
+            val inkStrength = (inkThreshold - brightness).coerceAtLeast(0)
+            val alpha = when {
+                brightness >= inkThreshold -> 0
+                inkStrength < 22 -> (inkStrength * 5).coerceIn(0, 110)
+                inkStrength < 58 -> (110 + (inkStrength - 22) * 4).coerceIn(110, 255)
+                else -> 255
             }
+            pixels[i] = signatureInkColor(color, alpha)
         }
+        val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        output.setPixels(pixels, 0, width, 0, 0, width, height)
         if (trimmed !== source) trimmed.recycle()
         return output
     }
@@ -349,9 +354,16 @@ class SignatureRepository @Inject constructor(
         var bottom = -1
         val inkThreshold = (backgroundBrightness - 76).coerceIn(80, 175)
 
-        for (y in 0 until source.height) {
-            for (x in 0 until source.width) {
-                val color = source.getPixel(x, y)
+        // Bulk read; the bounding-box scan below visits pixels in the same order
+        // (row-major) and computes the same brightness test as the per-pixel version.
+        val width = source.width
+        val height = source.height
+        val pixels = IntArray(width * height)
+        source.getPixels(pixels, 0, width, 0, 0, width, height)
+        var index = 0
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val color = pixels[index++]
                 val brightness = (Color.red(color) + Color.green(color) + Color.blue(color)) / 3
                 if (brightness < inkThreshold) {
                     left = minOf(left, x)
