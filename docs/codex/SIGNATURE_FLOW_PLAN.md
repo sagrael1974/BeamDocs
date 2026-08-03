@@ -20,7 +20,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S2 | Wybór strony (`pageIndex`) | **L** | S1 | ✅ (Approach B — bez PdfPageRepository, patrz nota w §Slice 2) |
 | S3 | OCR pola podpisu: asynchronicznie + właściwy zakres stron | M | S2 | ✅ |
 | S4 | Rozdzielenie podpisu jednorazowego od zapisanego | M | — | ✅ (segmented control i usunięcie martwych stringów przełożone do S10 — patrz nota w §Slice 4) |
-| **S4a** | **Podpis rysowany odręcznie (nowy feature)** | **L** | S4 | ⬜ |
+| **S4a** | **Podpis rysowany odręcznie (nowy feature)** | **L** | S4 | ✅ (dialog zamiast trasy nav; wejście z ekranu podpisu; wejście z Ustawień odłożone — nota w §Slice 4a) |
 | S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | ⬜ |
 | S6 | Podpis w szyfrowanym magazynie | M | S4 | ⬜ |
 | S7 | Pełnoekranowy podgląd, zoom, gesty transformacji | **L** | S2 | ⬜ |
@@ -451,6 +451,24 @@ Wektor podpisu to dane biometryczne behawioralne — zawiera **dynamikę pisania
 ### Kryteria akceptacji
 
 Użytkownik bez podpisu na papierze przechodzi od otwarcia PDF-a do podpisanej kopii **bez opuszczania aplikacji i bez aparatu**, w mniej niż 30 sekund. Wynikowy podpis jest ostry przy 240 dpi na A4.
+
+### Nota implementacyjna S4a (zrobione)
+
+Zrealizowane w dwóch inkrementach (commity `c786b3a9`, `3c8971cc`). Weryfikacja na urządzeniu (A065): pełny flow rysuj → transient → podpisz → promuj, `signature_transient_prepared` + `signature_promoted_to_default`, brak `signature_saved_from_image` z ekranu podpisu, brak `signature_drawing_render_failed`. Kryterium akceptacji spełnione.
+
+Zgodne z planem: model wektorowy `DrawnSignature` (strokes 0..1 + `aspectRatio` + `SignatureInkColor`), persystencja jako PNG (renderowany z wektora), `SignatureSource.Drawn` wpięty w istniejące `prepareTransient`/`saveAsDefault`, ścieżka rysowana **omija `cleanSignature`**. Cała matematyka (szerokość z prędkości/nacisku, Bézier, normalizacja, trim bboxa) w czystym JVM `domain:signatures` z testami (`StrokeWidthPolicyTest`, `DrawnSignatureGeometryTest`, `SignatureNormalizationTest`); cienki `DrawnSignatureRenderer` (Canvas) w `data:signatures`.
+
+Rozbieżności i decyzje:
+
+* **Dialog pełnoekranowy, nie osobna trasa nawigacji.** `DrawSignatureDialog` (Compose `Dialog`, `usePlatformDefaultWidth=false`) zamiast destynacji w grafie nav. Powód: `DrawnSignature` zostaje w procesie (zero serializacji przez nav-result), komponent jest reużywalny, a orientacja obraca się „za darmo" bez wymuszania (rekomendacja planu (b)). Obszar rysowania przeskalowuje kreski przy obrocie dzięki normalizacji 0..1.
+* **Renderer bez Robolectric.** Zgodnie z §2 — geometria testowana w JVM, warstwa Canvas pokryta weryfikacją na urządzeniu. Nie dodano Robolectric (stała cena, zerowy zysk ponad testy geometrii).
+* **Podgląd na żywo rysuje stałą grubością**, finalny render ma zmienną (prędkość/nacisk). Świadoma różnica WYSIWYG dla płynności — finał używa pełnego `DrawnSignatureGeometry`.
+* **Obszar rysowania to biała kartka niezależnie od motywu.** W dark mode czarny tusz znikał na ciemnym tle; kartka jest zawsze biała (i tak podpis ląduje na białym PDF). Chrome dialogu pozostaje motywowany.
+* **Wejście z Ustawień odłożone** (drobny follow-up, ten sam `DrawSignatureDialog` + `saveAsDefault(SignatureSource.Drawn)`; S10 pilnuje braku duplikatu). Kryterium akceptacji dotyczy ścieżki podpisywania, która jest w pełni pokryta.
+* **Dostępność (świadoma decyzja, WCAG 2.2 SC 2.5.7):** rysowanie nie ma alternatywy klawiszowej — jest dopuszczalne, bo skan i zdjęcie prowadzą do tego samego rezultatu, a dialog ma czytelne wyjście (✕/Anuluj) do pozostałych źródeł. Obszar ma `contentDescription`; cofnij/wyczyść z semantyką i celami ≥48 dp. Dynamiczny stan („N kresek") w `contentDescription` pominięty — statyczny opis, do rozważenia w S8/S10.
+* **Prywatność:** wektor (timestampy/nacisk) nie opuszcza urządzenia, logi bez zawartości (`signature_saved_from_drawing`/`signature_drawing_render_failed` bez danych). Rekomendacja planu „odrzucać `timestampMs` w persystencji" nieaktualna na tym etapie — persystujemy tylko PNG (wektor żyje w pamięci sesji); pełna persystencja wektora + odrzucenie timestampów wchodzi z S6 (szyfrowany magazyn).
+
+Testy jednostkowe (bez urządzenia): `domain:signatures` 3 klasy zielone; `SelectSigningSignatureUseCaseTest` +1 (routing `Drawn`→`prepareTransient`, brak mutacji domyślnego). UI (canvas gesty, płynność, jakość druku, rysik) — weryfikacja na urządzeniu.
 
 ---
 
