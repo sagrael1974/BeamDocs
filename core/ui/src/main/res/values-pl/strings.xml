@@ -517,6 +517,15 @@
     <string name="signature_success_body">BeamDocs utworzył nowy PDF. Oryginalny dokument pozostał bez zmian.</string>
     <string name="signature_save_for_future">Zapisz ten podpis na przyszłość</string>
     <string name="signature_saved_for_future">Podpis zapisany na przyszłość</string>
+    <string name="signature_draw">Rysuj</string>
+    <string name="draw_signature_title">Narysuj podpis</string>
+    <string name="draw_signature_hint">Narysuj podpis nad linią</string>
+    <string name="draw_signature_undo">Cofnij ostatnią kreskę</string>
+    <string name="draw_signature_clear">Wyczyść</string>
+    <string name="draw_signature_color_black">Czarny</string>
+    <string name="draw_signature_color_blue">Niebieski</string>
+    <string name="draw_signature_save">Użyj podpisu</string>
+    <string name="cd_draw_signature_area">Obszar rysowania podpisu</string>
     <string name="open_signed_copy">Otwórz kopię</string>
     <string name="share_signed_copy">Udostępnij kopię</string>
     <string name="done">Gotowe</string>

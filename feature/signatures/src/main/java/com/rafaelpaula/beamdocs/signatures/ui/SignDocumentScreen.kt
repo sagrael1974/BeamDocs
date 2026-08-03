@@ -116,6 +116,7 @@ fun SignDocumentRoute(
     val shareManager = rememberShareManager(context)
     val scope = rememberCoroutineScope()
     var signedCopy by remember { mutableStateOf<SignDocumentEvent.SignedCopyReady?>(null) }
+    var showDrawDialog by remember { mutableStateOf(false) }
 
     val scanLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -179,6 +180,16 @@ fun SignDocumentRoute(
         )
     }
 
+    if (showDrawDialog) {
+        DrawSignatureDialog(
+            onDismiss = { showDrawDialog = false },
+            onConfirm = { drawn ->
+                showDrawDialog = false
+                viewModel.useDrawnSignature(drawn)
+            }
+        )
+    }
+
     SignDocumentScreen(
         state = state,
         snackbarHostState = snackbarHostState,
@@ -187,6 +198,7 @@ fun SignDocumentRoute(
         onGoToFoundField = viewModel::goToFoundField,
         onPageChanged = viewModel::onPageChanged,
         renderPage = viewModel::renderPage,
+        onDrawSignature = { showDrawDialog = true },
         onUseSavedSignature = viewModel::useSavedSignature,
         onScanSignature = {
             val activity = context as? Activity ?: return@SignDocumentScreen
@@ -214,6 +226,7 @@ private fun SignDocumentScreen(
     onGoToFoundField: () -> Unit,
     onPageChanged: (Int) -> Unit,
     renderPage: suspend (Int) -> Bitmap?,
+    onDrawSignature: () -> Unit,
     onUseSavedSignature: () -> Unit,
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit,
@@ -274,6 +287,7 @@ private fun SignDocumentScreen(
                 onGoToFoundField = onGoToFoundField,
                 onPageChanged = onPageChanged,
                 renderPage = renderPage,
+                onDrawSignature = onDrawSignature,
                 onUseSavedSignature = onUseSavedSignature,
                 onScanSignature = onScanSignature,
                 onPickSignature = onPickSignature,
@@ -293,6 +307,7 @@ private fun SignContent(
     onGoToFoundField: () -> Unit,
     onPageChanged: (Int) -> Unit,
     renderPage: suspend (Int) -> Bitmap?,
+    onDrawSignature: () -> Unit,
     onUseSavedSignature: () -> Unit,
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit,
@@ -342,6 +357,7 @@ private fun SignContent(
                     hasSignature = state.signaturePreview != null,
                     hasSavedSignature = state.hasSavedSignature,
                     foundField = state.foundSignatureField,
+                    onDrawSignature = onDrawSignature,
                     onUseSavedSignature = onUseSavedSignature,
                     onScanSignature = onScanSignature,
                     onPickSignature = onPickSignature
@@ -484,6 +500,7 @@ private fun SignatureSourcePanel(
     hasSignature: Boolean,
     hasSavedSignature: Boolean,
     foundField: Boolean,
+    onDrawSignature: () -> Unit,
     onUseSavedSignature: () -> Unit,
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit
@@ -533,6 +550,20 @@ private fun SignatureSourcePanel(
 
             BeamQuickActions(
                 actions = buildList {
+                    // Drawing is the zero-friction path (no paper, no camera), so it leads
+                    // the empty state; when a signature is already saved, "use saved" leads.
+                    add(
+                        BeamQuickAction(
+                            label = stringResource(R.string.signature_draw),
+                            icon = BeamIcons.Edit,
+                            onClick = onDrawSignature,
+                            style = if (hasSavedSignature) {
+                                BeamQuickActionStyle.Default
+                            } else {
+                                BeamQuickActionStyle.Emphasized
+                            }
+                        )
+                    )
                     if (hasSavedSignature) {
                         add(
                             BeamQuickAction(
@@ -551,11 +582,7 @@ private fun SignatureSourcePanel(
                             label = stringResource(R.string.scan_signature),
                             icon = BeamIcons.Scan,
                             onClick = onScanSignature,
-                            style = if (hasSavedSignature) {
-                                BeamQuickActionStyle.Default
-                            } else {
-                                BeamQuickActionStyle.Emphasized
-                            }
+                            style = BeamQuickActionStyle.Default
                         )
                     )
                     add(

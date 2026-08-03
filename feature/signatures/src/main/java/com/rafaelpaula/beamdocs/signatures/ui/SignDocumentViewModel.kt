@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
@@ -140,6 +141,12 @@ class SignDocumentViewModel @Inject constructor(
     fun useSavedSignature() {
         viewModelScope.launch {
             selectSignature(SelectSigningSignatureRequest.Saved)
+        }
+    }
+
+    fun useDrawnSignature(signature: DrawnSignature) {
+        viewModelScope.launch {
+            selectSignature(SelectSigningSignatureRequest.Drawn(signature))
         }
     }
 

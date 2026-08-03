@@ -514,6 +514,15 @@
     <string name="signature_success_body">BeamDocs created a new PDF. The original document remains unchanged.</string>
     <string name="signature_save_for_future">Save this signature for next time</string>
     <string name="signature_saved_for_future">Signature saved for next time</string>
+    <string name="signature_draw">Draw</string>
+    <string name="draw_signature_title">Draw signature</string>
+    <string name="draw_signature_hint">Draw your signature above the line</string>
+    <string name="draw_signature_undo">Undo last stroke</string>
+    <string name="draw_signature_clear">Clear</string>
+    <string name="draw_signature_color_black">Black</string>
+    <string name="draw_signature_color_blue">Blue</string>
+    <string name="draw_signature_save">Use signature</string>
+    <string name="cd_draw_signature_area">Signature drawing area</string>
     <string name="open_signed_copy">Open copy</string>
     <string name="share_signed_copy">Share copy</string>
     <string name="done">Done</string>

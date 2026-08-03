@@ -399,6 +399,15 @@
     <string name="signature_error_save">No se pudo guardar la firma.</string>
     <string name="signature_save_for_future">Guardar esta firma para la próxima vez</string>
     <string name="signature_saved_for_future">Firma guardada para la próxima vez</string>
+    <string name="signature_draw">Dibujar</string>
+    <string name="draw_signature_title">Dibujar firma</string>
+    <string name="draw_signature_hint">Dibuja tu firma sobre la línea</string>
+    <string name="draw_signature_undo">Deshacer último trazo</string>
+    <string name="draw_signature_clear">Borrar</string>
+    <string name="draw_signature_color_black">Negro</string>
+    <string name="draw_signature_color_blue">Azul</string>
+    <string name="draw_signature_save">Usar firma</string>
+    <string name="cd_draw_signature_area">Área de dibujo de la firma</string>
     <string name="signature_error_pdf">No se pudo crear el PDF firmado.</string>
     <string name="signature_error_document">Documento no disponible.</string>
     <plurals name="folder_document_count">

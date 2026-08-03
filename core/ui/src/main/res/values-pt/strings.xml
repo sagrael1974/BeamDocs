@@ -399,6 +399,15 @@
     <string name="signature_error_save">Não foi possível salvar a assinatura.</string>
     <string name="signature_save_for_future">Salvar esta assinatura para a próxima vez</string>
     <string name="signature_saved_for_future">Assinatura salva para a próxima vez</string>
+    <string name="signature_draw">Desenhar</string>
+    <string name="draw_signature_title">Desenhar assinatura</string>
+    <string name="draw_signature_hint">Desenhe a sua assinatura acima da linha</string>
+    <string name="draw_signature_undo">Desfazer último traço</string>
+    <string name="draw_signature_clear">Limpar</string>
+    <string name="draw_signature_color_black">Preto</string>
+    <string name="draw_signature_color_blue">Azul</string>
+    <string name="draw_signature_save">Usar assinatura</string>
+    <string name="cd_draw_signature_area">Área de desenho da assinatura</string>
     <string name="signature_error_pdf">Não foi possível criar o PDF assinado.</string>
     <string name="signature_error_document">Documento indisponível.</string>
     <plurals name="folder_document_count">
