@@ -33,6 +33,7 @@ import javax.inject.Singleton
 @Singleton
 class SignatureRepository @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val drawnSignatureRenderer: DrawnSignatureRenderer,
     private val privacyLogger: PrivacyLogger
 ) : SavedSignatureRepository {
     private val signatureTrigger = MutableStateFlow(0)
@@ -66,8 +67,8 @@ class SignatureRepository @Inject constructor(
     override suspend fun saveAsDefault(source: SignatureSource): SignatureItem? = withContext(Dispatchers.IO) {
         val startMs = SystemClock.elapsedRealtime()
         runCatching {
-            val bitmap = decodeSource(source) ?: return@withContext null
-            writeProcessed(bitmap, defaultSignatureFile)
+            val bitmap = renderFinalBitmap(source) ?: return@withContext null
+            writePng(bitmap, defaultSignatureFile)
         }.onSuccess {
             privacyLogger.debug(
                 SafeErrorCode.of(source.savedMarker),
@@ -81,10 +82,10 @@ class SignatureRepository @Inject constructor(
 
     override suspend fun prepareTransient(source: SignatureSource): SignatureItem? = withContext(Dispatchers.IO) {
         runCatching {
-            val bitmap = decodeSource(source) ?: return@withContext null
+            val bitmap = renderFinalBitmap(source) ?: return@withContext null
             // A single, overwritten file — a session's transient never accumulates.
             // Deliberately does NOT touch defaultSignatureFile or refreshSignature.
-            writeProcessed(bitmap, transientSignatureFile)
+            writePng(bitmap, transientSignatureFile)
         }.onSuccess {
             privacyLogger.debug(SafeErrorCode.of("signature_transient_prepared"))
         }.onFailure { privacyLogger.error(SafeErrorCode.of(source.importFailedMarker)) }.getOrNull()
@@ -118,9 +119,22 @@ class SignatureRepository @Inject constructor(
         }
     }
 
-    private fun decodeSource(source: SignatureSource): Bitmap? = when (source) {
-        is SignatureSource.Image -> decodeSignatureBitmap(source.uri)
-        is SignatureSource.Pdf -> decodePdfFirstPage(source.uri)
+    /**
+     * Produces the final, storage-ready bitmap for [source]. Scans and photos go
+     * through [cleanSignature] (threshold, background removal, margin trim); a drawn
+     * signature is rendered from vectors and already has alpha and tight bounds, so it
+     * deliberately bypasses that pipeline.
+     */
+    private fun renderFinalBitmap(source: SignatureSource): Bitmap? = when (source) {
+        is SignatureSource.Image -> decodeSignatureBitmap(source.uri)?.let(::cleanAndRecycle)
+        is SignatureSource.Pdf -> decodePdfFirstPage(source.uri)?.let(::cleanAndRecycle)
+        is SignatureSource.Drawn -> drawnSignatureRenderer.render(source.signature)
+    }
+
+    private fun cleanAndRecycle(source: Bitmap): Bitmap {
+        val cleaned = cleanSignature(source)
+        if (cleaned !== source) source.recycle()
+        return cleaned
     }
 
     private fun decodePdfFirstPage(uri: OperationalUri): Bitmap? {
@@ -140,13 +154,11 @@ class SignatureRepository @Inject constructor(
         }
     }
 
-    private fun writeProcessed(source: Bitmap, targetFile: File): SignatureItem {
-        val processed = cleanSignature(source)
+    private fun writePng(bitmap: Bitmap, targetFile: File): SignatureItem {
         FileOutputStream(targetFile).use { out ->
-            processed.compress(Bitmap.CompressFormat.PNG, 100, out)
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
-        source.recycle()
-        if (processed !== source) processed.recycle()
+        bitmap.recycle()
         return SignatureItem(
             filePath = targetFile.absolutePath,
             createdAt = targetFile.lastModified()
@@ -157,12 +169,14 @@ class SignatureRepository @Inject constructor(
         get() = when (this) {
             is SignatureSource.Image -> "signature_saved_from_image"
             is SignatureSource.Pdf -> "signature_saved_from_pdf"
+            is SignatureSource.Drawn -> "signature_saved_from_drawing"
         }
 
     private val SignatureSource.importFailedMarker: String
         get() = when (this) {
             is SignatureSource.Image -> "signature_image_import_failed"
             is SignatureSource.Pdf -> "signature_pdf_import_failed"
+            is SignatureSource.Drawn -> "signature_drawing_render_failed"
         }
 
     private fun decodeSignatureBitmap(uri: OperationalUri): Bitmap? {

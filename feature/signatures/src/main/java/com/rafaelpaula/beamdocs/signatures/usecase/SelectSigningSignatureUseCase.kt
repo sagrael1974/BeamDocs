@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import javax.inject.Inject
 
@@ -19,6 +20,8 @@ class SelectSigningSignatureUseCase @Inject constructor(
                 signatureRepository.prepareTransient(SignatureSource.Image(request.uri))
             is SelectSigningSignatureRequest.Pdf ->
                 signatureRepository.prepareTransient(SignatureSource.Pdf(request.uri))
+            is SelectSigningSignatureRequest.Drawn ->
+                signatureRepository.prepareTransient(SignatureSource.Drawn(request.signature))
             SelectSigningSignatureRequest.Saved ->
                 signatureRepository.getDefaultSignature()
         } ?: return SelectSigningSignatureResult.Missing
@@ -38,6 +41,7 @@ class SelectSigningSignatureUseCase @Inject constructor(
 sealed interface SelectSigningSignatureRequest {
     data class Image(val uri: OperationalUri) : SelectSigningSignatureRequest
     data class Pdf(val uri: OperationalUri) : SelectSigningSignatureRequest
+    data class Drawn(val signature: DrawnSignature) : SelectSigningSignatureRequest
     data object Saved : SelectSigningSignatureRequest
 }
 

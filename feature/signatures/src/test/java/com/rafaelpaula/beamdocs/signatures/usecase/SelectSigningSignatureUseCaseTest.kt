@@ -3,7 +3,11 @@ package com.rafaelpaula.beamdocs.signatures.usecase
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureInkColor
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureStroke
+import com.rafaelpaula.beamdocs.signatures.domain.model.StrokePoint
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -51,6 +55,22 @@ class SelectSigningSignatureUseCaseTest {
         useCase(SelectSigningSignatureRequest.Pdf(uri))
 
         verify(repository).prepareTransient(SignatureSource.Pdf(uri))
+        verify(repository, never()).saveAsDefault(any())
+        verify(repository, never()).getDefaultSignature()
+    }
+
+    @Test
+    fun `drawn selection prepares a transient and never touches the saved default`() = runTest {
+        val drawn = DrawnSignature(
+            strokes = listOf(SignatureStroke(listOf(StrokePoint(0.1f, 0.2f, 1f, 0L)))),
+            aspectRatio = 2f,
+            inkColor = SignatureInkColor.Black
+        )
+        whenever(repository.prepareTransient(any())).thenReturn(SignatureItem("cache/transient.png", 1L))
+
+        useCase(SelectSigningSignatureRequest.Drawn(drawn))
+
+        verify(repository).prepareTransient(SignatureSource.Drawn(drawn))
         verify(repository, never()).saveAsDefault(any())
         verify(repository, never()).getDefaultSignature()
     }
