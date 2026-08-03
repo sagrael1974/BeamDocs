@@ -127,6 +127,7 @@
     <string name="signature_grow">Aumentar assinatura</string>
     <string name="signature_shrink">Diminuir assinatura</string>
     <string name="signature_overlay_state">Assinatura, página %1$d, %2$d%% da esquerda, %3$d%% do topo</string>
+    <string name="signature_add_first_hint">Adicione primeiro uma assinatura para guardar uma cópia assinada.</string>
     <string name="error_share_failed">Nenhum aplicativo encontrado para compartilhar o arquivo.</string>
     <string name="error_file_missing">O arquivo do documento está indisponível.</string>
     <string name="error_no_storage">Espaço de armazenamento insuficiente no seu dispositivo.</string>

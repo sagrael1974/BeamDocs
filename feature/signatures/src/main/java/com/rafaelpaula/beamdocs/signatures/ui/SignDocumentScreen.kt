@@ -372,6 +372,17 @@ private fun SignContent(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    // Say why Save is disabled instead of leaving a mute greyed button
+                    // (accessible textSub contrast, both themes). Only while unsigned.
+                    if (!hasSignature) {
+                        Text(
+                            text = stringResource(R.string.signature_add_first_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSub,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
                     SignatureSourcePanel(
                         hasSignature = hasSignature,
                         hasSavedSignature = state.hasSavedSignature,

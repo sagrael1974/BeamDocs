@@ -127,6 +127,7 @@
     <string name="signature_grow">Handtekening vergroten</string>
     <string name="signature_shrink">Handtekening verkleinen</string>
     <string name="signature_overlay_state">Handtekening, pagina %1$d, %2$d%% van links, %3$d%% van boven</string>
+    <string name="signature_add_first_hint">Voeg eerst een handtekening toe om een ondertekende kopie op te slaan.</string>
     <string name="error_share_failed">Geen app gevonden om het bestand te delen.</string>
     <string name="error_file_missing">Het documentbestand is niet beschikbaar.</string>
     <string name="error_no_storage">Onvoldoende opslagruimte op uw apparaat.</string>

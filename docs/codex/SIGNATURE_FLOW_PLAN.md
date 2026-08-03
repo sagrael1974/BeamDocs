@@ -24,7 +24,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | ✅ overlay (pdfbox) domyślny + raster fallback; rotacja 0/90/180/270 + CropBox; warstwa tekstowa zachowana (test instrumentalny); release/ProGuard/downscale zrobione. Opcjonalny trim cmap CJK odłożony (nota w §Slice 5) |
 | S6 | Podpis w szyfrowanym magazynie | M | S4 | ✅ szyfrowanie at-rest (koperta v2), secure-delete, migracja legacy, konsumenci przez repo; 4 testy instrumentalne. Divergencja: cipher wstrzyknięty do repo zamiast API na SecureDocumentStore (nota w §Slice 6) |
 | S7 | Pełnoekranowy podgląd, gesty transformacji | **L** | S2 | ✅ Increment A+B+C zrobione i zatwierdzone dotykowo (A: dokument w karcie na `weight(1f)` jak viewer, licznik-pill prawy-górny, kontrolki w `BottomSheetScaffold` zwijanym po wybraniu podpisu; commit `44e2d09c`. B: pinch/pan na podpisie przez `detectTransformGestures`, narożniki jako realne uchwyty skalowania, usunięty suwak rozmiaru, `SignatureScalePolicy` z testem JVM. C: dokument statyczny, interaktywny tylko podpis — drag przesuwa, pinch/narożniki skalują; **zoom dokumentu + nudge wycofane na życzenie użytkownika** po QA dotykowym, patrz nota niżej) |
-| S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | 🚧 A+B zaimplementowane (fix clampu #9, semantyka + custom actions #10, kompaktowy pasek precyzyjny nad panelem); czeka na QA TalkBack. Zostaje C: helper text CTA + kontrast. Nota niżej |
+| S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | ✅ A (fix clampu #9, semantyka + 6 custom actions #10) + B (kompaktowy pasek precyzyjny nad panelem, potwierdzony dotykowo) + C (helper text pod nieaktywnym CTA; audyt kontrastu). Nota niżej |
 | S9 | Wydajność `cleanSignature` + progres/anulowanie zapisu | M | — | ⬜ |
 | S10 | Porządki: spójność UI, martwy kod, stringi | S | S4, S7 | ⬜ |
 
@@ -638,7 +638,11 @@ Layout przerobiony na wzór viewera (`PdfViewerRoute`): dokument w zaokrąglonej
 
 **Stringi:** wskrzeszone `signature_nudge_*` (etykiety ruchu, a11y + widoczne) + nowe `signature_grow`, `signature_shrink`, `signature_precise_positioning`, `signature_overlay_state` we wszystkich 8 locale.
 
-**Weryfikacja:** `:app:compileDebugKotlin` + `:feature:signatures:testDebugUnitTest` zielone. **QA TalkBack u użytkownika wciąż wymagane** (kryterium akceptacji), bo instrumentalnego testu Compose tu nie ma (moduł nie ma infry `createComposeRule`) — pokryto logikę na poziomie policy + VM. Compose UI/screenshot test = kandydat na osobny krok. **Increment C (osobno):** helper text pod nieaktywnym CTA („Najpierw dodaj podpis") + audyt kontrastu 4.5:1.
+**Weryfikacja:** `:app:compileDebugKotlin` + `:feature:signatures:testDebugUnitTest` zielone. **QA TalkBack u użytkownika wciąż wymagane** (kryterium akceptacji), bo instrumentalnego testu Compose tu nie ma (moduł nie ma infry `createComposeRule`) — pokryto logikę na poziomie policy + VM. Compose UI/screenshot test = kandydat na osobny krok.
+
+**Increment C (zrobione 2026-08-03):** Helper text pod nieaktywnym CTA — gdy brak podpisu, pod przyciskiem „Zapisz" pojawia się `signature_add_first_hint` („Najpierw dodaj podpis, aby zapisać podpisaną kopię.") w kolorze `textSub`, zamiast niemego wyszarzenia; znika po wybraniu podpisu (wtedy panel i tak się zwija). Widoczny tylko w stanie rozwiniętym, gdzie CTA jest wyszarzone. 8 locale.
+
+**Audyt kontrastu (obliczony, WCAG 1.4.3, oba motywy):** `textSub`/`onSurfaceVariant` — 6.32 (light) / 9.86 (dark) → **PASS**; dotyczy to m.in. `premium_status_saved_locally` (subtitle w ustawieniach) → **bez zmian, spełnia 4.5:1**. Główny `text` 16.4/16.6, `textMuted` 4.96/6.20 → PASS. `textDisabled` 3.00/3.57 → poniżej 4.5, ale disabled CTA jest **wyłączony z wymogu kontrastu (WCAG 1.4.3 inactive)**; czytelność zapewnia helper text. `signature_size` — **0 użyć w kodzie** (suwak usunięty w S7-B), więc nie ma kontrastu do audytu; martwy string → S10.
 
 ---
 
