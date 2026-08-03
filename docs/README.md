@@ -15,6 +15,8 @@ work requires it.
 - `docs/codex/ACCEPTANCE_CRITERIA.md` - done criteria by change type.
 - `docs/codex/REVIEW_CHECKLIST.md` - practical code review checklist.
 - `docs/codex/FEEDBACK_LOOPS.md` - reproducible local feedback loops.
+- `docs/codex/ANALYSIS_AND_PLANNING.md` - how to analyze code before changing it
+  and turn a task into a sliced, verifiable plan (the method behind "plan first").
 - `docs/codex/POSTSCAN_SMART_REVIEW_PLAN.md` - implementation plan and record
   for the PostScan Smart Review rework (Slices 1'-8: OCR-before-PostScan,
   stable fingerprints, per-field save outcomes, high-confidence auto-apply,

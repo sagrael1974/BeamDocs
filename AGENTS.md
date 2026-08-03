@@ -77,6 +77,8 @@ Use these files to run BeamDocs reliably with Codex:
 - `docs/codex/ACCEPTANCE_CRITERIA.md` - done criteria by change type.
 - `docs/codex/REVIEW_CHECKLIST.md` - code review checklist.
 - `docs/codex/FEEDBACK_LOOPS.md` - local feedback loops for bugs, UI and QA.
+- `docs/codex/ANALYSIS_AND_PLANNING.md` - how to analyze code before changing it
+  and turn a task into a sliced, verifiable plan.
 - `ARCHITECTURE.md` - top-level architecture and module boundary map.
 - `scripts/codex_check.ps1` - reusable local verification gate. On machines
   with restricted PowerShell policy, run it with
@@ -170,7 +172,8 @@ For implementation tasks:
 
 For small focused fixes, make a reasonable implementation without unnecessary
 questions. For architecture, data model, navigation, billing, privacy/security,
-signature, destructive-flow or ambiguous product changes, plan first.
+signature, destructive-flow or ambiguous product changes, plan first using
+`docs/codex/ANALYSIS_AND_PLANNING.md`.
 
 ## Verification
 
