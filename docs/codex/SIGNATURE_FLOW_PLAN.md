@@ -624,8 +624,16 @@ Testy jednostkowe (bez urządzenia): `domain:signatures` 3 klasy zielone; `Selec
 
 ## D. Decyzje do potwierdzenia
 
-**D1 — biblioteka PDF do nakładki (blokuje S5).**
-Rekomendacja: `com.tom-roush:pdfbox-android`, Apache-2.0. Koszt: wzrost APK (do zmierzenia w spike'u, budżet do ustalenia) + jednorazowa inicjalizacja zasobów. Zysk: podpisana kopia przestaje być fotokopią — zachowuje tekst, linki, jakość i rozmiar. Alternatywa „zostajemy przy rasteryzacji" jest akceptowalna **wyłącznie** jeśli produkt godzi się, że podpisany PDF nie jest przeszukiwalny — co kłóci się z tym, że OCR jest osobnym feature'em tej aplikacji.
+**D1 — biblioteka PDF do nakładki (blokuje S5). ROZSTRZYGNIĘTE: GO z `com.tom-roush:pdfbox-android:2.0.27.0` (Apache-2.0).**
+
+Pomiar spike'u (2026-08-03, `data:signatures` + dependency, debug APK, urządzenie A065):
+
+* **Wzrost APK (debug, nieminifikowany): +7 799 424 B ≈ 7,4 MiB** (90 574 170 → 98 373 594). To górna granica — debug nie minifikuje.
+* Rozbicie: **assets (fonty/cmapy) ~1,74 MiB skompresowane** (~4,4 MiB rozpakowane; dominują cmapy CJK + `LiberationSans-Regular.ttf` jako fallback), **klasy pdfbox/fontbox ~5,6 MiB dex** — R8 w release przytnie użyty podzbiór.
+* **Realny wzrost release będzie znacząco mniejszy** i domierzony podczas S5: R8 usuwa klasy pdfbox tylko gdy kod ich NIE referuje, więc pomiar release ma sens dopiero po wpięciu nakładki. Do wykonania w S5: `assembleRelease` bez/po kodzie overlay + diff. Dodatkowo assets cmap CJK są prawdopodobnie zbędne dla nakładki obrazu (`PDImageXObject`) — do wykluczenia przez `packaging { resources.excludes }` po weryfikacji, że pdfbox ich leniwie nie ładuje przy operacji na obrazie (potencjalnie −~1,4 MiB).
+* **Koszt `PDFBoxResourceLoader.init(context)`**: do zmierzenia w S5 razem z wpięciem leniwej inicjalizacji (marker `pdfbox_init` z `duration_ms`, poza główną ścieżką startu).
+
+Decyzja: 7,4 MiB w najgorszym przypadku (release mniej) mieści się w budżecie „kilka–kilkanaście MB". Zysk (podpis zachowuje warstwę tekstową, linki, rozmiar; spójny z OCR jako osobnym feature'em) uzasadnia koszt. **Idziemy w S5.** Fallback rasteryzacji zostaje dla PDF-ów, których pdfbox nie obsłuży.
 
 **D2 — liczba slotów podpisu.**
 Dziś: jeden plik, jeden podpis. Realne potrzeby: parafa + pełny podpis, ewentualnie drugi podpisujący. Po S4a dochodzi czwarty scenariusz: użytkownik ma zeskanowany podpis „oficjalny" **i** narysowany „szybki", i chce oba. Rekomendacja: 3 nazwane sloty. Wpływa na kształt API w S4 — struktura tam zaproponowana to przewiduje, ale warto rozstrzygnąć przed implementacją, żeby nie robić migracji dwa razy.

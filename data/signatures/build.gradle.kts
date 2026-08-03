@@ -17,6 +17,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.coroutines.android)
     implementation(libs.mlkit.text.recognition)
+    implementation(libs.pdfbox.android)
 
     testImplementation(libs.junit)
 }
