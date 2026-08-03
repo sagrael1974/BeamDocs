@@ -512,7 +512,6 @@
     <string name="change_signature_scan">Neu scannen</string>
     <string name="change_signature_photo">Ändern</string>
     <string name="use_saved_signature">Gespeicherte nutzen</string>
-    <string name="signature_size">Größe der Unterschrift</string>
     <string name="save_signed_copy">Signierte Kopie speichern</string>
     <string name="signature_error_save">Unterschrift konnte nicht gespeichert werden.</string>
     <string name="signature_error_pdf">Signiertes PDF konnte nicht erstellt werden.</string>

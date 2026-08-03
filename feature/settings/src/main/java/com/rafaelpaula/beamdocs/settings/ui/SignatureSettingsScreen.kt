@@ -73,7 +73,6 @@ fun SignatureSettingsScreen(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val palette = settingsPalette()
     var showSignatureSourceSheet by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }

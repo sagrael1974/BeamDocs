@@ -410,7 +410,6 @@
     <string name="change_signature_scan">Opnieuw scannen</string>
     <string name="change_signature_photo">Wijzigen</string>
     <string name="use_saved_signature">Gebruik opgeslagen</string>
-    <string name="signature_size">Grootte handtekening</string>
     <string name="save_signed_copy">Ondertekende kopie opslaan</string>
     <string name="signature_error_save">Handtekening kon niet worden opgeslagen.</string>
     <string name="signature_save_for_future">Deze handtekening bewaren voor later</string>

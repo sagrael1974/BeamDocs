@@ -591,7 +591,7 @@ private fun SignatureSourcePanel(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    BeamIcons.Sparkle,
+                    BeamIcons.Signature,
                     contentDescription = null,
                     tint = if (hasSignature) palette.success else palette.secondary
                 )

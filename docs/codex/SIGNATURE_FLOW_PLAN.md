@@ -26,7 +26,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S7 | Pełnoekranowy podgląd, gesty transformacji | **L** | S2 | ✅ Increment A+B+C zrobione i zatwierdzone dotykowo (A: dokument w karcie na `weight(1f)` jak viewer, licznik-pill prawy-górny, kontrolki w `BottomSheetScaffold` zwijanym po wybraniu podpisu; commit `44e2d09c`. B: pinch/pan na podpisie przez `detectTransformGestures`, narożniki jako realne uchwyty skalowania, usunięty suwak rozmiaru, `SignatureScalePolicy` z testem JVM. C: dokument statyczny, interaktywny tylko podpis — drag przesuwa, pinch/narożniki skalują; **zoom dokumentu + nudge wycofane na życzenie użytkownika** po QA dotykowym, patrz nota niżej) |
 | S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | ✅ A (fix clampu #9, semantyka + 6 custom actions #10) + B (kompaktowy pasek precyzyjny nad panelem, potwierdzony dotykowo) + C (helper text pod nieaktywnym CTA; audyt kontrastu). Nota niżej |
 | S9 | Wydajność `cleanSignature` + progres/anulowanie zapisu | M | — | ✅ A (perf pikseli) + B1 (ekran podpisu: spinner importu + anulowanie zapisu, potwierdzone wideo) + B2 (spinner importu w Ustawieniach). Procenty `onProgress` świadomie pominięte (nota). Test regresyjny bit-w-bit odłożony (brak Robolectrica) |
-| S10 | Porządki: spójność UI, martwy kod, stringi | S | S4, S7 | ⬜ |
+| S10 | Porządki: spójność UI, martwy kod, stringi | S | S4, S7 | 🚧 Bezpieczne usunięcia zrobione (Sparkle→Signature, martwy `signature_size` ×8, nieużyty `val palette`, 4 importy `MySignatureSection`). Otwarte decyzje: unifikacja komponentu źródła + ujednolicenie słownictwa. Nota niżej |
 
 **Decyzje do potwierdzenia przed startem:** §D1 (biblioteka PDF), §D2 (liczba slotów podpisu), §D3 (limit 30 stron).
 
@@ -686,6 +686,22 @@ Layout przerobiony na wzór viewera (`PdfViewerRoute`): dokument w zaokrąglonej
 - Słownictwo: tytuł „Dokument signieren" vs CTA „Signierte Kopie speichern". Ujednolicić w 7 językach.
 - Martwy kod: `MAX_SIGNING_PAGES` w companion `PdfSigningRepository` (nieużywany), nieużywany `val palette` w `SignatureSettingsScreen.kt:73`, import `MySignatureSection` w `SettingsScreen.kt`, `BackupSettingsScreen.kt`, `SettingsPrivacyScreen.kt`, `SettingsSharedComponents.kt` (4 importy, 1 użycie).
 - Zapisać w `BeamDocs_Component_Patterns.md` wzorzec „powierzchnia robocza + zwijany sheet" — po S7 to będzie drugi ekran w aplikacji z tą strukturą i warto, żeby trzeci nie wymyślał go od nowa.
+
+### Nota implementacyjna S10 (częściowe, 2026-08-03)
+
+**Zrobione (bezpieczne usunięcia, kompilacja zielona):**
+- `BeamIcons.Sparkle` → `BeamIcons.Signature` w `SignatureSourcePanel` (Sparkle mylił z „AI").
+- Martwy string `signature_size` usunięty z 8 locale (0 użyć po usunięciu suwaka w S7-B). Wcześniej w tej sesji usunięto też `signature_precise_positioning`.
+- Nieużyty `val palette = settingsPalette()` w `SignatureSettingsScreen` (był 2. deklaracją; `SignatureTrustCard` ma własną).
+- 4 nieużywane importy `MySignatureSection` (`SettingsScreen`, `BackupSettingsScreen`, `SettingsPrivacyScreen`, `SettingsSharedComponents`) — jedyne użycie jest w `SignatureSettingsScreen`.
+
+**Nieaktualne / N-A:**
+- `MAX_SIGNING_PAGES` w companion `PdfSigningRepository` — **nie istnieje** (jedyny to `PdfProcessingPolicy.MAX_SIGNING_PAGES`, używany). Punkt planu nieaktualny.
+- Deduplikacja `signature_local_private_note` — string jest teraz na **dwóch różnych** ekranach (Ustawienia `SignatureTrustCard` + podpis `SignatureSourcePanel`), raz na każdym; to nie duplikat na jednym ekranie (rozwiązane przez refaktor S7). Zostawione.
+
+**Otwarte decyzje (nie „sprzątanie" — realna zmiana, czekają na Rafaela):**
+- **Unifikacja komponentu źródła:** `SignatureSourceSelectionSheet` (Ustawienia: Skan/Foto) vs `BeamQuickActions` w `SignatureSourcePanel` (Podpis: Rysuj/Użyj zapisanego/Skan/Foto) — różne zestawy akcji, więc unifikacja zmienia UX, nie tylko kod.
+- **Ujednolicenie słownictwa** tytuł vs CTA w 7 językach — subiektywne, tłumaczeniowe.
 
 ---
 

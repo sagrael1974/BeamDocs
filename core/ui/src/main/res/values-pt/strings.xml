@@ -403,7 +403,6 @@
     <string name="change_signature_scan">Digitalizar novamente</string>
     <string name="change_signature_photo">Alterar</string>
     <string name="use_saved_signature">Usar salva</string>
-    <string name="signature_size">Tamanho da assinatura</string>
     <string name="save_signed_copy">Salvar cópia assinada</string>
     <string name="signature_error_save">Não foi possível salvar a assinatura.</string>
     <string name="signature_save_for_future">Salvar esta assinatura para a próxima vez</string>

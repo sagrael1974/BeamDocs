@@ -403,7 +403,6 @@
     <string name="change_signature_scan">Escanear de nuevo</string>
     <string name="change_signature_photo">Cambiar</string>
     <string name="use_saved_signature">Usar guardada</string>
-    <string name="signature_size">Tamaño de la firma</string>
     <string name="save_signed_copy">Guardar copia firmada</string>
     <string name="signature_error_save">No se pudo guardar la firma.</string>
     <string name="signature_save_for_future">Guardar esta firma para la próxima vez</string>
