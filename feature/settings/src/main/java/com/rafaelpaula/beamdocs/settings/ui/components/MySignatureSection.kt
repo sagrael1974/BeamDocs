@@ -24,16 +24,19 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -111,8 +114,19 @@ internal fun MySignatureSection(
                 )
             ) {
                 Box(contentAlignment = Alignment.Center) {
+                    // The saved signature always lives at the same path, so Coil would
+                    // serve the stale cached bitmap after a replace. Key the caches on
+                    // the file's last-modified time so a new signature actually shows.
+                    val context = LocalContext.current
+                    val signatureModel = remember(savedSignature.filePath, savedSignature.createdAt) {
+                        ImageRequest.Builder(context)
+                            .data(savedSignature.filePath)
+                            .memoryCacheKey("${savedSignature.filePath}:${savedSignature.createdAt}")
+                            .diskCacheKey("${savedSignature.filePath}:${savedSignature.createdAt}")
+                            .build()
+                    }
                     AsyncImage(
-                        model = savedSignature.filePath,
+                        model = signatureModel,
                         contentDescription = stringResource(R.string.cd_signature_preview),
                         modifier = Modifier.padding(BeamUi.signaturePreviewPadding),
                         contentScale = ContentScale.Fit
