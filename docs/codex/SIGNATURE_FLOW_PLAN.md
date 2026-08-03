@@ -21,7 +21,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S3 | OCR pola podpisu: asynchronicznie + właściwy zakres stron | M | S2 | ✅ |
 | S4 | Rozdzielenie podpisu jednorazowego od zapisanego | M | — | ✅ (segmented control i usunięcie martwych stringów przełożone do S10 — patrz nota w §Slice 4) |
 | **S4a** | **Podpis rysowany odręcznie (nowy feature)** | **L** | S4 | ✅ (dialog zamiast trasy nav; wejście z ekranu podpisu; wejście z Ustawień odłożone — nota w §Slice 4a) |
-| S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | 🚧 Increment 1 zrobiony (overlay domyślny + raster fallback, rotacja 0 + CropBox); rotacja 90/180/270, test integracyjny warstwy tekstowej, pomiar release, ProGuard, downscale wbudowanego podpisu → Increment 2 (nota w §Slice 5) |
+| S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | ✅ overlay (pdfbox) domyślny + raster fallback; rotacja 0/90/180/270 + CropBox; warstwa tekstowa zachowana (test instrumentalny); release/ProGuard/downscale zrobione. Opcjonalny trim cmap CJK odłożony (nota w §Slice 5) |
 | S6 | Podpis w szyfrowanym magazynie | M | S4 | ⬜ |
 | S7 | Pełnoekranowy podgląd, zoom, gesty transformacji | **L** | S2 | ⬜ |
 | S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | ⬜ |
@@ -516,12 +516,16 @@ Rozdzielono `PdfSigningRepository.createSignedCopy` na strategie: `OverlaySignin
 
 Weryfikacja na urządzeniu (A065): natywny 2-str → overlay, 2→113 KB, 217 ms; skan 5-str → overlay, 1108→1186 KB (+78 KB podpisu, obrazy skanu nietknięte), 139 ms. **Czas nie rośnie liniowo ze stronami** (overlay nie re-renderuje stron). `pdfbox_init=0 ms`. Fallback raster pokryty testem jednostkowym (na urządzeniu nie wywołany — brak dokumentu z rotacją pod ręką).
 
-**Rozbieżności / do Increment 2:**
+**Rozbieżności / do Increment 2:** (wszystko poniżej zrobione w Increment 2)
 
-* **Rotacja 90/180/270 → fallback raster** (overlay rzuca `require(rotation==0)`). Obrócone strony to zwykle skany bez warstwy tekstowej, więc raster nic nie traci. Pełna obsługa rotacji w overlay (macierz transformacji) + rozszerzenie `SignaturePlacementPdfMappingTest` o rotacje → Increment 2.
-* **Test integracyjny warstwy tekstowej** (ekstrakcja tekstu z podpisanej kopii == wejście) — do dopisania. Dziś zachowanie tekstu gwarantowane konstrukcyjnie (pdfbox `AppendMode.APPEND` nie rusza istniejących obiektów) + marker overlay; brak twardej asercji.
-* **Rozmiar release + ProGuard**: R8 przytnie klasy pdfbox dopiero teraz, gdy kod je referuje — domierzyć `assembleRelease` i dodać keep-rules dla pdfbox (refleksja fontów). To domyka pozostałą część §D1.
-* **Downscale wbudowanego podpisu**: obraz renderowany w 1600 px, a placement przy 240 dpi potrzebuje ~720 px — wbudowany `PDImageXObject` można zmniejszyć ~4× (natywny 2 KB → 113 KB zdominowany przez obraz podpisu). Optymalizacja rozmiaru, nie poprawność.
+### Nota implementacyjna S5 — Increment 2 (zrobione)
+
+* **Rotacja 0/90/180/270 w overlay.** `SignatureOverlayGeometry` dostał `visibleSize` (zamiana wymiarów dla ćwierćobrotów), `pagePlacementMatrix` (macierz składająca offset CropBox + rotację strony) i `normalizeRotation` (nie-wielokrotność 90° → 0). `toPdfRect` liczony w przestrzeni widocznej (crop 0,0, wymiary visible), macierz aplikowana przez `PDPageContentStream.transform`. Overlay rzuca fallback tylko dla rotacji nie-będącej ćwierćobrotem. Testy: `SignaturePlacementPdfMappingTest` +4 — mapowanie 4 narożników strony widocznej dokładnie na CropBox dla 0/90/180/270 (łapie flip/offset deterministycznie) + kontrola narożnika przy 90°. Uwaga: pozycjonowanie zweryfikowane testami geometrii; wizualnej kontroli na realnym obróconym natywnym PDF nie było (brak dokumentu pod ręką) — ścieżka przejścia potwierdzona testem instrumentalnym (patrz niżej).
+* **Test integracyjny warstwy tekstowej** — `OverlayTextLayerTest` (instrumentalny, A065, 2 testy): pdfbox tworzy natywny PDF ze znanym tekstem, overlay podpisuje stronę 2, `PDFTextStripper` potwierdza tekst na niepodpisanej stronie 1 (== wejście); drugi wariant z rotacją strony 90° potwierdza poprawny PDF + zachowany tekst. Bez Robolectric — test na urządzeniu; dodano `androidTest` deps do `data:signatures`.
+* **Rozmiar release + ProGuard**: `-dontwarn` dla desktopowych/opcjonalnych klas pdfbox; `assembleRelease` (R8) przechodzi. **Delta release +5,75 MiB** (51,86 → 57,61 MiB) — zmierzone i zapisane w §D1. (`assembleRelease` wymaga `-x lintVitalRelease` przez pre-istniejący crash lintu, niezwiązany z pdfbox.)
+* **Downscale wbudowanego podpisu**: skalowanie do pikseli potrzebnych przy 240 dpi dla danego placementu (bez upscalingu) przed `LosslessFactory`. Na urządzeniu: natywny 2-str **113 KB → 27 KB** (4,2×), ścieżka nadal overlay.
+
+**Odłożone (opcjonalne, poza kryterium akceptacji):** wykluczenie assetów cmap CJK (~1,4 MiB) przez `androidResources`/`packaging` — do zrobienia po weryfikacji, że pdfbox ich nie dotyka przy `drawImage`. Naprawa crasha `lintVitalRelease` (bump AGP/lint) — osobno, poza planem podpisów.
 
 ---
 

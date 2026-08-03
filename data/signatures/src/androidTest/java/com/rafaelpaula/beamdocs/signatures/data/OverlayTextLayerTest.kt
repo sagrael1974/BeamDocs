@@ -71,7 +71,35 @@ class OverlayTextLayerTest {
         }
     }
 
-    private fun writeTwoPageTextPdf(target: File) {
+    @Test
+    fun overlay_signs_a_rotated_page_and_keeps_the_text_layer() = runBlocking {
+        val source = File(context.cacheDir, "rot_src_${System.nanoTime()}.pdf")
+        val output = File(context.cacheDir, "rot_out_${System.nanoTime()}.pdf")
+        try {
+            writeTwoPageTextPdf(source, signedPageRotation = 90)
+
+            val strategy = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()))
+            val signature = solidSignatureBitmap()
+            val placement = SignaturePlacement(pageIndex = 1, xPercent = 0.3f, yPercent = 0.6f, widthPercent = 0.3f)
+
+            // The rotated-page transform path must produce a valid PDF (no crash)...
+            strategy.sign(source, output, signature, placement)
+            signature.recycle()
+
+            PDDocument.load(output).use { signed ->
+                assertEquals(2, signed.numberOfPages)
+                assertEquals(90, signed.getPage(1).rotation)
+                // ...and the unsigned page's text is still intact.
+                val stripper = PDFTextStripper().apply { startPage = 1; endPage = 1 }
+                assertTrue(stripper.getText(signed).contains(marker))
+            }
+        } finally {
+            source.delete()
+            output.delete()
+        }
+    }
+
+    private fun writeTwoPageTextPdf(target: File, signedPageRotation: Int = 0) {
         PDDocument().use { document ->
             val textPage = PDPage(PDRectangle.A4)
             document.addPage(textPage)
@@ -82,7 +110,9 @@ class OverlayTextLayerTest {
                 cs.showText(marker)
                 cs.endText()
             }
-            document.addPage(PDPage(PDRectangle.A4))
+            val signedPage = PDPage(PDRectangle.A4)
+            signedPage.rotation = signedPageRotation
+            document.addPage(signedPage)
             document.save(target)
         }
     }

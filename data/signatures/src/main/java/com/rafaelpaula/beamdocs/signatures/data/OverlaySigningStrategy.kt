@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.render.SignatureOverlayGeometr
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
+import com.tom_roush.pdfbox.util.Matrix
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -16,10 +17,10 @@ import javax.inject.Inject
  * for byte, and the text layer, links and file size survive. Only the signature image is
  * added, as an alpha-preserving XObject.
  *
- * Refuses inputs it can't place correctly (encrypted docs, rotated pages) by throwing, so
- * [signWithFallback] hands them to the rasterizer. Rotation handling is deliberately left
- * to the fallback for now — rotated pages are almost always scans, where raster loses no
- * text layer.
+ * Handles page rotation (0/90/180/270) via a content-stream transform so the signature
+ * reads upright wherever the viewer sees the placement. Refuses inputs it genuinely can't
+ * place — encrypted documents, or the rare rotation that isn't a quarter turn — by
+ * throwing, so [signWithFallback] hands them to the rasterizer.
  */
 class OverlaySigningStrategy @Inject constructor(
     private val pdfBoxInitializer: PdfBoxInitializer
@@ -38,14 +39,27 @@ class OverlaySigningStrategy @Inject constructor(
             require(placement.pageIndex in 0 until document.numberOfPages) { "page out of range" }
 
             val page = document.getPage(placement.pageIndex)
-            val rotation = ((page.rotation % 360) + 360) % 360
-            require(rotation == 0) { "rotated page not supported by overlay" }
+            // Only quarter-turn rotations are handled; anything else falls back to raster.
+            require(page.rotation % 90 == 0) { "unsupported page rotation ${page.rotation}" }
 
             val crop = page.cropBox
+            val (visibleWidth, visibleHeight) = SignatureOverlayGeometry.visibleSize(
+                rotation = page.rotation,
+                cropWidth = crop.width,
+                cropHeight = crop.height
+            )
+            // Rect is in visible space (no crop offset); the matrix folds in crop + rotation.
             val rect = SignatureOverlayGeometry.toPdfRect(
                 placement = placement,
                 signatureWidthPx = signature.width,
                 signatureHeightPx = signature.height,
+                cropX = 0f,
+                cropY = 0f,
+                cropWidth = visibleWidth,
+                cropHeight = visibleHeight
+            )
+            val matrix = SignatureOverlayGeometry.pagePlacementMatrix(
+                rotation = page.rotation,
                 cropX = crop.lowerLeftX,
                 cropY = crop.lowerLeftY,
                 cropWidth = crop.width,
@@ -65,6 +79,7 @@ class OverlaySigningStrategy @Inject constructor(
                     true,
                     true
                 ).use { contentStream ->
+                    contentStream.transform(Matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f))
                     contentStream.drawImage(image, rect.x, rect.y, rect.width, rect.height)
                 }
                 document.save(output)

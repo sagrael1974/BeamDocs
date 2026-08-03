@@ -98,4 +98,54 @@ class SignaturePlacementPdfMappingTest {
         assertEquals(widthPts / 2f, rect.height, 0.01f)
         assertEquals(0.5f * a5w, rect.x, 0.01f)
     }
+
+    // --- rotation ---
+
+    @Test
+    fun `normalize rotation snaps to quarter turns`() {
+        assertEquals(0, SignatureOverlayGeometry.normalizeRotation(0))
+        assertEquals(90, SignatureOverlayGeometry.normalizeRotation(90))
+        assertEquals(270, SignatureOverlayGeometry.normalizeRotation(-90))
+        assertEquals(90, SignatureOverlayGeometry.normalizeRotation(450))
+        assertEquals(0, SignatureOverlayGeometry.normalizeRotation(45)) // non-multiple collapses
+    }
+
+    @Test
+    fun `visible size swaps dimensions for quarter turns`() {
+        assertEquals(200f to 300f, SignatureOverlayGeometry.visibleSize(0, 200f, 300f))
+        assertEquals(300f to 200f, SignatureOverlayGeometry.visibleSize(90, 200f, 300f))
+        assertEquals(200f to 300f, SignatureOverlayGeometry.visibleSize(180, 200f, 300f))
+        assertEquals(300f to 200f, SignatureOverlayGeometry.visibleSize(270, 200f, 300f))
+    }
+
+    @Test
+    fun `placement matrix maps the visible page exactly onto the crop box for every rotation`() {
+        val cx = 10f
+        val cy = 20f
+        val cw = 200f
+        val ch = 300f
+        for (rotation in listOf(0, 90, 180, 270)) {
+            val (visW, visH) = SignatureOverlayGeometry.visibleSize(rotation, cw, ch)
+            val m = SignatureOverlayGeometry.pagePlacementMatrix(rotation, cx, cy, cw, ch)
+            val corners = listOf(m.apply(0f, 0f), m.apply(visW, 0f), m.apply(visW, visH), m.apply(0f, visH))
+            assertEquals("rotation $rotation minX", cx, corners.minOf { it.first }, 0.01f)
+            assertEquals("rotation $rotation maxX", cx + cw, corners.maxOf { it.first }, 0.01f)
+            assertEquals("rotation $rotation minY", cy, corners.minOf { it.second }, 0.01f)
+            assertEquals("rotation $rotation maxY", cy + ch, corners.maxOf { it.second }, 0.01f)
+        }
+    }
+
+    @Test
+    fun `90-degree rotation sends the visible top-left corner to the page's lower-left`() {
+        // Visible top-left in bottom-left coords is (0, visH); for R=90 it must land at the
+        // crop box's lower-left. A wrong sign here is the classic rotated-flip bug.
+        val cx = 10f
+        val cy = 20f
+        val cw = 200f
+        val ch = 300f
+        val (_, visH) = SignatureOverlayGeometry.visibleSize(90, cw, ch)
+        val (px, py) = SignatureOverlayGeometry.pagePlacementMatrix(90, cx, cy, cw, ch).apply(0f, visH)
+        assertEquals(cx, px, 0.01f)
+        assertEquals(cy, py, 0.01f)
+    }
 }
