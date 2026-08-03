@@ -23,7 +23,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | **S4a** | **Podpis rysowany odręcznie (nowy feature)** | **L** | S4 | ✅ (dialog zamiast trasy nav; wejście z ekranu podpisu; wejście z Ustawień odłożone — nota w §Slice 4a) |
 | S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | ✅ overlay (pdfbox) domyślny + raster fallback; rotacja 0/90/180/270 + CropBox; warstwa tekstowa zachowana (test instrumentalny); release/ProGuard/downscale zrobione. Opcjonalny trim cmap CJK odłożony (nota w §Slice 5) |
 | S6 | Podpis w szyfrowanym magazynie | M | S4 | ✅ szyfrowanie at-rest (koperta v2), secure-delete, migracja legacy, konsumenci przez repo; 4 testy instrumentalne. Divergencja: cipher wstrzyknięty do repo zamiast API na SecureDocumentStore (nota w §Slice 6) |
-| S7 | Pełnoekranowy podgląd, zoom, gesty transformacji | **L** | S2 | ⬜ |
+| S7 | Pełnoekranowy podgląd, zoom, gesty transformacji | **L** | S2 | 🚧 Increment A zrobiony (dokument w karcie na `weight(1f)` jak viewer, licznik-pill prawy-górny, kontrolki w `BottomSheetScaffold` zwijanym po wybraniu podpisu; commit `44e2d09c`). Zostaje B (pinch zamiast suwaka, realne narożniki, `SignatureScalePolicy`) i C (zoom dokumentu + konflikt gestów + nudge) — nota niżej |
 | S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | ⬜ |
 | S9 | Wydajność `cleanSignature` + progres/anulowanie zapisu | M | — | ⬜ |
 | S10 | Porządki: spójność UI, martwy kod, stringi | S | S4, S7 | ⬜ |
@@ -597,6 +597,12 @@ Rozbieżności / decyzje:
 **Weryfikacja na urządzeniu:** ustawienie podpisu w polu 4 mm wysokości na skanie A4 — musi być wykonalne w < 10 s bez frustracji.
 
 **Kryteria akceptacji:** uchwyty narożne faktycznie skalują; suwak usunięty; pozycjonowanie z dokładnością do ~1 mm papieru przy zoomie.
+
+### Nota implementacyjna S7 — Increment A (zrobione)
+
+Layout przerobiony na wzór viewera (`PdfViewerRoute`): dokument w zaokrąglonej karcie (`Surface`, `palette.surface`, `BeamRadius.lg`) na `weight(1f)`, prawie pełna szerokość; licznik jako pill w prawym górnym rogu (`SigningPageIndicator`, reużywa `R.string.pdf_viewer_page_indicator` i styl viewera). Panel źródła + suwak + Zapisz/Anuluj w `BottomSheetScaffold` — rozwinięty w pustym stanie, `partialExpand()` po wybraniu podpisu (`LaunchedEffect(hasSignature)`). `SignSheetPeekHeight = 132.dp`. Weryfikacja: iteracja na screenshotach użytkownika (ekran ma `FLAG_SECURE`, `adb screencap` wychodzi czarny — agent nie podejrzy sam, potrzebne zrzuty od użytkownika). Wszystko w `SignDocumentScreen.kt`, gesty NIETKNIĘTE (suwak zostaje, narożniki dekoracyjne).
+
+**Do zrobienia — Increment B (bez zoomu, częściowo testowalne):** `detectTransformGestures` na overlayu podpisu (pan + pinch→`widthPercent`); usunąć `Slider` „Größe der Unterschrift"; `SignatureScalePolicy` (clamp 0.18..0.62) jako czysta policy w `feature/signatures/policy` z testem jednostkowym; `SignatureEditCorners` mają realnie skalować. **Increment C (dużo dotyku):** osobny stan transformacji dokumentu (pinch-zoom strony) niezależny od transformu podpisu; jawna kolejność gestów (drag podpisu > pan strony przy zoomie > swipe pagera przy 1×) — przetestować ręcznie; nudge (mikro-przesunięcia) przy zoomie ≥2× (wspólny mechanizm z S8).
 
 ---
 
