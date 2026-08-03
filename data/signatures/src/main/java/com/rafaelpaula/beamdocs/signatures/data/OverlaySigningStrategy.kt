@@ -52,18 +52,38 @@ class OverlaySigningStrategy @Inject constructor(
                 cropHeight = crop.height
             )
 
-            val image = LosslessFactory.createFromImage(document, signature)
-            PDPageContentStream(
-                document,
-                page,
-                PDPageContentStream.AppendMode.APPEND,
-                true,
-                true
-            ).use { contentStream ->
-                contentStream.drawImage(image, rect.x, rect.y, rect.width, rect.height)
+            // Embed only as many pixels as the placement needs at print resolution — a
+            // full 1600px signature on a ~180pt-wide slot bloats the file for no visible
+            // gain (native 2 KB PDF -> 113 KB was almost all this image).
+            val embedded = signature.scaledForPlacement(rect.width)
+            try {
+                val image = LosslessFactory.createFromImage(document, embedded)
+                PDPageContentStream(
+                    document,
+                    page,
+                    PDPageContentStream.AppendMode.APPEND,
+                    true,
+                    true
+                ).use { contentStream ->
+                    contentStream.drawImage(image, rect.x, rect.y, rect.width, rect.height)
+                }
+                document.save(output)
+            } finally {
+                if (embedded !== signature) embedded.recycle()
             }
-
-            document.save(output)
         }
+    }
+
+    /** Downscale to the pixels needed at [TARGET_DPI] for [placementWidthPts]; never upscale. */
+    private fun Bitmap.scaledForPlacement(placementWidthPts: Float): Bitmap {
+        val targetWidthPx = (placementWidthPts / POINTS_PER_INCH * TARGET_DPI).toInt().coerceAtLeast(1)
+        if (width <= targetWidthPx) return this
+        val targetHeightPx = (height.toFloat() * targetWidthPx / width).toInt().coerceAtLeast(1)
+        return Bitmap.createScaledBitmap(this, targetWidthPx, targetHeightPx, true)
+    }
+
+    private companion object {
+        const val TARGET_DPI = 240f
+        const val POINTS_PER_INCH = 72f
     }
 }
