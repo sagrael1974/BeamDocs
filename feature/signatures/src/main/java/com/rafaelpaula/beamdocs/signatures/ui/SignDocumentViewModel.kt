@@ -246,7 +246,7 @@ class SignDocumentViewModel @Inject constructor(
                 activeTransient = if (result.isTransient) result.signature else null
                 _uiState.value = _uiState.value.copy(
                     signaturePreview = result.preview,
-                    signaturePath = result.signature.filePath,
+                    signaturePath = result.signature.ref,
                     signatureIsTransient = result.isTransient
                 )
             }
@@ -264,7 +264,7 @@ class SignDocumentViewModel @Inject constructor(
             }
             activeTransient = null
             _uiState.value = _uiState.value.copy(
-                signaturePath = promoted.filePath,
+                signaturePath = promoted.ref,
                 signatureIsTransient = false,
                 hasSavedSignature = true
             )

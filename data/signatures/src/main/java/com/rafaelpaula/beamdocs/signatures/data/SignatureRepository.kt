@@ -11,6 +11,7 @@ import android.media.ExifInterface
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
@@ -34,6 +35,7 @@ import javax.inject.Singleton
 class SignatureRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val drawnSignatureRenderer: DrawnSignatureRenderer,
+    private val cipher: DocumentEnvelopeCipher,
     private val privacyLogger: PrivacyLogger
 ) : SavedSignatureRepository {
     private val signatureTrigger = MutableStateFlow(0)
@@ -49,20 +51,40 @@ class SignatureRepository @Inject constructor(
     private val signaturesDir: File
         get() = File(context.filesDir, "signatures").also { it.mkdirs() }
 
+    // Encrypted-at-rest (S6). The legacy plaintext file is migrated on first read.
     private val defaultSignatureFile: File
+        get() = File(signaturesDir, "default_signature.enc")
+
+    private val legacyPlainDefaultFile: File
         get() = File(signaturesDir, "default_signature.png")
 
     override suspend fun getDefaultSignature(): SignatureItem? = withContext(Dispatchers.IO) {
+        migrateLegacyDefaultIfNeeded()
         defaultSignatureFile
             .takeIf { it.exists() }
-            ?.let { SignatureItem(filePath = it.absolutePath, createdAt = it.lastModified()) }
+            ?.let { SignatureItem(ref = it.absolutePath, createdAt = it.lastModified()) }
+    }
+
+    override suspend fun loadSignatureBytes(ref: String): ByteArray? = withContext(Dispatchers.IO) {
+        val artifact = File(ref)
+        if (!artifact.exists()) return@withContext null
+        val plainTemp = File(context.cacheDir, "sig-read-${System.nanoTime()}.png")
+        try {
+            cipher.decrypt(artifact, plainTemp)
+            plainTemp.readBytes()
+        } catch (_: Throwable) {
+            privacyLogger.error(SafeErrorCode.of("signature_decrypt_failed"))
+            null
+        } finally {
+            secureDelete(plainTemp)
+        }
     }
 
     private val transientDir: File
         get() = File(context.cacheDir, "signatures-transient").also { it.mkdirs() }
 
     private val transientSignatureFile: File
-        get() = File(transientDir, "transient_signature.png")
+        get() = File(transientDir, "transient_signature.enc")
 
     override suspend fun saveAsDefault(source: SignatureSource): SignatureItem? = withContext(Dispatchers.IO) {
         val startMs = SystemClock.elapsedRealtime()
@@ -93,11 +115,12 @@ class SignatureRepository @Inject constructor(
 
     override suspend fun promoteToDefault(transient: SignatureItem): SignatureItem? = withContext(Dispatchers.IO) {
         runCatching {
-            val transientFile = File(transient.filePath)
+            val transientFile = File(transient.ref)
             if (!transientFile.exists()) return@withContext null
+            // Both are already encrypted with the same envelope — a byte copy is enough.
             transientFile.copyTo(defaultSignatureFile, overwrite = true)
             SignatureItem(
-                filePath = defaultSignatureFile.absolutePath,
+                ref = defaultSignatureFile.absolutePath,
                 createdAt = defaultSignatureFile.lastModified()
             )
         }.onSuccess {
@@ -108,14 +131,14 @@ class SignatureRepository @Inject constructor(
 
     override suspend fun deleteDefaultSignature() = withContext(Dispatchers.IO) {
         if (defaultSignatureFile.exists()) {
-            defaultSignatureFile.delete()
+            secureDelete(defaultSignatureFile)
             refreshSignature()
         }
     }
 
     override suspend fun clearTransient() {
         withContext(Dispatchers.IO) {
-            if (transientSignatureFile.exists()) transientSignatureFile.delete()
+            secureDelete(transientSignatureFile)
         }
     }
 
@@ -154,15 +177,59 @@ class SignatureRepository @Inject constructor(
         }
     }
 
+    /** Compresses [bitmap] to PNG and writes it to [targetFile] encrypted at rest (S6). */
     private fun writePng(bitmap: Bitmap, targetFile: File): SignatureItem {
-        FileOutputStream(targetFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        val plainTemp = File(context.cacheDir, "sig-write-${System.nanoTime()}.png")
+        try {
+            FileOutputStream(plainTemp).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            targetFile.parentFile?.mkdirs()
+            cipher.encrypt(plainTemp, targetFile)
+        } finally {
+            bitmap.recycle()
+            secureDelete(plainTemp)
         }
-        bitmap.recycle()
         return SignatureItem(
-            filePath = targetFile.absolutePath,
+            ref = targetFile.absolutePath,
             createdAt = targetFile.lastModified()
         )
+    }
+
+    /** Overwrites the file's bytes with zeros before deleting, so no readable image lingers. */
+    private fun secureDelete(file: File) {
+        if (!file.exists()) return
+        runCatching {
+            val length = file.length()
+            if (length > 0) {
+                FileOutputStream(file).use { out ->
+                    val zeros = ByteArray(DEFAULT_WIPE_CHUNK)
+                    var remaining = length
+                    while (remaining > 0) {
+                        val chunk = minOf(remaining, zeros.size.toLong()).toInt()
+                        out.write(zeros, 0, chunk)
+                        remaining -= chunk
+                    }
+                    out.flush()
+                }
+            }
+        }
+        file.delete()
+    }
+
+    /** One-time, idempotent: encrypt a pre-S6 plaintext default signature, then wipe it. */
+    private fun migrateLegacyDefaultIfNeeded() {
+        val legacy = legacyPlainDefaultFile
+        if (!legacy.exists()) return
+        runCatching {
+            defaultSignatureFile.parentFile?.mkdirs()
+            cipher.encrypt(legacy, defaultSignatureFile)
+        }.onSuccess {
+            secureDelete(legacy)
+            privacyLogger.debug(SafeErrorCode.of("signature_migrated_to_encrypted"))
+        }.onFailure {
+            privacyLogger.error(SafeErrorCode.of("signature_migration_failed"))
+        }
     }
 
     private val SignatureSource.savedMarker: String
@@ -339,5 +406,9 @@ class SignatureRepository @Inject constructor(
         } finally {
             close()
         }
+    }
+
+    private companion object {
+        const val DEFAULT_WIPE_CHUNK = 64 * 1024
     }
 }

@@ -22,7 +22,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S4 | Rozdzielenie podpisu jednorazowego od zapisanego | M | — | ✅ (segmented control i usunięcie martwych stringów przełożone do S10 — patrz nota w §Slice 4) |
 | **S4a** | **Podpis rysowany odręcznie (nowy feature)** | **L** | S4 | ✅ (dialog zamiast trasy nav; wejście z ekranu podpisu; wejście z Ustawień odłożone — nota w §Slice 4a) |
 | S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | ✅ overlay (pdfbox) domyślny + raster fallback; rotacja 0/90/180/270 + CropBox; warstwa tekstowa zachowana (test instrumentalny); release/ProGuard/downscale zrobione. Opcjonalny trim cmap CJK odłożony (nota w §Slice 5) |
-| S6 | Podpis w szyfrowanym magazynie | M | S4 | ⬜ |
+| S6 | Podpis w szyfrowanym magazynie | M | S4 | ✅ szyfrowanie at-rest (koperta v2), secure-delete, migracja legacy, konsumenci przez repo; 4 testy instrumentalne. Divergencja: cipher wstrzyknięty do repo zamiast API na SecureDocumentStore (nota w §Slice 6) |
 | S7 | Pełnoekranowy podgląd, zoom, gesty transformacji | **L** | S2 | ⬜ |
 | S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | ⬜ |
 | S9 | Wydajność `cleanSignature` + progres/anulowanie zapisu | M | — | ⬜ |
@@ -545,6 +545,18 @@ Weryfikacja na urządzeniu (A065): natywny 2-str → overlay, 2→113 KB, 217 ms
 **Testy:** migracja z istniejącego pliku; `deleteDefaultSignature` nie zostawia czytelnych bajtów; brak odszyfrowanego podpisu w `cacheDir` po zamknięciu ekranu.
 
 **Kryteria akceptacji:** żaden czytelny obraz podpisu nie leży na dysku poza czasem operacji.
+
+### Nota implementacyjna S6 (zrobione)
+
+Podpisy (domyślny + transient) szyfrowane at-rest kopertą v2 (`.enc`), odczyt tylko przez repo do bajtów w pamięci. Weryfikacja na urządzeniu (A065, `SignatureEncryptionTest`): plik na dysku zaszyfrowany (nie PNG), odczyt zwraca dekodowalny PNG, brak plaintextu `sig-*` w cache po operacji, migracja legacy round-trip, delete usuwa plik.
+
+Rozbieżności / decyzje:
+
+* **Cipher wstrzyknięty wprost do `SignatureRepository`, nie API `saveBinaryArtifact` na `SecureDocumentStore`.** Powód: podpis to pojedynczy domyślny + pojedynczy transient (nie artefakty per-dokument z unikalnymi nazwami), więc stała ścieżka `.enc` + `DocumentEnvelopeCipher.encrypt/decrypt` jest prostsze i nie rozdyma API storage ani nie wymaga rozwiązywania problemu unikalnych nazw. Nadal „ta sama koperta co artefakty tekstowe" (ten sam `DocumentEnvelopeCipher`, format v2).
+* **`SignatureItem.filePath → ref`** (nieprzezroczysty uchwyt). Nowa metoda kontraktu `SavedSignatureRepository.loadSignatureBytes(ref): ByteArray?` — jedyna droga odczytu. Konsumenci: `LoadSigningSessionUseCase`, `SelectSigningSignatureUseCase`, `PdfSigningRepository.createSignedCopy` (dekoduje bajty w pamięci, nigdy plik plaintext), `SettingsViewModel` (dekoduje do `Bitmap` w stanie).
+* **Ustawienia: `Image(bitmap)` zamiast Coil `AsyncImage(path)`** — Coil na ścieżce zostawiłby odszyfrowaną kopię w disk-cache. VM dekoduje bajty do bitmapy w `signatureSettingsState`. Przy okazji znika bug nieświeżego podglądu z `bbef3d03` (nie ma już cache po ścieżce).
+* **Secure-delete:** nadpisanie zerami przed `delete()` (`deleteDefaultSignature`, `clearTransient`, plainTemp po odczycie/zapisie). **Migracja:** przy pierwszym `getDefaultSignature` po aktualizacji `default_signature.png` → szyfrowanie do `.enc` + secure-delete oryginału, idempotentnie.
+* **Legacy store (nieszyfrujący fallback):** `loadSignatureBytes` w kontrakcie ma default zwracający `null`; na urządzeniach z prawdziwym magazynem repo zawsze używa realnego `DocumentEnvelopeCipher`, więc podpis działa. Markery: `signature_migrated_to_encrypted`, `signature_decrypt_failed`, `signature_migration_failed`.
 
 ---
 

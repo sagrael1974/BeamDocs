@@ -45,11 +45,12 @@ class LoadSigningSessionUseCase @Inject constructor(
         // itself is drawn per-page in the UI. No OCR on the load path.
         val pagePreview = pdfSigningRepository.renderPage(document.fileUri, defaultPageIndex)
         val signature = signatureRepository.getDefaultSignature()
+        val signatureBytes = signature?.ref?.let { signatureRepository.loadSignatureBytes(it) }
 
         return LoadSigningSessionResult.Success(
             document = document,
-            signaturePreview = signature?.filePath?.let(BitmapFactory::decodeFile),
-            signaturePath = signature?.filePath,
+            signaturePreview = signatureBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) },
+            signaturePath = signature?.ref,
             hasSavedSignature = signature != null,
             unavailableReason = if (pagePreview == null) SigningUnavailableReason.Unreadable else null,
             pageCount = document.pageCount,

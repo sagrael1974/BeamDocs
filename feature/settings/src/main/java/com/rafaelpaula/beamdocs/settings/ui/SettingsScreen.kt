@@ -171,6 +171,7 @@ fun SignatureSettingsRoute(
 
     SignatureSettingsScreen(
         savedSignature = signatureState.savedSignature,
+        signatureBitmap = signatureState.signatureBitmap,
         snackbarHostState = snackbarHostState,
         onDeleteSignature = viewModel::deleteSignature,
         onSignatureFromImage = viewModel::saveSignatureFromImage,

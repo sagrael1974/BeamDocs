@@ -31,6 +31,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import android.graphics.BitmapFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -185,7 +188,15 @@ class SettingsViewModel @Inject constructor(
         )
 
     val signatureSettingsState: StateFlow<SignatureSettingsUiState> = savedSignature
-        .map(::SignatureSettingsUiState)
+        .map { item ->
+            // The signature is encrypted at rest — decode it via the repository (not Coil
+            // on a path, which would leave a decrypted copy in the disk cache).
+            val bitmap = item?.ref
+                ?.let { signatureRepository.loadSignatureBytes(it) }
+                ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            SignatureSettingsUiState(savedSignature = item, signatureBitmap = bitmap)
+        }
+        .flowOn(Dispatchers.IO)
         .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -545,7 +556,8 @@ data class BackupSettingsUiState(
 )
 
 data class SignatureSettingsUiState(
-    val savedSignature: SignatureItem? = null
+    val savedSignature: SignatureItem? = null,
+    val signatureBitmap: android.graphics.Bitmap? = null
 )
 
 data class DebugProSettingsUiState(

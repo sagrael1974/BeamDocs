@@ -14,6 +14,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -38,6 +39,7 @@ import kotlin.coroutines.resume
 class PdfSigningRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val documentStore: SecureDocumentStore,
+    private val signatureRepository: SavedSignatureRepository,
     private val overlaySigningStrategy: OverlaySigningStrategy,
     private val rasterSigningStrategy: RasterSigningStrategy,
     private val privacyLogger: PrivacyLogger
@@ -141,7 +143,11 @@ class PdfSigningRepository @Inject constructor(
                 }
                 if (validationFailure != null) return@withReadablePdfSuspending validationFailure
 
-                val signature = BitmapFactory.decodeFile(signaturePath)
+                // The signature is encrypted at rest — decrypt to bytes in memory, never a
+                // plaintext file, and decode. `signaturePath` is an opaque signature ref.
+                val signatureBytes = signatureRepository.loadSignatureBytes(signaturePath)
+                    ?: return@withReadablePdfSuspending SignedPdfOutcome.SignatureMissing
+                val signature = BitmapFactory.decodeByteArray(signatureBytes, 0, signatureBytes.size)
                     ?: return@withReadablePdfSuspending SignedPdfOutcome.SignatureMissing
                 val output = documentStore.createDocumentFile("${document.fileName.removeSuffix(".pdf")} - signed.pdf")
 

@@ -8,6 +8,13 @@ interface SavedSignatureRepository {
 
     suspend fun getDefaultSignature(): SignatureItem?
 
+    /**
+     * Decrypts the signature referenced by [ref] into raw PNG bytes, in memory. The only
+     * way to read a stored signature — the on-disk artifact is encrypted (S6). Returns
+     * null if the ref is unknown or can't be decoded.
+     */
+    suspend fun loadSignatureBytes(ref: String): ByteArray?
+
     /** Persists [source] as the reusable default signature (explicit intent). */
     suspend fun saveAsDefault(source: SignatureSource): SignatureItem?
 

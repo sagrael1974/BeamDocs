@@ -63,6 +63,7 @@ import java.util.Date
 @Composable
 fun SignatureSettingsScreen(
     savedSignature: SignatureItem?,
+    signatureBitmap: android.graphics.Bitmap?,
     snackbarHostState: SnackbarHostState,
     onDeleteSignature: () -> Unit,
     onSignatureFromImage: (OperationalUri) -> Unit,
@@ -125,6 +126,7 @@ fun SignatureSettingsScreen(
                     SettingsSectionCard(title = stringResource(R.string.settings_signature_section_title)) {
                         MySignatureSection(
                             savedSignature = savedSignature,
+                            signatureBitmap = signatureBitmap,
                             onAddClick = requestSignatureSource,
                             onReplaceClick = requestSignatureSource,
                             onDeleteClick = { showDeleteConfirmation = true }

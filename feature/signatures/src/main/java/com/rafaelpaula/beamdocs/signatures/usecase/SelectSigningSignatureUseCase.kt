@@ -34,8 +34,10 @@ class SelectSigningSignatureUseCase @Inject constructor(
         )
     }
 
-    private fun SignatureItem.decodePreview(): Bitmap? =
-        BitmapFactory.decodeFile(filePath)
+    private suspend fun SignatureItem.decodePreview(): Bitmap? {
+        val bytes = signatureRepository.loadSignatureBytes(ref) ?: return null
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }
 }
 
 sealed interface SelectSigningSignatureRequest {
