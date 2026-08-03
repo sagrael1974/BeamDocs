@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -64,6 +65,7 @@ import java.util.Date
 fun SignatureSettingsScreen(
     savedSignature: SignatureItem?,
     signatureBitmap: android.graphics.Bitmap?,
+    isImportingSignature: Boolean,
     snackbarHostState: SnackbarHostState,
     onDeleteSignature: () -> Unit,
     onSignatureFromImage: (OperationalUri) -> Unit,
@@ -160,6 +162,32 @@ fun SignatureSettingsScreen(
                 onConfirm = onDeleteSignature,
                 onDismiss = { showDeleteConfirmation = false }
             )
+        }
+
+        if (isImportingSignature) {
+            // Dim scrim + spinner while a picked photo/scan is processed into the saved
+            // signature, so the screen reads as busy rather than frozen. Swallows taps.
+            val importInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.72f))
+                    .clickable(interactionSource = importInteraction, indication = null) {},
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                ) {
+                    CircularProgressIndicator()
+                    Text(
+                        text = stringResource(R.string.signature_importing),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
         }
     }
 }

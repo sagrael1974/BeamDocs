@@ -187,14 +187,25 @@ class SettingsViewModel @Inject constructor(
             initialValue = null
         )
 
-    val signatureSettingsState: StateFlow<SignatureSettingsUiState> = savedSignature
-        .map { item ->
+    private val _isImportingSignature = MutableStateFlow(false)
+
+    val signatureSettingsState: StateFlow<SignatureSettingsUiState> = combine(
+        savedSignature,
+        _isImportingSignature
+    ) { item, importing ->
+        item to importing
+    }
+        .map { (item, importing) ->
             // The signature is encrypted at rest — decode it via the repository (not Coil
             // on a path, which would leave a decrypted copy in the disk cache).
             val bitmap = item?.ref
                 ?.let { signatureRepository.loadSignatureBytes(it) }
                 ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-            SignatureSettingsUiState(savedSignature = item, signatureBitmap = bitmap)
+            SignatureSettingsUiState(
+                savedSignature = item,
+                signatureBitmap = bitmap,
+                isImportingSignature = importing
+            )
         }
         .flowOn(Dispatchers.IO)
         .stateIn(
@@ -231,18 +242,28 @@ class SettingsViewModel @Inject constructor(
 
     fun saveSignatureFromImage(uri: OperationalUri) {
         viewModelScope.launch {
-            val saved = signatureRepository.saveAsDefault(SignatureSource.Image(uri))
-            if (saved == null) {
-                _events.send(SettingsEvent.ShowError(R.string.signature_error_save))
+            _isImportingSignature.value = true
+            try {
+                val saved = signatureRepository.saveAsDefault(SignatureSource.Image(uri))
+                if (saved == null) {
+                    _events.send(SettingsEvent.ShowError(R.string.signature_error_save))
+                }
+            } finally {
+                _isImportingSignature.value = false
             }
         }
     }
 
     fun saveSignatureFromPdf(uri: OperationalUri) {
         viewModelScope.launch {
-            val saved = signatureRepository.saveAsDefault(SignatureSource.Pdf(uri))
-            if (saved == null) {
-                _events.send(SettingsEvent.ShowError(R.string.signature_error_save))
+            _isImportingSignature.value = true
+            try {
+                val saved = signatureRepository.saveAsDefault(SignatureSource.Pdf(uri))
+                if (saved == null) {
+                    _events.send(SettingsEvent.ShowError(R.string.signature_error_save))
+                }
+            } finally {
+                _isImportingSignature.value = false
             }
         }
     }
@@ -557,7 +578,10 @@ data class BackupSettingsUiState(
 
 data class SignatureSettingsUiState(
     val savedSignature: SignatureItem? = null,
-    val signatureBitmap: android.graphics.Bitmap? = null
+    val signatureBitmap: android.graphics.Bitmap? = null,
+    // A photo/scan is being processed into the saved signature — drives a spinner so
+    // the screen isn't frozen during cleanSignature.
+    val isImportingSignature: Boolean = false
 )
 
 data class DebugProSettingsUiState(
