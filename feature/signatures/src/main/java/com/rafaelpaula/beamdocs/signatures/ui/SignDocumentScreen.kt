@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -66,11 +66,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +97,7 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
@@ -100,6 +106,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun SignDocumentRoute(
@@ -211,6 +218,9 @@ fun SignDocumentRoute(
         },
         onPickSignature = { imageLauncher.launch("image/*") },
         onPlacementChange = viewModel::updatePlacement,
+        onMoveSignature = viewModel::moveSignature,
+        onResizeSignature = viewModel::resizeSignature,
+        onPageAspectRatio = viewModel::onPageAspectRatio,
         onCancel = viewModel::back,
         onSave = viewModel::saveSignedCopy
     )
@@ -231,6 +241,9 @@ private fun SignDocumentScreen(
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit,
     onPlacementChange: (SignaturePlacement) -> Unit,
+    onMoveSignature: (SignatureNudgeDirection) -> Unit,
+    onResizeSignature: (Float) -> Unit,
+    onPageAspectRatio: (Float) -> Unit,
     onCancel: () -> Unit,
     onSave: () -> Unit
 ) {
@@ -292,6 +305,9 @@ private fun SignDocumentScreen(
                 onScanSignature = onScanSignature,
                 onPickSignature = onPickSignature,
                 onPlacementChange = onPlacementChange,
+                onMoveSignature = onMoveSignature,
+                onResizeSignature = onResizeSignature,
+                onPageAspectRatio = onPageAspectRatio,
                 onCancel = onCancel,
                 onSave = onSave
             )
@@ -313,6 +329,9 @@ private fun SignContent(
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit,
     onPlacementChange: (SignaturePlacement) -> Unit,
+    onMoveSignature: (SignatureNudgeDirection) -> Unit,
+    onResizeSignature: (Float) -> Unit,
+    onPageAspectRatio: (Float) -> Unit,
     onCancel: () -> Unit,
     onSave: () -> Unit
 ) {
@@ -405,11 +424,25 @@ private fun SignContent(
                         state = state,
                         scrollToPage = scrollToPage,
                         onPlacementChange = onPlacementChange,
+                        onMoveSignature = onMoveSignature,
+                        onResizeSignature = onResizeSignature,
                         onPageChanged = onPageChanged,
+                        onPageAspectRatio = onPageAspectRatio,
                         renderPage = renderPage,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(BeamUi.space12)
+                    )
+                }
+
+                // Compact precise-nudge bar docked just above the sheet peek, so the
+                // signature stays visible while you step it — a drag-free alternative
+                // (WCAG 2.2 SC 2.5.7) that never floats over the document.
+                if (hasSignature) {
+                    SignaturePreciseBar(
+                        onMove = onMoveSignature,
+                        onResize = onResizeSignature,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                 }
 
@@ -615,6 +648,101 @@ private fun SignatureSourcePanel(
 }
 
 @Composable
+private fun SignaturePreciseBar(
+    onMove: (SignatureNudgeDirection) -> Unit,
+    onResize: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // Compact single-row pill: four directional steps + shrink/grow. Lives above the
+    // sheet peek so the signature stays visible while stepping. Each control is a 48dp
+    // target with a spoken label, doubling as the visible form of the a11y actions.
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space4),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PreciseMoveButton(
+                icon = BeamIcons.ChevronLeft,
+                contentDescription = stringResource(R.string.signature_nudge_left)
+            ) { onMove(SignatureNudgeDirection.Left) }
+            PreciseMoveButton(
+                icon = BeamIcons.ChevronUp,
+                contentDescription = stringResource(R.string.signature_nudge_up)
+            ) { onMove(SignatureNudgeDirection.Up) }
+            PreciseMoveButton(
+                icon = BeamIcons.ChevronDown,
+                contentDescription = stringResource(R.string.signature_nudge_down)
+            ) { onMove(SignatureNudgeDirection.Down) }
+            PreciseMoveButton(
+                icon = BeamIcons.ChevronRight,
+                contentDescription = stringResource(R.string.signature_nudge_right)
+            ) { onMove(SignatureNudgeDirection.Right) }
+
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = BeamUi.space4)
+                    .width(BeamUi.borderThin)
+                    .height(BeamUi.space24)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+
+            PreciseGlyphButton(
+                glyph = "−",
+                actionLabel = stringResource(R.string.signature_shrink)
+            ) { onResize(-SignatureScalePolicy.RESIZE_STEP_PERCENT) }
+            PreciseGlyphButton(
+                glyph = "+",
+                actionLabel = stringResource(R.string.signature_grow)
+            ) { onResize(SignatureScalePolicy.RESIZE_STEP_PERCENT) }
+        }
+    }
+}
+
+@Composable
+private fun PreciseGlyphButton(
+    glyph: String,
+    actionLabel: String,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(BeamUi.minTouchTarget)
+            .semantics { contentDescription = actionLabel }
+    ) {
+        Text(
+            text = glyph,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun PreciseMoveButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(BeamUi.minTouchTarget)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
 private fun SignedCopyReadyDialog(
     document: DocumentItem,
     canPromoteSignature: Boolean,
@@ -759,7 +887,10 @@ private fun SigningPagerPreview(
     state: SignDocumentUiState,
     scrollToPage: Flow<Int>,
     onPlacementChange: (SignaturePlacement) -> Unit,
+    onMoveSignature: (SignatureNudgeDirection) -> Unit,
+    onResizeSignature: (Float) -> Unit,
     onPageChanged: (Int) -> Unit,
+    onPageAspectRatio: (Float) -> Unit,
     renderPage: suspend (Int) -> Bitmap?,
     modifier: Modifier = Modifier
 ) {
@@ -791,6 +922,9 @@ private fun SigningPagerPreview(
                 signatureBitmap = state.signaturePreview,
                 placement = state.currentPlacement,
                 onPlacementChange = onPlacementChange,
+                onMoveSignature = onMoveSignature,
+                onResizeSignature = onResizeSignature,
+                onPageAspectRatio = onPageAspectRatio,
                 renderPage = renderPage
             )
         }
@@ -838,6 +972,9 @@ private fun SigningPage(
     signatureBitmap: Bitmap?,
     placement: SignaturePlacement,
     onPlacementChange: (SignaturePlacement) -> Unit,
+    onMoveSignature: (SignatureNudgeDirection) -> Unit,
+    onResizeSignature: (Float) -> Unit,
+    onPageAspectRatio: (Float) -> Unit,
     renderPage: suspend (Int) -> Bitmap?,
     modifier: Modifier = Modifier
 ) {
@@ -854,6 +991,12 @@ private fun SigningPage(
     }
 
     val aspectRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
+
+    // Report the current page's real aspect ratio so the sheet's precise controls can
+    // clamp the signature vertically without owning the page bitmap.
+    LaunchedEffect(isCurrent, aspectRatio) {
+        if (isCurrent) onPageAspectRatio(aspectRatio)
+    }
 
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
@@ -900,10 +1043,50 @@ private fun SigningPage(
                 val y = (pageHeightPx * placement.yPercent).toInt()
                 val signatureAspectRatio = signatureBitmap.width.toFloat() / signatureBitmap.height.toFloat()
 
+                // Screen-reader state + drag-free alternatives (WCAG 2.2 SC 2.5.7).
+                // These read the current placement, so they re-announce as it changes.
+                val overlayStateDescription = stringResource(
+                    R.string.signature_overlay_state,
+                    pageIndex + 1,
+                    (placement.xPercent * 100).roundToInt(),
+                    (placement.yPercent * 100).roundToInt()
+                )
+                val moveUpLabel = stringResource(R.string.signature_nudge_up)
+                val moveDownLabel = stringResource(R.string.signature_nudge_down)
+                val moveLeftLabel = stringResource(R.string.signature_nudge_left)
+                val moveRightLabel = stringResource(R.string.signature_nudge_right)
+                val growLabel = stringResource(R.string.signature_grow)
+                val shrinkLabel = stringResource(R.string.signature_shrink)
+
                 Box(
                     modifier = Modifier
                         .offset { IntOffset(x, y) }
-                        .sizeIn(minWidth = BeamUi.minTouchTarget, minHeight = BeamUi.minTouchTarget)
+                        // Touch/hit rectangle equals the graphic rectangle the clamp uses,
+                        // so the two stay in sync (fixes the sizeIn-vs-clamp mismatch). The
+                        // 48dp corner handles and the a11y actions cover small signatures.
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = overlayStateDescription
+                            customActions = listOf(
+                                CustomAccessibilityAction(moveUpLabel) {
+                                    onMoveSignature(SignatureNudgeDirection.Up); true
+                                },
+                                CustomAccessibilityAction(moveDownLabel) {
+                                    onMoveSignature(SignatureNudgeDirection.Down); true
+                                },
+                                CustomAccessibilityAction(moveLeftLabel) {
+                                    onMoveSignature(SignatureNudgeDirection.Left); true
+                                },
+                                CustomAccessibilityAction(moveRightLabel) {
+                                    onMoveSignature(SignatureNudgeDirection.Right); true
+                                },
+                                CustomAccessibilityAction(growLabel) {
+                                    onResizeSignature(SignatureScalePolicy.RESIZE_STEP_PERCENT); true
+                                },
+                                CustomAccessibilityAction(shrinkLabel) {
+                                    onResizeSignature(-SignatureScalePolicy.RESIZE_STEP_PERCENT); true
+                                }
+                            )
+                        }
                         .pointerInput(pageWidthPx, pageHeightPx, signatureAspectRatio) {
                             detectTransformGestures(
                                 panZoomLock = true

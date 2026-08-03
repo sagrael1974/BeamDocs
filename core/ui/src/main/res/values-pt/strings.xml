@@ -120,6 +120,13 @@
     <string name="signature_page_indicator">Página %1$d de %2$d</string>
     <string name="signature_error_invalid_page">Esta página não pode mais ser assinada. Volte e tente novamente.</string>
     <string name="signature_go_to_found_field">Ir para o campo de assinatura encontrado</string>
+    <string name="signature_nudge_up">Mover assinatura para cima</string>
+    <string name="signature_nudge_down">Mover assinatura para baixo</string>
+    <string name="signature_nudge_left">Mover assinatura para a esquerda</string>
+    <string name="signature_nudge_right">Mover assinatura para a direita</string>
+    <string name="signature_grow">Aumentar assinatura</string>
+    <string name="signature_shrink">Diminuir assinatura</string>
+    <string name="signature_overlay_state">Assinatura, página %1$d, %2$d%% da esquerda, %3$d%% do topo</string>
     <string name="error_share_failed">Nenhum aplicativo encontrado para compartilhar o arquivo.</string>
     <string name="error_file_missing">O arquivo do documento está indisponível.</string>
     <string name="error_no_storage">Espaço de armazenamento insuficiente no seu dispositivo.</string>

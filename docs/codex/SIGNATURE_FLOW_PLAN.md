@@ -24,7 +24,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | ✅ overlay (pdfbox) domyślny + raster fallback; rotacja 0/90/180/270 + CropBox; warstwa tekstowa zachowana (test instrumentalny); release/ProGuard/downscale zrobione. Opcjonalny trim cmap CJK odłożony (nota w §Slice 5) |
 | S6 | Podpis w szyfrowanym magazynie | M | S4 | ✅ szyfrowanie at-rest (koperta v2), secure-delete, migracja legacy, konsumenci przez repo; 4 testy instrumentalne. Divergencja: cipher wstrzyknięty do repo zamiast API na SecureDocumentStore (nota w §Slice 6) |
 | S7 | Pełnoekranowy podgląd, gesty transformacji | **L** | S2 | ✅ Increment A+B+C zrobione i zatwierdzone dotykowo (A: dokument w karcie na `weight(1f)` jak viewer, licznik-pill prawy-górny, kontrolki w `BottomSheetScaffold` zwijanym po wybraniu podpisu; commit `44e2d09c`. B: pinch/pan na podpisie przez `detectTransformGestures`, narożniki jako realne uchwyty skalowania, usunięty suwak rozmiaru, `SignatureScalePolicy` z testem JVM. C: dokument statyczny, interaktywny tylko podpis — drag przesuwa, pinch/narożniki skalują; **zoom dokumentu + nudge wycofane na życzenie użytkownika** po QA dotykowym, patrz nota niżej) |
-| S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | ⬜ |
+| S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | 🚧 A+B zaimplementowane (fix clampu #9, semantyka + custom actions #10, kompaktowy pasek precyzyjny nad panelem); czeka na QA TalkBack. Zostaje C: helper text CTA + kontrast. Nota niżej |
 | S9 | Wydajność `cleanSignature` + progres/anulowanie zapisu | M | — | ⬜ |
 | S10 | Porządki: spójność UI, martwy kod, stringi | S | S4, S7 | ⬜ |
 
@@ -625,6 +625,20 @@ Layout przerobiony na wzór viewera (`PdfViewerRoute`): dokument w zaokrąglonej
 **Testy:** Compose UI test — akcje dostępności zmieniają `placement`; screenshot-test lub asercja na `semantics` dla stanu.
 
 **Kryteria akceptacji:** cały przepływ podpisania wykonalny wyłącznie przez TalkBack, bez gestu ciągnięcia.
+
+### Nota implementacyjna S8 — Increment A+B (zaimplementowane 2026-08-03; czeka na QA TalkBack)
+
+**A — fix clampu (#9):** overlay podpisu stracił `.sizeIn(minWidth/​minHeight = 48dp)`; prostokąt dotyku = prostokąt grafiki, ten sam, na którym liczy się clamp — koniec rozjazdu. Dostępność małych podpisów pokrywają narożniki 48dp (już były) + akcje a11y (niżej).
+
+**A — semantyka overlaya (#10):** overlay ma `contentDescription` ze stanem (`signature_overlay_state` = „Podpis, strona N, X% od lewej, Y% od góry", odczytywany z bieżącego `placement`, więc re-anonsuje przy zmianie) i sześć `CustomAccessibilityAction` (przesuń ↑↓←→ o 1%, powiększ/zmniejsz o 2%) — alternatywa dla gestu ciągnięcia (WCAG 2.2 SC 2.5.7).
+
+**Logika w policy (testowana JVM):** `SignatureScalePolicy` dostał `MOVE_STEP_PERCENT = 1%`, `RESIZE_STEP_PERCENT = 2%`, parametr `stepPercent` w `nudgePlacement` oraz `resizePlacement` (rośnie/maleje z re-clampem pozycji). VM: `moveSignature(direction)`, `resizeSignature(delta)`, `onPageAspectRatio(ratio)`; nowe pole `currentPageAspectRatio` w stanie (raportowane przez `SigningPage`, domyślnie A4 pionowo), żeby kontrolki w sheecie clampowały pionowo bez posiadania bitmapy strony. Testy: `SignatureScalePolicyTest` (+4), `SignDocumentViewModelTest` (+3).
+
+**B — kompaktowy pasek precyzyjny (`SignaturePreciseBar`):** wąska pigułka (←↑↓→ + separator + −/+) zadokowana **nad peekiem panelu**, w obszarze głównym, widoczna tylko gdy podpis jest wybrany. Kluczowe: dokument i pasek widać **naraz**, więc widać jak podpis się przesuwa podczas stepowania (pierwsza wersja B miała rozwijaną sekcję *w* panelu, ale rozwinięty panel zasłaniał dokument — QA użytkownika 2026-08-03; przeniesione nad panel). Każda kontrolka to 48dp z etykietą mowy, ta sama akcja co a11y, przez te same metody VM — jedno źródło prawdy. Świadomie **nie** wraca pływający pad na dokument (wycofany w S7-C); pasek jest w strefie panelu, nie na dokumencie. Etykieta sekcji `signature_precise_positioning` usunięta (pasek jej nie ma).
+
+**Stringi:** wskrzeszone `signature_nudge_*` (etykiety ruchu, a11y + widoczne) + nowe `signature_grow`, `signature_shrink`, `signature_precise_positioning`, `signature_overlay_state` we wszystkich 8 locale.
+
+**Weryfikacja:** `:app:compileDebugKotlin` + `:feature:signatures:testDebugUnitTest` zielone. **QA TalkBack u użytkownika wciąż wymagane** (kryterium akceptacji), bo instrumentalnego testu Compose tu nie ma (moduł nie ma infry `createComposeRule`) — pokryto logikę na poziomie policy + VM. Compose UI/screenshot test = kandydat na osobny krok. **Increment C (osobno):** helper text pod nieaktywnym CTA („Najpierw dodaj podpis") + audyt kontrastu 4.5:1.
 
 ---
 

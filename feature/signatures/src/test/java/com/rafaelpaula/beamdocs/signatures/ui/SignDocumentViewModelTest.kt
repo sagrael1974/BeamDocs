@@ -9,6 +9,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
@@ -292,5 +294,67 @@ class SignDocumentViewModelTest {
         vm.goToFoundField()
         assertEquals(3, vm.uiState.value.currentPageIndex)
         assertNull(vm.uiState.value.pendingFieldSuggestion)
+    }
+
+    @Test
+    fun `move signature shifts placement by the move step`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val preview = mock<Bitmap>()
+        whenever(preview.width).thenReturn(300)
+        whenever(preview.height).thenReturn(100)
+        whenever(selectSigningSignatureUseCase(SelectSigningSignatureRequest.Saved)).thenReturn(
+            SelectSigningSignatureResult.Selected(
+                signature = SignatureItem("files/default.png", 1L),
+                preview = preview,
+                isTransient = false
+            )
+        )
+        val vm = viewModel()
+        vm.load(7L)
+        vm.useSavedSignature()
+        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(xPercent = 0.4f, yPercent = 0.5f))
+
+        vm.moveSignature(SignatureNudgeDirection.Right)
+
+        assertEquals(0.4f + SignatureScalePolicy.MOVE_STEP_PERCENT, vm.uiState.value.currentPlacement.xPercent, 0.0001f)
+        assertEquals(0.5f, vm.uiState.value.currentPlacement.yPercent, 0.0001f)
+    }
+
+    @Test
+    fun `move signature is a no-op without a signature preview`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+        vm.load(7L)
+        val before = vm.uiState.value.currentPlacement
+
+        vm.moveSignature(SignatureNudgeDirection.Up)
+
+        assertEquals(before, vm.uiState.value.currentPlacement)
+    }
+
+    @Test
+    fun `resize signature changes width by the resize step and clamps to range`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val preview = mock<Bitmap>()
+        whenever(preview.width).thenReturn(300)
+        whenever(preview.height).thenReturn(100)
+        whenever(selectSigningSignatureUseCase(SelectSigningSignatureRequest.Saved)).thenReturn(
+            SelectSigningSignatureResult.Selected(
+                signature = SignatureItem("files/default.png", 1L),
+                preview = preview,
+                isTransient = false
+            )
+        )
+        val vm = viewModel()
+        vm.load(7L)
+        vm.useSavedSignature()
+        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(widthPercent = 0.3f))
+
+        vm.resizeSignature(SignatureScalePolicy.RESIZE_STEP_PERCENT)
+        assertEquals(0.3f + SignatureScalePolicy.RESIZE_STEP_PERCENT, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+
+        // Shrinking past the minimum clamps to the policy floor.
+        vm.resizeSignature(-1f)
+        assertEquals(SignatureScalePolicy.MIN_WIDTH_PERCENT, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
     }
 }

@@ -11,6 +11,12 @@ object SignatureScalePolicy {
     const val MAX_WIDTH_PERCENT = 0.62f
     const val NUDGE_STEP_PERCENT = 0.005f
 
+    /** Step for accessibility / precise move actions: 1% of the page per activation. */
+    const val MOVE_STEP_PERCENT = 0.01f
+
+    /** Step for accessibility / precise resize actions: 2% of page width per activation. */
+    const val RESIZE_STEP_PERCENT = 0.02f
+
     fun clampWidth(widthPercent: Float): Float {
         if (!widthPercent.isFinite()) return MIN_WIDTH_PERCENT
         return widthPercent.coerceIn(MIN_WIDTH_PERCENT, MAX_WIDTH_PERCENT)
@@ -25,14 +31,15 @@ object SignatureScalePolicy {
         placement: SignaturePlacement,
         direction: SignatureNudgeDirection,
         signatureAspectRatio: Float,
-        pageAspectRatio: Float
+        pageAspectRatio: Float,
+        stepPercent: Float = NUDGE_STEP_PERCENT
     ): SignaturePlacement {
         val clamped = clampPlacement(
             placement = placement,
             signatureAspectRatio = signatureAspectRatio,
             pageAspectRatio = pageAspectRatio
         )
-        val step = NUDGE_STEP_PERCENT
+        val step = if (stepPercent.isFinite() && stepPercent > 0f) stepPercent else NUDGE_STEP_PERCENT
         return clampPlacement(
             placement = when (direction) {
                 SignatureNudgeDirection.Up -> clamped.copy(yPercent = clamped.yPercent - step)
@@ -40,6 +47,31 @@ object SignatureScalePolicy {
                 SignatureNudgeDirection.Left -> clamped.copy(xPercent = clamped.xPercent - step)
                 SignatureNudgeDirection.Right -> clamped.copy(xPercent = clamped.xPercent + step)
             },
+            signatureAspectRatio = signatureAspectRatio,
+            pageAspectRatio = pageAspectRatio
+        )
+    }
+
+    /**
+     * Grows (positive delta) or shrinks (negative) the signature by a page-width
+     * fraction, keeping it inside the page. Width is clamped to the policy range and
+     * the position re-clamped, since a larger signature may need to shift back inside.
+     */
+    fun resizePlacement(
+        placement: SignaturePlacement,
+        deltaWidthPercent: Float,
+        signatureAspectRatio: Float,
+        pageAspectRatio: Float
+    ): SignaturePlacement {
+        val clamped = clampPlacement(
+            placement = placement,
+            signatureAspectRatio = signatureAspectRatio,
+            pageAspectRatio = pageAspectRatio
+        )
+        val delta = deltaWidthPercent.takeIf { it.isFinite() } ?: 0f
+        val newWidth = clampWidth(clamped.widthPercent + delta)
+        return clampPlacement(
+            placement = clamped.copy(widthPercent = newWidth),
             signatureAspectRatio = signatureAspectRatio,
             pageAspectRatio = pageAspectRatio
         )

@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -161,6 +162,43 @@ class SignDocumentViewModel @Inject constructor(
         savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
         savedStateHandle[KEY_USER_MOVED] = true
         _uiState.value = state.copy(placementByPage = updated, userMovedSignature = true)
+    }
+
+    /** Records the rendered page's aspect ratio so sheet controls can clamp vertically. */
+    fun onPageAspectRatio(ratio: Float) {
+        if (!ratio.isFinite() || ratio <= 0f) return
+        val state = _uiState.value
+        if (state.currentPageAspectRatio == ratio) return
+        _uiState.value = state.copy(currentPageAspectRatio = ratio)
+    }
+
+    /** Precise 1%-of-page move (accessibility action or visible control). */
+    fun moveSignature(direction: SignatureNudgeDirection) {
+        val state = _uiState.value
+        val signature = state.signaturePreview ?: return
+        updatePlacement(
+            SignatureScalePolicy.nudgePlacement(
+                placement = state.currentPlacement,
+                direction = direction,
+                signatureAspectRatio = signature.width.toFloat() / signature.height,
+                pageAspectRatio = state.currentPageAspectRatio,
+                stepPercent = SignatureScalePolicy.MOVE_STEP_PERCENT
+            )
+        )
+    }
+
+    /** Precise resize by a page-width fraction (positive grows, negative shrinks). */
+    fun resizeSignature(deltaWidthPercent: Float) {
+        val state = _uiState.value
+        val signature = state.signaturePreview ?: return
+        updatePlacement(
+            SignatureScalePolicy.resizePlacement(
+                placement = state.currentPlacement,
+                deltaWidthPercent = deltaWidthPercent,
+                signatureAspectRatio = signature.width.toFloat() / signature.height,
+                pageAspectRatio = state.currentPageAspectRatio
+            )
+        )
     }
 
     /** User tapped the opt-in action to jump to the detected field. */

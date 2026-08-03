@@ -23,6 +23,11 @@ data class SignDocumentUiState(
     val unavailableReason: SigningUnavailableReason? = null,
     val pageCount: Int = 0,
     val currentPageIndex: Int = 0,
+    // Aspect ratio (width/height) of the page currently shown, reported by the pager
+    // once its bitmap is rendered. Lets the precise-positioning controls in the sheet
+    // clamp the signature vertically without owning the page bitmap. Defaults to A4
+    // portrait until a real page arrives.
+    val currentPageAspectRatio: Float = 0.7071f,
     val placementByPage: Map<Int, SignaturePlacement> = emptyMap(),
     val foundSignatureField: Boolean = false,
     val userMovedSignature: Boolean = false,

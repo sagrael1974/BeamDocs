@@ -58,6 +58,13 @@
     <string name="signature_page_indicator">Seite %1$d von %2$d</string>
     <string name="signature_error_invalid_page">Diese Seite kann nicht mehr signiert werden. Geh zurück und versuch es erneut.</string>
     <string name="signature_go_to_found_field">Zum gefundenen Signaturfeld springen</string>
+    <string name="signature_nudge_up">Unterschrift nach oben verschieben</string>
+    <string name="signature_nudge_down">Unterschrift nach unten verschieben</string>
+    <string name="signature_nudge_left">Unterschrift nach links verschieben</string>
+    <string name="signature_nudge_right">Unterschrift nach rechts verschieben</string>
+    <string name="signature_grow">Unterschrift vergrößern</string>
+    <string name="signature_shrink">Unterschrift verkleinern</string>
+    <string name="signature_overlay_state">Unterschrift, Seite %1$d, %2$d%% von links, %3$d%% von oben</string>
 
     <!-- Document Detail -->
     <string name="detail_title">Details</string>
