@@ -404,6 +404,8 @@
     <string name="signature_size">Grootte handtekening</string>
     <string name="save_signed_copy">Ondertekende kopie opslaan</string>
     <string name="signature_error_save">Handtekening kon niet worden opgeslagen.</string>
+    <string name="signature_save_for_future">Deze handtekening bewaren voor later</string>
+    <string name="signature_saved_for_future">Handtekening bewaard voor later</string>
     <string name="signature_error_pdf">Ondertekende PDF kon niet worden gemaakt.</string>
     <string name="signature_error_document">Document niet beschikbaar.</string>
     <plurals name="folder_document_count">

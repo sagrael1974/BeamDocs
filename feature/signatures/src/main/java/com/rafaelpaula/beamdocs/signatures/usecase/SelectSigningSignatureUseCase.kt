@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.signatures.usecase
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import javax.inject.Inject
@@ -11,14 +12,23 @@ class SelectSigningSignatureUseCase @Inject constructor(
     private val signatureRepository: SavedSignatureRepository
 ) {
     suspend operator fun invoke(request: SelectSigningSignatureRequest): SelectSigningSignatureResult {
+        // A freshly scanned/picked signature is prepared as a *transient* — it never
+        // overwrites the saved default. Only "use saved" reads the stored default.
         val signature = when (request) {
-            is SelectSigningSignatureRequest.Image -> signatureRepository.saveSignatureFromImage(request.uri)
-            is SelectSigningSignatureRequest.Pdf -> signatureRepository.saveSignatureFromPdf(request.uri)
-            SelectSigningSignatureRequest.Saved -> signatureRepository.getDefaultSignature()
+            is SelectSigningSignatureRequest.Image ->
+                signatureRepository.prepareTransient(SignatureSource.Image(request.uri))
+            is SelectSigningSignatureRequest.Pdf ->
+                signatureRepository.prepareTransient(SignatureSource.Pdf(request.uri))
+            SelectSigningSignatureRequest.Saved ->
+                signatureRepository.getDefaultSignature()
         } ?: return SelectSigningSignatureResult.Missing
 
         val preview = signature.decodePreview() ?: return SelectSigningSignatureResult.Missing
-        return SelectSigningSignatureResult.Selected(preview)
+        return SelectSigningSignatureResult.Selected(
+            signature = signature,
+            preview = preview,
+            isTransient = request !is SelectSigningSignatureRequest.Saved
+        )
     }
 
     private fun SignatureItem.decodePreview(): Bitmap? =
@@ -33,5 +43,9 @@ sealed interface SelectSigningSignatureRequest {
 
 sealed interface SelectSigningSignatureResult {
     data object Missing : SelectSigningSignatureResult
-    data class Selected(val preview: Bitmap?) : SelectSigningSignatureResult
+    data class Selected(
+        val signature: SignatureItem,
+        val preview: Bitmap?,
+        val isTransient: Boolean
+    ) : SelectSigningSignatureResult
 }

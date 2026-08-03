@@ -115,7 +115,7 @@ fun SignDocumentRoute(
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
     val shareManager = rememberShareManager(context)
     val scope = rememberCoroutineScope()
-    var signedCopy by remember { mutableStateOf<DocumentItem?>(null) }
+    var signedCopy by remember { mutableStateOf<SignDocumentEvent.SignedCopyReady?>(null) }
 
     val scanLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -139,16 +139,19 @@ fun SignDocumentRoute(
             when (event) {
                 SignDocumentEvent.NavigateBack -> onNavigateBack()
                 SignDocumentEvent.NavigateToCapacityPaywall -> onNavigateToCapacityPaywall()
-                is SignDocumentEvent.SignedCopyReady -> signedCopy = event.document
+                is SignDocumentEvent.SignedCopyReady -> signedCopy = event
                 is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
                 is SignDocumentEvent.ShowSuccess -> snackbarHostState.showSnackbar(event.message)
             }
         }
     }
 
-    signedCopy?.let { copy ->
+    signedCopy?.let { ready ->
+        val copy = ready.document
         SignedCopyReadyDialog(
             document = copy,
+            canPromoteSignature = ready.canPromoteSignature,
+            onSaveForFuture = viewModel::promoteSignatureToDefault,
             onDismiss = { signedCopy = null },
             onOpen = {
                 signedCopy = null
@@ -542,11 +545,10 @@ private fun SignatureSourcePanel(
                     }
                     add(
                         BeamQuickAction(
-                            label = if (hasSignature) {
-                                stringResource(R.string.change_signature_scan)
-                            } else {
-                                stringResource(R.string.scan_signature)
-                            },
+                            // One stable label per action (Scan / Photo), matching the
+                            // wording elsewhere — the action is the same whether or not a
+                            // signature is already placed.
+                            label = stringResource(R.string.scan_signature),
                             icon = BeamIcons.Scan,
                             onClick = onScanSignature,
                             style = if (hasSavedSignature) {
@@ -558,11 +560,7 @@ private fun SignatureSourcePanel(
                     )
                     add(
                         BeamQuickAction(
-                            label = if (hasSignature) {
-                                stringResource(R.string.change_signature_photo)
-                            } else {
-                                stringResource(R.string.pick_signature)
-                            },
+                            label = stringResource(R.string.pick_signature),
                             icon = BeamIcons.Import,
                             onClick = onPickSignature
                         )
@@ -576,10 +574,15 @@ private fun SignatureSourcePanel(
 @Composable
 private fun SignedCopyReadyDialog(
     document: DocumentItem,
+    canPromoteSignature: Boolean,
+    onSaveForFuture: () -> Unit,
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onShare: () -> Unit
 ) {
+    // The one-off signature can be kept as the default — but only from here, where the
+    // user has just seen it work. Hides itself once promoted so it can't be tapped twice.
+    var promoted by remember(document.id) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -598,6 +601,23 @@ private fun SignedCopyReadyDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (canPromoteSignature && !promoted) {
+                    TextButton(
+                        onClick = {
+                            promoted = true
+                            onSaveForFuture()
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                    ) {
+                        Icon(
+                            BeamIcons.Signature,
+                            contentDescription = null,
+                            modifier = Modifier.size(BeamUi.signatureActionIconSize)
+                        )
+                        Spacer(Modifier.width(BeamUi.space8))
+                        Text(stringResource(R.string.signature_save_for_future))
+                    }
+                }
             }
         },
         confirmButton = {

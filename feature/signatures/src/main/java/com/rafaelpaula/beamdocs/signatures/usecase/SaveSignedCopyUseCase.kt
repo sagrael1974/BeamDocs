@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.signatures.usecase
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
-import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
@@ -17,14 +16,14 @@ import kotlinx.coroutines.flow.first
 
 class SaveSignedCopyUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
-    private val signatureRepository: SavedSignatureRepository,
     private val pdfSigningRepository: PdfSigningRepository,
     private val documentStore: SecureDocumentStore,
     private val proAccessManager: ProAccessManager
 ) {
     suspend operator fun invoke(
         documentId: Long,
-        placement: SignaturePlacement
+        placement: SignaturePlacement,
+        signaturePath: String?
     ): SaveSignedCopyResult {
         val document = documentsRepository.getDocument(documentId)
             ?: return SaveSignedCopyResult.Failure(SaveSignedCopyError.DocumentMissing)
@@ -32,10 +31,12 @@ class SaveSignedCopyUseCase @Inject constructor(
         if (!hasCreationCapacity(creationLimit)) {
             return SaveSignedCopyResult.Failure(SaveSignedCopyError.LimitReached)
         }
-        val signature = signatureRepository.getDefaultSignature()
+        // The active signature (transient one-off or saved default) is chosen in the
+        // signing screen; stamp exactly that, never an implicit fallback.
+        val signatureFilePath = signaturePath?.takeIf { it.isNotBlank() }
             ?: return SaveSignedCopyResult.Failure(SaveSignedCopyError.SignatureMissing)
 
-        val signedPdf = when (val outcome = pdfSigningRepository.createSignedCopy(document, signature.filePath, placement)) {
+        val signedPdf = when (val outcome = pdfSigningRepository.createSignedCopy(document, signatureFilePath, placement)) {
             is SignedPdfOutcome.Success -> outcome.result
             SignedPdfOutcome.SignatureMissing -> {
                 return SaveSignedCopyResult.Failure(SaveSignedCopyError.SignatureMissing)

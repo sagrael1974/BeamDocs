@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProEntitlementDebugController
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
@@ -219,7 +220,7 @@ class SettingsViewModel @Inject constructor(
 
     fun saveSignatureFromImage(uri: OperationalUri) {
         viewModelScope.launch {
-            val saved = signatureRepository.saveSignatureFromImage(uri)
+            val saved = signatureRepository.saveAsDefault(SignatureSource.Image(uri))
             if (saved == null) {
                 _events.send(SettingsEvent.ShowError(R.string.signature_error_save))
             }
@@ -228,7 +229,7 @@ class SettingsViewModel @Inject constructor(
 
     fun saveSignatureFromPdf(uri: OperationalUri) {
         viewModelScope.launch {
-            val saved = signatureRepository.saveSignatureFromPdf(uri)
+            val saved = signatureRepository.saveAsDefault(SignatureSource.Pdf(uri))
             if (saved == null) {
                 _events.send(SettingsEvent.ShowError(R.string.signature_error_save))
             }

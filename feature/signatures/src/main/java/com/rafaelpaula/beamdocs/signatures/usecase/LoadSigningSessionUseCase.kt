@@ -26,6 +26,7 @@ class LoadSigningSessionUseCase @Inject constructor(
             return LoadSigningSessionResult.Success(
                 document = document,
                 signaturePreview = null,
+                signaturePath = null,
                 hasSavedSignature = false,
                 unavailableReason = reason,
                 pageCount = document.pageCount,
@@ -48,6 +49,7 @@ class LoadSigningSessionUseCase @Inject constructor(
         return LoadSigningSessionResult.Success(
             document = document,
             signaturePreview = signature?.filePath?.let(BitmapFactory::decodeFile),
+            signaturePath = signature?.filePath,
             hasSavedSignature = signature != null,
             unavailableReason = if (pagePreview == null) SigningUnavailableReason.Unreadable else null,
             pageCount = document.pageCount,
@@ -72,6 +74,7 @@ sealed interface LoadSigningSessionResult {
     data class Success(
         val document: DocumentItem,
         val signaturePreview: Bitmap?,
+        val signaturePath: String?,
         val hasSavedSignature: Boolean,
         val unavailableReason: SigningUnavailableReason?,
         val pageCount: Int,

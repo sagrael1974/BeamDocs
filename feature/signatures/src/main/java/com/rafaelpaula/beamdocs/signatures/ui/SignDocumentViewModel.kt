@@ -5,9 +5,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
@@ -35,11 +37,16 @@ class SignDocumentViewModel @Inject constructor(
     private val detectSignatureFieldUseCase: DetectSignatureFieldUseCase,
     private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase,
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase,
+    private val savedSignatureRepository: SavedSignatureRepository,
     private val stringResourceProvider: StringResourceProvider,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SignDocumentUiState())
     val uiState: StateFlow<SignDocumentUiState> = _uiState.asStateFlow()
+
+    // The transient signature currently active this session, kept so the user can
+    // opt to promote it to the saved default after signing. Not UI-rendered.
+    private var activeTransient: SignatureItem? = null
 
     private val _events = Channel<SignDocumentEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -54,6 +61,10 @@ class SignDocumentViewModel @Inject constructor(
     fun load(documentId: Long) {
         viewModelScope.launch {
             _uiState.value = SignDocumentUiState(isLoading = true)
+            // Entering the screen starts from a clean slate: drop any transient left
+            // by a prior session so a one-off signature never lingers or gets reused.
+            activeTransient = null
+            savedSignatureRepository.clearTransient()
             when (val result = loadSigningSessionUseCase(documentId)) {
                 LoadSigningSessionResult.DocumentMissing -> {
                     _uiState.value = SignDocumentUiState(
@@ -81,6 +92,8 @@ class SignDocumentViewModel @Inject constructor(
                         isLoading = false,
                         document = result.document,
                         signaturePreview = result.signaturePreview,
+                        signaturePath = result.signaturePath,
+                        signatureIsTransient = false,
                         hasSavedSignature = result.hasSavedSignature,
                         unavailableReason = result.unavailableReason,
                         pageCount = result.pageCount,
@@ -152,7 +165,7 @@ class SignDocumentViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.value = state.copy(isSaving = true)
-            when (val result = saveSignedCopyUseCase(document.id, state.currentPlacement)) {
+            when (val result = saveSignedCopyUseCase(document.id, state.currentPlacement, state.signaturePath)) {
                 is SaveSignedCopyResult.Failure -> {
                     _uiState.value = _uiState.value.copy(isSaving = false)
                     if (result.error == SaveSignedCopyError.LimitReached) {
@@ -162,9 +175,10 @@ class SignDocumentViewModel @Inject constructor(
                     }
                 }
                 is SaveSignedCopyResult.Success -> {
+                    val canPromote = _uiState.value.signatureIsTransient && activeTransient != null
                     _uiState.value = _uiState.value.copy(isSaving = false)
                     if (result.document != null) {
-                        _events.send(SignDocumentEvent.SignedCopyReady(result.document))
+                        _events.send(SignDocumentEvent.SignedCopyReady(result.document, canPromote))
                     } else {
                         _events.send(
                             SignDocumentEvent.ShowSuccess(
@@ -220,11 +234,38 @@ class SignDocumentViewModel @Inject constructor(
                 _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
             }
             is SelectSigningSignatureResult.Selected -> {
+                // A one-off scan/photo is transient: it becomes the active signature to
+                // stamp but does NOT touch the saved default. "Use saved" is not transient.
+                activeTransient = if (result.isTransient) result.signature else null
                 _uiState.value = _uiState.value.copy(
                     signaturePreview = result.preview,
-                    hasSavedSignature = true
+                    signaturePath = result.signature.filePath,
+                    signatureIsTransient = result.isTransient
                 )
             }
+        }
+    }
+
+    /** Explicit opt-in from the post-sign dialog to keep the one-off signature. */
+    fun promoteSignatureToDefault() {
+        val transient = activeTransient ?: return
+        viewModelScope.launch {
+            val promoted = savedSignatureRepository.promoteToDefault(transient)
+            if (promoted == null) {
+                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
+                return@launch
+            }
+            activeTransient = null
+            _uiState.value = _uiState.value.copy(
+                signaturePath = promoted.filePath,
+                signatureIsTransient = false,
+                hasSavedSignature = true
+            )
+            _events.send(
+                SignDocumentEvent.ShowSuccess(
+                    stringResourceProvider.getString(R.string.signature_saved_for_future)
+                )
+            )
         }
     }
 

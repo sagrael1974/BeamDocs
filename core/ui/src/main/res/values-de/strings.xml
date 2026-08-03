@@ -512,6 +512,8 @@
     <string name="signature_preview_unavailable_body">Dieses PDF kann gerade nicht zum Signieren angezeigt werden. Die Originaldatei wurde nicht geändert.</string>
     <string name="signature_success_title">Signierte Kopie gespeichert</string>
     <string name="signature_success_body">BeamDocs hat ein neues PDF erstellt. Das Originaldokument bleibt unverändert.</string>
+    <string name="signature_save_for_future">Diese Unterschrift für später speichern</string>
+    <string name="signature_saved_for_future">Unterschrift für später gespeichert</string>
     <string name="open_signed_copy">Kopie öffnen</string>
     <string name="share_signed_copy">Kopie teilen</string>
     <string name="done">Fertig</string>

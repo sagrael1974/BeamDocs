@@ -3,8 +3,11 @@ package com.rafaelpaula.beamdocs.signatures.ui
 import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
@@ -16,12 +19,14 @@ import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -41,6 +46,7 @@ class SignDocumentViewModelTest {
     private val detectSignatureFieldUseCase: DetectSignatureFieldUseCase = mock()
     private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase = mock()
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase = mock()
+    private val savedSignatureRepository: SavedSignatureRepository = mock()
     private val stringResourceProvider: StringResourceProvider = mock()
 
     private val document = DocumentItem(
@@ -71,6 +77,7 @@ class SignDocumentViewModelTest {
             detectSignatureFieldUseCase = detectSignatureFieldUseCase,
             selectSigningSignatureUseCase = selectSigningSignatureUseCase,
             saveSignedCopyUseCase = saveSignedCopyUseCase,
+            savedSignatureRepository = savedSignatureRepository,
             stringResourceProvider = stringResourceProvider,
             savedStateHandle = savedStateHandle
         )
@@ -78,6 +85,7 @@ class SignDocumentViewModelTest {
     private fun loadSuccess(currentPageIndex: Int = 19) = LoadSigningSessionResult.Success(
         document = document,
         signaturePreview = null,
+        signaturePath = null,
         hasSavedSignature = false,
         unavailableReason = null,
         pageCount = 20,
@@ -155,8 +163,14 @@ class SignDocumentViewModelTest {
     fun `save signs the currently visible page`() = runTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         whenever(selectSigningSignatureUseCase(SelectSigningSignatureRequest.Saved))
-            .thenReturn(SelectSigningSignatureResult.Selected(mock<Bitmap>()))
-        whenever(saveSignedCopyUseCase(any(), any())).thenReturn(SaveSignedCopyResult.Success(null))
+            .thenReturn(
+                SelectSigningSignatureResult.Selected(
+                    signature = SignatureItem("files/default.png", 1L),
+                    preview = mock<Bitmap>(),
+                    isTransient = false
+                )
+            )
+        whenever(saveSignedCopyUseCase(any(), any(), any())).thenReturn(SaveSignedCopyResult.Success(null))
 
         val vm = viewModel()
         vm.load(7L)
@@ -168,8 +182,61 @@ class SignDocumentViewModelTest {
 
         verify(saveSignedCopyUseCase).invoke(
             eq(7L),
-            check { placement -> assertEquals(12, placement.pageIndex) }
+            check { placement -> assertEquals(12, placement.pageIndex) },
+            eq("files/default.png")
         )
+    }
+
+    @Test
+    fun `scanning in the signing screen keeps a transient and does not mark a saved signature`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(selectSigningSignatureUseCase(any())).thenReturn(
+            SelectSigningSignatureResult.Selected(
+                signature = SignatureItem("cache/transient.png", 1L),
+                preview = mock<Bitmap>(),
+                isTransient = true
+            )
+        )
+        val vm = viewModel()
+        vm.load(7L)
+
+        vm.saveSignatureFromImage(mock<OperationalUri>())
+
+        assertEquals("cache/transient.png", vm.uiState.value.signaturePath)
+        assertTrue(vm.uiState.value.signatureIsTransient)
+        // The saved default is untouched, so the "use saved" affordance stays off.
+        assertFalse(vm.uiState.value.hasSavedSignature)
+    }
+
+    @Test
+    fun `promoting a transient after signing writes it to the default`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(selectSigningSignatureUseCase(any())).thenReturn(
+            SelectSigningSignatureResult.Selected(
+                signature = SignatureItem("cache/transient.png", 1L),
+                preview = mock<Bitmap>(),
+                isTransient = true
+            )
+        )
+        whenever(saveSignedCopyUseCase(any(), any(), any())).thenReturn(SaveSignedCopyResult.Success(document))
+        whenever(savedSignatureRepository.promoteToDefault(any()))
+            .thenReturn(SignatureItem("files/default.png", 2L))
+
+        val vm = viewModel()
+        vm.load(7L)
+        vm.saveSignatureFromImage(mock<OperationalUri>())
+        vm.saveSignedCopy()
+
+        // The signed-copy dialog is told it may offer to keep the one-off signature.
+        val ready = vm.events.first() as SignDocumentEvent.SignedCopyReady
+        assertTrue(ready.canPromoteSignature)
+
+        vm.promoteSignatureToDefault()
+
+        verify(savedSignatureRepository).promoteToDefault(SignatureItem("cache/transient.png", 1L))
+        assertTrue(vm.uiState.value.hasSavedSignature)
+        assertFalse(vm.uiState.value.signatureIsTransient)
+        assertEquals("files/default.png", vm.uiState.value.signaturePath)
     }
 
     @Test

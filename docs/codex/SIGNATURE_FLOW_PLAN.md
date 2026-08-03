@@ -19,7 +19,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S1 | Bramka limitu stron na wejściu | S | S0 | ✅ |
 | S2 | Wybór strony (`pageIndex`) | **L** | S1 | ✅ (Approach B — bez PdfPageRepository, patrz nota w §Slice 2) |
 | S3 | OCR pola podpisu: asynchronicznie + właściwy zakres stron | M | S2 | ✅ |
-| S4 | Rozdzielenie podpisu jednorazowego od zapisanego | M | — | ⬜ |
+| S4 | Rozdzielenie podpisu jednorazowego od zapisanego | M | — | ✅ (segmented control i usunięcie martwych stringów przełożone do S10 — patrz nota w §Slice 4) |
 | **S4a** | **Podpis rysowany odręcznie (nowy feature)** | **L** | S4 | ⬜ |
 | S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | ⬜ |
 | S6 | Podpis w szyfrowanym magazynie | M | S4 | ⬜ |
@@ -323,6 +323,20 @@ interface SavedSignatureRepository {
 **Testy:** `SelectSigningSignatureUseCaseTest` (nowy) — wybór zdjęcia w sesji podpisywania **nie** zmienia `getDefaultSignature()`; `promoteToDefault` zmienia; `clearTransient` czyści katalog.
 
 **Kryteria akceptacji:** żadna ścieżka w ekranie podpisywania nie modyfikuje zapisanego podpisu bez jawnej akcji użytkownika.
+
+### Nota implementacyjna S4 (zrobione)
+
+Kontrakt zgodny z planem: `SavedSignatureRepository` ma `saveAsDefault/prepareTransient/promoteToDefault/clearTransient` + domenowy `SignatureSource {Image|Pdf}` (w `core/platform`, bo owija `OperationalUri`; `domain/signatures` zostaje czystym JVM). Transient trafia do `cacheDir/signatures-transient/transient_signature.png` — pojedynczy, nadpisywany plik.
+
+Rozbieżności i decyzje projektowe:
+
+* **Kto stempluje który podpis.** `SaveSignedCopyUseCase` NIE czyta już domyślnego podpisu z repo — dostaje `signaturePath` z UI state (jawny „aktywny podpis": transient jeśli był skan/zdjęcie w tej sesji, inaczej domyślny). Usunięto z niego zależność `SavedSignatureRepository`. To celowe: sygnatura do ostemplowania jest wyborem ekranu, nie ukrytym stanem repo. VM trzyma `signaturePath` + `signatureIsTransient`, a prywatnie `activeTransient` do promocji.
+* **Czyszczenie transientu „przy wyjściu z ekranu"** zrealizowane jako **wejście na ekran (`VM.load`) + start aplikacji (`ScannerApp.onCreate`)** zamiast hooka na wyjściu. Powód: `onCleared` nie ma bezpiecznego scope'u na suspend I/O, a plik jest pojedynczy i nadpisywany. Efekt równoważny: żaden transient nie przeżywa restartu appki ani ponownego wejścia w podpisywanie. Jeśli kiedyś potrzebny twardy clear dokładnie na wyjściu — dodać w `SignDocumentRoute` przez app-scoped scope.
+* **Segmented control (`Zapisany | Skanuj | Zdjęcie`) przełożony do S10.** Kryterium akceptacji jest funkcjonalne (brak cichej mutacji), a przebudowa panelu na segmented control to kosmetyka wymagająca weryfikacji wizualnej (której S4 nie wymaga). Zrobione tu tylko ujednolicenie etykiet: panel podpisu używa stałych `scan_signature`/`pick_signature` zamiast wariantów `change_signature_scan/photo`. Martwe stringi `change_signature_scan/photo` zostawione do usunięcia w S10 (martwy kod/stringi).
+* **Nowa opcja w `SignedCopyReadyDialog`:** „Zapisz ten podpis na przyszłość" (`signature_save_for_future`, +7 tłumaczeń) pojawia się tylko gdy podpis był transientem (`canPromoteSignature`) i chowa się po kliknięciu. Woła `VM.promoteSignatureToDefault` → `promoteToDefault`.
+* **Instrumentacja:** marker `signature_saved_from_image` (z `duration_ms`) został na ścieżce `saveAsDefault` (ustawienia) — zgodnie z §M. Transient loguje `signature_transient_prepared`, promocja `signature_promoted_to_default` (bez treści).
+
+Testy: `SelectSigningSignatureUseCaseTest` (nowy) — routing image/pdf→`prepareTransient`, brak wywołań mutujących domyślny; `Saved`→`getDefaultSignature`. `SignDocumentViewModelTest` +2: skan w podpisywaniu trzyma transient i nie zapala `hasSavedSignature`; promocja po zapisie pisze do domyślnego. `SaveSignedCopyUseCaseTest` przerobiony na `signaturePath` (null→`SignatureMissing`). Filesystemowe zachowanie `promoteToDefault`/`clearTransient` (kopia/kasowanie plików) nie objęte unit-testem — `data:signatures` bez Robolectric, `isReturnDefaultValues=true`; weryfikacja manualna/na urządzeniu.
 
 ---
 

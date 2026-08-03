@@ -397,6 +397,8 @@
     <string name="signature_size">Tamaño de la firma</string>
     <string name="save_signed_copy">Guardar copia firmada</string>
     <string name="signature_error_save">No se pudo guardar la firma.</string>
+    <string name="signature_save_for_future">Guardar esta firma para la próxima vez</string>
+    <string name="signature_saved_for_future">Firma guardada para la próxima vez</string>
     <string name="signature_error_pdf">No se pudo crear el PDF firmado.</string>
     <string name="signature_error_document">Documento no disponible.</string>
     <plurals name="folder_document_count">

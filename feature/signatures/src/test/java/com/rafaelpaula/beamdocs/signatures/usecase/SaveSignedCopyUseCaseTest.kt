@@ -2,12 +2,10 @@ package com.rafaelpaula.beamdocs.signatures.usecase
 
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
-import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfResult
@@ -26,7 +24,6 @@ import org.mockito.kotlin.whenever
 
 class SaveSignedCopyUseCaseTest {
     private lateinit var documentsRepository: DocumentsRepository
-    private lateinit var signatureRepository: SavedSignatureRepository
     private lateinit var pdfSigningRepository: PdfSigningRepository
     private lateinit var documentStore: SecureDocumentStore
     private lateinit var proAccessManager: ProAccessManager
@@ -53,7 +50,6 @@ class SaveSignedCopyUseCaseTest {
     @Before
     fun setUp() {
         documentsRepository = mock()
-        signatureRepository = mock()
         pdfSigningRepository = mock()
         documentStore = mock()
         proAccessManager = mock()
@@ -61,7 +57,6 @@ class SaveSignedCopyUseCaseTest {
         whenever(documentsRepository.getDocumentCount()).thenReturn(flowOf(0))
         useCase = SaveSignedCopyUseCase(
             documentsRepository = documentsRepository,
-            signatureRepository = signatureRepository,
             pdfSigningRepository = pdfSigningRepository,
             documentStore = documentStore,
             proAccessManager = proAccessManager
@@ -69,11 +64,10 @@ class SaveSignedCopyUseCaseTest {
     }
 
     @Test
-    fun `missing saved signature fails before pdf signing work`() = runTest {
+    fun `missing signature path fails before pdf signing work`() = runTest {
         whenever(documentsRepository.getDocument(7L)).thenReturn(sourceDocument)
-        whenever(signatureRepository.getDefaultSignature()).thenReturn(null)
 
-        val result = useCase(7L, placement)
+        val result = useCase(7L, placement, signaturePath = null)
 
         assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.SignatureMissing), result)
         verify(pdfSigningRepository, never()).createSignedCopy(any(), any(), any())
@@ -82,11 +76,10 @@ class SaveSignedCopyUseCaseTest {
     @Test
     fun `pdf signing error maps to typed failure before storage commit`() = runTest {
         whenever(documentsRepository.getDocument(7L)).thenReturn(sourceDocument)
-        whenever(signatureRepository.getDefaultSignature()).thenReturn(SignatureItem("signature.png", 2_000L))
         whenever(pdfSigningRepository.createSignedCopy(sourceDocument, "signature.png", placement))
             .thenReturn(SignedPdfOutcome.TooManyPages)
 
-        val result = useCase(7L, placement)
+        val result = useCase(7L, placement, "signature.png")
 
         assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.TooManyPages), result)
         verify(documentStore, never()).securePdf(any())
@@ -96,11 +89,10 @@ class SaveSignedCopyUseCaseTest {
     @Test
     fun `invalid placement maps to typed failure before storage commit`() = runTest {
         whenever(documentsRepository.getDocument(7L)).thenReturn(sourceDocument)
-        whenever(signatureRepository.getDefaultSignature()).thenReturn(SignatureItem("signature.png", 2_000L))
         whenever(pdfSigningRepository.createSignedCopy(sourceDocument, "signature.png", placement))
             .thenReturn(SignedPdfOutcome.InvalidPlacement)
 
-        val result = useCase(7L, placement)
+        val result = useCase(7L, placement, "signature.png")
 
         assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.InvalidPlacement), result)
         verify(documentStore, never()).securePdf(any())
@@ -110,13 +102,12 @@ class SaveSignedCopyUseCaseTest {
     @Test
     fun `secure copy failure deletes generated signed pdf and thumbnail`() = runTest {
         whenever(documentsRepository.getDocument(7L)).thenReturn(sourceDocument)
-        whenever(signatureRepository.getDefaultSignature()).thenReturn(SignatureItem("signature.png", 2_000L))
         whenever(pdfSigningRepository.createSignedCopy(sourceDocument, "signature.png", placement))
             .thenReturn(SignedPdfOutcome.Success(signedPdfResult()))
         whenever(documentStore.generateThumbnail("plain/signed.pdf")).thenReturn("plain/signed.jpg")
         whenever(documentStore.securePdf("plain/signed.pdf")).thenReturn(null)
 
-        val result = useCase(7L, placement)
+        val result = useCase(7L, placement, "signature.png")
 
         assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.SaveFailed), result)
         verify(documentStore).deleteArtifact("plain/signed.pdf")
@@ -127,7 +118,6 @@ class SaveSignedCopyUseCaseTest {
     @Test
     fun `repository failure deletes secure signed pdf and thumbnail without clearing original flag`() = runTest {
         whenever(documentsRepository.getDocument(7L)).thenReturn(sourceDocument)
-        whenever(signatureRepository.getDefaultSignature()).thenReturn(SignatureItem("signature.png", 2_000L))
         whenever(pdfSigningRepository.createSignedCopy(sourceDocument, "signature.png", placement))
             .thenReturn(SignedPdfOutcome.Success(signedPdfResult()))
         whenever(documentStore.generateThumbnail("plain/signed.pdf")).thenReturn("plain/signed.jpg")
@@ -143,7 +133,7 @@ class SaveSignedCopyUseCaseTest {
                 DocumentCreationLimit.Free()
             )
 
-        val result = useCase(7L, placement)
+        val result = useCase(7L, placement, "signature.png")
 
         assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.SaveFailed), result)
         verify(documentStore).deleteArtifact("secure/signed.pdf")
@@ -155,7 +145,6 @@ class SaveSignedCopyUseCaseTest {
     fun `successful save commits signed copy and clears original signature flag`() = runTest {
         whenever(documentsRepository.getDocument(7L)).thenReturn(sourceDocument)
         whenever(documentsRepository.getDocument(42L)).thenReturn(signedDocument)
-        whenever(signatureRepository.getDefaultSignature()).thenReturn(SignatureItem("signature.png", 2_000L))
         whenever(pdfSigningRepository.createSignedCopy(sourceDocument, "signature.png", placement))
             .thenReturn(SignedPdfOutcome.Success(signedPdfResult()))
         whenever(documentStore.generateThumbnail("plain/signed.pdf")).thenReturn("plain/signed.jpg")
@@ -172,7 +161,7 @@ class SaveSignedCopyUseCaseTest {
             )
         ).thenReturn(DocumentCreationResult.Created(42L))
 
-        val result = useCase(7L, placement)
+        val result = useCase(7L, placement, "signature.png")
 
         assertEquals(SaveSignedCopyResult.Success(signedDocument), result)
         verify(documentsRepository).updateRequiresSignature(7L, false)
@@ -183,7 +172,7 @@ class SaveSignedCopyUseCaseTest {
         whenever(documentsRepository.getDocument(7L)).thenReturn(sourceDocument)
         whenever(documentsRepository.getDocumentCount()).thenReturn(flowOf(60))
 
-        val result = useCase(7L, placement)
+        val result = useCase(7L, placement, "signature.png")
 
         assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.LimitReached), result)
         verify(pdfSigningRepository, never()).createSignedCopy(any(), any(), any())
@@ -192,7 +181,6 @@ class SaveSignedCopyUseCaseTest {
     @Test
     fun `late capacity rejection cleans generated artifacts and preserves original signature state`() = runTest {
         whenever(documentsRepository.getDocument(7L)).thenReturn(sourceDocument)
-        whenever(signatureRepository.getDefaultSignature()).thenReturn(SignatureItem("signature.png", 2_000L))
         whenever(pdfSigningRepository.createSignedCopy(sourceDocument, "signature.png", placement))
             .thenReturn(SignedPdfOutcome.Success(signedPdfResult()))
         whenever(documentStore.generateThumbnail("plain/signed.pdf")).thenReturn("plain/signed.jpg")
@@ -209,7 +197,7 @@ class SaveSignedCopyUseCaseTest {
             )
         ).thenReturn(DocumentCreationResult.LimitReached)
 
-        val result = useCase(7L, placement)
+        val result = useCase(7L, placement, "signature.png")
 
         assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.LimitReached), result)
         verify(documentStore).deleteArtifact("secure/signed.pdf")

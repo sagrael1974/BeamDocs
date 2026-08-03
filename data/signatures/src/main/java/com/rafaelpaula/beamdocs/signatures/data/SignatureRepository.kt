@@ -12,6 +12,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -56,42 +57,52 @@ class SignatureRepository @Inject constructor(
             ?.let { SignatureItem(filePath = it.absolutePath, createdAt = it.lastModified()) }
     }
 
-    override suspend fun saveSignatureFromImage(uri: OperationalUri): SignatureItem? = withContext(Dispatchers.IO) {
+    private val transientDir: File
+        get() = File(context.cacheDir, "signatures-transient").also { it.mkdirs() }
+
+    private val transientSignatureFile: File
+        get() = File(transientDir, "transient_signature.png")
+
+    override suspend fun saveAsDefault(source: SignatureSource): SignatureItem? = withContext(Dispatchers.IO) {
         val startMs = SystemClock.elapsedRealtime()
         runCatching {
-            val source = decodeSignatureBitmap(uri) ?: return@withContext null
-            saveProcessed(source)
+            val bitmap = decodeSource(source) ?: return@withContext null
+            writeProcessed(bitmap, defaultSignatureFile)
         }.onSuccess {
             privacyLogger.debug(
-                SafeErrorCode.of("signature_saved_from_image"),
+                SafeErrorCode.of(source.savedMarker),
                 PrivacyMetadata.of(
                     "duration_ms" to PrivacySafeString.count(SystemClock.elapsedRealtime() - startMs)
                 )
             )
             refreshSignature()
-        }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_image_import_failed")) }.getOrNull()
+        }.onFailure { privacyLogger.error(SafeErrorCode.of(source.importFailedMarker)) }.getOrNull()
     }
 
-    override suspend fun saveSignatureFromPdf(uri: OperationalUri): SignatureItem? = withContext(Dispatchers.IO) {
+    override suspend fun prepareTransient(source: SignatureSource): SignatureItem? = withContext(Dispatchers.IO) {
         runCatching {
-            val pfd = context.contentResolver.openFileDescriptor(uri.unwrapForOperation(), "r") ?: return@withContext null
-            pfd.use {
-                PdfRenderer(it).use { renderer ->
-                    if (renderer.pageCount == 0) return@withContext null
-                    renderer.openPage(0).use { page ->
-                        val width = 1200
-                        val height = (width.toFloat() / page.width * page.height).toInt().coerceAtLeast(1)
-                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                        bitmap.eraseColor(Color.WHITE)
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        saveProcessed(bitmap)
-                    }
-                }
-            }
+            val bitmap = decodeSource(source) ?: return@withContext null
+            // A single, overwritten file — a session's transient never accumulates.
+            // Deliberately does NOT touch defaultSignatureFile or refreshSignature.
+            writeProcessed(bitmap, transientSignatureFile)
         }.onSuccess {
-            privacyLogger.debug(SafeErrorCode.of("signature_saved_from_pdf"))
+            privacyLogger.debug(SafeErrorCode.of("signature_transient_prepared"))
+        }.onFailure { privacyLogger.error(SafeErrorCode.of(source.importFailedMarker)) }.getOrNull()
+    }
+
+    override suspend fun promoteToDefault(transient: SignatureItem): SignatureItem? = withContext(Dispatchers.IO) {
+        runCatching {
+            val transientFile = File(transient.filePath)
+            if (!transientFile.exists()) return@withContext null
+            transientFile.copyTo(defaultSignatureFile, overwrite = true)
+            SignatureItem(
+                filePath = defaultSignatureFile.absolutePath,
+                createdAt = defaultSignatureFile.lastModified()
+            )
+        }.onSuccess {
+            privacyLogger.debug(SafeErrorCode.of("signature_promoted_to_default"))
             refreshSignature()
-        }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_pdf_import_failed")) }.getOrNull()
+        }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_promote_failed")) }.getOrNull()
     }
 
     override suspend fun deleteDefaultSignature() = withContext(Dispatchers.IO) {
@@ -101,18 +112,58 @@ class SignatureRepository @Inject constructor(
         }
     }
 
-    private fun saveProcessed(source: Bitmap): SignatureItem {
+    override suspend fun clearTransient() {
+        withContext(Dispatchers.IO) {
+            if (transientSignatureFile.exists()) transientSignatureFile.delete()
+        }
+    }
+
+    private fun decodeSource(source: SignatureSource): Bitmap? = when (source) {
+        is SignatureSource.Image -> decodeSignatureBitmap(source.uri)
+        is SignatureSource.Pdf -> decodePdfFirstPage(source.uri)
+    }
+
+    private fun decodePdfFirstPage(uri: OperationalUri): Bitmap? {
+        val pfd = context.contentResolver.openFileDescriptor(uri.unwrapForOperation(), "r") ?: return null
+        return pfd.use {
+            PdfRenderer(it).use { renderer ->
+                if (renderer.pageCount == 0) return null
+                renderer.openPage(0).use { page ->
+                    val width = 1200
+                    val height = (width.toFloat() / page.width * page.height).toInt().coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    bitmap.eraseColor(Color.WHITE)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bitmap
+                }
+            }
+        }
+    }
+
+    private fun writeProcessed(source: Bitmap, targetFile: File): SignatureItem {
         val processed = cleanSignature(source)
-        FileOutputStream(defaultSignatureFile).use { out ->
+        FileOutputStream(targetFile).use { out ->
             processed.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
         source.recycle()
         if (processed !== source) processed.recycle()
         return SignatureItem(
-            filePath = defaultSignatureFile.absolutePath,
-            createdAt = defaultSignatureFile.lastModified()
+            filePath = targetFile.absolutePath,
+            createdAt = targetFile.lastModified()
         )
     }
+
+    private val SignatureSource.savedMarker: String
+        get() = when (this) {
+            is SignatureSource.Image -> "signature_saved_from_image"
+            is SignatureSource.Pdf -> "signature_saved_from_pdf"
+        }
+
+    private val SignatureSource.importFailedMarker: String
+        get() = when (this) {
+            is SignatureSource.Image -> "signature_image_import_failed"
+            is SignatureSource.Pdf -> "signature_pdf_import_failed"
+        }
 
     private fun decodeSignatureBitmap(uri: OperationalUri): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

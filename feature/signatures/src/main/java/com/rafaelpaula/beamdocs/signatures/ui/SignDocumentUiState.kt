@@ -11,6 +11,14 @@ data class SignDocumentUiState(
     val isSaving: Boolean = false,
     val document: DocumentItem? = null,
     val signaturePreview: Bitmap? = null,
+    // File to actually stamp: the transient one-off if one was scanned/picked this
+    // session, otherwise the saved default. Never derived implicitly at save time.
+    val signaturePath: String? = null,
+    // The active signature is a one-off (not the saved default) — offer to keep it
+    // after a successful sign, and keep it out of the saved-signature affordances.
+    val signatureIsTransient: Boolean = false,
+    // A saved default signature exists on disk (drives the "use saved" affordance);
+    // independent of whether a transient is currently active.
     val hasSavedSignature: Boolean = false,
     val unavailableReason: SigningUnavailableReason? = null,
     val pageCount: Int = 0,
@@ -36,7 +44,10 @@ data class SignDocumentUiState(
 sealed class SignDocumentEvent {
     data object NavigateBack : SignDocumentEvent()
     data object NavigateToCapacityPaywall : SignDocumentEvent()
-    data class SignedCopyReady(val document: DocumentItem) : SignDocumentEvent()
+    data class SignedCopyReady(
+        val document: DocumentItem,
+        val canPromoteSignature: Boolean
+    ) : SignDocumentEvent()
     data class ShowError(val message: String) : SignDocumentEvent()
     data class ShowSuccess(val message: String) : SignDocumentEvent()
 }
