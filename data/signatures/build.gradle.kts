@@ -20,4 +20,8 @@ dependencies {
     implementation(libs.pdfbox.android)
 
     testImplementation(libs.junit)
+
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.coroutines.test)
 }
