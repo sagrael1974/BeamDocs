@@ -162,6 +162,7 @@
     <string name="signature_shrink">Zmniejsz podpis</string>
     <string name="signature_overlay_state">Podpis, strona %1$d, %2$d%% od lewej, %3$d%% od góry</string>
     <string name="signature_add_first_hint">Najpierw dodaj podpis, aby zapisać podpisaną kopię.</string>
+    <string name="signature_importing">Przygotowywanie podpisu…</string>
     <string name="error_share_failed">Żadna aplikacja nie może udostępnić tego PDF. Dokument pozostaje zapisany w BeamDocs.</string>
     <string name="error_file_missing">Lokalny plik dokumentu jest niedostępny.</string>
     <string name="error_no_storage">Brak wolnego miejsca na urządzeniu. Zwolnij miejsce i spróbuj ponownie.</string>

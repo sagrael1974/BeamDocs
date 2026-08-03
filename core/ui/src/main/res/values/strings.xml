@@ -141,6 +141,7 @@
     <string name="signature_shrink">Shrink signature</string>
     <string name="signature_overlay_state">Signature, page %1$d, %2$d%% from left, %3$d%% from top</string>
     <string name="signature_add_first_hint">Add a signature first to save a signed copy.</string>
+    <string name="signature_importing">Preparing signature…</string>
     <string name="error_share_failed">No app can share this PDF. The document stays saved in BeamDocs.</string>
     <string name="error_file_missing">The local document file is unavailable.</string>
     <string name="error_no_storage">Not enough storage space on your device. Free up space and try again.</string>

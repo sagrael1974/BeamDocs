@@ -222,6 +222,7 @@ fun SignDocumentRoute(
         onResizeSignature = viewModel::resizeSignature,
         onPageAspectRatio = viewModel::onPageAspectRatio,
         onCancel = viewModel::back,
+        onCancelSave = viewModel::cancelSave,
         onSave = viewModel::saveSignedCopy
     )
 }
@@ -245,6 +246,7 @@ private fun SignDocumentScreen(
     onResizeSignature: (Float) -> Unit,
     onPageAspectRatio: (Float) -> Unit,
     onCancel: () -> Unit,
+    onCancelSave: () -> Unit,
     onSave: () -> Unit
 ) {
     val palette = BeamColors.current
@@ -309,6 +311,7 @@ private fun SignDocumentScreen(
                 onResizeSignature = onResizeSignature,
                 onPageAspectRatio = onPageAspectRatio,
                 onCancel = onCancel,
+                onCancelSave = onCancelSave,
                 onSave = onSave
             )
         }
@@ -333,6 +336,7 @@ private fun SignContent(
     onResizeSignature: (Float) -> Unit,
     onPageAspectRatio: (Float) -> Unit,
     onCancel: () -> Unit,
+    onCancelSave: () -> Unit,
     onSave: () -> Unit
 ) {
     BeamAdaptiveContent { metrics ->
@@ -368,6 +372,7 @@ private fun SignContent(
                         state = state,
                         useStackedActions = policy.useStackedActionCta || policy.isLargeFontScale,
                         onCancel = onCancel,
+                        onCancelSave = onCancelSave,
                         onSave = onSave,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -424,26 +429,34 @@ private fun SignContent(
                     .padding(top = BeamUi.space12, bottom = SignSheetPeekHeight),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
-                Surface(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
-                    color = BeamColors.current.surface,
-                    shape = RoundedCornerShape(BeamRadius.lg)
+                        .weight(1f)
                 ) {
-                    SigningPagerPreview(
-                        state = state,
-                        scrollToPage = scrollToPage,
-                        onPlacementChange = onPlacementChange,
-                        onMoveSignature = onMoveSignature,
-                        onResizeSignature = onResizeSignature,
-                        onPageChanged = onPageChanged,
-                        onPageAspectRatio = onPageAspectRatio,
-                        renderPage = renderPage,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(BeamUi.space12)
-                    )
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = BeamColors.current.surface,
+                        shape = RoundedCornerShape(BeamRadius.lg)
+                    ) {
+                        SigningPagerPreview(
+                            state = state,
+                            scrollToPage = scrollToPage,
+                            onPlacementChange = onPlacementChange,
+                            onMoveSignature = onMoveSignature,
+                            onResizeSignature = onResizeSignature,
+                            onPageChanged = onPageChanged,
+                            onPageAspectRatio = onPageAspectRatio,
+                            renderPage = renderPage,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(BeamUi.space12)
+                        )
+                    }
+
+                    if (state.isImportingSignature) {
+                        SignatureImportingOverlay(modifier = Modifier.matchParentSize())
+                    }
                 }
 
                 // Compact precise-nudge bar docked just above the sheet peek, so the
@@ -481,9 +494,13 @@ private fun SignatureBottomActions(
     state: SignDocumentUiState,
     useStackedActions: Boolean,
     onCancel: () -> Unit,
+    onCancelSave: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // While saving, the Cancel button aborts the in-flight save instead of navigating
+    // back — so a long save is always cancellable, and stays enabled.
+    val cancelClick = if (state.isSaving) onCancelSave else onCancel
     if (useStackedActions) {
         Column(
             modifier = modifier,
@@ -495,8 +512,7 @@ private fun SignatureBottomActions(
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedButton(
-                onClick = onCancel,
-                enabled = !state.isSaving,
+                onClick = cancelClick,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = BeamUi.minTouchTarget),
@@ -511,8 +527,7 @@ private fun SignatureBottomActions(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             OutlinedButton(
-                onClick = onCancel,
-                enabled = !state.isSaving,
+                onClick = cancelClick,
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = BeamUi.minTouchTarget),
@@ -973,6 +988,30 @@ private fun SigningPageIndicator(
             modifier = Modifier.padding(horizontal = BeamUi.space10, vertical = BeamUi.space4),
             style = MaterialTheme.typography.labelMedium
         )
+    }
+}
+
+@Composable
+private fun SignatureImportingOverlay(modifier: Modifier = Modifier) {
+    // Dim scrim over the document card while a photo/scan is being processed, so the
+    // screen reads as busy rather than frozen.
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(BeamRadius.lg))
+            .background(BeamColors.current.bg.copy(alpha = 0.72f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            CircularProgressIndicator()
+            Text(
+                text = stringResource(R.string.signature_importing),
+                style = MaterialTheme.typography.bodyMedium,
+                color = BeamColors.current.text
+            )
+        }
     }
 }
 

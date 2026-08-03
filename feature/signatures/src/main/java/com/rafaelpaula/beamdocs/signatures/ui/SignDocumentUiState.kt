@@ -9,6 +9,9 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 data class SignDocumentUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
+    // A photo/scan/drawn signature is being processed (cleanSignature etc.). Drives a
+    // progress indicator so the screen isn't frozen while the import runs.
+    val isImportingSignature: Boolean = false,
     val document: DocumentItem? = null,
     val signaturePreview: Bitmap? = null,
     // File to actually stamp: the transient one-off if one was scanned/picked this

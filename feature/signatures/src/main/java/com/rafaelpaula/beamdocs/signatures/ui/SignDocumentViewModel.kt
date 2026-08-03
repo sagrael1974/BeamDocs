@@ -26,6 +26,7 @@ import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +51,9 @@ class SignDocumentViewModel @Inject constructor(
     // The transient signature currently active this session, kept so the user can
     // opt to promote it to the saved default after signing. Not UI-rendered.
     private var activeTransient: SignatureItem? = null
+
+    // In-flight signed-copy save, held so the user can cancel it.
+    private var saveJob: Job? = null
 
     private val _events = Channel<SignDocumentEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -130,25 +134,26 @@ class SignDocumentViewModel @Inject constructor(
 
     fun saveSignatureFromImage(uri: OperationalUri) {
         viewModelScope.launch {
-            selectSignature(SelectSigningSignatureRequest.Image(uri))
+            selectSignature(SelectSigningSignatureRequest.Image(uri), showImporting = true)
         }
     }
 
     fun saveSignatureFromPdf(uri: OperationalUri) {
         viewModelScope.launch {
-            selectSignature(SelectSigningSignatureRequest.Pdf(uri))
+            selectSignature(SelectSigningSignatureRequest.Pdf(uri), showImporting = true)
         }
     }
 
     fun useSavedSignature() {
         viewModelScope.launch {
+            // Loading the already-processed default is near-instant, so no spinner.
             selectSignature(SelectSigningSignatureRequest.Saved)
         }
     }
 
     fun useDrawnSignature(signature: DrawnSignature) {
         viewModelScope.launch {
-            selectSignature(SelectSigningSignatureRequest.Drawn(signature))
+            selectSignature(SelectSigningSignatureRequest.Drawn(signature), showImporting = true)
         }
     }
 
@@ -212,32 +217,43 @@ class SignDocumentViewModel @Inject constructor(
         val document = state.document ?: return
         if (state.signaturePreview == null) return
 
-        viewModelScope.launch {
+        saveJob = viewModelScope.launch {
             _uiState.value = state.copy(isSaving = true)
-            when (val result = saveSignedCopyUseCase(document.id, state.currentPlacement, state.signaturePath)) {
-                is SaveSignedCopyResult.Failure -> {
-                    _uiState.value = _uiState.value.copy(isSaving = false)
-                    if (result.error == SaveSignedCopyError.LimitReached) {
-                        _events.send(SignDocumentEvent.NavigateToCapacityPaywall)
-                    } else {
-                        _events.send(SignDocumentEvent.ShowError(result.error.message()))
+            try {
+                when (val result = saveSignedCopyUseCase(document.id, state.currentPlacement, state.signaturePath)) {
+                    is SaveSignedCopyResult.Failure -> {
+                        _uiState.value = _uiState.value.copy(isSaving = false)
+                        if (result.error == SaveSignedCopyError.LimitReached) {
+                            _events.send(SignDocumentEvent.NavigateToCapacityPaywall)
+                        } else {
+                            _events.send(SignDocumentEvent.ShowError(result.error.message()))
+                        }
                     }
-                }
-                is SaveSignedCopyResult.Success -> {
-                    val canPromote = _uiState.value.signatureIsTransient && activeTransient != null
-                    _uiState.value = _uiState.value.copy(isSaving = false)
-                    if (result.document != null) {
-                        _events.send(SignDocumentEvent.SignedCopyReady(result.document, canPromote))
-                    } else {
-                        _events.send(
-                            SignDocumentEvent.ShowSuccess(
-                                stringResourceProvider.getString(R.string.signature_signed_copy_success)
+                    is SaveSignedCopyResult.Success -> {
+                        val canPromote = _uiState.value.signatureIsTransient && activeTransient != null
+                        _uiState.value = _uiState.value.copy(isSaving = false)
+                        if (result.document != null) {
+                            _events.send(SignDocumentEvent.SignedCopyReady(result.document, canPromote))
+                        } else {
+                            _events.send(
+                                SignDocumentEvent.ShowSuccess(
+                                    stringResourceProvider.getString(R.string.signature_signed_copy_success)
+                                )
                             )
-                        )
+                        }
                     }
                 }
+            } finally {
+                // Clears the spinner on cancellation too (the signing use case cooperates
+                // via ensureActive() in the raster loop). Success/failure already reset it.
+                if (_uiState.value.isSaving) _uiState.value = _uiState.value.copy(isSaving = false)
             }
         }
+    }
+
+    /** Cancels an in-flight save; the finally block above clears the saving state. */
+    fun cancelSave() {
+        saveJob?.cancel()
     }
 
     fun back() {
@@ -277,21 +293,29 @@ class SignDocumentViewModel @Inject constructor(
         _scrollToPage.trySend(suggestion.pageIndex)
     }
 
-    private suspend fun selectSignature(request: SelectSigningSignatureRequest) {
-        when (val result = selectSigningSignatureUseCase(request)) {
-            SelectSigningSignatureResult.Missing -> {
-                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
+    private suspend fun selectSignature(
+        request: SelectSigningSignatureRequest,
+        showImporting: Boolean = false
+    ) {
+        if (showImporting) _uiState.value = _uiState.value.copy(isImportingSignature = true)
+        try {
+            when (val result = selectSigningSignatureUseCase(request)) {
+                SelectSigningSignatureResult.Missing -> {
+                    _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
+                }
+                is SelectSigningSignatureResult.Selected -> {
+                    // A one-off scan/photo is transient: it becomes the active signature to
+                    // stamp but does NOT touch the saved default. "Use saved" is not transient.
+                    activeTransient = if (result.isTransient) result.signature else null
+                    _uiState.value = _uiState.value.copy(
+                        signaturePreview = result.preview,
+                        signaturePath = result.signature.ref,
+                        signatureIsTransient = result.isTransient
+                    )
+                }
             }
-            is SelectSigningSignatureResult.Selected -> {
-                // A one-off scan/photo is transient: it becomes the active signature to
-                // stamp but does NOT touch the saved default. "Use saved" is not transient.
-                activeTransient = if (result.isTransient) result.signature else null
-                _uiState.value = _uiState.value.copy(
-                    signaturePreview = result.preview,
-                    signaturePath = result.signature.ref,
-                    signatureIsTransient = result.isTransient
-                )
-            }
+        } finally {
+            if (showImporting) _uiState.value = _uiState.value.copy(isImportingSignature = false)
         }
     }
 

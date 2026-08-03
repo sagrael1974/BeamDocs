@@ -25,7 +25,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S6 | Podpis w szyfrowanym magazynie | M | S4 | ✅ szyfrowanie at-rest (koperta v2), secure-delete, migracja legacy, konsumenci przez repo; 4 testy instrumentalne. Divergencja: cipher wstrzyknięty do repo zamiast API na SecureDocumentStore (nota w §Slice 6) |
 | S7 | Pełnoekranowy podgląd, gesty transformacji | **L** | S2 | ✅ Increment A+B+C zrobione i zatwierdzone dotykowo (A: dokument w karcie na `weight(1f)` jak viewer, licznik-pill prawy-górny, kontrolki w `BottomSheetScaffold` zwijanym po wybraniu podpisu; commit `44e2d09c`. B: pinch/pan na podpisie przez `detectTransformGestures`, narożniki jako realne uchwyty skalowania, usunięty suwak rozmiaru, `SignatureScalePolicy` z testem JVM. C: dokument statyczny, interaktywny tylko podpis — drag przesuwa, pinch/narożniki skalują; **zoom dokumentu + nudge wycofane na życzenie użytkownika** po QA dotykowym, patrz nota niżej) |
 | S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | ✅ A (fix clampu #9, semantyka + 6 custom actions #10) + B (kompaktowy pasek precyzyjny nad panelem, potwierdzony dotykowo) + C (helper text pod nieaktywnym CTA; audyt kontrastu). Nota niżej |
-| S9 | Wydajność `cleanSignature` + progres/anulowanie zapisu | M | — | 🚧 A: perf `cleanSignature`/`trimLightMargins` (bulk `getPixels`/`setPixels`, wynik logicznie identyczny) zrobione. Zostaje B: progres importu + progres/anulowanie zapisu (UI). Nota niżej |
+| S9 | Wydajność `cleanSignature` + progres/anulowanie zapisu | M | — | 🚧 A (perf pikseli) + B1 (ekran podpisu: spinner importu + anulowanie zapisu) zrobione. Zostaje B2: spinner importu w Ustawieniach. Procenty `onProgress` świadomie pominięte. Nota niżej |
 | S10 | Porządki: spójność UI, martwy kod, stringi | S | S4, S7 | ⬜ |
 
 **Decyzje do potwierdzenia przed startem:** §D1 (biblioteka PDF), §D2 (liczba slotów podpisu), §D3 (limit 30 stron).
@@ -672,7 +672,9 @@ Layout przerobiony na wzór viewera (`PdfViewerRoute`): dokument w zaokrąglonej
 
 **Test regresyjny bit-w-bit:** niewykonany jako automat — moduł nie ma Robolectrica (a `Bitmap`/`Color` są stubami w JVM unit-testach), więc rzetelny test wymaga instrumentacji na urządzeniu. Odłożone; równoważność opiera się na identyczności logiki + wizualnej weryfikacji użytkownika. Kandydat: instrumentalny test hashujący wyjście dla ustalonej bitmapy.
 
-**Increment B (do zrobienia):** stan `isImportingSignature` (ustawienia + ekran podpisu) → wskaźnik postępu przy imporcie zdjęcia; `createSignedCopy(onProgress)` + przycisk anulowania obok CTA (przechowanie `Job`, `ensureActive()` w pętli rasterowej już jest).
+**Increment B1 — ekran podpisu (zrobione 2026-08-03, potwierdzone wideo):** stan `isImportingSignature` w `SignDocumentUiState`; ustawiany w `selectSignature(showImporting=true)` dla photo/scan/drawn (Try/finally), „użyj zapisanego" bez spinnera (natychmiastowe). UI: przyciemniona nakładka `SignatureImportingOverlay` (spinner + `signature_importing`) nad kartą dokumentu. Anulowanie zapisu: `saveJob` trzymany w VM, `cancelSave()` go anuluje; `finally` w `saveSignedCopy` czyści `isSaving` także przy anulowaniu (raster ma `ensureActive()`). Przycisk „Anuluj" podczas zapisu przerywa zapis zamiast wracać wstecz (zawsze aktywny). **Procenty `onProgress` świadomie pominięte** — po S5 overlay jest natychmiastowy, a to duży ripple przez domain/data; indeterminate spinner spełnia kryterium „widoczny wskaźnik". Nowy string `signature_importing` w 8 locale.
+
+**Increment B2 (do zrobienia):** ten sam spinner importu w ekranie Ustawienia → Mój podpis (import zdjęcia/skanu tam też dziś zamraża ekran).
 
 ---
 

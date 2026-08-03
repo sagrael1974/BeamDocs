@@ -126,6 +126,7 @@
     <string name="signature_shrink">Réduire la signature</string>
     <string name="signature_overlay_state">Signature, page %1$d, %2$d%% depuis la gauche, %3$d%% depuis le haut</string>
     <string name="signature_add_first_hint">Ajoute d\'abord une signature pour enregistrer une copie signée.</string>
+    <string name="signature_importing">Préparation de la signature…</string>
     <string name="error_share_failed">Aucune application trouvée pour partager le fichier.</string>
     <string name="error_file_missing">Le fichier du document est indisponible.</string>
     <string name="error_no_storage">Espace de stockage insuffisant sur votre appareil.</string>

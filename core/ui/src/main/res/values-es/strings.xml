@@ -128,6 +128,7 @@
     <string name="signature_shrink">Reducir firma</string>
     <string name="signature_overlay_state">Firma, página %1$d, %2$d%% desde la izquierda, %3$d%% desde arriba</string>
     <string name="signature_add_first_hint">Añade primero una firma para guardar una copia firmada.</string>
+    <string name="signature_importing">Preparando la firma…</string>
     <string name="error_share_failed">No se encontró ninguna aplicación para compartir el archivo.</string>
     <string name="error_file_missing">El archivo del documento no está disponible.</string>
     <string name="error_no_storage">Espacio de almacenamiento insuficiente en tu dispositivo.</string>
