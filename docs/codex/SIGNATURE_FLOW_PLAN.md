@@ -21,7 +21,7 @@ Kolejność jest **istotna** — slice'y 1–4 są zależne i muszą iść w tej
 | S3 | OCR pola podpisu: asynchronicznie + właściwy zakres stron | M | S2 | ✅ |
 | S4 | Rozdzielenie podpisu jednorazowego od zapisanego | M | — | ✅ (segmented control i usunięcie martwych stringów przełożone do S10 — patrz nota w §Slice 4) |
 | **S4a** | **Podpis rysowany odręcznie (nowy feature)** | **L** | S4 | ✅ (dialog zamiast trasy nav; wejście z ekranu podpisu; wejście z Ustawień odłożone — nota w §Slice 4a) |
-| S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | ⬜ |
+| S5 | Nakładka bez rasteryzacji całego PDF | **XL** | S2, D1 | 🚧 Increment 1 zrobiony (overlay domyślny + raster fallback, rotacja 0 + CropBox); rotacja 90/180/270, test integracyjny warstwy tekstowej, pomiar release, ProGuard, downscale wbudowanego podpisu → Increment 2 (nota w §Slice 5) |
 | S6 | Podpis w szyfrowanym magazynie | M | S4 | ⬜ |
 | S7 | Pełnoekranowy podgląd, zoom, gesty transformacji | **L** | S2 | ⬜ |
 | S8 | Dostępność pozycjonowania + naprawa strefy dotyku | M | S7 | ⬜ |
@@ -510,6 +510,19 @@ Testy jednostkowe (bez urządzenia): `domain:signatures` 3 klasy zielone; `Selec
 
 **Kryteria akceptacji:** podpisana kopia natywnego PDF pozostaje przeszukiwalna; strony inne niż podpisana są niezmienione; ścieżka rasterowa dalej działa jako fallback.
 
+### Nota implementacyjna S5 — Increment 1 (zrobione)
+
+Rozdzielono `PdfSigningRepository.createSignedCopy` na strategie: `OverlaySigningStrategy` (pdfbox, domyślna) + `RasterSigningStrategy` (wyciągnięty istniejący kod, fallback). Orkiestracja przez czystą, testowaną `signWithFallback` (overlay → na dowolnym błędzie raster; `CancellationException` nie łykane). Marker ścieżki `signing_strategy_overlay`/`signing_strategy_raster_fallback` (bez danych). Wejście dalej przez `documentStore.withReadablePdfSuspending(..., SIGNING)` — bez zmian w modelu bezpieczeństwa. Konwersja współrzędnych (procent/top-left → punkty/bottom-left + offset CropBox) w czystej `SignatureOverlayGeometry` z `SignaturePlacementPdfMappingTest` (A4/A5/landscape/CropBox/flip). Leniwa inicjalizacja `PdfBoxInitializer` (marker `pdfbox_init`).
+
+Weryfikacja na urządzeniu (A065): natywny 2-str → overlay, 2→113 KB, 217 ms; skan 5-str → overlay, 1108→1186 KB (+78 KB podpisu, obrazy skanu nietknięte), 139 ms. **Czas nie rośnie liniowo ze stronami** (overlay nie re-renderuje stron). `pdfbox_init=0 ms`. Fallback raster pokryty testem jednostkowym (na urządzeniu nie wywołany — brak dokumentu z rotacją pod ręką).
+
+**Rozbieżności / do Increment 2:**
+
+* **Rotacja 90/180/270 → fallback raster** (overlay rzuca `require(rotation==0)`). Obrócone strony to zwykle skany bez warstwy tekstowej, więc raster nic nie traci. Pełna obsługa rotacji w overlay (macierz transformacji) + rozszerzenie `SignaturePlacementPdfMappingTest` o rotacje → Increment 2.
+* **Test integracyjny warstwy tekstowej** (ekstrakcja tekstu z podpisanej kopii == wejście) — do dopisania. Dziś zachowanie tekstu gwarantowane konstrukcyjnie (pdfbox `AppendMode.APPEND` nie rusza istniejących obiektów) + marker overlay; brak twardej asercji.
+* **Rozmiar release + ProGuard**: R8 przytnie klasy pdfbox dopiero teraz, gdy kod je referuje — domierzyć `assembleRelease` i dodać keep-rules dla pdfbox (refleksja fontów). To domyka pozostałą część §D1.
+* **Downscale wbudowanego podpisu**: obraz renderowany w 1600 px, a placement przy 240 dpi potrzebuje ~720 px — wbudowany `PDImageXObject` można zmniejszyć ~4× (natywny 2 KB → 113 KB zdominowany przez obraz podpisu). Optymalizacja rozmiaru, nie poprawność.
+
 ---
 
 ## Slice 6 — podpis w szyfrowanym magazynie
@@ -631,7 +644,7 @@ Pomiar spike'u (2026-08-03, `data:signatures` + dependency, debug APK, urządzen
 * **Wzrost APK (debug, nieminifikowany): +7 799 424 B ≈ 7,4 MiB** (90 574 170 → 98 373 594). To górna granica — debug nie minifikuje.
 * Rozbicie: **assets (fonty/cmapy) ~1,74 MiB skompresowane** (~4,4 MiB rozpakowane; dominują cmapy CJK + `LiberationSans-Regular.ttf` jako fallback), **klasy pdfbox/fontbox ~5,6 MiB dex** — R8 w release przytnie użyty podzbiór.
 * **Realny wzrost release będzie znacząco mniejszy** i domierzony podczas S5: R8 usuwa klasy pdfbox tylko gdy kod ich NIE referuje, więc pomiar release ma sens dopiero po wpięciu nakładki. Do wykonania w S5: `assembleRelease` bez/po kodzie overlay + diff. Dodatkowo assets cmap CJK są prawdopodobnie zbędne dla nakładki obrazu (`PDImageXObject`) — do wykluczenia przez `packaging { resources.excludes }` po weryfikacji, że pdfbox ich leniwie nie ładuje przy operacji na obrazie (potencjalnie −~1,4 MiB).
-* **Koszt `PDFBoxResourceLoader.init(context)`**: do zmierzenia w S5 razem z wpięciem leniwej inicjalizacji (marker `pdfbox_init` z `duration_ms`, poza główną ścieżką startu).
+* **Koszt `PDFBoxResourceLoader.init(context)`: ~0 ms** (zmierzone w S5, marker `pdfbox_init`, urządzenie A065). Init tylko rejestruje loader assetów; realne ładowanie fontów jest leniwe, a nakładka obrazu (`PDImageXObject`) fontów nie dotyka. Praktycznie darmowe, i tak trzymane poza ścieżką startu (leniwie przy pierwszym podpisie overlay).
 
 Decyzja: 7,4 MiB w najgorszym przypadku (release mniej) mieści się w budżecie „kilka–kilkanaście MB". Zysk (podpis zachowuje warstwę tekstową, linki, rozmiar; spójny z OCR jako osobnym feature'em) uzasadnia koszt. **Idziemy w S5.** Fallback rasteryzacji zostaje dla PDF-ów, których pdfbox nie obsłuży.
 
