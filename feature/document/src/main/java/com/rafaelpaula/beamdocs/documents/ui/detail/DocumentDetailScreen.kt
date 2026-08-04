@@ -6,6 +6,7 @@ import android.content.Intent
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.animateFloatAsState
@@ -62,6 +63,8 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.paywall.PaywallSource
+import com.rafaelpaula.beamdocs.signatures.ui.EmbeddedSignDocument
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -86,6 +89,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -183,6 +187,7 @@ fun DocumentDetailRoute(
     onNavigateBack: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
+    onNavigateToSignedDocument: (Long) -> Unit = {},
     onNavigateToDocuments: () -> Unit,
     onPdfFirstPageRendered: (Long) -> Unit = {},
     onOpenReminderSheetConsumed: (Long) -> Unit = {},
@@ -413,6 +418,8 @@ fun DocumentDetailRoute(
                 shareManager.prepareShare(document.toDomainForShare().toShareableDocument())
             }
         },
+        onNavigateToSignedDocument = onNavigateToSignedDocument,
+        onNavigateToSigningCapacityPaywall = { onNavigateToPaywall(PaywallSource.DOCUMENT_LIMIT) },
         onAction = viewModel::onAction
     )
 }
@@ -655,9 +662,14 @@ fun DocumentDetailScreen(
     onPreviewArtifactShown: (String) -> Unit = {},
     onSharePress: () -> Unit,
     onNavigateBack: () -> Unit,
+    onNavigateToSignedDocument: (Long) -> Unit = {},
+    onNavigateToSigningCapacityPaywall: () -> Unit = {},
     onAction: (DocumentDetailAction) -> Unit
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
+    // Signing happens in place on this screen (no separate destination): tapping
+    // Sign flips this on and swaps the preview for the embedded signing surface.
+    var signingMode by remember(documentId) { mutableStateOf(false) }
     var showReminderSheet by remember { mutableStateOf(false) }
     var reminderToDelete by remember { mutableStateOf<DocumentDetailReminderUiModel?>(null) }
     var showRenameDialog by remember { mutableStateOf(false) }
@@ -751,7 +763,12 @@ fun DocumentDetailScreen(
         !showDocumentTypeDialog &&
         !showForgetCorrectionMemoryDialog &&
         !showDocumentInfoSheet &&
-        !showSmartEditSheet
+        !showSmartEditSheet &&
+        !signingMode
+
+    // While signing in place, hardware/predictive back exits signing mode and
+    // returns to the normal detail view — not out of the document.
+    BackHandler(enabled = signingMode) { signingMode = false }
 
     DocumentDetailPredictiveBackHandler(
         enabled = detailBackHandlerEnabled,
@@ -796,9 +813,13 @@ fun DocumentDetailScreen(
                     IconButton(
                         enabled = detailChromeVisible,
                         onClick = {
-                            when (viewerState.handleBack()) {
-                                DocumentViewerBackResult.OcrCollapsed -> Unit
-                                DocumentViewerBackResult.NavigateUp -> onAction(DocumentDetailAction.BackClick)
+                            if (signingMode) {
+                                signingMode = false
+                            } else {
+                                when (viewerState.handleBack()) {
+                                    DocumentViewerBackResult.OcrCollapsed -> Unit
+                                    DocumentViewerBackResult.NavigateUp -> onAction(DocumentDetailAction.BackClick)
+                                }
                             }
                         }
                     ) {
@@ -848,7 +869,16 @@ fun DocumentDetailScreen(
                     onBack = { onAction(DocumentDetailAction.BackClick) }
                 )
                 is DocumentDetailUiState.Error -> DetailErrorContent(message = state.message)
-                is DocumentDetailUiState.Success -> {
+                is DocumentDetailUiState.Success -> if (signingMode) {
+                    EmbeddedSignDocument(
+                        documentId = state.document.id,
+                        onExit = { signingMode = false },
+                        onOpenSignedDocument = onNavigateToSignedDocument,
+                        onNavigateToCapacityPaywall = onNavigateToSigningCapacityPaywall,
+                        bottomChromeMinHeight = detailSigningBottomChromeHeight(LocalDensity.current.fontScale),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
                     DocumentViewer(
                         state = DocumentViewerUiState(panelPosition = viewerState.panelPosition),
                         viewerState = viewerState,
@@ -928,7 +958,7 @@ fun DocumentDetailScreen(
                                 enabled = detailChromeVisible && !isOcrPanelOpen,
                                 onSharePress = onSharePress,
                                 onShare = { onAction(DocumentDetailAction.ShareClick) },
-                                onSign = { onAction(DocumentDetailAction.SignClick) },
+                                onSign = { signingMode = true },
                                 onReminder = { showReminderSheet = true },
                                 onMore = { showOverflowSheet = true },
                                 onApplySmartName = { name ->
@@ -2600,6 +2630,18 @@ private val DetailBottomRailMaxWidth = 520.dp
 private val DetailCollapsedOcrDockSlotHeight = 56.dp
 private val DetailCollapsedOcrBottomInset =
     DetailBottomRailHeight + BeamUi.space12
+
+/**
+ * The in-place signing editor must reserve the same bottom viewport contract as
+ * Detail: OCR dock, the gap before the rail, and the full-width action rail.
+ * Keeping this value here makes the cross-feature contract explicit without
+ * making signatures depend on document UI implementation details.
+ */
+private fun detailSigningBottomChromeHeight(fontScale: Float): Dp =
+    DetailCollapsedOcrDockSlotHeight +
+        BeamUi.space12 +
+        detailBottomRailShellHeight(fontScale) +
+        BeamUi.space12
 
 private fun detailBottomRailShellHeight(fontScale: Float): Dp =
     if (fontScale >= 1.7f) {

@@ -581,6 +581,14 @@ internal fun BeamDocsAppNavHost(
                         launchSingleTop = true
                     }
                 },
+                onNavigateToSignedDocument = { signedId ->
+                    beginDocumentDetailFadeNavigation(
+                        navController = navController,
+                        documentTransitionCoordinator = documentTransitionCoordinator,
+                        documentId = signedId,
+                        popUpToDocuments = true
+                    )
+                },
                 onNavigateToDocuments = {
                     navController.navigate(Routes.DOCUMENTS) {
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }

@@ -19,6 +19,7 @@ dependencies {
     implementation(project(":domain:folders"))
     implementation(project(":domain:ocr"))
     implementation(project(":domain:signatures"))
+    implementation(project(":feature:signatures"))
     implementation(project(":ui:document-contract"))
 
     implementation(libs.androidx.activity.compose)

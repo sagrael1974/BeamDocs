@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -33,14 +34,14 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetScaffold
-import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -80,6 +81,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -108,6 +110,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignDocumentRoute(
     documentId: Long,
@@ -116,9 +119,95 @@ fun SignDocumentRoute(
     onNavigateToCapacityPaywall: () -> Unit,
     viewModel: SignDocumentViewModel = hiltViewModel()
 ) {
+    val palette = BeamColors.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    Scaffold(
+        containerColor = palette.bg,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.sign_document_title)) },
+                navigationIcon = {
+                    IconButton(onClick = viewModel::back) {
+                        Icon(BeamIcons.Back, contentDescription = stringResource(R.string.cd_back_button))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = palette.bg,
+                    titleContentColor = palette.text,
+                    navigationIconContentColor = palette.text
+                )
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        SignDocumentSessionHost(
+            documentId = documentId,
+            viewModel = viewModel,
+            snackbarHostState = snackbarHostState,
+            onExit = onNavigateBack,
+            onOpenSignedDocument = onNavigateToSignedDocument,
+            onNavigateToCapacityPaywall = onNavigateToCapacityPaywall,
+            contentPadding = padding
+        )
+    }
+}
+
+/**
+ * Signing hosted in place — no Scaffold/TopAppBar of its own — so it can be
+ * embedded on another screen (e.g. the document detail view) instead of being a
+ * full navigation destination. Shares every bit of signing logic with
+ * [SignDocumentRoute] through [SignDocumentSessionHost]; only the surrounding
+ * chrome differs. [onExit] fires when the session asks to close (cancel/back);
+ * [onOpenSignedDocument] fires when the user opens the freshly signed copy.
+ */
+@Composable
+fun EmbeddedSignDocument(
+    documentId: Long,
+    onExit: () -> Unit,
+    onOpenSignedDocument: (Long) -> Unit,
+    onNavigateToCapacityPaywall: () -> Unit,
+    bottomChromeMinHeight: Dp = 0.dp,
+    modifier: Modifier = Modifier,
+    viewModel: SignDocumentViewModel = hiltViewModel()
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    Box(modifier = modifier.fillMaxSize()) {
+        SignDocumentSessionHost(
+            documentId = documentId,
+            viewModel = viewModel,
+            snackbarHostState = snackbarHostState,
+            onExit = onExit,
+            onOpenSignedDocument = onOpenSignedDocument,
+            onNavigateToCapacityPaywall = onNavigateToCapacityPaywall,
+            bottomChromeMinHeight = bottomChromeMinHeight,
+            contentPadding = PaddingValues(0.dp)
+        )
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+}
+
+/**
+ * All signing-session wiring (ViewModel load, event collection, scan/image
+ * launchers, draw + success dialogs) with the page body rendered into
+ * [contentPadding]. Chrome-agnostic, so both [SignDocumentRoute] (full screen) and
+ * [EmbeddedSignDocument] (in place) reuse it without duplicating any logic.
+ */
+@Composable
+private fun SignDocumentSessionHost(
+    documentId: Long,
+    viewModel: SignDocumentViewModel,
+    snackbarHostState: SnackbarHostState,
+    onExit: () -> Unit,
+    onOpenSignedDocument: (Long) -> Unit,
+    onNavigateToCapacityPaywall: () -> Unit,
+    bottomChromeMinHeight: Dp = 0.dp,
+    contentPadding: PaddingValues
+) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
     val shareManager = rememberShareManager(context)
     val scope = rememberCoroutineScope()
@@ -145,7 +234,7 @@ fun SignDocumentRoute(
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                SignDocumentEvent.NavigateBack -> onNavigateBack()
+                SignDocumentEvent.NavigateBack -> onExit()
                 SignDocumentEvent.NavigateToCapacityPaywall -> onNavigateToCapacityPaywall()
                 is SignDocumentEvent.SignedCopyReady -> signedCopy = event
                 is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
@@ -163,7 +252,7 @@ fun SignDocumentRoute(
             onDismiss = { signedCopy = null },
             onOpen = {
                 signedCopy = null
-                onNavigateToSignedDocument(copy.id)
+                onOpenSignedDocument(copy.id)
             },
             onShare = {
                 scope.launch {
@@ -197,10 +286,9 @@ fun SignDocumentRoute(
         )
     }
 
-    SignDocumentScreen(
+    SignDocumentBody(
         state = state,
-        snackbarHostState = snackbarHostState,
-        onBack = viewModel::back,
+        contentPadding = contentPadding,
         scrollToPage = viewModel.scrollToPage,
         onGoToFoundField = viewModel::goToFoundField,
         onPageChanged = viewModel::onPageChanged,
@@ -208,7 +296,7 @@ fun SignDocumentRoute(
         onDrawSignature = { showDrawDialog = true },
         onUseSavedSignature = viewModel::useSavedSignature,
         onScanSignature = {
-            val activity = context as? Activity ?: return@SignDocumentScreen
+            val activity = context as? Activity ?: return@SignDocumentBody
             scannerClient.startScan(
                 activity = activity,
                 pageLimit = 1,
@@ -221,18 +309,18 @@ fun SignDocumentRoute(
         onMoveSignature = viewModel::moveSignature,
         onResizeSignature = viewModel::resizeSignature,
         onPageAspectRatio = viewModel::onPageAspectRatio,
+        onBack = viewModel::back,
         onCancel = viewModel::back,
         onCancelSave = viewModel::cancelSave,
-        onSave = viewModel::saveSignedCopy
+        onSave = viewModel::saveSignedCopy,
+        bottomChromeMinHeight = bottomChromeMinHeight
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SignDocumentScreen(
+private fun SignDocumentBody(
     state: SignDocumentUiState,
-    snackbarHostState: SnackbarHostState,
-    onBack: () -> Unit,
+    contentPadding: PaddingValues,
     scrollToPage: Flow<Int>,
     onGoToFoundField: () -> Unit,
     onPageChanged: (Int) -> Unit,
@@ -245,76 +333,58 @@ private fun SignDocumentScreen(
     onMoveSignature: (SignatureNudgeDirection) -> Unit,
     onResizeSignature: (Float) -> Unit,
     onPageAspectRatio: (Float) -> Unit,
+    onBack: () -> Unit,
     onCancel: () -> Unit,
     onCancelSave: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    bottomChromeMinHeight: Dp = 0.dp
 ) {
-    val palette = BeamColors.current
-    Scaffold(
-        containerColor = palette.bg,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.sign_document_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(BeamIcons.Back, contentDescription = stringResource(R.string.cd_back_button))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = palette.bg,
-                    titleContentColor = palette.text,
-                    navigationIconContentColor = palette.text
-                )
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
-        when {
-            state.isLoading -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-
-            state.errorMessage != null -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(BeamUi.space24),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(state.errorMessage, textAlign = TextAlign.Center)
-            }
-
-            state.unavailableReason != null -> SigningUnavailableContent(
-                reason = state.unavailableReason,
-                onBack = onBack,
-                modifier = Modifier.padding(padding)
-            )
-
-            else -> SignContent(
-                state = state,
-                modifier = Modifier.padding(padding),
-                scrollToPage = scrollToPage,
-                onGoToFoundField = onGoToFoundField,
-                onPageChanged = onPageChanged,
-                renderPage = renderPage,
-                onDrawSignature = onDrawSignature,
-                onUseSavedSignature = onUseSavedSignature,
-                onScanSignature = onScanSignature,
-                onPickSignature = onPickSignature,
-                onPlacementChange = onPlacementChange,
-                onMoveSignature = onMoveSignature,
-                onResizeSignature = onResizeSignature,
-                onPageAspectRatio = onPageAspectRatio,
-                onCancel = onCancel,
-                onCancelSave = onCancelSave,
-                onSave = onSave
-            )
+    when {
+        state.isLoading -> Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
         }
+
+        state.errorMessage != null -> Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding)
+                .padding(BeamUi.space24),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(state.errorMessage, textAlign = TextAlign.Center)
+        }
+
+        state.unavailableReason != null -> SigningUnavailableContent(
+            reason = state.unavailableReason,
+            onBack = onBack,
+            modifier = Modifier.padding(contentPadding)
+        )
+
+        else -> SignContent(
+            state = state,
+            modifier = Modifier.padding(contentPadding),
+            scrollToPage = scrollToPage,
+            onGoToFoundField = onGoToFoundField,
+            onPageChanged = onPageChanged,
+            renderPage = renderPage,
+            onDrawSignature = onDrawSignature,
+            onUseSavedSignature = onUseSavedSignature,
+            onScanSignature = onScanSignature,
+            onPickSignature = onPickSignature,
+            onPlacementChange = onPlacementChange,
+            onMoveSignature = onMoveSignature,
+            onResizeSignature = onResizeSignature,
+            onPageAspectRatio = onPageAspectRatio,
+            onCancel = onCancel,
+            onCancelSave = onCancelSave,
+            onSave = onSave,
+            bottomChromeMinHeight = bottomChromeMinHeight
+        )
     }
 }
 
@@ -337,37 +407,132 @@ private fun SignContent(
     onPageAspectRatio: (Float) -> Unit,
     onCancel: () -> Unit,
     onCancelSave: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    bottomChromeMinHeight: Dp
 ) {
     BeamAdaptiveContent { metrics ->
         val policy = metrics.adaptivePolicy
         val palette = BeamColors.current
-        val scaffoldState = rememberBottomSheetScaffoldState()
         val hasSignature = state.signaturePreview != null
+        val sourceSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        var showSources by remember { mutableStateOf(false) }
 
-        // The controls sheet leads expanded so the user can pick a source; once a
-        // signature is placed it collapses to its peek, handing the screen to the document.
+        // Open the source options once on entry when there is no signature yet — the
+        // "tap Sign → options" slider the user expects. As a ModalBottomSheet (an overlay
+        // with a scrim) it never resizes the document underneath, so entering signing keeps
+        // the page in the same frame as the detail preview (no layout jump). SignContent
+        // only composes after load completes, so signaturePreview is already final here.
+        LaunchedEffect(Unit) {
+            if (state.signaturePreview == null) showSources = true
+        }
+        // Once a signature is placed, dismiss the sheet cleanly: animate hide() first, then
+        // drop it from composition (the recommended ModalBottomSheet pattern).
         LaunchedEffect(hasSignature) {
-            if (hasSignature) scaffoldState.bottomSheetState.partialExpand()
-            else scaffoldState.bottomSheetState.expand()
+            if (hasSignature && showSources) {
+                sourceSheetState.hide()
+                showSources = false
+            }
         }
 
-        BottomSheetScaffold(
-            modifier = modifier.fillMaxSize(),
-            scaffoldState = scaffoldState,
-            sheetPeekHeight = SignSheetPeekHeight,
-            sheetContainerColor = palette.surface,
-            containerColor = palette.bg,
-            sheetContent = {
+        Box(modifier = modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // The document keeps the same frame as the detail preview (fills the area,
+                // detail-matching horizontal padding, no top inset) so switching into
+                // signing does not move or resize the page. Long-lived edit controls float
+                // over it; only source selection uses the modal sheet.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = BeamUi.space20)
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = palette.surface,
+                        shape = RoundedCornerShape(BeamRadius.xl)
+                    ) {
+                        SigningPagerPreview(
+                            state = state,
+                            scrollToPage = scrollToPage,
+                            onPlacementChange = onPlacementChange,
+                            onMoveSignature = onMoveSignature,
+                            onResizeSignature = onResizeSignature,
+                            onPageChanged = onPageChanged,
+                            onPageAspectRatio = onPageAspectRatio,
+                            renderPage = renderPage,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(
+                                    start = BeamUi.space4,
+                                    top = BeamUi.space8,
+                                    end = BeamUi.space4,
+                                    bottom = BeamUi.space8
+                                )
+                        )
+                    }
+
+                    if (state.isImportingSignature) {
+                        SignatureImportingOverlay(modifier = Modifier.matchParentSize())
+                    }
+
+                    // Floating re-open trigger for the source sheet (change/add signature),
+                    // so changing the source never resizes the document.
+                    Surface(
+                        onClick = { showSources = true },
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(BeamUi.space8),
+                        shape = RoundedCornerShape(BeamRadius.pill),
+                        color = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Icon(
+                            BeamIcons.Signature,
+                            contentDescription = stringResource(R.string.add_signature_prompt),
+                            modifier = Modifier
+                                .padding(BeamUi.space8)
+                                .size(BeamUi.iconSm)
+                        )
+                    }
+
+                    // Precise-nudge controls float over the document (WCAG 2.2 SC 2.5.7
+                    // non-drag alternative), keeping the docked footer a fixed height so the
+                    // document height matches the detail preview.
+                    if (hasSignature) {
+                        SignaturePreciseBar(
+                            onMove = onMoveSignature,
+                            onResize = onResizeSignature,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = BeamUi.space12)
+                        )
+                    }
+
+                    if (state.pendingFieldSuggestion != null) {
+                        TextButton(
+                            onClick = onGoToFoundField,
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        ) {
+                            Icon(BeamIcons.Info, contentDescription = null, modifier = Modifier.size(BeamUi.iconSm))
+                            Spacer(Modifier.width(BeamUi.space8))
+                            Text(stringResource(R.string.signature_go_to_found_field))
+                        }
+                    }
+                }
+
+                // Fixed docked footer (constant height regardless of signature state):
+                // Save/Cancel plus the "original stays" reassurance, approximating the
+                // detail control rail's footprint so the document height stays put.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = bottomChromeMinHeight)
                         .padding(horizontal = metrics.screenPaddingHorizontal)
                         .navigationBarsPadding()
-                        .padding(bottom = BeamUi.space12),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                        .padding(top = BeamUi.space8, bottom = BeamUi.space12),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
                 ) {
-                    // Actions come first so they stay visible in the collapsed peek.
                     SignatureBottomActions(
                         state = state,
                         useStackedActions = policy.useStackedActionCta || policy.isLargeFontScale,
@@ -376,28 +541,6 @@ private fun SignContent(
                         onSave = onSave,
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    // Say why Save is disabled instead of leaving a mute greyed button
-                    // (accessible textSub contrast, both themes). Only while unsigned.
-                    if (!hasSignature) {
-                        Text(
-                            text = stringResource(R.string.signature_add_first_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = palette.textSub,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    SignatureSourcePanel(
-                        hasSignature = hasSignature,
-                        hasSavedSignature = state.hasSavedSignature,
-                        foundField = state.foundSignatureField,
-                        onDrawSignature = onDrawSignature,
-                        onUseSavedSignature = onUseSavedSignature,
-                        onScanSignature = onScanSignature,
-                        onPickSignature = onPickSignature
-                    )
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -418,76 +561,36 @@ private fun SignContent(
                     }
                 }
             }
-        ) { _ ->
-            // The document owns the screen inside a rounded card (like the PDF viewer), so
-            // the space around a portrait page reads as the card surface, not a black void.
-            // The card fills right down to the collapsed sheet (no innerPadding double-count).
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = BeamUi.space16)
-                    .padding(top = BeamUi.space12, bottom = SignSheetPeekHeight),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+
+            if (showSources) {
+                ModalBottomSheet(
+                    onDismissRequest = { showSources = false },
+                    sheetState = sourceSheetState,
+                    containerColor = palette.surface
                 ) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = BeamColors.current.surface,
-                        shape = RoundedCornerShape(BeamRadius.lg)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = metrics.screenPaddingHorizontal)
+                            .navigationBarsPadding()
+                            .padding(bottom = BeamUi.space16),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
                     ) {
-                        SigningPagerPreview(
-                            state = state,
-                            scrollToPage = scrollToPage,
-                            onPlacementChange = onPlacementChange,
-                            onMoveSignature = onMoveSignature,
-                            onResizeSignature = onResizeSignature,
-                            onPageChanged = onPageChanged,
-                            onPageAspectRatio = onPageAspectRatio,
-                            renderPage = renderPage,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(BeamUi.space12)
+                        SignatureSourcePanel(
+                            hasSignature = hasSignature,
+                            hasSavedSignature = state.hasSavedSignature,
+                            foundField = state.foundSignatureField,
+                            onDrawSignature = onDrawSignature,
+                            onUseSavedSignature = onUseSavedSignature,
+                            onScanSignature = onScanSignature,
+                            onPickSignature = onPickSignature
                         )
-                    }
-
-                    if (state.isImportingSignature) {
-                        SignatureImportingOverlay(modifier = Modifier.matchParentSize())
-                    }
-                }
-
-                // Compact precise-nudge bar docked just above the sheet peek, so the
-                // signature stays visible while you step it — a drag-free alternative
-                // (WCAG 2.2 SC 2.5.7) that never floats over the document.
-                if (hasSignature) {
-                    SignaturePreciseBar(
-                        onMove = onMoveSignature,
-                        onResize = onResizeSignature,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
-                }
-
-                if (state.pendingFieldSuggestion != null) {
-                    TextButton(
-                        onClick = onGoToFoundField,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    ) {
-                        Icon(BeamIcons.Info, contentDescription = null, modifier = Modifier.size(BeamUi.iconSm))
-                        Spacer(Modifier.width(BeamUi.space8))
-                        Text(stringResource(R.string.signature_go_to_found_field))
                     }
                 }
             }
         }
     } // close BeamAdaptiveContent
 }
-
-// Collapsed height of the controls sheet — just enough for the Save/Cancel row, so the
-// document keeps as much height as possible.
-private val SignSheetPeekHeight = 132.dp
 
 @Composable
 private fun SignatureBottomActions(
