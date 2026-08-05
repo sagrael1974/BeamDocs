@@ -1050,19 +1050,19 @@ private fun SignaturePreciseBar(
             modifier = Modifier.padding(horizontal = BeamUi.space4),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PreciseMoveButton(
+            PreciseIconButton(
                 icon = BeamIcons.ChevronLeft,
                 contentDescription = stringResource(R.string.signature_nudge_left)
             ) { onMove(SignatureNudgeDirection.Left) }
-            PreciseMoveButton(
+            PreciseIconButton(
                 icon = BeamIcons.ChevronUp,
                 contentDescription = stringResource(R.string.signature_nudge_up)
             ) { onMove(SignatureNudgeDirection.Up) }
-            PreciseMoveButton(
+            PreciseIconButton(
                 icon = BeamIcons.ChevronDown,
                 contentDescription = stringResource(R.string.signature_nudge_down)
             ) { onMove(SignatureNudgeDirection.Down) }
-            PreciseMoveButton(
+            PreciseIconButton(
                 icon = BeamIcons.ChevronRight,
                 contentDescription = stringResource(R.string.signature_nudge_right)
             ) { onMove(SignatureNudgeDirection.Right) }
@@ -1075,40 +1075,20 @@ private fun SignaturePreciseBar(
                     .background(MaterialTheme.colorScheme.outlineVariant)
             )
 
-            PreciseGlyphButton(
-                glyph = "−",
-                actionLabel = stringResource(R.string.signature_shrink)
+            PreciseIconButton(
+                icon = BeamIcons.Minus,
+                contentDescription = stringResource(R.string.signature_shrink)
             ) { onResize(-SignatureScalePolicy.RESIZE_STEP_PERCENT) }
-            PreciseGlyphButton(
-                glyph = "+",
-                actionLabel = stringResource(R.string.signature_grow)
+            PreciseIconButton(
+                icon = BeamIcons.Add,
+                contentDescription = stringResource(R.string.signature_grow)
             ) { onResize(SignatureScalePolicy.RESIZE_STEP_PERCENT) }
         }
     }
 }
 
 @Composable
-private fun PreciseGlyphButton(
-    glyph: String,
-    actionLabel: String,
-    onClick: () -> Unit
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier
-            .size(BeamUi.minTouchTarget)
-            .semantics { contentDescription = actionLabel }
-    ) {
-        Text(
-            text = glyph,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
-private fun PreciseMoveButton(
+private fun PreciseIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit
@@ -1120,7 +1100,8 @@ private fun PreciseMoveButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(BeamUi.iconMd)
         )
     }
 }
