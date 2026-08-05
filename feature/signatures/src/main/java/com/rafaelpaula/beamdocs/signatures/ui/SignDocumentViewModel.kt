@@ -111,6 +111,10 @@ class SignDocumentViewModel @Inject constructor(
                         userMovedSignature = restoredUserMoved,
                         foundSignatureField = result.foundSignatureField
                     )
+                    // A saved default signature comes back with the session, so the
+                    // seeded placement can already be sized against the assumed A4
+                    // ratio — no visible resize once the real page reports in.
+                    applyDefaultSizing()
 
                     // "Sign where you are" (v2.3): when the host provides the page
                     // the user is viewing, signing stays there — no forced jump to
@@ -138,6 +142,9 @@ class SignDocumentViewModel @Inject constructor(
         if (pageIndex == state.currentPageIndex || pageIndex !in 0 until state.pageCount) return
         savedStateHandle[KEY_PAGE_INDEX] = pageIndex
         _uiState.value = state.copy(currentPageIndex = pageIndex)
+        // The new page may carry a placement seeded before a signature existed, and
+        // onPageAspectRatio stays silent when the ratio happens to be unchanged.
+        applyDefaultSizing()
     }
 
     fun saveSignatureFromImage(uri: OperationalUri) {
@@ -167,9 +174,11 @@ class SignDocumentViewModel @Inject constructor(
 
     fun updatePlacement(placement: SignaturePlacement) {
         val state = _uiState.value
-        val normalized = placement.copy(
-            pageIndex = state.currentPageIndex,
-            widthPercent = SignatureScalePolicy.clampWidth(placement.widthPercent)
+        // Every user-driven path — drag, pinch, corner handle, nudge, precise resize —
+        // funnels through here, so the safe margin and the height cap are applied once,
+        // centrally, instead of in each gesture's pixel maths.
+        val normalized = state.clampToPage(
+            placement.copy(pageIndex = state.currentPageIndex, isUserPositioned = true)
         )
         val updated = state.placementByPage + (state.currentPageIndex to normalized)
         savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
@@ -183,6 +192,46 @@ class SignDocumentViewModel @Inject constructor(
         val state = _uiState.value
         if (state.currentPageAspectRatio == ratio) return
         _uiState.value = state.copy(currentPageAspectRatio = ratio)
+        applyDefaultSizing()
+    }
+
+    /**
+     * Re-sizes the current page's stored placement to the height-aware default. The
+     * default cannot be computed at load time — the page aspect ratio arrives with the
+     * first rendered page and the signature bitmap only when one is chosen — so it runs
+     * whenever either lands. Placements marked [SignaturePlacement.isUserPositioned]
+     * are left alone.
+     */
+    private fun applyDefaultSizing() {
+        val state = _uiState.value
+        val signature = state.signaturePreview ?: return
+        val stored = state.placementByPage[state.currentPageIndex] ?: return
+        if (stored.isUserPositioned) return
+
+        val resized = state.clampToPage(
+            stored.copy(
+                widthPercent = SignatureScalePolicy.defaultWidthPercent(
+                    signatureAspectRatio = signature.width.toFloat() / signature.height,
+                    pageAspectRatio = state.currentPageAspectRatio
+                )
+            )
+        )
+        if (resized == stored) return
+
+        val updated = state.placementByPage + (state.currentPageIndex to resized)
+        savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
+        _uiState.value = state.copy(placementByPage = updated)
+    }
+
+    /** Clamp against the page currently shown, using the active signature's aspect ratio. */
+    private fun SignDocumentUiState.clampToPage(placement: SignaturePlacement): SignaturePlacement {
+        val signature = signaturePreview
+            ?: return placement.copy(widthPercent = SignatureScalePolicy.clampWidth(placement.widthPercent))
+        return SignatureScalePolicy.clampPlacement(
+            placement = placement,
+            signatureAspectRatio = signature.width.toFloat() / signature.height,
+            pageAspectRatio = currentPageAspectRatio
+        )
     }
 
     /** Precise 1%-of-page move (accessibility action or visible control). */
@@ -283,11 +332,27 @@ class SignDocumentViewModel @Inject constructor(
 
     private fun applyFieldSuggestion(suggestion: SignatureFieldSuggestion) {
         val state = _uiState.value
+        val signature = state.signaturePreview
         val placement = SignaturePlacement(
             pageIndex = suggestion.pageIndex,
             xPercent = suggestion.xPercent,
             yPercent = suggestion.yPercent,
-            widthPercent = SignatureScalePolicy.clampWidth(suggestion.widthPercent)
+            // Width is bounded (a tall signature must not blow past the height cap even
+            // in a detected field) but the position is taken verbatim: the field is
+            // where the document says to sign, and the safe margin must not nudge the
+            // signature off a line that legitimately sits close to the page edge.
+            widthPercent = if (signature != null) {
+                SignatureScalePolicy.clampWidthForPage(
+                    widthPercent = suggestion.widthPercent,
+                    signatureAspectRatio = signature.width.toFloat() / signature.height,
+                    pageAspectRatio = state.currentPageAspectRatio
+                )
+            } else {
+                SignatureScalePolicy.clampWidth(suggestion.widthPercent)
+            },
+            // Detected geometry is a deliberate placement — the height-aware default
+            // must not size it back to a generic width.
+            isUserPositioned = true
         )
         val updated = state.placementByPage + (suggestion.pageIndex to placement)
         savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
@@ -320,6 +385,9 @@ class SignDocumentViewModel @Inject constructor(
                         signaturePath = result.signature.ref,
                         signatureIsTransient = result.isTransient
                     )
+                    // The signature's aspect ratio is what drives the default size, so
+                    // an untouched placement is re-sized for the signature just chosen.
+                    applyDefaultSizing()
                 }
             }
         } finally {

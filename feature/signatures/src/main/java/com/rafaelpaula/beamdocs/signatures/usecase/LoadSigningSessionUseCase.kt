@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.policy.SigningEntryPolicy
 import javax.inject.Inject
 
@@ -61,11 +62,9 @@ class LoadSigningSessionUseCase @Inject constructor(
     }
 
     private companion object {
-        val DEFAULT_PLACEMENT = SignaturePlacement(
-            xPercent = 0.32f,
-            yPercent = 0.72f,
-            widthPercent = 0.36f
-        )
+        // Width-based, because neither the page aspect ratio nor the signature bitmap
+        // is known here. The ViewModel re-sizes it height-aware once both arrive.
+        val DEFAULT_PLACEMENT = SignatureScalePolicy.defaultPlacement()
     }
 }
 

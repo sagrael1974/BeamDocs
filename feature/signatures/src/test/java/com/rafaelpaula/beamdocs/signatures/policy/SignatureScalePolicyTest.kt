@@ -99,8 +99,9 @@ class SignatureScalePolicyTest {
             pageAspectRatio = 0.5f
         )
 
-        assertEquals(0.6f, nudged.xPercent, DELTA)
-        assertEquals(0.9f, nudged.yPercent, DELTA)
+        // Both axes stop a safe margin short of the edge, not flush against it.
+        assertEquals(0.56f, nudged.xPercent, DELTA)
+        assertEquals(0.86f, nudged.yPercent, DELTA)
     }
 
     @Test
@@ -190,7 +191,110 @@ class SignatureScalePolicyTest {
         assert(grown.yPercent + heightPercent <= 1f + DELTA)
     }
 
+    @Test
+    fun `default size targets a signature-line height for realistic aspect ratios`() {
+        // A4 portrait. A 4:1 and a 3:1 signature both land on the 5,5% target height.
+        assertEquals(0.3111f, defaultWidth(signatureAspectRatio = 4f), DELTA)
+        assertEquals(
+            SignatureScalePolicy.TARGET_HEIGHT_PERCENT,
+            heightOf(defaultWidth(signatureAspectRatio = 4f), signatureAspectRatio = 4f),
+            DELTA
+        )
+
+        assertEquals(0.2333f, defaultWidth(signatureAspectRatio = 3f), DELTA)
+        assertEquals(
+            SignatureScalePolicy.TARGET_HEIGHT_PERCENT,
+            heightOf(defaultWidth(signatureAspectRatio = 3f), signatureAspectRatio = 3f),
+            DELTA
+        )
+    }
+
+    @Test
+    fun `tall ink stops at the width floor instead of taking half the page`() {
+        // A square monogram and the QA scribble (aspect 0,52) both fall to the floor.
+        // The scribble covered 49,8% of the page height at the old 0,36 width default.
+        assertEquals(
+            SignatureScalePolicy.MIN_WIDTH_PERCENT,
+            defaultWidth(signatureAspectRatio = 1f),
+            DELTA
+        )
+        assertEquals(0.1273f, heightOf(defaultWidth(1f), signatureAspectRatio = 1f), DELTA)
+
+        assertEquals(
+            SignatureScalePolicy.MIN_WIDTH_PERCENT,
+            defaultWidth(signatureAspectRatio = 0.52f),
+            DELTA
+        )
+        assertEquals(0.2448f, heightOf(defaultWidth(0.52f), signatureAspectRatio = 0.52f), DELTA)
+    }
+
+    @Test
+    fun `height cap wins over the minimum width`() {
+        // Aspect 0,25 is narrow enough that even MIN_WIDTH_PERCENT would cover 50%
+        // of the page height, so the cap has to pull the width below the floor.
+        val width = defaultWidth(signatureAspectRatio = 0.25f)
+
+        assert(width < SignatureScalePolicy.MIN_WIDTH_PERCENT)
+        assertEquals(
+            SignatureScalePolicy.MAX_HEIGHT_PERCENT,
+            heightOf(width, signatureAspectRatio = 0.25f),
+            DELTA
+        )
+    }
+
+    @Test
+    fun `clamp keeps a safe margin from the page edges`() {
+        val placement = SignaturePlacement(
+            pageIndex = 0,
+            xPercent = 0f,
+            yPercent = 0f,
+            widthPercent = 0.3f
+        )
+
+        val clamped = SignatureScalePolicy.clampPlacement(
+            placement = placement,
+            signatureAspectRatio = 3f,
+            pageAspectRatio = A4_ASPECT_RATIO
+        )
+
+        assertEquals(SignatureScalePolicy.SAFE_MARGIN_PERCENT, clamped.xPercent, DELTA)
+        assertEquals(SignatureScalePolicy.SAFE_MARGIN_PERCENT, clamped.yPercent, DELTA)
+    }
+
+    @Test
+    fun `clamp survives a signature too large for the margins`() {
+        // The margins must shrink rather than produce an empty range to coerce into.
+        val placement = SignaturePlacement(
+            pageIndex = 0,
+            xPercent = 0.9f,
+            yPercent = 0.9f,
+            widthPercent = 5f
+        )
+
+        val clamped = SignatureScalePolicy.clampPlacement(
+            placement = placement,
+            signatureAspectRatio = 0.05f,
+            pageAspectRatio = A4_ASPECT_RATIO
+        )
+
+        val heightPercent = heightOf(clamped.widthPercent, signatureAspectRatio = 0.05f)
+        assert(clamped.xPercent >= 0f)
+        assert(clamped.yPercent >= 0f)
+        assert(clamped.xPercent + clamped.widthPercent <= 1f + DELTA)
+        assert(clamped.yPercent + heightPercent <= 1f + DELTA)
+    }
+
+    private fun defaultWidth(signatureAspectRatio: Float): Float =
+        SignatureScalePolicy.defaultWidthPercent(
+            signatureAspectRatio = signatureAspectRatio,
+            pageAspectRatio = A4_ASPECT_RATIO
+        )
+
+    private fun heightOf(widthPercent: Float, signatureAspectRatio: Float): Float =
+        widthPercent * A4_ASPECT_RATIO / signatureAspectRatio
+
     private companion object {
         const val DELTA = 0.0001f
+        const val A4_ASPECT_RATIO = 0.7071f
     }
 }

@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 
 data class SignDocumentUiState(
     val isLoading: Boolean = true,
@@ -48,12 +49,28 @@ data class SignDocumentUiState(
 
     /** Placement for an arbitrary page — stored one, or the per-page default. */
     fun placementFor(pageIndex: Int): SignaturePlacement =
-        placementByPage[pageIndex] ?: SignaturePlacement(
-            pageIndex = pageIndex,
-            xPercent = 0.32f,
-            yPercent = 0.72f,
-            widthPercent = 0.36f
+        placementByPage[pageIndex] ?: defaultPlacementFor(pageIndex)
+
+    /**
+     * Default placement for a page nobody has touched. Sized by the height it should
+     * occupy once the signature bitmap is known, so a tall/narrow signature no longer
+     * inherits a width that covers half the page.
+     */
+    private fun defaultPlacementFor(pageIndex: Int): SignaturePlacement {
+        val base = SignatureScalePolicy.defaultPlacement(pageIndex)
+        val signature = signaturePreview ?: return base
+        val signatureAspectRatio = signature.width.toFloat() / signature.height
+        return SignatureScalePolicy.clampPlacement(
+            placement = base.copy(
+                widthPercent = SignatureScalePolicy.defaultWidthPercent(
+                    signatureAspectRatio = signatureAspectRatio,
+                    pageAspectRatio = currentPageAspectRatio
+                )
+            ),
+            signatureAspectRatio = signatureAspectRatio,
+            pageAspectRatio = currentPageAspectRatio
         )
+    }
 }
 
 sealed class SignDocumentEvent {

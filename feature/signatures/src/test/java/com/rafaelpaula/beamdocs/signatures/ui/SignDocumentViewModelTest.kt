@@ -371,4 +371,94 @@ class SignDocumentViewModelTest {
         vm.resizeSignature(-1f)
         assertEquals(SignatureScalePolicy.MIN_WIDTH_PERCENT, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
     }
+
+    @Test
+    fun `default size is driven by height once the signature is known`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+        vm.load(7L)
+        // The seeded placement is width-based: nothing knows the aspect ratios yet.
+        assertEquals(0.36f, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+
+        vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
+
+        // 4:1 ink on the assumed A4 page: 5,5% of the page height.
+        assertEquals(0.3111f, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+
+        // A page with a different aspect ratio re-sizes it to the same target height.
+        vm.onPageAspectRatio(0.5f)
+        assertEquals(0.44f, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+    }
+
+    @Test
+    fun `tall ink no longer takes half the page`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+        vm.load(7L)
+
+        // The QA scribble: aspect 0,52 covered 49,8% of the page height at width 0,36.
+        vm.useSavedSignature(preview = signaturePreview(width = 52, height = 100))
+
+        val placement = vm.uiState.value.currentPlacement
+        val heightPercent = placement.widthPercent * A4_ASPECT_RATIO / 0.52f
+        assertEquals(SignatureScalePolicy.MIN_WIDTH_PERCENT, placement.widthPercent, 0.0001f)
+        assertTrue(heightPercent < SignatureScalePolicy.MAX_HEIGHT_PERCENT)
+    }
+
+    @Test
+    fun `a placement the user positioned is never re-sized by the default`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+        vm.load(7L)
+
+        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(widthPercent = 0.5f))
+        assertTrue(vm.uiState.value.currentPlacement.isUserPositioned)
+
+        vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
+        vm.onPageAspectRatio(0.5f)
+
+        assertEquals(0.5f, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+    }
+
+    @Test
+    fun `placement keeps a safe margin from the page edge`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+        vm.load(7L)
+        vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
+
+        // The overlay clamps in pixel space and can hand back a flush-to-edge placement.
+        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(xPercent = 0f, yPercent = 0f))
+
+        assertEquals(
+            SignatureScalePolicy.SAFE_MARGIN_PERCENT,
+            vm.uiState.value.currentPlacement.xPercent,
+            0.0001f
+        )
+        assertEquals(
+            SignatureScalePolicy.SAFE_MARGIN_PERCENT,
+            vm.uiState.value.currentPlacement.yPercent,
+            0.0001f
+        )
+    }
+
+    private fun signaturePreview(width: Int, height: Int): Bitmap = mock<Bitmap>().also {
+        whenever(it.width).thenReturn(width)
+        whenever(it.height).thenReturn(height)
+    }
+
+    private suspend fun SignDocumentViewModel.useSavedSignature(preview: Bitmap) {
+        whenever(selectSigningSignatureUseCase(SelectSigningSignatureRequest.Saved)).thenReturn(
+            SelectSigningSignatureResult.Selected(
+                signature = SignatureItem("files/default.png", 1L),
+                preview = preview,
+                isTransient = false
+            )
+        )
+        useSavedSignature()
+    }
+
+    private companion object {
+        const val A4_ASPECT_RATIO = 0.7071f
+    }
 }
