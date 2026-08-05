@@ -20,6 +20,13 @@ internal object BeamActionIcons {
         horizontalLineTo(19f)
     }
 
+    // Same bar geometry and stroke as [Add], so a −/+ pair sits on one optical
+    // baseline. Typographic "−"/"+" glyphs do not.
+    val Minus = technicalIcon("BeamMinus") {
+        moveTo(5f, 12f)
+        horizontalLineTo(19f)
+    }
+
     val External = technicalIcon("BeamExternal", autoMirror = true) {
         moveTo(14f, 5f)
         horizontalLineTo(19f)

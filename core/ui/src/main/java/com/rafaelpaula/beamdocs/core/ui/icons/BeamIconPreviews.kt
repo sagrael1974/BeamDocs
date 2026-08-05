@@ -61,6 +61,7 @@ private fun BeamIconPreview(themeMode: ThemeMode) {
             IconPreviewSample("Success", BeamIcons.Success, colors.success),
             IconPreviewSample("Processing", BeamIcons.Processing, colors.badgeProcessingContent),
             IconPreviewSample("Add", BeamIcons.Add, colors.text),
+            IconPreviewSample("Minus", BeamIcons.Minus, colors.text),
             IconPreviewSample("External", BeamIcons.External, colors.text),
             IconPreviewSample("Back", BeamIcons.Back, colors.text),
             IconPreviewSample("Forward", BeamIcons.Forward, colors.text),

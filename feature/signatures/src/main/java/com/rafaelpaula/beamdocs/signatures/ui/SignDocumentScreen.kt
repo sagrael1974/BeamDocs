@@ -104,6 +104,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.components.BeamPageOverlaySurface
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
@@ -975,36 +976,57 @@ private fun SignatureSourcePanel(
 }
 
 /**
- * Compact −/+ resize pill tethered to the signature (WCAG 2.2 SC 2.5.7 non-drag
- * alternative for resizing). Move-by-tap for sighted-motor users is intentionally
- * dropped here per product decision; TalkBack still exposes move actions on the
- * overlay, and moving is done by dragging the signature body.
+ * −/+ resize handles for the selected signature, tethered to its selection frame
+ * (WCAG 2.2 SC 2.5.7 non-drag alternative for resizing). Move-by-tap for
+ * sighted-motor users is intentionally dropped here per product decision;
+ * TalkBack still exposes move actions on the overlay, and moving is done by
+ * dragging the signature body.
+ *
+ * These are **not** zoom controls — page zoom is off in signing mode — so they
+ * belong to the object, not to the screen. Positioning is the call site's job.
  */
 @Composable
-private fun SignatureResizePill(
+private fun SignatureHandleBar(
     onResize: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    BeamPageOverlaySurface(
         modifier = modifier,
-        shape = RoundedCornerShape(BeamRadius.pill),
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
+        contentPadding = PaddingValues(horizontal = BeamUi.space4)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space4),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PreciseGlyphButton(
-                glyph = "−",
-                actionLabel = stringResource(R.string.signature_shrink)
-            ) { onResize(-SignatureScalePolicy.RESIZE_STEP_PERCENT) }
-            PreciseGlyphButton(
-                glyph = "+",
-                actionLabel = stringResource(R.string.signature_grow)
-            ) { onResize(SignatureScalePolicy.RESIZE_STEP_PERCENT) }
-        }
+        SignatureHandleButton(
+            icon = BeamIcons.Minus,
+            actionLabel = stringResource(R.string.signature_shrink)
+        ) { onResize(-SignatureScalePolicy.RESIZE_STEP_PERCENT) }
+        SignatureHandleButton(
+            icon = BeamIcons.Add,
+            actionLabel = stringResource(R.string.signature_grow)
+        ) { onResize(SignatureScalePolicy.RESIZE_STEP_PERCENT) }
+    }
+}
+
+/**
+ * 48dp target on the paper-locked surface: the tint comes from the surface's
+ * content colour, never from `colorScheme`, because the page bitmap stays white
+ * in dark mode.
+ */
+@Composable
+private fun SignatureHandleButton(
+    icon: ImageVector,
+    actionLabel: String,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(BeamUi.minTouchTarget)
+            .semantics { contentDescription = actionLabel }
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(BeamUi.iconMd)
+        )
     }
 }
 
@@ -1727,26 +1749,24 @@ fun SignatureOverlay(
             )
         }
 
-        // Small −/+ resize pill tethered to the signature (WCAG 2.2 SC 2.5.7 non-drag
-        // alternative for resizing). Flips above/below and clamps horizontally to stay
-        // on-page. Moving is by dragging the signature body (TalkBack move actions live
-        // on the overlay).
-        var controlsSize by remember { mutableStateOf(IntSize.Zero) }
+        // The handle bar hangs off the top-right corner of the selection frame, so it
+        // reads as part of the selected object rather than as chrome floating over the
+        // document. No flip-above/below: the only correction left is keeping it inside
+        // the page cell, which matters at the top and left edges.
+        var handleSize by remember { mutableStateOf(IntSize.Zero) }
         val gapPx = with(density) { BeamUi.space8.toPx() }
-        val controlsW = controlsSize.width.toFloat()
-        val controlsH = controlsSize.height.toFloat()
-        val signatureCenterX = x + signatureWidth / 2f
-        val placeAbove = y - gapPx - controlsH >= 0f
-        val controlsY = (if (placeAbove) y - gapPx - controlsH else y + signatureHeight + gapPx)
-            .coerceIn(0f, (pageHeightPx - controlsH).coerceAtLeast(0f))
-        val controlsX = (signatureCenterX - controlsW / 2f)
-            .coerceIn(0f, (pageWidthPx - controlsW).coerceAtLeast(0f))
+        val handleW = handleSize.width.toFloat()
+        val handleH = handleSize.height.toFloat()
+        val handleX = (x + signatureWidth - handleW)
+            .coerceIn(0f, (pageWidthPx - handleW).coerceAtLeast(0f))
+        val handleY = (y - gapPx - handleH)
+            .coerceIn(0f, (pageHeightPx - handleH).coerceAtLeast(0f))
         Box(
             modifier = Modifier
-                .offset { IntOffset(controlsX.roundToInt(), controlsY.roundToInt()) }
-                .onSizeChanged { controlsSize = it }
+                .offset { IntOffset(handleX.roundToInt(), handleY.roundToInt()) }
+                .onSizeChanged { handleSize = it }
         ) {
-            SignatureResizePill(onResize = onResizeSignature)
+            SignatureHandleBar(onResize = onResizeSignature)
         }
     }
 }

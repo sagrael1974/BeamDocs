@@ -39,6 +39,7 @@ object BeamIcons {
     val MoreVertical: ImageVector get() = BeamActionIcons.MoreVertical
     val MoreHorizontal: ImageVector get() = BeamActionIcons.MoreHorizontal
     val Add: ImageVector get() = BeamActionIcons.Add
+    val Minus: ImageVector get() = BeamActionIcons.Minus
     val External: ImageVector get() = BeamActionIcons.External
     val Back: ImageVector get() = BeamActionIcons.Back
     val Forward: ImageVector get() = BeamActionIcons.Forward
