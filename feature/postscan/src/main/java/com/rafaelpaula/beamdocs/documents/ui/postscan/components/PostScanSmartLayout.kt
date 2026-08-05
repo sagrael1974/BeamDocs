@@ -5,29 +5,29 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
- * Share of the available content height the PDF preview may claim before it is
- * clamped. Kept below the old 0.70 so that at large font scale the form and the
- * Save bar keep room instead of being pushed off screen.
+ * Share of the available content height the PDF preview claims. The scan is the
+ * subject of this screen, so it gets the lion's share; the tool rail and the
+ * Smart strip fill what is left and scroll if they do not fit.
  */
-internal const val POST_SCAN_PREVIEW_HEIGHT_FRACTION = 0.62f
+internal const val POST_SCAN_PREVIEW_HEIGHT_FRACTION = 0.70f
 
 /**
  * Preview height derived from the height actually left for scrolling content —
  * i.e. after the top bar and the sticky bottom Save bar have taken their share.
  *
- * The preview takes [POST_SCAN_PREVIEW_HEIGHT_FRACTION] of that space, is capped
- * at [preferredPreviewHeight] so it never dominates a tall screen, and is floored
- * at [minimumPreviewHeight] so the existing minimum survives regardless of the
- * Smart strip. Content scrolls rather than the preview eating the Save bar.
+ * The preview takes [POST_SCAN_PREVIEW_HEIGHT_FRACTION] of that space and is
+ * floored at [minimumPreviewHeight]. There is deliberately no upper cap: a fixed
+ * one left a tall screen with dead space below the tool rail. The share is
+ * proportional, so a large font scale shrinks the preview along with everything
+ * else and content scrolls rather than the preview eating the Save bar.
  */
 internal fun postScanPreviewHeight(
     availableContentHeight: Dp,
-    preferredPreviewHeight: Dp,
     minimumPreviewHeight: Dp
 ): Dp {
     if (availableContentHeight <= 0.dp) return minimumPreviewHeight
     val share = availableContentHeight * POST_SCAN_PREVIEW_HEIGHT_FRACTION
-    return minOf(share, preferredPreviewHeight).coerceAtLeast(minimumPreviewHeight)
+    return share.coerceAtLeast(minimumPreviewHeight)
 }
 
 /**

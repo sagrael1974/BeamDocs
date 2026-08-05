@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -35,7 +36,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PreviewBox
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanBottomBarHeight
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPreviewHeight
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,8 +89,14 @@ fun PostScanReviewHandoffSurface(
                     .fillMaxSize()
                     .padding(padding)
             ) {
-                val previewHeight = (maxHeight * 0.70f)
-                    .coerceAtLeast(BeamUi.Preview.postScanHeight)
+                // Must match the real review screen exactly: this surface is the
+                // freeze-frame the review fades in behind, so any other formula
+                // makes the preview jump the moment the curtain lifts.
+                val previewHeight = postScanPreviewHeight(
+                    availableContentHeight = (maxHeight - postScanBottomBarHeight(metrics.adaptivePolicy))
+                        .coerceAtLeast(0.dp),
+                    minimumPreviewHeight = BeamUi.Preview.postScanHeight
+                )
                 Column(modifier = Modifier.fillMaxSize()) {
                     Column(
                         modifier = Modifier

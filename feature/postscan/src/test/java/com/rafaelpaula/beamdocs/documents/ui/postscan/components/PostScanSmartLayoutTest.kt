@@ -6,14 +6,12 @@ import org.junit.Test
 
 class PostScanSmartLayoutTest {
 
-    private val preferred = 340.dp
     private val minimum = 252.dp
 
     @Test
     fun `preview takes the configured share on a mid screen`() {
         val height = postScanPreviewHeight(
             availableContentHeight = 500.dp,
-            preferredPreviewHeight = preferred,
             minimumPreviewHeight = minimum
         )
 
@@ -21,21 +19,19 @@ class PostScanSmartLayoutTest {
     }
 
     @Test
-    fun `preview is capped at the preferred height on a tall screen`() {
+    fun `preview keeps growing on a tall screen instead of hitting a cap`() {
         val height = postScanPreviewHeight(
             availableContentHeight = 900.dp,
-            preferredPreviewHeight = preferred,
             minimumPreviewHeight = minimum
         )
 
-        assertEquals(preferred, height)
+        assertEquals(900.dp * POST_SCAN_PREVIEW_HEIGHT_FRACTION, height)
     }
 
     @Test
     fun `preview never drops below the minimum on a short screen`() {
         val height = postScanPreviewHeight(
             availableContentHeight = 300.dp,
-            preferredPreviewHeight = preferred,
             minimumPreviewHeight = minimum
         )
 
@@ -46,7 +42,6 @@ class PostScanSmartLayoutTest {
     fun `non-positive available height falls back to the minimum`() {
         val height = postScanPreviewHeight(
             availableContentHeight = 0.dp,
-            preferredPreviewHeight = preferred,
             minimumPreviewHeight = minimum
         )
 

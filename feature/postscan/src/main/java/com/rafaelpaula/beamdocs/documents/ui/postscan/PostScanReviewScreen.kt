@@ -891,7 +891,6 @@ private fun PostScanReviewContent(
                     .coerceAtLeast(0.dp)
             val previewHeight = postScanPreviewHeight(
                 availableContentHeight = availableContentHeight,
-                preferredPreviewHeight = BeamUi.Preview.documentDetailHeight,
                 minimumPreviewHeight = BeamUi.Preview.postScanHeight
             )
 
