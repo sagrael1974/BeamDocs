@@ -6,7 +6,6 @@ internal const val HOME_RECENT_PREVIEW_LIMIT = 6
 internal const val RECENT_LIMIT = 10
 
 enum class QuickFilter {
-    ToSign,
     Unfiled,
     Recent,
     ThisMonth,
@@ -32,7 +31,6 @@ internal fun applyQuickFilter(
 
 private fun DocumentUiModel.matchesQuickFilter(filter: QuickFilter, nowMillis: Long): Boolean {
     return when (filter) {
-        QuickFilter.ToSign -> requiresSignature && !isSignedCopy
         QuickFilter.Unfiled -> folderId == null
         QuickFilter.Receipts -> category == "receipt"
         QuickFilter.Invoices -> category == "invoice"

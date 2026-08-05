@@ -947,7 +947,10 @@ private fun PostScanReviewContent(
             // F6: the bell-icon "Remind" action must open the reminder sheet,
             // not Dokumentinfo.
             onAdd = { onOpenReminderSheet(null, DocumentReminderSource.MANUAL) },
-            onSign = { saveReview(true, true) },
+            // "Sign now" saves + opens signing, but no longer flags the doc for the
+            // removed "to sign" queue (requiresSignature stays a dormant, always-false
+            // column).
+            onSign = { saveReview(false, true) },
             canSign = name.isNotBlank()
         )
 

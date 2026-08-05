@@ -574,7 +574,6 @@ class FolderHubSortTest {
             folder = FolderItem(id = id, name = name, createdAt = folderCreatedAt),
             name = name,
             documentCount = documentCount,
-            pendingSignatureCount = 0,
             isPinned = isPinned,
             hasReminder = hasReminder,
             createdAt = folderCreatedAt,

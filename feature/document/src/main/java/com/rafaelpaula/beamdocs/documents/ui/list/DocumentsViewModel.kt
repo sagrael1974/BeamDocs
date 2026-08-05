@@ -208,7 +208,6 @@ class DocumentsViewModel @Inject constructor(
             val homeViewCounts = HomeViewCounts(
                 all = mapped.size,
                 unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
-                toSign = applyQuickFilter(mapped, QuickFilter.ToSign, nowMillis).size,
                 recent = applyQuickFilter(mapped, QuickFilter.Recent, nowMillis).size,
                 thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
                 receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
@@ -221,7 +220,6 @@ class DocumentsViewModel @Inject constructor(
                 DocumentsTopLevelMode.Folders -> when (filter) {
                     is FolderFilter.All -> mapped
                     is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
-                    is FolderFilter.PendingSignature -> mapped.filter { it.requiresSignature && !it.isSignedCopy }
                     is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
                 }
             }
@@ -334,7 +332,6 @@ class DocumentsViewModel @Inject constructor(
                 homeViewCounts = HomeViewCounts(
                     all = documentCount,
                     unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
-                    toSign = applyQuickFilter(mapped, QuickFilter.ToSign, nowMillis).size,
                     recent = homeRecent.recentDocs.size,
                     thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
                     receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,

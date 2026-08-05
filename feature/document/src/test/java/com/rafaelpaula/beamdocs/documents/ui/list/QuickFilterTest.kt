@@ -6,23 +6,6 @@ import org.junit.Test
 
 class QuickFilterTest {
     @Test
-    fun `applyQuickFilter should return only to sign documents`() {
-        val documents = listOf(
-            buildDocument(id = 1, requiresSignature = true, isSignedCopy = false),
-            buildDocument(id = 2, requiresSignature = false, isSignedCopy = false),
-            buildDocument(id = 3, requiresSignature = true, isSignedCopy = true)
-        )
-
-        val actualResult = applyQuickFilter(
-            documents = documents,
-            filter = QuickFilter.ToSign,
-            nowMillis = NOW
-        )
-
-        assertEquals(listOf(1L), actualResult.map { it.id })
-    }
-
-    @Test
     fun `applyQuickFilter should return only current month documents`() {
         val documents = listOf(
             buildDocument(id = 1, createdAtMillis = NOW),

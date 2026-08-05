@@ -13,7 +13,6 @@ data class FolderHubUiModel(
 data class FolderHubSummaryUiModel(
     val totalDocuments: Int,
     val unfiledDocuments: Int,
-    val pendingSignatureDocuments: Int,
     val dueTodayReminders: Int,
     val upcomingReminders: Int,
     val customFolderCount: Int
@@ -24,7 +23,6 @@ data class FolderHubItemUiModel(
     val folder: FolderItem?,
     val name: String,
     val documentCount: Int,
-    val pendingSignatureCount: Int,
     val isPinned: Boolean,
     val hasReminder: Boolean,
     val createdAt: Long,
@@ -56,7 +54,6 @@ object FolderHubUiMapper {
         val summary = FolderHubSummaryUiModel(
             totalDocuments = documents.size,
             unfiledDocuments = unfiledDocuments.size,
-            pendingSignatureDocuments = documents.count { it.requiresSignature && !it.isSignedCopy },
             dueTodayReminders = reminders.count { it.status == ReminderStatus.TODAY },
             upcomingReminders = reminders.count {
                 it.status == ReminderStatus.TOMORROW || it.status == ReminderStatus.UPCOMING
@@ -69,7 +66,6 @@ object FolderHubUiMapper {
             folder = null,
             name = unfiledName,
             documentCount = unfiledDocuments.size,
-            pendingSignatureCount = unfiledDocuments.count { it.requiresSignature && !it.isSignedCopy },
             isPinned = false,
             hasReminder = unfiledHasReminder,
             createdAt = Long.MIN_VALUE,
@@ -84,7 +80,6 @@ object FolderHubUiMapper {
                     folder = folder,
                     name = folder.name,
                     documentCount = folderDocuments.size,
-                    pendingSignatureCount = folderDocuments.count { it.requiresSignature && !it.isSignedCopy },
                     isPinned = folder.isPinned,
                     hasReminder = folder.id in folderIdsWithReminders,
                     createdAt = folder.createdAt,

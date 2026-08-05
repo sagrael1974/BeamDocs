@@ -110,7 +110,6 @@ class FolderHubUiMapperTest {
 
         assertEquals(3, actual.summary.totalDocuments)
         assertEquals(1, actual.summary.unfiledDocuments)
-        assertEquals(2, actual.summary.pendingSignatureDocuments)
         assertEquals(1, actual.summary.dueTodayReminders)
         assertEquals(2, actual.summary.upcomingReminders)
         assertEquals(1, actual.summary.customFolderCount)
@@ -118,7 +117,6 @@ class FolderHubUiMapperTest {
         val customFolder = actual.items.first { it.kind == FolderHubItemKind.CUSTOM_FOLDER }
         assertTrue(customFolder.isPinned)
         assertEquals(2, customFolder.documentCount)
-        assertEquals(1, customFolder.pendingSignatureCount)
         assertTrue(customFolder.hasReminder)
     }
 
@@ -194,7 +192,6 @@ class FolderHubUiMapperTest {
             folder = folder,
             name = folder.name,
             documentCount = count,
-            pendingSignatureCount = 0,
             isPinned = folder.isPinned,
             hasReminder = false,
             createdAt = folder.createdAt,

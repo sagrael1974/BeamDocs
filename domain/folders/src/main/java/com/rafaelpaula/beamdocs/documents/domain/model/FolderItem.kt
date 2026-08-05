@@ -16,7 +16,6 @@ data class FolderItem(
 sealed class FolderFilter {
     object All : FolderFilter()
     object Unfiled : FolderFilter()
-    object PendingSignature : FolderFilter()
     data class Folder(val id: Long, val name: String) : FolderFilter()
 }
 
