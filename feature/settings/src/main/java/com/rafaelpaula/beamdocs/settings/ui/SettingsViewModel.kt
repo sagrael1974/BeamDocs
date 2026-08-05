@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.settings.usecase.LoadSavedSignatureBitmapUseCase
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,7 +32,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -48,6 +48,7 @@ class SettingsViewModel @Inject constructor(
     private val signatureRepository: SavedSignatureRepository,
     private val backupRepository: BackupRepository,
     private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
+    private val loadSavedSignatureBitmap: LoadSavedSignatureBitmapUseCase,
 ) : ViewModel() {
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -196,11 +197,7 @@ class SettingsViewModel @Inject constructor(
         item to importing
     }
         .map { (item, importing) ->
-            // The signature is encrypted at rest — decode it via the repository (not Coil
-            // on a path, which would leave a decrypted copy in the disk cache).
-            val bitmap = item?.ref
-                ?.let { signatureRepository.loadSignatureBytes(it) }
-                ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            val bitmap = loadSavedSignatureBitmap(item)
             SignatureSettingsUiState(
                 savedSignature = item,
                 signatureBitmap = bitmap,

@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.settings.usecase.LoadSavedSignatureBitmapUseCase
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -234,6 +235,7 @@ class SettingsViewModelBackupFlowTest {
         backupSettingsFlow.value = availableSettings()
         appLockFlow.value = true
         proFlow.value = true
+        savedSignatureFlow.value = SignatureItem(ref = "signature-ref", createdAt = 42L)
         advanceUntilIdle()
 
         assertEquals(
@@ -246,7 +248,12 @@ class SettingsViewModelBackupFlowTest {
         )
         assertEquals(availableSettings(), viewModel.backupSettingsState.value.backupSettings)
         assertEquals(true, viewModel.privacySettingsState.value.appLockEnabled)
-        assertEquals(true, viewModel.signatureSettingsState.value.isPro)
+        // The signature area no longer carries a Pro gate (758801cd removed the free
+        // feature gates); it owns the saved signature instead.
+        assertEquals(
+            SignatureItem(ref = "signature-ref", createdAt = 42L),
+            viewModel.signatureSettingsState.value.savedSignature
+        )
         assertEquals(true, viewModel.debugProSettingsState.value.isPro)
     }
 
@@ -290,6 +297,7 @@ class SettingsViewModelBackupFlowTest {
             signatureRepository = signatureRepository,
             backupRepository = backupRepository,
             enqueueAutoBackupCatchUp = enqueueAutoBackupCatchUp,
+            loadSavedSignatureBitmap = LoadSavedSignatureBitmapUseCase(signatureRepository),
         )
 
     private fun availableSettings(): BackupSettings =
