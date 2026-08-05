@@ -21,6 +21,7 @@ dependencies {
     implementation(project(":domain:documents"))
     implementation(project(":domain:signatures"))
     implementation(project(":ui:document-contract"))
+    implementation(project(":ui:signing-contract"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)

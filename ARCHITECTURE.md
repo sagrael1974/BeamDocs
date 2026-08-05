@@ -23,6 +23,10 @@ explicit product decision.
 - `:feature:*` - Compose routes, screens, ViewModels and feature-local UI.
 - `:ui:document-contract` - shared document presentation contracts used by
   multiple document-facing features.
+- `:ui:signing-contract` - the in-place signing surface a host screen sees
+  (`InPlaceSigningUi` / `InPlaceSigningSession`). `:feature:document` hosts
+  signing through it, `:feature:signatures` implements it and `:app` binds the
+  two, so neither feature depends on the other.
 - `:test-utils:*` - shared test helpers only. Production modules must not
   depend on them.
 
@@ -45,7 +49,7 @@ Forbidden production edges include:
 - data -> app/feature
 - feature -> app/data/feature
 - core -> app/data/feature/ui-contract
-- ui document contract -> app/data/feature implementations
+- ui contract -> app/data/feature implementations
 
 `ModuleDependencyDirectionTest` is the mechanical gate for these rules.
 
@@ -62,6 +66,10 @@ Forbidden production edges include:
   storage, OCR adapters, WorkManager, billing, crypto and backup internals.
 - Core UI owns shared tokens/components and must not gain feature business
   logic.
+- One feature never calls another directly. When a feature must host UI owned by
+  another (document detail hosting in-place signing), the shared surface goes
+  into a `:ui:*-contract` module and `:app` binds the implementation into the
+  composition.
 
 ## Permanent Gates
 

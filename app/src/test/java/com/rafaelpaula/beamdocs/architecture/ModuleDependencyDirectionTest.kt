@@ -242,12 +242,14 @@ class ModuleDependencyDirectionTest {
             source.startsWith(":core:") && target.startsWith(":ui:") ->
                 reasons += "core-must-not-depend-on-ui-contracts"
 
-            source == ":ui:document-contract" && target.startsWith(":app") ->
-                reasons += "document-contract-must-not-depend-on-app"
-            source == ":ui:document-contract" && target.startsWith(":data:") ->
-                reasons += "document-contract-must-not-depend-on-data"
-            source == ":ui:document-contract" && target.startsWith(":feature:") ->
-                reasons += "document-contract-must-not-depend-on-feature"
+            // UI contracts are the seam features reach each other through, so they must
+            // stay above app wiring, data implementations and any feature themselves.
+            source.startsWith(":ui:") && target.startsWith(":app") ->
+                reasons += "ui-contract-must-not-depend-on-app"
+            source.startsWith(":ui:") && target.startsWith(":data:") ->
+                reasons += "ui-contract-must-not-depend-on-data"
+            source.startsWith(":ui:") && target.startsWith(":feature:") ->
+                reasons += "ui-contract-must-not-depend-on-feature"
         }
 
         return reasons

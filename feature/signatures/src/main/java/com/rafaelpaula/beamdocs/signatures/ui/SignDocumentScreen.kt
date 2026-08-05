@@ -103,6 +103,8 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
+import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
+import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamPageOverlaySurface
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
@@ -285,19 +287,76 @@ private fun SignDocumentSessionHost(
 }
 
 /**
+ * The signing feature's binding of the host-facing [InPlaceSigningUi] contract.
+ * The document detail screen reaches signing only through this, so `:feature:document`
+ * never depends on `:feature:signatures`; the composition root installs it into
+ * [com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi].
+ */
+object SignaturesInPlaceSigningUi : InPlaceSigningUi {
+
+    @Composable
+    override fun rememberSession(
+        documentId: Long,
+        currentPageIndex: Int?,
+        snackbarHostState: SnackbarHostState,
+        onExit: () -> Unit,
+        onOpenSignedDocument: (Long) -> Unit,
+        onNavigateToCapacityPaywall: () -> Unit,
+    ): InPlaceSigningSession = rememberInPlaceSigningSession(
+        documentId = documentId,
+        currentPageIndex = currentPageIndex,
+        snackbarHostState = snackbarHostState,
+        onExit = onExit,
+        onOpenSignedDocument = onOpenSignedDocument,
+        onNavigateToCapacityPaywall = onNavigateToCapacityPaywall
+    )
+
+    @Composable
+    override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) {
+        val signing = session.asSignDocumentSession()
+        val preview = signing.state.signaturePreview ?: return
+        SignatureOverlay(
+            signatureBitmap = preview,
+            placement = signing.state.placementFor(pageIndex),
+            pageIndex = pageIndex,
+            onPlacementChange = signing.onPlacementChange,
+            onMoveSignature = signing.onMoveSignature,
+            onResizeSignature = signing.onResizeSignature,
+            onPageAspectRatio = signing.onPageAspectRatio
+        )
+    }
+
+    @Composable
+    override fun SourceSheetContent(session: InPlaceSigningSession, modifier: Modifier) {
+        SignatureSourceSheetContent(session = session.asSignDocumentSession(), modifier = modifier)
+    }
+
+    @Composable
+    override fun ActionBar(session: InPlaceSigningSession, modifier: Modifier) {
+        SignatureActionBar(session = session.asSignDocumentSession(), modifier = modifier)
+    }
+
+    // Sessions only ever come from rememberSession above, so this is a programming
+    // error rather than a state a host can reach.
+    private fun InPlaceSigningSession.asSignDocumentSession(): SignDocumentSession =
+        this as? SignDocumentSession
+            ?: error("Session was not created by SignaturesInPlaceSigningUi.rememberSession")
+}
+
+/**
  * Headless in-place signing session for the "1A" flow: it owns the
  * [SignDocumentViewModel] (load, event collection, scan/image launchers, draw +
  * signed-copy dialogs) but renders **no** page chrome. The host screen (document
  * detail) draws the shared PDF viewer itself and injects [SignatureOverlay] into
  * the viewer's `pageOverlay`, so signing reuses the already-rendered document
- * instead of a second pager. Callers read [InPlaceSigningSession.state] and wire
+ * instead of a second pager. Callers read [SignDocumentSession.state] and wire
  * its callbacks into the overlay, the source sheet, and the bottom action bar.
  *
  * Call this only while signing is active; the ViewModel is scoped to the host's
  * navigation entry, so it survives entering/leaving signing within the screen.
  */
 @Composable
-fun rememberInPlaceSigningSession(
+internal fun rememberInPlaceSigningSession(
     documentId: Long,
     currentPageIndex: Int?,
     snackbarHostState: SnackbarHostState,
@@ -305,7 +364,7 @@ fun rememberInPlaceSigningSession(
     onOpenSignedDocument: (Long) -> Unit,
     onNavigateToCapacityPaywall: () -> Unit,
     viewModel: SignDocumentViewModel = hiltViewModel()
-): InPlaceSigningSession {
+): SignDocumentSession {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
@@ -392,12 +451,12 @@ fun rememberInPlaceSigningSession(
     }
 
     return remember(state) {
-        InPlaceSigningSession(
+        SignDocumentSession(
             state = state,
             onDrawSignature = { showDrawDialog = true },
             onUseSavedSignature = viewModel::useSavedSignature,
             onScanSignature = {
-                val activity = context as? Activity ?: return@InPlaceSigningSession
+                val activity = context as? Activity ?: return@SignDocumentSession
                 scannerClient.startScan(
                     activity = activity,
                     pageLimit = 1,
@@ -410,7 +469,7 @@ fun rememberInPlaceSigningSession(
             onMoveSignature = viewModel::moveSignature,
             onResizeSignature = viewModel::resizeSignature,
             onPageAspectRatio = viewModel::onPageAspectRatio,
-            onPageChanged = viewModel::onPageChanged,
+            pageChanged = viewModel::onPageChanged,
             onGoToFoundField = viewModel::goToFoundField,
             onSave = viewModel::saveSignedCopy,
             onCancelSave = viewModel::cancelSave,
@@ -419,9 +478,13 @@ fun rememberInPlaceSigningSession(
     }
 }
 
-/** State + callbacks the detail host binds to the shared viewer overlay, source sheet and bottom bar. */
+/**
+ * State + callbacks behind the host-facing [InPlaceSigningSession] contract. The
+ * detail host sees only the contract; the composables in this module bind the rest
+ * to the shared viewer overlay, the source sheet and the bottom bar.
+ */
 @Stable
-class InPlaceSigningSession(
+class SignDocumentSession(
     val state: SignDocumentUiState,
     val onDrawSignature: () -> Unit,
     val onUseSavedSignature: () -> Unit,
@@ -431,13 +494,17 @@ class InPlaceSigningSession(
     val onMoveSignature: (SignatureNudgeDirection) -> Unit,
     val onResizeSignature: (Float) -> Unit,
     val onPageAspectRatio: (Float) -> Unit,
-    val onPageChanged: (Int) -> Unit,
+    private val pageChanged: (Int) -> Unit,
     val onGoToFoundField: () -> Unit,
     val onSave: () -> Unit,
     val onCancelSave: () -> Unit,
     val onCancel: () -> Unit
-) {
-    val hasSignature: Boolean get() = state.signaturePreview != null
+) : InPlaceSigningSession {
+    override val isLoading: Boolean get() = state.isLoading
+
+    override val hasSignature: Boolean get() = state.signaturePreview != null
+
+    override fun onPageChanged(pageIndex: Int) = pageChanged(pageIndex)
 }
 
 /**
@@ -447,8 +514,8 @@ class InPlaceSigningSession(
  * else back to placement); this only renders the options.
  */
 @Composable
-fun SignatureSourceSheetContent(
-    session: InPlaceSigningSession,
+internal fun SignatureSourceSheetContent(
+    session: SignDocumentSession,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -471,8 +538,8 @@ fun SignatureSourceSheetContent(
  * screen.
  */
 @Composable
-fun SignatureActionBar(
-    session: InPlaceSigningSession,
+internal fun SignatureActionBar(
+    session: SignDocumentSession,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -1575,7 +1642,7 @@ private fun SigningPage(
  * the tethered nudge cluster cover the WCAG 2.2 SC 2.5.7 non-drag alternative.
  */
 @Composable
-fun SignatureOverlay(
+internal fun SignatureOverlay(
     signatureBitmap: Bitmap,
     placement: SignaturePlacement,
     pageIndex: Int,

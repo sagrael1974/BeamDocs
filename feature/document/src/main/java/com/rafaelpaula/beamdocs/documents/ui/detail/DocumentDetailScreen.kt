@@ -71,11 +71,8 @@ import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
-import com.rafaelpaula.beamdocs.signatures.ui.InPlaceSigningSession
-import com.rafaelpaula.beamdocs.signatures.ui.SignatureActionBar
-import com.rafaelpaula.beamdocs.signatures.ui.SignatureOverlay
-import com.rafaelpaula.beamdocs.signatures.ui.SignatureSourceSheetContent
-import com.rafaelpaula.beamdocs.signatures.ui.rememberInPlaceSigningSession
+import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
+import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -682,6 +679,10 @@ fun DocumentDetailScreen(
     onAction: (DocumentDetailAction) -> Unit
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
+    // Signing lives in its own feature and is reached only through this contract, so
+    // the document feature never depends on the signatures feature. Null means the
+    // composition root did not install signing — the Sign affordance then stays off.
+    val signingUi = LocalInPlaceSigningUi.current
     // Signing happens in place on this screen (no separate destination): tapping
     // Sign flips this on and overlays the interactive signature onto the same shared
     // PDF viewer (no second pager / re-render), swapping only the bottom action slot.
@@ -900,8 +901,8 @@ fun DocumentDetailScreen(
                     // SAME shared viewer rather than mounting a second pager. The session
                     // owns the ViewModel/events/launchers/dialogs; here we only inject the
                     // overlay, swap the bottom slot, and drive the source sheet.
-                    val signingSession: InPlaceSigningSession? = if (signingMode) {
-                        rememberInPlaceSigningSession(
+                    val signingSession: InPlaceSigningSession? = if (signingMode && signingUi != null) {
+                        signingUi.rememberSession(
                             documentId = state.document.id,
                             currentPageIndex = previewPdfStateWithHandoff.visiblePage,
                             snackbarHostState = snackbarHostState,
@@ -920,9 +921,9 @@ fun DocumentDetailScreen(
                     // Gated on the load resolving: on the loading frame hasSignature is still
                     // false, so deciding then flashes the sheet open and shut again the moment
                     // the default arrives — the user never gets to use it.
-                    LaunchedEffect(signingSession?.state?.isLoading, signingSession?.hasSignature) {
+                    LaunchedEffect(signingSession?.isLoading, signingSession?.hasSignature) {
                         val session = signingSession ?: return@LaunchedEffect
-                        if (session.state.isLoading) return@LaunchedEffect
+                        if (session.isLoading) return@LaunchedEffect
                         showSignatureSources = !session.hasSignature
                     }
                     // Keep the signing VM's page synced to the viewer's authoritative visible
@@ -986,23 +987,15 @@ fun DocumentDetailScreen(
                                     chromeAlpha = detailChromeAlpha,
                                     zoomEnabled = !signingMode,
                                     pageOverlay = { pageIndex ->
+                                        val ui = signingUi
                                         val session = signingSession
-                                        val preview = session?.state?.signaturePreview
                                         // Show the signature on the page the viewer is actually
                                         // showing (authoritative), following manual swipes. Its
                                         // placement is that page's own (or the per-page default).
-                                        if (session != null && preview != null &&
+                                        if (ui != null && session != null && session.hasSignature &&
                                             pageIndex == previewPdfStateWithHandoff.visiblePage
                                         ) {
-                                            SignatureOverlay(
-                                                signatureBitmap = preview,
-                                                placement = session.state.placementFor(pageIndex),
-                                                pageIndex = pageIndex,
-                                                onPlacementChange = session.onPlacementChange,
-                                                onMoveSignature = session.onMoveSignature,
-                                                onResizeSignature = session.onResizeSignature,
-                                                onPageAspectRatio = session.onPageAspectRatio
-                                            )
+                                            ui.PageOverlay(session = session, pageIndex = pageIndex)
                                         }
                                     },
                                     modifier = Modifier
@@ -1061,10 +1054,10 @@ fun DocumentDetailScreen(
                                     )
                                 }
                             }
-                            if (signingSession != null) {
+                            if (signingUi != null && signingSession != null) {
                                 // Bottom slot swapped for signing: reserve the same height as
                                 // the OCR dock + rail so the shared viewer above never resizes.
-                                SignatureActionBar(
+                                signingUi.ActionBar(
                                     session = signingSession,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1089,8 +1082,10 @@ fun DocumentDetailScreen(
                                     onSharePress = onSharePress,
                                     onShare = { onAction(DocumentDetailAction.ShareClick) },
                                     onSign = {
-                                        viewerState.collapseOcr()
-                                        signingMode = true
+                                        if (signingUi != null) {
+                                            viewerState.collapseOcr()
+                                            signingMode = true
+                                        }
                                     },
                                     onReminder = { showReminderSheet = true },
                                     onMore = { showOverflowSheet = true },
@@ -1119,7 +1114,7 @@ fun DocumentDetailScreen(
                         }
                     }
 
-                        if (signingSession != null && showSignatureSources) {
+                        if (signingUi != null && signingSession != null && showSignatureSources) {
                             ModalBottomSheet(
                                 onDismissRequest = {
                                     // Two-close rule: no signature yet → leave signing entirely
@@ -1139,7 +1134,7 @@ fun DocumentDetailScreen(
                                 containerColor = BeamColors.current.surfaceHigh,
                                 contentColor = BeamColors.current.text
                             ) {
-                                SignatureSourceSheetContent(
+                                signingUi.SourceSheetContent(
                                     session = signingSession,
                                     modifier = Modifier
                                         .fillMaxWidth()

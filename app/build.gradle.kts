@@ -100,6 +100,7 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":feature:signatures"))
     implementation(project(":ui:document-contract"))
+    implementation(project(":ui:signing-contract"))
 
     // AndroidX Core
     implementation(libs.androidx.core.ktx)

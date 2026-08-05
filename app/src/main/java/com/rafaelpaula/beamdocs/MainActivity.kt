@@ -5,6 +5,7 @@ import android.content.ComponentCallbacks2
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,6 +22,8 @@ import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
+import com.rafaelpaula.beamdocs.signatures.ui.SignaturesInPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -87,7 +90,13 @@ class MainActivity : AppCompatActivity() {
             val themeMode by settingsRepository.themeModeFlow.collectAsState(initial = ThemeMode.SYSTEM)
 
             ScannerAppTheme(themeMode = themeMode) {
-                NavGraph()
+                // Composition root binds the signing feature into the document host,
+                // so neither feature module has to depend on the other.
+                CompositionLocalProvider(
+                    LocalInPlaceSigningUi provides SignaturesInPlaceSigningUi
+                ) {
+                    NavGraph()
+                }
             }
         }
         privacyLogger.debug(
