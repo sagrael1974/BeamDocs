@@ -9,6 +9,9 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 data class SignDocumentUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
+    // A successful save is terminal for this signing session. The source PDF
+    // remains unchanged, but the active editor must not offer an identical save.
+    val saveCompleted: Boolean = false,
     // A photo/scan/drawn signature is being processed (cleanSignature etc.). Drives a
     // progress indicator so the screen isn't frozen while the import runs.
     val isImportingSignature: Boolean = false,
@@ -41,8 +44,12 @@ data class SignDocumentUiState(
 ) {
     /** Placement for the page currently shown in the pager (the page that will be signed). */
     val currentPlacement: SignaturePlacement
-        get() = placementByPage[currentPageIndex] ?: SignaturePlacement(
-            pageIndex = currentPageIndex,
+        get() = placementFor(currentPageIndex)
+
+    /** Placement for an arbitrary page — stored one, or the per-page default. */
+    fun placementFor(pageIndex: Int): SignaturePlacement =
+        placementByPage[pageIndex] ?: SignaturePlacement(
+            pageIndex = pageIndex,
             xPercent = 0.32f,
             yPercent = 0.72f,
             widthPercent = 0.36f

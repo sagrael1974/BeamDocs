@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -99,7 +100,8 @@ class DocumentPageTransformState {
         }
     }
 
-    private fun resetZoom() {
+    /** Public reset used when gestures are disabled (e.g. entering in-place signing). */
+    fun resetZoom() {
         scale = DocumentPageZoomDefaults.MinScale
         offset = Offset.Zero
     }
@@ -142,43 +144,57 @@ fun ZoomableDocumentTransformBox(
     modifier: Modifier = Modifier,
     contentAspectRatio: Float? = null,
     contentAlignment: Alignment = Alignment.Center,
+    // When false, the box consumes no zoom/pan gestures and the page stays fixed —
+    // used by in-place signing, where an overlay owns drag/pinch and the page must
+    // not move. Any existing zoom is reset so signing starts on a flat page.
+    gesturesEnabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
+    if (!gesturesEnabled) {
+        LaunchedEffect(Unit) { transformState.resetZoom() }
+    }
     Box(
         modifier = modifier
             .onSizeChanged { viewportSize = it }
-            .pointerInput(transformState, viewportSize, contentAspectRatio) {
-                detectTapGestures(
-                    onDoubleTap = { tapOffset ->
-                        transformState.toggleZoom(tapOffset, viewportSize, contentAspectRatio)
-                    }
-                )
-            }
-            .pointerInput(transformState, viewportSize, contentAspectRatio) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    do {
-                        val event = awaitPointerEvent()
-                        if (event.pressedPointerCount >= MinimumPinchPointerCount) {
-                            val zoom = event.calculateZoom()
-                            val pan = event.calculatePan()
-                            if (zoom != 1f || pan != Offset.Zero) {
-                                transformState.transform(
-                                    centroid = event.calculateCentroid(),
-                                    pan = pan,
-                                    zoom = zoom,
-                                    viewportSize = viewportSize,
-                                    contentAspectRatio = contentAspectRatio
-                                )
-                                event.changes.forEach { it.consume() }
+            .then(
+                if (gesturesEnabled) {
+                    Modifier
+                        .pointerInput(transformState, viewportSize, contentAspectRatio) {
+                            detectTapGestures(
+                                onDoubleTap = { tapOffset ->
+                                    transformState.toggleZoom(tapOffset, viewportSize, contentAspectRatio)
+                                }
+                            )
+                        }
+                        .pointerInput(transformState, viewportSize, contentAspectRatio) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                do {
+                                    val event = awaitPointerEvent()
+                                    if (event.pressedPointerCount >= MinimumPinchPointerCount) {
+                                        val zoom = event.calculateZoom()
+                                        val pan = event.calculatePan()
+                                        if (zoom != 1f || pan != Offset.Zero) {
+                                            transformState.transform(
+                                                centroid = event.calculateCentroid(),
+                                                pan = pan,
+                                                zoom = zoom,
+                                                viewportSize = viewportSize,
+                                                contentAspectRatio = contentAspectRatio
+                                            )
+                                            event.changes.forEach { it.consume() }
+                                        }
+                                    }
+                                } while (event.changes.any { it.pressed })
                             }
                         }
-                    } while (event.changes.any { it.pressed })
+                } else {
+                    Modifier
                 }
-            }
+            )
             .then(
-                if (transformState.isZoomed) {
+                if (gesturesEnabled && transformState.isZoomed) {
                     Modifier.pointerInput(transformState, viewportSize, contentAspectRatio) {
                         detectDragGestures { change, dragAmount ->
                             change.consume()

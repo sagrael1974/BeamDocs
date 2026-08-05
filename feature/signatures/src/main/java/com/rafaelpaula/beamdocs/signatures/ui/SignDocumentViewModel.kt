@@ -65,7 +65,7 @@ class SignDocumentViewModel @Inject constructor(
     // Survives configuration changes (ViewModel is retained) so OCR runs once.
     private var detectionStarted = false
 
-    fun load(documentId: Long) {
+    fun load(documentId: Long, initialPageIndex: Int? = null) {
         viewModelScope.launch {
             _uiState.value = SignDocumentUiState(isLoading = true)
             // Entering the screen starts from a clean slate: drop any transient left
@@ -83,7 +83,9 @@ class SignDocumentViewModel @Inject constructor(
                     // Prefer page + placements that survived process death; otherwise
                     // seed from the freshly computed default (last page).
                     val lastIndex = (result.pageCount - 1).coerceAtLeast(0)
-                    val restoredPage = savedStateHandle.get<Int>(KEY_PAGE_INDEX)?.coerceIn(0, lastIndex)
+                    val entryPage = initialPageIndex?.coerceIn(0, lastIndex)
+                    val restoredPage = entryPage
+                        ?: savedStateHandle.get<Int>(KEY_PAGE_INDEX)?.coerceIn(0, lastIndex)
                     val restoredPlacements = savedStateHandle.get<HashMap<Int, SignaturePlacement>>(KEY_PLACEMENTS)
                     val restoredUserMoved = savedStateHandle.get<Boolean>(KEY_USER_MOVED) ?: false
 
@@ -109,6 +111,12 @@ class SignDocumentViewModel @Inject constructor(
                         userMovedSignature = restoredUserMoved,
                         foundSignatureField = result.foundSignatureField
                     )
+
+                    // "Sign where you are" (v2.3): when the host provides the page
+                    // the user is viewing, signing stays there — no forced jump to
+                    // the contract's last page. Multi-page docs surface a discreet
+                    // "sign on last page?" hint instead. Standalone entry (no
+                    // entryPage) still defaults to the last page via the use case.
 
                     if (result.unavailableReason == null && !detectionStarted) {
                         detectionStarted = true
@@ -213,7 +221,7 @@ class SignDocumentViewModel @Inject constructor(
 
     fun saveSignedCopy() {
         val state = _uiState.value
-        if (state.isSaving) return
+        if (state.isSaving || state.saveCompleted) return
         val document = state.document ?: return
         if (state.signaturePreview == null) return
 
@@ -231,7 +239,7 @@ class SignDocumentViewModel @Inject constructor(
                     }
                     is SaveSignedCopyResult.Success -> {
                         val canPromote = _uiState.value.signatureIsTransient && activeTransient != null
-                        _uiState.value = _uiState.value.copy(isSaving = false)
+                        _uiState.value = _uiState.value.copy(isSaving = false, saveCompleted = true)
                         if (result.document != null) {
                             _events.send(SignDocumentEvent.SignedCopyReady(result.document, canPromote))
                         } else {

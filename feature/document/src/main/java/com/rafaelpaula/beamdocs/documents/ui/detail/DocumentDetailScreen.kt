@@ -16,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,7 +65,11 @@ import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
-import com.rafaelpaula.beamdocs.signatures.ui.EmbeddedSignDocument
+import com.rafaelpaula.beamdocs.signatures.ui.InPlaceSigningSession
+import com.rafaelpaula.beamdocs.signatures.ui.SignatureActionBar
+import com.rafaelpaula.beamdocs.signatures.ui.SignatureOverlay
+import com.rafaelpaula.beamdocs.signatures.ui.SignatureSourceSheetContent
+import com.rafaelpaula.beamdocs.signatures.ui.rememberInPlaceSigningSession
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -388,6 +393,7 @@ fun DocumentDetailRoute(
         onOpenReminderSheetConsumed = { onOpenReminderSheetConsumed(documentId) },
         detailChromeVisible = detailChromeVisible,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
+        onRequestPageScroll = pdfViewerViewModel::requestPageScroll,
         onPageNeedsRender = pdfViewerViewModel::onPageNeedsRender,
         onRetryPage = pdfViewerViewModel::retryPage,
         onPdfFirstPageRendered = {
@@ -649,6 +655,7 @@ fun DocumentDetailScreen(
     onOpenReminderSheetConsumed: () -> Unit = {},
     detailChromeVisible: Boolean = true,
     onVisiblePageChanged: (Int, Int) -> Unit,
+    onRequestPageScroll: (Int) -> Unit = {},
     onPageNeedsRender: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onPdfFirstPageRendered: () -> Unit = {},
@@ -668,8 +675,13 @@ fun DocumentDetailScreen(
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     // Signing happens in place on this screen (no separate destination): tapping
-    // Sign flips this on and swaps the preview for the embedded signing surface.
+    // Sign flips this on and overlays the interactive signature onto the same shared
+    // PDF viewer (no second pager / re-render), swapping only the bottom action slot.
     var signingMode by remember(documentId) { mutableStateOf(false) }
+    // Source picker (draw/saved/gallery/photo) for signing. Two-close rule: dismissing
+    // it while no signature is placed exits signing entirely (no dead-end); once a
+    // signature exists, dismissing just returns to placement. Auto-opens on entry.
+    var showSignatureSources by remember(documentId) { mutableStateOf(false) }
     var showReminderSheet by remember { mutableStateOf(false) }
     var reminderToDelete by remember { mutableStateOf<DocumentDetailReminderUiModel?>(null) }
     var showRenameDialog by remember { mutableStateOf(false) }
@@ -691,6 +703,7 @@ fun DocumentDetailScreen(
     }
     val ocrText = currentOcrText ?: retainedOcrText
     val overflowSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val signatureSourceSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     val textCopiedMessage = stringResource(R.string.ocr_text_copied)
@@ -769,6 +782,10 @@ fun DocumentDetailScreen(
     // While signing in place, hardware/predictive back exits signing mode and
     // returns to the normal detail view — not out of the document.
     BackHandler(enabled = signingMode) { signingMode = false }
+
+    // Open the source picker when signing starts; close it (and stop reopening) once
+    // signing ends. Auto-close on placement is handled where the session is hosted.
+    LaunchedEffect(signingMode) { showSignatureSources = signingMode }
 
     DocumentDetailPredictiveBackHandler(
         enabled = detailBackHandlerEnabled,
@@ -869,16 +886,35 @@ fun DocumentDetailScreen(
                     onBack = { onAction(DocumentDetailAction.BackClick) }
                 )
                 is DocumentDetailUiState.Error -> DetailErrorContent(message = state.message)
-                is DocumentDetailUiState.Success -> if (signingMode) {
-                    EmbeddedSignDocument(
-                        documentId = state.document.id,
-                        onExit = { signingMode = false },
-                        onOpenSignedDocument = onNavigateToSignedDocument,
-                        onNavigateToCapacityPaywall = onNavigateToSigningCapacityPaywall,
-                        bottomChromeMinHeight = detailSigningBottomChromeHeight(LocalDensity.current.fontScale),
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
+                is DocumentDetailUiState.Success -> {
+                    // In-place signing (1A): overlay the interactive signature onto the
+                    // SAME shared viewer rather than mounting a second pager. The session
+                    // owns the ViewModel/events/launchers/dialogs; here we only inject the
+                    // overlay, swap the bottom slot, and drive the source sheet.
+                    val signingSession: InPlaceSigningSession? = if (signingMode) {
+                        rememberInPlaceSigningSession(
+                            documentId = state.document.id,
+                            currentPageIndex = previewPdfStateWithHandoff.visiblePage,
+                            snackbarHostState = snackbarHostState,
+                            onExit = { signingMode = false },
+                            onOpenSignedDocument = onNavigateToSignedDocument,
+                            onNavigateToCapacityPaywall = onNavigateToSigningCapacityPaywall
+                        )
+                    } else {
+                        null
+                    }
+                    // Once a signature is placed, drop the source sheet (it reopens on demand
+                    // via the floating "change signature" affordance).
+                    LaunchedEffect(signingSession?.hasSignature) {
+                        if (signingSession?.hasSignature == true) showSignatureSources = false
+                    }
+                    // Keep the signing VM's page synced to the viewer's authoritative visible
+                    // page (drives which page gets edited/saved). Effect-based rather than via
+                    // the onVisiblePageChanged callback so it stays reliable on manual swipes.
+                    LaunchedEffect(signingSession, previewPdfStateWithHandoff.visiblePage) {
+                        signingSession?.onPageChanged(previewPdfStateWithHandoff.visiblePage)
+                    }
+
                     DocumentViewer(
                         state = DocumentViewerUiState(panelPosition = viewerState.panelPosition),
                         viewerState = viewerState,
@@ -909,81 +945,227 @@ fun DocumentDetailScreen(
                                 .fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
                         ) {
-                            DetailPreviewPanel(
-                                document = state.document,
-                                previewPdfState = previewPdfStateWithHandoff,
-                                onVisiblePageChanged = onVisiblePageChanged,
-                                onPageNeedsRender = onPageNeedsRender,
-                                onRetryPage = onRetryPage,
-                                onFirstPageContentSettled = {
-                                    if (!firstPageContentSettledReported) {
-                                        firstPageContentSettledReported = true
-                                        onPdfFirstPageRendered()
-                                    }
-                                },
-                                onFirstDraw = {
-                                    onPreviewPanelFirstDraw(previewArtifactName(previewPdfStateWithHandoff))
-                                },
-                                chromeAlpha = detailChromeAlpha,
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = BeamUi.space20)
                                     .weight(1f)
-                                    .then(
-                                        if (isOcrPanelOpen) {
-                                            Modifier
-                                                .pointerInput(Unit) {
-                                                    awaitPointerEventScope {
-                                                        while (true) {
-                                                            val event = awaitPointerEvent()
-                                                            event.changes.forEach { it.consume() }
+                                    .padding(horizontal = BeamUi.space20)
+                            ) {
+                                DetailPreviewPanel(
+                                    document = state.document,
+                                    previewPdfState = previewPdfStateWithHandoff,
+                                    onVisiblePageChanged = onVisiblePageChanged,
+                                    onPageNeedsRender = onPageNeedsRender,
+                                    onRetryPage = onRetryPage,
+                                    onFirstPageContentSettled = {
+                                        if (!firstPageContentSettledReported) {
+                                            firstPageContentSettledReported = true
+                                            onPdfFirstPageRendered()
+                                        }
+                                    },
+                                    onFirstDraw = {
+                                        onPreviewPanelFirstDraw(previewArtifactName(previewPdfStateWithHandoff))
+                                    },
+                                    chromeAlpha = detailChromeAlpha,
+                                    zoomEnabled = !signingMode,
+                                    pageOverlay = { pageIndex ->
+                                        val session = signingSession
+                                        val preview = session?.state?.signaturePreview
+                                        // Show the signature on the page the viewer is actually
+                                        // showing (authoritative), following manual swipes. Its
+                                        // placement is that page's own (or the per-page default).
+                                        if (session != null && preview != null &&
+                                            pageIndex == previewPdfStateWithHandoff.visiblePage
+                                        ) {
+                                            SignatureOverlay(
+                                                signatureBitmap = preview,
+                                                placement = session.state.placementFor(pageIndex),
+                                                pageIndex = pageIndex,
+                                                onPlacementChange = session.onPlacementChange,
+                                                onMoveSignature = session.onMoveSignature,
+                                                onResizeSignature = session.onResizeSignature,
+                                                onPageAspectRatio = session.onPageAspectRatio
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .then(
+                                            if (isOcrPanelOpen && !signingMode) {
+                                                Modifier
+                                                    .pointerInput(Unit) {
+                                                        awaitPointerEventScope {
+                                                            while (true) {
+                                                                val event = awaitPointerEvent()
+                                                                event.changes.forEach { it.consume() }
+                                                            }
                                                         }
-                                                }
+                                                    }
+                                                    .clearAndSetSemantics { }
+                                            } else {
+                                                Modifier
                                             }
-                                                .clearAndSetSemantics { }
-                                        } else {
-                                            Modifier
+                                        )
+                                )
+
+                                if (signingSession != null) {
+                                    // Re-open the source sheet to change/add a signature —
+                                    // never resizes the document.
+                                    Surface(
+                                        onClick = { showSignatureSources = true },
+                                        modifier = Modifier
+                                            .align(Alignment.TopStart)
+                                            .padding(BeamUi.space8),
+                                        shape = RoundedCornerShape(BeamRadius.pill),
+                                        color = MaterialTheme.colorScheme.surface,
+                                        contentColor = MaterialTheme.colorScheme.onSurface,
+                                        border = BorderStroke(
+                                            BeamUi.borderThin,
+                                            MaterialTheme.colorScheme.outlineVariant
+                                        )
+                                    ) {
+                                        Icon(
+                                            BeamIcons.Signature,
+                                            contentDescription = stringResource(R.string.add_signature_prompt),
+                                            modifier = Modifier
+                                                .padding(BeamUi.space8)
+                                                .size(BeamUi.iconSm)
+                                        )
+                                    }
+                                    // Move/resize controls are now tethered to the signature
+                                    // inside SignatureOverlay (WCAG 2.5.7 non-drag alternative),
+                                    // so no screen-docked bar here.
+
+                                    // "Sign where you are" (v2.3): for multi-page docs, a discreet
+                                    // non-blocking hint to jump to the last page (contracts). Tapping
+                                    // scrolls there; it naturally disappears once on the last page.
+                                    val lastPageIndex = previewPdfStateWithHandoff.pageCount - 1
+                                    if (previewPdfStateWithHandoff.pageCount > 1 &&
+                                        previewPdfStateWithHandoff.visiblePage < lastPageIndex
+                                    ) {
+                                        Surface(
+                                            onClick = { onRequestPageScroll(lastPageIndex) },
+                                            modifier = Modifier
+                                                .align(Alignment.TopCenter)
+                                                .padding(top = BeamUi.space8),
+                                            shape = RoundedCornerShape(BeamRadius.pill),
+                                            color = MaterialTheme.colorScheme.surface,
+                                            contentColor = MaterialTheme.colorScheme.onSurface,
+                                            border = BorderStroke(
+                                                BeamUi.borderThin,
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            )
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(
+                                                    horizontal = BeamUi.space12,
+                                                    vertical = BeamUi.space8
+                                                ),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    BeamIcons.Info,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(BeamUi.iconSm)
+                                                )
+                                                Spacer(Modifier.width(BeamUi.space8))
+                                                Text(
+                                                    text = stringResource(R.string.signature_sign_on_last_page),
+                                                    style = MaterialTheme.typography.labelLarge
+                                                )
+                                            }
                                         }
-                                    )
-                            )
-                            DetailCollapsedOcrDock(
-                                document = state.document,
-                                interactive = viewerState.isCollapsedDockInteractive,
-                                focusRequester = ocrActionFocusRequester,
-                                onClick = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) }
-                            )
-                            DetailDocumentControlPanel(
-                                document = state.document,
-                                isPreparingShare = isPreparingShare,
-                                enabled = detailChromeVisible && !isOcrPanelOpen,
-                                onSharePress = onSharePress,
-                                onShare = { onAction(DocumentDetailAction.ShareClick) },
-                                onSign = { signingMode = true },
-                                onReminder = { showReminderSheet = true },
-                                onMore = { showOverflowSheet = true },
-                                onApplySmartName = { name ->
-                                    onAction(DocumentDetailAction.ApplySmartName(name))
-                                },
-                                onApplySmartFolder = { folderName ->
-                                    onAction(DocumentDetailAction.ApplySmartFolder(folderName))
-                                },
-                                onReviewSmartSuggestion = { showSmartEditSheet = true },
-                                modifier = Modifier
-                                    .documentWorkspaceTelemetry(
-                                        onPlaced = {},
-                                        onFirstDraw = onControlPanelFirstDraw
-                                    )
-                                    .alpha(detailChromeAlpha)
-                                    .then(
-                                        if (!detailChromeVisible || isOcrPanelOpen) {
-                                            Modifier.clearAndSetSemantics { }
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
-                            )
+                                    }
+                                }
+                            }
+                            if (signingSession != null) {
+                                // Bottom slot swapped for signing: reserve the same height as
+                                // the OCR dock + rail so the shared viewer above never resizes.
+                                SignatureActionBar(
+                                    session = signingSession,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = BeamUi.space20)
+                                        .heightIn(
+                                            min = detailSigningBottomChromeHeight(
+                                                LocalDensity.current.fontScale
+                                            )
+                                        )
+                                )
+                            } else {
+                                DetailCollapsedOcrDock(
+                                    document = state.document,
+                                    interactive = viewerState.isCollapsedDockInteractive,
+                                    focusRequester = ocrActionFocusRequester,
+                                    onClick = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) }
+                                )
+                                DetailDocumentControlPanel(
+                                    document = state.document,
+                                    isPreparingShare = isPreparingShare,
+                                    enabled = detailChromeVisible && !isOcrPanelOpen,
+                                    onSharePress = onSharePress,
+                                    onShare = { onAction(DocumentDetailAction.ShareClick) },
+                                    onSign = {
+                                        viewerState.collapseOcr()
+                                        signingMode = true
+                                    },
+                                    onReminder = { showReminderSheet = true },
+                                    onMore = { showOverflowSheet = true },
+                                    onApplySmartName = { name ->
+                                        onAction(DocumentDetailAction.ApplySmartName(name))
+                                    },
+                                    onApplySmartFolder = { folderName ->
+                                        onAction(DocumentDetailAction.ApplySmartFolder(folderName))
+                                    },
+                                    onReviewSmartSuggestion = { showSmartEditSheet = true },
+                                    modifier = Modifier
+                                        .documentWorkspaceTelemetry(
+                                            onPlaced = {},
+                                            onFirstDraw = onControlPanelFirstDraw
+                                        )
+                                        .alpha(detailChromeAlpha)
+                                        .then(
+                                            if (!detailChromeVisible || isOcrPanelOpen) {
+                                                Modifier.clearAndSetSemantics { }
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                )
+                            }
                         }
                     }
+
+                        if (signingSession != null && showSignatureSources) {
+                            ModalBottomSheet(
+                                onDismissRequest = {
+                                    // Two-close rule: no signature yet → leave signing entirely
+                                    // (no dead-end); signature placed → just close the sheet.
+                                    if (signingSession.hasSignature) {
+                                        showSignatureSources = false
+                                    } else {
+                                        signingMode = false
+                                    }
+                                },
+                                sheetState = signatureSourceSheetState,
+                                dragHandle = { BeamBottomSheetDragHandle() },
+                                shape = RoundedCornerShape(
+                                    topStart = BeamUi.sheetTopRadius,
+                                    topEnd = BeamUi.sheetTopRadius
+                                ),
+                                containerColor = BeamColors.current.surfaceHigh,
+                                contentColor = BeamColors.current.text
+                            ) {
+                                SignatureSourceSheetContent(
+                                    session = signingSession,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = BeamUi.space20)
+                                        .navigationBarsPadding()
+                                        .padding(bottom = BeamUi.space16)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1209,7 +1391,9 @@ private fun DetailPreviewPanel(
     onFirstPageContentSettled: () -> Unit,
     onFirstDraw: () -> Unit,
     chromeAlpha: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    zoomEnabled: Boolean = true,
+    pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
 ) {
     val palette = BeamColors.current
     val minPreviewHeight = DetailPreviewPanelMinHeight
@@ -1280,6 +1464,8 @@ private fun DetailPreviewPanel(
                             pageSpacing = BeamUi.space4,
                             pageInnerPadding = pageInnerPadding,
                             onRetryPage = onRetryPage,
+                            zoomEnabled = zoomEnabled,
+                            pageOverlay = pageOverlay,
                             showLoadingIndicator = false,
                             showEmptyPageSurface = false,
                             onPageContentSettled = { pageIndex ->

@@ -61,12 +61,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -81,6 +83,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
@@ -163,6 +166,7 @@ fun SignDocumentRoute(
 @Composable
 fun EmbeddedSignDocument(
     documentId: Long,
+    initialPageIndex: Int? = null,
     onExit: () -> Unit,
     onOpenSignedDocument: (Long) -> Unit,
     onNavigateToCapacityPaywall: () -> Unit,
@@ -174,6 +178,7 @@ fun EmbeddedSignDocument(
     Box(modifier = modifier.fillMaxSize()) {
         SignDocumentSessionHost(
             documentId = documentId,
+            initialPageIndex = initialPageIndex,
             viewModel = viewModel,
             snackbarHostState = snackbarHostState,
             onExit = onExit,
@@ -198,6 +203,7 @@ fun EmbeddedSignDocument(
 @Composable
 private fun SignDocumentSessionHost(
     documentId: Long,
+    initialPageIndex: Int? = null,
     viewModel: SignDocumentViewModel,
     snackbarHostState: SnackbarHostState,
     onExit: () -> Unit,
@@ -228,7 +234,7 @@ private fun SignDocumentSessionHost(
     }
 
     LaunchedEffect(documentId) {
-        viewModel.load(documentId)
+        viewModel.load(documentId, initialPageIndex)
     }
 
     LaunchedEffect(Unit) {
@@ -249,7 +255,10 @@ private fun SignDocumentSessionHost(
             document = copy,
             canPromoteSignature = ready.canPromoteSignature,
             onSaveForFuture = viewModel::promoteSignatureToDefault,
-            onDismiss = { signedCopy = null },
+            onDismiss = {
+                signedCopy = null
+                onExit()
+            },
             onOpen = {
                 signedCopy = null
                 onOpenSignedDocument(copy.id)
@@ -316,6 +325,243 @@ private fun SignDocumentSessionHost(
         bottomChromeMinHeight = bottomChromeMinHeight
     )
 }
+
+/**
+ * Headless in-place signing session for the "1A" flow: it owns the
+ * [SignDocumentViewModel] (load, event collection, scan/image launchers, draw +
+ * signed-copy dialogs) but renders **no** page chrome. The host screen (document
+ * detail) draws the shared PDF viewer itself and injects [SignatureOverlay] into
+ * the viewer's `pageOverlay`, so signing reuses the already-rendered document
+ * instead of a second pager. Callers read [InPlaceSigningSession.state] and wire
+ * its callbacks into the overlay, the source sheet, and the bottom action bar.
+ *
+ * Call this only while signing is active; the ViewModel is scoped to the host's
+ * navigation entry, so it survives entering/leaving signing within the screen.
+ */
+@Composable
+fun rememberInPlaceSigningSession(
+    documentId: Long,
+    currentPageIndex: Int?,
+    snackbarHostState: SnackbarHostState,
+    onExit: () -> Unit,
+    onOpenSignedDocument: (Long) -> Unit,
+    onNavigateToCapacityPaywall: () -> Unit,
+    viewModel: SignDocumentViewModel = hiltViewModel()
+): InPlaceSigningSession {
+    val context = LocalContext.current
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
+    val shareManager = rememberShareManager(context)
+    val scope = rememberCoroutineScope()
+    var signedCopy by remember { mutableStateOf<SignDocumentEvent.SignedCopyReady?>(null) }
+    var showDrawDialog by remember { mutableStateOf(false) }
+
+    val scanLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
+            is ScannerResult.PdfReady -> viewModel.saveSignatureFromPdf(scanResult.uri)
+            else -> Unit
+        }
+    }
+    val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) viewModel.saveSignatureFromImage(OperationalUri.from(uri))
+    }
+
+    // Load once per document. Keyed on documentId ONLY: [currentPageIndex] just seeds
+    // the entry page at first run — re-keying on it would reload on every page swipe and
+    // wipe the placed signature. Ongoing page changes flow through onPageChanged instead.
+    LaunchedEffect(documentId) {
+        viewModel.load(documentId, currentPageIndex)
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                SignDocumentEvent.NavigateBack -> onExit()
+                SignDocumentEvent.NavigateToCapacityPaywall -> onNavigateToCapacityPaywall()
+                is SignDocumentEvent.SignedCopyReady -> signedCopy = event
+                is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
+                is SignDocumentEvent.ShowSuccess -> snackbarHostState.showSnackbar(event.message)
+            }
+        }
+    }
+
+    signedCopy?.let { ready ->
+        val copy = ready.document
+        SignedCopyReadyDialog(
+            document = copy,
+            canPromoteSignature = ready.canPromoteSignature,
+            onSaveForFuture = viewModel::promoteSignatureToDefault,
+            onDismiss = {
+                signedCopy = null
+                onExit()
+            },
+            onOpen = {
+                signedCopy = null
+                onOpenSignedDocument(copy.id)
+            },
+            onShare = {
+                scope.launch {
+                    val intent = shareManager.buildShareIntent(copy.toShareableDocument(), awaitPrepared = false)
+                    if (intent == null) {
+                        snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                    } else {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent.createChooser(
+                                    intent,
+                                    context.getString(R.string.share_signed_copy)
+                                )
+                            )
+                        }.onFailure {
+                            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    if (showDrawDialog) {
+        DrawSignatureDialog(
+            onDismiss = { showDrawDialog = false },
+            onConfirm = { drawn ->
+                showDrawDialog = false
+                viewModel.useDrawnSignature(drawn)
+            }
+        )
+    }
+
+    return remember(state) {
+        InPlaceSigningSession(
+            state = state,
+            onDrawSignature = { showDrawDialog = true },
+            onUseSavedSignature = viewModel::useSavedSignature,
+            onScanSignature = {
+                val activity = context as? Activity ?: return@InPlaceSigningSession
+                scannerClient.startScan(
+                    activity = activity,
+                    pageLimit = 1,
+                    onLaunchRequest = scanLauncher::launch,
+                    onFailure = { _, _ -> }
+                )
+            },
+            onPickSignature = { imageLauncher.launch("image/*") },
+            onPlacementChange = viewModel::updatePlacement,
+            onMoveSignature = viewModel::moveSignature,
+            onResizeSignature = viewModel::resizeSignature,
+            onPageAspectRatio = viewModel::onPageAspectRatio,
+            onPageChanged = viewModel::onPageChanged,
+            onGoToFoundField = viewModel::goToFoundField,
+            onSave = viewModel::saveSignedCopy,
+            onCancelSave = viewModel::cancelSave,
+            onCancel = viewModel::back
+        )
+    }
+}
+
+/** State + callbacks the detail host binds to the shared viewer overlay, source sheet and bottom bar. */
+@Stable
+class InPlaceSigningSession(
+    val state: SignDocumentUiState,
+    val onDrawSignature: () -> Unit,
+    val onUseSavedSignature: () -> Unit,
+    val onScanSignature: () -> Unit,
+    val onPickSignature: () -> Unit,
+    val onPlacementChange: (SignaturePlacement) -> Unit,
+    val onMoveSignature: (SignatureNudgeDirection) -> Unit,
+    val onResizeSignature: (Float) -> Unit,
+    val onPageAspectRatio: (Float) -> Unit,
+    val onPageChanged: (Int) -> Unit,
+    val onGoToFoundField: () -> Unit,
+    val onSave: () -> Unit,
+    val onCancelSave: () -> Unit,
+    val onCancel: () -> Unit
+) {
+    val hasSignature: Boolean get() = state.signaturePreview != null
+}
+
+/**
+ * Source-picker content (draw / saved / gallery / photo) for the in-place signing
+ * host — the body of the detail screen's source `ModalBottomSheet`. The host owns
+ * the sheet and its "two-close rule" (dismiss = exit signing when no signature yet,
+ * else back to placement); this only renders the options.
+ */
+@Composable
+fun SignatureSourceSheetContent(
+    session: InPlaceSigningSession,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        SignatureSourcePanel(
+            hasSignature = session.hasSignature,
+            hasSavedSignature = session.state.hasSavedSignature,
+            foundField = session.state.foundSignatureField,
+            onDrawSignature = session.onDrawSignature,
+            onUseSavedSignature = session.onUseSavedSignature,
+            onScanSignature = session.onScanSignature,
+            onPickSignature = session.onPickSignature
+        )
+    }
+}
+
+/**
+ * Docked bottom action bar for the in-place placement phase: Save (primary) +
+ * Cancel, plus the "original stays unchanged" reassurance. Save is disabled until a
+ * signature is placed and after a completed save (terminal), matching the standalone
+ * screen.
+ */
+@Composable
+fun SignatureActionBar(
+    session: InPlaceSigningSession,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    // Deliberately not BeamAdaptiveContent here: that fills max height, which would
+    // starve the weight(1f) viewer above to zero. This bar must wrap its content
+    // height so the shared document keeps the space. We still read the adaptive
+    // policy for the stacked-CTA decision without filling.
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val policy = BeamUi.layoutFor(
+            width = maxWidth,
+            height = maxHeight,
+            fontScale = LocalDensity.current.fontScale
+        ).adaptivePolicy
+        Column(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            SignatureBottomActions(
+                state = session.state,
+                useStackedActions = policy.useStackedActionCta || policy.isLargeFontScale,
+                onCancel = session.onCancel,
+                onCancelSave = session.onCancelSave,
+                onSave = session.onSave,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    BeamIcons.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(BeamUi.iconSm)
+                )
+                Spacer(Modifier.width(BeamUi.space8))
+                Text(
+                    text = stringResource(R.string.signing_trust_original_stays),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSub
+                )
+            }
+        }
+    }
+}
+
 
 @Composable
 private fun SignDocumentBody(
@@ -655,7 +901,8 @@ private fun SignatureSaveButton(
 ) {
     Button(
         onClick = onSave,
-        enabled = state.signaturePreview != null && state.pageCount > 0 && !state.isSaving,
+        enabled = state.signaturePreview != null && state.pageCount > 0 &&
+            !state.isSaving && !state.saveCompleted,
         modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
         shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
     ) {
@@ -772,6 +1019,40 @@ private fun SignatureSourcePanel(
                     )
                 }
             )
+        }
+    }
+}
+
+/**
+ * Compact −/+ resize pill tethered to the signature (WCAG 2.2 SC 2.5.7 non-drag
+ * alternative for resizing). Move-by-tap for sighted-motor users is intentionally
+ * dropped here per product decision; TalkBack still exposes move actions on the
+ * overlay, and moving is done by dragging the signature body.
+ */
+@Composable
+private fun SignatureResizePill(
+    onResize: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space4),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PreciseGlyphButton(
+                glyph = "−",
+                actionLabel = stringResource(R.string.signature_shrink)
+            ) { onResize(-SignatureScalePolicy.RESIZE_STEP_PERCENT) }
+            PreciseGlyphButton(
+                glyph = "+",
+                actionLabel = stringResource(R.string.signature_grow)
+            ) { onResize(SignatureScalePolicy.RESIZE_STEP_PERCENT) }
         }
     }
 }
@@ -1330,28 +1611,223 @@ private fun SigningPage(
     }
 }
 
+/**
+ * Interactive signature layer for **in-place signing**, built to drop into the
+ * shared PDF viewer's `pageOverlay` slot. It fills the page cell and treats that
+ * rect as the page coordinate space (percent placement), so the same viewer that
+ * renders the document also hosts the signature — no second pager, no re-render,
+ * no layout jump. Renders **only** the signature (the viewer owns the page bitmap
+ * and its border). Drag to move, pinch or corner handles to resize; TalkBack and
+ * the tethered nudge cluster cover the WCAG 2.2 SC 2.5.7 non-drag alternative.
+ */
+@Composable
+fun SignatureOverlay(
+    signatureBitmap: Bitmap,
+    placement: SignaturePlacement,
+    pageIndex: Int,
+    onPlacementChange: (SignaturePlacement) -> Unit,
+    onMoveSignature: (SignatureNudgeDirection) -> Unit,
+    onResizeSignature: (Float) -> Unit,
+    onPageAspectRatio: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopStart
+    ) {
+        val density = LocalDensity.current
+        val pageWidthPx = with(density) { maxWidth.toPx() }
+        val pageHeightPx = with(density) { maxHeight.toPx() }
+        if (pageWidthPx <= 0f || pageHeightPx <= 0f) return@BoxWithConstraints
+
+        // The displayed page cell is the placement's reference frame; report its
+        // aspect so the nudge policy can clamp the signature vertically.
+        LaunchedEffect(pageWidthPx, pageHeightPx) {
+            onPageAspectRatio(pageWidthPx / pageHeightPx)
+        }
+
+        val currentPlacement by rememberUpdatedState(placement)
+        val signatureWidth = pageWidthPx * placement.widthPercent
+        val signatureHeight = signatureWidth / signatureBitmap.width * signatureBitmap.height
+        val x = (pageWidthPx * placement.xPercent).toInt()
+        val y = (pageHeightPx * placement.yPercent).toInt()
+        val signatureAspectRatio = signatureBitmap.width.toFloat() / signatureBitmap.height.toFloat()
+
+        val overlayStateDescription = stringResource(
+            R.string.signature_overlay_state,
+            pageIndex + 1,
+            (placement.xPercent * 100).roundToInt(),
+            (placement.yPercent * 100).roundToInt()
+        )
+        val moveUpLabel = stringResource(R.string.signature_nudge_up)
+        val moveDownLabel = stringResource(R.string.signature_nudge_down)
+        val moveLeftLabel = stringResource(R.string.signature_nudge_left)
+        val moveRightLabel = stringResource(R.string.signature_nudge_right)
+        val growLabel = stringResource(R.string.signature_grow)
+        val shrinkLabel = stringResource(R.string.signature_shrink)
+
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(x, y) }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = overlayStateDescription
+                    customActions = listOf(
+                        CustomAccessibilityAction(moveUpLabel) {
+                            onMoveSignature(SignatureNudgeDirection.Up); true
+                        },
+                        CustomAccessibilityAction(moveDownLabel) {
+                            onMoveSignature(SignatureNudgeDirection.Down); true
+                        },
+                        CustomAccessibilityAction(moveLeftLabel) {
+                            onMoveSignature(SignatureNudgeDirection.Left); true
+                        },
+                        CustomAccessibilityAction(moveRightLabel) {
+                            onMoveSignature(SignatureNudgeDirection.Right); true
+                        },
+                        CustomAccessibilityAction(growLabel) {
+                            onResizeSignature(SignatureScalePolicy.RESIZE_STEP_PERCENT); true
+                        },
+                        CustomAccessibilityAction(shrinkLabel) {
+                            onResizeSignature(-SignatureScalePolicy.RESIZE_STEP_PERCENT); true
+                        }
+                    )
+                }
+                .pointerInput(pageWidthPx, pageHeightPx, signatureAspectRatio) {
+                    detectTransformGestures(panZoomLock = true) { _, pan, zoom, _ ->
+                        val basePlacement = currentPlacement
+                        val oldWidth = pageWidthPx * basePlacement.widthPercent
+                        val oldHeight = oldWidth / signatureAspectRatio
+                        val newWidthPercent = SignatureScalePolicy.scaleWidth(
+                            widthPercent = basePlacement.widthPercent,
+                            zoomChange = zoom
+                        )
+                        val newWidth = pageWidthPx * newWidthPercent
+                        val newHeight = newWidth / signatureAspectRatio
+                        val newX = (
+                            pageWidthPx * basePlacement.xPercent +
+                                pan.x -
+                                (newWidth - oldWidth) / 2f
+                            ).coerceIn(0f, (pageWidthPx - newWidth).coerceAtLeast(0f))
+                        val newY = (
+                            pageHeightPx * basePlacement.yPercent +
+                                pan.y -
+                                (newHeight - oldHeight) / 2f
+                            ).coerceIn(0f, (pageHeightPx - newHeight).coerceAtLeast(0f))
+                        onPlacementChange(
+                            basePlacement.copy(
+                                xPercent = newX / pageWidthPx,
+                                yPercent = newY / pageHeightPx,
+                                widthPercent = newWidthPercent
+                            )
+                        )
+                    }
+                },
+            contentAlignment = Alignment.TopStart
+        ) {
+            Image(
+                bitmap = signatureBitmap.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.size(
+                    with(density) { signatureWidth.toDp() },
+                    with(density) { signatureHeight.toDp() }
+                )
+            )
+            SignatureEditCorners(
+                modifier = Modifier.size(
+                    with(density) { signatureWidth.toDp() },
+                    with(density) { signatureHeight.toDp() }
+                ),
+                onCornerDrag = { corner, dragAmount ->
+                    val basePlacement = currentPlacement
+                    val oldWidth = pageWidthPx * basePlacement.widthPercent
+                    val oldHeight = oldWidth / signatureAspectRatio
+                    val horizontalDelta = dragAmount.x * corner.horizontalDirection
+                    val verticalDelta = dragAmount.y * corner.verticalDirection * signatureAspectRatio
+                    val sizeDelta = if (abs(horizontalDelta) >= abs(verticalDelta)) {
+                        horizontalDelta
+                    } else {
+                        verticalDelta
+                    }
+                    val newWidthPercent = SignatureScalePolicy.clampWidth(
+                        (oldWidth + sizeDelta) / pageWidthPx
+                    )
+                    val newWidth = pageWidthPx * newWidthPercent
+                    val newHeight = newWidth / signatureAspectRatio
+                    val oldX = pageWidthPx * basePlacement.xPercent
+                    val oldY = pageHeightPx * basePlacement.yPercent
+                    val newX = if (corner.anchorsRight) {
+                        oldX + oldWidth - newWidth
+                    } else {
+                        oldX
+                    }.coerceIn(0f, (pageWidthPx - newWidth).coerceAtLeast(0f))
+                    val newY = if (corner.anchorsBottom) {
+                        oldY + oldHeight - newHeight
+                    } else {
+                        oldY
+                    }.coerceIn(0f, (pageHeightPx - newHeight).coerceAtLeast(0f))
+                    onPlacementChange(
+                        basePlacement.copy(
+                            xPercent = newX / pageWidthPx,
+                            yPercent = newY / pageHeightPx,
+                            widthPercent = newWidthPercent
+                        )
+                    )
+                }
+            )
+        }
+
+        // Small −/+ resize pill tethered to the signature (WCAG 2.2 SC 2.5.7 non-drag
+        // alternative for resizing). Flips above/below and clamps horizontally to stay
+        // on-page. Moving is by dragging the signature body (TalkBack move actions live
+        // on the overlay).
+        var controlsSize by remember { mutableStateOf(IntSize.Zero) }
+        val gapPx = with(density) { BeamUi.space8.toPx() }
+        val controlsW = controlsSize.width.toFloat()
+        val controlsH = controlsSize.height.toFloat()
+        val signatureCenterX = x + signatureWidth / 2f
+        val placeAbove = y - gapPx - controlsH >= 0f
+        val controlsY = (if (placeAbove) y - gapPx - controlsH else y + signatureHeight + gapPx)
+            .coerceIn(0f, (pageHeightPx - controlsH).coerceAtLeast(0f))
+        val controlsX = (signatureCenterX - controlsW / 2f)
+            .coerceIn(0f, (pageWidthPx - controlsW).coerceAtLeast(0f))
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(controlsX.roundToInt(), controlsY.roundToInt()) }
+                .onSizeChanged { controlsSize = it }
+        ) {
+            SignatureResizePill(onResize = onResizeSignature)
+        }
+    }
+}
+
 @Composable
 private fun SignatureEditCorners(
     modifier: Modifier = Modifier,
     onCornerDrag: (SignatureEditCorner, Offset) -> Unit
 ) {
-    val color = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
+    val color = MaterialTheme.colorScheme.primary
+    val knobFill = MaterialTheme.colorScheme.primary
+    val knobInner = MaterialTheme.colorScheme.onPrimary
     Box(modifier = modifier) {
+        // A full selection frame (like a familiar image/text box) with a prominent
+        // grab knob at the bottom-right for resizing, and subtle dots at the other
+        // corners. Reads clearly as "selected, drag the corner to resize".
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokeWidth = 2.dp.toPx()
-            val cornerLength = minOf(size.width, size.height) * 0.22f
-
-            drawLine(color, Offset.Zero, Offset(cornerLength, 0f), strokeWidth, StrokeCap.Round)
-            drawLine(color, Offset.Zero, Offset(0f, cornerLength), strokeWidth, StrokeCap.Round)
-
-            drawLine(color, Offset(size.width, 0f), Offset(size.width - cornerLength, 0f), strokeWidth, StrokeCap.Round)
-            drawLine(color, Offset(size.width, 0f), Offset(size.width, cornerLength), strokeWidth, StrokeCap.Round)
-
-            drawLine(color, Offset(0f, size.height), Offset(cornerLength, size.height), strokeWidth, StrokeCap.Round)
-            drawLine(color, Offset(0f, size.height), Offset(0f, size.height - cornerLength), strokeWidth, StrokeCap.Round)
-
-            drawLine(color, Offset(size.width, size.height), Offset(size.width - cornerLength, size.height), strokeWidth, StrokeCap.Round)
-            drawLine(color, Offset(size.width, size.height), Offset(size.width, size.height - cornerLength), strokeWidth, StrokeCap.Round)
+            val strokeWidth = 1.5.dp.toPx()
+            drawRect(
+                color = color.copy(alpha = 0.9f),
+                topLeft = Offset.Zero,
+                size = size,
+                style = Stroke(width = strokeWidth)
+            )
+            val subtleR = 3.dp.toPx()
+            drawCircle(color.copy(alpha = 0.9f), subtleR, Offset(0f, 0f))
+            drawCircle(color.copy(alpha = 0.9f), subtleR, Offset(size.width, 0f))
+            drawCircle(color.copy(alpha = 0.9f), subtleR, Offset(0f, size.height))
+            // Prominent resize knob (bottom-right).
+            val knobR = 7.dp.toPx()
+            drawCircle(knobInner, knobR + strokeWidth, Offset(size.width, size.height))
+            drawCircle(knobFill, knobR, Offset(size.width, size.height))
         }
 
         SignatureEditCorner.values().forEach { corner ->

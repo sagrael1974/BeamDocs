@@ -13,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -316,7 +317,15 @@ internal fun PdfWorkspaceContent(
     showThumbnailPlaceholder: Boolean = true,
     showEmptyPageSurface: Boolean = true,
     onPageContentSettled: (Int) -> Unit = {},
-    sharedPageModifier: @Composable (Int) -> Modifier = { Modifier }
+    sharedPageModifier: @Composable (Int) -> Modifier = { Modifier },
+    // When false, pages don't zoom/pan and any zoom is reset — in-place signing
+    // keeps the page fixed while an overlay owns drag/pinch.
+    zoomEnabled: Boolean = true,
+    // Overlay drawn on top of each page's bitmap, inside the page's own transform
+    // box, so it shares the page coordinate space (and rides zoom/pan). Default
+    // no-op. In-place signing renders its interactive signature layer here for the
+    // current page instead of mounting a second pager.
+    pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
     val pagerState = rememberPagerState(pageCount = { uiState.pageCount.coerceAtLeast(1) })
@@ -423,7 +432,9 @@ internal fun PdfWorkspaceContent(
                                     .fillMaxSize()
                             },
                             pageInnerPadding = pageInnerPadding,
-                            sharedModifier = sharedPageModifier(pageIndex)
+                            sharedModifier = sharedPageModifier(pageIndex),
+                            zoomEnabled = zoomEnabled,
+                            pageOverlay = pageOverlay
                         )
                     }
                 }
@@ -531,7 +542,9 @@ private fun PdfViewerPageItem(
     pageInnerPadding: Dp = BeamUi.space8,
     showEmptyPageSurface: Boolean = true,
     onPageContentSettled: (Int) -> Unit = {},
-    sharedModifier: Modifier = Modifier
+    sharedModifier: Modifier = Modifier,
+    zoomEnabled: Boolean = true,
+    pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
 ) {
     val transformState = rememberDocumentPageTransformState(pageIndex)
     LaunchedEffect(rotationRequest) {
@@ -564,6 +577,7 @@ private fun PdfViewerPageItem(
     ) {
         ZoomableDocumentTransformBox(
             transformState = transformState,
+            gesturesEnabled = zoomEnabled,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(pageInnerPadding)
@@ -586,6 +600,9 @@ private fun PdfViewerPageItem(
                     )
                 }
             }
+            // Layered over the page bitmap, inside the transform box, so it shares
+            // the page's coordinate space (fills the same rect as the Fit bitmap).
+            pageOverlay(pageIndex)
         }
     }
 }

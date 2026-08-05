@@ -223,6 +223,13 @@ class PdfViewerViewModel @Inject constructor(
         scheduleAdjacentPrefetch(pageIndex, targetWidthPx)
     }
 
+    /** Programmatically scroll the pager to [pageIndex] (e.g. the signing "go to last page" hint). */
+    fun requestPageScroll(pageIndex: Int) {
+        val pageCount = _uiState.value.pageCount
+        if (pageIndex !in 0 until pageCount) return
+        _uiState.value = _uiState.value.copy(pageScrollRequest = nextPageScrollRequest(pageIndex))
+    }
+
     fun onPageNeedsRender(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         val pageCount = _uiState.value.pageCount
         if (pageIndex !in 0 until pageCount) return

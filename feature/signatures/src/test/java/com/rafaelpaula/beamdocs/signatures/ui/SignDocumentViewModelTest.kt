@@ -38,6 +38,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.check
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -110,6 +111,17 @@ class SignDocumentViewModelTest {
 
         assertEquals(19, vm.uiState.value.currentPageIndex)
         assertEquals(20, vm.uiState.value.pageCount)
+    }
+
+    @Test
+    fun `detail entry signs on the viewed page without a forced last-page jump`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+
+        vm.load(7L, initialPageIndex = 5)
+
+        // v2.3 "sign where you are": stays on the entry page, no scroll to the last page.
+        assertEquals(5, vm.uiState.value.currentPageIndex)
     }
 
     @Test
@@ -193,11 +205,13 @@ class SignDocumentViewModelTest {
 
         vm.saveSignedCopy()
 
-        verify(saveSignedCopyUseCase).invoke(
+        vm.saveSignedCopy()
+        verify(saveSignedCopyUseCase, times(1)).invoke(
             eq(7L),
             check { placement -> assertEquals(12, placement.pageIndex) },
             eq("files/default.png")
         )
+        assertTrue(vm.uiState.value.saveCompleted)
     }
 
     @Test
