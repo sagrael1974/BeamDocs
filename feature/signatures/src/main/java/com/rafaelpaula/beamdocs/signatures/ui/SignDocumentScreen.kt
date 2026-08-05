@@ -84,7 +84,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -156,60 +155,19 @@ fun SignDocumentRoute(
 }
 
 /**
- * Signing hosted in place — no Scaffold/TopAppBar of its own — so it can be
- * embedded on another screen (e.g. the document detail view) instead of being a
- * full navigation destination. Shares every bit of signing logic with
- * [SignDocumentRoute] through [SignDocumentSessionHost]; only the surrounding
- * chrome differs. [onExit] fires when the session asks to close (cancel/back);
- * [onOpenSignedDocument] fires when the user opens the freshly signed copy.
- */
-@Composable
-fun EmbeddedSignDocument(
-    documentId: Long,
-    initialPageIndex: Int? = null,
-    onExit: () -> Unit,
-    onOpenSignedDocument: (Long) -> Unit,
-    onNavigateToCapacityPaywall: () -> Unit,
-    bottomChromeMinHeight: Dp = 0.dp,
-    modifier: Modifier = Modifier,
-    viewModel: SignDocumentViewModel = hiltViewModel()
-) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    Box(modifier = modifier.fillMaxSize()) {
-        SignDocumentSessionHost(
-            documentId = documentId,
-            initialPageIndex = initialPageIndex,
-            viewModel = viewModel,
-            snackbarHostState = snackbarHostState,
-            onExit = onExit,
-            onOpenSignedDocument = onOpenSignedDocument,
-            onNavigateToCapacityPaywall = onNavigateToCapacityPaywall,
-            bottomChromeMinHeight = bottomChromeMinHeight,
-            contentPadding = PaddingValues(0.dp)
-        )
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
-    }
-}
-
-/**
  * All signing-session wiring (ViewModel load, event collection, scan/image
  * launchers, draw + success dialogs) with the page body rendered into
- * [contentPadding]. Chrome-agnostic, so both [SignDocumentRoute] (full screen) and
- * [EmbeddedSignDocument] (in place) reuse it without duplicating any logic.
+ * [contentPadding]. Used by the standalone [SignDocumentRoute] (list entry points).
+ * In-place signing on the detail screen uses [rememberInPlaceSigningSession] instead.
  */
 @Composable
 private fun SignDocumentSessionHost(
     documentId: Long,
-    initialPageIndex: Int? = null,
     viewModel: SignDocumentViewModel,
     snackbarHostState: SnackbarHostState,
     onExit: () -> Unit,
     onOpenSignedDocument: (Long) -> Unit,
     onNavigateToCapacityPaywall: () -> Unit,
-    bottomChromeMinHeight: Dp = 0.dp,
     contentPadding: PaddingValues
 ) {
     val context = LocalContext.current
@@ -234,7 +192,7 @@ private fun SignDocumentSessionHost(
     }
 
     LaunchedEffect(documentId) {
-        viewModel.load(documentId, initialPageIndex)
+        viewModel.load(documentId)
     }
 
     LaunchedEffect(Unit) {
@@ -321,8 +279,7 @@ private fun SignDocumentSessionHost(
         onBack = viewModel::back,
         onCancel = viewModel::back,
         onCancelSave = viewModel::cancelSave,
-        onSave = viewModel::saveSignedCopy,
-        bottomChromeMinHeight = bottomChromeMinHeight
+        onSave = viewModel::saveSignedCopy
     )
 }
 
@@ -582,8 +539,7 @@ private fun SignDocumentBody(
     onBack: () -> Unit,
     onCancel: () -> Unit,
     onCancelSave: () -> Unit,
-    onSave: () -> Unit,
-    bottomChromeMinHeight: Dp = 0.dp
+    onSave: () -> Unit
 ) {
     when {
         state.isLoading -> Box(
@@ -628,8 +584,7 @@ private fun SignDocumentBody(
             onPageAspectRatio = onPageAspectRatio,
             onCancel = onCancel,
             onCancelSave = onCancelSave,
-            onSave = onSave,
-            bottomChromeMinHeight = bottomChromeMinHeight
+            onSave = onSave
         )
     }
 }
@@ -653,8 +608,7 @@ private fun SignContent(
     onPageAspectRatio: (Float) -> Unit,
     onCancel: () -> Unit,
     onCancelSave: () -> Unit,
-    onSave: () -> Unit,
-    bottomChromeMinHeight: Dp
+    onSave: () -> Unit
 ) {
     BeamAdaptiveContent { metrics ->
         val policy = metrics.adaptivePolicy
@@ -767,13 +721,10 @@ private fun SignContent(
                     }
                 }
 
-                // Fixed docked footer (constant height regardless of signature state):
-                // Save/Cancel plus the "original stays" reassurance, approximating the
-                // detail control rail's footprint so the document height stays put.
+                // Docked footer: Save/Cancel plus the "original stays" reassurance.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = bottomChromeMinHeight)
                         .padding(horizontal = metrics.screenPaddingHorizontal)
                         .navigationBarsPadding()
                         .padding(top = BeamUi.space8, bottom = BeamUi.space12),
