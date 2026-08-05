@@ -190,6 +190,7 @@ import kotlin.math.roundToInt
 fun DocumentDetailRoute(
     documentId: Long,
     openReminderSheet: Boolean,
+    startSigning: Boolean = false,
     thumbnailHandoff: DocumentThumbnailHandoff? = null,
     detailChromeVisible: Boolean,
     routeTelemetryKey: String = "document-$documentId",
@@ -201,6 +202,7 @@ fun DocumentDetailRoute(
     onNavigateToDocuments: () -> Unit,
     onPdfFirstPageRendered: (Long) -> Unit = {},
     onOpenReminderSheetConsumed: (Long) -> Unit = {},
+    onStartSigningConsumed: (Long) -> Unit = {},
     viewModel: DocumentDetailViewModel = hiltViewModel(),
     pdfViewerViewModel: PdfViewerViewModel = hiltViewModel()
 ) {
@@ -396,6 +398,8 @@ fun DocumentDetailRoute(
         snackbarHostState = snackbarHostState,
         openReminderSheet = openReminderSheet,
         onOpenReminderSheetConsumed = { onOpenReminderSheetConsumed(documentId) },
+        startSigning = startSigning,
+        onStartSigningConsumed = { onStartSigningConsumed(documentId) },
         detailChromeVisible = detailChromeVisible,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
         onRequestPageScroll = pdfViewerViewModel::requestPageScroll,
@@ -658,6 +662,8 @@ fun DocumentDetailScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     openReminderSheet: Boolean = false,
     onOpenReminderSheetConsumed: () -> Unit = {},
+    startSigning: Boolean = false,
+    onStartSigningConsumed: () -> Unit = {},
     detailChromeVisible: Boolean = true,
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRequestPageScroll: (Int) -> Unit = {},
@@ -750,6 +756,18 @@ fun DocumentDetailScreen(
     }
 
     val viewerState = rememberDocumentViewerState()
+    // Post-scan "Sign now" saves the document and lands here with signing armed, so
+    // the app has one signing surface instead of a second screen after the save form.
+    // Consume the request even when signing is not installed, otherwise it would
+    // survive and fire on some later visit to this document.
+    LaunchedEffect(startSigning, doc?.id) {
+        if (!startSigning || doc == null) return@LaunchedEffect
+        if (signingUi != null) {
+            viewerState.collapseOcr()
+            signingMode = true
+        }
+        onStartSigningConsumed()
+    }
     val ocrActionFocusRequester = remember { FocusRequester() }
     val ocrBodyNestedScrollConnection = remember(viewerState) {
         object : NestedScrollConnection {

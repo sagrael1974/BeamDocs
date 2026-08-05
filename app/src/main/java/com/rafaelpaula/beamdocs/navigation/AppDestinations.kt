@@ -549,6 +549,7 @@ internal fun BeamDocsAppNavHost(
             DocumentDetailRoute(
                 documentId = id,
                 openReminderSheet = documentTransitionCoordinator.shouldOpenReminderSheet(id),
+                startSigning = documentTransitionCoordinator.shouldStartSigning(id),
                 thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
                 routeTelemetryKey = backStackEntry.id,
                 routeEnteredAtMillis = routeEnteredAtMillis,
@@ -570,6 +571,9 @@ internal fun BeamDocsAppNavHost(
                 },
                 onOpenReminderSheetConsumed = { documentId ->
                     documentTransitionCoordinator.consumeReminderSheetRequest(documentId)
+                },
+                onStartSigningConsumed = { documentId ->
+                    documentTransitionCoordinator.consumeSigningRequest(documentId)
                 },
                 onNavigateToPaywall = { source ->
                     navController.navigate(Routes.paywall(source)) {
@@ -661,11 +665,18 @@ internal fun BeamDocsAppNavHost(
                         launchSingleTop = true
                     }
                 },
+                // Post-scan "Sign now": the review already saved the document, so hand
+                // off to Detail with signing armed rather than to the standalone signing
+                // screen. Signing then happens on the same in-place surface as everywhere
+                // else, and leaving it drops the user on the document, not on a dead end.
                 onNavigateToSignDocument = { documentId ->
-                    navController.navigate(Routes.signDocument(documentId)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
+                    beginDocumentDetailFadeNavigation(
+                        navController = navController,
+                        documentTransitionCoordinator = documentTransitionCoordinator,
+                        documentId = documentId,
+                        startSigning = true,
+                        popUpToDocuments = true
+                    )
                 },
                 onReady = {},
                 onReviewExitStarted = onPostScanReviewExitStarted,
@@ -700,11 +711,15 @@ internal fun BeamDocsAppNavHost(
                         launchSingleTop = true
                     }
                 },
+                // Same handoff as the non-session post-scan route above.
                 onNavigateToSignDocument = { documentId ->
-                    navController.navigate(Routes.signDocument(documentId)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
+                    beginDocumentDetailFadeNavigation(
+                        navController = navController,
+                        documentTransitionCoordinator = documentTransitionCoordinator,
+                        documentId = documentId,
+                        startSigning = true,
+                        popUpToDocuments = true
+                    )
                 },
                 onHandoffPreviewReady = { bitmap, pageCount ->
                     onPostScanReviewSessionHandoffPreviewReady(sessionId, bitmap, pageCount)
@@ -837,12 +852,18 @@ private fun beginDocumentDetailFadeNavigation(
     documentTransitionCoordinator: DocumentTransitionCoordinator,
     documentId: Long,
     openReminder: Boolean = false,
+    startSigning: Boolean = false,
     popUpToDocuments: Boolean = false
 ) {
     if (openReminder) {
         documentTransitionCoordinator.requestReminderSheet(documentId)
     } else {
         documentTransitionCoordinator.clearReminderSheetRequest()
+    }
+    if (startSigning) {
+        documentTransitionCoordinator.requestSigning(documentId)
+    } else {
+        documentTransitionCoordinator.clearSigningRequest()
     }
     documentTransitionCoordinator.beginDetailEntry()
     navController.navigate(Routes.documentDetail(documentId)) {
