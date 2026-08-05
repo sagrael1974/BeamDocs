@@ -791,9 +791,10 @@ fun DocumentDetailScreen(
     // returns to the normal detail view — not out of the document.
     BackHandler(enabled = signingMode) { signingMode = false }
 
-    // Open the source picker when signing starts; close it (and stop reopening) once
-    // signing ends. Auto-close on placement is handled where the session is hosted.
-    LaunchedEffect(signingMode) { showSignatureSources = signingMode }
+    // Leaving signing mode always closes the source picker. Whether it *opens* is
+    // decided where the session is hosted, once the session has loaded — opening it
+    // here would flash it over a session that already carries a saved signature.
+    LaunchedEffect(signingMode) { if (!signingMode) showSignatureSources = false }
 
     DocumentDetailPredictiveBackHandler(
         enabled = detailBackHandlerEnabled,
@@ -911,10 +912,18 @@ fun DocumentDetailScreen(
                     } else {
                         null
                     }
-                    // Once a signature is placed, drop the source sheet (it reopens on demand
-                    // via the floating "change signature" affordance).
-                    LaunchedEffect(signingSession?.hasSignature) {
-                        if (signingSession?.hasSignature == true) showSignatureSources = false
+                    // The source sheet exists to pick ink, so it opens only when the session
+                    // has none. A saved default signature is already loaded by the session,
+                    // which means signing opens straight into placement and the sheet waits
+                    // for the floating "change signature" affordance.
+                    //
+                    // Gated on the load resolving: on the loading frame hasSignature is still
+                    // false, so deciding then flashes the sheet open and shut again the moment
+                    // the default arrives — the user never gets to use it.
+                    LaunchedEffect(signingSession?.state?.isLoading, signingSession?.hasSignature) {
+                        val session = signingSession ?: return@LaunchedEffect
+                        if (session.state.isLoading) return@LaunchedEffect
+                        showSignatureSources = !session.hasSignature
                     }
                     // Keep the signing VM's page synced to the viewer's authoritative visible
                     // page (drives which page gets edited/saved). Effect-based rather than via
