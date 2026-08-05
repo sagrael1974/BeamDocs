@@ -425,7 +425,6 @@
     <string name="change_signature_photo">Change</string>
     <string name="use_saved_signature">Use saved</string>
     <string name="signature_size">Signature size</string>
-    <string name="save_signed_copy">Save signed copy</string>
     <string name="signature_error_save">Could not save signature.</string>
     <string name="signature_error_pdf">Could not create signed PDF.</string>
     <string name="signature_error_document">Document unavailable.</string>
