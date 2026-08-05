@@ -120,6 +120,7 @@
     <string name="signature_page_indicator">Pagina %1$d di %2$d</string>
     <string name="signature_error_invalid_page">Questa pagina non può più essere firmata. Torna indietro e riprova.</string>
     <string name="signature_go_to_found_field">Vai al campo firma trovato</string>
+    <string name="signature_go_to_last_page">Vai all\'ultima pagina</string>
     <string name="signature_nudge_up">Sposta la firma in alto</string>
     <string name="signature_nudge_down">Sposta la firma in basso</string>
     <string name="signature_nudge_left">Sposta la firma a sinistra</string>

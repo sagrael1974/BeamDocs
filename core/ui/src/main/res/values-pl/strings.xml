@@ -154,6 +154,7 @@
     <string name="signature_page_indicator">Strona %1$d z %2$d</string>
     <string name="signature_error_invalid_page">Tej strony nie można już podpisać. Wróć i spróbuj ponownie.</string>
     <string name="signature_go_to_found_field">Przejdź do znalezionego pola podpisu</string>
+    <string name="signature_go_to_last_page">Przejdź na ostatnią stronę</string>
     <string name="signature_nudge_up">Przesuń podpis w górę</string>
     <string name="signature_nudge_down">Przesuń podpis w dół</string>
     <string name="signature_nudge_left">Przesuń podpis w lewo</string>

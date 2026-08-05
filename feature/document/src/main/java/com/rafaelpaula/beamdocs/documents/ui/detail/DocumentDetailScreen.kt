@@ -9,8 +9,13 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +28,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -127,6 +133,8 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
+import com.rafaelpaula.beamdocs.core.ui.components.BeamPageOverlaySurface
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
@@ -1011,25 +1019,17 @@ fun DocumentDetailScreen(
                                 if (signingSession != null) {
                                     // Re-open the source sheet to change/add a signature —
                                     // never resizes the document.
-                                    Surface(
+                                    BeamPageOverlaySurface(
                                         onClick = { showSignatureSources = true },
                                         modifier = Modifier
                                             .align(Alignment.TopStart)
                                             .padding(BeamUi.space8),
-                                        shape = RoundedCornerShape(BeamRadius.pill),
-                                        color = MaterialTheme.colorScheme.surface,
-                                        contentColor = MaterialTheme.colorScheme.onSurface,
-                                        border = BorderStroke(
-                                            BeamUi.borderThin,
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        )
+                                        contentPadding = PaddingValues(BeamUi.space8)
                                     ) {
                                         Icon(
                                             BeamIcons.Signature,
                                             contentDescription = stringResource(R.string.add_signature_prompt),
-                                            modifier = Modifier
-                                                .padding(BeamUi.space8)
-                                                .size(BeamUi.iconSm)
+                                            modifier = Modifier.size(BeamUi.iconSm)
                                         )
                                     }
                                     // Move/resize controls are now tethered to the signature
@@ -1039,43 +1039,17 @@ fun DocumentDetailScreen(
                                     // "Sign where you are" (v2.3): for multi-page docs, a discreet
                                     // non-blocking hint to jump to the last page (contracts). Tapping
                                     // scrolls there; it naturally disappears once on the last page.
+                                    // Anchored to the viewport bottom, not per page: routing it
+                                    // through pageOverlay would render it against the page cell and
+                                    // could briefly double during a swipe. It sits at BottomCenter
+                                    // so it can never collide with the TopEnd page indicator.
                                     val lastPageIndex = previewPdfStateWithHandoff.pageCount - 1
-                                    if (previewPdfStateWithHandoff.pageCount > 1 &&
-                                        previewPdfStateWithHandoff.visiblePage < lastPageIndex
-                                    ) {
-                                        Surface(
-                                            onClick = { onRequestPageScroll(lastPageIndex) },
-                                            modifier = Modifier
-                                                .align(Alignment.TopCenter)
-                                                .padding(top = BeamUi.space8),
-                                            shape = RoundedCornerShape(BeamRadius.pill),
-                                            color = MaterialTheme.colorScheme.surface,
-                                            contentColor = MaterialTheme.colorScheme.onSurface,
-                                            border = BorderStroke(
-                                                BeamUi.borderThin,
-                                                MaterialTheme.colorScheme.outlineVariant
-                                            )
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(
-                                                    horizontal = BeamUi.space12,
-                                                    vertical = BeamUi.space8
-                                                ),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    BeamIcons.Info,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(BeamUi.iconSm)
-                                                )
-                                                Spacer(Modifier.width(BeamUi.space8))
-                                                Text(
-                                                    text = stringResource(R.string.signature_sign_on_last_page),
-                                                    style = MaterialTheme.typography.labelLarge
-                                                )
-                                            }
-                                        }
-                                    }
+                                    DetailGoToLastPageHint(
+                                        visible = previewPdfStateWithHandoff.pageCount > 1 &&
+                                            previewPdfStateWithHandoff.visiblePage < lastPageIndex,
+                                        onClick = { onRequestPageScroll(lastPageIndex) },
+                                        modifier = Modifier.align(Alignment.BottomCenter)
+                                    )
                                 }
                             }
                             if (signingSession != null) {
@@ -1379,6 +1353,47 @@ fun DocumentDetailScreen(
         )
     }
 
+}
+
+/**
+ * Signing-mode hint anchored to the viewport bottom. Own composable so the
+ * scopeless [AnimatedVisibility] overload resolves — at the call site both a
+ * ColumnScope and a BoxScope are in implicit scope.
+ */
+@Composable
+private fun DetailGoToLastPageHint(
+    visible: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(BeamMotion.standard()) +
+            slideInVertically(BeamMotion.standard()) { it },
+        exit = fadeOut(BeamMotion.fast()) +
+            slideOutVertically(BeamMotion.fast()) { it }
+    ) {
+        BeamPageOverlaySurface(
+            onClick = onClick,
+            modifier = Modifier
+                .padding(bottom = BeamUi.space12)
+                .defaultMinSize(minHeight = BeamUi.minTouchTarget)
+        ) {
+            Icon(
+                BeamIcons.ChevronDown,
+                contentDescription = null,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+            Spacer(Modifier.width(BeamUi.space8))
+            Text(
+                text = stringResource(R.string.signature_go_to_last_page),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 @Composable
