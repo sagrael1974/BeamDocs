@@ -2794,8 +2794,15 @@ private fun DetailPageIndicator(
     val safePageCount = pageCount.coerceAtLeast(1)
     val palette = BeamColors.current
     val displayPage = visiblePage.coerceIn(0, safePageCount - 1) + 1
-    val accessibilityLabel = stringResource(
+    // The pill shows the short form because it is width-capped; a screen reader
+    // has no such constraint and gets the sentence with the word "page" in it.
+    val label = stringResource(
         R.string.pdf_viewer_page_indicator,
+        displayPage,
+        safePageCount
+    )
+    val accessibilityLabel = stringResource(
+        R.string.pdf_viewer_page_indicator_a11y,
         displayPage,
         safePageCount
     )
@@ -2814,7 +2821,7 @@ private fun DetailPageIndicator(
         border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Text(
-            text = accessibilityLabel,
+            text = label,
             modifier = Modifier.padding(
                 horizontal = BeamUi.space10,
                 vertical = BeamUi.space4

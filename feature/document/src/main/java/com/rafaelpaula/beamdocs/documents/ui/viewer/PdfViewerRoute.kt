@@ -708,12 +708,19 @@ private fun PdfViewerPageIndicator(
         displayPage,
         safePageCount
     )
+    // The pill shows the short form because it is width-capped; a screen reader
+    // has no such constraint and gets the sentence with the word "page" in it.
+    val accessibilityLabel = stringResource(
+        R.string.pdf_viewer_page_indicator_a11y,
+        displayPage,
+        safePageCount
+    )
 
     Surface(
         modifier = modifier
             .widthIn(max = PdfViewerPageIndicatorMaxWidth)
             .clearAndSetSemantics {
-                contentDescription = label
+                contentDescription = accessibilityLabel
                 traversalIndex = PdfViewerPageIndicatorTraversalIndex
             },
         shape = RoundedCornerShape(BeamRadius.pill),

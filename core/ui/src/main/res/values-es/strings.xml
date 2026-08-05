@@ -21,6 +21,7 @@
     <string name="detail_action_open_externally">Abrir externamente</string>
     <string name="pdf_viewer_rotate_view">Girar vista</string>
     <string name="pdf_viewer_page_indicator">%1$d de %2$d</string>
+    <string name="pdf_viewer_page_indicator_a11y">Página %1$d de %2$d</string>
     <string name="pdf_viewer_error">No se pudo abrir este PDF.</string>
     <string name="share_pdf">Compartir PDF</string>
     <string name="action_share">Compartir</string>

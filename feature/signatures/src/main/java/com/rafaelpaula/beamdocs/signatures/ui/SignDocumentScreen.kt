@@ -76,6 +76,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -1381,8 +1382,17 @@ private fun SigningPageIndicator(
     modifier: Modifier = Modifier
 ) {
     val displayPage = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0)) + 1
+    // The pill shows the short form because it sits in the cramped top band; a
+    // screen reader has no such constraint and gets the full sentence.
+    val accessibilityLabel = stringResource(
+        R.string.pdf_viewer_page_indicator_a11y,
+        displayPage,
+        pageCount
+    )
     Surface(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = accessibilityLabel
+        },
         shape = RoundedCornerShape(BeamRadius.pill),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
