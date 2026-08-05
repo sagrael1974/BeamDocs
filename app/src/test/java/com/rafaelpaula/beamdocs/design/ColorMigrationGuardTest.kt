@@ -96,7 +96,10 @@ class ColorMigrationGuardTest {
         assertNoMaterialColorRoles(postScanSmartHint, "primary", "primaryContainer", "onPrimary")
         assertContains(postScanSmartHint, "color = palette.secondaryCont")
         assertContains(postScanSmartHint, "color = palette.secondary")
-        assertContains(postScanSmartHint, "palette.onSecondary")
+        // The icon chip is a tinted container, not a filled one, so its ink is
+        // `secondary` rather than `onSecondary` - same pairing the detail Smart
+        // section uses. Pin the tint so the ink cannot silently drop to a neutral.
+        assertContains(postScanSmartHint, "tint = palette.secondary,")
 
         val homeFolders = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/FoldersSection.kt"

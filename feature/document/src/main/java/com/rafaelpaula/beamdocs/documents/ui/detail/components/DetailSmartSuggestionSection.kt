@@ -413,11 +413,11 @@ private fun SmartFolderChoiceRow(
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget),
         shape = RoundedCornerShape(BeamRadius.md),
-        color = if (selected) palette.primaryCont else palette.surface,
-        contentColor = if (selected) palette.onPrimaryCont else palette.text,
+        color = if (selected) palette.secondaryCont else palette.surface,
+        contentColor = if (selected) palette.onSecondaryCont else palette.text,
         border = BorderStroke(
             width = 1.dp,
-            color = if (selected) palette.primary else palette.borderSoft
+            color = if (selected) palette.secondary else palette.borderSoft
         )
     ) {
         Row(
@@ -429,7 +429,7 @@ private fun SmartFolderChoiceRow(
             Icon(
                 imageVector = BeamIcons.Folder,
                 contentDescription = null,
-                tint = if (selected) palette.primary else palette.iconSecondary,
+                tint = if (selected) palette.secondary else palette.iconSecondary,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(Modifier.width(BeamUi.space10))
@@ -444,10 +444,10 @@ private fun SmartFolderChoiceRow(
             Spacer(Modifier.width(BeamUi.space8))
             Surface(
                 shape = RoundedCornerShape(BeamRadius.pill),
-                color = if (selected) palette.primary else androidx.compose.ui.graphics.Color.Transparent,
+                color = if (selected) palette.secondary else androidx.compose.ui.graphics.Color.Transparent,
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (selected) palette.primary else palette.outline
+                    color = if (selected) palette.secondary else palette.outline
                 ),
                 modifier = Modifier.size(24.dp)
             ) {
@@ -455,7 +455,7 @@ private fun SmartFolderChoiceRow(
                     Icon(
                         imageVector = BeamIcons.Check,
                         contentDescription = null,
-                        tint = palette.onPrimary,
+                        tint = palette.onSecondary,
                         modifier = Modifier.padding(4.dp)
                     )
                 }
