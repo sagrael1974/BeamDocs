@@ -58,23 +58,24 @@ class ColorMigrationGuardTest {
             assertContains(signedSource, "palette.success")
         }
 
-        val folderHub = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/FolderHubContent.kt"
-        )
         // The organizer redesign inlined the former attention-panel helpers into the
         // shortcut pills and folder rows, but the approved semantic roles must survive:
         // secondary ink for folder/system content, the muted neutral surface for status
-        // containers, and warning as the sole attention/priority signal.
+        // containers, and warning as the sole attention/priority signal. The pills now
+        // live in `folders/components/FolderHubShortcutRow.kt`.
+        val folderShortcutRow = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubShortcutRow.kt"
+        )
         assertMatches(
-            folderHub,
+            folderShortcutRow,
             Regex("""tint = palette\.iconSecondary""")
         )
         assertMatches(
-            folderHub,
+            folderShortcutRow,
             Regex("""color = palette\.surfaceMuted""")
         )
         assertMatches(
-            folderHub,
+            folderShortcutRow,
             Regex("""\.background\(palette\.warning\)""")
         )
 
@@ -98,7 +99,13 @@ class ColorMigrationGuardTest {
             folderIcon,
             Regex("""color = palette\.surfaceMuted""")
         )
-        listOf(folderHub, folderRow, folderIcon).forEach { folderSource ->
+        // The prohibition covers the whole folder hub, screen and extracted parts alike.
+        val folderHubSources = folderHubSources()
+        assertTrue(
+            "Folder hub sources must be discoverable for the color guard.",
+            folderHubSources.size >= 10
+        )
+        folderHubSources.forEach { folderSource ->
             assertDoesNotContain(folderSource, ".background(palette.error")
             assertDoesNotContain(folderSource, ".background(palette.primary")
         }
@@ -171,6 +178,17 @@ class ColorMigrationGuardTest {
 
     private fun countMatches(files: List<File>, regex: Regex): Int =
         files.sumOf { file -> regex.findAll(file.readText()).count() }
+
+    private fun folderHubSources(): List<String> {
+        val folderHubRoot = repositoryRoot.resolve(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders"
+                .replace("/", File.separator)
+        )
+        return folderHubRoot.walkTopDown()
+            .filter { file -> file.isFile && file.extension == "kt" }
+            .map { file -> file.readText().replace("\r\n", "\n") }
+            .toList()
+    }
 
     private fun source(relativePath: String): String =
         repositoryRoot.resolve(relativePath.replace("/", File.separator)).readText().replace("\r\n", "\n")
