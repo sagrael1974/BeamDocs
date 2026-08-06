@@ -1,14 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import android.content.ActivityNotFoundException
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
-import android.print.PrintAttributes
-import android.print.PrintManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.core.content.ContextCompat
@@ -113,8 +109,6 @@ import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -123,6 +117,10 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.detail.handleOpen
+import com.rafaelpaula.beamdocs.documents.ui.detail.handlePrint
+import com.rafaelpaula.beamdocs.documents.ui.detail.handleShare
+import com.rafaelpaula.beamdocs.documents.ui.detail.sharePlainText
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
@@ -275,7 +273,8 @@ fun PostScanReviewRoute(
                     finishReview(null)
                     onNavigateToDocuments()
                 }
-                is DocumentDetailEvent.ShareDocument -> handleShare(context, event.uiModel, controller, shareManager)
+                is DocumentDetailEvent.ShareDocument ->
+                    handleShare(context, event.uiModel, controller, shareManager, awaitPrepared = false)
                 is DocumentDetailEvent.OpenDocument -> handleOpen(context, event.uiModel, controller, shareManager)
                 is DocumentDetailEvent.PrintDocument -> handlePrint(context, event.uiModel, controller, shareManager)
                 is DocumentDetailEvent.NavigateToSignDocument -> {
@@ -2218,98 +2217,6 @@ private fun DiscardScanDialog(
         }
     )
 }
-
-private suspend fun handleShare(
-    context: Context,
-    doc: DocumentDetailUiModel,
-    controller: DocumentDetailController,
-    shareManager: ShareManager
-) {
-    val intent = shareManager.buildShareIntent(doc.toDomainForPostScan().toShareableDocument(), awaitPrepared = false)
-    if (intent != null) {
-        try {
-            context.startActivity(Intent.createChooser(intent, null))
-            controller.onShareCompleted()
-        } catch (e: ActivityNotFoundException) {
-            controller.onShareFailed("no_share_app")
-        } catch (e: Exception) {
-            controller.onShareFailed("start_activity_failed")
-        }
-    } else {
-        controller.onShareFailed("no_app_or_file_missing")
-    }
-}
-
-private suspend fun handleOpen(
-    context: Context,
-    doc: DocumentDetailUiModel,
-    controller: DocumentDetailController,
-    shareManager: ShareManager
-) {
-    val intent = shareManager.buildViewIntentAsync(doc.toDomainForPostScan().toShareableDocument())
-    if (intent == null) {
-        controller.onOpenFailed("file_missing_or_uri_failed")
-        return
-    }
-    try {
-        context.startActivity(intent)
-    } catch (e: ActivityNotFoundException) {
-        controller.onOpenFailed("no_pdf_viewer")
-    } catch (e: Exception) {
-        controller.onOpenFailed("start_activity_failed")
-    }
-}
-
-private suspend fun handlePrint(
-    context: Context,
-    doc: DocumentDetailUiModel,
-    controller: DocumentDetailController,
-    shareManager: ShareManager
-) {
-    val domainDoc = doc.toDomainForPostScan()
-    val adapter = shareManager.buildPrintAdapterAsync(domainDoc.toShareableDocument(), doc.displayName)
-    if (adapter == null) {
-        controller.onPrintFailed("file_missing_or_uri_failed")
-        return
-    }
-
-    try {
-        val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-        printManager.print(
-            doc.displayName,
-            adapter,
-            PrintAttributes.Builder()
-                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
-                .build()
-        )
-    } catch (e: Exception) {
-        controller.onPrintFailed("print_start_failed")
-    }
-}
-
-private fun sharePlainText(context: Context, text: String) {
-    if (text.isBlank()) return
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-    }
-    try {
-        context.startActivity(Intent.createChooser(intent, null))
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, context.getString(R.string.error_share_no_app), Toast.LENGTH_SHORT).show()
-    }
-}
-
-private fun DocumentDetailUiModel.toDomainForPostScan() = DocumentItem(
-    id = id,
-    fileName = fileName,
-    nameSource = nameSource,
-    fileUri = fileUri,
-    thumbnailUri = thumbnailUri,
-    createdAt = 0L,
-    pageCount = pageCount
-)
 
 private fun Context.canPostNotifications(): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

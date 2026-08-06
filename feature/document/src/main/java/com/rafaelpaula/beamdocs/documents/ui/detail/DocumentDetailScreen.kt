@@ -1,10 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.print.PrintAttributes
-import android.print.PrintManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
@@ -135,7 +130,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
@@ -342,7 +336,7 @@ fun DocumentDetailRoute(
                 is DocumentDetailEvent.ShareDocument ->
                     try {
                         isPreparingShare = true
-                        handleShare(context, event.uiModel, viewModel, shareManager)
+                        handleShare(context, event.uiModel, viewModel, shareManager, awaitPrepared = true)
                     } finally {
                         isPreparingShare = false
                     }
@@ -533,86 +527,6 @@ private fun previewArtifactName(state: PdfViewerUiState): String =
         state.viewerError != null -> "error"
         else -> "placeholder"
     }
-
-private suspend fun handleShare(
-    context: Context,
-    doc: DocumentDetailUiModel,
-    viewModel: DocumentDetailViewModel,
-    shareManager: ShareManager
-) {
-    val domainDoc = doc.toDomainForShare()
-    val intent = shareManager.buildShareIntent(domainDoc.toShareableDocument(), awaitPrepared = true)
-    if (intent != null) {
-        try {
-            context.startActivity(Intent.createChooser(intent, null))
-            viewModel.onShareCompleted()
-        } catch (e: ActivityNotFoundException) {
-            viewModel.onShareFailed("no_share_app")
-        } catch (e: Exception) {
-            viewModel.onShareFailed("start_activity_failed")
-        }
-    } else {
-        viewModel.onShareFailed("no_app_or_file_missing")
-    }
-}
-
-private suspend fun handleOpen(
-    context: Context,
-    doc: DocumentDetailUiModel,
-    viewModel: DocumentDetailViewModel,
-    shareManager: ShareManager
-) {
-    val domainDoc = doc.toDomainForShare()
-    val intent = shareManager.buildViewIntentAsync(domainDoc.toShareableDocument())
-    if (intent == null) {
-        viewModel.onOpenFailed("file_missing_or_uri_failed")
-        return
-    }
-    try {
-        context.startActivity(intent)
-    } catch (e: ActivityNotFoundException) {
-        viewModel.onOpenFailed("no_pdf_viewer")
-    } catch (e: Exception) {
-        viewModel.onOpenFailed("start_activity_failed")
-    }
-}
-
-private suspend fun handlePrint(
-    context: Context,
-    doc: DocumentDetailUiModel,
-    viewModel: DocumentDetailViewModel,
-    shareManager: ShareManager
-) {
-    val domainDoc = doc.toDomainForShare()
-    val adapter = shareManager.buildPrintAdapterAsync(domainDoc.toShareableDocument(), doc.displayName)
-    if (adapter == null) {
-        viewModel.onPrintFailed("file_missing_or_uri_failed")
-        return
-    }
-    try {
-        val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-        printManager.print(
-            doc.displayName,
-            adapter,
-            PrintAttributes.Builder()
-                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
-                .build()
-        )
-    } catch (e: Exception) {
-        viewModel.onPrintFailed("print_start_failed")
-    }
-}
-
-private fun DocumentDetailUiModel.toDomainForShare() = DocumentItem(
-    id = id,
-    fileName = fileName,
-    nameSource = nameSource,
-    fileUri = fileUri,
-    thumbnailUri = thumbnailUri,
-    createdAt = 0L,
-    pageCount = pageCount
-)
 
 /**
  * One always-composed Back owner for Detail. It deliberately keeps the
@@ -2830,19 +2744,6 @@ private fun DetailPageIndicator(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-private fun sharePlainText(context: Context, text: String) {
-    if (text.isBlank()) return
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-    }
-    try {
-        context.startActivity(Intent.createChooser(intent, null))
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, context.getString(R.string.error_share_no_app), Toast.LENGTH_SHORT).show()
     }
 }
 
