@@ -1,25 +1,16 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,25 +28,19 @@ import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.list.components.TopLevelInlineSearchRow
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.CreateFolderBottomSheet
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubLibraryHeader
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubNoCustomFoldersEmpty
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRootGroupHeader
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRow
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubSearchEmpty
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubSearchHint
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubSectionHeader
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubSelectionBar
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubShortcutRow
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.folderLoadingRows
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderEmptySection
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderRootRows
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderSelectionBarSection
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderShortcutSection
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderUtilityHeaderSection
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.searchResultRows
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
-import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -308,95 +293,59 @@ fun FolderHubContent(
                         .weight(1f),
                     contentPadding = PaddingValues(bottom = listBottomPadding)
                 ) {
-                    if (shortcutItems.isNotEmpty()) {
-                        item(key = "folder_shortcuts") {
-                            FolderHubShortcutRow(
-                                shortcuts = shortcutItems,
-                                onShortcutClick = { target ->
-                                    when (target) {
-                                        is FolderHubShortcutTarget.DocumentList ->
-                                            onDocumentListFilterSelected(target.filter)
-                                        FolderHubShortcutTarget.Reminders ->
-                                            onViewAllRemindersClick()
-                                    }
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(FolderHubRhythm.sectionGap))
-                        }
-                    }
-                    item(key = "folder_selection_bar") {
-                        AnimatedVisibility(
-                            visible = isFolderSelectionMode,
-                            enter = fadeIn(animationSpec = BeamMotion.fast()) +
-                                expandVertically(animationSpec = BeamMotion.fast()),
-                            exit = fadeOut(animationSpec = BeamMotion.fast()) +
-                                shrinkVertically(animationSpec = BeamMotion.fast())
-                        ) {
-                            FolderHubSelectionBar(
-                                selectedCount = selectedFolderIds.size,
-                                totalCount = selectableFolderIds.size,
-                                selectedSingleFolder = selectedFolderIds.singleOrNull()
-                                    ?.let { selectedId -> visibleFolderItems.firstOrNull { it.folder?.id == selectedId } }
-                                    ?.folder,
-                                onSelectAll = { selectedFolderIds = selectableFolderIds },
-                                onClearSelection = { selectedFolderIds = emptySet() },
-                                onOptionsClick = { folder ->
-                                    selectedFolderIds = emptySet()
-                                    onFolderOptionsClick(folder)
-                                }
-                            )
-                        }
-                    }
-                    if (showFolderUtilityHeader) {
-                        item {
-                            FolderHubLibraryHeader(
-                                titleRes = folderLibraryTitleRes(
-                                    isSearchActive = isSearchActive,
-                                    activeQuickFilter = activeQuickFilter
-                                ),
-                                activeFilterCount = visibleActiveFolderFilterCount(
-                                    filters = folderShowFilters,
-                                    isSearchActive = isSearchActive
-                                ),
-                                onResetFilters = {
-                                    folderShowFilterKeys = emptyList()
-                                },
-                                sort = folderSort,
-                                showFilters = folderShowFilters,
-                                showSort = !isSearchActive,
-                                onSortChange = { folderSort = it },
-                                onShowFilterChange = { selectedFilter ->
-                                    val nextFilters = nextFolderShowFilters(
-                                        current = folderShowFilters,
-                                        selected = selectedFilter
-                                    )
-                                    folderShowFilterKeys = FolderHubShowFilter.entries
-                                        .filter { it in nextFilters }
-                                        .map { it.name }
-                                },
-                                onCreateFolderClick = {
-                                    showCreateFolderSheet = true
-                                }
-                            )
-                            AnimatedVisibility(
-                                visible = searchActive || searchExpanded || searchQuery.isNotBlank(),
-                                enter = fadeIn(animationSpec = BeamMotion.fast()) +
-                                    expandVertically(animationSpec = BeamMotion.fast()),
-                                exit = fadeOut(animationSpec = BeamMotion.fast()) +
-                                    shrinkVertically(animationSpec = BeamMotion.fast())
-                            ) {
-                                Column {
-                                    TopLevelInlineSearchRow(
-                                        query = searchQuery,
-                                        placeholder = stringResource(R.string.folder_search_placeholder),
-                                        openRequestVersion = searchOpenRequestVersion,
-                                        onQueryChange = onSearchQueryChange,
-                                        onFocusChanged = { searchFieldFocused = it }
-                                    )
-                                    Spacer(modifier = Modifier.height(FolderHubRhythm.headerToContentGap))
-                                }
+                    folderShortcutSection(
+                        shortcuts = shortcutItems,
+                        onShortcutClick = { target ->
+                            when (target) {
+                                is FolderHubShortcutTarget.DocumentList ->
+                                    onDocumentListFilterSelected(target.filter)
+                                FolderHubShortcutTarget.Reminders ->
+                                    onViewAllRemindersClick()
                             }
                         }
+                    )
+                    folderSelectionBarSection(
+                        visible = isFolderSelectionMode,
+                        selectedCount = selectedFolderIds.size,
+                        totalCount = selectableFolderIds.size,
+                        selectedSingleFolder = selectedFolderIds.singleOrNull()
+                            ?.let { selectedId -> visibleFolderItems.firstOrNull { it.folder?.id == selectedId } }
+                            ?.folder,
+                        onSelectAll = { selectedFolderIds = selectableFolderIds },
+                        onClearSelection = { selectedFolderIds = emptySet() },
+                        onOptionsClick = { folder ->
+                            selectedFolderIds = emptySet()
+                            onFolderOptionsClick(folder)
+                        }
+                    )
+                    if (showFolderUtilityHeader) {
+                        folderUtilityHeaderSection(
+                            isSearchActive = isSearchActive,
+                            activeQuickFilter = activeQuickFilter,
+                            sort = folderSort,
+                            showFilters = folderShowFilters,
+                            searchRowVisible = searchActive || searchExpanded || searchQuery.isNotBlank(),
+                            searchQuery = searchQuery,
+                            searchOpenRequestVersion = searchOpenRequestVersion,
+                            onResetFilters = {
+                                folderShowFilterKeys = emptyList()
+                            },
+                            onSortChange = { folderSort = it },
+                            onShowFilterChange = { selectedFilter ->
+                                val nextFilters = nextFolderShowFilters(
+                                    current = folderShowFilters,
+                                    selected = selectedFilter
+                                )
+                                folderShowFilterKeys = FolderHubShowFilter.entries
+                                    .filter { it in nextFilters }
+                                    .map { it.name }
+                            },
+                            onCreateFolderClick = {
+                                showCreateFolderSheet = true
+                            },
+                            onSearchQueryChange = onSearchQueryChange,
+                            onSearchFieldFocusChanged = { searchFieldFocused = it }
+                        )
                     }
                     if (isLoading) {
                         folderLoadingRows()
@@ -429,26 +378,14 @@ fun FolderHubContent(
                             showGlobalEmpty = showSearchGlobalEmpty
                         )
                     } else if (visibleFolderItems.isEmpty()) {
-                        item {
-                            if (query.isBlank()) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.cardGap)
-                                ) {
-                                    FolderHubNoCustomFoldersEmpty(
-                                        hasAnyDocuments = hasAnyDocuments,
-                                        onCreateFolderClick = { showCreateFolderSheet = true }
-                                    )
-                                }
-                            } else {
-                                FolderHubSearchEmpty(
-                                    query = searchQuery,
-                                    createFolderName = searchUiState.createFolderName,
-                                    onCreateFolderClick = {
-                                        onCreateFolderFromSearch(searchUiState.createFolderName ?: searchQuery)
-                                    }
-                                )
-                            }
-                        }
+                        folderEmptySection(
+                            isQueryBlank = query.isBlank(),
+                            hasAnyDocuments = hasAnyDocuments,
+                            searchQuery = searchQuery,
+                            createFolderName = searchUiState.createFolderName,
+                            onCreateFolderClick = { showCreateFolderSheet = true },
+                            onCreateFolderFromSearch = onCreateFolderFromSearch
+                        )
                     } else {
                         val onFolderSelectionChange: (Long) -> Unit = { folderId ->
                             selectedFolderIds = if (folderId in selectedFolderIds) {
@@ -489,248 +426,6 @@ fun FolderHubContent(
                 showCreateFolderSheet = false
             }
         )
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.searchResultRows(
-    folderItems: List<FolderHubItemUiModel>,
-    documentItems: List<DocumentUiModel>,
-    query: String,
-    documentSearchStatus: DocumentSearchStatus,
-    remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
-    selectedFolderIds: Set<Long>,
-    isSelectionMode: Boolean,
-    openSwipeFolderId: Long?,
-    onSwipeFolderChange: (Long?) -> Unit,
-    onFolderClick: (FolderItem) -> Unit,
-    onFolderOptionsClick: (FolderItem) -> Unit,
-    onFolderSelectionChange: (Long) -> Unit,
-    onDocumentPressStart: (DocumentUiModel) -> Unit,
-    onDocumentAction: (DocumentsAction) -> Unit,
-    onRequestThumbnail: (Long, String?) -> Unit,
-    highlightedFolderId: Long?,
-    createFolderName: String?,
-    onCreateFolderFromSearch: (String) -> Unit,
-    showGlobalEmpty: Boolean
-) {
-    if (folderItems.isNotEmpty()) {
-        item(key = "folder_search_folders_header") {
-            FolderHubSectionHeader(title = stringResource(R.string.folders_search_folders_section))
-        }
-        folderRows(
-            items = folderItems,
-            keyPrefix = "search-folder",
-            selectedFolderIds = selectedFolderIds,
-            isSelectionMode = isSelectionMode,
-            openSwipeFolderId = openSwipeFolderId,
-            onSwipeFolderChange = onSwipeFolderChange,
-            onFolderClick = onFolderClick,
-            onSystemUnfiledClick = {},
-            onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange,
-            highlightedFolderId = highlightedFolderId
-        )
-    }
-    if (documentSearchStatus == DocumentSearchStatus.BelowMinimumQueryLength) {
-        item(key = "folder_search_one_char_hint") {
-            FolderHubSearchHint(text = stringResource(R.string.folders_search_documents_min_length_hint))
-        }
-    } else {
-        if (documentItems.isNotEmpty()) {
-            item(key = "folder_search_documents_header") {
-                FolderHubSectionHeader(title = stringResource(R.string.folders_search_documents_section))
-            }
-            items(
-                items = documentItems,
-                key = { document -> "search-document-${document.id}" }
-            ) { document ->
-                HomeDocumentCard(
-                    document = document,
-                    isSelected = false,
-                    isSelectionMode = false,
-                    reminder = remindersByDocumentId[document.id],
-                    onClick = {
-                        onDocumentAction(DocumentsAction.DocumentClick(document))
-                    },
-                    onLongClick = {},
-                    onPressStart = { onDocumentPressStart(document) },
-                    onAction = onDocumentAction,
-                    onRequestThumbnail = onRequestThumbnail,
-                    modifier = Modifier.animateItem()
-                )
-            }
-        } else if (documentSearchStatus == DocumentSearchStatus.Searching) {
-            item(key = "folder_search_documents_searching") {
-                FolderHubSearchHint(text = stringResource(R.string.folders_search_documents_searching))
-            }
-        }
-    }
-    if (showGlobalEmpty) {
-        item(key = "folder_search_global_empty") {
-            FolderHubSearchEmpty(
-                query = query,
-                createFolderName = createFolderName,
-                onCreateFolderClick = {
-                    onCreateFolderFromSearch(createFolderName ?: query)
-                }
-            )
-        }
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.folderRootRows(
-    items: List<FolderHubItemUiModel>,
-    usePinnedSections: Boolean,
-    selectedFolderIds: Set<Long>,
-    isSelectionMode: Boolean,
-    openSwipeFolderId: Long?,
-    onSwipeFolderChange: (Long?) -> Unit,
-    onFolderClick: (FolderItem) -> Unit,
-    onSystemUnfiledClick: () -> Unit,
-    onFolderOptionsClick: (FolderItem) -> Unit,
-    onFolderSelectionChange: (Long) -> Unit,
-    highlightedFolderId: Long? = null
-) {
-    if (!usePinnedSections) {
-        folderRows(
-            items = items,
-            selectedFolderIds = selectedFolderIds,
-            isSelectionMode = isSelectionMode,
-            openSwipeFolderId = openSwipeFolderId,
-            onSwipeFolderChange = onSwipeFolderChange,
-            onFolderClick = onFolderClick,
-            onSystemUnfiledClick = onSystemUnfiledClick,
-            onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange,
-            highlightedFolderId = highlightedFolderId
-        )
-        return
-    }
-
-    val sections = splitPinnedFolderSections(items)
-    val pinnedItems = sections.pinnedItems
-    val regularItems = sections.regularItems
-    if (pinnedItems.isNotEmpty()) {
-        item(key = "folder_section_pinned") {
-            FolderHubRootGroupHeader(title = stringResource(R.string.folders_section_pinned))
-        }
-        folderRows(
-            items = pinnedItems,
-            keyPrefix = "pinned-folder",
-            showPinnedIndicator = false,
-            selectedFolderIds = selectedFolderIds,
-            isSelectionMode = isSelectionMode,
-            openSwipeFolderId = openSwipeFolderId,
-            onSwipeFolderChange = onSwipeFolderChange,
-            onFolderClick = onFolderClick,
-            onSystemUnfiledClick = onSystemUnfiledClick,
-            onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange,
-            highlightedFolderId = highlightedFolderId
-        )
-    }
-    if (regularItems.isNotEmpty()) {
-        if (pinnedItems.isNotEmpty()) {
-            item(key = "folder_section_other") {
-                FolderHubRootGroupHeader(
-                    title = stringResource(R.string.folders_section_other),
-                    topPadding = FolderHubRhythm.headerToContentGap
-                )
-            }
-        }
-        folderRows(
-            items = regularItems,
-            keyPrefix = "regular-folder",
-            selectedFolderIds = selectedFolderIds,
-            isSelectionMode = isSelectionMode,
-            openSwipeFolderId = openSwipeFolderId,
-            onSwipeFolderChange = onSwipeFolderChange,
-            onFolderClick = onFolderClick,
-            onSystemUnfiledClick = onSystemUnfiledClick,
-            onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange,
-            highlightedFolderId = highlightedFolderId
-        )
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
-    items: List<FolderHubItemUiModel>,
-    keyPrefix: String = "folder",
-    showPinnedIndicator: Boolean = true,
-    selectedFolderIds: Set<Long>,
-    isSelectionMode: Boolean,
-    openSwipeFolderId: Long?,
-    onSwipeFolderChange: (Long?) -> Unit,
-    onFolderClick: (FolderItem) -> Unit,
-    onSystemUnfiledClick: () -> Unit,
-    onFolderOptionsClick: (FolderItem) -> Unit,
-    onFolderSelectionChange: (Long) -> Unit,
-    highlightedFolderId: Long? = null
-) {
-    items(
-        items = items,
-        key = { item -> "$keyPrefix-${item.kind.name}-${item.folder?.id ?: 0L}" }
-    ) { item ->
-        val folderId = item.folder?.id
-        FolderHubRow(
-            item = item,
-            selected = folderId != null && folderId in selectedFolderIds,
-            highlighted = folderId != null && folderId == highlightedFolderId,
-            selectionMode = isSelectionMode,
-            swipeOpen = folderId != null && folderId == openSwipeFolderId,
-            showPinnedIndicator = showPinnedIndicator,
-            onSwipeOpenChange = { isOpen ->
-                if (folderId != null) {
-                    onSwipeFolderChange(if (isOpen) folderId else null)
-                }
-            },
-            onClick = {
-                handleFolderHubItemClick(
-                    item = item,
-                    isSelectionMode = isSelectionMode,
-                    hasOpenSwipe = openSwipeFolderId != null,
-                    onSwipeFolderChange = onSwipeFolderChange,
-                    onFolderClick = onFolderClick,
-                    onSystemUnfiledClick = onSystemUnfiledClick,
-                    onFolderSelectionChange = onFolderSelectionChange
-                )
-            },
-            onLongClick = {
-                onSwipeFolderChange(null)
-                item.folder?.let { folder -> onFolderSelectionChange(folder.id) }
-            },
-            onOptionsClick = {
-                onSwipeFolderChange(null)
-                item.folder?.let(onFolderOptionsClick)
-            }
-        )
-    }
-}
-
-private fun handleFolderHubItemClick(
-    item: FolderHubItemUiModel,
-    isSelectionMode: Boolean,
-    hasOpenSwipe: Boolean,
-    onSwipeFolderChange: (Long?) -> Unit,
-    onFolderClick: (FolderItem) -> Unit,
-    onSystemUnfiledClick: () -> Unit,
-    onFolderSelectionChange: (Long) -> Unit
-) {
-    if (!isSelectionMode && hasOpenSwipe) {
-        onSwipeFolderChange(null)
-        return
-    }
-    item.folder?.let { folder ->
-        if (isSelectionMode) {
-            onFolderSelectionChange(folder.id)
-        } else {
-            onFolderClick(folder)
-        }
-        return
-    }
-    if (!isSelectionMode && item.kind == FolderHubItemKind.SYSTEM_UNFILED) {
-        onSystemUnfiledClick()
     }
 }
 
