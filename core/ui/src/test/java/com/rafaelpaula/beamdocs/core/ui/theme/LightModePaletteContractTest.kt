@@ -129,12 +129,8 @@ class LightModePaletteContractTest {
 
     @Test
     fun stateAlphaContractUsesNamedValues() {
-        assertEquals(0.12f, BeamStateAlpha.Pressed)
-        assertEquals(0.12f, BeamStateAlpha.Focused)
-        assertEquals(0.16f, BeamStateAlpha.Selected)
         assertEquals(0.38f, BeamStateAlpha.DisabledContent)
         assertEquals(0.12f, BeamStateAlpha.DisabledContainer)
-        assertEquals(0.60f, BeamStateAlpha.ModalScrim)
     }
 
     @Test

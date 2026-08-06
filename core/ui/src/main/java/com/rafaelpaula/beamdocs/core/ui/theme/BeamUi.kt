@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.isSpecified
  * Baseline described in `BeamDocs_Project_Memory.md` and Implementation Plan.
  */
 object BeamRadius {
-    val xs = 6.dp
     val sm = 8.dp
     val compactAction = 10.dp
     val md = 12.dp
@@ -36,12 +35,8 @@ object BeamElevation {
 }
 
 object BeamStateAlpha {
-    const val Pressed = 0.12f
-    const val Focused = 0.12f
-    const val Selected = 0.16f
     const val DisabledContent = 0.38f
     const val DisabledContainer = 0.12f
-    const val ModalScrim = 0.60f
 }
 
 object BeamSurface {
@@ -69,21 +64,6 @@ object BeamSurface {
         @Composable
         @ReadOnlyComposable
         get() = BeamColors.current.bottomNavContainer
-
-    val surfacePressed: Color
-        @Composable
-        @ReadOnlyComposable
-        get() = BeamColors.current.pressedSurface
-
-    val selectedSurface: Color
-        @Composable
-        @ReadOnlyComposable
-        get() = BeamColors.current.selectedSurface
-
-    val focusedBorder: Color
-        @Composable
-        @ReadOnlyComposable
-        get() = BeamColors.current.focusedBorder
 
     val borderSubtle: Color
         @Composable
@@ -137,11 +117,6 @@ object BeamStateLayer {
 }
 
 object BeamType {
-    val screenTitle: TextStyle
-        @Composable
-        @ReadOnlyComposable
-        get() = MaterialTheme.typography.headlineLarge
-
     val sectionTitle: TextStyle
         @Composable
         @ReadOnlyComposable
@@ -177,28 +152,10 @@ object BeamType {
         @ReadOnlyComposable
         get() = MaterialTheme.typography.labelMedium
 
-    val supportingText: TextStyle
-        @Composable
-        @ReadOnlyComposable
-        get() = MaterialTheme.typography.bodyMedium
-
     val caption: TextStyle
         @Composable
         @ReadOnlyComposable
         get() = MaterialTheme.typography.labelMedium
-}
-
-object BeamSemanticColors {
-    val success: Color = SuccessGreen
-    val warning: Color = WarningAmber
-    val destructive: Color = ErrorRed
-    val info: Color = InfoBlue
-    // Migration alias for the historical signing teal. Prefer semantic
-    // component tokens for new signature surfaces.
-    val signature: Color = Teal600
-    val favorite: Color = FavoriteLight
-    val ocrProcessing: Color = SecondaryLight
-    val ocrFailed: Color = ErrorRed
 }
 
 @Immutable
@@ -210,7 +167,6 @@ data class BeamPalette(
     val surface: Color,
     val surfaceHigh: Color,
     val surfaceHighest: Color,
-    val surfaceBright: Color,
     val surfaceVar: Color,
     val surfaceRaised: Color,
     val surfaceMuted: Color,
@@ -222,11 +178,8 @@ data class BeamPalette(
     val text: Color,
     val textPrimary: Color,
     val textSub: Color,
-    val textSecondary: Color,
     val textMuted: Color,
     val textTertiary: Color,
-    val textDisabled: Color,
-    val placeholderText: Color,
     val iconPrimary: Color,
     val iconSecondary: Color,
     val primary: Color,
@@ -243,7 +196,6 @@ data class BeamPalette(
     val successCont: Color,
     val onSuccessCont: Color,
     val warning: Color,
-    val onWarning: Color,
     val warningCont: Color,
     val onWarningCont: Color,
     val error: Color,
@@ -263,8 +215,6 @@ data class BeamPalette(
     val focusedBorder: Color,
     val fabContainer: Color,
     val fabContent: Color,
-    val favorite: Color,
-    val favoriteCont: Color,
     val danger: Color,
     val dangerCont: Color,
     val previewOverlay: Color,
@@ -277,10 +227,7 @@ data class BeamPalette(
     val folderChipContainer: Color,
     val folderChipContent: Color,
     val documentThumbnailBorder: Color,
-    val badgePendingContainer: Color,
     val badgePendingContent: Color,
-    val badgePdfContainer: Color,
-    val badgePdfContent: Color,
     val badgeDeadlineContainer: Color,
     val badgeDeadlineContent: Color,
     val overdueContainer: Color,
@@ -290,12 +237,9 @@ data class BeamPalette(
     val badgeSuccessContent: Color,
     val badgeProcessingContainer: Color,
     val badgeProcessingContent: Color,
-    val badgeFavoriteContainer: Color,
     val badgeFavoriteContent: Color,
     val badgeErrorContainer: Color,
     val badgeErrorContent: Color,
-    val compactBadgeBorder: Color,
-    val compactBadgeContent: Color,
     val smartSuggestionBorder: Color,
     val disabledContent: Color,
     val bottomNavContainer: Color,
@@ -306,7 +250,6 @@ data class BeamPalette(
     val bottomNavScanTop: Color,
     val bottomNavScanBottom: Color,
     val bottomNavScanContent: Color,
-    val bottomNavScanHalo: Color
 )
 
 private val BeamPaletteDark = BeamPalette(
@@ -317,7 +260,6 @@ private val BeamPaletteDark = BeamPalette(
     surface = SurfaceDark,
     surfaceHigh = SurfaceHighDark,
     surfaceHighest = SurfaceHighestDark,
-    surfaceBright = SurfaceBrightDark,
     surfaceVar = SurfaceAltDark,
     surfaceRaised = SurfaceRaisedDark,
     surfaceMuted = SurfaceMutedDark,
@@ -329,11 +271,8 @@ private val BeamPaletteDark = BeamPalette(
     text = OnSurfaceDark,
     textPrimary = OnSurfaceDark,
     textSub = TextSubDark,
-    textSecondary = TextSubDark,
     textMuted = TextMutedDark,
     textTertiary = TextTertiaryDark,
-    textDisabled = TextDisabledDark,
-    placeholderText = PlaceholderTextDark,
     iconPrimary = IconPrimaryDark,
     iconSecondary = IconSecondaryDark,
     primary = PrimaryDark,
@@ -350,7 +289,6 @@ private val BeamPaletteDark = BeamPalette(
     successCont = SuccessContainerDark,
     onSuccessCont = OnSuccessContainerDark,
     warning = WarningDark,
-    onWarning = OnWarningDark,
     warningCont = WarningContainerDark,
     onWarningCont = OnWarningContainerDark,
     error = ErrorDark,
@@ -370,8 +308,6 @@ private val BeamPaletteDark = BeamPalette(
     focusedBorder = FocusedBorderDark,
     fabContainer = FabContainerDark,
     fabContent = FabContentDark,
-    favorite = FavoriteDark,
-    favoriteCont = FavoriteContainerDark,
     danger = ErrorDark,
     dangerCont = ErrorContainerDark,
     previewOverlay = PreviewOverlayBase.copy(alpha = 0.65f),
@@ -384,10 +320,7 @@ private val BeamPaletteDark = BeamPalette(
     folderChipContainer = FolderChipContainerDark,
     folderChipContent = FolderChipContentDark,
     documentThumbnailBorder = DocumentThumbnailBorderDark,
-    badgePendingContainer = BadgePendingContainerDark,
     badgePendingContent = BadgePendingContentDark,
-    badgePdfContainer = BadgePdfContainerDark,
-    badgePdfContent = BadgePdfContentDark,
     badgeDeadlineContainer = BadgeDeadlineContainerDark,
     badgeDeadlineContent = BadgeDeadlineContentDark,
     overdueContainer = OverdueContainerDark,
@@ -397,12 +330,9 @@ private val BeamPaletteDark = BeamPalette(
     badgeSuccessContent = BadgeSuccessContentDark,
     badgeProcessingContainer = BadgeProcessingContainerDark,
     badgeProcessingContent = BadgeProcessingContentDark,
-    badgeFavoriteContainer = BadgeFavoriteContainerDark,
     badgeFavoriteContent = BadgeFavoriteContentDark,
     badgeErrorContainer = BadgeErrorContainerDark,
     badgeErrorContent = BadgeErrorContentDark,
-    compactBadgeBorder = OutlineStrongDark,
-    compactBadgeContent = OnSelectedContainerDark,
     smartSuggestionBorder = OutlineStrongDark,
     disabledContent = TextDisabledDark,
     bottomNavContainer = BottomNavContainerDark,
@@ -413,7 +343,6 @@ private val BeamPaletteDark = BeamPalette(
     bottomNavScanTop = BottomNavScanTopDark,
     bottomNavScanBottom = BottomNavScanBottomDark,
     bottomNavScanContent = BottomNavScanContentDark,
-    bottomNavScanHalo = BottomNavScanHaloDark
 )
 
 private val BeamPaletteLight = BeamPalette(
@@ -424,7 +353,6 @@ private val BeamPaletteLight = BeamPalette(
     surface = SurfaceLight,
     surfaceHigh = SurfaceHighLight,
     surfaceHighest = SurfaceHighestLight,
-    surfaceBright = SurfaceBrightLight,
     surfaceVar = SurfaceAltLight,
     surfaceRaised = SurfaceRaisedLight,
     surfaceMuted = SurfaceMutedLight,
@@ -436,11 +364,8 @@ private val BeamPaletteLight = BeamPalette(
     text = OnSurfaceLight,
     textPrimary = OnSurfaceLight,
     textSub = TextSubLight,
-    textSecondary = TextSubLight,
     textMuted = TextMutedLight,
     textTertiary = TextTertiaryLight,
-    textDisabled = TextDisabledLight,
-    placeholderText = PlaceholderTextLight,
     iconPrimary = IconPrimaryLight,
     iconSecondary = IconSecondaryLight,
     primary = PrimaryLight,
@@ -457,7 +382,6 @@ private val BeamPaletteLight = BeamPalette(
     successCont = SuccessContainerLight,
     onSuccessCont = OnSuccessContainerLight,
     warning = WarningLight,
-    onWarning = OnWarningLight,
     warningCont = WarningContainerLight,
     onWarningCont = OnWarningContainerLight,
     error = ErrorLight,
@@ -477,8 +401,6 @@ private val BeamPaletteLight = BeamPalette(
     focusedBorder = FocusedBorderLight,
     fabContainer = FabContainerLight,
     fabContent = FabContentLight,
-    favorite = FavoriteLight,
-    favoriteCont = FavoriteContainerLight,
     danger = ErrorLight,
     dangerCont = ErrorContainerLight,
     previewOverlay = PreviewOverlayBase.copy(alpha = 0.65f),
@@ -491,10 +413,7 @@ private val BeamPaletteLight = BeamPalette(
     folderChipContainer = FolderChipContainerLight,
     folderChipContent = FolderChipContentLight,
     documentThumbnailBorder = DocumentThumbnailBorderLight,
-    badgePendingContainer = BadgePendingContainerLight,
     badgePendingContent = BadgePendingContentLight,
-    badgePdfContainer = BadgePdfContainerLight,
-    badgePdfContent = BadgePdfContentLight,
     badgeDeadlineContainer = BadgeDeadlineContainerLight,
     badgeDeadlineContent = BadgeDeadlineContentLight,
     overdueContainer = OverdueContainerLight,
@@ -504,12 +423,9 @@ private val BeamPaletteLight = BeamPalette(
     badgeSuccessContent = BadgeSuccessContentLight,
     badgeProcessingContainer = BadgeProcessingContainerLight,
     badgeProcessingContent = BadgeProcessingContentLight,
-    badgeFavoriteContainer = BadgeFavoriteContainerLight,
     badgeFavoriteContent = BadgeFavoriteContentLight,
     badgeErrorContainer = BadgeErrorContainerLight,
     badgeErrorContent = BadgeErrorContentLight,
-    compactBadgeBorder = OutlineStrongLight,
-    compactBadgeContent = PrimaryLight,
     smartSuggestionBorder = OutlineLight,
     disabledContent = TextDisabledLight,
     bottomNavContainer = BottomNavContainerLight,
@@ -520,7 +436,6 @@ private val BeamPaletteLight = BeamPalette(
     bottomNavScanTop = BottomNavScanTopLight,
     bottomNavScanBottom = BottomNavScanBottomLight,
     bottomNavScanContent = BottomNavScanContentLight,
-    bottomNavScanHalo = BottomNavScanHaloLight
 )
 
 object BeamColors {
@@ -632,14 +547,11 @@ object BeamUi {
     val documentRowMinHeight = 76.dp
     val documentChipIcon = 16.dp
     val documentMetadataItemMinHeight = 20.dp
-    val compactBadgePaddingVertical = 1.dp
     val compactPillPaddingVertical = 2.dp
-    val compactPillVisualHeight = 40.dp
     val searchIconButtonVisualSize = 40.dp
     val chipPaddingHorizontal = 10.dp
     val chipPaddingVertical = 6.dp
     val smartIconContainer = 32.dp
-    val smartActionIcon = 13.dp
     val settingsProIconContainer = 48.dp
     val settingsProIconRadius = 14.dp
     val settingsProCtaMinHeight = 40.dp
@@ -647,7 +559,6 @@ object BeamUi {
     val smartHintCompactPaddingVertical = 6.dp
     val smartHintCompactIconSize = 18.dp
     val smartHintCompactActionMinHeight = minTouchTarget
-    val signaturePreviewWidth = 100.dp
     val signaturePreviewHeight = 64.dp
     val signaturePreviewPadding = 8.dp
     val signatureActionIconSize = 18.dp
@@ -673,19 +584,14 @@ object BeamUi {
     val dialogButtonRadius = BeamRadius.md
 
     // Design token extensions for accessibility & standard layouts
-    val compactSpacing = 16.dp
     val chipHeight = 36.dp // Visual chip height. Touch target remains min 48.dp
     val listRowMinHeight = 56.dp
     val folderRowMinHeight = 72.dp
-    val folderIconContainer = minTouchTarget
     val settingsRowMinHeight = 68.dp
     val settingsRowIconContainer = 42.dp
     val settingsRowVerticalPadding = 14.dp
     val largeTextRowMinHeight = 88.dp
-    val smartCardLargeTextPadding = 16.dp
     val stickyBottomLargeTextPadding = 64.dp
-    val documentRowLargeTextSpacing = 12.dp
-    val settingsThemePreviewMinHeight = 116.dp
     val settingsThemePreviewHeight = 54.dp
     val settingsThemePreviewPadding = 8.dp
     val settingsThemePreviewItemSpacing = 6.dp
@@ -694,13 +600,11 @@ object BeamUi {
     val settingsThemePreviewLineHeight = 7.dp
     val settingsThemePreviewLineWidthShort = 30.dp
     val settingsThemePreviewLineWidthLong = 44.dp
-    val fabPadding = 16.dp
     val fabMaxWidth = 320.dp
     val fabElevation = 3.dp
     val stickyBottomElevation = BeamElevation.modal
     val listBottomActionPadding = 140.dp
     val statusChipHeight = 28.dp
-    val documentStatusChipPaddingVertical = 3.dp
     val documentCardSelectedBorderWidth = 1.5.dp
     val documentCardShadowElevation = BeamElevation.raised
     val documentCardThumbnailSize = 76.dp
@@ -709,9 +613,7 @@ object BeamUi {
         documentCardThumbnailSize + documentCardVerticalPadding + documentCardVerticalPadding
     val homeCardThumbnailSize = documentCardThumbnailSize
     val homeCardVerticalPadding = documentCardVerticalPadding
-    val compactActionVisualHeight = space32
     val actionTileMinHeight = 64.dp
-    val actionIconContainer = 44.dp
     val thumbnailSize = 64.dp
     val documentThumbnailMinSize = thumbnailCompact
     val documentThumbnailMaxSize = documentCardThumbnailSize
@@ -722,8 +624,6 @@ object BeamUi {
     val documentTrailingActionIconSize = 22.dp
     val topLevelHeaderMinHeight = 56.dp
     val topLevelHeaderWithSubtitleMinHeight = 92.dp
-    val topLevelSearchTitleAlignmentOffset = space12
-    val topLevelSearchLargeVisualSize = 42.dp
     val bottomNavShellHeight = 70.dp
     val bottomNavLargeTextShellHeight = 88.dp
     val bottomNavSlotHeight = bottomNavShellHeight - space10
@@ -737,7 +637,6 @@ object BeamUi {
     val bottomNavSelectedIconSize = iconMd + 3.dp
     val bottomNavScanSize = 58.dp
     val bottomNavScanIconSize = iconLg + 1.dp
-    val bottomNavScanHalo = 0.dp
     val topLevelBottomShellListPadding = space24
 
     fun topLevelScrollableBottomPadding(adaptivePolicy: AdaptivePolicy): Dp =
