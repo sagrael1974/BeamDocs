@@ -146,7 +146,6 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
@@ -2150,24 +2149,6 @@ private fun String?.wordCountOrNull(): Int? =
         ?.takeIf { it.isNotBlank() }
         ?.split(Regex("\\s+"))
         ?.size
-
-private fun detailOcrPreviewCompactLabel(status: OcrStatus): Int = when (status) {
-    OcrStatus.DONE -> R.string.detail_meta_text_detected
-    OcrStatus.PENDING,
-    OcrStatus.PROCESSING -> R.string.detail_meta_ocr_running
-    OcrStatus.FAILED -> R.string.detail_meta_ocr_failed
-    OcrStatus.NO_TEXT,
-    OcrStatus.NONE -> R.string.detail_meta_no_text
-}
-
-private fun detailOcrPreviewColor(status: OcrStatus, palette: BeamPalette): Color = when (status) {
-    OcrStatus.DONE -> palette.secondary
-    OcrStatus.PENDING,
-    OcrStatus.PROCESSING -> palette.secondary
-    OcrStatus.FAILED -> palette.danger
-    OcrStatus.NO_TEXT,
-    OcrStatus.NONE -> palette.textSub
-}
 
 @Composable
 private fun DetailDocumentControlPanel(

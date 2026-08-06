@@ -40,27 +40,14 @@ class ColorMigrationGuardTest {
         assertContains(smartSuggestion, "palette.secondary")
 
         // The extracted `DetailOcrSection` is gone; the detail screen renders OCR
-        // status as an inline chip with its own mapping. Pin that mapping instead.
+        // status as an inline chip whose mapping now lives in
+        // `DetailOcrStatusPresentation.kt` and is pinned behaviourally by
+        // `DetailOcrStatusPresentationTest`. Only the "no tertiary role" rule
+        // still needs a file guard here.
         val detailScreen = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt"
         )
         assertDoesNotContain(detailScreen, ".tertiary")
-        assertMatches(
-            detailScreen,
-            Regex("""OcrStatus\.DONE -> palette\.secondary""")
-        )
-        assertMatches(
-            detailScreen,
-            Regex("""OcrStatus\.PENDING,\s*\n\s*OcrStatus\.PROCESSING -> palette\.secondary""")
-        )
-        assertMatches(
-            detailScreen,
-            Regex("""OcrStatus\.FAILED -> palette\.danger""")
-        )
-        assertMatches(
-            detailScreen,
-            Regex("""OcrStatus\.NO_TEXT,\s*\n\s*OcrStatus\.NONE -> palette\.textSub""")
-        )
 
         val detailHeader = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailHeader.kt"
@@ -122,8 +109,10 @@ class ColorMigrationGuardTest {
 
         // The inline OCR chip carries one icon for every status, so the
         // non-color channel is its localized label - one string per status.
-        val detailScreen = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt"
+        // `DetailOcrStatusPresentationTest` asserts the full table; this only
+        // pins that the mapping still lives in its own file.
+        val detailOcrStatus = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DetailOcrStatusPresentation.kt"
         )
         listOf(
             "OcrStatus.DONE -> R.string.detail_meta_text_detected",
@@ -133,7 +122,7 @@ class ColorMigrationGuardTest {
         ).forEach { mapping ->
             assertTrue(
                 "OCR statuses need localized text, not color alone: $mapping",
-                detailScreen.contains(mapping)
+                detailOcrStatus.contains(mapping)
             )
         }
 
