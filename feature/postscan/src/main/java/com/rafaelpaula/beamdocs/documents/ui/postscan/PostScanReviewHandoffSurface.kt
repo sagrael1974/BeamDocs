@@ -34,6 +34,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanToolRail
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PreviewBox
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanBottomBarHeight

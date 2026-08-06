@@ -8,7 +8,6 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.core.content.ContextCompat
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,18 +20,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,11 +60,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -81,8 +73,6 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
-import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
-import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -132,7 +122,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
 private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
-private const val POST_SCAN_LOADING_SPINNER_DELAY_MILLIS = 350L
 private const val POST_SCAN_READY_FRAME_DELAY_COUNT = 3
 
 private fun DocumentDetailUiState.timelineName(): String = when (this) {
@@ -1179,112 +1168,6 @@ private fun PostScanReviewContent(
     }
 }
 
-@Composable
-internal fun PostScanToolRail(
-    onShare: () -> Unit,
-    onAdd: () -> Unit,
-    onSign: () -> Unit,
-    canSign: Boolean
-) {
-    val palette = postScanPalette()
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = palette.surface,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-    ) {
-        BeamQuickActions(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(BeamUi.space8),
-            preferredColumns = 3,
-            actions = listOf(
-                BeamQuickAction(
-                    label = stringResource(R.string.post_scan_action_share),
-                    icon = BeamIcons.Share,
-                    onClick = onShare
-                ),
-                BeamQuickAction(
-                    label = stringResource(R.string.post_scan_action_add_reminder),
-                    icon = BeamIcons.Reminder,
-                    onClick = onAdd
-                ),
-                BeamQuickAction(
-                    label = stringResource(R.string.post_scan_action_save_and_sign),
-                    icon = BeamIcons.Signature,
-                    onClick = onSign,
-                    enabled = canSign
-                )
-            )
-        )
-    }
-}
-
-@Composable
-private fun PostScanDueDateRow(
-    dueDateValue: String?,
-    dueDateIsSuggested: Boolean,
-    onClick: () -> Unit
-) {
-    val palette = postScanPalette()
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        color = palette.surface,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = BeamUi.minTouchTarget)
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Icon(
-                imageVector = BeamIcons.Reminder,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
-            Text(
-                text = stringResource(R.string.reminder_due_date_label),
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = dueDateValue ?: stringResource(R.string.post_scan_due_date_add),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (dueDateValue == null) palette.textMuted else palette.text,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (dueDateIsSuggested) {
-                Text(
-                    text = stringResource(R.string.reminder_ocr_suggestion_title),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(
-                text = stringResource(R.string.change_signature_photo),
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.primary,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddReminderSheet(
@@ -1430,243 +1313,6 @@ private fun AddReminderSheet(
                 showDatePicker = false
             }
         )
-    }
-}
-
-@Composable
-internal fun PostScanDetailsCard(
-    name: String,
-    onNameChange: (String) -> Unit,
-    selectedFolderName: String?,
-    proposedFolderName: String?,
-    dueDateValue: String?,
-    dueDateIsSuggested: Boolean,
-    onFolderClick: () -> Unit,
-    onDueDateClick: () -> Unit
-) {
-    val palette = postScanPalette()
-    val hasProposedFolder = selectedFolderName == null && proposedFolderName != null
-    val folderValue = selectedFolderName
-        ?: proposedFolderName
-        ?: stringResource(R.string.no_folder)
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val policy = BeamUi.adaptivePolicyFor(
-            width = maxWidth,
-            fontScale = LocalDensity.current.fontScale
-        )
-        val rowMinHeight = if (policy.useLargeTextRows) BeamUi.largeTextRowMinHeight else BeamUi.minTouchTarget
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = palette.surface,
-            shape = RoundedCornerShape(BeamRadius.lg),
-            border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = rowMinHeight)
-                        .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.PdfDocument,
-                        contentDescription = null,
-                        tint = palette.textMuted,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.review_document_name_label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = palette.textMuted,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        BasicTextField(
-                            value = name,
-                            onValueChange = onNameChange,
-                            singleLine = false,
-                            maxLines = 2,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                color = palette.text,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                            decorationBox = { innerTextField ->
-                                Box {
-                                    if (name.isBlank()) {
-                                        Text(
-                                            text = stringResource(R.string.rename_empty_error),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = palette.danger,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    innerTextField()
-                                }
-                            }
-                        )
-                    }
-                    Icon(
-                        imageVector = BeamIcons.Edit,
-                        contentDescription = null,
-                        tint = palette.primary,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
-                }
-
-                HorizontalDivider(color = palette.borderSoft)
-
-                Surface(
-                    onClick = onFolderClick,
-                    color = palette.surface
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = rowMinHeight)
-                            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                    ) {
-                        Icon(
-                            imageVector = BeamIcons.Folder,
-                            contentDescription = null,
-                            tint = palette.textMuted,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.review_folder_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.textMuted,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = folderValue,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (selectedFolderName == null && !hasProposedFolder) {
-                                    palette.textMuted
-                                } else {
-                                    palette.text
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (hasProposedFolder) {
-                                Text(
-                                    text = stringResource(R.string.smart_proposed_folder),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = palette.primary,
-                                    maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = BeamIcons.ChevronRight,
-                            contentDescription = null,
-                            tint = palette.textTertiary,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                    }
-                }
-
-                HorizontalDivider(color = palette.borderSoft)
-
-                Surface(
-                    onClick = onDueDateClick,
-                    color = palette.surface
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = rowMinHeight)
-                            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                    ) {
-                        Icon(
-                            imageVector = BeamIcons.Reminder,
-                            contentDescription = null,
-                            tint = palette.textMuted,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.reminder_due_date_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.textMuted,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = dueDateValue ?: stringResource(R.string.post_scan_due_date_add),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (dueDateValue == null) palette.textMuted else palette.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (dueDateIsSuggested) {
-                                Text(
-                                    text = stringResource(R.string.reminder_ocr_suggestion_title),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = palette.primary,
-                                    maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = BeamIcons.ChevronRight,
-                            contentDescription = null,
-                            tint = palette.textTertiary,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LoadingContent() {
-    var showSpinner by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(POST_SCAN_LOADING_SPINNER_DELAY_MILLIS)
-        showSpinner = true
-    }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        if (showSpinner) {
-            CircularProgressIndicator()
-        }
-    }
-}
-
-@Composable
-private fun ErrorContent(message: String) {
-    Box(Modifier.fillMaxSize().padding(BeamUi.space32), contentAlignment = Alignment.Center) {
-        Text(message, color = MaterialTheme.colorScheme.error)
     }
 }
 

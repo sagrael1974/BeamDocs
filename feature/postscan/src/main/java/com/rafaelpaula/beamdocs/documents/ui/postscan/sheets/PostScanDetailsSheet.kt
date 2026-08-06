@@ -19,7 +19,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanDetailsCard
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDetailsCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
