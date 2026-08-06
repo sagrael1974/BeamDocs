@@ -58,7 +58,6 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmationDialog
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -351,41 +350,6 @@ internal fun GroupedSettingsRow(
 }
 
 @Composable
-private fun SignatureSettingsRow(
-    savedSignature: SignatureItem?,
-    onAddClick: () -> Unit,
-    onReplaceClick: () -> Unit,
-    onDeleteClick: () -> Unit
-) {
-    if (savedSignature == null) {
-        GroupedSettingsRow(
-            icon = BeamIcons.Signature,
-            title = stringResource(R.string.settings_my_signature),
-            subtitle = stringResource(R.string.settings_my_signature_desc),
-            last = true,
-            trailing = { SettingsSmallAction(label = stringResource(R.string.settings_add_signature), onClick = onAddClick) },
-            onClick = onAddClick
-        )
-    } else {
-        GroupedSettingsRow(
-            icon = BeamIcons.Signature,
-            title = stringResource(R.string.settings_signature_saved_local),
-            subtitle = stringResource(R.string.premium_status_saved_locally),
-            trailing = { SettingsSmallAction(label = stringResource(R.string.settings_replace_signature), onClick = onReplaceClick) },
-            onClick = onReplaceClick
-        )
-        GroupedSettingsRow(
-            icon = BeamIcons.Lock,
-            title = stringResource(R.string.settings_delete_signature),
-            subtitle = stringResource(R.string.settings_delete_signature_confirm_body),
-            danger = true,
-            last = true,
-            onClick = onDeleteClick
-        )
-    }
-}
-
-@Composable
 internal fun SettingsSmallAction(
     label: String,
     enabled: Boolean = true,
@@ -425,33 +389,6 @@ internal fun SettingsSmallAction(
                 overflow = TextOverflow.Clip
             )
         }
-    }
-}
-
-@Composable
-private fun SettingsTrustFooter() {
-    val palette = settingsPalette()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = BeamUi.space12),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = BeamIcons.Lock,
-            contentDescription = null,
-            tint = palette.textTertiary,
-            modifier = Modifier.size(BeamUi.iconSm)
-        )
-        Spacer(Modifier.width(BeamUi.space8))
-        Text(
-            text = stringResource(R.string.privacy_local_only) + " - " + stringResource(R.string.privacy_no_cloud),
-            style = MaterialTheme.typography.labelSmall,
-            color = palette.textTertiary,
-            maxLines = 1,
-            overflow = TextOverflow.Clip
-        )
     }
 }
 

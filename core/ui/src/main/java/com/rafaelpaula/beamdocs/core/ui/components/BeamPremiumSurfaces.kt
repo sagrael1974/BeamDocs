@@ -1,20 +1,12 @@
 package com.rafaelpaula.beamdocs.core.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -24,22 +16,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.tooling.preview.Preview
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -135,26 +120,6 @@ fun PremiumRow(
     )
 }
 
-@Composable
-fun TonalSurface(
-    modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(BeamRadius.lg),
-    selected: Boolean = false,
-    content: @Composable () -> Unit
-) {
-    val palette = BeamColors.current
-    val stateLayer = BeamStateLayer.current
-    Surface(
-        modifier = modifier,
-        shape = shape,
-        color = if (selected) stateLayer.selectedContainer else palette.surfaceMuted,
-        contentColor = palette.text,
-        tonalElevation = BeamElevation.none,
-        shadowElevation = BeamElevation.none,
-        content = content
-    )
-}
-
 /** 48 dp touch target with the 40 dp outlined search affordance defined for top-level screens. */
 @Composable
 fun SearchIconButton(
@@ -200,79 +165,6 @@ fun SearchIconButton(
     }
 }
 
-/**
- * Compact visual pill wrapped in a 48 dp target. The caller owns its meaning and content.
- */
-@Composable
-fun CompactPillControl(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    selected: Boolean = false,
-    enabled: Boolean = true,
-    pressedOverride: Boolean = false,
-    focused: Boolean = false,
-    visualHeight: Dp = BeamUi.compactPillVisualHeight,
-    description: String? = null,
-    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
-    content: @Composable RowScope.() -> Unit
-) {
-    val palette = BeamColors.current
-    val stateLayer = BeamStateLayer.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val containerColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> palette.surfaceMuted
-            selected -> stateLayer.selectedContainer
-            pressedOverride || pressed -> stateLayer.pressedContainer
-            else -> palette.surface
-        },
-        animationSpec = BeamMotion.fast(),
-        label = "compact_pill_container"
-    )
-    val outlineColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> palette.borderSoft
-            focused -> stateLayer.focusedBorder
-            selected -> stateLayer.selectedBorder
-            else -> palette.borderSoft
-        },
-        animationSpec = BeamMotion.fast(),
-        label = "compact_pill_outline"
-    )
-    Box(
-        modifier = modifier
-            .defaultMinSize(minHeight = BeamUi.minTouchTarget)
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                if (description != null) contentDescription = description
-            }
-            .clickable(
-                enabled = enabled,
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            modifier = Modifier.heightIn(min = visualHeight),
-            shape = RoundedCornerShape(BeamRadius.pill),
-            color = containerColor,
-            contentColor = if (enabled) palette.textSub else stateLayer.disabledContent,
-            border = BorderStroke(BeamUi.borderThin, outlineColor),
-            content = {
-                Row(
-                    modifier = Modifier.padding(horizontal = BeamUi.space12),
-                    horizontalArrangement = horizontalArrangement,
-                    verticalAlignment = Alignment.CenterVertically,
-                    content = content
-                )
-            }
-        )
-    }
-}
-
 @Preview(name = "Light premium primitives", showBackground = true)
 @Composable
 private fun LightPremiumPrimitivesPreview() {
@@ -298,10 +190,6 @@ private fun PremiumPrimitivesCatalogue() {
             PremiumRow(pressed = true) { Text("Pressed row", Modifier.padding(BeamUi.space16)) }
             PremiumRow(focused = true) { Text("Focused row", Modifier.padding(BeamUi.space16)) }
             PremiumRow(enabled = false) { Text("Disabled row", Modifier.padding(BeamUi.space16)) }
-            CompactPillControl(onClick = {}, selected = true) { Text("Selected pill") }
-            CompactPillControl(onClick = {}, pressedOverride = true) { Text("Pressed pill") }
-            CompactPillControl(onClick = {}, focused = true) { Text("Focused pill") }
-            CompactPillControl(onClick = {}, enabled = false) { Text("Disabled pill") }
         }
     }
 }

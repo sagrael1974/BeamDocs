@@ -3,19 +3,13 @@ package com.rafaelpaula.beamdocs.core.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,10 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -36,83 +28,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Color
-import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-
-@Composable
-fun BeamRootHeader(
-    modifier: Modifier = Modifier,
-    sectionTitle: String? = null,
-    sectionSummary: String? = null,
-    actions: @Composable () -> Unit = {}
-) {
-    val palette = BeamColors.current
-    val dividerColor = palette.borderSoft
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .drawBehind {
-                drawLine(
-                    color = dividerColor,
-                    start = Offset(0f, size.height),
-                    end = Offset(size.width, size.height),
-                    strokeWidth = BeamUi.borderHairline.toPx()
-                )
-            }
-            .padding(bottom = BeamUi.space12),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-    ) {
-        Row(
-            modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = buildAnnotatedString {
-                        append("Beam")
-                        withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-                            append("Docs")
-                        }
-                    },
-                    style = BeamBrandTitleStyle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            actions()
-        }
-
-        if (sectionTitle != null) {
-            Column {
-                Text(
-                    text = sectionTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (sectionSummary != null) {
-                    Text(
-                        text = sectionSummary,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun BeamDocsWordmark(
@@ -244,26 +165,4 @@ fun BeamTopLevelHeader(
             }
         }
     }
-}
-
-@Composable
-fun BeamTopLevelSearchButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    contentDescription: String = stringResource(R.string.search_documents_pro),
-    alignWithTitle: Boolean = true,
-    large: Boolean = false
-) {
-    SearchIconButton(
-        imageVector = BeamIcons.Search,
-        contentDescription = contentDescription,
-        onClick = onClick,
-        modifier = modifier.then(
-            if (alignWithTitle) Modifier.offset(y = -BeamUi.topLevelSearchTitleAlignmentOffset) else Modifier
-        ),
-        touchTargetSize = BeamUi.minTouchTarget,
-        visualSize = if (large) BeamUi.topLevelSearchLargeVisualSize else BeamUi.searchIconButtonVisualSize,
-        iconSize = if (large) BeamUi.iconLg else BeamUi.iconMd,
-        borderWidth = if (large) BeamUi.borderHairline else BeamUi.borderThin
-    )
 }

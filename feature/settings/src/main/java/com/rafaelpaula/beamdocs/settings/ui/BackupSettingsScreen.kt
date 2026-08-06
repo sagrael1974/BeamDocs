@@ -329,83 +329,6 @@ fun BackupSettingsScreen(
 }
 
 @Composable
-private fun DataBackupSettingsRows(
-    backupSettings: BackupSettings,
-    isBackupRunning: Boolean,
-    onAutoBackupToggleRequested: (Boolean) -> Unit,
-    onBackupNow: () -> Unit,
-    onChangeFolder: () -> Unit,
-    onRefreshAccess: () -> Unit,
-    onRestoreAutoBackup: () -> Unit
-) {
-    GroupedSettingsRow(
-        icon = BeamIcons.Archive,
-        title = stringResource(R.string.backup_warning_title),
-        subtitle = stringResource(R.string.backup_warning_desc),
-        onClick = onRefreshAccess
-    )
-    GroupedSettingsRow(
-        icon = BeamIcons.Backup,
-        title = stringResource(R.string.backup_auto_title),
-        subtitle = autoBackupSubtitle(backupSettings),
-        trailing = {
-            BackupRowActions(
-                showChangeFolder = backupSettings.treeUri != null,
-                changeFolderLabel = backupChangeFolderLabel(backupSettings),
-                onChangeFolder = onChangeFolder
-            ) {
-                Switch(
-                    checked = backupSettings.autoBackupEnabled,
-                    onCheckedChange = onAutoBackupToggleRequested
-                )
-            }
-        },
-        onClick = {
-            onAutoBackupToggleRequested(!backupSettings.autoBackupEnabled)
-        }
-    )
-    GroupedSettingsRow(
-        icon = BeamIcons.Backup,
-        title = stringResource(R.string.backup_now),
-        subtitle = manualBackupSubtitle(backupSettings),
-        trailing = {
-            BackupRowActions(
-                showChangeFolder = backupSettings.treeUri != null,
-                changeFolderLabel = backupChangeFolderLabel(backupSettings),
-                onChangeFolder = onChangeFolder
-            ) {
-                SettingsSmallAction(
-                    label = if (isBackupRunning) {
-                        stringResource(R.string.backup_running)
-                    } else {
-                        stringResource(R.string.backup_now_action)
-                    },
-                    onClick = {
-                        if (!isBackupRunning) onBackupNow()
-                    }
-                )
-            }
-        },
-        onClick = {
-            if (!isBackupRunning) onBackupNow()
-        }
-    )
-    GroupedSettingsRow(
-        icon = BeamIcons.Restore,
-        title = stringResource(R.string.restore_auto_title),
-        subtitle = stringResource(R.string.restore_auto_desc),
-        trailing = {
-            SettingsSmallAction(
-                label = stringResource(R.string.restore_auto_choose_folder),
-                onClick = onRestoreAutoBackup
-            )
-        },
-        last = true,
-        onClick = onRestoreAutoBackup
-    )
-}
-
-@Composable
 private fun BackupStatusCard(
     backupSettings: BackupSettings,
     isBackupRunning: Boolean,
@@ -744,28 +667,6 @@ private fun BackupSafetyNote() {
             maxLines = 4,
             overflow = TextOverflow.Clip
         )
-    }
-}
-
-@Composable
-private fun BackupRowActions(
-    showChangeFolder: Boolean,
-    changeFolderLabel: String,
-    onChangeFolder: () -> Unit,
-    primary: @Composable () -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
-        horizontalAlignment = Alignment.Start
-    ) {
-        primary()
-        if (showChangeFolder) {
-            SettingsSmallAction(
-                label = changeFolderLabel,
-                onClick = onChangeFolder
-            )
-        }
     }
 }
 

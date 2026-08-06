@@ -135,8 +135,6 @@ private object FolderHubRhythm {
     val sectionHeaderActionHeight = 40.dp
     val searchControlHeight = 40.dp
     val folderRowMinHeight = 68.dp
-    val createFolderRowMinHeight = 64.dp
-    val createFolderIconContainer = 36.dp
     val folderRevealWidth = 104.dp
     val folderTrailingWidth = BeamUi.minTouchTarget
 }
@@ -1463,77 +1461,6 @@ private fun CreateFolderBottomSheet(
                     Text(text = stringResource(R.string.smart_create_folder))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun CreateFolderListRow(
-    onClick: () -> Unit
-) {
-    val palette = BeamColors.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val containerColor by animateColorAsState(
-        targetValue = if (isPressed) palette.pressedSurface else palette.surface,
-        animationSpec = BeamMotion.fast(),
-        label = "create_folder_row_container"
-    )
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = FolderHubRhythm.cardGap)
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick
-            ),
-        color = containerColor,
-        contentColor = palette.primary,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(
-            BeamUi.borderThin,
-            palette.borderSoft
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = FolderHubRhythm.createFolderRowMinHeight)
-                .padding(horizontal = FolderHubRhythm.cardHorizontalPadding, vertical = FolderHubRhythm.cardVerticalPadding),
-            horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(FolderHubRhythm.createFolderIconContainer)
-                    .clip(RoundedCornerShape(BeamRadius.pill))
-                    .border(
-                        width = BeamUi.borderHairline,
-                        color = if (palette.isDark) palette.primary.copy(alpha = 0.56f) else palette.borderSoft,
-                        shape = RoundedCornerShape(BeamRadius.pill)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = BeamIcons.FolderPlus,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier
-                        .size(BeamUi.iconMd)
-                        .clearAndSetSemantics {}
-                )
-            }
-            Text(
-                text = stringResource(R.string.new_folder_title),
-                style = BeamType.buttonLabel,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
         }
     }
 }
