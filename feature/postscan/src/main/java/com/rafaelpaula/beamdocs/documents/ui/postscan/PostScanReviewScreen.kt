@@ -25,36 +25,26 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemColors
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -74,17 +64,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,11 +81,8 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
-import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuDivider
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -135,6 +117,10 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerShee
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
+import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.DiscardScanDialog
+import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanDetailsSheet
+import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanOverflowMenu
+import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanSmartSuggestionSheet
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 import kotlinx.coroutines.delay
@@ -1224,7 +1210,7 @@ internal fun PostScanToolRail(
                     onClick = onAdd
                 ),
                 BeamQuickAction(
-                    label = stringResource(R.string.sign_document_action_short),
+                    label = stringResource(R.string.post_scan_action_save_and_sign),
                     icon = BeamIcons.Signature,
                     onClick = onSign,
                     enabled = canSign
@@ -1294,57 +1280,6 @@ private fun PostScanDueDateRow(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PostScanDetailsSheet(
-    name: String,
-    onNameChange: (String) -> Unit,
-    selectedFolderName: String?,
-    proposedFolderName: String?,
-    dueDateValue: String?,
-    dueDateIsSuggested: Boolean,
-    onDismiss: () -> Unit,
-    onFolderClick: () -> Unit,
-    onDueDateClick: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        dragHandle = { BeamBottomSheetDragHandle() },
-        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-        containerColor = BeamColors.current.surfaceHigh,
-        contentColor = BeamColors.current.text
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.space20)
-                .padding(bottom = BeamUi.space24),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Text(
-                text = stringResource(R.string.post_scan_action_document_info),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            PostScanDetailsCard(
-                name = name,
-                onNameChange = onNameChange,
-                selectedFolderName = selectedFolderName,
-                proposedFolderName = proposedFolderName,
-                dueDateValue = dueDateValue,
-                dueDateIsSuggested = dueDateIsSuggested,
-                onFolderClick = onFolderClick,
-                onDueDateClick = onDueDateClick
             )
         }
     }
@@ -1499,361 +1434,7 @@ private fun AddReminderSheet(
 }
 
 @Composable
-private fun PostScanOverflowMenu(
-    onAddReminder: () -> Unit,
-    onPrint: () -> Unit,
-    onDocumentInfo: () -> Unit,
-    onDiscard: () -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    IconButton(onClick = { expanded = true }) {
-        Icon(
-            imageVector = BeamIcons.MoreVertical,
-            contentDescription = stringResource(R.string.post_scan_more_actions)
-        )
-    }
-    BeamDropdownMenu(
-        expanded = expanded,
-        onDismissRequest = { expanded = false }
-    ) {
-        PostScanActionsMenuItems(
-            onAddReminder = {
-                expanded = false
-                onAddReminder()
-            },
-            onPrint = {
-                expanded = false
-                onPrint()
-            },
-            onDocumentInfo = {
-                expanded = false
-                onDocumentInfo()
-            },
-            onDiscard = {
-                expanded = false
-                onDiscard()
-            }
-        )
-    }
-}
-
-@Composable
-private fun PostScanActionsMenuItems(
-    onAddReminder: () -> Unit,
-    onPrint: () -> Unit,
-    onDocumentInfo: () -> Unit,
-    onDiscard: () -> Unit
-) {
-    BeamMenuRow(
-        icon = BeamIcons.Reminder,
-        label = stringResource(R.string.post_scan_action_add_reminder),
-        onClick = onAddReminder
-    )
-    BeamMenuRow(
-        icon = BeamIcons.Print,
-        label = stringResource(R.string.post_scan_action_print),
-        onClick = onPrint
-    )
-    BeamMenuDivider()
-    BeamMenuRow(
-        icon = BeamIcons.Delete,
-        label = stringResource(R.string.post_scan_action_discard),
-        onClick = onDiscard,
-        isDestructive = true
-    )
-    BeamMenuDivider()
-    BeamMenuRow(
-        icon = BeamIcons.Info,
-        label = stringResource(R.string.post_scan_action_document_info),
-        onClick = onDocumentInfo
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PostScanSmartSuggestionSheet(
-    suggestedName: String?,
-    proposedFolderName: String?,
-    folders: List<FolderItem>,
-    selectedFolderId: Long?,
-    isAnalyzing: Boolean,
-    currentName: String,
-    onConfirm: (name: String, folderId: Long?, explicitNoFolder: Boolean, corrected: Boolean) -> Unit,
-    onReject: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val palette = BeamColors.current
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val initialFolderOption = remember(proposedFolderName, selectedFolderId) {
-        when {
-            !proposedFolderName.isNullOrBlank() -> PostScanSmartFolderOption.Proposed
-            selectedFolderId != null -> PostScanSmartFolderOption.Existing(selectedFolderId)
-            else -> PostScanSmartFolderOption.NoFolder
-        }
-    }
-    // Slice 4: the field is never empty when the document has a name. Falls back to
-    // the current draft when there is no suggested name.
-    val initialDraftName = remember(suggestedName, currentName) {
-        suggestedName?.trim()?.takeIf { it.isNotBlank() } ?: currentName
-    }
-    var draftName by remember(initialDraftName) { mutableStateOf(initialDraftName) }
-    var selectedFolderOption by remember(initialFolderOption) { mutableStateOf(initialFolderOption) }
-    val canConfirm = !isAnalyzing && (
-        draftName.isNotBlank() ||
-            proposedFolderName?.isNotBlank() == true ||
-            selectedFolderOption is PostScanSmartFolderOption.Existing ||
-            selectedFolderOption == PostScanSmartFolderOption.NoFolder
-        )
-    val confirm = {
-        val explicitNoFolder = selectedFolderOption == PostScanSmartFolderOption.NoFolder
-        val resolvedFolderId = when (val opt = selectedFolderOption) {
-            is PostScanSmartFolderOption.Existing -> opt.folderId
-            PostScanSmartFolderOption.NoFolder,
-            PostScanSmartFolderOption.Proposed -> null
-        }
-        val nameEdited = draftName.trim() != initialDraftName.trim()
-        val folderEdited = selectedFolderOption != initialFolderOption
-        onConfirm(draftName.trim(), resolvedFolderId, explicitNoFolder, nameEdited || folderEdited)
-    }
-    val listItemColors = ListItemDefaults.colors(
-        containerColor = Color.Transparent,
-        headlineColor = palette.text,
-        supportingColor = palette.textSub,
-        leadingIconColor = palette.textSub,
-        trailingIconColor = palette.secondary
-    )
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        dragHandle = { BeamBottomSheetDragHandle() },
-        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-        containerColor = palette.surfaceHigh,
-        contentColor = palette.text
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.sheetHorizontalPadding)
-                .padding(bottom = BeamUi.space24),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                Icon(
-                    imageVector = BeamIcons.Sparkle,
-                    contentDescription = null,
-                    tint = palette.secondary,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-                Text(
-                    text = stringResource(R.string.smart_edit_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = palette.text,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(
-                text = if (isAnalyzing) {
-                    stringResource(R.string.smart_analyzing_body)
-                } else {
-                    stringResource(R.string.smart_postscan_sheet_body)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textSub
-            )
-
-            OutlinedTextField(
-                value = draftName,
-                onValueChange = { draftName = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.review_document_name_label)) },
-                singleLine = false,
-                maxLines = 2,
-                enabled = !isAnalyzing,
-                // Done only dismisses the keyboard — it must never trigger
-                // Übernehmen. Keyboard submit with three differently-consequential
-                // actions is an easy path to an accidental accept (§9).
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
-                supportingText = if (!isAnalyzing && suggestedName.isNullOrBlank()) {
-                    {
-                        Text(
-                            text = stringResource(R.string.smart_no_strong_suggestion),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                } else {
-                    null
-                }
-            )
-
-            Text(
-                text = stringResource(R.string.review_folder_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = palette.text,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = BeamUi.space4)
-            )
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = palette.surface,
-                shape = RoundedCornerShape(BeamRadius.lg),
-                border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-            ) {
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)
-                ) {
-                    if (!proposedFolderName.isNullOrBlank()) {
-                        item {
-                            PostScanSmartFolderOptionRow(
-                                label = proposedFolderName,
-                                supportingText = stringResource(R.string.smart_proposed_folder),
-                                icon = BeamIcons.Sparkle,
-                                selected = selectedFolderOption == PostScanSmartFolderOption.Proposed,
-                                colors = listItemColors,
-                                enabled = !isAnalyzing,
-                                onClick = { selectedFolderOption = PostScanSmartFolderOption.Proposed }
-                            )
-                        }
-                    }
-                    item {
-                        PostScanSmartFolderOptionRow(
-                            label = stringResource(R.string.no_folder),
-                            supportingText = stringResource(R.string.smart_no_folder_option_body),
-                            icon = BeamIcons.FolderSelected,
-                            selected = selectedFolderOption == PostScanSmartFolderOption.NoFolder,
-                            colors = listItemColors,
-                            enabled = !isAnalyzing,
-                            onClick = { selectedFolderOption = PostScanSmartFolderOption.NoFolder }
-                        )
-                    }
-                    items(folders, key = { it.id }) { folder ->
-                        PostScanSmartFolderOptionRow(
-                            label = folder.name,
-                            supportingText = null,
-                            icon = BeamIcons.Folder,
-                            selected = selectedFolderOption == PostScanSmartFolderOption.Existing(folder.id),
-                            colors = listItemColors,
-                            enabled = !isAnalyzing,
-                            onClick = { selectedFolderOption = PostScanSmartFolderOption.Existing(folder.id) }
-                        )
-                    }
-                }
-            }
-
-            if (!isAnalyzing && suggestedName.isNullOrBlank() && proposedFolderName.isNullOrBlank()) {
-                Text(
-                    text = stringResource(R.string.smart_no_strong_suggestion),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textSub
-                )
-            }
-
-            // Übernehmen (primary) / Vorschlag ablehnen (secondary, highlighted) /
-            // Abbrechen (secondary, neutral). Reject carries a permanent effect
-            // (ignored fingerprint), so it is visually and verbally distinct from
-            // Abbrechen but not destructive-red — nothing is deleted (§9).
-            Button(
-                onClick = confirm,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.buttonHeight),
-                enabled = canConfirm,
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
-            ) {
-                Text(stringResource(R.string.smart_apply))
-            }
-            OutlinedButton(
-                onClick = onReject,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.minTouchTarget),
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
-            ) {
-                Text(
-                    text = stringResource(R.string.smart_reject_suggestion),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.minTouchTarget)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
-    }
-}
-
-@Composable
-private fun PostScanSmartFolderOptionRow(
-    label: String,
-    supportingText: String?,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    colors: ListItemColors,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    val palette = BeamColors.current
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { this.selected = selected },
-        onClick = onClick,
-        enabled = enabled,
-        color = if (selected) palette.secondaryCont else Color.Transparent
-    ) {
-        ListItem(
-            headlineContent = {
-                Text(
-                    text = label,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                )
-            },
-            supportingContent = supportingText?.let {
-                {
-                    Text(
-                        text = it,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            },
-            leadingContent = {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (selected) palette.secondary else palette.textSub
-                )
-            },
-            trailingContent = {
-                RadioButton(
-                    selected = selected,
-                    onClick = onClick,
-                    enabled = enabled
-                )
-            },
-            colors = colors
-        )
-    }
-}
-
-@Composable
-private fun PostScanDetailsCard(
+internal fun PostScanDetailsCard(
     name: String,
     onNameChange: (String) -> Unit,
     selectedFolderName: String?,
@@ -2087,47 +1668,6 @@ private fun ErrorContent(message: String) {
     Box(Modifier.fillMaxSize().padding(BeamUi.space32), contentAlignment = Alignment.Center) {
         Text(message, color = MaterialTheme.colorScheme.error)
     }
-}
-
-@Composable
-private fun DiscardScanDialog(
-    sourceType: String,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    val isImport = sourceType == SOURCE_TYPE_IMPORT
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(
-                    if (isImport) R.string.post_scan_discard_import_title else R.string.post_scan_discard_title
-                )
-            )
-        },
-        text = {
-            Text(
-                stringResource(
-                    if (isImport) R.string.post_scan_discard_import_body else R.string.post_scan_discard_body
-                )
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(
-                    text = stringResource(
-                        if (isImport) R.string.post_scan_discard_import_confirm else R.string.post_scan_discard_confirm
-                    ),
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
-    )
 }
 
 private fun Context.canPostNotifications(): Boolean =

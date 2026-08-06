@@ -37,11 +37,11 @@ class PostScanSmartPrefillTest {
 
     @Test
     fun `post scan smart sheet exposes name folder apply cancel and ignore controls`() {
-        val source = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
+        // The sheet now owns its own file, so the whole file is the sheet.
+        val sheetSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "sheets/PostScanSmartSuggestionSheet.kt"
         )
-        val sheetSource = source.substringAfter("private fun PostScanSmartSuggestionSheet(")
-            .substringBefore("@Composable\nprivate fun PostScanDetailsCard(")
 
         assertTrue(sheetSource.contains("R.string.smart_edit_title"))
         assertTrue(sheetSource.contains("R.string.smart_postscan_sheet_body"))
@@ -306,11 +306,11 @@ class PostScanSmartPrefillTest {
 
     @Test
     fun `post scan smart sheet confirm does not call final save action`() {
-        val source = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
+        // The sheet now owns its own file, so the whole file is the sheet.
+        val sheetSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "sheets/PostScanSmartSuggestionSheet.kt"
         )
-        val sheetSource = source.substringAfter("private fun PostScanSmartSuggestionSheet(")
-            .substringBefore("@Composable\nprivate fun PostScanDetailsCard(")
 
         // The sheet delegates via onConfirm/onReject; it never triggers the final
         // save action itself (that stays on the bottom bar).
@@ -320,11 +320,11 @@ class PostScanSmartPrefillTest {
 
     @Test
     fun `post scan smart sheet reject is separate from cancel`() {
-        val source = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
+        // The sheet now owns its own file, so the whole file is the sheet.
+        val sheetSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "sheets/PostScanSmartSuggestionSheet.kt"
         )
-        val sheetSource = source.substringAfter("private fun PostScanSmartSuggestionSheet(")
-            .substringBefore("@Composable\nprivate fun PostScanDetailsCard(")
 
         assertTrue(sheetSource.contains("onReject: () -> Unit"))
         assertTrue(sheetSource.contains("onClick = onReject"))
