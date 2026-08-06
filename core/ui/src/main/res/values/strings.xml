@@ -1,51 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BeamDocs</string>
-    <string name="app_subtitle">PRIVATE PDF SCANNER</string>
-    <string name="top_level_brand_eyebrow" translatable="false">BEAMDOCS</string>
 
     <!-- Documents Screen -->
-    <string name="documents_title">Documents</string>
-    <string name="scan_button">SCAN</string>
-    <string name="scan_first_document">Start with your first scan</string>
     <string name="no_documents_title">No documents yet</string>
-    <string name="no_documents_message">Tap the button below to scan your first document.</string>
     <string name="loading">Loading…</string>
     <string name="saving">Saving…</string>
-    <string name="search_placeholder">Search documents…</string>
     <string name="search_documents_pro">Search documents</string>
-    <string name="search_documents_text_hint">Search documents, text...</string>
     <string name="bottom_nav_home">Home</string>
     <string name="folders">Folders</string>
     <string name="favorites">Favorites</string>
     <string name="action_add_to_favorites">Add to favorites</string>
     <string name="action_remove_from_favorites">Remove from favorites</string>
-    <string name="cd_add_to_favorites">Add to favorites</string>
-    <string name="cd_remove_from_favorites">Remove from favorites</string>
     <string name="favorites_empty_title">No favorites yet</string>
     <string name="favorites_empty_body">Documents marked with a star will appear here.</string>
-    <string name="home_views_title">Views</string>
-    <string name="all_folders">All folders</string>
     <string name="documents_header">Documents</string>
 
     <!-- Document Messages -->
-    <string name="document_saved">PDF saved</string>
-    <string name="document_imported">PDF imported</string>
     <string name="scan_ready_to_review">Scan ready to review</string>
     <string name="import_ready_to_review">PDF ready to review</string>
-    <string name="document_deleted">Document deleted</string>
 
     <!-- Document Detail -->
     <string name="detail_title">Details</string>
-    <string name="detail_metadata_title">Document details</string>
     <string name="detail_created_at">Created</string>
-    <string name="detail_file_info">File information</string>
-    <string name="detail_file_info_value">%1$s - PDF</string>
     <string name="detail_file_type">Type</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">File size</string>
-    <string name="post_scan_review_title">Review scan</string>
-    <string name="post_scan_review_pdf_title">Review PDF</string>
     <string name="post_scan_save">Save document</string>
     <string name="open_pdf">Open PDF</string>
     <string name="detail_action_open_externally">Open externally</string>
@@ -54,10 +34,8 @@
     <string name="pdf_viewer_page_indicator_a11y">Page %1$d of %2$d</string>
     <string name="pdf_viewer_error">BeamDocs could not open this PDF. The document stays saved locally.</string>
     <string name="pdf_preview_error_open_failed">BeamDocs could not show the preview. Try opening the PDF from the menu.</string>
-    <string name="pdf_preview_error_unsupported">This PDF cannot be shown in preview, but the saved file is unchanged.</string>
     <string name="pdf_preview_error_missing">The local document file is no longer available.</string>
     <string name="pdf_preview_error_corrupted">This PDF looks corrupted. The saved document record is unchanged.</string>
-    <string name="share_pdf">Share PDF</string>
     <string name="action_share">Share</string>
     <string name="share">Share</string>
     <string name="rename">Rename</string>
@@ -65,11 +43,8 @@
     <string name="action_delete">Delete</string>
 
     <string name="recent_documents">Recent Documents</string>
-    <string name="home_recent_scans">Recent scans</string>
-    <string name="home_recent_filter_today">Today</string>
     <string name="all_documents">All Documents</string>
     <string name="view_all">View All</string>
-    <string name="reminders_home_title">Upcoming due dates</string>
     <string name="reminders_screen_title">Due dates</string>
     <string name="reminders_empty">No saved due dates.</string>
     <string name="reminder_group_overdue">Overdue</string>
@@ -85,7 +60,6 @@
     <string name="reminder_delete_body">This removes “%1$s” from BeamDocs and cancels its local reminder if one is scheduled.</string>
     <string name="reminder_deleted">Due date deleted</string>
     <string name="document_added_date">Added: %1$s</string>
-    <string name="modified_at">Modified %s</string>
     <plurals name="page_count">
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
@@ -97,10 +71,6 @@
     <plurals name="ocr_word_count">
         <item quantity="one">%d word</item>
         <item quantity="other">%d words</item>
-    </plurals>
-    <plurals name="ocr_entity_highlight_count">
-        <item quantity="one">%d highlight</item>
-        <item quantity="other">%d highlights</item>
     </plurals>
 
     <!-- Rename Dialog -->
@@ -141,9 +111,7 @@
     <string name="signature_grow">Enlarge signature</string>
     <string name="signature_shrink">Shrink signature</string>
     <string name="signature_overlay_state">Signature, page %1$d, %2$d%% from left, %3$d%% from top</string>
-    <string name="signature_add_first_hint">Add a signature first to save a signed copy.</string>
     <string name="signature_importing">Preparing signature…</string>
-    <string name="error_share_failed">No app can share this PDF. The document stays saved in BeamDocs.</string>
     <string name="error_file_missing">The local document file is unavailable.</string>
     <string name="error_no_storage">Not enough storage space on your device. Free up space and try again.</string>
     <string name="error_load_failed">Could not load documents.</string>
@@ -161,11 +129,7 @@
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Document thumbnail</string>
-    <string name="cd_detail_metadata_sheet">Open document details</string>
-    <string name="cd_detail_metadata_sheet_handle">Document details sheet handle</string>
     <string name="cd_scan_fab">Scan document</string>
-    <string name="cd_add_document">Add document</string>
-    <string name="cd_delete_document">Delete document</string>
     <string name="cd_back_button">Go back</string>
     <string name="cd_share_document">Share document</string>
     <string name="cd_clear_selection">Clear selection</string>
@@ -173,13 +137,9 @@
     <string name="cd_delete_selected">Delete selected documents</string>
     <string name="cd_document_options">Document quick actions menu</string>
     <string name="cd_document_selected">Selected</string>
-    <string name="cd_document_not_selected">Not selected</string>
     <string name="cd_paywall_close">Close paywall</string>
     <string name="cd_search_clear">Clear search</string>
     <string name="cd_signature_preview">Signature preview</string>
-
-    <!-- FileProvider authority (not translated) -->
-    <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
 
     <!-- Settings -->
     <string name="settings">Settings</string>
@@ -196,16 +156,11 @@
     <string name="rate_app">Rate App</string>
     <string name="rate_app_desc">Leave a review on Google Play</string>
     <string name="cd_back">Navigate back</string>
-    <string name="account">Account</string>
-    <string name="premium_status">Premium Status</string>
     <string name="premium_free">Free Version</string>
-    <string name="premium_pro">Pro Version (Unlimited Scanning)</string>
     <string name="upgrade_to_pro">Upgrade to PRO</string>
     <string name="upgrade_to_pro_desc">Unlock multi-page scanning and Smart Organization</string>
 
     <!-- Paywall -->
-    <string name="paywall_cta">Unlock PRO – Scan without limits</string>
-    <string name="paywall_footer">One-time purchase • No subscription</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Recommended</string>
@@ -218,7 +173,6 @@
     <string name="paywall_trust_body">BeamDocs does not need a document cloud for scanning, OCR, organization, or signatures. Your files stay on this device unless you share them.</string>
 
     <!-- Upsell -->
-    <string name="upsell_snackbar_message">Got more pages? Scan them in one PDF.</string>
     <string name="upsell_snackbar_action">PRO</string>
 
     <!-- Sorting -->
@@ -230,41 +184,13 @@
     <string name="sort_page_count">Page Count</string>
 
     <!-- Empty State -->
-    <string name="empty_desk_title">Your digital desk is empty.</string>
-    <string name="empty_desk_message">Scan, organize, and search documents locally. No cloud. Full privacy.</string>
-    <string name="empty_desk_title_line_one">Scan and organize</string>
-    <string name="empty_desk_title_accent">documents locally.</string>
-    <string name="empty_desk_title_line_two">No cloud. Full privacy.</string>
-    <string name="empty_import_action">Import PDF</string>
-    <string name="empty_welcome_title">Your first document starts with Scan</string>
     <string name="empty_welcome_title_prefix">Your first document starts with</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Scan, save, and manage documents quickly and securely.</string>
-    <string name="empty_trust_local_title">Stored locally</string>
-    <string name="empty_trust_local_body">Files stay on this device.</string>
-    <string name="empty_trust_ocr_title">On-device OCR</string>
-    <string name="empty_trust_ocr_body">Text recognition runs locally.</string>
-    <string name="empty_trust_organize_title">Ready to organize</string>
-    <string name="empty_trust_organize_body">Save first, then folder or sign.</string>
-    <string name="empty_hero_title_line1">All your</string>
-    <string name="empty_hero_title_line2_prefix">documents </string>
-    <string name="empty_hero_title_highlight">in one place</string>
-    <string name="empty_feature_private_title">Private</string>
-    <string name="empty_feature_private_body">Your documents stay on your device.</string>
-    <string name="empty_feature_search_title">Search</string>
-    <string name="empty_feature_search_body">Find text in seconds.</string>
-    <string name="empty_feature_fast_title">Fast</string>
-    <string name="empty_feature_fast_body">Scan and save quickly.</string>
-    <string name="empty_value_local">Stored locally</string>
-    <string name="empty_value_pdf">Searchable PDF</string>
-    <string name="empty_value_ocr">No cloud</string>
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
-    <string name="home_low_content_title">Your document desk is just getting started</string>
-    <string name="home_low_content_body">Scan or import another PDF and recent documents will fill this space without leaving BeamDocs.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
     <string name="empty_unsorted_documents">No unsorted documents.</string>
-    <string name="empty_to_sign_documents">No documents to sign.</string>
     <string name="empty_folder_documents">This folder is empty.</string>
     <string name="empty_folder_view_all_documents">Show all documents</string>
     <string name="empty_receipts_documents">No receipts in this view.</string>
@@ -295,16 +221,13 @@
     <string name="ocr_status_done">Text detected</string>
     <string name="ocr_status_no_text">No readable text found</string>
     <string name="ocr_status_failed">OCR failed</string>
-    <string name="ocr_status_failed_short">OCR failed</string>
     <string name="ocr_status_running">OCR running</string>
     <string name="ocr_status_none_body">Text has not been extracted yet. You can still organize and save this document.</string>
     <string name="ocr_status_pending_body">BeamDocs will extract text in the background so this document becomes easier to find.</string>
     <string name="ocr_status_processing_body">Text recognition is running locally on this device.</string>
-    <string name="ocr_status_done_body">OCR text is available for review, organization and search. Check it before using important details.</string>
     <string name="ocr_status_no_text_body">BeamDocs did not find readable text. You can retry OCR or keep organizing this document manually.</string>
     <string name="ocr_status_failed_body">Text recognition could not read this scan. Try OCR again or continue manually.</string>
     <string name="ocr_retry">Retry OCR</string>
-    <string name="ocr_rescan">Rescan document</string>
     <string name="ocr_continue_manually">Continue manually</string>
     <string name="ocr_recovery_no_text_title">No readable text found</string>
     <string name="ocr_recovery_no_text_body">The scan can still be saved and organized. Retry OCR if the page should contain selectable text, or continue with a manual name and folder.</string>
@@ -314,10 +237,7 @@
     <string name="ocr_recovery_partial_body">BeamDocs found partial text, but Smart suggestions are paused until OCR is reliable. You can retry OCR or continue manually.</string>
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
     <string name="ocr_text_show">Show OCR text</string>
-    <string name="ocr_text_show_short">Show</string>
     <string name="ocr_text_chip_label">OCR text</string>
-    <string name="ocr_text_hide">Hide OCR text</string>
-    <string name="ocr_text_copy">Copy text</string>
     <string name="ocr_text_copy_all">Copy all text</string>
     <string name="document_text_panel_copy">Copy</string>
     <string name="ocr_text_share_text">Share text</string>
@@ -328,29 +248,13 @@
     <string name="ocr_panel_expand">Expand</string>
     <string name="ocr_panel_collapse">Collapse</string>
     <string name="ocr_panel_close">Close</string>
-    <string name="detail_rail_text">Text</string>
-    <string name="detail_action_remind">Remind</string>
-    <string name="detail_meta_type">Type</string>
-    <string name="detail_meta_text">Text</string>
     <string name="detail_meta_text_detected">Text detected</string>
     <string name="detail_meta_ocr_running">OCR running</string>
     <string name="detail_meta_ocr_failed">OCR failed</string>
     <string name="detail_meta_no_text">No text</string>
     <string name="detail_ocr_show_recognized_text">Show recognized text</string>
-    <string name="ocr_entity_amount">Amount</string>
-    <string name="ocr_entity_iban">IBAN</string>
-    <string name="ocr_entity_bank_account">Bank account</string>
-    <string name="ocr_entity_date">Date</string>
-    <string name="ocr_entity_email">Email</string>
-    <string name="ocr_entity_phone">Phone</string>
-    <string name="ocr_entity_url">URL</string>
-    <string name="ocr_entity_reference">Reference</string>
-    <string name="ocr_text_available_body">OCR text is available. Keep it collapsed until you need to inspect or copy details.</string>
     <string name="ocr_text_empty_body">No recognized text is available for this document yet.</string>
-    <string name="detail_section_preview">Preview</string>
-    <string name="detail_section_info">Info</string>
     <string name="detail_section_text">Text</string>
-    <string name="detail_action_rename_short">Rename</string>
     <string name="detail_action_move_short">Move to folder</string>
     <string name="move_to_folder">Move to folder</string>
     <string name="documents_moved_to">documents moved to</string>
@@ -358,17 +262,8 @@
         <item quantity="one">%d document</item>
         <item quantity="other">%d documents</item>
     </plurals>
-    <plurals name="folder_activity_days_ago">
-        <item quantity="one">%d day ago</item>
-        <item quantity="other">%d days ago</item>
-    </plurals>
-    <plurals name="folder_count">
-        <item quantity="one">%d folder</item>
-        <item quantity="other">%d folders</item>
-    </plurals>
     <string name="action_show">Show</string>
     <string name="unsorted">Unsorted</string>
-    <string name="pending_signature_filter">To sign</string>
     <string name="quick_filter_recent">Recent</string>
     <string name="quick_filter_this_month">This month</string>
     <string name="quick_filter_invoices">Invoices</string>
@@ -382,14 +277,7 @@
     <string name="folder_renamed">Folder renamed</string>
     <string name="rename_folder_title">Rename folder</string>
     <string name="new_folder_title">New folder</string>
-    <string name="add_folder_chip">+ Folder</string>
     <string name="new_folder_option">New folder...</string>
-    <string name="quick_actions_title">Quick actions</string>
-    <string name="quick_action_new_folder">New folder</string>
-    <string name="quick_action_sign">Sign</string>
-    <string name="quick_action_import_compact">Import</string>
-    <string name="quick_action_folder_compact">Folder</string>
-    <string name="quick_action_sign_compact">Sign</string>
     <string name="create_and_move">Create and move</string>
     <string name="folder_name_label">Folder name</string>
     <string name="folder_name_placeholder">e.g. Bills</string>
@@ -398,18 +286,12 @@
     <string name="error_folder_create_failed">Could not create the folder.</string>
     <string name="error_folder_rename_failed">Could not rename the folder.</string>
     <string name="unfiled_documents">Unfiled</string>
-    <string name="unfiled_folder_meta">Documents without a folder</string>
-    <string name="empty_folder_short">Empty folder</string>
     
     <!-- Privacy & Transparency -->
-    <string name="privacy_transparency">Privacy &amp; Transparency</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_summary_desc">How BeamDocs stores and processes your documents</string>
     <string name="privacy_beamdocs_title">Your documents stay with you</string>
     <string name="privacy_beamdocs_body_short">BeamDocs is built for local document handling. Scans, OCR text, and organization data stay on your device unless you choose to share a PDF with another app.</string>
-    <string name="privacy_beamdocs_body">BeamDocs stores scans and recognized OCR text locally on your device.\n\nThe app does not require an account, does not run a document cloud, and has no internet access.\n\nWe do not use activity-tracking analytics. Optional diagnostic reports can be enabled manually to help us fix crashes and bugs.\n\nIf you open or share a PDF in another app, such as email or cloud storage, that action happens outside BeamDocs and is always your choice.</string>
-    <string name="privacy_analytics_opt_in">Share diagnostic data</string>
-    <string name="privacy_analytics_opt_in_desc">Helps us identify crashes and bugs. Documents and OCR texts are never sent.</string>
     <string name="privacy_local_storage">Local storage</string>
     <string name="privacy_local_storage_desc">Scans, thumbnails, OCR text, folders, and Smart Organization choices are stored in BeamDocs app storage on this device.</string>
     <string name="privacy_no_cloud">No document cloud</string>
@@ -425,7 +307,6 @@
     <string name="app_lock_locked_body">Use your device lock to view your documents again.</string>
     <string name="app_lock_unlock_action">Unlock</string>
     <string name="privacy_local_only">Local Processing Only</string>
-    <string name="privacy_local_only_desc">Your documents never touch the cloud.</string>
 
     <!-- Categories -->
     <string name="category_invoice">Invoice</string>
@@ -454,17 +335,10 @@
     <string name="category_folder_other">Other</string>
 
     <!-- Smart Organization -->
-    <string name="smart_suggestion_title">BeamDocs prepared this document</string>
-    <string name="smart_recognized">Recognized</string>
-    <string name="smart_suggested_name">Suggested name</string>
     <string name="smart_name_kept_private">Kept private</string>
     <string name="smart_name_privacy_note">BeamDocs left sensitive details out of the suggested name.</string>
-    <string name="learned_title_title">Name learned from your corrections</string>
-    <string name="learned_title_body">BeamDocs recognized a naming pattern you accepted before. Use it only if it fits this document.</string>
-    <string name="learned_title_use_name">Use name</string>
     <string name="smart_proposed_folder">Proposed folder</string>
     <string name="smart_apply">Apply</string>
-    <string name="smart_edit">Edit</string>
     <string name="smart_ignore">Ignore suggestion</string>
     <string name="smart_reject_suggestion">Reject suggestion</string>
     <string name="smart_edit_title">Review suggestion</string>
@@ -472,7 +346,6 @@
     <string name="smart_postscan_sheet_body">BeamDocs recognized the name and folder locally.</string>
     <string name="smart_no_folder_option_body">Save without a folder for now.</string>
     <string name="smart_detected_type_value">Type: %1$s</string>
-    <string name="smart_change_type">Change type</string>
     <string name="smart_row_suggested_name">Suggested name</string>
     <string name="smart_row_suggested_folder">Suggested folder</string>
     <string name="smart_row_suggestions_found">BeamDocs found suggestions</string>
@@ -483,20 +356,9 @@
     <string name="smart_row_open_review">Review suggestion</string>
     <string name="smart_category">Category</string>
     <string name="smart_folder">Folder</string>
-    <string name="detail_smart_chip_label">Smart: %1$s</string>
-    <string name="detail_smart_pro_badge">PRO</string>
-    <string name="smart_preferred_folder_value">%s (often used)</string>
     <string name="smart_analyzing_title">BeamDocs is analyzing this document</string>
     <string name="smart_analyzing_body">OCR is running. Suggestions will appear here when the text is ready.</string>
-    <string name="smart_failed_title">Could not prepare suggestions</string>
-    <string name="smart_failed_body">Text recognition failed for this scan. You can retry OCR or continue manually.</string>
-    <string name="smart_prefill_applied">Suggestion based on OCR. Check it before saving.</string>
-    <string name="smart_prefill_undo">Undo</string>
     <string name="no_folder">No folder</string>
-
-    <!-- Smart Suggestions -->
-    <string name="suggested_name">Suggested Name</string>
-    <string name="apply_suggestion">Apply</string>
 
     <!-- PDF Signatures -->
     <string name="sign_document_action">Sign document</string>
@@ -504,25 +366,20 @@
     <string name="sign_document_title">Sign document</string>
     <string name="add_signature_prompt">Add your signature to sign this PDF locally.</string>
     <string name="signature_first_time_body">Scan it or choose a photo once. Your signature and PDF stay on this device.</string>
-    <string name="signature_ready">Signature ready. Drag it to adjust the position.</string>
     <string name="signature_saved_locally">Saved signature loaded. Drag it to adjust the position.</string>
     <string name="signature_local_private_note">BeamDocs keeps the signature local and creates a new signed copy.</string>
     <string name="signature_field_found">Signature field found. You can still adjust it.</string>
     <string name="scan_signature">Scan</string>
     <string name="pick_signature">Photo</string>
-    <string name="change_signature_scan">Rescan</string>
     <string name="change_signature_photo">Change</string>
     <string name="use_saved_signature">Use saved</string>
     <string name="save_signed_copy">Save signed copy</string>
     <string name="signature_error_save">Could not save signature.</string>
-    <string name="signature_error_pdf">Could not create signed PDF.</string>
     <string name="signature_error_document">Document unavailable.</string>
     <string name="signature_preview_unavailable_title">Preview unavailable</string>
     <string name="signature_preview_unavailable_body">This PDF cannot be shown for signing right now. The original file was not changed.</string>
     <string name="signature_success_title">Signed copy saved</string>
-    <string name="signature_success_body">BeamDocs created a new PDF. The original document remains unchanged.</string>
     <string name="signature_save_for_future">Save this signature for next time</string>
-    <string name="signature_saved_for_future">Signature saved for next time</string>
     <string name="signature_draw">Draw</string>
     <string name="draw_signature_title">Draw signature</string>
     <string name="draw_signature_hint">Draw your signature above the line</string>
@@ -532,10 +389,7 @@
     <string name="draw_signature_color_blue">Blue</string>
     <string name="draw_signature_save">Use signature</string>
     <string name="cd_draw_signature_area">Signature drawing area</string>
-    <string name="open_signed_copy">Open copy</string>
     <string name="share_signed_copy">Share copy</string>
-    <string name="done">Done</string>
-    <string name="add_document_title">Add document</string>
     <string name="settings_my_signature">My Signature</string>
     <string name="settings_my_signature_desc">Local signature for PDFs.</string>
     <string name="settings_documents_section">Documents</string>
@@ -565,9 +419,6 @@
     <string name="settings_delete_signature_confirm_title">Delete signature?</string>
     <string name="settings_delete_signature_confirm_body">You can add it again later.</string>
     <string name="settings_data_backup">Data &amp; Backup</string>
-    <string name="backup_warning_title">Keep a folder backup</string>
-    <string name="backup_warning_desc">Choose a local folder or subfolder. Android may block Google Drive folders in this picker.</string>
-    <string name="backup_choose_folder">Backup folder</string>
     <string name="backup_choose_folder_action">Choose</string>
     <string name="backup_folder_selected">Backup folder saved. Run the first backup now.</string>
     <string name="backup_choose_folder_first">Choose a backup folder first.</string>
@@ -578,10 +429,7 @@
     <string name="backup_folder_changed">Backup folder changed.</string>
     <string name="backup_folder_saved_backup_started">Folder saved. Backup started.</string>
     <string name="backup_folder_saved_auto_enabled">Folder saved. Auto backup enabled.</string>
-    <string name="backup_folder_not_set">Not set</string>
-    <string name="backup_folder_available">Available</string>
     <string name="backup_folder_access_lost">Access lost. Choose the folder again.</string>
-    <string name="backup_now">Manual backup</string>
     <string name="backup_now_action">Back up now</string>
     <string name="backup_running">Backing up</string>
     <string name="backup_status_title">Current backup</string>
@@ -596,9 +444,6 @@
     <string name="backup_auto_access_lost_desc">Access lost. Choose the folder again to enable.</string>
     <string name="backup_auto_disabled_folder_desc">Off. Folder: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">On. Folder: %1$s.</string>
-    <string name="backup_auto_disabled_desc">Off. New PDFs are not copied automatically.</string>
-    <string name="backup_auto_enabled_desc">On. New scans, imports, and signed copies are copied automatically.</string>
-    <string name="backup_auto_incomplete_desc">On, but run the first full backup to protect existing documents.</string>
     <string name="backup_finished">Backup finished.</string>
     <string name="backup_failed">Backup failed. Check folder access and storage space, then try again. Your BeamDocs library is unchanged.</string>
     <string name="backup_last_never">Never run</string>
@@ -646,58 +491,34 @@
     <string name="encrypted_restore_failed">Encrypted restore failed. The current library was not overwritten.</string>
     <string name="signing_trust_original_stays">Original remains unchanged. BeamDocs will create a signed copy.</string>
     <string name="scan_paper_document">Scan document</string>
-    <string name="scan_quick_actions">Scan options</string>
-    <string name="scan_paper_document_hint">Capture a document and save it as a local PDF.</string>
     <string name="import_pdf">Import PDF</string>
-    <string name="import_pdf_hint">Choose an existing PDF and keep a local copy.</string>
-    <string name="scan_for_signature">Scan to sign</string>
-    <string name="scan_for_signature_hint">Scan a document and open it directly for signing.</string>
     <string name="scanner_loading">Preparing scanner…</string>
     <string name="import_original_unchanged">The original file stays unchanged. BeamDocs saves a local copy.</string>
-    <string name="requires_signature">This document requires a signature</string>
-    <string name="requires_signature_hint">Mark it as a task and sign it now or later.</string>
-    <string name="sign_now">Sign</string>
     <string name="save_sign_later">Save and sign later</string>
-    <string name="pending_signature_status">To sign</string>
     <string name="signed_status">Signed</string>
 
     <plurals name="documents_deleted">
         <item quantity="one">Document deleted</item>
         <item quantity="other">%d documents deleted</item>
     </plurals>
-    <plurals name="documents_marked_to_sign">
-        <item quantity="one">Marked for signature</item>
-        <item quantity="other">%d documents marked for signature</item>
-    </plurals>
-    <string name="undo">Undo</string>
 
     <!-- Bulk action bar -->
     <string name="bulk_action_move">Move to folder</string>
     <string name="bulk_action_share">Share</string>
-    <string name="bulk_action_mark_to_sign">To sign</string>
     <string name="bulk_action_delete">Delete</string>
     <string name="cd_bulk_share">Share selected documents</string>
-    <string name="cd_bulk_mark_to_sign">Mark selected for signature</string>
 
     <!-- Signature Actions -->
     <string name="action_sign_now">Sign</string>
-    <string name="action_mark_to_sign">Mark as to sign</string>
-    <string name="action_mark_to_sign_short">Mark</string>
-    <string name="action_remove_to_sign">Remove “to sign” status</string>
-    <string name="action_remove_to_sign_short">Remove</string>
 
     <!-- Post-Scan Review -->
     <string name="post_scan_review_short_title">Review</string>
-    <string name="post_scan_action_preview">Preview</string>
     <string name="post_scan_action_share">Share</string>
     <string name="post_scan_action_print">Print</string>
-    <string name="post_scan_action_view_text">View text</string>
     <string name="post_scan_action_more">More</string>
     <string name="post_scan_action_add_reminder">Remind</string>
-    <string name="post_scan_action_smart_suggestions_pro">Smart suggestions (Pro)</string>
     <string name="post_scan_action_document_info">Document info</string>
     <string name="post_scan_action_discard">Discard</string>
-    <string name="post_scan_discard_draft">Discard draft</string>
     <string name="post_scan_due_date_add">Add due date</string>
     <string name="post_scan_more_actions">More actions</string>
     <string name="post_scan_preview_hint">Tap to open preview</string>
@@ -711,23 +532,14 @@
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Select folder</string>
     <string name="smart_auto_prefill_title">Automatically suggested</string>
-    <string name="smart_auto_prefill_body">BeamDocs suggested a name and folder from OCR. Check them before saving.</string>
-    <string name="smart_auto_prefill_name_body">BeamDocs suggested a name from OCR. Check it before saving.</string>
     <string name="smart_postscan_title">BeamDocs found suggestions</string>
-    <string name="smart_suggestion_inline">Suggestion: %1$s</string>
-    <string name="smart_recognition_proposal">Suggestion: %1$s</string>
-    <string name="smart_recognition_confidence">Confidence: %1$s</string>
-    <string name="smart_confidence_high">high</string>
-    <string name="smart_confidence_medium">medium</string>
     <string name="smart_no_strong_suggestion">No strong suggestion</string>
     <string name="smart_create_folder">Create folder</string>
     <string name="reminder_sheet_title">Add due date</string>
     <string name="reminder_sheet_body">Save a local due date for this document. BeamDocs can remind you about a day before.</string>
     <string name="reminder_title_label">Title</string>
     <string name="reminder_due_date_label">Due date</string>
-    <string name="reminder_due_date_hint">Use YYYY-MM-DD</string>
     <string name="reminder_offset_title">Reminder</string>
-    <string name="reminder_offset_one_day">About one day before</string>
     <string name="reminder_option_none">No reminder</string>
     <string name="reminder_option_same_day">On due date</string>
     <string name="reminder_option_one_day">One day before</string>
@@ -737,20 +549,12 @@
     <string name="reminder_saved">Due date saved</string>
     <string name="reminder_saved_notifications_off">Due date saved. System notifications are off for BeamDocs.</string>
     <string name="reminder_ocr_suggestion_title">Possible due date</string>
-    <string name="reminder_ocr_suggestion_body">Possible payment due date: %1$s</string>
-    <string name="reminder_ocr_suggestion_source">Detected from text: %1$s</string>
-    <string name="reminder_add_short">Add</string>
     <string name="reminder_notification_channel_name">Document due dates</string>
     <string name="reminder_notification_title">Document due date</string>
-    <string name="reminder_notification_body">%1$s is coming up.</string>
-    <string name="signature_optional_title">Could need a signature?</string>
-    <string name="signature_marked_title">Marked to sign</string>
-    <string name="detail_action_create_a4_copy">Create A4 copy</string>
     <string name="detail_a4_copy_success">A4 copy created. The original stayed unchanged.</string>
     <string name="detail_a4_copy_error">Could not create A4 copy.</string>
     <string name="search_empty_for_query">No results for: %1$s</string>
     <string name="clear_search">Clear search</string>
-    <string name="ocr_search_pro_hint">Search includes saved OCR text after recognition finishes.</string>
     <string name="signature_signed_copy_success">Document signed and saved as a copy.</string>
 
     <!-- Analysis Summary -->
@@ -777,47 +581,12 @@
     <string name="correction_memory_forget_issuer_body">BeamDocs will remove locally learned type, title and folder corrections for this issuer. Other issuers stay unchanged.</string>
     <string name="correction_memory_forget_issuer_confirm">Forget pattern</string>
     <string name="correction_memory_forget_issuer_done">Learned pattern forgotten.</string>
-    <string name="folders_hub_subtitle">Local organization</string>
     <string name="folders_organize_screen_title">Organize</string>
-    <string name="folders_hub_private_pill">Private</string>
-    <string name="folders_hub_summary">%1$d folders · Private local organization</string>
-    <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
-    <string name="folders_action_center_reminders_count">Reminders: %1$d</string>
-    <string name="folders_reminder_card_title">Reminders</string>
-    <plurals name="folders_reminder_card_attention">
-        <item quantity="one">%1$d document needs attention</item>
-        <item quantity="other">%1$d documents need attention</item>
-    </plurals>
-    <string name="folders_attention_panel_title">Needs attention</string>
-    <string name="folders_attention_panel_priority_hint">Review first</string>
-    <string name="folders_attention_reminders_title">Reminders</string>
-    <plurals name="folders_attention_reminders_body">
-        <item quantity="one">%1$d document has a saved reminder</item>
-        <item quantity="other">%1$d documents have saved reminders</item>
-    </plurals>
-    <string name="folders_attention_unfiled_title">Unfiled documents</string>
-    <plurals name="folders_attention_unfiled_body">
-        <item quantity="one">%1$d document to organize</item>
-        <item quantity="other">%1$d documents to organize</item>
-    </plurals>
-    <string name="folders_action_center_review">Review</string>
-    <string name="folders_action_center_done">Done</string>
-    <string name="folders_hub_at_a_glance">At a glance</string>
-    <string name="folders_hub_total_label">Total</string>
-    <string name="folders_organization_title">Document organization</string>
-    <string name="folders_organization_body">Folders are local and help you get back to things quickly.</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Unfiled</string>
     <string name="folders_shortcut_unfiled_title">Unsorted</string>
     <string name="folders_shortcut_reminders_title">Due dates</string>
     <string name="folders_unfiled_subtitle">Documents to assign</string>
-    <string name="folders_recent_scans">Recent scans</string>
-    <string name="folders_quick_access_title">Quick access</string>
-    <string name="folders_activity_title">Recent activity</string>
-    <string name="folders_activity_added_to">Added to %1$s · %2$s</string>
-    <string name="folders_activity_created_in">Created in %1$s · %2$s</string>
-    <string name="folders_activity_due_in">Due in %1$s · %2$s</string>
-    <string name="folders_empty_title">No folders yet</string>
     <string name="folders_empty_no_documents_title">Start organizing documents</string>
     <string name="folders_empty_with_documents_title">No folders yet</string>
     <string name="folders_empty_body">Create a folder to start organizing your local library.</string>
@@ -834,27 +603,18 @@
     <string name="folders_search_documents_min_length_hint">Type one more character to search documents.</string>
     <string name="folders_search_documents_searching">Searching documents…</string>
     <string name="folders_section_pinned">Pinned</string>
-    <string name="folders_section_pinned_count">Pinned • %1$d</string>
     <string name="folders_section_other">Other</string>
     <string name="folder_pin">Pin folder</string>
     <string name="folder_unpin">Unpin folder</string>
     <string name="folder_pinned">Pinned</string>
-    <string name="folder_pinned_meta">Pinned • %1$s</string>
-    <string name="folder_updated_meta">%1$s • updated %2$s</string>
-    <string name="folder_created_meta">%1$s • created %2$s</string>
-    <string name="folder_empty_meta">%1$s • no activity yet</string>
     <string name="folder_empty_root_meta">Empty</string>
-    <string name="folder_activity_today">today</string>
-    <string name="folder_activity_yesterday">yesterday</string>
     <string name="folder_pinned_to_top">Folder pinned</string>
     <string name="folder_unpinned_from_top">Folder unpinned</string>
     <string name="folder_pin_limit_reached">You can pin up to 4 folders. Unpin one to pin another.</string>
     <string name="cd_folder_options">Folder options</string>
     <string name="cd_create_folder">Create new folder</string>
-    <string name="folders_all_folders_section">All folders</string>
     <string name="folders_your_folders_section">Your folders</string>
     <string name="folders_search_results_title">Results</string>
-    <string name="folders_search_no_results_title">No results</string>
     <string name="folder_filter_sort">Sort and filter folders</string>
     <plurals name="folders_active_filters_status">
         <item quantity="one">%1$d filter active &#183; Reset</item>
@@ -864,7 +624,6 @@
     <string name="folder_sort_filter_section_sort">Sort</string>
     <string name="folder_sort_filter_section_show">Show</string>
     <string name="folder_sort_newest">Newest document</string>
-    <string name="folder_sort_oldest">Oldest</string>
     <string name="folder_sort_name_asc">Name A-Z</string>
     <string name="folder_sort_document_count_desc">Document count</string>
     <string name="folder_show_filter_pinned_only">Pinned only</string>
@@ -875,10 +634,6 @@
     <string name="folder_selection_more">More folder actions</string>
     <string name="folder_selection_options">Options</string>
     <string name="folder_swipe_options">Options</string>
-    <string name="folders_add_another_folder_hint">Add another folder to find documents faster.</string>
-    <string name="folders_local_trust_hint">Organized on this device. No cloud.</string>
-    <string name="home_trust_encrypted_title">Encrypted</string>
-    <string name="home_trust_encrypted_body">PDFs and thumbnails stay protected in local BeamDocs storage.</string>
     <string name="welcome_value_cta_first_run">Start for free</string>
     <string name="welcome_value_cta_settings">Done</string>
     <string name="welcome_value_title">Your private document scanner</string>

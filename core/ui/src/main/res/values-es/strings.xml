@@ -1,20 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BeamDocs</string>
-    <string name="app_subtitle">ESCÁNER PDF PRIVADO</string>
 
     <!-- Documents Screen -->
-    <string name="documents_title">Documentos</string>
-    <string name="scan_button">ESCANEAR</string>
-    <string name="scan_first_document">Comienza con tu primer escaneo</string>
     <string name="no_documents_title">Sin documentos</string>
-    <string name="no_documents_message">Toca el botón de abajo para escanear tu primer documento.</string>
     <string name="loading">Cargando…</string>
     <string name="saving">Guardando…</string>
-
-    <!-- Document Messages -->
-    <string name="document_saved">PDF guardado</string>
-    <string name="document_deleted">Documento eliminado</string>
 
     <!-- Document Detail -->
     <string name="open_pdf">Abrir PDF</string>
@@ -23,7 +14,6 @@
     <string name="pdf_viewer_page_indicator">%1$d de %2$d</string>
     <string name="pdf_viewer_page_indicator_a11y">Página %1$d de %2$d</string>
     <string name="pdf_viewer_error">No se pudo abrir este PDF.</string>
-    <string name="share_pdf">Compartir PDF</string>
     <string name="action_share">Compartir</string>
     <string name="share">Compartir</string>
     <string name="rename">Renombrar</string>
@@ -31,25 +21,17 @@
     <string name="action_delete">Eliminar</string>
 
     <string name="recent_documents">Documentos recientes</string>
-    <string name="home_recent_scans">Escaneos recientes</string>
-    <string name="home_recent_filter_today">Hoy</string>
     <string name="all_documents">Todos</string>
     <string name="search_documents_pro">Buscar documentos</string>
-    <string name="search_documents_text_hint">Buscar documentos, texto...</string>
     <string name="bottom_nav_home">Inicio</string>
     <string name="folders">Carpetas</string>
     <string name="favorites">Favoritos</string>
     <string name="action_add_to_favorites">Anadir a favoritos</string>
     <string name="action_remove_from_favorites">Quitar de favoritos</string>
-    <string name="cd_add_to_favorites">Anadir a favoritos</string>
-    <string name="cd_remove_from_favorites">Quitar de favoritos</string>
     <string name="favorites_empty_title">Aun no hay favoritos</string>
     <string name="favorites_empty_body">Los documentos marcados con una estrella apareceran aqui.</string>
-    <string name="home_views_title">Vistas</string>
-    <string name="all_folders">Todas las carpetas</string>
     <string name="documents_header">Documentos</string>
     <string name="view_all">Ver todo</string>
-    <string name="reminders_home_title">Fechas próximas</string>
     <string name="reminders_screen_title">Fechas</string>
     <string name="reminders_empty">No hay fechas guardadas.</string>
     <string name="reminder_group_overdue">Vencidas</string>
@@ -64,7 +46,6 @@
     <string name="reminder_delete_title">¿Eliminar fecha?</string>
     <string name="reminder_delete_body">Esto elimina “%1$s” de BeamDocs y cancela su recordatorio local si está programado.</string>
     <string name="reminder_deleted">Fecha eliminada</string>
-    <string name="modified_at">Modificado el %s</string>
     <plurals name="page_count">
         <item quantity="one">%d página</item>
         <item quantity="other">%d páginas</item>
@@ -84,16 +65,13 @@
     <string name="cancel">Cancelar</string>
     <string name="close">Cerrar</string>
     <string name="ocr_status_failed">OCR fallido</string>
-    <string name="ocr_status_failed_short">OCR fallido</string>
     <string name="ocr_status_running">OCR en curso</string>
     <string name="ocr_status_none_body">El texto aún no se ha extraído. Puedes organizar y guardar este documento de todos modos.</string>
     <string name="ocr_status_pending_body">BeamDocs extraerá el texto en segundo plano para que el documento sea más fácil de encontrar.</string>
     <string name="ocr_status_processing_body">El reconocimiento de texto se está ejecutando localmente en este dispositivo.</string>
-    <string name="ocr_status_done_body">El texto OCR está disponible para revisar, organizar y buscar. Comprueba los datos importantes antes de usarlos.</string>
     <string name="ocr_status_no_text_body">BeamDocs no encontró texto legible. Puedes reintentar OCR o seguir organizando el documento manualmente.</string>
     <string name="ocr_status_failed_body">El reconocimiento de texto no pudo leer este escaneo. Vuelve a intentar OCR o continúa manualmente.</string>
     <string name="ocr_retry">Reintentar OCR</string>
-    <string name="ocr_rescan">Escanear de nuevo</string>
     <string name="ocr_continue_manually">Continuar manualmente</string>
     <string name="ocr_recovery_no_text_title">No se encontró texto legible</string>
     <string name="ocr_recovery_no_text_body">Aún puedes guardar y organizar el escaneo. Reintenta OCR si el documento debería contener texto, o define el nombre y la carpeta manualmente.</string>
@@ -128,9 +106,7 @@
     <string name="signature_grow">Ampliar firma</string>
     <string name="signature_shrink">Reducir firma</string>
     <string name="signature_overlay_state">Firma, página %1$d, %2$d%% desde la izquierda, %3$d%% desde arriba</string>
-    <string name="signature_add_first_hint">Añade primero una firma para guardar una copia firmada.</string>
     <string name="signature_importing">Preparando la firma…</string>
-    <string name="error_share_failed">No se encontró ninguna aplicación para compartir el archivo.</string>
     <string name="error_file_missing">El archivo del documento no está disponible.</string>
     <string name="error_no_storage">Espacio de almacenamiento insuficiente en tu dispositivo.</string>
     <string name="error_load_failed">No se pudieron cargar los documentos.</string>
@@ -146,10 +122,7 @@
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Miniatura del documento</string>
-    <string name="cd_detail_metadata_sheet">Abrir detalles del documento</string>
-    <string name="cd_detail_metadata_sheet_handle">Asa del panel de detalles del documento</string>
     <string name="cd_scan_fab">Escanear documento</string>
-    <string name="cd_delete_document">Eliminar documento</string>
     <string name="cd_back_button">Atrás</string>
     <string name="cd_share_document">Compartir documento</string>
 
@@ -168,15 +141,10 @@
     <string name="rate_app">Calificar aplicación</string>
     <string name="rate_app_desc">Deja una reseña en Google Play</string>
     <string name="cd_back">Volver atrás</string>
-    <string name="premium_status">Estado Premium</string>
     <string name="premium_free">Versión gratuita</string>
-    <string name="premium_pro">Versión PRO (Escaneo ilimitado)</string>
     <string name="upgrade_to_pro">Pasar a PRO</string>
 
-    <!-- Paywall -->
-
     <!-- Upsell -->
-    <string name="upsell_snackbar_message">¿Varias páginas? Escanéalas en un solo PDF.</string>
     <string name="upsell_snackbar_action">PRO</string>
 
     <!-- Sorting -->
@@ -188,32 +156,9 @@
     <string name="sort_page_count">Número de páginas</string>
 
     <!-- Empty State -->
-    <string name="empty_desk_title">Tu escritorio digital está vacío</string>
-    <string name="empty_desk_message">Escanea, organiza y busca documentos localmente. Sin nube. Privacidad total.</string>
-    <string name="empty_desk_title_line_one">Escanea y organiza</string>
-    <string name="empty_desk_title_accent">documentos localmente.</string>
-    <string name="empty_desk_title_line_two">Sin nube. Privacidad total.</string>
-    <string name="empty_import_action">Importar PDF</string>
-    <string name="empty_welcome_title">Tu primer documento empieza con Scan</string>
     <string name="empty_welcome_title_prefix">Tu primer documento empieza con</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Escanea, guarda y gestiona documentos de forma rápida y segura.</string>
-    <string name="empty_trust_local_title">Guardado localmente</string>
-    <string name="empty_trust_local_body">Los archivos permanecen en este dispositivo.</string>
-    <string name="empty_trust_ocr_title">OCR en el dispositivo</string>
-    <string name="empty_trust_ocr_body">El reconocimiento de texto se ejecuta localmente.</string>
-    <string name="empty_trust_organize_title">Listo para organizar</string>
-    <string name="empty_trust_organize_body">Guarda primero y luego archiva o firma.</string>
-
-    <string name="empty_hero_title_line1">Todos tus</string>
-    <string name="empty_hero_title_line2_prefix">documentos </string>
-    <string name="empty_hero_title_highlight">en un lugar</string>
-    <string name="empty_feature_private_title">Privado</string>
-    <string name="empty_feature_private_body">Tus documentos se quedan en el dispositivo.</string>
-    <string name="empty_feature_search_title">Busca</string>
-    <string name="empty_feature_search_body">Encuentra texto en segundos.</string>
-    <string name="empty_feature_fast_title">Rápido</string>
-    <string name="empty_feature_fast_body">Escanea y guarda rápido.</string>
 
     <!-- Language -->
     <string name="language">Idioma</string>
@@ -249,14 +194,7 @@
     <string name="folder_renamed">Carpeta renombrada</string>
     <string name="rename_folder_title">Renombrar carpeta</string>
     <string name="new_folder_title">Nueva carpeta</string>
-    <string name="add_folder_chip">+ Carpeta</string>
     <string name="new_folder_option">Nueva carpeta...</string>
-    <string name="quick_actions_title">Acciones rápidas</string>
-    <string name="quick_action_new_folder">Nueva carpeta</string>
-    <string name="quick_action_sign">Firmar</string>
-    <string name="quick_action_import_compact">Importar</string>
-    <string name="quick_action_folder_compact">Carpeta</string>
-    <string name="quick_action_sign_compact">Firmar</string>
     <string name="create_and_move">Crear y mover</string>
     <string name="folder_name_label">Nombre de la carpeta</string>
     <string name="folder_name_placeholder">p. ej. Facturas</string>
@@ -265,18 +203,9 @@
     <string name="error_folder_create_failed">No se pudo crear la carpeta.</string>
     <string name="error_folder_rename_failed">No se pudo cambiar el nombre de la carpeta.</string>
     <string name="unfiled_documents">Sin clasificar</string>
-    <string name="unfiled_folder_meta">Documentos sin carpeta</string>
-    <string name="empty_folder_short">Carpeta vacía</string>
     
     <!-- Privacy & Transparency -->
-    <string name="privacy_transparency">Privacidad y Transparencia</string>
-    <string name="privacy_analytics_opt_in">Compartir datos de diagnóstico</string>
-    <string name="privacy_analytics_opt_in_desc">Ayúdanos a identificar fallos y errores. Los documentos y textos OCR nunca se envían.</string>
     <string name="privacy_local_only">Solo procesamiento local</string>
-    <string name="privacy_local_only_desc">Tus documentos nunca tocan la nube.</string>
-    <string name="search_placeholder">Buscar documentos...</string>
-    <string name="post_scan_review_title">Revisar escaneo</string>
-    <string name="post_scan_review_pdf_title">Revisar PDF</string>
     <string name="post_scan_review_short_title">Revisar</string>
     <string name="post_scan_save">Guardar documento</string>
     <string name="cd_clear_selection">Borrar selección</string>
@@ -284,12 +213,9 @@
     <string name="cd_delete_selected">Eliminar documentos seleccionados</string>
     <string name="cd_document_options">Menu de acciones rapidas del documento</string>
     <string name="cd_document_selected">Seleccionado</string>
-    <string name="cd_document_not_selected">No seleccionado</string>
     <string name="cd_paywall_close">Cerrar pantalla de suscripción</string>
     <string name="cd_search_clear">Borrar búsqueda</string>
     <string name="cd_signature_preview">Vista previa de la firma</string>
-    <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
-    <string name="account">Cuenta</string>
     <string name="upgrade_to_pro_desc">Desbloquea escaneos multipágina y Smart Organization</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
@@ -301,14 +227,10 @@
     <string name="paywall_value_local_private_body">Documentos, texto OCR y firmas se quedan localmente salvo que compartas un PDF.</string>
     <string name="paywall_trust_title">Creado para documentos locales</string>
     <string name="paywall_trust_body">BeamDocs no necesita una nube de documentos para escanear, OCR, organizar o firmar. Tus archivos se quedan en este dispositivo salvo que los compartas.</string>
-    <string name="empty_value_local">Guardado localmente</string>
-    <string name="empty_value_pdf">PDF con texto buscable</string>
-    <string name="empty_value_ocr">Sin nube</string>
     <string name="home_folder_hint_title">Organizar en carpetas</string>
     <string name="home_next_step_hint">Mantén pulsado un documento y toca el icono de carpeta.</string>
     <string name="filtered_empty_message">No se encontraron documentos en esta vista.</string>
     <string name="empty_unsorted_documents">No hay documentos sin clasificar.</string>
-    <string name="empty_to_sign_documents">No hay documentos para firmar.</string>
     <string name="empty_folder_documents">Esta carpeta está vacía.</string>
     <string name="empty_folder_view_all_documents">Mostrar todos los documentos</string>
     <string name="empty_receipts_documents">No hay recibos en esta vista.</string>
@@ -317,26 +239,17 @@
     <string name="empty_invoices_documents">No se encontraron facturas.</string>
     <string name="selection_count">%d seleccionados</string>
     <string name="ocr_text_show">Mostrar texto OCR</string>
-    <string name="ocr_text_show_short">Mostrar</string>
     <string name="ocr_text_chip_label">Texto OCR</string>
-    <string name="ocr_text_hide">Ocultar texto OCR</string>
-    <string name="ocr_text_copy">Copiar texto</string>
     <string name="ocr_text_copied">Texto OCR copiado</string>
     <string name="ocr_text_title">Texto reconocido</string>
-    <string name="detail_rail_text">Texto</string>
-    <string name="ocr_text_available_body">El texto OCR está disponible. Permanece contraído hasta que quieras revisar o copiar detalles.</string>
     <string name="ocr_text_empty_body">Todavía no hay texto reconocido para este documento.</string>
-    <string name="detail_section_preview">Vista previa</string>
-    <string name="detail_section_info">Información</string>
     <string name="detail_section_text">Texto</string>
-    <string name="detail_action_rename_short">Nombre</string>
     <string name="detail_action_move_short">Mover a carpeta</string>
     <string name="move_to_folder">Mover a carpeta</string>
     <string name="privacy">Privacidad</string>
     <string name="privacy_summary_desc">Cómo BeamDocs almacena y procesa tus documentos</string>
     <string name="privacy_beamdocs_title">Tus documentos se quedan contigo</string>
     <string name="privacy_beamdocs_body_short">BeamDocs está diseñado para trabajar con documentos de forma local. Los escaneos, el texto OCR y los datos de organización permanecen en tu dispositivo, salvo que decidas compartir un PDF con otra app.</string>
-    <string name="privacy_beamdocs_body">BeamDocs almacena los escaneos y el texto OCR reconocido localmente en tu dispositivo.\n\nLa app no requiere cuenta, no tiene nube de documentos y no tiene acceso a internet.\n\nNo usamos analíticas para rastrear actividad. Puedes activar manualmente informes de diagnóstico opcionales para ayudarnos a corregir bloqueos y errores.\n\nSi abres o compartes un PDF en otra app, como correo o almacenamiento en la nube, esa acción ocurre fuera de BeamDocs y siempre es tu decisión.</string>
     <string name="privacy_local_storage">Almacenamiento local</string>
     <string name="privacy_local_storage_desc">Los escaneos, miniaturas, texto OCR, carpetas y elecciones de Smart Organization se guardan en el almacenamiento de BeamDocs en este dispositivo.</string>
     <string name="privacy_no_cloud">Sin nube de documentos</string>
@@ -367,47 +280,30 @@
     <string name="category_folder_car">Coche</string>
     <string name="category_folder_work">Trabajo</string>
     <string name="category_folder_other">Otros</string>
-    <string name="smart_suggestion_title">BeamDocs preparó este documento</string>
-    <string name="smart_recognized">Reconocido</string>
-    <string name="smart_suggested_name">Nombre sugerido</string>
     <string name="smart_name_kept_private">Se mantuvo privado</string>
     <string name="smart_name_privacy_note">BeamDocs omitió los detalles sensibles del nombre sugerido.</string>
-    <string name="learned_title_title">Nombre aprendido de tus correcciones</string>
-    <string name="learned_title_body">BeamDocs reconoció un patrón de nombre que ya aceptaste. Úsalo solo si encaja con este documento.</string>
-    <string name="learned_title_use_name">Usar nombre</string>
     <string name="smart_proposed_folder">Carpeta propuesta</string>
     <string name="smart_apply">Aplicar</string>
-    <string name="smart_edit">Editar</string>
     <string name="smart_ignore">Ignorar</string>
     <string name="smart_edit_title">Editar sugerencia</string>
     <string name="smart_category">Categoría</string>
     <string name="smart_folder">Carpeta</string>
-    <string name="smart_preferred_folder_value">%s (usada a menudo)</string>
     <string name="smart_analyzing_title">BeamDocs está analizando este documento</string>
     <string name="smart_analyzing_body">OCR está en curso. Las sugerencias aparecerán aquí cuando el texto esté listo.</string>
-    <string name="smart_failed_title">No se pudieron preparar sugerencias</string>
-    <string name="smart_failed_body">El reconocimiento de texto falló. Puedes volver a intentar OCR o continuar manualmente.</string>
-    <string name="smart_prefill_applied">Sugerencia basada en OCR. Revísala antes de guardar.</string>
-    <string name="smart_prefill_undo">Deshacer</string>
     <string name="no_folder">Sin carpeta</string>
-    <string name="suggested_name">Nombre sugerido</string>
-    <string name="apply_suggestion">Aplicar</string>
     <string name="sign_document_action">Firmar documento</string>
     <string name="sign_document_action_short">Firmar</string>
     <string name="sign_document_title">Firmar documento</string>
     <string name="add_signature_prompt">Añade tu firma para firmar este PDF localmente.</string>
-    <string name="signature_ready">Firma lista. Arrástrala para ajustar la posición.</string>
     <string name="signature_saved_locally">Firma guardada cargada. Arrástrala para ajustar la posición.</string>
     <string name="signature_field_found">Campo de firma encontrado. Aún puedes ajustarlo.</string>
     <string name="scan_signature">Escanear</string>
     <string name="pick_signature">Foto</string>
-    <string name="change_signature_scan">Escanear de nuevo</string>
     <string name="change_signature_photo">Cambiar</string>
     <string name="use_saved_signature">Usar guardada</string>
     <string name="save_signed_copy">Guardar copia firmada</string>
     <string name="signature_error_save">No se pudo guardar la firma.</string>
     <string name="signature_save_for_future">Guardar esta firma para la próxima vez</string>
-    <string name="signature_saved_for_future">Firma guardada para la próxima vez</string>
     <string name="signature_draw">Dibujar</string>
     <string name="draw_signature_title">Dibujar firma</string>
     <string name="draw_signature_hint">Dibuja tu firma sobre la línea</string>
@@ -417,17 +313,11 @@
     <string name="draw_signature_color_blue">Azul</string>
     <string name="draw_signature_save">Usar firma</string>
     <string name="cd_draw_signature_area">Área de dibujo de la firma</string>
-    <string name="signature_error_pdf">No se pudo crear el PDF firmado.</string>
     <string name="signature_error_document">Documento no disponible.</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d documento</item>
         <item quantity="other">%d documentos</item>
     </plurals>
-    <plurals name="folder_count">
-        <item quantity="one">%d carpeta</item>
-        <item quantity="other">%d carpetas</item>
-    </plurals>
-    <string name="document_imported">PDF importado</string>
     <string name="scan_ready_to_review">Escaneo listo para revisar</string>
     <string name="import_ready_to_review">PDF listo para revisar</string>
     <string name="post_scan_discard_title">¿Descartar escaneo?</string>
@@ -438,8 +328,6 @@
     <string name="post_scan_discard_import_confirm">Descartar importación</string>
     <string name="error_document_limit_reached">Free incluye hasta 60 documentos. Actualiza a Pro para tener documentos ilimitados.</string>
     <string name="error_scanner_unavailable">El escaneo de documentos no está disponible en este dispositivo.</string>
-    <string name="cd_add_document">Añadir documento</string>
-    <string name="add_document_title">Añadir documento</string>
     <string name="settings_my_signature">Mi firma</string>
     <string name="settings_my_signature_desc">Firma local para PDFs.</string>
     <string name="settings_documents_section">Documentos</string>
@@ -470,9 +358,6 @@
     <string name="settings_delete_signature_confirm_title">¿Eliminar firma?</string>
     <string name="settings_delete_signature_confirm_body">Puede añadirla de novo más tarde.</string>
     <string name="settings_data_backup">Datos y copia de seguridad</string>
-    <string name="backup_warning_title">Mantén una copia en una carpeta</string>
-    <string name="backup_warning_desc">Elige una carpeta local o subcarpeta. Android puede bloquear carpetas de Google Drive en este selector.</string>
-    <string name="backup_choose_folder">Carpeta de copia</string>
     <string name="backup_choose_folder_action">Elegir</string>
     <string name="backup_folder_selected">Carpeta de copia guardada. Ejecuta ahora la primera copia.</string>
     <string name="backup_choose_folder_first">Elige primero una carpeta de copia.</string>
@@ -483,10 +368,7 @@
     <string name="backup_folder_changed">Carpeta de copia cambiada.</string>
     <string name="backup_folder_saved_backup_started">Carpeta guardada. Copia iniciada.</string>
     <string name="backup_folder_saved_auto_enabled">Carpeta guardada. Copia automática activada.</string>
-    <string name="backup_folder_not_set">No configurada</string>
-    <string name="backup_folder_available">Disponible</string>
     <string name="backup_folder_access_lost">Acceso perdido. Elige la carpeta de nuevo.</string>
-    <string name="backup_now">Copia manual</string>
     <string name="backup_now_action">Copiar ahora</string>
     <string name="backup_running">Copiando</string>
     <string name="backup_status_title">Copia actual</string>
@@ -501,9 +383,6 @@
     <string name="backup_auto_enabled_folder_desc">Activada. Carpeta: %1$s.</string>
     <string name="backup_auto_title">Copia automática</string>
     <string name="backup_auto_choose_folder_first">Elige una carpeta para copias automáticas.</string>
-    <string name="backup_auto_disabled_desc">Desactivada. Los PDF nuevos no se copian automáticamente.</string>
-    <string name="backup_auto_enabled_desc">Activada. Los escaneos, importaciones y copias firmadas nuevas se copian automáticamente.</string>
-    <string name="backup_auto_incomplete_desc">Activada, pero ejecuta la primera copia completa para proteger los documentos existentes.</string>
     <string name="backup_finished">Copia finalizada.</string>
     <string name="backup_failed">La copia falló. Revisa el acceso a la carpeta e inténtalo de nuevo.</string>
     <string name="backup_last_never">Nunca ejecutada</string>
@@ -530,63 +409,33 @@
     <string name="restore_auto_result_summary">Restaurados %1$d, omitidos %2$d, fallidos %3$d</string>
     <string name="signing_trust_original_stays">El original permanece sin cambios. BeamDocs creará una copia firmada.</string>
     <string name="scan_paper_document">Escanear documento</string>
-    <string name="scan_quick_actions">Opciones de escaneo</string>
-    <string name="scan_paper_document_hint">Captura un documento y guárdalo como PDF local.</string>
     <string name="import_pdf">Importar PDF</string>
-    <string name="import_pdf_hint">Elige un PDF existente y guarda una copia local.</string>
     <string name="scanner_loading">Preparando escáner…</string>
     <string name="import_original_unchanged">El archivo original no cambia. BeamDocs guarda una copia local.</string>
-    <string name="requires_signature">Este documento requiere firma</string>
-    <string name="requires_signature_hint">Márcalo como tarea y fírmalo ahora o más tarde.</string>
-    <string name="sign_now">Firmar</string>
     <string name="save_sign_later">Guardar y firmar más tarde</string>
-    <string name="pending_signature_filter">Por firmar</string>
     <string name="quick_filter_recent">Recientes</string>
     <string name="quick_filter_this_month">Este mes</string>
     <string name="quick_filter_invoices">Facturas</string>
-    <string name="pending_signature_status">Por firmar</string>
     <string name="signed_status">Firmado</string>
     <plurals name="documents_deleted">
         <item quantity="one">Documento eliminado</item>
         <item quantity="other">%d documentos eliminados</item>
     </plurals>
-    <plurals name="documents_marked_to_sign">
-        <item quantity="one">Marcado para firmar</item>
-        <item quantity="other">%d documentos marcados para firmar</item>
-    </plurals>
     <string name="bulk_action_move">Mover a carpeta</string>
     <string name="bulk_action_share">Compartir</string>
-    <string name="bulk_action_mark_to_sign">Firmar</string>
     <string name="bulk_action_delete">Eliminar</string>
     <string name="cd_bulk_share">Compartir documentos seleccionados</string>
-    <string name="cd_bulk_mark_to_sign">Marcar seleccionados para firmar</string>
-    <string name="undo">Deshacer</string>
     <string name="action_sign_now">Firmar</string>
-    <string name="action_mark_to_sign">Marcar para firmar</string>
-    <string name="action_mark_to_sign_short">Marcar</string>
-    <string name="action_remove_to_sign">Quitar estado “por firmar”</string>
-    <string name="action_remove_to_sign_short">Quitar</string>
     <string name="review_document_name_label">Nombre del documento</string>
     <string name="review_folder_label">Carpeta</string>
     <string name="review_folder_picker_title">Seleccionar carpeta</string>
     <string name="smart_auto_prefill_title">Sugerido automáticamente</string>
-    <string name="smart_auto_prefill_body">BeamDocs sugirió un nombre y una carpeta a partir del OCR. Revísalos antes de guardar.</string>
-    <string name="smart_auto_prefill_name_body">BeamDocs sugirió un nombre a partir del OCR. Revísalo antes de guardar.</string>
-    <string name="smart_suggestion_inline">Sugerencia: %1$s</string>
-    <string name="smart_recognition_proposal">Sugerencia: %1$s</string>
-    <string name="smart_recognition_confidence">Confianza: %1$s</string>
-    <string name="smart_confidence_high">alta</string>
-    <string name="smart_confidence_medium">media</string>
     <string name="smart_no_strong_suggestion">Sin sugerencia clara</string>
     <string name="smart_create_folder">Crear carpeta</string>
-    <string name="signature_optional_title">¿Necesita firma?</string>
-    <string name="signature_marked_title">Marcado para firmar</string>
-    <string name="detail_action_create_a4_copy">Crear copia A4</string>
     <string name="detail_a4_copy_success">Copia A4 creada. El original no cambió.</string>
     <string name="detail_a4_copy_error">No se pudo crear la copia A4.</string>
     <string name="search_empty_for_query">Sin resultados para: %1$s</string>
     <string name="clear_search">Borrar búsqueda</string>
-    <string name="ocr_search_pro_hint">La búsqueda incluye el texto OCR guardado cuando termina el reconocimiento.</string>
     <string name="signature_signed_copy_success">Documento firmado y guardado como copia.</string>
 
     <!-- Analysis Summary -->
@@ -616,20 +465,15 @@
     <string name="smart_postscan_title">Sugerido por BeamDocs</string>
     <string name="post_scan_more_actions">M&#225;s acciones</string>
     <string name="post_scan_action_add_reminder">Recordar</string>
-    <string name="post_scan_action_view_text">Ver texto</string>
     <string name="post_scan_action_more">Más</string>
-    <string name="post_scan_action_smart_suggestions_pro">Sugerencias Smart (Pro)</string>
     <string name="post_scan_action_document_info">Información del documento</string>
     <string name="post_scan_action_discard">Descartar</string>
-    <string name="post_scan_discard_draft">Descartar borrador</string>
     <string name="post_scan_due_date_add">A&#241;adir fecha</string>
     <string name="reminder_sheet_title">A&#241;adir fecha</string>
     <string name="reminder_sheet_body">Guarda una fecha local para este documento. BeamDocs puede avisarte aproximadamente un d&#237;a antes.</string>
     <string name="reminder_title_label">T&#237;tulo</string>
     <string name="reminder_due_date_label">Fecha l&#237;mite</string>
-    <string name="reminder_due_date_hint">Usa AAAA-MM-DD</string>
     <string name="reminder_offset_title">Recordatorio</string>
-    <string name="reminder_offset_one_day">Aproximadamente un d&#237;a antes</string>
     <string name="reminder_option_none">Sin recordatorio</string>
     <string name="reminder_option_same_day">El d&#237;a de la fecha</string>
     <string name="reminder_option_one_day">Un d&#237;a antes</string>
@@ -639,32 +483,13 @@
     <string name="reminder_saved">Fecha guardada</string>
     <string name="reminder_saved_notifications_off">Fecha guardada. Las notificaciones del sistema est&#225;n desactivadas para BeamDocs.</string>
     <string name="reminder_ocr_suggestion_title">Posible fecha l&#237;mite</string>
-    <string name="reminder_ocr_suggestion_body">Posible fecha de pago: %1$s</string>
-    <string name="reminder_ocr_suggestion_source">Detectado en el texto: %1$s</string>
-    <string name="reminder_add_short">A&#241;adir</string>
     <string name="reminder_notification_channel_name">Fechas de documentos</string>
     <string name="reminder_notification_title">Fecha de documento</string>
-    <string name="reminder_notification_body">%1$s se acerca.</string>
-    <string name="folders_hub_subtitle">Organización local</string>
-    <string name="folders_hub_private_pill">Privado</string>
-    <string name="folders_hub_summary">%1$d carpetas · Organización local</string>
-    <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
-    <string name="folders_hub_at_a_glance">De un vistazo</string>
-    <string name="folders_hub_total_label">Total</string>
-    <string name="folders_organization_title">Organización de documentos</string>
-    <string name="folders_organization_body">Las carpetas son locales y ayudan a volver rápido a tus asuntos.</string>
     <string name="folders_inbox_label">ENTRADA</string>
     <string name="folders_unfiled_title">Sin carpeta</string>
     <string name="folders_shortcut_unfiled_title">Sin carpeta</string>
     <string name="folders_shortcut_reminders_title">Recordatorios</string>
     <string name="folders_unfiled_subtitle">Documentos por asignar</string>
-    <string name="folders_recent_scans">Escaneos recientes</string>
-    <string name="folders_quick_access_title">Acceso r&#225;pido</string>
-    <string name="folders_activity_title">Actividad reciente</string>
-    <string name="folders_activity_added_to">Añadido a %1$s · %2$s</string>
-    <string name="folders_activity_created_in">Creado en %1$s · %2$s</string>
-    <string name="folders_activity_due_in">Vence en %1$s · %2$s</string>
-    <string name="folders_empty_title">Aún no hay carpetas</string>
     <string name="folders_empty_no_documents_title">Empieza a organizar documentos</string>
     <string name="folders_empty_with_documents_title">Aún no tienes carpetas</string>
     <string name="folders_empty_body">Crea una carpeta para empezar a organizar tu biblioteca local.</string>
@@ -681,26 +506,21 @@
     <string name="folders_search_documents_min_length_hint">Escribe un carácter más para buscar documentos.</string>
     <string name="folders_search_documents_searching">Buscando documentos…</string>
     <string name="folders_section_pinned">Fijadas</string>
-    <string name="folders_section_pinned_count">Fijadas • %1$d</string>
     <string name="folders_section_other">Otras</string>
     <string name="folder_pin">Fijar carpeta</string>
     <string name="folder_unpin">Desfijar carpeta</string>
     <string name="folder_pinned">Fijada</string>
-    <string name="folder_pinned_meta">Fijada • %1$s</string>
     <string name="folder_pinned_to_top">Carpeta fijada</string>
     <string name="folder_unpinned_from_top">Carpeta desfijada</string>
     <string name="folder_pin_limit_reached">Puedes fijar hasta 4 carpetas. Desfija una para fijar otra.</string>
     <string name="cd_folder_options">Opciones de carpeta</string>
-    <string name="folders_all_folders_section">Todas las carpetas</string>
     <string name="folders_your_folders_section">Tus carpetas</string>
     <string name="folders_search_results_title">Resultados</string>
-    <string name="folders_search_no_results_title">Sin resultados</string>
     <string name="folder_filter_sort">Ordenar y filtrar carpetas</string>
     <string name="folder_sort_filter_sheet_title">Ordenar y filtrar</string>
     <string name="folder_sort_filter_section_sort">Ordenar</string>
     <string name="folder_sort_filter_section_show">Mostrar</string>
     <string name="folder_sort_newest">Documento m&#225;s reciente</string>
-    <string name="folder_sort_oldest">M&#225;s antiguo</string>
     <string name="folder_sort_name_asc">Nombre A-Z</string>
     <string name="folder_sort_document_count_desc">N&#250;mero de documentos</string>
     <string name="folder_show_filter_pinned_only">Solo fijadas</string>
@@ -711,7 +531,4 @@
     <string name="folder_selection_more">Más acciones de carpeta</string>
     <string name="folder_selection_options">Opciones</string>
     <string name="folder_swipe_options">Opciones</string>
-    <string name="folders_local_trust_hint">Organizado en este dispositivo. Sin nube.</string>
-    <string name="home_trust_encrypted_title">Cifrado</string>
-    <string name="home_trust_encrypted_body">Los PDF y las miniaturas quedan protegidos en el almacenamiento local de BeamDocs.</string>
 </resources>

@@ -1,27 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BeamDocs</string>
-    <string name="app_subtitle">PRIVÉ PDF-SCANNER</string>
 
     <!-- Documents Screen -->
-    <string name="documents_title">Documenten</string>
-    <string name="scan_button">SCANNEN</string>
-    <string name="scan_first_document">Begin met je eerste scan</string>
     <string name="no_documents_title">Nog geen documenten</string>
-    <string name="no_documents_message">Tik op de knop hieronder om uw eerste document te scannen.</string>
     <string name="loading">Laden…</string>
     <string name="saving">Opslaan…</string>
     <string name="preparing_review_scan">Scan voorbereiden voor controle…</string>
     <string name="preparing_review_import">PDF voorbereiden voor controle…</string>
     <string name="preparing_review_taking_longer">Document wordt nog voorbereid…</string>
 
-    <!-- Document Messages -->
-    <string name="document_saved">PDF opgeslagen</string>
-    <string name="document_deleted">Document verwijderd</string>
-
     <!-- Document Detail -->
     <string name="open_pdf">PDF openen</string>
-    <string name="share_pdf">PDF delen</string>
     <string name="action_share">Delen</string>
     <string name="share">Delen</string>
     <string name="rename">Hernoemen</string>
@@ -31,18 +21,14 @@
     <string name="recent_documents">Recente documenten</string>
     <string name="all_documents">Alle</string>
     <string name="search_documents_pro">Documenten zoeken</string>
-    <string name="search_documents_text_hint">Documenten, tekst zoeken...</string>
     <string name="bottom_nav_home">Start</string>
     <string name="bottom_nav_settings">Opties</string>
     <string name="folders">Mappen</string>
     <string name="favorites">Favorieten</string>
     <string name="favorites_empty_title">Nog geen favorieten</string>
     <string name="favorites_empty_body">Documenten met een ster verschijnen hier.</string>
-    <string name="home_views_title">Weergaven</string>
-    <string name="all_folders">Alle mappen</string>
     <string name="documents_header">Documenten</string>
     <string name="view_all">Alles weergeven</string>
-    <string name="reminders_home_title">Aankomende herinneringen</string>
     <string name="reminders_screen_title">Herinneringen</string>
     <string name="reminders_empty">Geen opgeslagen herinneringen.</string>
     <string name="reminder_group_overdue">Te laat</string>
@@ -57,7 +43,6 @@
     <string name="reminder_delete_title">Herinnering verwijderen?</string>
     <string name="reminder_delete_body">Hiermee wordt “%1$s” uit BeamDocs verwijderd en wordt de lokale herinnering geannuleerd als die is gepland.</string>
     <string name="reminder_deleted">Herinnering verwijderd</string>
-    <string name="modified_at">Gewijzigd op %s</string>
     <plurals name="page_count">
         <item quantity="one">%d pagina</item>
         <item quantity="other">%d pagina\'s</item>
@@ -77,16 +62,13 @@
     <string name="cancel">Annuleren</string>
     <string name="close">Sluiten</string>
     <string name="ocr_status_failed">OCR mislukt</string>
-    <string name="ocr_status_failed_short">OCR mislukt</string>
     <string name="ocr_status_running">OCR loopt</string>
     <string name="ocr_status_none_body">Tekst is nog niet uitgelezen. Je kunt dit document toch organiseren en opslaan.</string>
     <string name="ocr_status_pending_body">BeamDocs haalt tekst op de achtergrond op, zodat je dit document later makkelijker vindt.</string>
     <string name="ocr_status_processing_body">Tekstherkenning draait lokaal op dit apparaat.</string>
-    <string name="ocr_status_done_body">OCR-tekst is beschikbaar om te controleren, organiseren en zoeken. Controleer belangrijke gegevens voor gebruik.</string>
     <string name="ocr_status_no_text_body">BeamDocs heeft geen leesbare tekst gevonden. Je kunt OCR opnieuw proberen of dit document handmatig organiseren.</string>
     <string name="ocr_status_failed_body">Tekstherkenning kon deze scan niet lezen. Probeer OCR opnieuw of ga handmatig verder.</string>
     <string name="ocr_retry">OCR opnieuw proberen</string>
-    <string name="ocr_rescan">Document opnieuw scannen</string>
     <string name="ocr_continue_manually">Handmatig doorgaan</string>
     <string name="ocr_recovery_no_text_title">Geen leesbare tekst gevonden</string>
     <string name="ocr_recovery_no_text_body">Je kunt de scan nog steeds opslaan en organiseren. Probeer OCR opnieuw als het document tekst zou moeten bevatten, of stel naam en map handmatig in.</string>
@@ -105,7 +87,6 @@
     <string name="error_pdf_too_large">Deze PDF is momenteel te groot voor BeamDocs.</string>
     <string name="error_pdf_too_many_pages">BeamDocs ondersteunt PDF’s tot 150 pagina’s.</string>
     <string name="error_signing_too_many_pages">Ondertekenen ondersteunt PDF’s tot 30 pagina’s.</string>
-    <string name="error_share_failed">Geen app gevonden om het bestand te delen.</string>
     <string name="error_file_missing">Het documentbestand is niet beschikbaar.</string>
     <string name="error_no_storage">Onvoldoende opslagruimte op uw apparaat.</string>
     <string name="error_load_failed">Kan documenten niet laden.</string>
@@ -122,7 +103,6 @@
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Documentminiatuur</string>
     <string name="cd_scan_fab">Document scannen</string>
-    <string name="cd_delete_document">Document verwijderen</string>
     <string name="cd_back_button">Terug</string>
     <string name="cd_share_document">Document delen</string>
 
@@ -140,20 +120,15 @@
     <string name="rate_app">App beoordelen</string>
     <string name="rate_app_desc">Laat een review achter op Google Play</string>
     <string name="cd_back">Terug</string>
-    <string name="premium_status">Premium status</string>
     <string name="premium_free">Gratis versie</string>
-    <string name="premium_pro">PRO-versie (Onbeperkt scannen)</string>
     <string name="upgrade_to_pro">Upgrade naar PRO</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Scan meerdere pagina\'s\nin één PDF</string>
     <string name="paywall_benefit_multi">Combineer uw bonnen in één PDF</string>
     <string name="paywall_benefit_private">Blijf privé — alles blijft op uw apparaat</string>
-    <string name="paywall_cta">Ontgrendel PRO – Scan zonder limieten</string>
-    <string name="paywall_footer">Eenmalige aankoop • Geen abonnement</string>
 
     <!-- Upsell -->
-    <string name="upsell_snackbar_message">Meerdere pagina\'s? Scan ze in één PDF.</string>
     <string name="upsell_snackbar_action">PRO</string>
 
     <!-- Sorting -->
@@ -165,32 +140,9 @@
     <string name="sort_page_count">Aantal pagina\'s</string>
 
     <!-- Empty State -->
-    <string name="empty_desk_title">Uw digitale bureau is leeg</string>
-    <string name="empty_desk_message">Scan, organiseer en doorzoek documenten lokaal. Geen cloud. Volledige privacy.</string>
-    <string name="empty_desk_title_line_one">Scan en organiseer</string>
-    <string name="empty_desk_title_accent">documenten lokaal.</string>
-    <string name="empty_desk_title_line_two">Geen cloud. Volledige privacy.</string>
-    <string name="empty_import_action">PDF importeren</string>
-    <string name="empty_welcome_title">Je eerste document begint met Scan</string>
     <string name="empty_welcome_title_prefix">Je eerste document begint met</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Scan, bewaar en beheer documenten snel en veilig.</string>
-    <string name="empty_trust_local_title">Lokaal opgeslagen</string>
-    <string name="empty_trust_local_body">Bestanden blijven op dit apparaat.</string>
-    <string name="empty_trust_ocr_title">OCR op het apparaat</string>
-    <string name="empty_trust_ocr_body">Tekstherkenning draait lokaal.</string>
-    <string name="empty_trust_organize_title">Klaar om te ordenen</string>
-    <string name="empty_trust_organize_body">Sla eerst op, daarna ordenen of ondertekenen.</string>
-
-    <string name="empty_hero_title_line1">Al je</string>
-    <string name="empty_hero_title_line2_prefix">documenten </string>
-    <string name="empty_hero_title_highlight">op één plek</string>
-    <string name="empty_feature_private_title">Privé</string>
-    <string name="empty_feature_private_body">Je documenten blijven op het apparaat.</string>
-    <string name="empty_feature_search_title">Zoeken</string>
-    <string name="empty_feature_search_body">Vind tekst in enkele seconden.</string>
-    <string name="empty_feature_fast_title">Snel</string>
-    <string name="empty_feature_fast_body">Scan en bewaar snel.</string>
 
     <!-- Language -->
     <string name="language">Taal</string>
@@ -226,14 +178,7 @@
     <string name="folder_renamed">Map hernoemd</string>
     <string name="rename_folder_title">Map hernoemen</string>
     <string name="new_folder_title">Nieuwe map</string>
-    <string name="add_folder_chip">+ Map</string>
     <string name="new_folder_option">Nieuwe map...</string>
-    <string name="quick_actions_title">Snelle acties</string>
-    <string name="quick_action_new_folder">Nieuwe map</string>
-    <string name="quick_action_sign">Ondertekenen</string>
-    <string name="quick_action_import_compact">Import</string>
-    <string name="quick_action_folder_compact">Map</string>
-    <string name="quick_action_sign_compact">Ondertekenen</string>
     <string name="create_and_move">Maken en verplaatsen</string>
     <string name="folder_name_label">Mapnaam</string>
     <string name="error_folder_name_too_long">Naam te lang (max. 32 tekens)</string>
@@ -241,18 +186,9 @@
     <string name="error_folder_create_failed">Map kon niet worden aangemaakt.</string>
     <string name="error_folder_rename_failed">Map kon niet worden hernoemd.</string>
     <string name="unfiled_documents">Niet ingedeeld</string>
-    <string name="unfiled_folder_meta">Documenten zonder map</string>
-    <string name="empty_folder_short">Lege map</string>
     
     <!-- Privacy & Transparency -->
-    <string name="privacy_transparency">Privacy &amp; Transparantie</string>
-    <string name="privacy_analytics_opt_in">Diagnostische gegevens delen</string>
-    <string name="privacy_analytics_opt_in_desc">Helpt ons bij het identificeren van crashes en bugs. Documenten en OCR-teksten worden nooit verzonden.</string>
     <string name="privacy_local_only">Alleen lokale verwerking</string>
-    <string name="privacy_local_only_desc">Uw documenten raken nooit de cloud aan.</string>
-    <string name="search_placeholder">Documenten zoeken...</string>
-    <string name="post_scan_review_title">Scan controleren</string>
-    <string name="post_scan_review_pdf_title">PDF controleren</string>
     <string name="post_scan_review_short_title">Controleren</string>
     <string name="post_scan_save">Document opslaan</string>
     <string name="cd_clear_selection">Selectie wissen</string>
@@ -260,12 +196,9 @@
     <string name="cd_delete_selected">Geselecteerde documenten verwijderen</string>
     <string name="cd_document_options">Documentopties</string>
     <string name="cd_document_selected">Geselecteerd</string>
-    <string name="cd_document_not_selected">Niet geselecteerd</string>
     <string name="cd_paywall_close">Abonnementsscherm sluiten</string>
     <string name="cd_search_clear">Zoekopdracht wissen</string>
     <string name="cd_signature_preview">Voorvertoning handtekening</string>
-    <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
-    <string name="account">Account</string>
     <string name="upgrade_to_pro_desc">Ontgrendel scans met meerdere pagina\'s en Smart Organization</string>
     <string name="paywall_subtitle">Organiseer scans sneller, privé, op dit apparaat.</string>
     <string name="paywall_benefit_smart">Slimme namen, categorieën en mapsuggesties</string>
@@ -279,14 +212,10 @@
     <string name="paywall_value_local_private_body">Documenten, OCR-tekst en handtekeningen blijven lokaal, tenzij je zelf een PDF deelt.</string>
     <string name="paywall_trust_title">Gemaakt voor lokale documenten</string>
     <string name="paywall_trust_body">BeamDocs heeft geen documentencloud nodig voor scannen, OCR, organiseren of handtekeningen. Bestanden blijven op dit apparaat, tenzij je ze deelt.</string>
-    <string name="empty_value_local">Lokaal opgeslagen</string>
-    <string name="empty_value_pdf">Doorzoekbare PDF</string>
-    <string name="empty_value_ocr">Geen cloud</string>
     <string name="home_folder_hint_title">Organiseren in mappen</string>
     <string name="home_next_step_hint">Houd een document ingedrukt en tik daarna op het mappictogram.</string>
     <string name="filtered_empty_message">Geen documenten gevonden in deze weergave.</string>
     <string name="empty_unsorted_documents">Geen ongesorteerde documenten.</string>
-    <string name="empty_to_sign_documents">Geen documenten om te ondertekenen.</string>
     <string name="empty_folder_documents">Deze map is leeg.</string>
     <string name="empty_receipts_documents">Geen bonnen in deze weergave.</string>
     <string name="empty_recent_documents">Geen recente documenten.</string>
@@ -294,24 +223,16 @@
     <string name="empty_invoices_documents">Geen facturen gevonden.</string>
     <string name="selection_count">%d geselecteerd</string>
     <string name="ocr_text_show">OCR-tekst tonen</string>
-    <string name="ocr_text_show_short">Tonen</string>
-    <string name="ocr_text_hide">OCR-tekst verbergen</string>
-    <string name="ocr_text_copy">Tekst kopieren</string>
     <string name="ocr_text_copied">OCR-tekst gekopieerd</string>
     <string name="ocr_text_title">Herkende tekst</string>
-    <string name="ocr_text_available_body">OCR-tekst is beschikbaar. Die blijft ingeklapt tot je details wilt controleren of kopiëren.</string>
     <string name="ocr_text_empty_body">Er is nog geen herkende tekst beschikbaar voor dit document.</string>
-    <string name="detail_section_preview">Voorbeeld</string>
-    <string name="detail_section_info">Info</string>
     <string name="detail_section_text">Tekst</string>
-    <string name="detail_action_rename_short">Naam</string>
     <string name="detail_action_move_short">Naar map verplaatsen</string>
     <string name="move_to_folder">Naar map verplaatsen</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_summary_desc">Hoe BeamDocs je documenten opslaat en verwerkt</string>
     <string name="privacy_beamdocs_title">Je documenten blijven bij jou</string>
     <string name="privacy_beamdocs_body_short">BeamDocs is gebouwd voor lokale documentverwerking. Scans, OCR-tekst en organisatiedata blijven op je apparaat, tenzij je zelf een PDF deelt met een andere app.</string>
-    <string name="privacy_beamdocs_body">BeamDocs slaat scans en herkende OCR-tekst lokaal op je apparaat op.\n\nDe app vereist geen account, heeft geen documentencloud en heeft geen internettoegang.\n\nWe gebruiken geen analytics om activiteit te volgen. Optionele diagnostische rapporten kun je handmatig inschakelen om ons te helpen crashes en bugs op te lossen.\n\nAls je een PDF opent of deelt in een andere app, zoals e-mail of cloudopslag, gebeurt dat buiten BeamDocs en is het altijd jouw keuze.</string>
     <string name="privacy_local_storage">Lokale opslag</string>
     <string name="privacy_local_storage_desc">Scans, miniaturen, OCR-tekst, mappen en Smart Organization-keuzes worden opgeslagen in de BeamDocs-appopslag op dit apparaat.</string>
     <string name="privacy_no_cloud">Geen documentencloud</string>
@@ -334,56 +255,33 @@
     <string name="category_folder_medical">Medisch</string>
     <string name="category_folder_bank">Bank</string>
     <string name="category_folder_other">Overig</string>
-    <string name="smart_suggestion_title">BeamDocs heeft dit document voorbereid</string>
-    <string name="smart_recognized">Herkend</string>
-    <string name="smart_suggested_name">Voorgestelde naam</string>
     <string name="smart_name_kept_private">Prive gehouden</string>
     <string name="smart_name_privacy_note">BeamDocs liet gevoelige details weg uit de voorgestelde naam.</string>
-    <string name="learned_title_title">Naam geleerd van correcties</string>
-    <string name="learned_title_body">BeamDocs herkende een naamgevingspatroon dat je eerder hebt geaccepteerd. Gebruik het alleen als het bij dit document past.</string>
-    <string name="learned_title_use_name">Naam gebruiken</string>
     <string name="smart_proposed_folder">Voorgestelde map</string>
     <string name="smart_apply">Toepassen</string>
-    <string name="smart_edit">Bewerken</string>
     <string name="smart_ignore">Negeren</string>
     <string name="smart_edit_title">Suggestie bewerken</string>
     <string name="smart_category">Categorie</string>
     <string name="smart_folder">Map</string>
-    <string name="smart_preferred_folder_value">%s (vaak gebruikt)</string>
     <string name="smart_analyzing_title">BeamDocs analyseert dit document</string>
     <string name="smart_analyzing_body">OCR wordt uitgevoerd. Suggesties verschijnen hier zodra de tekst klaar is.</string>
-    <string name="smart_failed_title">Suggesties konden niet worden voorbereid</string>
-    <string name="smart_failed_body">Tekstherkenning is mislukt. Je kunt OCR opnieuw proberen of handmatig doorgaan.</string>
-    <string name="smart_prefill_applied">Suggestie op basis van OCR. Controleer voor het opslaan.</string>
-    <string name="smart_prefill_undo">Ongedaan maken</string>
     <string name="no_folder">Geen map</string>
-    <string name="suggested_name">Voorgestelde naam</string>
-    <string name="apply_suggestion">Toepassen</string>
     <string name="sign_document_action">Document ondertekenen</string>
     <string name="sign_document_action_short">Ondertekenen</string>
     <string name="sign_document_title">Document ondertekenen</string>
     <string name="add_signature_prompt">Voeg je handtekening toe om deze PDF lokaal te ondertekenen.</string>
-    <string name="signature_ready">Handtekening klaar. Sleep om de positie aan te passen.</string>
     <string name="signature_saved_locally">Opgeslagen handtekening geladen. Sleep om de positie aan te passen.</string>
     <string name="signature_field_found">Handtekeningveld gevonden. Je kunt het nog aanpassen.</string>
     <string name="scan_signature">Scannen</string>
     <string name="pick_signature">Foto</string>
-    <string name="change_signature_scan">Opnieuw scannen</string>
     <string name="change_signature_photo">Wijzigen</string>
     <string name="use_saved_signature">Gebruik opgeslagen</string>
-    <string name="signature_size">Grootte handtekening</string>
     <string name="signature_error_save">Handtekening kon niet worden opgeslagen.</string>
-    <string name="signature_error_pdf">Ondertekende PDF kon niet worden gemaakt.</string>
     <string name="signature_error_document">Document niet beschikbaar.</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d document</item>
         <item quantity="other">%d documenten</item>
     </plurals>
-    <plurals name="folder_count">
-        <item quantity="one">%d map</item>
-        <item quantity="other">%d mappen</item>
-    </plurals>
-    <string name="document_imported">PDF geïmporteerd</string>
     <string name="scan_ready_to_review">Scan klaar om te controleren</string>
     <string name="import_ready_to_review">PDF klaar om te controleren</string>
     <string name="post_scan_discard_title">Scan verwerpen?</string>
@@ -394,10 +292,6 @@
     <string name="post_scan_discard_import_confirm">Import verwerpen</string>
     <string name="error_document_limit_reached">Free bevat maximaal 60 documenten. Upgrade naar Pro voor onbeperkte documenten.</string>
     <string name="error_scanner_unavailable">Documenten scannen is niet beschikbaar op dit apparaat.</string>
-    <string name="cd_add_document">Document toevoegen</string>
-    <string name="scan_fab_coach_title">Importeren met lang drukken</string>
-    <string name="scan_fab_coach_body">Tik op Scannen om papier vast te leggen. Houd Scannen ingedrukt om PDF importeren te kiezen.</string>
-    <string name="add_document_title">Document toevoegen</string>
     <string name="settings_my_signature">Mijn handtekening</string>
     <string name="settings_my_signature_desc">Lokale handtekening voor PDF\'s.</string>
     <string name="settings_documents_section">Documenten</string>
@@ -417,16 +311,10 @@
     <string name="settings_delete_signature_confirm_title">Handtekening verwijderen?</string>
     <string name="settings_delete_signature_confirm_body">Je kunt deze later opnieuw toevoegen.</string>
     <string name="settings_data_backup">Gegevens en back-up</string>
-    <string name="backup_warning_title">Bewaar een mapback-up</string>
-    <string name="backup_warning_desc">Kies een lokale map of submap. Android kan Google Drive-mappen in deze kiezer blokkeren.</string>
-    <string name="backup_choose_folder">Back-upmap</string>
     <string name="backup_choose_folder_action">Kiezen</string>
     <string name="backup_folder_selected">Back-upmap opgeslagen. Voer nu de eerste back-up uit.</string>
     <string name="backup_choose_folder_first">Kies eerst een back-upmap.</string>
-    <string name="backup_folder_not_set">Niet ingesteld</string>
-    <string name="backup_folder_available">Beschikbaar</string>
     <string name="backup_folder_access_lost">Toegang verloren. Kies de map opnieuw.</string>
-    <string name="backup_now">Handmatige back-up</string>
     <string name="backup_now_action">Back-up maken</string>
     <string name="backup_running">Back-up loopt</string>
     <string name="backup_status_title">Actuele back-up</string>
@@ -448,9 +336,6 @@
     <string name="backup_auto_enabled_folder_desc">Aan. Map: %1$s.</string>
     <string name="backup_auto_title">Automatische back-up</string>
     <string name="backup_auto_choose_folder_first">Kies een map voor automatische kopieën.</string>
-    <string name="backup_auto_disabled_desc">Uit. Nieuwe PDF\'s worden niet automatisch gekopieerd.</string>
-    <string name="backup_auto_enabled_desc">Aan. Nieuwe scans, imports en ondertekende kopieën worden automatisch gekopieerd.</string>
-    <string name="backup_auto_incomplete_desc">Aan, maar voer de eerste volledige back-up uit om bestaande documenten te beschermen.</string>
     <string name="backup_finished">Back-up voltooid.</string>
     <string name="backup_failed">Back-up mislukt. Controleer de maptoegang en probeer opnieuw.</string>
     <string name="backup_last_never">Nog nooit uitgevoerd</string>
@@ -477,55 +362,30 @@
     <string name="restore_auto_result_summary">%1$d hersteld, %2$d overgeslagen, %3$d mislukt</string>
     <string name="signing_trust_original_stays">Het origineel blijft ongewijzigd. BeamDocs maakt een ondertekende kopie.</string>
     <string name="scan_paper_document">Document scannen</string>
-    <string name="scan_quick_actions">Scanopties</string>
-    <string name="scan_paper_document_hint">Leg een document vast en sla het lokaal op als PDF.</string>
     <string name="import_pdf">PDF importeren</string>
-    <string name="import_pdf_hint">Kies een bestaande PDF en bewaar een lokale kopie.</string>
     <string name="scanner_loading">Scanner voorbereiden…</string>
     <string name="import_original_unchanged">Het originele bestand blijft ongewijzigd. BeamDocs bewaart een lokale kopie.</string>
-    <string name="requires_signature">Dit document vereist een handtekening</string>
-    <string name="requires_signature_hint">Markeer het als taak en onderteken nu of later.</string>
-    <string name="sign_now">Ondertekenen</string>
     <string name="save_sign_later">Opslaan en later ondertekenen</string>
-    <string name="pending_signature_filter">Te ondertekenen</string>
     <string name="quick_filter_recent">Recent</string>
     <string name="quick_filter_this_month">Deze maand</string>
     <string name="quick_filter_invoices">Facturen</string>
-    <string name="pending_signature_status">Te ondertekenen</string>
     <string name="signed_status">Ondertekend</string>
     <plurals name="documents_deleted">
         <item quantity="one">Document verwijderd</item>
         <item quantity="other">%d documenten verwijderd</item>
     </plurals>
-    <plurals name="documents_marked_to_sign">
-        <item quantity="one">Gemarkeerd voor ondertekening</item>
-        <item quantity="other">%d documenten gemarkeerd voor ondertekening</item>
-    </plurals>
     <string name="bulk_action_move">Naar map verplaatsen</string>
     <string name="bulk_action_share">Delen</string>
-    <string name="bulk_action_mark_to_sign">Te ondertekenen</string>
     <string name="bulk_action_delete">Verwijderen</string>
     <string name="cd_bulk_share">Geselecteerde documenten delen</string>
-    <string name="cd_bulk_mark_to_sign">Geselecteerde markeren voor ondertekening</string>
-    <string name="undo">Ongedaan maken</string>
     <string name="action_sign_now">Ondertekenen</string>
-    <string name="action_mark_to_sign">Markeren voor ondertekening</string>
-    <string name="action_mark_to_sign_short">Markeren</string>
-    <string name="action_remove_to_sign">Status "te ondertekenen" verwijderen</string>
-    <string name="action_remove_to_sign_short">Verwijderen</string>
     <string name="review_document_name_label">Documentnaam</string>
     <string name="review_folder_label">Map</string>
     <string name="review_folder_picker_title">Map kiezen</string>
     <string name="smart_auto_prefill_title">Automatisch voorgesteld</string>
-    <string name="smart_auto_prefill_body">BeamDocs stelde naam en map voor op basis van OCR. Controleer ze voor het opslaan.</string>
-    <string name="smart_auto_prefill_name_body">BeamDocs stelde een naam voor op basis van OCR. Controleer die voor het opslaan.</string>
-    <string name="smart_suggestion_inline">Suggestie: %1$s</string>
     <string name="smart_create_folder">Map maken</string>
-    <string name="signature_optional_title">Heeft ondertekening nodig?</string>
-    <string name="signature_marked_title">Gemarkeerd om te ondertekenen</string>
     <string name="search_empty_for_query">Geen resultaten voor: %1$s</string>
     <string name="clear_search">Zoekopdracht wissen</string>
-    <string name="ocr_search_pro_hint">Zoeken omvat opgeslagen OCR-tekst zodra herkenning klaar is.</string>
     <string name="signature_signed_copy_success">Document ondertekend en als kopie opgeslagen.</string>
 
     <!-- Analysis Summary -->
@@ -547,20 +407,15 @@
     <string name="smart_postscan_title">Voorgesteld door BeamDocs</string>
     <string name="post_scan_more_actions">Meer acties</string>
     <string name="post_scan_action_add_reminder">Herinner</string>
-    <string name="post_scan_action_view_text">Tekst bekijken</string>
     <string name="post_scan_action_more">Meer</string>
-    <string name="post_scan_action_smart_suggestions_pro">Smart-suggesties (Pro)</string>
     <string name="post_scan_action_document_info">Documentinfo</string>
     <string name="post_scan_action_discard">Verwerpen</string>
-    <string name="post_scan_discard_draft">Concept weggooien</string>
     <string name="post_scan_due_date_add">Datum toevoegen</string>
     <string name="reminder_sheet_title">Herinnering</string>
     <string name="reminder_sheet_body">Bewaar een lokale herinnering voor dit document. BeamDocs kan je ongeveer een dag eerder herinneren.</string>
     <string name="reminder_title_label">Titel</string>
     <string name="reminder_due_date_label">Datum</string>
-    <string name="reminder_due_date_hint">Gebruik JJJJ-MM-DD</string>
     <string name="reminder_offset_title">Herinnering</string>
-    <string name="reminder_offset_one_day">Ongeveer een dag eerder</string>
     <string name="reminder_option_none">Geen herinnering</string>
     <string name="reminder_option_same_day">Op de vervaldatum</string>
     <string name="reminder_option_one_day">Een dag eerder</string>
@@ -570,26 +425,12 @@
     <string name="reminder_saved">Herinnering opgeslagen</string>
     <string name="reminder_saved_notifications_off">Herinnering opgeslagen. Systeemmeldingen zijn uitgeschakeld voor BeamDocs.</string>
     <string name="reminder_ocr_suggestion_title">Mogelijke vervaldatum</string>
-    <string name="reminder_ocr_suggestion_body">Mogelijke betaaldatum: %1$s</string>
-    <string name="reminder_ocr_suggestion_source">Gedetecteerd in tekst: %1$s</string>
-    <string name="reminder_add_short">Toevoegen</string>
     <string name="reminder_notification_channel_name">Documentherinneringen</string>
     <string name="reminder_notification_title">Documentherinnering</string>
-    <string name="reminder_notification_body">%1$s komt eraan.</string>
     <string name="reminder_notification_private_body">Een herinnering voor een opgeslagen document komt eraan.</string>
-    <string name="folders_hub_subtitle">Lokale organisatie</string>
-    <string name="folders_hub_private_pill">Privé</string>
-    <string name="folders_hub_summary">%1$d mappen · Lokale organisatie</string>
-    <string name="folders_hub_at_a_glance">In één oogopslag</string>
-    <string name="folders_hub_total_label">Totaal</string>
-    <string name="folders_organization_title">Documenten ordenen</string>
-    <string name="folders_organization_body">Mappen zijn lokaal en helpen je snel terug te vinden wat telt.</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Geen map</string>
     <string name="folders_unfiled_subtitle">Documenten om toe te wijzen</string>
-    <string name="folders_recent_scans">Recente scans</string>
-    <string name="folders_quick_access_title">Snelle toegang</string>
-    <string name="folders_empty_title">Nog geen mappen</string>
     <string name="folders_empty_body">Maak een map om opgeslagen documenten makkelijker terug te vinden.</string>
     <string name="folders_empty_body_with_documents">Documenten zonder map blijven hier zichtbaar. Maak een map wanneer je ze wilt ordenen.</string>
     <string name="folder_search_placeholder">Mappen en documenten zoeken</string>
@@ -600,12 +441,10 @@
     <string name="folder_pin">Map vastzetten</string>
     <string name="folder_unpin">Map losmaken</string>
     <string name="folder_pinned">Vastgezet</string>
-    <string name="folder_pinned_meta">Vastgezet • %1$s</string>
     <string name="folder_pinned_to_top">Map vastgezet</string>
     <string name="folder_unpinned_from_top">Map losgemaakt</string>
     <string name="cd_folder_options">Mapopties</string>
     <string name="folders_your_folders_section">Je mappen</string>
-    <string name="folders_local_trust_hint">Geordend op dit apparaat. Geen cloud.</string>
     <string name="paywall_context_document_limit">Documentlimiet bereikt</string>
     <string name="paywall_title_document_limit">Behoud alle functies. Voeg onbeperkte documenten toe.</string>
     <string name="paywall_body_document_limit">Free bevat alle BeamDocs-functies en maximaal 60 opgeslagen documenten. Upgrade naar Pro voor onbeperkte documenten.</string>
