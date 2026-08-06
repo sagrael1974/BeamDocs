@@ -36,8 +36,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,7 +49,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -60,7 +57,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -117,10 +113,14 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.detail.ReminderDatePickerDialog
+import com.rafaelpaula.beamdocs.documents.ui.detail.ReminderOptionRow
+import com.rafaelpaula.beamdocs.documents.ui.detail.formatLocalizedDate
 import com.rafaelpaula.beamdocs.documents.ui.detail.handleOpen
 import com.rafaelpaula.beamdocs.documents.ui.detail.handlePrint
 import com.rafaelpaula.beamdocs.documents.ui.detail.handleShare
 import com.rafaelpaula.beamdocs.documents.ui.detail.sharePlainText
+import com.rafaelpaula.beamdocs.documents.ui.detail.toReminderIsoDate
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
@@ -142,13 +142,8 @@ import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
-import java.time.format.FormatStyle
 
 private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
 private const val POST_SCAN_LOADING_SPINNER_DELAY_MILLIS = 350L
@@ -1504,89 +1499,6 @@ private fun AddReminderSheet(
 }
 
 @Composable
-private fun ReminderOptionRow(
-    option: DocumentReminderOption,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val stateLayer = BeamStateLayer.current
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        color = if (selected) {
-            stateLayer.selectedContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        shape = RoundedCornerShape(BeamRadius.md)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = BeamUi.minTouchTarget)
-                .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            RadioButton(
-                selected = selected,
-                onClick = onClick
-            )
-            Text(
-                text = stringResource(option.labelRes()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReminderDatePickerDialog(
-    selectedDate: LocalDate,
-    minDate: LocalDate,
-    onDismiss: () -> Unit,
-    onConfirm: (LocalDate) -> Unit
-) {
-    val minDateMillis = remember(minDate) { minDate.toUtcDatePickerMillis() }
-    val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = selectedDate.coerceAtLeast(minDate).toUtcDatePickerMillis(),
-        selectableDates = remember(minDateMillis) {
-            object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    utcTimeMillis >= minDateMillis
-            }
-        }
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val picked = datePickerState.selectedDateMillis
-                        ?.toLocalDateFromUtcDatePickerMillis()
-                        ?: selectedDate
-                    onConfirm(picked)
-                }
-            ) {
-                Text(stringResource(R.string.confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
-    ) {
-        DatePicker(state = datePickerState)
-    }
-}
-
-@Composable
 private fun PostScanOverflowMenu(
     onAddReminder: () -> Unit,
     onPrint: () -> Unit,
@@ -2239,12 +2151,6 @@ internal fun reminderInitialDueDate(initialDueDate: String?, today: LocalDate = 
         ?: fallback
 }
 
-internal fun LocalDate.toReminderIsoDate(): String =
-    format(DateTimeFormatter.ISO_DATE)
-
-private fun LocalDate.formatLocalizedDate(): String =
-    format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-
 private fun String.toDisplayDueDate(): String =
     try {
         LocalDate.parse(this).formatLocalizedDate()
@@ -2252,16 +2158,3 @@ private fun String.toDisplayDueDate(): String =
         this
     }
 
-internal fun LocalDate.toUtcDatePickerMillis(): Long =
-    atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-internal fun Long.toLocalDateFromUtcDatePickerMillis(): LocalDate =
-    Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-
-private fun DocumentReminderOption.labelRes(): Int = when (this) {
-    DocumentReminderOption.NONE -> R.string.reminder_option_none
-    DocumentReminderOption.SAME_DAY -> R.string.reminder_option_same_day
-    DocumentReminderOption.ONE_DAY -> R.string.reminder_option_one_day
-    DocumentReminderOption.THREE_DAYS -> R.string.reminder_option_three_days
-    DocumentReminderOption.SEVEN_DAYS -> R.string.reminder_option_seven_days
-}
