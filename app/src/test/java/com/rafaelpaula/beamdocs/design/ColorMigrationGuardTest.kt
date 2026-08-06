@@ -67,10 +67,6 @@ class ColorMigrationGuardTest {
         // containers, and warning as the sole attention/priority signal.
         assertMatches(
             folderHub,
-            Regex("""val folderAccentContent\s*=\s*palette\.iconSecondary""")
-        )
-        assertMatches(
-            folderHub,
             Regex("""tint = palette\.iconSecondary""")
         )
         assertMatches(
@@ -81,8 +77,31 @@ class ColorMigrationGuardTest {
             folderHub,
             Regex("""\.background\(palette\.warning\)""")
         )
-        assertDoesNotContain(folderHub, ".background(palette.error")
-        assertDoesNotContain(folderHub, ".background(palette.primary")
+
+        // The folder row itself now lives in `folders/components/`; the secondary-ink
+        // rule for folder content moved with it.
+        val folderRow = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubRow.kt"
+        )
+        val folderIcon = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubFolderIcon.kt"
+        )
+        assertMatches(
+            folderRow,
+            Regex("""val folderAccentContent\s*=\s*palette\.iconSecondary""")
+        )
+        assertMatches(
+            folderIcon,
+            Regex("""tint = palette\.iconSecondary""")
+        )
+        assertMatches(
+            folderIcon,
+            Regex("""color = palette\.surfaceMuted""")
+        )
+        listOf(folderHub, folderRow, folderIcon).forEach { folderSource ->
+            assertDoesNotContain(folderSource, ".background(palette.error")
+            assertDoesNotContain(folderSource, ".background(palette.primary")
+        }
 
         val postScanSmartHint = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/components/SmartReviewStrip.kt"
