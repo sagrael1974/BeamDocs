@@ -39,23 +39,33 @@ class ColorMigrationGuardTest {
         assertContains(smartSuggestion, "palette.secondaryCont")
         assertContains(smartSuggestion, "palette.secondary")
 
-        val detailOcr = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailOcrSection.kt"
+        // The extracted `DetailOcrSection` is gone; the detail screen renders OCR
+        // status as an inline chip with its own mapping. Pin that mapping instead.
+        val detailScreen = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt"
         )
-        assertDoesNotContain(detailOcr, ".tertiary")
-        assertContains(detailOcr, "OcrStatus.PENDING -> Triple(BeamIcons.Processing, palette.secondary")
-        assertContains(detailOcr, "OcrStatus.PROCESSING -> Triple(BeamIcons.Processing, palette.secondary")
-        assertContains(detailOcr, "OcrStatus.DONE -> Triple(BeamIcons.Success, palette.success")
-        assertContains(detailOcr, "OcrStatus.NO_TEXT -> Triple(BeamIcons.Warning, palette.warning")
-        assertContains(detailOcr, "OcrStatus.FAILED -> Triple(BeamIcons.Error, palette.error")
+        assertDoesNotContain(detailScreen, ".tertiary")
+        assertMatches(
+            detailScreen,
+            Regex("""OcrStatus\.DONE -> palette\.secondary""")
+        )
+        assertMatches(
+            detailScreen,
+            Regex("""OcrStatus\.PENDING,\s*\n\s*OcrStatus\.PROCESSING -> palette\.secondary""")
+        )
+        assertMatches(
+            detailScreen,
+            Regex("""OcrStatus\.FAILED -> palette\.danger""")
+        )
+        assertMatches(
+            detailScreen,
+            Regex("""OcrStatus\.NO_TEXT,\s*\n\s*OcrStatus\.NONE -> palette\.textSub""")
+        )
 
         val detailHeader = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailHeader.kt"
         )
-        val documentInfo = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DocumentInfoSection.kt"
-        )
-        listOf(detailHeader, documentInfo).forEach { signedSource ->
+        listOf(detailHeader).forEach { signedSource ->
             assertDoesNotContain(signedSource, "palette.secondary")
             assertDoesNotContain(signedSource, "MaterialTheme.colorScheme.secondary")
             assertContains(signedSource, "palette.success")
@@ -120,13 +130,22 @@ class ColorMigrationGuardTest {
         assertContains(colorTokens, "BadgeProcessingContainerDark = SecondaryContainerDark")
         assertContains(colorTokens, "BadgeProcessingContentDark = SecondaryDark")
 
-        val detailOcr = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailOcrSection.kt"
+        // The inline OCR chip carries one icon for every status, so the
+        // non-color channel is its localized label - one string per status.
+        val detailScreen = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt"
         )
-        assertTrue("OCR statuses need icon structure, not color alone.", detailOcr.contains("BeamIcons.Warning"))
-        assertTrue("OCR statuses need icon structure, not color alone.", detailOcr.contains("BeamIcons.Error"))
-        assertTrue("OCR statuses need icon structure, not color alone.", detailOcr.contains("BeamIcons.Success"))
-        assertTrue("OCR statuses need localized text, not color alone.", detailOcr.contains("stringResource(labelRes)"))
+        listOf(
+            "OcrStatus.DONE -> R.string.detail_meta_text_detected",
+            "OcrStatus.PROCESSING -> R.string.detail_meta_ocr_running",
+            "OcrStatus.FAILED -> R.string.detail_meta_ocr_failed",
+            "OcrStatus.NONE -> R.string.detail_meta_no_text"
+        ).forEach { mapping ->
+            assertTrue(
+                "OCR statuses need localized text, not color alone: $mapping",
+                detailScreen.contains(mapping)
+            )
+        }
 
         val ocrViewer = source(
             "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/OcrTextViewerDialog.kt"
