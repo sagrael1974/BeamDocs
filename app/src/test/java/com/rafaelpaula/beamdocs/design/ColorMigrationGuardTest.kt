@@ -43,11 +43,17 @@ class ColorMigrationGuardTest {
         // status as an inline chip whose mapping now lives in
         // `DetailOcrStatusPresentation.kt` and is pinned behaviourally by
         // `DetailOcrStatusPresentationTest`. Only the "no tertiary role" rule
-        // still needs a file guard here.
-        val detailScreen = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt"
+        // still needs a file guard here — and it covers the whole detail tree,
+        // screen and extracted panels alike, so the next extraction cannot slip a
+        // surface out from under it.
+        val detailSources = detailSources()
+        assertTrue(
+            "Detail sources must be discoverable for the color guard.",
+            detailSources.size >= 10
         )
-        assertDoesNotContain(detailScreen, ".tertiary")
+        detailSources.forEach { detailSource ->
+            assertDoesNotContain(detailSource, ".tertiary")
+        }
 
         val detailHeader = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailHeader.kt"
@@ -179,12 +185,17 @@ class ColorMigrationGuardTest {
     private fun countMatches(files: List<File>, regex: Regex): Int =
         files.sumOf { file -> regex.findAll(file.readText()).count() }
 
-    private fun folderHubSources(): List<String> {
-        val folderHubRoot = repositoryRoot.resolve(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders"
-                .replace("/", File.separator)
-        )
-        return folderHubRoot.walkTopDown()
+    private fun detailSources(): List<String> = sourcesUnder(
+        "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail"
+    )
+
+    private fun folderHubSources(): List<String> = sourcesUnder(
+        "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders"
+    )
+
+    private fun sourcesUnder(relativePath: String): List<String> {
+        val root = repositoryRoot.resolve(relativePath.replace("/", File.separator))
+        return root.walkTopDown()
             .filter { file -> file.isFile && file.extension == "kt" }
             .map { file -> file.readText().replace("\r\n", "\n") }
             .toList()

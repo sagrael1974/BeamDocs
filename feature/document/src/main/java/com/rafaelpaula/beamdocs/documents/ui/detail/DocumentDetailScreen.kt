@@ -3,47 +3,26 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -73,96 +52,76 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
-import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
-import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.components.BeamPageOverlaySurface
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentTypePickerDialog
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailCollapsedOcrDock
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentControlPanel
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentInfoSheet
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSuggestionRow
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailGoToLastPageHint
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrBottomPanel
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOpeningContent
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOverflowSheetContent
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.FIRST_PAGE_INDEX
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditSheet
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailSigningBottomChromeHeight
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderUiModel
-import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.list.components.MoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceContent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageSizing
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewer
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerBackResult
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerUiState
-import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransition
-import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 import com.rafaelpaula.beamdocs.documents.ui.viewer.OcrPanelPosition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.traceViewerSection
@@ -183,7 +142,7 @@ fun DocumentDetailRoute(
     onNavigateBack: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
-    onNavigateToSignedDocument: (Long) -> Unit = {},
+    onSignedCopySaved: (newDocumentId: Long, cameFromPostScan: Boolean) -> Unit = { _, _ -> },
     onNavigateToDocuments: () -> Unit,
     onPdfFirstPageRendered: (Long) -> Unit = {},
     onOpenReminderSheetConsumed: (Long) -> Unit = {},
@@ -418,7 +377,7 @@ fun DocumentDetailRoute(
                 shareManager.prepareShare(document.toDomainForShare().toShareableDocument())
             }
         },
-        onNavigateToSignedDocument = onNavigateToSignedDocument,
+        onSignedCopySaved = onSignedCopySaved,
         onNavigateToSigningCapacityPaywall = { onNavigateToPaywall(PaywallSource.DOCUMENT_LIMIT) },
         onAction = viewModel::onAction
     )
@@ -495,22 +454,6 @@ private fun DocumentDetailOpeningShell(
     }
 }
 
-private fun Modifier.documentWorkspaceTelemetry(
-    onPlaced: () -> Unit,
-    onFirstDraw: () -> Unit
-): Modifier {
-    var firstDrawLogged = false
-    return this
-        .onPlaced { onPlaced() }
-        .drawWithContent {
-            drawContent()
-            if (!firstDrawLogged) {
-                firstDrawLogged = true
-                onFirstDraw()
-            }
-        }
-}
-
 private fun previewArtifactName(state: PdfViewerUiState): String =
     when {
         state.slots[FIRST_PAGE_INDEX] is PdfViewerPageSlot.Ready -> "pdf_page"
@@ -585,7 +528,9 @@ fun DocumentDetailScreen(
     onPreviewArtifactShown: (String) -> Unit = {},
     onSharePress: () -> Unit,
     onNavigateBack: () -> Unit,
-    onNavigateToSignedDocument: (Long) -> Unit = {},
+    // Terminal signing success. The host passes the new copy's id and whether signing was
+    // armed from post-scan; the app layer routes (home vs. swap-to-copy) and confirms it.
+    onSignedCopySaved: (newDocumentId: Long, cameFromPostScan: Boolean) -> Unit = { _, _ -> },
     onNavigateToSigningCapacityPaywall: () -> Unit = {},
     onAction: (DocumentDetailAction) -> Unit
 ) {
@@ -598,6 +543,11 @@ fun DocumentDetailScreen(
     // Sign flips this on and overlays the interactive signature onto the same shared
     // PDF viewer (no second pager / re-render), swapping only the bottom action slot.
     var signingMode by remember(documentId) { mutableStateOf(false) }
+    // Which intent armed the current signing session. Post-scan "Save & sign" lands here
+    // with signing armed and should return the user to the documents list on success;
+    // in-detail signing swaps the viewer to the signed copy instead. The signing feature
+    // is ignorant of this — the host decides the destination in [onSignedCopySaved].
+    var signingCameFromPostScan by remember(documentId) { mutableStateOf(false) }
     // Source picker (draw/saved/gallery/photo) for signing. Two-close rule: dismissing
     // it while no signature is placed exits signing entirely (no dead-end); once a
     // signature exists, dismissing just returns to placement. Auto-opens on entry.
@@ -669,6 +619,7 @@ fun DocumentDetailScreen(
         if (!startSigning || doc == null) return@LaunchedEffect
         if (signingUi != null) {
             viewerState.collapseOcr()
+            signingCameFromPostScan = true
             signingMode = true
         }
         onStartSigningConsumed()
@@ -830,7 +781,9 @@ fun DocumentDetailScreen(
                             currentPageIndex = previewPdfStateWithHandoff.visiblePage,
                             snackbarHostState = snackbarHostState,
                             onExit = { signingMode = false },
-                            onOpenSignedDocument = onNavigateToSignedDocument,
+                            onSignedCopySaved = { newId ->
+                                onSignedCopySaved(newId, signingCameFromPostScan)
+                            },
                             onNavigateToCapacityPaywall = onNavigateToSigningCapacityPaywall
                         )
                     } else {
@@ -1007,6 +960,8 @@ fun DocumentDetailScreen(
                                     onSign = {
                                         if (signingUi != null) {
                                             viewerState.collapseOcr()
+                                            // In-detail signing returns to the signed copy, not home.
+                                            signingCameFromPostScan = false
                                             signingMode = true
                                         }
                                     },
@@ -1282,411 +1237,6 @@ fun DocumentDetailScreen(
 
 }
 
-/**
- * Signing-mode hint anchored to the viewport bottom. Own composable so the
- * scopeless [AnimatedVisibility] overload resolves — at the call site both a
- * ColumnScope and a BoxScope are in implicit scope.
- */
-@Composable
-private fun DetailGoToLastPageHint(
-    visible: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = fadeIn(BeamMotion.standard()) +
-            slideInVertically(BeamMotion.standard()) { it },
-        exit = fadeOut(BeamMotion.fast()) +
-            slideOutVertically(BeamMotion.fast()) { it }
-    ) {
-        BeamPageOverlaySurface(
-            onClick = onClick,
-            modifier = Modifier
-                .padding(bottom = BeamUi.space12)
-                .defaultMinSize(minHeight = BeamUi.minTouchTarget)
-        ) {
-            Icon(
-                BeamIcons.ChevronDown,
-                contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
-            Spacer(Modifier.width(BeamUi.space8))
-            Text(
-                text = stringResource(R.string.signature_go_to_last_page),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun DetailPreviewPanel(
-    document: DocumentDetailUiModel,
-    previewPdfState: PdfViewerUiState,
-    onVisiblePageChanged: (Int, Int) -> Unit,
-    onPageNeedsRender: (Int, Int) -> Unit,
-    onRetryPage: (Int, Int) -> Unit,
-    onFirstPageContentSettled: () -> Unit,
-    onFirstDraw: () -> Unit,
-    chromeAlpha: Float,
-    modifier: Modifier = Modifier,
-    zoomEnabled: Boolean = true,
-    pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
-) {
-    val palette = BeamColors.current
-    val minPreviewHeight = DetailPreviewPanelMinHeight
-    val horizontalContentPadding = 0.dp
-    val pageOuterPadding = BeamUi.space4
-    val pageVerticalPadding = BeamUi.space8
-    val pageInnerPadding = DetailPreviewPageInnerPadding
-    val sharedTransition = LocalDocumentSharedTransition.current
-    val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(document.id)
-    val sharedPageModifier: @Composable (Int) -> Modifier = { pageIndex ->
-        if (pageIndex == 0 && sharedThumbnailKey != null &&
-            sharedTransition.activeKey() == sharedThumbnailKey
-        ) {
-            with(sharedTransition.transitionScope) {
-                documentSharedThumbnail(
-                    modifier = Modifier,
-                    key = sharedThumbnailKey,
-                    animatedVisibilityScope = sharedTransition.visibilityScope,
-                    enabled = true
-                )
-            }
-        } else {
-            Modifier
-        }
-    }
-
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(0.dp)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .heightIn(min = minPreviewHeight),
-            shape = RoundedCornerShape(BeamRadius.xl),
-            color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-            contentColor = palette.text
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                when {
-                    previewPdfState.viewerError != null -> DetailPreviewError(
-                        message = stringResource(previewPdfState.viewerError.toDetailPreviewMessageRes())
-                    )
-                    previewPdfState.slots[FIRST_PAGE_INDEX] is PdfViewerPageSlot.Error -> DetailPreviewError(
-                        message = stringResource(
-                            (previewPdfState.slots[FIRST_PAGE_INDEX] as PdfViewerPageSlot.Error)
-                                .error
-                                .toDetailPreviewMessageRes()
-                        )
-                    )
-                    else -> {
-                        PdfWorkspaceContent(
-                            uiState = previewPdfState,
-                            onVisiblePageChanged = onVisiblePageChanged,
-                            onPageNeedsRender = onPageNeedsRender,
-                            pageLayout = PdfWorkspacePageLayout.Horizontal,
-                            pageSizing = PdfWorkspacePageSizing.FitHeight,
-                            backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
-                            horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
-                            pageContentPadding = PaddingValues(
-                                start = pageOuterPadding,
-                                top = pageVerticalPadding,
-                                end = pageOuterPadding,
-                                bottom = pageVerticalPadding
-                            ),
-                            pageContentAlignment = Alignment.Center,
-                            pageSpacing = BeamUi.space4,
-                            pageInnerPadding = pageInnerPadding,
-                            onRetryPage = onRetryPage,
-                            zoomEnabled = zoomEnabled,
-                            pageOverlay = pageOverlay,
-                            showLoadingIndicator = false,
-                            showEmptyPageSurface = false,
-                            onPageContentSettled = { pageIndex ->
-                                if (pageIndex == FIRST_PAGE_INDEX) {
-                                    onFirstPageContentSettled()
-                                }
-                            },
-                            sharedPageModifier = sharedPageModifier,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .documentWorkspaceTelemetry(
-                                    onPlaced = {},
-                                    onFirstDraw = onFirstDraw
-                                )
-                        )
-                        DetailPageIndicator(
-                            visiblePage = previewPdfState.visiblePage,
-                            pageCount = previewPdfState.pageCount,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .alpha(chromeAlpha)
-                                .padding(top = BeamUi.space12, end = BeamUi.space12)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailPreviewError(
-    message: String,
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(BeamUi.space20),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            shape = RoundedCornerShape(BeamRadius.lg),
-            color = if (palette.isDark) palette.surface else palette.surfaceMuted,
-            contentColor = palette.text,
-            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12)
-                    .widthIn(max = DetailPreviewErrorMaxWidth),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = BeamIcons.PdfDocument,
-                    contentDescription = null,
-                    tint = palette.textSub,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.text,
-                    textAlign = TextAlign.Start
-                )
-            }
-        }
-    }
-}
-
-private fun PdfViewerSessionError.toDetailPreviewMessageRes(): Int =
-    when (this) {
-        PdfViewerSessionError.SOURCE_UNAVAILABLE -> R.string.pdf_preview_error_missing
-        PdfViewerSessionError.EMPTY_DOCUMENT -> R.string.pdf_preview_error_corrupted
-        PdfViewerSessionError.OPEN_FAILED -> R.string.pdf_preview_error_open_failed
-    }
-
-private fun PdfViewerPageRenderError.toDetailPreviewMessageRes(): Int =
-    when (this) {
-        PdfViewerPageRenderError.PAGE_OUT_OF_RANGE,
-        PdfViewerPageRenderError.RENDER_FAILED -> R.string.pdf_preview_error_corrupted
-        PdfViewerPageRenderError.SESSION_CLOSED -> R.string.pdf_preview_error_open_failed
-    }
-
-@Composable
-private fun DetailOpeningContent(
-    thumbnailUri: String?,
-    detailChromeAlpha: Float,
-    onOpeningControlPanelFirstDraw: () -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .navigationBarsPadding()
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = BeamUi.space20)
-                    .weight(1f)
-                    .heightIn(min = DetailPreviewPanelMinHeight),
-                shape = RoundedCornerShape(BeamRadius.xl),
-                color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-                contentColor = palette.text
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(
-                            start = BeamUi.space4,
-                            top = BeamUi.space8,
-                            end = BeamUi.space4,
-                            bottom = BeamUi.space8
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .aspectRatio(DetailPdfPageAspectRatio),
-                        shape = RoundedCornerShape(BeamRadius.md),
-                        color = MaterialTheme.colorScheme.surface,
-                        contentColor = palette.textSub,
-                        tonalElevation = 1.dp
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(DetailPreviewPageInnerPadding),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (thumbnailUri != null) {
-                                AsyncImage(
-                                    model = thumbnailUri,
-                                    contentDescription = stringResource(R.string.cd_document_thumbnail),
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(DetailCollapsedOcrDockSlotHeight))
-            DetailOpeningControlPanelPlaceholder(
-                modifier = Modifier
-                    .documentWorkspaceTelemetry(
-                        onPlaced = {},
-                        onFirstDraw = onOpeningControlPanelFirstDraw
-                    )
-                    .alpha(detailChromeAlpha)
-            )
-        }
-    }
-}
-
-@Composable
-private fun DetailOpeningControlPanelPlaceholder(
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val shellHeight = detailBottomRailShellHeight(density.fontScale)
-    val actionLabels = listOf(
-        stringResource(R.string.post_scan_action_share),
-        stringResource(R.string.sign_document_action_short),
-        stringResource(R.string.post_scan_action_add_reminder),
-        stringResource(R.string.post_scan_action_more)
-    )
-    val actionLabelStyle = MaterialTheme.typography.labelMedium
-    val textMeasurer = rememberTextMeasurer()
-    val actionLabelWidths = remember(actionLabels, density, actionLabelStyle) {
-        actionLabels.map { label ->
-            with(density) {
-                textMeasurer.measure(
-                    text = AnnotatedString(label),
-                    style = actionLabelStyle,
-                    maxLines = 1,
-                    softWrap = false
-                ).size.width.toDp() + BeamUi.space8
-            }
-        }
-    }
-    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                start = BeamUi.space16,
-                top = BeamUi.space8,
-                end = BeamUi.space16,
-                bottom = BeamUi.space12
-            )
-            .clearAndSetSemantics { },
-        contentAlignment = Alignment.Center
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = DetailBottomRailMaxWidth)
-                .height(shellHeight)
-                .shadow(BeamElevation.raised, shellShape, clip = false)
-                .background(
-                    if (palette.isDark) {
-                        palette.bottomNavContainer.copy(alpha = 0.86f)
-                    } else {
-                        palette.bottomNavContainer
-                    },
-                    shellShape
-                )
-                .border(
-                    width = BeamUi.borderHairline,
-                    color = palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.86f),
-                    shape = shellShape
-                )
-                .padding(horizontal = BeamUi.space6)
-        ) {
-            val showLabels = shouldShowDetailDockLabels(
-                availableWidth = maxWidth,
-                labelWidths = actionLabelWidths,
-                fontScale = density.fontScale
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DetailRailAction(
-                    icon = BeamIcons.Share,
-                    label = actionLabels[0],
-                    contentDescription = stringResource(R.string.cd_share_document),
-                    showLabel = showLabels,
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
-                    icon = BeamIcons.Signature,
-                    label = actionLabels[1],
-                    contentDescription = stringResource(R.string.sign_document_action),
-                    showLabel = showLabels,
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
-                    icon = BeamIcons.Reminder,
-                    label = actionLabels[2],
-                    contentDescription = actionLabels[2],
-                    showLabel = showLabels,
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
-                    icon = BeamIcons.MoreHorizontal,
-                    label = actionLabels[3],
-                    contentDescription = stringResource(R.string.post_scan_more_actions),
-                    showLabel = showLabels,
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
 private fun PdfViewerUiState.withDetailMetadataFallback(
     document: DocumentDetailUiModel
 ): PdfViewerUiState =
@@ -1696,204 +1246,6 @@ private fun PdfViewerUiState.withDetailMetadataFallback(
         pageCount = pageCount.takeIf { it > 0 } ?: document.pageCount.coerceAtLeast(1),
         visiblePage = visiblePage.coerceAtLeast(0)
     )
-
-/**
- * The open/transitioning OCR sheet only. The collapsed dock is no longer part of
- * this overlay: it lives in the Detail layout as [DetailCollapsedOcrDock], which
- * keeps a single OCR hit target while the sheet slides.
- */
-@Composable
-private fun DetailOcrBottomPanel(
-    document: DocumentDetailUiModel,
-    text: String?,
-    dragHandleModifier: Modifier,
-    bodyNestedScrollConnection: NestedScrollConnection,
-    onCopyAll: (String) -> Unit,
-    onShareText: (String) -> Unit,
-    onRetryOcr: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(DetailOcrDragAffordanceHeight)
-                .then(dragHandleModifier),
-            contentAlignment = Alignment.Center
-        ) {
-            Surface(
-                modifier = Modifier
-                    .width(DetailOcrDragHandleWidth)
-                    .height(DetailOcrDragHandleHeight),
-                shape = RoundedCornerShape(BeamRadius.pill),
-                color = palette.textMuted.copy(alpha = if (palette.isDark) 0.68f else 0.48f),
-                contentColor = palette.textMuted
-            ) {}
-        }
-        HorizontalDivider(
-            thickness = BeamUi.borderHairline,
-            color = palette.borderSoft.copy(alpha = if (palette.isDark) 0.74f else 0.84f)
-        )
-        OcrTextViewerSheetContent(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            title = stringResource(R.string.ocr_text_title),
-            text = text,
-            ocrStatus = document.ocrStatus,
-            layoutJson = document.ocrLayoutJson,
-            canRetryOcr = document.ocrStatus != OcrStatus.PENDING &&
-                document.ocrStatus != OcrStatus.PROCESSING,
-            copyLabel = stringResource(R.string.ocr_text_copy_all),
-            shareLabel = stringResource(R.string.ocr_text_share_text),
-            moreLabel = stringResource(R.string.ocr_text_more_actions),
-            useMoreMenu = true,
-            includeNavigationBarPadding = true,
-            bodyNestedScrollConnection = bodyNestedScrollConnection,
-            onCopyAll = onCopyAll,
-            onShareText = onShareText,
-            onRetryOcr = onRetryOcr
-        )
-    }
-}
-
-/**
- * Collapsed OCR dock in the Detail layout. It reserves a fixed slot between the
- * preview and the control panel and shows the OCR chip. The chip fades in and
- * only becomes clickable once [interactive] is true — i.e. the sheet has settled
- * at Collapsed — so it never competes with the sliding sheet's drag handle.
- */
-@Composable
-private fun DetailCollapsedOcrDock(
-    document: DocumentDetailUiModel,
-    interactive: Boolean,
-    focusRequester: FocusRequester,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val dockAlpha by animateFloatAsState(
-        targetValue = if (interactive) 1f else 0f,
-        label = "collapsedOcrDockAlpha"
-    )
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(DetailCollapsedOcrDockSlotHeight),
-        contentAlignment = Alignment.Center
-    ) {
-        DetailOcrActionChip(
-            document = document,
-            onClick = onClick,
-            enabled = interactive,
-            focusRequester = focusRequester,
-            modifier = Modifier
-                .widthIn(max = DetailOcrChipMaxWidth)
-                .alpha(dockAlpha)
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DetailDocumentInfoSheet(
-    document: DocumentDetailUiModel,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        dragHandle = { BeamBottomSheetDragHandle() },
-        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-        containerColor = BeamColors.current.surfaceHigh,
-        contentColor = BeamColors.current.text
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.compactPadding, vertical = BeamUi.space8)
-                .padding(bottom = BeamUi.bottomSheetBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Text(
-                text = stringResource(R.string.post_scan_action_document_info),
-                style = MaterialTheme.typography.titleMedium,
-                color = BeamColors.current.text,
-                fontWeight = FontWeight.SemiBold
-            )
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(BeamRadius.md),
-                color = BeamColors.current.surfaceMuted,
-                contentColor = BeamColors.current.text
-            ) {
-                Column(
-                    modifier = Modifier.padding(BeamUi.space12),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                ) {
-                    DetailInfoRow(
-                        label = stringResource(R.string.detail_created_at),
-                        value = document.formattedDate
-                    )
-                    DetailInfoRow(
-                        label = stringResource(R.string.detail_file_type),
-                        value = stringResource(R.string.detail_file_type_pdf)
-                    )
-                    document.formattedFileSize?.let { fileSize ->
-                        DetailInfoRow(
-                            label = stringResource(R.string.detail_file_size),
-                            value = fileSize
-                        )
-                    }
-                    DetailInfoRow(
-                        label = stringResource(R.string.sort_page_count),
-                        value = pluralStringResource(
-                            R.plurals.page_count,
-                            document.pageCount,
-                            document.pageCount
-                        )
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailInfoRow(
-    label: String,
-    value: String
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.weight(0.42f),
-            style = MaterialTheme.typography.labelMedium,
-            color = BeamColors.current.textMuted,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = value,
-            modifier = Modifier.weight(0.58f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = BeamColors.current.text,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -2058,610 +1410,10 @@ private fun DocumentDetailUiModel.currentDocumentType(): DocumentType? =
             DocumentType.entries.firstOrNull { it.categoryKey == categoryKey }
         }
 
-@Composable
-private fun DetailOcrActionChip(
-    document: DocumentDetailUiModel,
-    onClick: () -> Unit,
-    enabled: Boolean,
-    focusRequester: FocusRequester,
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    val wordCount = document.extractedText.wordCountOrNull()
-    val baseLabel = if (document.ocrStatus == OcrStatus.DONE) {
-        stringResource(R.string.ocr_text_show)
-    } else {
-        stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
-    }
-    val chipLabel = if (document.ocrStatus == OcrStatus.DONE) {
-        stringResource(R.string.ocr_text_chip_label)
-    } else {
-        stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
-    }
-    val fullLabel = if (document.ocrStatus == OcrStatus.DONE && wordCount != null) {
-        baseLabel + " \u00B7 " + pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
-    } else {
-        baseLabel
-    }
-    val compactLabel = if (document.ocrStatus == OcrStatus.DONE && wordCount != null) {
-        chipLabel +
-            " \u00B7 " +
-            pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
-    } else {
-        chipLabel
-    }
-    val iconColor = detailOcrPreviewColor(document.ocrStatus, palette)
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .height(DetailPreviewStatusChipHeight)
-            .focusRequester(focusRequester)
-            .semantics(mergeDescendants = true) {
-                contentDescription = fullLabel
-                role = Role.Button
-            },
-        shape = RoundedCornerShape(BeamRadius.pill),
-        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-        contentColor = palette.text,
-        border = BorderStroke(
-            BeamUi.borderThin,
-            if (document.ocrStatus == OcrStatus.DONE) {
-                palette.secondary.copy(alpha = if (palette.isDark) 0.32f else 0.42f)
-            } else {
-                palette.borderSoft
-            }
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space10, vertical = BeamUi.space4),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space6)
-        ) {
-            Icon(
-                imageVector = BeamIcons.Ocr,
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
-            Text(
-                text = compactLabel,
-                modifier = Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.text,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Icon(
-                imageVector = BeamIcons.ChevronUp,
-                contentDescription = null,
-                tint = palette.textSub,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
-        }
-    }
-}
-
-private fun String?.wordCountOrNull(): Int? =
-    this
-        ?.trim()
-        ?.takeIf { it.isNotBlank() }
-        ?.split(Regex("\\s+"))
-        ?.size
-
-@Composable
-private fun DetailDocumentControlPanel(
-    document: DocumentDetailUiModel,
-    isPreparingShare: Boolean,
-    enabled: Boolean,
-    onSharePress: () -> Unit,
-    onShare: () -> Unit,
-    onSign: () -> Unit,
-    onReminder: () -> Unit,
-    onMore: () -> Unit,
-    onApplySmartName: (String) -> Unit,
-    onApplySmartFolder: (String) -> Unit,
-    onReviewSmartSuggestion: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    val categoryLabel = document.categoryLabel
-    val proposedFolderName = document.preferredFolderName
-        ?: folderSuggestionName(
-            FolderSuggestionPolicy.computeFolderSuggestion(
-                categoryKey = document.category,
-                confidence = FolderSuggestionConfidence.fromAnalysisConfidence(document.analysisConfidence)
-            )
-        )
-    val analysisSummary = AnalysisSummaryUi.rememberSummary(document)
-    val suggestionGate = AnalysisSummaryUi.buildSuggestionGate(
-        ocrStatus = document.ocrStatus,
-        confidence = document.analysisConfidence,
-        hasAnalysisSummary = analysisSummary != null,
-        suggestedName = document.suggestedName,
-        currentName = document.displayName,
-        hasCategoryLabel = categoryLabel != null
-    )
-    val smartDecision = SmartSuggestionUiPolicy.evaluate(
-        SmartSuggestionUiInput(
-            ocrDone = document.ocrStatus == OcrStatus.DONE,
-            analysisConfidence = document.analysisConfidence,
-            suggestedName = document.suggestedName,
-            currentName = document.displayName,
-            proposedFolderName = proposedFolderName,
-            currentFolderId = document.folderId,
-            category = document.category,
-            ignoredFingerprintKeys = document.ignoredSmartFingerprintKeys,
-            acceptedFingerprintKeys = document.acceptedSmartFingerprintKeys
-        )
-    )
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-    ) {
-        // The analysis-summary gate stays in front of the policy: without a
-        // visible issuer/type/date summary there is nothing to justify a
-        // suggestion, no matter how confident the name or folder is.
-        if (suggestionGate.showSmartSuggestion && smartDecision.shouldShow) {
-            Box(modifier = Modifier.padding(horizontal = BeamUi.space20)) {
-                DetailSmartSuggestionRow(
-                    presentation = smartDecision.presentation,
-                    onReview = onReviewSmartSuggestion,
-                    onApplyName = onApplySmartName,
-                    onApplyFolder = onApplySmartFolder
-                )
-            }
-        }
-
-        DetailMainActionRow(
-            document = document,
-            isPreparingShare = isPreparingShare,
-            enabled = enabled,
-            onSharePress = onSharePress,
-            onShare = onShare,
-            onSign = onSign,
-            onReminder = onReminder,
-            onMore = onMore
-        )
-    }
-}
-
-@Composable
-private fun DetailMainActionRow(
-    document: DocumentDetailUiModel,
-    isPreparingShare: Boolean,
-    enabled: Boolean,
-    onSharePress: () -> Unit,
-    onShare: () -> Unit,
-    onSign: () -> Unit,
-    onReminder: () -> Unit,
-    onMore: () -> Unit
-) {
-    val palette = BeamColors.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val shellHeight = detailBottomRailShellHeight(density.fontScale)
-    val actionLabels = listOf(
-        stringResource(R.string.post_scan_action_share),
-        stringResource(R.string.sign_document_action_short),
-        stringResource(R.string.post_scan_action_add_reminder),
-        stringResource(R.string.post_scan_action_more)
-    )
-    val actionLabelStyle = MaterialTheme.typography.labelMedium
-    val textMeasurer = rememberTextMeasurer()
-    val actionLabelWidths = remember(actionLabels, density, actionLabelStyle) {
-        actionLabels.map { label ->
-            with(density) {
-                textMeasurer.measure(
-                    text = AnnotatedString(label),
-                    style = actionLabelStyle,
-                    maxLines = 1,
-                    softWrap = false
-                ).size.width.toDp() + BeamUi.space8
-            }
-        }
-    }
-    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = BeamUi.space16,
-                top = BeamUi.space8,
-                end = BeamUi.space16,
-                bottom = BeamUi.space12
-            )
-            .semantics {
-                isTraversalGroup = true
-                traversalIndex = DetailBottomRailTraversalIndex
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = DetailBottomRailMaxWidth)
-                .height(shellHeight)
-                .shadow(BeamElevation.raised, shellShape, clip = false)
-                .background(
-                    if (palette.isDark) {
-                        palette.bottomNavContainer.copy(alpha = 0.86f)
-                    } else {
-                        palette.bottomNavContainer
-                    },
-                    shellShape
-                )
-                .border(
-                    width = BeamUi.borderHairline,
-                    color = palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.86f),
-                    shape = shellShape
-                )
-                .padding(horizontal = BeamUi.space6)
-        ) {
-            val showLabels = shouldShowDetailDockLabels(
-                availableWidth = maxWidth,
-                labelWidths = actionLabelWidths,
-                fontScale = density.fontScale
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DetailRailAction(
-                    icon = BeamIcons.Share,
-                    label = actionLabels[0],
-                    contentDescription = stringResource(R.string.cd_share_document),
-                    showLabel = showLabels,
-                    onClick = onShare,
-                    onPress = onSharePress,
-                    isLoading = isPreparingShare,
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
-                    icon = BeamIcons.Signature,
-                    label = actionLabels[1],
-                    contentDescription = stringResource(R.string.sign_document_action),
-                    showLabel = showLabels,
-                    onClick = onSign,
-                    enabled = enabled && !document.isSignedCopy,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
-                    icon = BeamIcons.Reminder,
-                    label = actionLabels[2],
-                    contentDescription = document.reminder?.formattedDueDate
-                        ?.let { dueDate -> "${actionLabels[2]}: $dueDate" }
-                        ?: actionLabels[2],
-                    showLabel = showLabels,
-                    onClick = onReminder,
-                    enabled = enabled,
-                    showAttentionMarker = document.reminder != null,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
-                    icon = BeamIcons.MoreHorizontal,
-                    label = actionLabels[3],
-                    contentDescription = stringResource(R.string.post_scan_more_actions),
-                    showLabel = showLabels,
-                    onClick = onMore,
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-private fun shouldShowDetailDockLabels(
-    availableWidth: Dp,
-    labelWidths: List<Dp>,
-    fontScale: Float,
-    actionGap: Dp = BeamUi.space6,
-    minimumActionWidth: Dp = BeamUi.minTouchTarget
-): Boolean {
-    if (fontScale >= 2f || labelWidths.isEmpty()) return false
-    val actionWidth = (availableWidth - actionGap * (labelWidths.size - 1)) / labelWidths.size
-    return actionWidth >= minimumActionWidth && labelWidths.all { it <= actionWidth }
-}
-
-@Composable
-private fun DetailRailAction(
-    icon: ImageVector,
-    label: String,
-    contentDescription: String,
-    showLabel: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    showAttentionMarker: Boolean = false,
-    isLoading: Boolean = false,
-    onPress: (() -> Unit)? = null,
-    enabled: Boolean = true
-) {
-    val palette = BeamColors.current
-    val stateLayer = BeamStateLayer.current
-    val actionEnabled = enabled && !isLoading
-    val containerColor = Color.Transparent
-    val iconColor = when {
-        !actionEnabled -> stateLayer.disabledContent
-        showAttentionMarker -> palette.warning
-        else -> palette.bottomNavContent
-    }
-    val textColor = when {
-        !actionEnabled -> stateLayer.disabledContent
-        else -> palette.bottomNavContent
-    }
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxHeight()
-            .then(
-                if (onPress != null && actionEnabled) {
-                    Modifier.pointerInput(onPress) {
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false)
-                            onPress()
-                        }
-                    }
-                } else {
-                    Modifier
-                }
-            )
-            .semantics(mergeDescendants = true) {
-                this.contentDescription = contentDescription
-                role = Role.Button
-                if (!actionEnabled) {
-                    disabled()
-                }
-        },
-        enabled = actionEnabled,
-        shape = RoundedCornerShape(BeamRadius.md),
-        color = containerColor,
-        contentColor = textColor,
-        border = null
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(DetailRailIconSize),
-                    strokeWidth = BeamUi.borderThin * 2,
-                    color = iconColor
-                )
-            } else {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(DetailRailIconSize),
-                        tint = iconColor
-                    )
-                    if (showAttentionMarker && actionEnabled) {
-                        Surface(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = BeamUi.space4, y = (-BeamUi.space4))
-                                .size(DetailRailAttentionDotSize),
-                            shape = RoundedCornerShape(BeamRadius.pill),
-                            color = palette.warning,
-                            contentColor = palette.warning
-                        ) {}
-                    }
-                }
-            }
-            if (showLabel) {
-                Spacer(Modifier.size(BeamUi.space4))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = textColor,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailOverflowSheetContent(
-    document: DocumentDetailUiModel,
-    onMoveToFolder: () -> Unit,
-    onDocumentInfo: () -> Unit,
-    onChangeDocumentType: () -> Unit,
-    onForgetCorrectionMemory: () -> Unit,
-    onRename: () -> Unit,
-    onOpenExternally: () -> Unit,
-    onPrint: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BeamUi.space16)
-            .padding(bottom = BeamUi.space20)
-    ) {
-        DetailOverflowAction(
-            icon = BeamIcons.Folder,
-            label = stringResource(R.string.move_to_folder),
-            onClick = onMoveToFolder
-        )
-        DetailOverflowAction(
-            icon = BeamIcons.Info,
-            label = stringResource(R.string.post_scan_action_document_info),
-            onClick = onDocumentInfo
-        )
-        DetailOverflowAction(
-            icon = BeamIcons.Document,
-            label = stringResource(R.string.document_type_picker_action),
-            onClick = onChangeDocumentType
-        )
-        if (document.hasCorrectionMemoryForIssuer) {
-            DetailOverflowAction(
-                icon = BeamIcons.Restore,
-                label = stringResource(R.string.correction_memory_forget_issuer_action),
-                onClick = onForgetCorrectionMemory
-            )
-        }
-        DetailOverflowAction(
-            icon = BeamIcons.Edit,
-            label = stringResource(R.string.rename),
-            onClick = onRename
-        )
-        DetailOverflowAction(
-            icon = BeamIcons.External,
-            label = stringResource(R.string.detail_action_open_externally),
-            onClick = onOpenExternally
-        )
-        DetailOverflowAction(
-            icon = BeamIcons.Print,
-            label = stringResource(R.string.post_scan_action_print),
-            onClick = onPrint
-        )
-        DetailOverflowAction(
-            icon = if (document.isFavorite) BeamIcons.Favorite else BeamIcons.Favorite,
-            label = stringResource(
-                if (document.isFavorite) {
-                    R.string.action_remove_from_favorites
-                } else {
-                    R.string.action_add_to_favorites
-                }
-            ),
-            onClick = onToggleFavorite
-        )
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = BeamUi.space8),
-            color = BeamColors.current.borderSoft
-        )
-        DetailOverflowAction(
-            icon = BeamIcons.Delete,
-            label = stringResource(R.string.delete),
-            onClick = onDelete,
-            destructive = true
-        )
-    }
-}
-
-@Composable
-private fun DetailOverflowAction(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    destructive: Boolean = false
-) {
-    BeamMenuRow(
-        icon = icon,
-        label = label,
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth(),
-        enabled = enabled,
-        isDestructive = destructive
-    )
-}
-
-@Composable
-private fun DetailPageIndicator(
-    visiblePage: Int,
-    pageCount: Int,
-    modifier: Modifier = Modifier
-) {
-    val safePageCount = pageCount.coerceAtLeast(1)
-    val palette = BeamColors.current
-    val displayPage = visiblePage.coerceIn(0, safePageCount - 1) + 1
-    // The pill shows the short form because it is width-capped; a screen reader
-    // has no such constraint and gets the sentence with the word "page" in it.
-    val label = stringResource(
-        R.string.pdf_viewer_page_indicator,
-        displayPage,
-        safePageCount
-    )
-    val accessibilityLabel = stringResource(
-        R.string.pdf_viewer_page_indicator_a11y,
-        displayPage,
-        safePageCount
-    )
-
-    Surface(
-        modifier = modifier
-            .widthIn(max = DetailPageIndicatorMaxWidth)
-            .clearAndSetSemantics {
-                contentDescription = accessibilityLabel
-                traversalIndex = DetailPageIndicatorTraversalIndex
-            },
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.pill),
-        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-        contentColor = palette.text,
-        tonalElevation = BeamElevation.floating,
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(
-                horizontal = BeamUi.space10,
-                vertical = BeamUi.space4
-            ),
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-private val DetailPreviewPanelMinHeight = 284.dp
-private const val DetailPdfPageAspectRatio = 0.707f
-private val DetailPreviewPageInnerPadding = 2.dp
-private val DetailPreviewErrorMaxWidth = 320.dp
-private val DetailOcrDragAffordanceHeight = 18.dp
-private val DetailOcrDragHandleHeight = 4.dp
-private val DetailOcrDragHandleWidth = 40.dp
-private const val FIRST_PAGE_INDEX = 0
 private const val DetailChromeFadeMillis = 120
 private val DetailBottomRailHeight = BeamUi.bottomNavShellHeight
-private val DetailBottomRailMaxWidth = 520.dp
-private val DetailCollapsedOcrDockSlotHeight = 56.dp
 private val DetailCollapsedOcrBottomInset =
     DetailBottomRailHeight + BeamUi.space12
-
-/**
- * The in-place signing editor must reserve the same bottom viewport contract as
- * Detail: OCR dock, the gap before the rail, and the full-width action rail.
- * Keeping this value here makes the cross-feature contract explicit without
- * making signatures depend on document UI implementation details.
- */
-private fun detailSigningBottomChromeHeight(fontScale: Float): Dp =
-    DetailCollapsedOcrDockSlotHeight +
-        BeamUi.space12 +
-        detailBottomRailShellHeight(fontScale) +
-        BeamUi.space12
-
-private fun detailBottomRailShellHeight(fontScale: Float): Dp =
-    if (fontScale >= 1.7f) {
-        BeamUi.bottomNavLargeTextShellHeight
-    } else {
-        BeamUi.bottomNavShellHeight
-    }
-private val DetailPreviewStatusChipHeight = 32.dp
-private val DetailPageIndicatorMaxWidth = 132.dp
-private val DetailOcrChipMaxWidth = 260.dp
 private val DetailSmartChipMaxWidth = 176.dp
-private val DetailRailIconSize = BeamUi.iconMd
-private val DetailRailAttentionDotSize = 7.dp
 
 private const val DetailTopBarTraversalIndex = 0f
-private const val DetailPageIndicatorTraversalIndex = 1.5f
-private const val DetailBottomRailTraversalIndex = 2f
