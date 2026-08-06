@@ -5,26 +5,20 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.core.content.ContextCompat
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -57,13 +51,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
@@ -80,7 +70,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
@@ -91,7 +80,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.formatLocalizedDate
 import com.rafaelpaula.beamdocs.documents.ui.detail.handleOpen
 import com.rafaelpaula.beamdocs.documents.ui.detail.handlePrint
 import com.rafaelpaula.beamdocs.documents.ui.detail.handleShare
-import com.rafaelpaula.beamdocs.documents.ui.detail.sharePlainText
 import com.rafaelpaula.beamdocs.documents.ui.detail.toReminderIsoDate
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
@@ -103,19 +91,18 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.SmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiInput
 import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiPolicy
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
-import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
-import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.DiscardScanDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanDetailsSheet
+import com.rafaelpaula.beamdocs.documents.ui.postscan.content.PostScanReviewFormColumn
+import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanFolderOverlays
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanOverflowMenu
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanSmartSuggestionSheet
+import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanPreviewOverlays
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import java.time.LocalDate
@@ -567,8 +554,6 @@ private fun PostScanReviewContent(
         PdfPageRepositoryEntryPoints.from(applicationContext)
     }
     val coroutineScope = rememberCoroutineScope()
-    val clipboardManager = LocalClipboardManager.current
-    val textCopiedMessage = stringResource(R.string.ocr_text_copied)
 
     val proposedFolderName = document.preferredFolderName
         ?: folderSuggestionName(
@@ -850,161 +835,65 @@ private fun PostScanReviewContent(
         }
     }
 
-    BeamAdaptiveContent { metrics ->
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            // Compute the preview from the height left for scrolling content once
-            // the sticky Save bar has taken its share, so a large font scale makes
-            // content scroll instead of the preview crowding out Save.
-            val availableContentHeight =
-                (maxHeight - postScanBottomBarHeight(metrics.adaptivePolicy))
-                    .coerceAtLeast(0.dp)
-            val previewHeight = postScanPreviewHeight(
-                availableContentHeight = availableContentHeight,
-                minimumPreviewHeight = BeamUi.Preview.postScanHeight
+    PostScanReviewFormColumn(
+        document = document,
+        previewBitmap = previewBitmap,
+        isSaving = isSaving,
+        isNameValid = name.isNotBlank(),
+        stripRole = stripRole,
+        suggestion = suggestion,
+        smartNameAutoApplied = smartNameAutoApplied,
+        stripProposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
+        smartStripFocusRequester = smartStripFocusRequester,
+        showOcrRecovery = showOcrRecovery,
+        dueDateValue = dueDateValue,
+        dueDateIsSuggested = selectedDueDateIso == null && visibleDueDateSuggestion != null,
+        onOpenFullPreview = { showFullPreview = true },
+        onOpenOcrTextViewer = { showOcrTextViewer = true },
+        onOpenSmartSheet = { showSmartSuggestionSheet = true },
+        onRetryOcr = onRetryOcr,
+        onContinueOcrManually = { showOcrRecovery = false },
+        onShare = onShare,
+        onAddReminder = { onOpenReminderSheet(null, DocumentReminderSource.MANUAL) },
+        onSign = { saveReview(false, true) },
+        onDueDateClick = {
+            onOpenReminderSheet(
+                visibleDueDateSuggestion?.dueDate,
+                visibleDueDateSuggestion?.let {
+                    DocumentReminderSource.OCR_SUGGESTED
+                } ?: DocumentReminderSource.MANUAL
             )
+        },
+        onSave = { saveReview(false, false) },
+        onDiscard = onRequestDiscardConfirmation
+    )
 
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .background(palette.bg)
-                    .padding(
-                        horizontal = metrics.screenPaddingHorizontal,
-                        vertical = BeamUi.space8
-                    ),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-            ) {
-            PreviewBox(
-                document = document,
-                height = previewHeight,
-                pageBitmap = previewBitmap,
-                onClick = { showFullPreview = true },
-                showTextChip = !document.extractedText.isNullOrBlank(),
-                onTextClick = { showOcrTextViewer = true }
-            )
-
-        if (stripRole == PostScanSmartStripRole.Smart) {
-            // One strip: whether Smart auto-named the document or only proposes a
-            // value, the whole strip and its single text action open the Smart
-            // sheet. Never Dokumentinfo (F2), never inline folder creation (F14).
-            SmartReviewStrip(
-                modifier = Modifier.focusRequester(smartStripFocusRequester),
-                isAnalyzing = suggestion.isAnalyzing,
-                autoApplied = smartNameAutoApplied,
-                suggestedName = suggestion.name,
-                proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
-                keptPrivate = suggestion.namePrivacyKeptPrivate,
-                onOpenSheet = { showSmartSuggestionSheet = true }
-            )
-        }
-
-        if (document.ocrStatus.needsRecovery && showOcrRecovery) {
-            InlineOcrRecovery(
-                status = document.ocrStatus,
-                hasReadableText = !document.extractedText.isNullOrBlank(),
-                onRetry = onRetryOcr,
-                onContinueManually = { showOcrRecovery = false }
-            )
-        }
-
-        PostScanToolRail(
-            onShare = onShare,
-            // F6: the bell-icon "Remind" action must open the reminder sheet,
-            // not Dokumentinfo.
-            onAdd = { onOpenReminderSheet(null, DocumentReminderSource.MANUAL) },
-            // "Sign now" saves + opens signing, but no longer flags the doc for the
-            // removed "to sign" queue (requiresSignature stays a dormant, always-false
-            // column).
-            onSign = { saveReview(false, true) },
-            canSign = name.isNotBlank()
-        )
-
-        if (dueDateValue != null) {
-            PostScanDueDateRow(
-                dueDateValue = dueDateValue,
-                dueDateIsSuggested = selectedDueDateIso == null && visibleDueDateSuggestion != null,
-                onClick = {
-                    onOpenReminderSheet(
-                        visibleDueDateSuggestion?.dueDate,
-                        visibleDueDateSuggestion?.let {
-                            DocumentReminderSource.OCR_SUGGESTED
-                        } ?: DocumentReminderSource.MANUAL
-                    )
-                }
-            )
-        }
-
-        if (document.sourceType == SOURCE_TYPE_IMPORT) {
-            Text(
-                text = stringResource(R.string.import_original_unchanged),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        }
-
-            Surface(
-                shadowElevation = BeamUi.stickyBottomElevation,
-                color = palette.surface
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space8)
-                        .padding(bottom = metrics.adaptivePolicy.bottomBarContentPadding),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    SaveActions(
-                        isNameValid = name.isNotBlank(),
-                        isSaving = isSaving,
-                        onSave = { saveReview(false, false) },
-                        onDiscard = onRequestDiscardConfirmation
-                    )
-                }
+    PostScanFolderOverlays(
+        showFolderPicker = showFolderPicker,
+        showCreateFolderDialog = showCreateFolderDialog,
+        folders = folders,
+        selectedFolderId = selectedFolderId,
+        onPickFolder = { folderId ->
+            // Manual folder choice ends the Smart folder flow for this review:
+            // the session state (Dismissed / ExplicitNoFolder) blocks folder
+            // auto-apply, and the save-time outcome reflects the user's pick.
+            selectedFolderId = folderId
+            smartFolderAutoApplied = false
+            if (folderId == null) {
+                smartSuggestionState = PostScanSmartSuggestionState.ExplicitNoFolder
+            } else {
+                smartSuggestionState = PostScanSmartSuggestionState.Dismissed
             }
-        }
-    }
-    }
-
-    if (showFolderPicker) {
-        FolderPickerSheet(
-            folders = folders,
-            selectedFolderId = selectedFolderId,
-            canCreateFolder = true,
-            onPick = { folderId ->
-                // Manual folder choice ends the Smart folder flow for this review:
-                // the session state (Dismissed / ExplicitNoFolder) blocks folder
-                // auto-apply, and the save-time outcome reflects the user's pick.
-                selectedFolderId = folderId
-                smartFolderAutoApplied = false
-                if (folderId == null) {
-                    smartSuggestionState = PostScanSmartSuggestionState.ExplicitNoFolder
-                } else {
-                    smartSuggestionState = PostScanSmartSuggestionState.Dismissed
-                }
-                showFolderPicker = false
-            },
-            onCreateFolderClick = {
-                showFolderPicker = false
-                showCreateFolderDialog = true
-            },
-            onDismiss = { showFolderPicker = false }
-        )
-    }
-
-    if (showCreateFolderDialog) {
-        CreateFolderDialog(
-            onDismiss = { showCreateFolderDialog = false },
-            onConfirm = { folderName ->
-                onCreateFolder(folderName)
-                showCreateFolderDialog = false
-            }
-        )
-    }
+            showFolderPicker = false
+        },
+        onCreateFolderClick = {
+            showFolderPicker = false
+            showCreateFolderDialog = true
+        },
+        onDismissFolderPicker = { showFolderPicker = false },
+        onCreateFolder = onCreateFolder,
+        onDismissCreateFolderDialog = { showCreateFolderDialog = false }
+    )
 
     if (showReminderSheet) {
         AddReminderSheet(
@@ -1119,53 +1008,21 @@ private fun PostScanReviewContent(
         )
     }
 
-    if (showFullPreview) {
-        FullDocumentPreviewDialog(
-            title = name.ifBlank { document.displayName },
-            pageCount = document.pageCount,
-            pageBitmap = previewBitmap,
-            thumbnailUri = document.thumbnailUri,
-            isLoading = isPreviewLoading,
-            onDismiss = { showFullPreview = false },
-            onShare = onShare,
-            onPrint = onPrint
-        )
-    }
-
-    if (showOcrTextViewer) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showOcrTextViewer = false },
-            sheetState = sheetState,
-            modifier = Modifier.fillMaxHeight(0.92f),
-            dragHandle = { BeamBottomSheetDragHandle() },
-            shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-            containerColor = BeamColors.current.surfaceHigh,
-            contentColor = BeamColors.current.text
-        ) {
-            OcrTextViewerSheetContent(
-                modifier = Modifier.fillMaxHeight(),
-                title = stringResource(R.string.ocr_text_title),
-                text = document.extractedText,
-                ocrStatus = document.ocrStatus,
-                layoutJson = document.ocrLayoutJson,
-                smartSummary = analysisSummaryText,
-                suggestedName = document.suggestedName,
-                folderName = document.preferredFolderName ?: document.folderName,
-                privacyNote = privacyNote,
-                canRetryOcr = document.ocrStatus.needsRecovery,
-                onCopyAll = { text ->
-                    clipboardManager.setText(AnnotatedString(text))
-                    Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
-                },
-                onShareText = { text -> sharePlainText(context, text) },
-                onRetryOcr = {
-                    showOcrTextViewer = false
-                    onRetryOcr()
-                }
-            )
-        }
-    }
+    PostScanPreviewOverlays(
+        document = document,
+        title = name.ifBlank { document.displayName },
+        previewBitmap = previewBitmap,
+        isPreviewLoading = isPreviewLoading,
+        showFullPreview = showFullPreview,
+        showOcrTextViewer = showOcrTextViewer,
+        analysisSummaryText = analysisSummaryText,
+        privacyNote = privacyNote,
+        onDismissFullPreview = { showFullPreview = false },
+        onDismissOcrTextViewer = { showOcrTextViewer = false },
+        onShare = onShare,
+        onPrint = onPrint,
+        onRetryOcr = onRetryOcr
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
