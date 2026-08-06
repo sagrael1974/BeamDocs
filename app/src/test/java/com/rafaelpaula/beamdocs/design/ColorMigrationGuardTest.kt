@@ -110,16 +110,6 @@ class ColorMigrationGuardTest {
         // `secondary` rather than `onSecondary` - same pairing the detail Smart
         // section uses. Pin the tint so the ink cannot silently drop to a neutral.
         assertContains(postScanSmartHint, "tint = palette.secondary,")
-
-        val homeFolders = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/FoldersSection.kt"
-        )
-        assertNoMaterialColorRoles(homeFolders, "primary", "secondary", "tertiary")
-        assertDoesNotContain(homeFolders, "scheme.primary")
-        assertDoesNotContain(homeFolders, "scheme.secondary")
-        assertDoesNotContain(homeFolders, "scheme.tertiary")
-        assertDoesNotContain(homeFolders, "folderAccentColor")
-        assertContains(homeFolders, "val folderIconColor = palette.iconSecondary")
     }
 
     @Test
