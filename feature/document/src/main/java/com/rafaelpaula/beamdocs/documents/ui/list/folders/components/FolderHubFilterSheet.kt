@@ -44,7 +44,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubRhythm
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShowFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderUiSort
 
@@ -72,7 +71,7 @@ internal fun FolderHubFilterButton(
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            modifier = Modifier.size(FolderHubRhythm.searchControlHeight),
+            modifier = Modifier.size(BeamUi.searchIconButtonVisualSize),
             color = palette.surface,
             contentColor = palette.textSub,
             shape = RoundedCornerShape(BeamRadius.lg),

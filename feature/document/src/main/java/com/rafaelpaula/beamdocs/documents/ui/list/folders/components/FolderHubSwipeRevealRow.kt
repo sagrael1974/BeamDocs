@@ -38,7 +38,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubRhythm
 
 @Composable
 internal fun FolderHubSwipeRevealRow(
@@ -49,7 +48,7 @@ internal fun FolderHubSwipeRevealRow(
     modifier: Modifier = Modifier,
     content: @Composable (Float, () -> Unit, Boolean) -> Unit
 ) {
-    val revealWidth = FolderHubRhythm.folderRevealWidth
+    val revealWidth = BeamUi.folderRevealWidth
     val revealOverlap = BeamUi.space16
     val revealSurfaceWidth = revealWidth + revealOverlap
     val revealWidthPx = with(LocalDensity.current) { revealWidth.toPx() }
@@ -127,7 +126,7 @@ internal fun FolderHubSwipeRevealRow(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .width(revealVisibleWidth)
-                .heightIn(min = FolderHubRhythm.folderRowMinHeight),
+                .heightIn(min = BeamUi.folderHubRowMinHeight),
             color = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.86f else 0.72f),
             contentColor = palette.primary,
             shape = RoundedCornerShape(
@@ -141,14 +140,14 @@ internal fun FolderHubSwipeRevealRow(
             Box(
                 modifier = Modifier
                     .width(revealSurfaceWidth)
-                    .heightIn(min = FolderHubRhythm.folderRowMinHeight)
+                    .heightIn(min = BeamUi.folderHubRowMinHeight)
                     .graphicsLayer { alpha = revealContentAlpha },
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Column(
                     modifier = Modifier
                         .width(revealWidth)
-                        .padding(horizontal = BeamUi.space12, vertical = FolderHubRhythm.folderRowVerticalPadding),
+                        .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterVertically)
                 ) {

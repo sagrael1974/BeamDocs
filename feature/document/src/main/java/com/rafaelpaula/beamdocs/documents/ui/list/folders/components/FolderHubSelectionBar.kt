@@ -36,7 +36,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubRhythm
 
 @Composable
 internal fun FolderHubSelectionBar(
@@ -53,7 +52,7 @@ internal fun FolderHubSelectionBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = FolderHubRhythm.sectionGap),
+            .padding(bottom = BeamUi.space24),
         color = palette.surfaceMuted,
         contentColor = palette.text,
         shape = RoundedCornerShape(BeamRadius.lg),

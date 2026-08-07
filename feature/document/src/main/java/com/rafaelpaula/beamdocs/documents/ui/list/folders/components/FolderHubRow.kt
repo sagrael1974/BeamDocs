@@ -59,7 +59,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubRhythm
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderRootMetaKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderRootMetaKind
 
@@ -82,11 +81,11 @@ internal fun FolderHubRow(
         isOpen = swipeOpen,
         onOpenChange = onSwipeOpenChange,
         onOptionsClick = onOptionsClick,
-        modifier = Modifier.padding(bottom = FolderHubRhythm.folderRowGap)
+        modifier = Modifier.padding(bottom = BeamUi.space4)
     ) { revealProgress, closeReveal, revealOpen ->
         FolderHubItemSurface(
             item = item,
-            minHeight = FolderHubRhythm.folderRowMinHeight,
+            minHeight = BeamUi.folderHubRowMinHeight,
             selected = selected,
             highlighted = highlighted,
             revealProgress = revealProgress,
@@ -327,7 +326,7 @@ private fun FolderHubRowContent(
         alpha = if (item.documentCount > 0) 0.88f else 0.70f
     )
     val folderOptionsLabel = stringResource(R.string.cd_folder_options)
-    val trailingRevealReserve = if (isSystemFolder) 0.dp else FolderHubRhythm.folderRevealWidth * revealProgress
+    val trailingRevealReserve = if (isSystemFolder) 0.dp else BeamUi.folderRevealWidth * revealProgress
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -338,10 +337,10 @@ private fun FolderHubRowContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    start = FolderHubRhythm.cardHorizontalPadding,
-                    top = FolderHubRhythm.folderRowVerticalPadding,
-                    end = FolderHubRhythm.cardHorizontalPadding + trailingRevealReserve,
-                    bottom = FolderHubRhythm.folderRowVerticalPadding
+                    start = BeamUi.space16,
+                    top = BeamUi.space8,
+                    end = BeamUi.space16 + trailingRevealReserve,
+                    bottom = BeamUi.space8
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -350,7 +349,7 @@ private fun FolderHubRowContent(
                 isSystemFolder = isSystemFolder,
                 modifier = Modifier.clearAndSetSemantics {}
             )
-            Spacer(Modifier.width(FolderHubRhythm.closeGap))
+            Spacer(Modifier.width(BeamUi.space8))
             Column(
                 modifier = Modifier.weight(1f)
             ) {
@@ -380,13 +379,13 @@ private fun FolderHubRowContent(
                         modifier = Modifier.weight(1f)
                     )
                     if (isPinned && showPinnedIndicator) {
-                        Spacer(Modifier.width(FolderHubRhythm.closeGap))
+                        Spacer(Modifier.width(BeamUi.space8))
                         FolderPinnedIndicator(
                             modifier = Modifier.clearAndSetSemantics {}
                         )
                     }
                 }
-                Spacer(Modifier.height(FolderHubRhythm.closeGap))
+                Spacer(Modifier.height(BeamUi.space8))
                 Text(
                     text = if (isSystemFolder) {
                         stringResource(R.string.folders_unfiled_subtitle)
@@ -406,7 +405,7 @@ private fun FolderHubRowContent(
             if (!isSystemFolder) {
                 Spacer(Modifier.width(BeamUi.space4))
                 Box(
-                    modifier = Modifier.width(FolderHubRhythm.folderTrailingWidth),
+                    modifier = Modifier.width(BeamUi.minTouchTarget),
                     contentAlignment = Alignment.Center
                 ) {
                     if (selected) {

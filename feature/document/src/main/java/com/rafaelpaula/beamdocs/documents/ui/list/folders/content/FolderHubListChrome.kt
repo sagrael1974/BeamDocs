@@ -14,10 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.components.TopLevelInlineSearchRow
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubRhythm
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShortcutItem
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShortcutTarget
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShowFilter
@@ -40,7 +40,7 @@ internal fun LazyListScope.folderShortcutSection(
             shortcuts = shortcuts,
             onShortcutClick = onShortcutClick
         )
-        Spacer(modifier = Modifier.height(FolderHubRhythm.sectionGap))
+        Spacer(modifier = Modifier.height(BeamUi.space24))
     }
 }
 
@@ -121,7 +121,7 @@ internal fun LazyListScope.folderUtilityHeaderSection(
                     onQueryChange = onSearchQueryChange,
                     onFocusChanged = onSearchFieldFocusChanged
                 )
-                Spacer(modifier = Modifier.height(FolderHubRhythm.headerToContentGap))
+                Spacer(modifier = Modifier.height(BeamUi.space12))
             }
         }
     }
@@ -138,7 +138,7 @@ internal fun LazyListScope.folderEmptySection(
     item {
         if (isQueryBlank) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.cardGap)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 FolderHubNoCustomFoldersEmpty(
                     hasAnyDocuments = hasAnyDocuments,

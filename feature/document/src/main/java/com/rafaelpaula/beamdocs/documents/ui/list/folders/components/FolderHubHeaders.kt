@@ -37,7 +37,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubRhythm
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShowFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderUiSort
 
@@ -57,13 +56,13 @@ internal fun FolderHubLibraryHeader(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = BeamUi.space4),
-        horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap),
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = FolderHubRhythm.sectionHeaderHeight),
+                .heightIn(min = BeamUi.minTouchTarget),
             verticalArrangement = Arrangement.Center
         ) {
             Text(
@@ -136,7 +135,7 @@ private fun FolderHubToolButton(
         Surface(
             onClick = onClick,
             modifier = Modifier
-                .size(FolderHubRhythm.sectionHeaderActionHeight)
+                .size(BeamUi.searchIconButtonVisualSize)
                 .semantics {
                     this.contentDescription = contentDescription
                     role = Role.Button
@@ -172,7 +171,7 @@ internal fun FolderHubSectionHeader(
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget)
             .semantics { heading() }
-            .padding(top = BeamUi.space8, bottom = FolderHubRhythm.headerToContentGap)
+            .padding(top = BeamUi.space8, bottom = BeamUi.space12)
     )
 }
 
@@ -191,6 +190,6 @@ internal fun FolderHubRootGroupHeader(
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget)
             .semantics { heading() }
-            .padding(top = topPadding, bottom = FolderHubRhythm.headerToContentGap)
+            .padding(top = topPadding, bottom = BeamUi.space12)
     )
 }

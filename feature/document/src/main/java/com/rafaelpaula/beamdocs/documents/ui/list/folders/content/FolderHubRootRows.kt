@@ -4,10 +4,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubRhythm
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRootGroupHeader
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRow
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.splitPinnedFolderSections
@@ -68,7 +68,7 @@ internal fun LazyListScope.folderRootRows(
             item(key = "folder_section_other") {
                 FolderHubRootGroupHeader(
                     title = stringResource(R.string.folders_section_other),
-                    topPadding = FolderHubRhythm.headerToContentGap
+                    topPadding = BeamUi.space12
                 )
             }
         }

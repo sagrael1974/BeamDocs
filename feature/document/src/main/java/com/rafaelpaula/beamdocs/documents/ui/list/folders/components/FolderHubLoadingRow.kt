@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubRhythm
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.folderLoadingRows() {
     items(count = 4, key = { index -> "folder_loading_$index" }) { index ->
@@ -43,7 +42,7 @@ private fun FolderHubLoadingRow(index: Int) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = FolderHubRhythm.folderRowGap),
+            .padding(bottom = BeamUi.space4),
         color = Color.Transparent,
         contentColor = palette.text,
         shape = RoundedCornerShape(BeamRadius.lg),
@@ -55,12 +54,12 @@ private fun FolderHubLoadingRow(index: Int) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = FolderHubRhythm.folderRowMinHeight)
+                .heightIn(min = BeamUi.folderHubRowMinHeight)
                 .padding(
-                    horizontal = FolderHubRhythm.cardHorizontalPadding,
-                    vertical = FolderHubRhythm.folderRowVerticalPadding
+                    horizontal = BeamUi.space16,
+                    vertical = BeamUi.space8
                 ),
-            horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
             FolderHubSkeletonBlock(
@@ -69,7 +68,7 @@ private fun FolderHubLoadingRow(index: Int) {
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
                 FolderHubSkeletonBlock(
                     modifier = Modifier
@@ -84,7 +83,7 @@ private fun FolderHubLoadingRow(index: Int) {
             }
             FolderHubSkeletonBlock(
                 modifier = Modifier
-                    .width(FolderHubRhythm.folderTrailingWidth)
+                    .width(BeamUi.minTouchTarget)
                     .height(BeamUi.minTouchTarget),
                 radius = BeamRadius.pill
             )

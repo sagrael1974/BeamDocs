@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -44,24 +43,6 @@ import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
-
-internal object FolderHubRhythm {
-    val closeGap = BeamUi.space8
-    val headerToContentGap = BeamUi.space12
-    val cardGap = BeamUi.space12
-    val cardVerticalPadding = BeamUi.space12
-    val cardHorizontalPadding = BeamUi.space16
-    val folderRowGap = BeamUi.space4
-    val folderRowVerticalPadding = BeamUi.space8
-    val screenTopPadding = BeamUi.space16
-    val sectionGap = BeamUi.space24
-    val sectionHeaderHeight = BeamUi.minTouchTarget
-    val sectionHeaderActionHeight = 40.dp
-    val searchControlHeight = 40.dp
-    val folderRowMinHeight = 68.dp
-    val folderRevealWidth = 104.dp
-    val folderTrailingWidth = BeamUi.minTouchTarget
-}
 
 @Composable
 fun FolderHubContent(
@@ -282,7 +263,7 @@ fun FolderHubContent(
                     .fillMaxSize()
                     .padding(
                         start = layout.screenPaddingHorizontal,
-                        top = FolderHubRhythm.screenTopPadding,
+                        top = BeamUi.space16,
                         end = layout.screenPaddingHorizontal
                     )
             ) {

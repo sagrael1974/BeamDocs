@@ -32,7 +32,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubRhythm
 
 @Composable
 internal fun FolderHubNoCustomFoldersEmpty(
@@ -48,8 +47,8 @@ internal fun FolderHubNoCustomFoldersEmpty(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(FolderHubRhythm.cardHorizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap)
+                .padding(BeamUi.space16),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Surface(
                 modifier = Modifier.size(48.dp),
@@ -129,8 +128,8 @@ internal fun FolderHubSearchEmpty(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(FolderHubRhythm.cardHorizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap)
+                .padding(BeamUi.space16),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Text(
                 text = stringResource(R.string.folders_search_empty_title),
@@ -185,7 +184,7 @@ internal fun FolderHubSearchHint(text: String) {
             text = text,
             style = BeamType.cardMeta,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(FolderHubRhythm.cardHorizontalPadding)
+            modifier = Modifier.padding(BeamUi.space16)
         )
     }
 }

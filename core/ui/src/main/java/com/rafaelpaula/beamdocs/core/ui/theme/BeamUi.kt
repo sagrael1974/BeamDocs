@@ -587,6 +587,10 @@ object BeamUi {
     val chipHeight = 36.dp // Visual chip height. Touch target remains min 48.dp
     val listRowMinHeight = 56.dp
     val folderRowMinHeight = 72.dp
+    /** Folder hub rows are one step shorter than the home folder row above. */
+    val folderHubRowMinHeight = 68.dp
+    /** Width the folder hub row reveals behind itself for the swipe options. */
+    val folderRevealWidth = 104.dp
     val settingsRowMinHeight = 68.dp
     val settingsRowIconContainer = 42.dp
     val settingsRowVerticalPadding = 14.dp
