@@ -79,12 +79,12 @@ internal fun SettingsProCard(
         border = BorderStroke(BeamUi.borderThin, palette.proBorder)
     ) {
         Column(
-            modifier = Modifier.padding(BeamUi.space20),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+            modifier = Modifier.padding(BeamUi.settingsProCardPadding),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.settingsProCardContentSpacing)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.settingsProCardRowSpacing)
             ) {
                 Surface(
                     modifier = Modifier.size(BeamUi.settingsProIconContainer),

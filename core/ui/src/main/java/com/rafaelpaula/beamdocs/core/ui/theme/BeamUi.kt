@@ -559,7 +559,10 @@ object BeamUi {
     val smartIconContainer = 32.dp
     val settingsProIconContainer = 48.dp
     val settingsProIconRadius = 14.dp
-    val settingsProCtaMinHeight = 40.dp
+    val settingsProCardPadding = 16.dp
+    val settingsProCardContentSpacing = 12.dp
+    val settingsProCardRowSpacing = 12.dp
+    val settingsProCtaMinHeight = minTouchTarget
     val smartHintCompactPaddingHorizontal = 10.dp
     val smartHintCompactPaddingVertical = 6.dp
     val smartHintCompactIconSize = 18.dp
