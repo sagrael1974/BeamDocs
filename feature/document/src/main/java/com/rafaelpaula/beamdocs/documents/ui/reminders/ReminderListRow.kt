@@ -65,13 +65,15 @@ internal fun ReminderListRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = reminder.documentName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (shouldShowReminderDocumentName(reminder)) {
+                    Text(
+                        text = reminder.documentName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Column(
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
                 ) {
@@ -113,4 +115,15 @@ internal fun ReminderListRow(
             )
         }
     }
+}
+
+/**
+ * The reminder title already identifies the document when both values only
+ * differ by surrounding whitespace or letter case. Keep the document name
+ * hidden in that case, while preserving distinct document names verbatim.
+ */
+internal fun shouldShowReminderDocumentName(reminder: DocumentReminderUiModel): Boolean {
+    val documentName = reminder.documentName.trim()
+    return documentName.isNotEmpty() &&
+        !documentName.equals(reminder.title.trim(), ignoreCase = true)
 }
