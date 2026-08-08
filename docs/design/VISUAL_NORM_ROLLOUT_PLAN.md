@@ -10,7 +10,7 @@ since the audit, and the order in which the norm goes in.
 
 ## 0b. Implementation status
 
-The first five slices are implemented and verified. Keep the review hardening
+The first six slices are implemented and verified. Keep the review hardening
 below as part of the rollout acceptance criteria rather than treating it as a
 separate visual change:
 
@@ -21,6 +21,7 @@ separate visual change:
 | 3 — Home | landed | `81577a66` — recent-documents section header migration |
 | 4 — Reminders | implemented | `DocumentRemindersScreen.kt` and `ReminderListRow.kt`; flat rows, indented dividers and section header migration |
 | 5 — Folder hub | implemented | `FolderHubHeaders.kt`; root group headers use `BeamSectionHeader`, while bottom-sheet labels remain caption-level by design |
+| 6 — Detail | implemented | `DetailSmartSuggestionSection.kt`; Smart suggestion row is flat, uses no `compactAction` container/border, and the sheet divider uses `palette.divider` |
 
 Slice 4 also includes the accessibility and localization hardening found during
 review:
@@ -31,12 +32,13 @@ review:
   action label;
 - no new localization keys or behavior changes were introduced.
 
-Verification completed for slices 1–5: debug Kotlin compilation, targeted unit
+Verification completed for slices 1–6: debug Kotlin compilation, targeted unit
 tests for `:feature:document`, `:feature:settings` and `:app`, the raw-dimension
 ratchet test, `git diff --check`, and a device smoke test through Home → Foldery
-→ Fristen/Erinnerungen. Slice 5 additionally passed `:feature:document:compileDebugKotlin`,
-`:feature:document:testDebugUnitTest`, `:app:compileDebugKotlin` and `git diff --check`.
-The next implementation slice is Slice 6 — Detail.
+→ Fristen/Erinnerungen. Slices 5–6 additionally passed
+`:feature:document:compileDebugKotlin`, `:feature:document:testDebugUnitTest`,
+`:app:compileDebugKotlin`, the design guard tests and `git diff --check`.
+The next implementation slice is Slice 7 — Retire `sectionTitle`.
 
 ---
 

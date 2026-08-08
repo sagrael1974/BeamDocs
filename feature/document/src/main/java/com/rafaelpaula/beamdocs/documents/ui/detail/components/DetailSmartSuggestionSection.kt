@@ -83,53 +83,44 @@ internal fun DetailSmartSuggestionRow(
     val palette = BeamColors.current
     val stacked = LocalDensity.current.fontScale >= SmartRowStackedFontScale
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BeamRadius.compactAction),
-        color = palette.secondaryCont,
-        border = BorderStroke(
-            1.dp,
-            palette.secondary.copy(alpha = if (palette.isDark) 0.14f else 0.22f)
-        )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(
+                onClickLabel = stringResource(R.string.smart_row_open_review),
+                onClick = onReview
+            )
+            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8)
     ) {
-        Column(
+        Row(
             modifier = Modifier
-                .clickable(
-                    onClickLabel = stringResource(R.string.smart_row_open_review),
-                    onClick = onReview
-                )
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8)
+                .fillMaxWidth()
+                .heightIn(min = if (stacked) 0.dp else BeamUi.space40),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = if (stacked) 0.dp else BeamUi.space40),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = BeamIcons.Sparkle,
-                    contentDescription = null,
-                    tint = palette.secondary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(BeamUi.space10))
-                SmartRowText(
-                    label = content.label,
-                    value = content.value,
-                    modifier = Modifier.weight(1f)
-                )
-                if (!stacked) {
-                    Spacer(Modifier.width(BeamUi.space8))
-                    SmartRowAction(label = content.ctaLabel, onClick = content.ctaAction)
-                }
+            Icon(
+                imageVector = BeamIcons.Sparkle,
+                contentDescription = null,
+                tint = palette.secondary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(BeamUi.space10))
+            SmartRowText(
+                label = content.label,
+                value = content.value,
+                modifier = Modifier.weight(1f)
+            )
+            if (!stacked) {
+                Spacer(Modifier.width(BeamUi.space8))
+                SmartRowAction(label = content.ctaLabel, onClick = content.ctaAction)
             }
-            if (stacked) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    SmartRowAction(label = content.ctaLabel, onClick = content.ctaAction)
-                }
+        }
+        if (stacked) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                SmartRowAction(label = content.ctaLabel, onClick = content.ctaAction)
             }
         }
     }
@@ -165,7 +156,6 @@ private fun SmartRowText(
 private fun SmartRowAction(label: String, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
-        shape = RoundedCornerShape(BeamRadius.compactAction),
         contentPadding = PaddingValues(horizontal = BeamUi.space12, vertical = BeamUi.space6)
     ) {
         Text(
@@ -339,7 +329,7 @@ internal fun SmartSuggestionEditSheet(
                 Text(stringResource(R.string.smart_apply))
             }
 
-            HorizontalDivider(color = palette.borderSoft)
+            HorizontalDivider(color = palette.divider)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

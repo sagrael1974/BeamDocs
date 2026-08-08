@@ -94,10 +94,10 @@ class RawDimensionRatchetTest {
         /**
          * Lower this whenever a slice removes literals. Never raise it.
          *
-         * 125 - the current count after the visual norm migration started reading
-         * moved code properly.
+         * 124 - the current count after the Detail visual norm row lost its
+         * explicit 1.dp border width.
          */
-        private const val MaxRawDimensionLiterals = 125
+        private const val MaxRawDimensionLiterals = 124
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 
