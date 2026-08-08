@@ -11,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -33,8 +34,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -57,7 +58,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -94,9 +94,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
-import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
@@ -112,7 +109,6 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -177,9 +173,6 @@ private fun SignDocumentSessionHost(
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
-    val shareManager = rememberShareManager(context)
-    val scope = rememberCoroutineScope()
-    var signedCopy by remember { mutableStateOf<SignDocumentEvent.SignedCopyReady?>(null) }
     var showDrawDialog by remember { mutableStateOf(false) }
 
     val scanLauncher = rememberLauncherForActivityResult(
@@ -204,47 +197,14 @@ private fun SignDocumentSessionHost(
             when (event) {
                 SignDocumentEvent.NavigateBack -> onExit()
                 SignDocumentEvent.NavigateToCapacityPaywall -> onNavigateToCapacityPaywall()
-                is SignDocumentEvent.SignedCopyReady -> signedCopy = event
+                // Standalone entry has no post-scan intent, so it always behaves like the
+                // detail branch: open the freshly signed copy. The destination shows the
+                // "signed copy saved" confirmation (WS5), not this (now torn-down) screen.
+                is SignDocumentEvent.SignedCopyReady -> onOpenSignedDocument(event.document.id)
                 is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
                 is SignDocumentEvent.ShowSuccess -> snackbarHostState.showSnackbar(event.message)
             }
         }
-    }
-
-    signedCopy?.let { ready ->
-        val copy = ready.document
-        SignedCopyReadyDialog(
-            document = copy,
-            canPromoteSignature = ready.canPromoteSignature,
-            onSaveForFuture = viewModel::promoteSignatureToDefault,
-            onDismiss = {
-                signedCopy = null
-                onExit()
-            },
-            onOpen = {
-                signedCopy = null
-                onOpenSignedDocument(copy.id)
-            },
-            onShare = {
-                scope.launch {
-                    val intent = shareManager.buildShareIntent(copy.toShareableDocument(), awaitPrepared = false)
-                    if (intent == null) {
-                        snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
-                    } else {
-                        runCatching {
-                            context.startActivity(
-                                android.content.Intent.createChooser(
-                                    intent,
-                                    context.getString(R.string.share_signed_copy)
-                                )
-                            )
-                        }.onFailure {
-                            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
-                        }
-                    }
-                }
-            }
-        )
     }
 
     if (showDrawDialog) {
@@ -283,7 +243,8 @@ private fun SignDocumentSessionHost(
         onBack = viewModel::back,
         onCancel = viewModel::back,
         onCancelSave = viewModel::cancelSave,
-        onSave = viewModel::saveSignedCopy
+        onSave = viewModel::saveSignedCopy,
+        onSetPromoteOnSave = viewModel::setPromoteSignatureOnSave
     )
 }
 
@@ -301,14 +262,14 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
         currentPageIndex: Int?,
         snackbarHostState: SnackbarHostState,
         onExit: () -> Unit,
-        onOpenSignedDocument: (Long) -> Unit,
+        onSignedCopySaved: (newDocumentId: Long) -> Unit,
         onNavigateToCapacityPaywall: () -> Unit,
     ): InPlaceSigningSession = rememberInPlaceSigningSession(
         documentId = documentId,
         currentPageIndex = currentPageIndex,
         snackbarHostState = snackbarHostState,
         onExit = onExit,
-        onOpenSignedDocument = onOpenSignedDocument,
+        onSignedCopySaved = onSignedCopySaved,
         onNavigateToCapacityPaywall = onNavigateToCapacityPaywall
     )
 
@@ -362,16 +323,13 @@ internal fun rememberInPlaceSigningSession(
     currentPageIndex: Int?,
     snackbarHostState: SnackbarHostState,
     onExit: () -> Unit,
-    onOpenSignedDocument: (Long) -> Unit,
+    onSignedCopySaved: (newDocumentId: Long) -> Unit,
     onNavigateToCapacityPaywall: () -> Unit,
     viewModel: SignDocumentViewModel = hiltViewModel()
 ): SignDocumentSession {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
-    val shareManager = rememberShareManager(context)
-    val scope = rememberCoroutineScope()
-    var signedCopy by remember { mutableStateOf<SignDocumentEvent.SignedCopyReady?>(null) }
     var showDrawDialog by remember { mutableStateOf(false) }
 
     val scanLauncher = rememberLauncherForActivityResult(
@@ -398,47 +356,14 @@ internal fun rememberInPlaceSigningSession(
             when (event) {
                 SignDocumentEvent.NavigateBack -> onExit()
                 SignDocumentEvent.NavigateToCapacityPaywall -> onNavigateToCapacityPaywall()
-                is SignDocumentEvent.SignedCopyReady -> signedCopy = event
+                // Terminal success: hand the new copy to the host, which decides the
+                // destination (home vs. swap the viewer to the copy) and the confirmation
+                // toast. No blocking dialog. Promotion already happened during placement.
+                is SignDocumentEvent.SignedCopyReady -> onSignedCopySaved(event.document.id)
                 is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
                 is SignDocumentEvent.ShowSuccess -> snackbarHostState.showSnackbar(event.message)
             }
         }
-    }
-
-    signedCopy?.let { ready ->
-        val copy = ready.document
-        SignedCopyReadyDialog(
-            document = copy,
-            canPromoteSignature = ready.canPromoteSignature,
-            onSaveForFuture = viewModel::promoteSignatureToDefault,
-            onDismiss = {
-                signedCopy = null
-                onExit()
-            },
-            onOpen = {
-                signedCopy = null
-                onOpenSignedDocument(copy.id)
-            },
-            onShare = {
-                scope.launch {
-                    val intent = shareManager.buildShareIntent(copy.toShareableDocument(), awaitPrepared = false)
-                    if (intent == null) {
-                        snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
-                    } else {
-                        runCatching {
-                            context.startActivity(
-                                android.content.Intent.createChooser(
-                                    intent,
-                                    context.getString(R.string.share_signed_copy)
-                                )
-                            )
-                        }.onFailure {
-                            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
-                        }
-                    }
-                }
-            }
-        )
     }
 
     if (showDrawDialog) {
@@ -474,7 +399,8 @@ internal fun rememberInPlaceSigningSession(
             onGoToFoundField = viewModel::goToFoundField,
             onSave = viewModel::saveSignedCopy,
             onCancelSave = viewModel::cancelSave,
-            onCancel = viewModel::back
+            onCancel = viewModel::back,
+            onSetPromoteOnSave = viewModel::setPromoteSignatureOnSave
         )
     }
 }
@@ -499,7 +425,8 @@ class SignDocumentSession(
     val onGoToFoundField: () -> Unit,
     val onSave: () -> Unit,
     val onCancelSave: () -> Unit,
-    val onCancel: () -> Unit
+    val onCancel: () -> Unit,
+    val onSetPromoteOnSave: (Boolean) -> Unit
 ) : InPlaceSigningSession {
     override val isLoading: Boolean get() = state.isLoading
 
@@ -558,6 +485,13 @@ internal fun SignatureActionBar(
             modifier = modifier,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
+            if (session.state.canPromoteSignature) {
+                SignaturePromoteToggle(
+                    checked = session.state.promoteSignatureOnSave,
+                    onCheckedChange = session.onSetPromoteOnSave,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             SignatureBottomActions(
                 state = session.state,
                 useStackedActions = policy.useStackedActionCta || policy.isLargeFontScale,
@@ -589,6 +523,35 @@ internal fun SignatureActionBar(
 }
 
 
+/**
+ * Placement-phase opt-in to keep the active one-off signature as the saved default.
+ * Shown only while a promotable transient is active ([SignDocumentUiState.canPromoteSignature]);
+ * the choice is applied when the signed copy is saved. This replaces the old post-save
+ * dialog affordance — the decision now lives where the signature is placed.
+ */
+@Composable
+private fun SignaturePromoteToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(BeamRadius.md))
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = BeamUi.space4, horizontal = BeamUi.space4),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Spacer(Modifier.width(BeamUi.space8))
+        Text(
+            text = stringResource(R.string.signature_save_for_future),
+            style = MaterialTheme.typography.bodyMedium,
+            color = BeamColors.current.text
+        )
+    }
+}
+
 @Composable
 private fun SignDocumentBody(
     state: SignDocumentUiState,
@@ -608,7 +571,8 @@ private fun SignDocumentBody(
     onBack: () -> Unit,
     onCancel: () -> Unit,
     onCancelSave: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onSetPromoteOnSave: (Boolean) -> Unit
 ) {
     when {
         state.isLoading -> Box(
@@ -653,7 +617,8 @@ private fun SignDocumentBody(
             onPageAspectRatio = onPageAspectRatio,
             onCancel = onCancel,
             onCancelSave = onCancelSave,
-            onSave = onSave
+            onSave = onSave,
+            onSetPromoteOnSave = onSetPromoteOnSave
         )
     }
 }
@@ -677,7 +642,8 @@ private fun SignContent(
     onPageAspectRatio: (Float) -> Unit,
     onCancel: () -> Unit,
     onCancelSave: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onSetPromoteOnSave: (Boolean) -> Unit
 ) {
     BeamAdaptiveContent { metrics ->
         val policy = metrics.adaptivePolicy
@@ -799,6 +765,13 @@ private fun SignContent(
                         .padding(top = BeamUi.space8, bottom = BeamUi.space12),
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
                 ) {
+                    if (state.canPromoteSignature) {
+                        SignaturePromoteToggle(
+                            checked = state.promoteSignatureOnSave,
+                            onCheckedChange = onSetPromoteOnSave,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                     SignatureBottomActions(
                         state = state,
                         useStackedActions = policy.useStackedActionCta || policy.isLargeFontScale,
@@ -1173,86 +1146,6 @@ private fun PreciseIconButton(
         )
     }
 }
-
-@Composable
-private fun SignedCopyReadyDialog(
-    document: DocumentItem,
-    canPromoteSignature: Boolean,
-    onSaveForFuture: () -> Unit,
-    onDismiss: () -> Unit,
-    onOpen: () -> Unit,
-    onShare: () -> Unit
-) {
-    // The one-off signature can be kept as the default — but only from here, where the
-    // user has just seen it work. Hides itself once promoted so it can't be tapped twice.
-    var promoted by remember(document.id) { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = BeamIcons.Check,
-                contentDescription = null,
-                tint = BeamColors.current.success
-            )
-        },
-        title = { Text(stringResource(R.string.signature_success_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-                Text(stringResource(R.string.signature_success_body))
-                Text(
-                    text = document.fileName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (canPromoteSignature && !promoted) {
-                    TextButton(
-                        onClick = {
-                            promoted = true
-                            onSaveForFuture()
-                        },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                    ) {
-                        Icon(
-                            BeamIcons.Signature,
-                            contentDescription = null,
-                            modifier = Modifier.size(BeamUi.signatureActionIconSize)
-                        )
-                        Spacer(Modifier.width(BeamUi.space8))
-                        Text(stringResource(R.string.signature_save_for_future))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = onOpen) {
-                Icon(
-                    BeamIcons.External,
-                    contentDescription = null,
-                    modifier = Modifier.size(BeamUi.signatureActionIconSize)
-                )
-                Spacer(Modifier.width(BeamUi.space8))
-                Text(stringResource(R.string.open_signed_copy))
-            }
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
-                TextButton(onClick = onShare) {
-                    Icon(
-                        BeamIcons.Share,
-                        contentDescription = null,
-                        modifier = Modifier.size(BeamUi.signatureActionIconSize)
-                    )
-                    Spacer(Modifier.width(BeamUi.signatureContentSpacing))
-                    Text(stringResource(R.string.share_signed_copy))
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.done))
-                }
-            }
-        }
-    )
-}
-
 
 @Composable
 private fun SigningUnavailableContent(

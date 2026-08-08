@@ -293,6 +293,7 @@
     <string name="no_folder">Sem pasta</string>
     <string name="sign_document_action">Assinar documento</string>
     <string name="sign_document_action_short">Assinar</string>
+    <string name="post_scan_action_save_and_sign">Salvar e assinar</string>
     <string name="sign_document_title">Assinar documento</string>
     <string name="add_signature_prompt">Adicione sua assinatura para assinar este PDF localmente.</string>
     <string name="signature_saved_locally">Assinatura salva carregada. Arraste para ajustar a posição.</string>

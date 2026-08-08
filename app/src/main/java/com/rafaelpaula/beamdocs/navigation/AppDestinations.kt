@@ -585,13 +585,25 @@ internal fun BeamDocsAppNavHost(
                         launchSingleTop = true
                     }
                 },
-                onNavigateToSignedDocument = { signedId ->
-                    beginDocumentDetailFadeNavigation(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = signedId,
-                        popUpToDocuments = true
-                    )
+                onSignedCopySaved = { signedId, cameFromPostScan ->
+                    // Confirmation is shown on the destination, not on the (torn-down)
+                    // signing surface — carry it across the navigation as a one-shot.
+                    documentTransitionCoordinator.requestSignedCopyToast(signedId)
+                    if (cameFromPostScan) {
+                        // Scan-to-sign: the work is done, land back on the documents list.
+                        navController.navigate(Routes.DOCUMENTS) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    } else {
+                        // In-detail signing: swap the viewer to the freshly signed copy.
+                        beginDocumentDetailFadeNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = signedId,
+                            popUpToDocuments = true
+                        )
+                    }
                 },
                 onNavigateToDocuments = {
                     navController.navigate(Routes.DOCUMENTS) {

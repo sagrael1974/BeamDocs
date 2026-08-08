@@ -24,6 +24,10 @@ data class SignDocumentUiState(
     // The active signature is a one-off (not the saved default) — offer to keep it
     // after a successful sign, and keep it out of the saved-signature affordances.
     val signatureIsTransient: Boolean = false,
+    // The placement-phase "keep this signature" opt-in. Checked → the active one-off
+    // is promoted to the saved default as part of the save. Only meaningful while a
+    // promotable transient is active ([canPromoteSignature]).
+    val promoteSignatureOnSave: Boolean = false,
     // A saved default signature exists on disk (drives the "use saved" affordance);
     // independent of whether a transient is currently active.
     val hasSavedSignature: Boolean = false,
@@ -43,6 +47,14 @@ data class SignDocumentUiState(
     val pendingFieldSuggestion: SignatureFieldSuggestion? = null,
     val errorMessage: String? = null
 ) {
+    /**
+     * A one-off signature is active and can be promoted to the saved default. Gates
+     * the placement-phase "keep this signature" checkbox. Mirrors the ViewModel's
+     * `activeTransient` (set together with [signatureIsTransient]).
+     */
+    val canPromoteSignature: Boolean
+        get() = signatureIsTransient
+
     /** Placement for the page currently shown in the pager (the page that will be signed). */
     val currentPlacement: SignaturePlacement
         get() = placementFor(currentPageIndex)
@@ -76,9 +88,11 @@ data class SignDocumentUiState(
 sealed class SignDocumentEvent {
     data object NavigateBack : SignDocumentEvent()
     data object NavigateToCapacityPaywall : SignDocumentEvent()
+    // Terminal success: a signed copy now exists. Promotion of a one-off signature is
+    // handled during placement (the checkbox), so the terminal event carries only the
+    // new document — the host decides where to go and how to confirm.
     data class SignedCopyReady(
-        val document: DocumentItem,
-        val canPromoteSignature: Boolean
+        val document: DocumentItem
     ) : SignDocumentEvent()
     data class ShowError(val message: String) : SignDocumentEvent()
     data class ShowSuccess(val message: String) : SignDocumentEvent()

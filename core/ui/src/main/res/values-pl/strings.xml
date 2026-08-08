@@ -368,6 +368,7 @@
     <!-- PDF Signatures -->
     <string name="sign_document_action">Podpisz dokument</string>
     <string name="sign_document_action_short">Podpisz</string>
+    <string name="post_scan_action_save_and_sign">Zapisz i podpisz</string>
     <string name="sign_document_title">Podpisz dokument</string>
     <string name="add_signature_prompt">Dodaj swój podpis, aby podpisać ten PDF lokalnie.</string>
     <string name="signature_first_time_body">Zeskanuj go albo wybierz zdjęcie raz. Podpis i PDF zostają na tym urządzeniu.</string>

@@ -363,6 +363,7 @@
     <!-- PDF Signatures -->
     <string name="sign_document_action">Sign document</string>
     <string name="sign_document_action_short">Sign</string>
+    <string name="post_scan_action_save_and_sign">Save &amp; sign</string>
     <string name="sign_document_title">Sign document</string>
     <string name="add_signature_prompt">Add your signature to sign this PDF locally.</string>
     <string name="signature_first_time_body">Scan it or choose a photo once. Your signature and PDF stay on this device.</string>

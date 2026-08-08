@@ -37,6 +37,11 @@ interface InPlaceSigningUi {
      *
      * [currentPageIndex] seeds the entry page once — ongoing page changes go through
      * [InPlaceSigningSession.onPageChanged].
+     *
+     * [onSignedCopySaved] is the terminal success path: a signed copy with the given
+     * id now exists. The host decides where to go (home vs. swap the viewer to the
+     * copy) and how to confirm it — the signing feature stays ignorant of the entry
+     * intent. [onExit] is the cancel/back-out path (no copy was produced).
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
@@ -45,7 +50,7 @@ interface InPlaceSigningUi {
         currentPageIndex: Int?,
         snackbarHostState: SnackbarHostState,
         onExit: () -> Unit,
-        onOpenSignedDocument: (Long) -> Unit,
+        onSignedCopySaved: (newDocumentId: Long) -> Unit,
         onNavigateToCapacityPaywall: () -> Unit,
     ): InPlaceSigningSession
 

@@ -300,6 +300,7 @@
     <string name="no_folder">Geen map</string>
     <string name="sign_document_action">Document ondertekenen</string>
     <string name="sign_document_action_short">Ondertekenen</string>
+    <string name="post_scan_action_save_and_sign">Opslaan en ondertekenen</string>
     <string name="sign_document_title">Document ondertekenen</string>
     <string name="add_signature_prompt">Voeg je handtekening toe om deze PDF lokaal te ondertekenen.</string>
     <string name="signature_saved_locally">Opgeslagen handtekening geladen. Sleep om de positie aan te passen.</string>

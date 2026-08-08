@@ -40,6 +40,19 @@ class DocumentTransitionCoordinatorTest {
     }
 
     @Test
+    fun `signed-copy toast is consumed exactly once`() {
+        val coordinator = DocumentTransitionCoordinator()
+
+        coordinator.requestSignedCopyToast(documentId = 77L)
+        assertEquals(77L, coordinator.signedCopyToastPending)
+
+        assertEquals(77L, coordinator.consumeSignedCopyToast())
+        // A second consume finds nothing pending, so the toast never double-fires.
+        assertNull(coordinator.signedCopyToastPending)
+        assertNull(coordinator.consumeSignedCopyToast())
+    }
+
+    @Test
     fun `origin is returned only for the document that started the transition`() {
         val coordinator = DocumentTransitionCoordinator()
         val origin = origin(documentId = 42L)

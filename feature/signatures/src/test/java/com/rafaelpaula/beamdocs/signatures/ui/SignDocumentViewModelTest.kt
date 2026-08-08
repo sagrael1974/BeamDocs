@@ -38,6 +38,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.check
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -236,7 +237,7 @@ class SignDocumentViewModelTest {
     }
 
     @Test
-    fun `promoting a transient after signing writes it to the default`() = runTest {
+    fun `checking keep-signature during placement promotes the transient on save`() = runTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         whenever(selectSigningSignatureUseCase(any())).thenReturn(
             SelectSigningSignatureResult.Selected(
@@ -252,18 +253,43 @@ class SignDocumentViewModelTest {
         val vm = viewModel()
         vm.load(7L)
         vm.saveSignatureFromImage(mock<OperationalUri>())
+        // A one-off is active, so the placement-phase checkbox is offered.
+        assertTrue(vm.uiState.value.canPromoteSignature)
+
+        // Opt in during placement, then save.
+        vm.setPromoteSignatureOnSave(true)
         vm.saveSignedCopy()
 
-        // The signed-copy dialog is told it may offer to keep the one-off signature.
+        // The terminal event carries only the new copy; promotion already happened.
         val ready = vm.events.first() as SignDocumentEvent.SignedCopyReady
-        assertTrue(ready.canPromoteSignature)
-
-        vm.promoteSignatureToDefault()
+        assertEquals(document.id, ready.document.id)
 
         verify(savedSignatureRepository).promoteToDefault(SignatureItem("cache/transient.png", 1L))
         assertTrue(vm.uiState.value.hasSavedSignature)
         assertFalse(vm.uiState.value.signatureIsTransient)
         assertEquals("files/default.png", vm.uiState.value.signaturePath)
+    }
+
+    @Test
+    fun `leaving keep-signature unchecked does not promote the transient`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(selectSigningSignatureUseCase(any())).thenReturn(
+            SelectSigningSignatureResult.Selected(
+                signature = SignatureItem("cache/transient.png", 1L),
+                preview = mock<Bitmap>(),
+                isTransient = true
+            )
+        )
+        whenever(saveSignedCopyUseCase(any(), any(), any())).thenReturn(SaveSignedCopyResult.Success(document))
+
+        val vm = viewModel()
+        vm.load(7L)
+        vm.saveSignatureFromImage(mock<OperationalUri>())
+        vm.saveSignedCopy()
+
+        vm.events.first() as SignDocumentEvent.SignedCopyReady
+        verify(savedSignatureRepository, never()).promoteToDefault(any())
+        assertTrue(vm.uiState.value.signatureIsTransient)
     }
 
     @Test

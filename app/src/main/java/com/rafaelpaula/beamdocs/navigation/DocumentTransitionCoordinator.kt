@@ -33,6 +33,8 @@ internal class DocumentTransitionCoordinator : ViewModel() {
 
     private var pendingSigningDocumentId: Long? by mutableStateOf(null)
 
+    private var pendingSignedCopyToastDocumentId: Long? by mutableStateOf(null)
+
     private var placedSourceThumbnailKeys: Set<DocumentSharedKey> by mutableStateOf(emptySet())
 
     fun begin(
@@ -134,6 +136,34 @@ internal class DocumentTransitionCoordinator : ViewModel() {
 
     fun clearSigningRequest() {
         pendingSigningDocumentId = null
+    }
+
+    /**
+     * A signed copy was just saved. The confirmation snackbar belongs on the destination
+     * the user lands on (documents list after post-scan, the signed copy in detail) — not
+     * on the signing surface that is being torn down — so it rides across the navigation
+     * as a one-shot, the same way [requestSigning] carries the "arm signing" intent.
+     */
+    fun requestSignedCopyToast(documentId: Long) {
+        pendingSignedCopyToastDocumentId = documentId
+    }
+
+    /** Snapshot-backed so the app shell can observe it and fire the toast on arrival. */
+    val signedCopyToastPending: Long?
+        get() = pendingSignedCopyToastDocumentId
+
+    /**
+     * Returns the signed-copy id awaiting a confirmation toast and clears it, so the
+     * toast fires exactly once on the destination. `null` when nothing is pending.
+     */
+    fun consumeSignedCopyToast(): Long? {
+        val pending = pendingSignedCopyToastDocumentId
+        pendingSignedCopyToastDocumentId = null
+        return pending
+    }
+
+    fun clearSignedCopyToast() {
+        pendingSignedCopyToastDocumentId = null
     }
 
     fun releaseThumbnailHandoff(documentId: Long) {

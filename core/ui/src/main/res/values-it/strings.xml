@@ -308,6 +308,7 @@
     <string name="no_folder">Nessuna cartella</string>
     <string name="sign_document_action">Firma documento</string>
     <string name="sign_document_action_short">Firma</string>
+    <string name="post_scan_action_save_and_sign">Salva e firma</string>
     <string name="sign_document_title">Firma documento</string>
     <string name="add_signature_prompt">Aggiungi la tua firma per firmare questo PDF localmente.</string>
     <string name="signature_saved_locally">Firma salvata caricata. Trascinala per regolare la posizione.</string>

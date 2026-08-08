@@ -287,10 +287,14 @@ class SignDocumentViewModel @Inject constructor(
                         }
                     }
                     is SaveSignedCopyResult.Success -> {
-                        val canPromote = _uiState.value.signatureIsTransient && activeTransient != null
+                        // Placement-phase opt-in: keep the one-off as the saved default.
+                        // Best-effort — a promote failure must not fail the signed copy.
+                        if (_uiState.value.promoteSignatureOnSave) {
+                            promoteActiveTransient()
+                        }
                         _uiState.value = _uiState.value.copy(isSaving = false, saveCompleted = true)
                         if (result.document != null) {
-                            _events.send(SignDocumentEvent.SignedCopyReady(result.document, canPromote))
+                            _events.send(SignDocumentEvent.SignedCopyReady(result.document))
                         } else {
                             _events.send(
                                 SignDocumentEvent.ShowSuccess(
@@ -395,27 +399,34 @@ class SignDocumentViewModel @Inject constructor(
         }
     }
 
-    /** Explicit opt-in from the post-sign dialog to keep the one-off signature. */
-    fun promoteSignatureToDefault() {
+    /**
+     * Placement-phase opt-in (the "keep this signature" checkbox): remember whether the
+     * active one-off should become the saved default when the copy is saved. Ignored
+     * unless a promotable transient is active.
+     */
+    fun setPromoteSignatureOnSave(enabled: Boolean) {
+        val state = _uiState.value
+        if (state.promoteSignatureOnSave == enabled) return
+        // Only a promotable transient can be promoted; drop stale checks otherwise.
+        if (enabled && !state.canPromoteSignature) return
+        _uiState.value = state.copy(promoteSignatureOnSave = enabled)
+    }
+
+    /**
+     * Promotes the active one-off signature to the saved default, in-line with the save.
+     * Returns quietly on no transient / repo failure — the signed copy is the primary
+     * outcome and must not be blocked by a failed promote.
+     */
+    private suspend fun promoteActiveTransient() {
         val transient = activeTransient ?: return
-        viewModelScope.launch {
-            val promoted = savedSignatureRepository.promoteToDefault(transient)
-            if (promoted == null) {
-                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
-                return@launch
-            }
-            activeTransient = null
-            _uiState.value = _uiState.value.copy(
-                signaturePath = promoted.ref,
-                signatureIsTransient = false,
-                hasSavedSignature = true
-            )
-            _events.send(
-                SignDocumentEvent.ShowSuccess(
-                    stringResourceProvider.getString(R.string.signature_saved_for_future)
-                )
-            )
-        }
+        val promoted = savedSignatureRepository.promoteToDefault(transient) ?: return
+        activeTransient = null
+        _uiState.value = _uiState.value.copy(
+            signaturePath = promoted.ref,
+            signatureIsTransient = false,
+            hasSavedSignature = true,
+            promoteSignatureOnSave = false
+        )
     }
 
     private fun SaveSignedCopyError.message(): String {
