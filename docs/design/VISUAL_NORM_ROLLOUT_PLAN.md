@@ -1,6 +1,6 @@
 # BeamDocs — visual norm rollout plan
 
-Status: **in progress — slices 1–4 implemented; slice 5 is next.** This is the design change, not more cleanup. Every slice
+Status: **in progress — slices 1–5 implemented; slice 6 is next.** This is the design change, not more cleanup. Every slice
 from 2 onward is *supposed* to alter what the app looks like — that is the
 acceptance criterion, the opposite of the deletion work that preceded it.
 
@@ -10,7 +10,7 @@ since the audit, and the order in which the norm goes in.
 
 ## 0b. Implementation status
 
-The first four slices are implemented and verified. Keep the review hardening
+The first five slices are implemented and verified. Keep the review hardening
 below as part of the rollout acceptance criteria rather than treating it as a
 separate visual change:
 
@@ -20,6 +20,7 @@ separate visual change:
 | 2 — Settings | landed | `c8d498b1` — flat settings rows, indented dividers and shared row migration |
 | 3 — Home | landed | `81577a66` — recent-documents section header migration |
 | 4 — Reminders | implemented | `DocumentRemindersScreen.kt` and `ReminderListRow.kt`; flat rows, indented dividers and section header migration |
+| 5 — Folder hub | implemented | `FolderHubHeaders.kt`; root group headers use `BeamSectionHeader`, while bottom-sheet labels remain caption-level by design |
 
 Slice 4 also includes the accessibility and localization hardening found during
 review:
@@ -30,10 +31,12 @@ review:
   action label;
 - no new localization keys or behavior changes were introduced.
 
-Verification completed for slices 1–4: debug Kotlin compilation, targeted unit
+Verification completed for slices 1–5: debug Kotlin compilation, targeted unit
 tests for `:feature:document`, `:feature:settings` and `:app`, the raw-dimension
 ratchet test, `git diff --check`, and a device smoke test through Home → Foldery
-→ Fristen/Erinnerungen. The next implementation slice is Slice 5 — Folder hub.
+→ Fristen/Erinnerungen. Slice 5 additionally passed `:feature:document:compileDebugKotlin`,
+`:feature:document:testDebugUnitTest`, `:app:compileDebugKotlin` and `git diff --check`.
+The next implementation slice is Slice 6 — Detail.
 
 ---
 

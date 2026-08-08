@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -180,12 +181,8 @@ internal fun FolderHubRootGroupHeader(
     title: String,
     topPadding: Dp = BeamUi.space8
 ) {
-    Text(
-        text = title,
-        style = BeamType.sectionTitle,
-        color = BeamColors.current.textSub,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+    BeamSectionHeader(
+        title = title,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget)
