@@ -40,6 +40,19 @@ internal data class FolderHubShortcutItem(
     val count: Int
 )
 
+internal data class FolderHubShortcutPresentation(
+    val visibleCount: Int?,
+    val semanticCount: Int,
+    val showReminderAttentionDot: Boolean
+)
+
+internal fun FolderHubShortcutItem.presentation(): FolderHubShortcutPresentation =
+    FolderHubShortcutPresentation(
+        visibleCount = null,
+        semanticCount = count,
+        showReminderAttentionDot = kind == FolderHubShortcutKind.REMINDERS && count > 0
+    )
+
 internal enum class FolderRootMetaKind {
     DOCUMENT_COUNT,
     EMPTY

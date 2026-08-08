@@ -354,6 +354,36 @@ class FolderHubSortTest {
     }
 
     @Test
+    fun `folder shortcut counts stay semantic and are not visible`() {
+        val presentation = FolderHubShortcutItem(
+            kind = FolderHubShortcutKind.UNFILED,
+            target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED),
+            count = 24
+        ).presentation()
+
+        assertNull(presentation.visibleCount)
+        assertEquals(24, presentation.semanticCount)
+    }
+
+    @Test
+    fun `reminder shortcut shows attention dot only while reminders are active`() {
+        val active = FolderHubShortcutItem(
+            kind = FolderHubShortcutKind.REMINDERS,
+            target = FolderHubShortcutTarget.Reminders,
+            count = 1
+        )
+        val inactive = active.copy(count = 0)
+        val unfiled = active.copy(
+            kind = FolderHubShortcutKind.UNFILED,
+            target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED)
+        )
+
+        assertTrue(active.presentation().showReminderAttentionDot)
+        assertFalse(inactive.presentation().showReminderAttentionDot)
+        assertFalse(unfiled.presentation().showReminderAttentionDot)
+    }
+
+    @Test
     fun `active filter status counts show filters only`() {
         assertEquals(
             2,

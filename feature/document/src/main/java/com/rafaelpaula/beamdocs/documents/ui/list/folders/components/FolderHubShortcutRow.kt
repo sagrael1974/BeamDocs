@@ -23,8 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -36,6 +37,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShortcutItem
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShortcutKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShortcutTarget
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.presentation
 
 @Composable
 internal fun FolderHubShortcutRow(
@@ -65,11 +67,15 @@ private fun FolderHubShortcutPill(
 ) {
     val palette = BeamColors.current
     val label = stringResource(shortcut.labelRes())
+    val presentation = shortcut.presentation()
     Surface(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = BeamUi.minTouchTarget),
-        color = palette.surface,
+            .heightIn(min = BeamUi.minTouchTarget)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$label, ${presentation.semanticCount}"
+            },
+        color = palette.surfaceMuted,
         contentColor = palette.textSub,
         shape = RoundedCornerShape(BeamRadius.pill),
         border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
@@ -98,9 +104,7 @@ private fun FolderHubShortcutPill(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 168.dp)
             )
-            Spacer(Modifier.width(BeamUi.space8))
-            FolderHubShortcutCountBadge(count = shortcut.count)
-            if (shortcut.kind == FolderHubShortcutKind.REMINDERS) {
+            if (presentation.showReminderAttentionDot) {
                 Spacer(Modifier.width(BeamUi.space8))
                 Box(
                     modifier = Modifier
@@ -111,29 +115,6 @@ private fun FolderHubShortcutPill(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun FolderHubShortcutCountBadge(count: Int) {
-    val palette = BeamColors.current
-    Surface(
-        color = palette.surfaceMuted,
-        contentColor = palette.textSub,
-        shape = RoundedCornerShape(BeamRadius.pill),
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
-    ) {
-        Text(
-            text = count.coerceAtMost(99).toString(),
-            style = BeamType.caption,
-            fontWeight = FontWeight.SemiBold,
-            color = palette.textSub,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            modifier = Modifier
-                .widthIn(min = 22.dp)
-                .padding(horizontal = BeamUi.space4, vertical = 2.dp)
-        )
     }
 }
 
