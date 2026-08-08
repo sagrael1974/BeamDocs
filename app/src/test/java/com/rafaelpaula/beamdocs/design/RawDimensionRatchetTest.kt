@@ -94,10 +94,10 @@ class RawDimensionRatchetTest {
         /**
          * Lower this whenever a slice removes literals. Never raise it.
          *
-         * 127 - the count at slice 13, before the Part 2 splits start reading the
+         * 125 - the current count after the visual norm migration started reading
          * moved code properly.
          */
-        private const val MaxRawDimensionLiterals = 127
+        private const val MaxRawDimensionLiterals = 125
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

@@ -1,39 +1,22 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.MaterialTheme
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -62,12 +45,11 @@ internal fun RecentDocumentsSection(
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
     Column(modifier = modifier) {
-        Text(
-            text = stringResource(R.string.recent_documents),
-            style = BeamType.sectionTitle,
-            color = BeamColors.current.textSub,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+        BeamSectionHeader(
+            title = stringResource(R.string.recent_documents),
+            actionText = stringResource(R.string.view_all).takeIf { showViewAll },
+            onActionClick = onViewAllClick,
+            showActionChevron = true
         )
         Spacer(Modifier.height(BeamUi.space12))
         if (fillAvailableHeight || listMaxHeight != null) {
@@ -98,13 +80,6 @@ internal fun RecentDocumentsSection(
                         onRequestThumbnail = onRequestThumbnail
                     )
                 }
-                if (showViewAll) {
-                    item(key = "view-all-documents") {
-                        RecentDocumentsFooter(
-                            onActionClick = onViewAllClick
-                        )
-                    }
-                }
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
@@ -125,46 +100,7 @@ internal fun RecentDocumentsSection(
                         )
                     }
                 }
-                if (showViewAll) {
-                    RecentDocumentsFooter(
-                        onActionClick = onViewAllClick
-                    )
-                }
             }
-        }
-    }
-}
-
-@Composable
-private fun RecentDocumentsFooter(
-    modifier: Modifier = Modifier,
-    onActionClick: () -> Unit
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = BeamUi.minTouchTarget)
-            .clickable { onActionClick() }
-            .padding(horizontal = BeamUi.space8),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.view_all),
-                style = BeamType.buttonLabel,
-                color = BeamColors.current.primary,
-                maxLines = 2,
-                overflow = TextOverflow.Clip
-            )
-            Spacer(Modifier.width(BeamUi.space4))
-            Icon(
-                imageVector = BeamIcons.ChevronRight,
-                contentDescription = null,
-                tint = BeamColors.current.primary,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
         }
     }
 }
