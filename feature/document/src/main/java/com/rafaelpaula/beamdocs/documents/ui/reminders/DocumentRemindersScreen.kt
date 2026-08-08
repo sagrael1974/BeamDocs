@@ -30,7 +30,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
-import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSubsectionHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
@@ -212,7 +212,7 @@ private fun ReminderGroupSection(
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
-        BeamSectionHeader(
+        BeamSubsectionHeader(
             title = stringResource(group.group.titleRes),
             modifier = Modifier.padding(horizontal = BeamUi.space4)
         )
