@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,6 +30,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
@@ -207,21 +210,20 @@ private fun ReminderGroupSection(
     onDeleteClick: (DocumentReminderUiModel) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
-            text = stringResource(group.group.titleRes),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+        BeamSectionHeader(
+            title = stringResource(group.group.titleRes),
             modifier = Modifier.padding(horizontal = BeamUi.space4)
         )
-        group.reminders.forEach { reminder ->
+        Spacer(Modifier.height(BeamUi.space8))
+        group.reminders.forEachIndexed { index, reminder ->
             ReminderListRow(
                 reminder = reminder,
                 onClick = { onReminderClick(reminder) },
                 showDelete = true,
-                onDeleteClick = { onDeleteClick(reminder) }
+                onDeleteClick = { onDeleteClick(reminder) },
+                last = index == group.reminders.lastIndex
             )
         }
     }

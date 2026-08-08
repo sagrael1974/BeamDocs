@@ -141,6 +141,7 @@ private fun PrivacySection(
         icon = icon,
         title = title,
         subtitle = body,
+        forceExpandedText = true,
         last = last
     )
 }
@@ -154,6 +155,7 @@ private fun AppLockPrivacyRow(
         icon = if (enabled) BeamIcons.Lock else BeamIcons.Unlock,
         title = stringResource(R.string.app_lock_title),
         subtitle = stringResource(R.string.app_lock_desc),
+        forceExpandedText = true,
         trailing = {
             Switch(
                 checked = enabled,

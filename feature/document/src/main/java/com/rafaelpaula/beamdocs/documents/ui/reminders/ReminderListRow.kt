@@ -7,22 +7,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -30,20 +29,20 @@ internal fun ReminderListRow(
     reminder: DocumentReminderUiModel,
     onClick: () -> Unit,
     showDelete: Boolean,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    last: Boolean
 ) {
     val palette = BeamColors.current
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        color = BeamSurface.surfaceRaised,
-        border = null
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = BeamUi.minTouchTarget)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.open_pdf),
+                    onClick = onClick
+                )
                 .padding(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
@@ -104,6 +103,14 @@ internal fun ReminderListRow(
                     )
                 }
             }
+        }
+        if (!last) {
+            HorizontalDivider(
+                modifier = Modifier.padding(
+                    start = BeamUi.space12 + BeamUi.iconMd + BeamUi.space12
+                ),
+                color = palette.divider
+            )
         }
     }
 }

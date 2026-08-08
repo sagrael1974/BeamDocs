@@ -135,6 +135,7 @@ fun SignatureSettingsScreen(
                         icon = BeamIcons.Lock,
                         title = stringResource(R.string.settings_signature_private_title),
                         subtitle = stringResource(R.string.signature_local_private_note),
+                        forceExpandedText = true,
                         last = true
                     )
                 }
