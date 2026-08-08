@@ -117,6 +117,11 @@ object BeamStateLayer {
 }
 
 object BeamType {
+    val sectionHeader: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.typography.headlineSmall
+
     val sectionTitle: TextStyle
         @Composable
         @ReadOnlyComposable

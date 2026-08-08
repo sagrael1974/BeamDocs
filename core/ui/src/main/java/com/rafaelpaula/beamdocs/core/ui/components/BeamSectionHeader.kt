@@ -20,11 +20,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -34,7 +36,8 @@ fun BeamSectionHeader(
     modifier: Modifier = Modifier,
     actionText: String? = null,
     onActionClick: (() -> Unit)? = null,
-    titleStyle: TextStyle = BeamType.sectionTitle,
+    titleStyle: TextStyle = BeamType.sectionHeader,
+    titleColor: Color = BeamColors.current.primary,
     titleFontWeight: FontWeight? = null,
     showActionChevron: Boolean = false
 ) {
@@ -54,6 +57,7 @@ fun BeamSectionHeader(
                     title = title,
                     maxLines = policy.titleMaxLines,
                     style = titleStyle,
+                    color = titleColor,
                     fontWeight = titleFontWeight
                 )
                 BeamSectionAction(
@@ -73,6 +77,7 @@ fun BeamSectionHeader(
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     style = titleStyle,
+                    color = titleColor,
                     fontWeight = titleFontWeight
                 )
                 BeamSectionAction(
@@ -91,6 +96,7 @@ private fun BeamSectionTitle(
     modifier: Modifier = Modifier,
     maxLines: Int,
     style: TextStyle,
+    color: Color,
     fontWeight: FontWeight?
 ) {
     Text(
@@ -98,7 +104,7 @@ private fun BeamSectionTitle(
         modifier = modifier,
         style = style,
         fontWeight = fontWeight,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = color,
         maxLines = maxLines,
         overflow = TextOverflow.Clip
     )
