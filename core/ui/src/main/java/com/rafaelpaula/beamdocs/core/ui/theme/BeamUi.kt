@@ -120,7 +120,12 @@ object BeamType {
     val sectionHeader: TextStyle
         @Composable
         @ReadOnlyComposable
-        get() = MaterialTheme.typography.headlineSmall
+        get() = MaterialTheme.typography.titleLarge
+
+    val subsectionHeader: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.typography.titleMedium
 
     val cardTitle: TextStyle
         @Composable

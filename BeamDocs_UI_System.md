@@ -151,9 +151,9 @@ Use the existing Material/BeamDocs typography roles first. The target rhythm is:
 | Screen title | 27sp | 700 | 34sp | Top-level root titles through `BeamScreenTitleStyle`. |
 | Headline large | 29sp | 700 | 36sp | Rare larger in-flow headings and legacy `BeamType.screenTitle` call sites. |
 | Headline medium | 23sp | 700 | 30sp | Strong main section headings. |
-| Title large | 20sp | 600 | 26sp | App bars, document titles, important cards. |
-| Title medium | 16sp | 600 | 22sp | Card titles, row labels, compact headings. |
-| Title small | 15sp | 700 | 20sp | Section headers that need to separate from card titles. |
+| Title large / section header | 20sp | 600 | 26sp | Main in-screen sections through `BeamType.sectionHeader`. |
+| Title medium / subsection header | 16sp | 600 | 22sp | Settings, reminder and folder groups through `BeamType.subsectionHeader`. |
+| Title small | 15sp | 700 | 20sp | Dense labels and compact legacy roles; not a main section header. |
 | Body large | 16sp | 400 | 24sp | Primary readable copy. |
 | Body medium | 14sp | 400 | 20sp | Metadata, secondary text, helper text. |
 | Label large | 14sp | 600 | 20sp | Buttons and clear commands. |
@@ -168,10 +168,13 @@ Rules:
 - The stylized serif `BeamBrandTitleStyle` is reserved for the Home/first-start
   `BeamDocs` brand wordmark. Ordinary top-level screen titles should use the
   sans-serif screen-title role, currently `BeamScreenTitleStyle`.
-- `BeamType.sectionTitle` maps to the compact `titleSmall` rhythm
-  (15sp/700/20sp). Use it for section labels above dense content; use
-  `titleLarge` only for app bars, document titles and genuinely important
-  cards.
+- `BeamSectionHeader` is reserved for main in-screen sections and uses
+  `BeamType.sectionHeader` (20sp/600/26sp) with the semantic `primary` color.
+- `BeamSubsectionHeader` is reserved for quieter groups inside a screen section
+  and uses `BeamType.subsectionHeader` (16sp/600/22sp) with `textSub`/
+  `onSurfaceVariant`. Keep the caller-owned spacing and touch target unchanged.
+- Use `titleLarge` outside these shared headers for app bars, document titles and
+  genuinely important cards.
 - Document names should generally allow two lines before ellipsizing.
 - Long localized labels, especially Polish and German, must remain usable at
   150% and 200% font scale.

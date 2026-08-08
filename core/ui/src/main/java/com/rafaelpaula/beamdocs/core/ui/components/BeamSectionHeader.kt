@@ -1,5 +1,3 @@
-// Unused for now on purpose: every section header is migrated onto this component
-// in slice 8 of docs/design/DESIGN_CLEANUP_IMPLEMENTATION_PLAN.md. Do not delete.
 package com.rafaelpaula.beamdocs.core.ui.components
 
 import androidx.compose.foundation.clickable
