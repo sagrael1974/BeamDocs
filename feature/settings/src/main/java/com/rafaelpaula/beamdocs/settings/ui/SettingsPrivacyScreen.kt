@@ -9,7 +9,6 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,7 +43,6 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceAltDark
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
@@ -105,31 +102,28 @@ internal fun SettingsPrivacyScreen(
                 }
             }
             item {
-                AppLockPrivacyRow(
-                    enabled = appLockEnabled,
-                    onCheckedChange = onAppLockChanged
-                )
-            }
-            item {
-                PrivacySection(
-                    icon = BeamIcons.Archive,
-                    title = stringResource(R.string.privacy_local_storage),
-                    body = stringResource(R.string.privacy_local_storage_desc)
-                )
-            }
-            item {
-                PrivacySection(
-                    icon = BeamIcons.Lock,
-                    title = stringResource(R.string.privacy_no_cloud),
-                    body = stringResource(R.string.privacy_no_cloud_desc)
-                )
-            }
-            item {
-                PrivacySection(
-                    icon = BeamIcons.Share,
-                    title = stringResource(R.string.privacy_share_to_apps),
-                    body = stringResource(R.string.privacy_share_to_apps_desc)
-                )
+                Column {
+                    AppLockPrivacyRow(
+                        enabled = appLockEnabled,
+                        onCheckedChange = onAppLockChanged
+                    )
+                    PrivacySection(
+                        icon = BeamIcons.Archive,
+                        title = stringResource(R.string.privacy_local_storage),
+                        body = stringResource(R.string.privacy_local_storage_desc)
+                    )
+                    PrivacySection(
+                        icon = BeamIcons.Lock,
+                        title = stringResource(R.string.privacy_no_cloud),
+                        body = stringResource(R.string.privacy_no_cloud_desc)
+                    )
+                    PrivacySection(
+                        icon = BeamIcons.Share,
+                        title = stringResource(R.string.privacy_share_to_apps),
+                        body = stringResource(R.string.privacy_share_to_apps_desc),
+                        last = true
+                    )
+                }
             }
         }
         } // close BeamAdaptiveContent
@@ -140,28 +134,15 @@ internal fun SettingsPrivacyScreen(
 private fun PrivacySection(
     icon: ImageVector,
     title: String,
-    body: String
+    body: String,
+    last: Boolean = false
 ) {
-    val palette = settingsPalette()
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = palette.primary
-        )
-        Spacer(Modifier.width(BeamUi.space16))
-        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textSub
-            )
-        }
-    }
+    GroupedSettingsRow(
+        icon = icon,
+        title = title,
+        subtitle = body,
+        last = last
+    )
 }
 
 @Composable
@@ -169,46 +150,17 @@ private fun AppLockPrivacyRow(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val palette = settingsPalette()
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BeamRadius.lg),
-        color = palette.surfaceMuted,
-        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(BeamUi.space16),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
-        ) {
-            Icon(
-                imageVector = if (enabled) BeamIcons.Lock else BeamIcons.Unlock,
-                contentDescription = null,
-                tint = palette.primary
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                Text(
-                    text = stringResource(R.string.app_lock_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(R.string.app_lock_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textSub
-                )
-            }
+    GroupedSettingsRow(
+        icon = if (enabled) BeamIcons.Lock else BeamIcons.Unlock,
+        title = stringResource(R.string.app_lock_title),
+        subtitle = stringResource(R.string.app_lock_desc),
+        trailing = {
             Switch(
                 checked = enabled,
                 onCheckedChange = onCheckedChange
             )
         }
-    }
+    )
 }
 
 internal fun Context.isDeviceCredentialAvailableForSettings(): Boolean =

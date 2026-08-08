@@ -519,7 +519,8 @@ private fun BackupToggleRow(
     onClick: () -> Unit
 ) {
     val palette = settingsPalette()
-    BackupPlainRow(
+    GroupedSettingsRow(
+        icon = null,
         title = title,
         subtitle = subtitle,
         trailing = {
@@ -548,7 +549,8 @@ private fun BackupFolderRow(
     onClick: () -> Unit
 ) {
     val palette = settingsPalette()
-    BackupPlainRow(
+    GroupedSettingsRow(
+        icon = null,
         title = title,
         subtitle = subtitle,
         trailing = {
@@ -564,84 +566,6 @@ private fun BackupFolderRow(
         last = last,
         onClick = onClick
     )
-}
-
-@Composable
-private fun BackupPlainRow(
-    title: String,
-    subtitle: String,
-    trailing: @Composable () -> Unit,
-    last: Boolean = false,
-    onClick: () -> Unit
-) {
-    val palette = settingsPalette()
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val adaptivePolicy = BeamUi.adaptivePolicyFor(
-            width = maxWidth,
-            fontScale = LocalDensity.current.fontScale
-        )
-        val compactRow = maxWidth < 420.dp
-        val stackTrailing = adaptivePolicy.useLargeTextRows
-        Column {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = if (stackTrailing) BeamUi.largeTextRowMinHeight else BeamUi.settingsRowMinHeight)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = title,
-                        onClick = onClick
-                    )
-                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.settingsRowVerticalPadding),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = if (stackTrailing) Alignment.Top else Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = palette.text,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = if (stackTrailing) 3 else 2,
-                            overflow = TextOverflow.Clip
-                        )
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textMuted,
-                            maxLines = when {
-                                adaptivePolicy.isExtremeFontScale -> 5
-                                adaptivePolicy.isVeryLargeFontScale || compactRow -> 4
-                                else -> 3
-                            },
-                            overflow = TextOverflow.Clip
-                        )
-                    }
-                    if (!stackTrailing) {
-                        trailing()
-                    }
-                }
-                if (stackTrailing) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        trailing()
-                    }
-                }
-            }
-            if (!last) {
-                HorizontalDivider(color = palette.borderSoft)
-            }
-        }
-    }
 }
 
 @Composable

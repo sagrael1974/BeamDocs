@@ -44,6 +44,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -179,18 +180,13 @@ internal fun SettingsSectionCard(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val palette = settingsPalette()
     Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space10)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = palette.textMuted,
-            fontWeight = FontWeight.SemiBold,
+        BeamSectionHeader(
+            title = title,
             modifier = Modifier.padding(horizontal = BeamUi.space20)
         )
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4),
             content = content
         )
     }
@@ -198,7 +194,7 @@ internal fun SettingsSectionCard(
 
 @Composable
 internal fun GroupedSettingsRow(
-    icon: ImageVector,
+    icon: ImageVector?,
     title: String,
     subtitle: String? = null,
     trailingIcon: ImageVector? = null,
@@ -232,15 +228,14 @@ internal fun GroupedSettingsRow(
         val showChevron = (trailingIcon != null || onClick != null) &&
             !adaptivePolicy.useLargeTextRows &&
             !compactRow
-        val showLeadingIcon = !adaptivePolicy.isVeryLargeFontScale
+        val showLeadingIcon = icon != null && !adaptivePolicy.isVeryLargeFontScale
+        val dividerStart = if (showLeadingIcon) {
+            BeamUi.space20 + BeamUi.iconLg + BeamUi.space12
+        } else {
+            BeamUi.space20
+        }
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(BeamRadius.lg),
-            color = palette.surface,
-            shadowElevation = 0.dp
-        ) {
-            Column {
+        Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -256,7 +251,10 @@ internal fun GroupedSettingsRow(
                             Modifier
                         }
                     )
-                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.settingsRowVerticalPadding),
+                    .padding(
+                        horizontal = BeamUi.space20,
+                        vertical = BeamUi.settingsRowVerticalPadding
+                    ),
                 verticalAlignment = if (adaptivePolicy.useLargeTextRows) {
                     Alignment.Top
                 } else {
@@ -264,30 +262,18 @@ internal fun GroupedSettingsRow(
                 },
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                val isProIcon = icon == BeamIcons.Sparkle
-                if (showLeadingIcon) {
-                    Surface(
-                        modifier = Modifier.size(BeamUi.settingsRowIconContainer),
-                        shape = RoundedCornerShape(BeamRadius.md),
-                        color = when {
-                            danger -> palette.dangerCont
-                            isProIcon -> palette.proCont
-                            else -> palette.surfaceMuted
-                        }
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = when {
+                if (icon != null && !adaptivePolicy.isVeryLargeFontScale) {
+                    val isProIcon = icon == BeamIcons.Sparkle
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = when {
                             danger -> palette.danger
                             isProIcon -> palette.pro
-                            else -> palette.textSub
-                                },
-                                modifier = Modifier.size(BeamUi.iconMd)
-                            )
-                        }
-                    }
+                            else -> palette.iconSecondary
+                        },
+                        modifier = Modifier.size(BeamUi.iconLg)
+                    )
                 }
                 Column(
                     modifier = Modifier.weight(1f),
@@ -321,8 +307,8 @@ internal fun GroupedSettingsRow(
                         }
                     }
                 }
-                when {
-                    showChevron && !stackTrailing -> Icon(
+                if (showChevron && !stackTrailing) {
+                    Icon(
                         imageVector = trailingIcon ?: BeamIcons.ChevronRight,
                         contentDescription = null,
                         tint = palette.textTertiary,
@@ -335,8 +321,8 @@ internal fun GroupedSettingsRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = BeamUi.space16,
-                            end = BeamUi.space16,
+                            start = BeamUi.space20,
+                            end = BeamUi.space20,
                             bottom = BeamUi.space12
                         ),
                     contentAlignment = Alignment.CenterStart
@@ -344,6 +330,11 @@ internal fun GroupedSettingsRow(
                     trailing()
                 }
             }
+            if (!last) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = dividerStart),
+                    color = palette.divider
+                )
             }
         }
     }

@@ -11,7 +11,6 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,9 +45,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceAltDark
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
@@ -135,7 +131,12 @@ fun SignatureSettingsScreen(
                     }
                 }
                 item {
-                    SignatureTrustCard()
+                    GroupedSettingsRow(
+                        icon = BeamIcons.Lock,
+                        title = stringResource(R.string.settings_signature_private_title),
+                        subtitle = stringResource(R.string.signature_local_private_note),
+                        last = true
+                    )
                 }
             }
         }
@@ -186,44 +187,6 @@ fun SignatureSettingsScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 }
-            }
-        }
-    }
-}
-@Composable
-private fun SignatureTrustCard() {
-    val palette = settingsPalette()
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BeamRadius.lg),
-        color = palette.surface,
-        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-    ) {
-        Row(
-            modifier = Modifier.padding(BeamUi.space16),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Icon(
-                imageVector = BeamIcons.Lock,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
-                Text(
-                    text = stringResource(R.string.settings_signature_private_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = palette.text,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(R.string.signature_local_private_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textSub,
-                    maxLines = 4,
-                    overflow = TextOverflow.Clip
-                )
             }
         }
     }
