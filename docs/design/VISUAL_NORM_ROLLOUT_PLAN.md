@@ -1,6 +1,6 @@
 # BeamDocs — visual norm rollout plan
 
-Status: **in progress — slices 1–5 implemented; slice 6 is next.** This is the design change, not more cleanup. Every slice
+Status: **complete — slices 1–7 implemented; Phase C remains open.** This is the design change, not more cleanup. Every slice
 from 2 onward is *supposed* to alter what the app looks like — that is the
 acceptance criterion, the opposite of the deletion work that preceded it.
 
@@ -10,7 +10,7 @@ since the audit, and the order in which the norm goes in.
 
 ## 0b. Implementation status
 
-The first six slices are implemented and verified. Keep the review hardening
+The first seven slices are implemented. Keep the review hardening
 below as part of the rollout acceptance criteria rather than treating it as a
 separate visual change:
 
@@ -22,6 +22,7 @@ separate visual change:
 | 4 — Reminders | implemented | `DocumentRemindersScreen.kt` and `ReminderListRow.kt`; flat rows, indented dividers and section header migration |
 | 5 — Folder hub | implemented | `FolderHubHeaders.kt`; root group headers use `BeamSectionHeader`, while bottom-sheet labels remain caption-level by design |
 | 6 — Detail | implemented | `DetailSmartSuggestionSection.kt`; Smart suggestion row is flat, uses no `compactAction` container/border, and the sheet divider uses `palette.divider` |
+| 7 — Retire `sectionTitle` | implemented | `BeamType.sectionTitle` removed; sheet and paywall titles use `BeamType.cardTitle`, with no remaining Kotlin references |
 
 Slice 4 also includes the accessibility and localization hardening found during
 review:
@@ -38,7 +39,8 @@ ratchet test, `git diff --check`, and a device smoke test through Home → Folde
 → Fristen/Erinnerungen. Slices 5–6 additionally passed
 `:feature:document:compileDebugKotlin`, `:feature:document:testDebugUnitTest`,
 `:app:compileDebugKotlin`, the design guard tests and `git diff --check`.
-The next implementation slice is Slice 7 — Retire `sectionTitle`.
+Slice 7 retires the obsolete `sectionTitle` token after all section-header consumers have moved to `BeamSectionHeader`.
+It was verified with `:app:compileDebugKotlin`, `:app:testDebugUnitTest`, `git diff --check`, and the no-reference Kotlin ratchet.
 
 ---
 

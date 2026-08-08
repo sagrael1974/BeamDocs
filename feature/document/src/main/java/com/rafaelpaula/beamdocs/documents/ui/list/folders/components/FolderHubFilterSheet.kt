@@ -108,7 +108,7 @@ internal fun FolderHubFilterButton(
             ) {
                 Text(
                     text = stringResource(R.string.folder_sort_filter_sheet_title),
-                    style = BeamType.sectionTitle,
+                    style = BeamType.cardTitle,
                     fontWeight = FontWeight.SemiBold
                 )
                 FolderHubSheetSectionTitle(text = stringResource(R.string.folder_sort_filter_section_sort))

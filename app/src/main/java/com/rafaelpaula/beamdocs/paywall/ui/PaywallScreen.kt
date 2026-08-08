@@ -372,7 +372,7 @@ private fun PaywallPlanComparison() {
     Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
         Text(
             text = stringResource(R.string.paywall_compare_title),
-            style = BeamType.sectionTitle,
+            style = BeamType.cardTitle,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.SemiBold
         )
