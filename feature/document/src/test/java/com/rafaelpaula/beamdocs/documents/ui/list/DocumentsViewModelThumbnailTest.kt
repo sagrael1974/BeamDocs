@@ -500,6 +500,34 @@ class DocumentsViewModelThumbnailTest {
         collection.cancel()
     }
 
+    @Test
+    fun `home preview emissions keep resolved thumbnails for documents outside the preview`() = runTest(dispatcher) {
+        val documents = (1L..12L).map { id ->
+            document(id = id, thumbnailRef = "secure/document-$id.bdthumb")
+        }
+        val repository = FakeDocumentsRepository(initialDocuments = documents)
+        val viewModel = createViewModel(repository)
+        val listCollection = keepUiStateActive(viewModel)
+        val homeCollection = kotlinx.coroutines.CoroutineScope(dispatcher).launch {
+            viewModel.homeUiState.collect {}
+        }
+        viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        viewModel.requestThumbnail(12L, "secure/document-12.bdthumb")
+        runCurrent()
+        repository.completeResolve("secure/document-12.bdthumb", "cache/document-12.jpg")
+        runCurrent()
+
+        assertEquals(
+            ResolvedThumbnail("secure/document-12.bdthumb", "cache/document-12.jpg"),
+            viewModel.resolvedThumbnails.value[12L]
+        )
+        val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+        assertEquals("cache/document-12.jpg", state.documents.first { it.id == 12L }.thumbnailUri)
+        homeCollection.cancel()
+        listCollection.cancel()
+    }
+
     private fun keepUiStateActive(viewModel: DocumentsViewModel): Job =
         kotlinx.coroutines.CoroutineScope(dispatcher).launch {
             viewModel.uiState.collect {}

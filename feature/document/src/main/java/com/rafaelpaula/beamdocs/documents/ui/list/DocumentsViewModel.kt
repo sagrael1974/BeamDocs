@@ -181,7 +181,7 @@ class DocumentsViewModel @Inject constructor(
             resolvedThumbnails
         ) { docs: List<DocumentItem>, reminders, thumbnailMap ->
             val startedAt = System.currentTimeMillis()
-            updateCurrentThumbnailRefs(docs)
+            updateCurrentThumbnailRefs(docs, isCompleteLibrary = true)
             val filter = filters.folderFilter
             val sortedDocs = when (order) {
                 SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
@@ -310,7 +310,7 @@ class DocumentsViewModel @Inject constructor(
         folderList: List<FolderItem> ->
         val startedAt = System.currentTimeMillis()
         val docs = homeRecent.previewDocs
-        updateCurrentThumbnailRefs(docs)
+        updateCurrentThumbnailRefs(docs, isCompleteLibrary = false)
         val mapped = docs.map { doc ->
             val name = folderList.find { it.id == doc.folderId }?.name
             doc.toUiModel()
@@ -857,8 +857,21 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
-    private fun updateCurrentThumbnailRefs(documents: List<DocumentItem>) {
+    /**
+     * [isCompleteLibrary] must be false when [documents] is only a slice of the library (e.g. the
+     * home preview). A partial list may only refresh the refs it knows about – pruning by it would
+     * evict the resolved thumbnails of every other document and make [requestThumbnail] drop their
+     * results as stale.
+     */
+    private fun updateCurrentThumbnailRefs(
+        documents: List<DocumentItem>,
+        isCompleteLibrary: Boolean
+    ) {
         val refsById = documents.associate { document -> document.id to document.thumbnailRef }
+        if (!isCompleteLibrary) {
+            currentThumbnailRefs.update { current -> current + refsById }
+            return
+        }
         currentThumbnailRefs.value = refsById
         val currentIds = refsById.keys
         _resolvedThumbnails.update { resolved ->
