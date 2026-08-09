@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +32,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -164,122 +166,135 @@ class DocumentsViewModel @Inject constructor(
         FilterInputs(mode, filter, category, folderList, activeQuickFilter)
     }
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
+    // Kept outside the filter combine on purpose: re-subscribing these sources on every
+    // filter change made the library reload from Room, so the screen rendered one stale
+    // frame (unfiltered documents) before the folder content arrived.
+    private val documentsSource: Flow<DocumentsSourceData> = flow {
+        emitAll(
+            combine(
+                repository.getDocuments(),
+                remindersRepository.observeCommittedReminders(),
+                resolvedThumbnails
+            ) { docs: List<DocumentItem>,
+                reminders: List<DocumentReminder>,
+                thumbnailMap: Map<Long, ResolvedThumbnail> ->
+                DocumentsSourceData(documents = docs, reminders = reminders, thumbnails = thumbnailMap)
+            }
+        )
+    }
+
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
     val uiState: StateFlow<DocumentsUiState> = combine(
         searchQuery.debounce(300),
         sortOrder,
-        filterInputs
-    ) { query: String, order: SortOrder, filters: FilterInputs ->
-        UiInputs(query, order, filters)
-    }.flatMapLatest { (query, order, filters) ->
+        filterInputs,
+        documentsSource
+    ) { query: String, order: SortOrder, filters: FilterInputs, source: DocumentsSourceData ->
         val catFilter = filters.categoryFilter
         val folderList = filters.folders
         val activeQuickFilter = filters.quickFilter
-        combine(
-            repository.getDocuments(),
-            remindersRepository.observeCommittedReminders(),
-            resolvedThumbnails
-        ) { docs: List<DocumentItem>, reminders, thumbnailMap ->
-            val startedAt = System.currentTimeMillis()
-            updateCurrentThumbnailRefs(docs, isCompleteLibrary = true)
-            val filter = filters.folderFilter
-            val sortedDocs = when (order) {
-                SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
-                SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
-                SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
-                SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
-                SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
-            }
-
-            val mapped = sortedDocs.map { doc ->
-                val name = folderList.find { it.id == doc.folderId }?.name
-                doc.toUiModel()
-                    .withResolvedThumbnail(thumbnailMap[doc.id])
-                    .copy(folderName = name)
-            }
-            val allReminderUiModels = buildReminderUiModels(
-                reminders = reminders,
-                documents = mapped,
-                includeMissingDocuments = true
-            )
-            val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
-
-            val nowMillis = System.currentTimeMillis()
-            val homeViewCounts = HomeViewCounts(
-                all = mapped.size,
-                unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
-                recent = applyQuickFilter(mapped, QuickFilter.Recent, nowMillis).size,
-                thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
-                receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
-                invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
-            )
-
-            val filteredByView = when (filters.topLevelMode) {
-                DocumentsTopLevelMode.Favorites -> mapped.filter { it.isFavorite }
-                DocumentsTopLevelMode.Home,
-                DocumentsTopLevelMode.Folders -> when (filter) {
-                    is FolderFilter.All -> mapped
-                    is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
-                    is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
-                }
-            }
-
-            val filteredByCat = if (catFilter != null) {
-                filteredByView.filter { it.category == catFilter }
-            } else {
-                filteredByView
-            }
-
-            val quickFilteredDocs = applyQuickFilter(
-                documents = filteredByCat,
-                filter = activeQuickFilter,
-                nowMillis = nowMillis
-            )
-
-            val finalDocs = if (query.isNotBlank()) {
-                quickFilteredDocs.filter { uiModel ->
-                    val translatedCategory = uiModel.categoryLabel?.let { stringResourceProvider.getString(it) }
-                    DocumentSearchMatcher.matchesSearchQuery(uiModel, query, translatedCategory)
-                }
-            } else {
-                quickFilteredDocs
-            }
-
-            val state = if (
-                finalDocs.isEmpty() &&
-                filters.topLevelMode != DocumentsTopLevelMode.Favorites &&
-                filter is FolderFilter.All &&
-                query.isEmpty() &&
-                mapped.isEmpty() &&
-                folderList.isEmpty() &&
-                activeQuickFilter == null
-            ) {
-                DocumentsUiState.Empty
-            } else {
-                DocumentsUiState.Success(
-                    documents = finalDocs,
-                    homeViewCounts = homeViewCounts,
-                    homeReminders = homeReminderUiModels,
-                    allReminders = allReminderUiModels
-                )
-            }
-            logUiStateTiming(
-                startedAt = startedAt,
-                inputCount = docs.size,
-                finalCount = finalDocs.size,
-                folderCount = folderList.size,
-                reminderCount = reminders.size,
-                queryActive = query.isNotBlank(),
-                quickFilterActive = activeQuickFilter != null,
-                state = when (state) {
-                    DocumentsUiState.Empty -> "empty"
-                    is DocumentsUiState.Success -> "success"
-                    is DocumentsUiState.Error -> "error"
-                    DocumentsUiState.Loading -> "loading"
-                }
-            )
-            state
+        val docs = source.documents
+        val reminders = source.reminders
+        val thumbnailMap = source.thumbnails
+        val startedAt = System.currentTimeMillis()
+        updateCurrentThumbnailRefs(docs, isCompleteLibrary = true)
+        val filter = filters.folderFilter
+        val sortedDocs = when (order) {
+            SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
+            SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
+            SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
+            SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
+            SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
         }
+
+        val mapped = sortedDocs.map { doc ->
+            val name = folderList.find { it.id == doc.folderId }?.name
+            doc.toUiModel()
+                .withResolvedThumbnail(thumbnailMap[doc.id])
+                .copy(folderName = name)
+        }
+        val allReminderUiModels = buildReminderUiModels(
+            reminders = reminders,
+            documents = mapped,
+            includeMissingDocuments = true
+        )
+        val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
+
+        val nowMillis = System.currentTimeMillis()
+        val homeViewCounts = HomeViewCounts(
+            all = mapped.size,
+            unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
+            recent = applyQuickFilter(mapped, QuickFilter.Recent, nowMillis).size,
+            thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
+            receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
+            invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
+        )
+
+        val filteredByView = when (filters.topLevelMode) {
+            DocumentsTopLevelMode.Favorites -> mapped.filter { it.isFavorite }
+            DocumentsTopLevelMode.Home,
+            DocumentsTopLevelMode.Folders -> when (filter) {
+                is FolderFilter.All -> mapped
+                is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
+                is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
+            }
+        }
+
+        val filteredByCat = if (catFilter != null) {
+            filteredByView.filter { it.category == catFilter }
+        } else {
+            filteredByView
+        }
+
+        val quickFilteredDocs = applyQuickFilter(
+            documents = filteredByCat,
+            filter = activeQuickFilter,
+            nowMillis = nowMillis
+        )
+
+        val finalDocs = if (query.isNotBlank()) {
+            quickFilteredDocs.filter { uiModel ->
+                val translatedCategory = uiModel.categoryLabel?.let { stringResourceProvider.getString(it) }
+                DocumentSearchMatcher.matchesSearchQuery(uiModel, query, translatedCategory)
+            }
+        } else {
+            quickFilteredDocs
+        }
+
+        val state = if (
+            finalDocs.isEmpty() &&
+            filters.topLevelMode != DocumentsTopLevelMode.Favorites &&
+            filter is FolderFilter.All &&
+            query.isEmpty() &&
+            mapped.isEmpty() &&
+            folderList.isEmpty() &&
+            activeQuickFilter == null
+        ) {
+            DocumentsUiState.Empty
+        } else {
+            DocumentsUiState.Success(
+                documents = finalDocs,
+                homeViewCounts = homeViewCounts,
+                homeReminders = homeReminderUiModels,
+                allReminders = allReminderUiModels
+            )
+        }
+        logUiStateTiming(
+            startedAt = startedAt,
+            inputCount = docs.size,
+            finalCount = finalDocs.size,
+            folderCount = folderList.size,
+            reminderCount = reminders.size,
+            queryActive = query.isNotBlank(),
+            quickFilterActive = activeQuickFilter != null,
+            state = when (state) {
+                DocumentsUiState.Empty -> "empty"
+                is DocumentsUiState.Success -> "success"
+                is DocumentsUiState.Error -> "error"
+                DocumentsUiState.Loading -> "loading"
+            }
+        )
+        state
     }.catch { e ->
         privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))
         errorTracker.logNonFatal(e, "documents_load_failed")
@@ -965,10 +980,10 @@ private data class FilterInputs(
     val folders: List<FolderItem>,
     val quickFilter: QuickFilter?
 )
-private data class UiInputs(
-    val query: String,
-    val sortOrder: SortOrder,
-    val filters: FilterInputs
+private data class DocumentsSourceData(
+    val documents: List<DocumentItem>,
+    val reminders: List<DocumentReminder>,
+    val thumbnails: Map<Long, ResolvedThumbnail>
 )
 
 private data class HomeRecentDocuments(
