@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders.content
 
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -102,13 +102,14 @@ internal fun LazyListScope.folderRows(
     onFolderSelectionChange: (Long) -> Unit,
     highlightedFolderId: Long? = null
 ) {
-    items(
+    itemsIndexed(
         items = items,
-        key = { item -> "$keyPrefix-${item.kind.name}-${item.folder?.id ?: 0L}" }
-    ) { item ->
+        key = { _, item -> "$keyPrefix-${item.kind.name}-${item.folder?.id ?: 0L}" }
+    ) { index, item ->
         val folderId = item.folder?.id
         FolderHubRow(
             item = item,
+            last = index == items.lastIndex,
             selected = folderId != null && folderId in selectedFolderIds,
             highlighted = folderId != null && folderId == highlightedFolderId,
             selectionMode = isSelectionMode,

@@ -173,6 +173,11 @@ Rules:
 - `BeamSubsectionHeader` is reserved for quieter groups inside a screen section
   and uses `BeamType.subsectionHeader` (16sp/600/22sp) with `textSub`/
   `onSurfaceVariant`. Keep the caller-owned spacing and touch target unchanged.
+- The two header levels are intentional: use `BeamSectionHeader` only for a
+  main in-screen anchor such as `Letzte Dokumente`; use
+  `BeamSubsectionHeader` for grouped-menu and subgroup labels such as Settings,
+  Reminders and Foldery. Do not promote every titled group to the primary
+  section-header treatment.
 - Use `titleLarge` outside these shared headers for app bars, document titles and
   genuinely important cards.
 - Document names should generally allow two lines before ellipsizing.

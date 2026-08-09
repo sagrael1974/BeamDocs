@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -22,9 +21,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -48,10 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.PremiumRow
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
@@ -65,6 +66,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderRootMetaKind
 @Composable
 internal fun FolderHubRow(
     item: FolderHubItemUiModel,
+    last: Boolean,
     selected: Boolean,
     highlighted: Boolean,
     selectionMode: Boolean,
@@ -75,32 +77,43 @@ internal fun FolderHubRow(
     onLongClick: () -> Unit,
     onOptionsClick: () -> Unit
 ) {
+    val palette = BeamColors.current
     val isCustomFolder = item.kind == FolderHubItemKind.CUSTOM_FOLDER
-    FolderHubSwipeRevealRow(
-        enabled = isCustomFolder && !selectionMode,
-        isOpen = swipeOpen,
-        onOpenChange = onSwipeOpenChange,
-        onOptionsClick = onOptionsClick,
-        modifier = Modifier.padding(bottom = BeamUi.space4)
-    ) { revealProgress, closeReveal, revealOpen ->
-        FolderHubItemSurface(
-            item = item,
-            minHeight = BeamUi.folderHubRowMinHeight,
-            selected = selected,
-            highlighted = highlighted,
-            revealProgress = revealProgress,
-            showPinnedIndicator = showPinnedIndicator,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                if (revealOpen) {
-                    closeReveal()
-                } else {
-                    onClick()
-                }
-            },
-            onLongClick = onLongClick,
-            onOptionsClick = onOptionsClick
-        )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        FolderHubSwipeRevealRow(
+            enabled = isCustomFolder && !selectionMode,
+            isOpen = swipeOpen,
+            onOpenChange = onSwipeOpenChange,
+            onOptionsClick = onOptionsClick,
+            modifier = Modifier.fillMaxWidth()
+        ) { revealProgress, closeReveal, revealOpen ->
+            FolderHubItemSurface(
+                item = item,
+                minHeight = BeamUi.folderHubRowMinHeight,
+                selected = selected,
+                highlighted = highlighted,
+                revealProgress = revealProgress,
+                showPinnedIndicator = showPinnedIndicator,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    if (revealOpen) {
+                        closeReveal()
+                    } else {
+                        onClick()
+                    }
+                },
+                onLongClick = onLongClick,
+                onOptionsClick = onOptionsClick
+            )
+        }
+        if (!last) {
+            HorizontalDivider(
+                modifier = Modifier.padding(
+                    start = BeamUi.space20 + 36.dp + BeamUi.space8
+                ),
+                color = palette.divider
+            )
+        }
     }
 }
 
@@ -140,7 +153,7 @@ private fun FolderSelectionIndicator(
 }
 
 @Composable
-private fun rememberFolderCardSurfaceState(
+private fun rememberFolderRowSurfaceState(
     isPressed: Boolean,
     isHovered: Boolean,
     isFocused: Boolean,
@@ -149,10 +162,10 @@ private fun rememberFolderCardSurfaceState(
     containerLabel: String,
     borderLabel: String,
     scaleLabel: String
-): FolderCardSurfaceState {
+): FolderRowSurfaceState {
     val palette = BeamColors.current
     val stateLayer = BeamStateLayer.current
-    val restingContainer = palette.surface
+    val restingContainer = Color.Transparent
     val hoveredContainer = palette.surfaceMuted
     val containerColor by animateColorAsState(
         targetValue = when {
@@ -171,7 +184,6 @@ private fun rememberFolderCardSurfaceState(
             isFocused -> stateLayer.focusedBorder
             isSelected -> stateLayer.selectedBorder
             isHighlighted -> stateLayer.selectedBorder
-            isHovered -> palette.borderSoft
             else -> Color.Transparent
         },
         animationSpec = BeamMotion.fast(),
@@ -182,10 +194,9 @@ private fun rememberFolderCardSurfaceState(
         animationSpec = BeamMotion.springCritical(),
         label = scaleLabel
     )
-    return FolderCardSurfaceState(
+    return FolderRowSurfaceState(
         containerColor = containerColor,
         borderColor = borderColor,
-        shadowElevation = if (palette.isDark) BeamElevation.none else BeamElevation.raised,
         scale = scale
     )
 }
@@ -210,30 +221,15 @@ private fun FolderHubItemSurface(
     val isPressed by interactionSource.collectIsPressedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val surfaceState = rememberFolderCardSurfaceState(
+    val surfaceState = rememberFolderRowSurfaceState(
         isPressed = isPressed,
         isHovered = isHovered,
         isFocused = isFocused,
         isSelected = selected,
         isHighlighted = highlighted,
-        containerLabel = "folder_hub_card_container",
-        borderLabel = "folder_hub_card_border",
-        scaleLabel = "folder_hub_card_scale"
-    )
-    val trailingRadius by animateDpAsState(
-        targetValue = if (!isSystemFolder && revealProgress > 0.06f) {
-            BeamRadius.sm
-        } else {
-            BeamRadius.md
-        },
-        animationSpec = BeamMotion.fast(),
-        label = "folder_hub_card_trailing_radius"
-    )
-    val rowShape = RoundedCornerShape(
-        topStart = BeamRadius.md,
-        topEnd = trailingRadius,
-        bottomEnd = trailingRadius,
-        bottomStart = BeamRadius.md
+        containerLabel = "folder_hub_row_container",
+        borderLabel = "folder_hub_row_border",
+        scaleLabel = "folder_hub_row_scale"
     )
     val optionsAlpha = (1f - revealProgress * 1.8f).coerceIn(0f, 1f)
     val documentCountLabel = pluralStringResource(
@@ -259,7 +255,7 @@ private fun FolderHubItemSurface(
             append(pinnedLabel)
         }
     }
-    PremiumRow(
+    Box(
         modifier = modifier
             .scale(surfaceState.scale)
             .hoverable(interactionSource = interactionSource)
@@ -274,12 +270,13 @@ private fun FolderHubItemSurface(
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = cardDescription
-        },
-        selected = selected,
-        shape = rowShape,
-        containerColor = surfaceState.containerColor,
-        borderColor = surfaceState.borderColor,
-        shadowElevation = surfaceState.shadowElevation
+            }
+            .background(surfaceState.containerColor, RectangleShape)
+            .border(
+                width = BeamUi.borderHairline,
+                color = surfaceState.borderColor,
+                shape = RectangleShape
+            )
     ) {
         FolderHubRowContent(
             item = item,
@@ -337,9 +334,9 @@ private fun FolderHubRowContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    start = BeamUi.space16,
+                    start = BeamUi.space20,
                     top = BeamUi.space8,
-                    end = BeamUi.space16 + trailingRevealReserve,
+                    end = BeamUi.space20 + trailingRevealReserve,
                     bottom = BeamUi.space8
                 ),
             verticalAlignment = Alignment.CenterVertically
@@ -444,9 +441,8 @@ private fun FolderHubRowContent(
     }
 }
 
-private data class FolderCardSurfaceState(
+private data class FolderRowSurfaceState(
     val containerColor: Color,
     val borderColor: Color,
-    val shadowElevation: Dp,
     val scale: Float
 )

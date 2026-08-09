@@ -1,8 +1,16 @@
 # BeamDocs — section & row pattern audit
 
-Scope: every screen that renders a titled group of rows. Read-only audit; no code
-changed. Reference for the norm decision below and for the mockup prompt in
+Scope: every screen that renders a titled group of rows. The inventory below is
+the historical pre-rollout snapshot; the norm and current guidance are recorded
+after it. Reference for the norm decision and for the mockup prompt in
 `MOCKUP_PROMPT.md`.
+
+**Post-rollout correction:** a main screen section and a grouped subsection are
+different semantic levels. Main sections use `BeamSectionHeader` and
+`BeamType.sectionHeader` (20sp, SemiBold, 26sp line height, `primary`). Settings,
+Reminders and Foldery groups use `BeamSubsectionHeader` and
+`BeamType.subsectionHeader` (16sp, SemiBold, 22sp line height,
+`textSub`/`onSurfaceVariant`).
 
 ## 1. Section headers found in the codebase
 
@@ -73,18 +81,26 @@ The token layer is not the problem. `BeamUi`, `BeamRadius`, `BeamColors` and
 into six different section patterns and six different row patterns. The fix is a
 composition norm, not new tokens.
 
-The one real token gap: `BeamType.sectionTitle` maps to `titleSmall` (15sp),
-which is too small to function as a section anchor and is the reason every screen
-felt free to override it.
+The historical token gap was that `BeamType.sectionTitle` mapped to a compact
+role and was also reused for non-section titles. The current token layer keeps
+the roles explicit: `BeamType.sectionHeader` is the main-section token and
+`BeamType.subsectionHeader` is the quieter grouped-subsection token.
 
 ## 5. The norm (decision)
 
-**Section header**
-- Style: `headlineSmall` (22sp SemiBold) — remap `BeamType.sectionTitle` to it.
-- Colour: `primary`. This is the accent's single structural job; it is what makes
-  a section readable as a section.
-- Padding: `space20` horizontal, `space12` below, `space24` above the next section.
+**Main section header**
+- Component/token: `BeamSectionHeader` / `BeamType.sectionHeader`.
+- Style: 20sp SemiBold with 26sp line height.
+- Colour: `primary`. This is the accent's structural job for main sections.
+- Use for main screen anchors, such as `Letzte Dokumente` on Start.
 - Optional trailing action stays `labelLarge` / `primary` (already correct).
+
+**Grouped subsection header**
+- Component/token: `BeamSubsectionHeader` / `BeamType.subsectionHeader`.
+- Style: 16sp SemiBold with 22sp line height.
+- Colour: `textSub` or `onSurfaceVariant`.
+- Use for Settings, Reminders and Foldery groups. Caller-owned spacing,
+  existing row rhythm and minimum touch targets remain unchanged.
 
 **Row**
 - No card. No per-row shape, no border, no elevation. Background = the screen
@@ -116,10 +132,10 @@ Prerequisite: the deletion pass in `DESIGN_SYSTEM_REVIEW.md` steps 1–6. Severa
 files listed below are dead and must not be migrated, only removed.
 
 
-1. `BeamType.sectionTitle` → `headlineSmall`; add `BeamType.sectionTitleColor`.
-2. Rewrite `SettingsSectionCard` + `GroupedSettingsRow` to the norm; make `last`
-   drive the divider. Covers Settings, Backup, Signature, Privacy.
-3. Replace variants 3–6 with `BeamSectionHeader`; delete `DetailSectionLabel`.
-4. Detail screen sections (`DetailOcrSection`, `DetailSmartSuggestionSection`) —
-   collapse `compactAction`/`md`/literal-dp borders onto the norm.
-5. Folder hub — the largest surface, do last.
+1. Use `BeamSectionHeader` only for main screen sections.
+2. Use `BeamSubsectionHeader` for grouped Settings, Reminder and Foldery
+   subsections; do not promote them to the main-section style.
+3. Keep flat rows, indented dividers, 68dp minimum row height and 48dp minimum
+   touch targets unchanged while changing header altitude.
+4. Keep `SettingsProCard` and other deliberate card escapes as cards; they are
+   not section headers or ordinary rows.

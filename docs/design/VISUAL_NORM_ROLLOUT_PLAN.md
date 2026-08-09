@@ -1,6 +1,6 @@
 # BeamDocs — visual norm rollout plan
 
-Status: **complete — slices 1–7 implemented; Phase C remains open.** This is the design change, not more cleanup. Every slice
+Status: **complete — slices 1–7 implemented; post-rollout correction recorded; Phase C remains blocked until the correction is complete.** This is the design change, not more cleanup. Every slice
 from 2 onward is *supposed* to alter what the app looks like — that is the
 acceptance criterion, the opposite of the deletion work that preceded it.
 
@@ -41,6 +41,32 @@ ratchet test, `git diff --check`, and a device smoke test through Home → Folde
 `:app:compileDebugKotlin`, the design guard tests and `git diff --check`.
 Slice 7 retires the obsolete `sectionTitle` token after all section-header consumers have moved to `BeamSectionHeader`.
 It was verified with `:app:compileDebugKotlin`, `:app:testDebugUnitTest`, `git diff --check`, and the no-reference Kotlin ratchet.
+
+## 0c. Post-rollout correction
+
+Screenshot review after the first rollout showed that the flat-row norm was
+correct, but the header altitude was too strong when applied to every titled
+group. This correction is a follow-up to the rollout, not a new navigation or
+data-model change:
+
+- `BeamSectionHeader` remains the strong 20sp/26sp `primary` treatment for main
+  screen sections.
+- `BeamSubsectionHeader` is the quieter 16sp/22sp `textSub`/
+  `onSurfaceVariant` treatment for Settings, Reminders and Foldery groups.
+- Folder shortcuts keep counts in semantics only; `Fristen` uses a small amber
+  attention dot only when active reminders exist.
+- Reminder rows render the document name only when it differs from the reminder
+  title after trimmed, case-insensitive comparison.
+
+The correction's documentation/test slice is complete in this pass. Its
+acceptance evidence is the updated UI-system/audit/rollout documentation plus
+unit coverage for reminder-name rendering, shortcut count visibility and the
+active-reminder attention dot. The existing FolderHub and
+`DocumentReminderUiModelTest` suites remain required gates.
+
+Do not start Phase C (palette/shape cleanup) before this correction is complete
+and its UI/test gates have passed. Phase C can otherwise obscure whether a
+visual regression comes from hierarchy correction or structural cleanup.
 
 ---
 

@@ -239,7 +239,14 @@ would break it — grep for `getIdentifier` before starting.
 
 ---
 
-## Phase B — the norm (slices 8–10)
+## Phase B — the norm (slices 8–10) — SUPERSEDED
+
+> **Do not work from slices 8–10.** They never landed, and they are replaced by
+> `VISUAL_NORM_ROLLOUT_PLAN.md`, which re-cuts them as seven slices. Slice 8 as
+> written below is unsafe: `BeamType.sectionTitle` has two live consumers that
+> are not section headers (a bottom-sheet title and a paywall block title), and
+> retargeting the token would silently blow both from 15sp to 22sp. Kept here for
+> the reasoning only.
 
 First visual changes. Each slice is reviewable as a screenshot diff.
 

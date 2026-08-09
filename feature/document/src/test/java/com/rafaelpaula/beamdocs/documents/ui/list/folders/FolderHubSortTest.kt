@@ -355,14 +355,21 @@ class FolderHubSortTest {
 
     @Test
     fun `folder shortcut counts stay semantic and are not visible`() {
-        val presentation = FolderHubShortcutItem(
+        val unfiledPresentation = FolderHubShortcutItem(
             kind = FolderHubShortcutKind.UNFILED,
             target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED),
             count = 24
         ).presentation()
+        val remindersPresentation = FolderHubShortcutItem(
+            kind = FolderHubShortcutKind.REMINDERS,
+            target = FolderHubShortcutTarget.Reminders,
+            count = 1
+        ).presentation()
 
-        assertNull(presentation.visibleCount)
-        assertEquals(24, presentation.semanticCount)
+        assertNull(unfiledPresentation.visibleCount)
+        assertEquals(24, unfiledPresentation.semanticCount)
+        assertNull(remindersPresentation.visibleCount)
+        assertEquals(1, remindersPresentation.semanticCount)
     }
 
     @Test
