@@ -19,6 +19,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.data.signatures.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldKeywords
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
@@ -149,7 +150,15 @@ class PdfSigningRepository @Inject constructor(
                     ?: return@withReadablePdfSuspending SignedPdfOutcome.SignatureMissing
                 val signature = BitmapFactory.decodeByteArray(signatureBytes, 0, signatureBytes.size)
                     ?: return@withReadablePdfSuspending SignedPdfOutcome.SignatureMissing
-                val output = documentStore.createDocumentFile("${document.fileName.removeSuffix(".pdf")} - signed.pdf")
+                // Localized so a German UI does not hand back "… - signed". The
+                // resource is file-name-safe by contract; the store sanitizes and
+                // de-duplicates the result anyway. Signed status itself is carried
+                // by signatureSourceDocumentId, never by this name.
+                val signedBaseName = context.getString(
+                    R.string.signed_copy_file_name,
+                    document.fileName.removeSuffix(PdfExtension)
+                )
+                val output = documentStore.createDocumentFile("$signedBaseName$PdfExtension")
 
                 try {
                     // Overlay preserves the text layer / size; raster is the reliable
@@ -222,6 +231,10 @@ class PdfSigningRepository @Inject constructor(
                 "duration_ms" to PrivacySafeString.count(SystemClock.elapsedRealtime() - startMs)
             )
         )
+    }
+
+    private companion object {
+        private const val PdfExtension = ".pdf"
     }
 
     private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {

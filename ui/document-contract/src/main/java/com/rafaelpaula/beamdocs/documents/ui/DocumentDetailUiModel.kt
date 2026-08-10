@@ -113,10 +113,11 @@ fun DocumentItem.toDetailUiModel(
         preferredFolderId = preferredFolderId.takeIf { smartReady },
         preferredFolderName = preferredFolderName.takeIf { smartReady },
         preferredFolderMemoryRuleId = preferredFolderMemoryRuleId.takeIf { smartReady },
-        isSignedCopy = signatureSourceDocumentId != null
-            || fileName.contains(" - signed", ignoreCase = true)
-            || fileName.contains(" - podpisane", ignoreCase = true)
-            || fileName.contains(" - signiert", ignoreCase = true),
+        // Signed status is the FK and nothing else — the same rule the list model
+        // uses, so the two can never disagree. Name matching only ever produced
+        // false positives on imported or renamed files: every signed copy is
+        // created with signatureSourceDocumentId set.
+        isSignedCopy = signatureSourceDocumentId != null,
         requiresSignature = requiresSignature,
         sourceType = sourceType,
         analysisType = analysisType.takeIf { smartReady },
