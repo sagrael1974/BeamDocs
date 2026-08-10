@@ -66,7 +66,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderRootMetaKind
 @Composable
 internal fun FolderHubRow(
     item: FolderHubItemUiModel,
-    last: Boolean,
+    groupPosition: FolderGroupPosition,
     selected: Boolean,
     highlighted: Boolean,
     selectionMode: Boolean,
@@ -79,7 +79,13 @@ internal fun FolderHubRow(
 ) {
     val palette = BeamColors.current
     val isCustomFolder = item.kind == FolderHubItemKind.CUSTOM_FOLDER
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val isLastInGroup = groupPosition == FolderGroupPosition.LAST ||
+        groupPosition == FolderGroupPosition.SINGLE
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .folderGroupSurface(groupPosition)
+    ) {
         FolderHubSwipeRevealRow(
             enabled = isCustomFolder && !selectionMode,
             isOpen = swipeOpen,
@@ -106,7 +112,7 @@ internal fun FolderHubRow(
                 onOptionsClick = onOptionsClick
             )
         }
-        if (!last) {
+        if (!isLastInGroup) {
             HorizontalDivider(
                 modifier = Modifier.padding(
                     start = BeamUi.space20 + 36.dp + BeamUi.space8

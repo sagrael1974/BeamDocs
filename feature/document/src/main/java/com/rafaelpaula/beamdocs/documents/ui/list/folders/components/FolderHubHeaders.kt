@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSubsectionHeader
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -60,13 +61,10 @@ internal fun FolderHubLibraryHeader(
                 .heightIn(min = BeamUi.minTouchTarget),
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = stringResource(titleRes),
-                style = BeamType.cardTitle,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            // Same section-header norm as "Ostatnie dokumenty" on Home:
+            // BeamType.sectionHeader in `primary`.
+            BeamSectionHeader(
+                title = stringResource(titleRes),
                 modifier = Modifier.semantics { heading() }
             )
             if (activeFilterCount > 0) {

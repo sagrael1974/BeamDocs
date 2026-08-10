@@ -24,20 +24,31 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.folderLoadingRows() {
-    items(count = 4, key = { index -> "folder_loading_$index" }) { index ->
-        FolderHubLoadingRow(index = index, last = index == 3)
+    items(count = FolderLoadingRowCount, key = { index -> "folder_loading_$index" }) { index ->
+        FolderHubLoadingRow(
+            index = index,
+            groupPosition = folderGroupPositionFor(index = index, count = FolderLoadingRowCount)
+        )
     }
 }
 
+private const val FolderLoadingRowCount = 4
+
 @Composable
-private fun FolderHubLoadingRow(index: Int, last: Boolean) {
+private fun FolderHubLoadingRow(index: Int, groupPosition: FolderGroupPosition) {
     val palette = BeamColors.current
     val titleWidth = when (index % 3) {
         0 -> 0.76f
         1 -> 0.58f
         else -> 0.68f
     }
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val isLastInGroup = groupPosition == FolderGroupPosition.LAST ||
+        groupPosition == FolderGroupPosition.SINGLE
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .folderGroupSurface(groupPosition)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -75,7 +86,7 @@ private fun FolderHubLoadingRow(index: Int, last: Boolean) {
                 radius = BeamRadius.pill
             )
         }
-        if (!last) {
+        if (!isLastInGroup) {
             HorizontalDivider(
                 modifier = Modifier.padding(
                     start = BeamUi.space20 + 36.dp + BeamUi.space8

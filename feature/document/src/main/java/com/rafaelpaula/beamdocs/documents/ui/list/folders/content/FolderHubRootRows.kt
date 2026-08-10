@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRootGroupHeader
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRow
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.folderGroupPositionFor
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.splitPinnedFolderSections
 
 internal fun LazyListScope.folderRootRows(
@@ -109,7 +110,7 @@ internal fun LazyListScope.folderRows(
         val folderId = item.folder?.id
         FolderHubRow(
             item = item,
-            last = index == items.lastIndex,
+            groupPosition = folderGroupPositionFor(index = index, count = items.size),
             selected = folderId != null && folderId in selectedFolderIds,
             highlighted = folderId != null && folderId == highlightedFolderId,
             selectionMode = isSelectionMode,
