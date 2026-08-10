@@ -325,9 +325,14 @@ private fun FolderHubRowContent(
 ) {
     val palette = BeamColors.current
     val folderAccentContent = palette.iconSecondary
-    val folderMetaColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-        alpha = if (item.documentCount > 0) 0.88f else 0.70f
-    )
+    // Alpha over `onSurfaceVariant` pushed the empty-folder meta well below 4.5:1.
+    // Both states are opaque tokens now; the empty folder stays quieter through
+    // `textTertiary` instead of through transparency.
+    val folderMetaColor = if (item.documentCount > 0) {
+        palette.textSub
+    } else {
+        palette.textTertiary
+    }
     val folderOptionsLabel = stringResource(R.string.cd_folder_options)
     val trailingRevealReserve = if (isSystemFolder) 0.dp else BeamUi.folderRevealWidth * revealProgress
     Box(
@@ -348,7 +353,6 @@ private fun FolderHubRowContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             FolderHubFolderIcon(
-                item = item,
                 isSystemFolder = isSystemFolder,
                 modifier = Modifier.clearAndSetSemantics {}
             )
