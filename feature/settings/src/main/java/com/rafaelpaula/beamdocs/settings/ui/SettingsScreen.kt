@@ -344,13 +344,11 @@ fun SettingsScreen(
                         GroupedSettingsRow(
                             icon = BeamIcons.Favorite,
                             title = stringResource(R.string.settings_free_pro_info_title),
-                            subtitle = stringResource(
-                                if (isPro) {
-                                    R.string.settings_free_pro_info_desc_pro
-                                } else {
-                                    R.string.settings_free_pro_info_desc_free
-                                }
-                            ),
+                            // Free state: SettingsProCard above already states the 60-document
+                            // limit, so repeating it here would be the same sentence twice on
+                            // one screen. Only the Pro state needs its own subtitle.
+                            subtitle = stringResource(R.string.settings_free_pro_info_desc_pro)
+                                .takeIf { isPro },
                             onClick = onFreeProInfoClick
                         )
                         GroupedSettingsRow(

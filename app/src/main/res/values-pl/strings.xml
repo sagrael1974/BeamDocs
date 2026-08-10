@@ -218,7 +218,6 @@
         <item quantity="other">%d dokumentu</item>
     </plurals>
     <string name="action_show">Pokaż</string>
-    <string name="unsorted">Nieprzypisane</string>
     <string name="folder_deleted">Folder usunięty</string>
     <string name="documents_kept">dokumenty zachowane</string>
     <string name="delete_folder_title">Usunąć folder?</string>
@@ -236,7 +235,6 @@
     <string name="error_folder_already_exists">Folder o tej nazwie juz istnieje.</string>
     <string name="error_folder_create_failed">Nie udało się utworzyć folderu.</string>
     <string name="error_folder_rename_failed">Nie udało się zmienić nazwy folderu.</string>
-    <string name="unfiled_documents">Nieprzypisane</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy">Prywatność</string>
@@ -499,7 +497,6 @@
     <string name="cd_folder_options">Opcje folderu</string>
     <string name="folders_your_folders_section">Twoje foldery</string>
     <string name="folders_inbox_label">Skrzynka</string>
-    <string name="folders_unfiled_title">Bez folderu</string>
     <string name="folders_unfiled_subtitle">Dokumenty czekaj&#261;ce na uporz&#261;dkowanie</string>
     <string name="paywall_context_document_limit">Osiągnięto limit dokumentów</string>
     <string name="paywall_title_document_limit">Zachowaj wszystkie funkcje. Dodaj nielimitowane dokumenty.</string>

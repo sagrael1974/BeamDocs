@@ -161,7 +161,6 @@
     <string name="ocr_search_hint">Pesquisando… alguns documentos ainda estão sendo processados.</string>
     <string name="documents_moved_to">documentos movidos para</string>
     <string name="action_show">Mostrar</string>
-    <string name="unsorted">Não categorizado</string>
     <string name="folder_deleted">Pasta excluída</string>
     <string name="documents_kept">documentos mantidos</string>
     <string name="delete_folder_title">Excluir pasta?</string>
@@ -179,7 +178,6 @@
     <string name="error_folder_already_exists">Já existe uma pasta com este nome.</string>
     <string name="error_folder_create_failed">Não foi possível criar a pasta.</string>
     <string name="error_folder_rename_failed">Não foi possível renomear a pasta.</string>
-    <string name="unfiled_documents">Sem pasta</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Apenas processamento local</string>
@@ -420,7 +418,6 @@
     <string name="reminder_notification_title">Lembrete do documento</string>
     <string name="reminder_notification_private_body">Um lembrete de um documento guardado est&#225; chegando.</string>
     <string name="folders_inbox_label">ENTRADA</string>
-    <string name="folders_unfiled_title">Sem pasta</string>
     <string name="folders_unfiled_subtitle">Documentos para atribuir</string>
     <string name="folders_empty_body">Crie uma pasta para encontrar documentos salvos com mais facilidade.</string>
     <string name="folders_empty_body_with_documents">Documentos sem pasta continuam visíveis aqui. Crie uma pasta quando quiser organizá-los.</string>

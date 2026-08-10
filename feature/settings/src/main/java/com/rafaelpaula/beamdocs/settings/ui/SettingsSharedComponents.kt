@@ -166,12 +166,6 @@ private fun SettingsProCta(
                 maxLines = 2,
                 overflow = TextOverflow.Clip
             )
-            Icon(
-                imageVector = BeamIcons.ChevronRight,
-                contentDescription = null,
-                tint = palette.onPrimary,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
         }
     }
 }

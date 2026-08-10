@@ -67,6 +67,13 @@ internal data class FolderRootSections(
 
 const val MaxPinnedFolders = 4
 
+/**
+ * Shortcut visibility is specified, not incidental: `BeamDocs_UI_System.md:588-592` shows the
+ * unfiled pill only while at least one document is unassigned and the reminders pill only while
+ * saved reminders exist, and `:582` hides both in search mode. Pills that appear and disappear
+ * with the data are the intended behaviour — do not "stabilize" them. Pinned by
+ * `FolderHubSortTest`.
+ */
 internal fun folderHubShortcutItems(
     unfiledDocumentCount: Int,
     reminderCount: Int,

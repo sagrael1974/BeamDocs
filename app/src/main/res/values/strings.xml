@@ -214,7 +214,6 @@
         <item quantity="other">%d documents</item>
     </plurals>
     <string name="action_show">Show</string>
-    <string name="unsorted">Unsorted</string>
     <string name="quick_filter_recent">Recent</string>
     <string name="quick_filter_this_month">This month</string>
     <string name="quick_filter_invoices">Invoices</string>
@@ -235,7 +234,6 @@
     <string name="error_folder_already_exists">A folder with this name already exists.</string>
     <string name="error_folder_create_failed">Could not create the folder.</string>
     <string name="error_folder_rename_failed">Could not rename the folder.</string>
-    <string name="unfiled_documents">Unfiled</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy">Privacy</string>
@@ -483,7 +481,6 @@
     <string name="folders_empty_body">Create a folder to keep saved documents easier to find.</string>
     <string name="folders_empty_body_with_documents">Your unfiled documents stay visible here. Create a folder when you are ready to organize them.</string>
     <string name="folders_inbox_label">Inbox</string>
-    <string name="folders_unfiled_title">No folder</string>
     <string name="folders_unfiled_subtitle">Documents waiting to be organized</string>
     <string name="folder_search_placeholder">Search folders and documents</string>
     <string name="folders_search_empty_title">No results</string>

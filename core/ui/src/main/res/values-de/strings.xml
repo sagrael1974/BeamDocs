@@ -268,7 +268,6 @@
         <item quantity="other">%d Dokumente</item>
     </plurals>
     <string name="action_show">Anzeigen</string>
-    <string name="unsorted">Unsortiert</string>
     <string name="scan_ready_to_review">Scan bereit zur Prüfung</string>
     <string name="import_ready_to_review">PDF bereit zur Prüfung</string>
     <string name="folder_deleted">Ordner gelöscht</string>
@@ -682,6 +681,5 @@
     <string name="welcome_value_status_free_title">Pro - kommt bald</string>
     <string name="welcome_value_status_free_body">Unbegrenzt gespeicherte Dokumente, sobald Pro verfuegbar ist.</string>
     <string name="settings_free_pro_info_title">BeamDocs Free und Pro</string>
-    <string name="settings_free_pro_info_desc_free">Free enthaelt alle Funktionen bis zu 60 Dokumente.</string>
     <string name="settings_free_pro_info_desc_pro">Pro ist aktiv: unbegrenzte Dokumente.</string>
 </resources>

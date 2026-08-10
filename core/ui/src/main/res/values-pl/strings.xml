@@ -269,7 +269,6 @@
         <item quantity="other">%d dokumentu</item>
     </plurals>
     <string name="action_show">Pokaż</string>
-    <string name="unsorted">Nieprzypisane</string>
     <string name="folder_deleted">Folder usunięty</string>
     <string name="documents_kept">dokumenty zachowane</string>
     <string name="delete_folder_title">Usunąć folder?</string>
@@ -682,6 +681,5 @@
     <string name="welcome_value_status_free_title">Pro - wkr&#243;tce</string>
     <string name="welcome_value_status_free_body">Bez limitu zapisanych dokument&#243;w, gdy Pro b&#281;dzie dost&#281;pny.</string>
     <string name="settings_free_pro_info_title">Plan Free i Pro</string>
-    <string name="settings_free_pro_info_desc_free">Free obejmuje wszystkie funkcje do 60 dokument&#243;w.</string>
     <string name="settings_free_pro_info_desc_pro">Pro jest aktywny: bez limitu dokument&#243;w.</string>
 </resources>

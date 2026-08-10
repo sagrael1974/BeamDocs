@@ -166,7 +166,6 @@
     <string name="ocr_search_hint">Zoeken… sommige documenten worden nog verwerkt.</string>
     <string name="documents_moved_to">documenten verplaatst naar</string>
     <string name="action_show">Weergeven</string>
-    <string name="unsorted">Ongeordend</string>
     <string name="folder_deleted">Map verwijderd</string>
     <string name="documents_kept">documenten behouden</string>
     <string name="delete_folder_title">Map verwijderen?</string>
@@ -184,7 +183,6 @@
     <string name="error_folder_already_exists">Er bestaat al een map met deze naam.</string>
     <string name="error_folder_create_failed">Map kon niet worden aangemaakt.</string>
     <string name="error_folder_rename_failed">Map kon niet worden hernoemd.</string>
-    <string name="unfiled_documents">Niet ingedeeld</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Alleen lokale verwerking</string>
@@ -427,7 +425,6 @@
     <string name="reminder_notification_title">Documentherinnering</string>
     <string name="reminder_notification_private_body">Een herinnering voor een opgeslagen document komt eraan.</string>
     <string name="folders_inbox_label">INBOX</string>
-    <string name="folders_unfiled_title">Geen map</string>
     <string name="folders_unfiled_subtitle">Documenten om toe te wijzen</string>
     <string name="folders_empty_body">Maak een map om opgeslagen documenten makkelijker terug te vinden.</string>
     <string name="folders_empty_body_with_documents">Documenten zonder map blijven hier zichtbaar. Maak een map wanneer je ze wilt ordenen.</string>

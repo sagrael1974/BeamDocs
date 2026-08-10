@@ -14,12 +14,12 @@ internal fun selectedViewLabel(
     folders: List<FolderItem>
 ): String {
     return when {
-        activeQuickFilter == QuickFilter.Unfiled -> stringResource(R.string.unsorted)
+        activeQuickFilter == QuickFilter.Unfiled -> stringResource(R.string.unfiled_documents)
         activeQuickFilter == QuickFilter.Recent -> stringResource(R.string.quick_filter_recent)
         activeQuickFilter == QuickFilter.ThisMonth -> stringResource(R.string.quick_filter_this_month)
         activeQuickFilter == QuickFilter.Receipts -> stringResource(R.string.category_folder_receipt)
         activeQuickFilter == QuickFilter.Invoices -> stringResource(R.string.quick_filter_invoices)
-        currentFilter is FolderFilter.Unfiled -> stringResource(R.string.unsorted)
+        currentFilter is FolderFilter.Unfiled -> stringResource(R.string.unfiled_documents)
         currentFilter is FolderFilter.Folder -> folders
             .firstOrNull { it.id == currentFilter.id }
             ?.name

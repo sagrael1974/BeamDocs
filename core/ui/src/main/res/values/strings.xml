@@ -263,7 +263,6 @@
         <item quantity="other">%d documents</item>
     </plurals>
     <string name="action_show">Show</string>
-    <string name="unsorted">Unsorted</string>
     <string name="quick_filter_recent">Recent</string>
     <string name="quick_filter_this_month">This month</string>
     <string name="quick_filter_invoices">Invoices</string>
@@ -675,6 +674,5 @@
     <string name="welcome_value_status_free_title">Pro - coming soon</string>
     <string name="welcome_value_status_free_body">Unlimited saved documents when Pro is available.</string>
     <string name="settings_free_pro_info_title">BeamDocs Free and Pro</string>
-    <string name="settings_free_pro_info_desc_free">Free includes all features up to 60 documents.</string>
     <string name="settings_free_pro_info_desc_pro">Pro is active: unlimited documents.</string>
 </resources>

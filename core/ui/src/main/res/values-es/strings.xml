@@ -183,7 +183,6 @@
     <string name="ocr_search_hint">Buscando… algunos documentos aún se están procesando.</string>
     <string name="documents_moved_to">documentos movidos a</string>
     <string name="action_show">Ver</string>
-    <string name="unsorted">Sin clasificar</string>
     <string name="folder_deleted">Carpeta eliminada</string>
     <string name="documents_kept">documentos conservados</string>
     <string name="delete_folder_title">¿Eliminar carpeta?</string>
@@ -533,4 +532,6 @@
     <string name="folder_selection_more">Más acciones de carpeta</string>
     <string name="folder_selection_options">Opciones</string>
     <string name="folder_swipe_options">Opciones</string>
+    <string name="settings_free_pro_info_title">BeamDocs Free y Pro</string>
+    <string name="settings_free_pro_info_desc_pro">Pro está activo: documentos ilimitados.</string>
 </resources>

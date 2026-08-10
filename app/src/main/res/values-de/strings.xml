@@ -219,7 +219,6 @@
         <item quantity="other">%d Dokumente</item>
     </plurals>
     <string name="action_show">Anzeigen</string>
-    <string name="unsorted">Unsortiert</string>
     <string name="scan_ready_to_review">Scan bereit zur Prüfung</string>
     <string name="import_ready_to_review">PDF bereit zur Prüfung</string>
     <string name="folder_deleted">Ordner gelöscht</string>
@@ -239,7 +238,6 @@
     <string name="error_folder_already_exists">Ein Ordner mit diesem Namen existiert bereits.</string>
     <string name="error_folder_create_failed">Ordner konnte nicht erstellt werden.</string>
     <string name="error_folder_rename_failed">Ordner konnte nicht umbenannt werden.</string>
-    <string name="unfiled_documents">Unsortiert</string>
 
     <!-- Privacy & Transparenz -->
     <string name="privacy">Datenschutz</string>
@@ -488,7 +486,6 @@
     <string name="analysis_type_note">Notiz</string>
     <string name="analysis_type_other">Dokument</string>
     <string name="folders_inbox_label">EINGANG</string>
-    <string name="folders_unfiled_title">Ohne Ordner</string>
     <string name="folders_unfiled_subtitle">Dokumente zum Zuordnen</string>
     <string name="folders_empty_body">Erstelle einen Ordner, damit gespeicherte Dokumente leichter zu finden sind.</string>
     <string name="folders_empty_body_with_documents">Dokumente ohne Ordner bleiben hier sichtbar. Erstelle einen Ordner, wenn du sie organisieren möchtest.</string>

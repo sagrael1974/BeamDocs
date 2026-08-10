@@ -182,7 +182,6 @@
     <string name="ocr_search_hint">Recherche en cours… certains documents sont encore en cours de traitement.</string>
     <string name="documents_moved_to">documents déplacés vers</string>
     <string name="action_show">Afficher</string>
-    <string name="unsorted">Non classé</string>
     <string name="folder_deleted">Dossier supprimé</string>
     <string name="documents_kept">documents conservés</string>
     <string name="delete_folder_title">Supprimer le dossier ?</string>
@@ -533,4 +532,6 @@
     <string name="folder_selection_more">Autres actions de dossier</string>
     <string name="folder_selection_options">Options</string>
     <string name="folder_swipe_options">Options</string>
+    <string name="settings_free_pro_info_title">BeamDocs Free et Pro</string>
+    <string name="settings_free_pro_info_desc_pro">Pro est actif : documents illimités.</string>
 </resources>

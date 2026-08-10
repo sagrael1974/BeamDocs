@@ -160,7 +160,6 @@
     <string name="ocr_search_hint">Recherche en cours… certains documents sont encore en cours de traitement.</string>
     <string name="documents_moved_to">documents déplacés vers</string>
     <string name="action_show">Afficher</string>
-    <string name="unsorted">Non classé</string>
     <string name="folder_deleted">Dossier supprimé</string>
     <string name="documents_kept">documents conservés</string>
     <string name="delete_folder_title">Supprimer le dossier ?</string>
@@ -178,7 +177,6 @@
     <string name="error_folder_already_exists">Un dossier avec ce nom existe déjà.</string>
     <string name="error_folder_create_failed">Impossible de créer le dossier.</string>
     <string name="error_folder_rename_failed">Impossible de renommer le dossier.</string>
-    <string name="unfiled_documents">Non classé</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Traitement local uniquement</string>
@@ -420,7 +418,6 @@
     <string name="reminder_notification_title">Rappel de document</string>
     <string name="reminder_notification_private_body">Un rappel de document enregistr&#233; approche.</string>
     <string name="folders_inbox_label">BO&#206;TE</string>
-    <string name="folders_unfiled_title">Sans dossier</string>
     <string name="folders_unfiled_subtitle">Documents &#224; classer</string>
     <string name="folders_empty_body">Créez un dossier pour retrouver plus facilement vos documents enregistrés.</string>
     <string name="folders_empty_body_with_documents">Vos documents sans dossier restent visibles ici. Créez un dossier quand vous voulez les organiser.</string>

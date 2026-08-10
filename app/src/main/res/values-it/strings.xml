@@ -165,7 +165,6 @@
     <string name="ocr_search_hint">Ricerca in corso… alcuni documenti sono ancora in fase di elaborazione.</string>
     <string name="documents_moved_to">documenti spostati in</string>
     <string name="action_show">Mostra</string>
-    <string name="unsorted">Non classificato</string>
     <string name="folder_deleted">Cartella eliminata</string>
     <string name="documents_kept">documenti conservati</string>
     <string name="delete_folder_title">Eliminare la cartella?</string>
@@ -183,7 +182,6 @@
     <string name="error_folder_already_exists">Esiste già una cartella con questo nome.</string>
     <string name="error_folder_create_failed">Impossibile creare la cartella.</string>
     <string name="error_folder_rename_failed">Impossibile rinominare la cartella.</string>
-    <string name="unfiled_documents">Non archiviato</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Solo elaborazione locale</string>
@@ -435,7 +433,6 @@
     <string name="reminder_notification_title">Promemoria documento</string>
     <string name="reminder_notification_private_body">Si avvicina un promemoria per un documento salvato.</string>
     <string name="folders_inbox_label">IN ARRIVO</string>
-    <string name="folders_unfiled_title">Senza cartella</string>
     <string name="folders_unfiled_subtitle">Documenti da assegnare</string>
     <string name="folders_empty_body">Crea una cartella per trovare più facilmente i documenti salvati.</string>
     <string name="folders_empty_body_with_documents">I documenti senza cartella restano visibili qui. Crea una cartella quando vuoi organizzarli.</string>

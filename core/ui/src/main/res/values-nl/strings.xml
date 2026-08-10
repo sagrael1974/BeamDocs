@@ -188,7 +188,6 @@
     <string name="ocr_search_hint">Zoeken… sommige documenten worden nog verwerkt.</string>
     <string name="documents_moved_to">documenten verplaatst naar</string>
     <string name="action_show">Weergeven</string>
-    <string name="unsorted">Ongeordend</string>
     <string name="folder_deleted">Map verwijderd</string>
     <string name="documents_kept">documenten behouden</string>
     <string name="delete_folder_title">Map verwijderen?</string>
@@ -540,4 +539,6 @@
     <string name="folder_selection_more">Meer mapacties</string>
     <string name="folder_selection_options">Opties</string>
     <string name="folder_swipe_options">Opties</string>
+    <string name="settings_free_pro_info_title">BeamDocs Free en Pro</string>
+    <string name="settings_free_pro_info_desc_pro">Pro is actief: onbeperkte documenten.</string>
 </resources>

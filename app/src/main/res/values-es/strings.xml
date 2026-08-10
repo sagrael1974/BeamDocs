@@ -161,7 +161,6 @@
     <string name="ocr_search_hint">Buscando… algunos documentos aún se están procesando.</string>
     <string name="documents_moved_to">documentos movidos a</string>
     <string name="action_show">Ver</string>
-    <string name="unsorted">Sin clasificar</string>
     <string name="folder_deleted">Carpeta eliminada</string>
     <string name="documents_kept">documentos conservados</string>
     <string name="delete_folder_title">¿Eliminar carpeta?</string>
@@ -179,7 +178,6 @@
     <string name="error_folder_already_exists">Ya existe una carpeta con este nombre.</string>
     <string name="error_folder_create_failed">No se pudo crear la carpeta.</string>
     <string name="error_folder_rename_failed">No se pudo cambiar el nombre de la carpeta.</string>
-    <string name="unfiled_documents">Sin clasificar</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Solo procesamiento local</string>
@@ -420,7 +418,6 @@
     <string name="reminder_notification_title">Recordatorio de documento</string>
     <string name="reminder_notification_private_body">Se acerca un recordatorio de un documento guardado.</string>
     <string name="folders_inbox_label">ENTRADA</string>
-    <string name="folders_unfiled_title">Sin carpeta</string>
     <string name="folders_unfiled_subtitle">Documentos por asignar</string>
     <string name="folders_empty_body">Crea una carpeta para encontrar mejor tus documentos guardados.</string>
     <string name="folders_empty_body_with_documents">Los documentos sin carpeta siguen visibles aquí. Crea una carpeta cuando quieras organizarlos.</string>
