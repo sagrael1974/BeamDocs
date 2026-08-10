@@ -603,6 +603,11 @@ object BeamUi {
     val folderHubRowMinHeight = 68.dp
     /** Width the folder hub row reveals behind itself for the swipe options. */
     val folderRevealWidth = 104.dp
+    /**
+     * Size of the folder icon tile. Also drives the folder row divider inset, so the
+     * separator always starts where the folder title starts.
+     */
+    val folderRowIconContainer = 36.dp
     val settingsRowMinHeight = 68.dp
     val settingsRowIconContainer = 42.dp
     val settingsRowVerticalPadding = 14.dp

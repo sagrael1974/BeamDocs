@@ -36,7 +36,7 @@ internal fun FolderHubFolderIcon(
 ) {
     val palette = BeamColors.current
     Surface(
-        modifier = modifier.size(36.dp),
+        modifier = modifier.size(BeamUi.folderRowIconContainer),
         shape = RoundedCornerShape(BeamRadius.lg),
         color = palette.surfaceMuted,
         contentColor = palette.iconSecondary,

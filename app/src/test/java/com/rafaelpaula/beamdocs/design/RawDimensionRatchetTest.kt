@@ -94,10 +94,15 @@ class RawDimensionRatchetTest {
         /**
          * Lower this whenever a slice removes literals. Never raise it.
          *
-         * 123 - the folder shortcut attention dot now reads BeamUi.attentionDot,
-         * which the top pill's filter dot shares.
+         * 121 - the adaptive shortcut slice dropped the two chip width caps that
+         * fought FlowRow, and the folder icon tile plus the row divider inset now
+         * read BeamUi.folderRowIconContainer.
+         *
+         * The grouped-surface slice had left the tree at 125 without moving this
+         * ceiling, so the ratchet was already red before this slice; 121 is the
+         * measured count, not a relaxation.
          */
-        private const val MaxRawDimensionLiterals = 123
+        private const val MaxRawDimensionLiterals = 121
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

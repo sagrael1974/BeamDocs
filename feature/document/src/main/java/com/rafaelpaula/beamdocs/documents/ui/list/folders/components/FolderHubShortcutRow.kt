@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -39,21 +42,45 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShortcutKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShortcutTarget
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.presentation
 
+private const val SHORTCUTS_PER_LINE = 2
+
+/**
+ * Above this font scale two pills no longer leave a label enough width to wrap in
+ * two lines on a 320dp screen, so the row falls back to one pill per line.
+ */
+private const val SINGLE_COLUMN_FONT_SCALE = 1.5f
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FolderHubShortcutRow(
     shortcuts: List<FolderHubShortcutItem>,
     onShortcutClick: (FolderHubShortcutTarget) -> Unit
 ) {
-    Row(
+    val shortcutsPerLine = if (LocalDensity.current.fontScale >= SINGLE_COLUMN_FONT_SCALE) {
+        1
+    } else {
+        SHORTCUTS_PER_LINE
+    }
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        maxItemsInEachRow = shortcutsPerLine
     ) {
-        shortcuts.forEach { shortcut ->
+        shortcuts.forEachIndexed { index, shortcut ->
+            // Only a line that actually holds two pills splits the width evenly. A pill
+            // alone on its line keeps its content width instead of stretching edge to
+            // edge, which would destroy the slim shortcut character.
+            val sharesItsLine = shortcutsPerLine > 1 &&
+                (index % shortcutsPerLine != 0 || index + 1 <= shortcuts.lastIndex)
             FolderHubShortcutPill(
                 shortcut = shortcut,
                 onClick = { onShortcutClick(shortcut.target) },
-                modifier = Modifier.widthIn(min = 132.dp, max = 172.dp)
+                modifier = if (sharesItsLine) {
+                    Modifier.weight(1f)
+                } else {
+                    Modifier.widthIn(min = 132.dp)
+                }
             )
         }
     }
@@ -102,7 +129,9 @@ private fun FolderHubShortcutPill(
                 color = palette.textSub,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 168.dp)
+                // `fill = false` keeps a short label centred while still handing the
+                // label the whole remaining width it needs to wrap instead of clip.
+                modifier = Modifier.weight(1f, fill = false)
             )
             if (presentation.showReminderAttentionDot) {
                 Spacer(Modifier.width(BeamUi.space8))

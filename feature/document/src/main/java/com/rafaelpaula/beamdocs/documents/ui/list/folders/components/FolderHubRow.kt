@@ -115,7 +115,7 @@ internal fun FolderHubRow(
         if (!isLastInGroup) {
             HorizontalDivider(
                 modifier = Modifier.padding(
-                    start = BeamUi.space20 + 36.dp + BeamUi.space8
+                    start = BeamUi.space20 + BeamUi.folderRowIconContainer + BeamUi.space8
                 ),
                 color = palette.divider
             )
