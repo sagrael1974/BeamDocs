@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -57,7 +59,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -98,12 +102,35 @@ internal fun BeamDocsBottomNavigation(
             importMenuExpanded = false
         }
     }
-    val shellHeight = if (LocalDensity.current.fontScale >= 1.7f) {
+    val density = LocalDensity.current
+    val shellHeight = if (density.fontScale >= 1.7f) {
         BeamUi.bottomNavLargeTextSlotHeight
     } else {
         BeamUi.bottomNavSlotHeight
     }
     val navPillHeight = shellHeight
+    // Wide items and the label style must match what the item actually renders,
+    // otherwise the fit decision below is measured against the wrong box.
+    val useWideLargeTextItems = density.fontScale >= 1.3f
+    val navLabelStyle = MaterialTheme.typography.labelSmall
+    val navLabels = bottomDestinations.map { stringResource(it.labelRes) }
+    val textMeasurer = rememberTextMeasurer()
+    val navLabelWidths = remember(navLabels, density, navLabelStyle) {
+        navLabels.map { label ->
+            with(density) {
+                textMeasurer.measure(
+                    text = AnnotatedString(label),
+                    style = navLabelStyle,
+                    maxLines = 1,
+                    softWrap = false
+                ).size.width.toDp()
+            }
+        }
+    }
+    val adaptivePolicy = BeamUi.adaptivePolicyFor(
+        width = LocalConfiguration.current.screenWidthDp.dp,
+        fontScale = density.fontScale
+    )
     Box(
         modifier = modifier
             .fillMaxWidth(),
@@ -145,24 +172,44 @@ internal fun BeamDocsBottomNavigation(
                         .padding(horizontal = BeamUi.space4),
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .fillMaxHeight(),
-                        horizontalArrangement = Arrangement.spacedBy(0.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .fillMaxHeight()
                     ) {
-                        bottomDestinations.forEachIndexed { index, destination ->
-                            BeamDocsBottomNavigationItem(
-                                destination = destination,
-                                selected = selectedDestination == destination,
-                                isFirst = index == 0,
-                                isLast = index == bottomDestinations.lastIndex,
-                                visuals = visuals,
-                                onClick = { onDestinationClick(destination.route) },
-                                enabled = enabled,
-                                modifier = Modifier.weight(1f)
-                            )
+                        // Labels are measured against the room a destination
+                        // actually has. Clipping is a spec violation, so when a
+                        // label (German `Einstellungen`) cannot fit, the whole bar
+                        // falls back to icon-priority instead of ellipsizing.
+                        val showLabels = shouldShowBottomNavLabels(
+                            availableLabelWidth = bottomNavLabelAvailableWidth(
+                                navPillInnerWidth = maxWidth,
+                                destinationCount = bottomDestinations.size,
+                                useWideItems = useWideLargeTextItems
+                            ),
+                            labelWidths = navLabelWidths,
+                            policy = adaptivePolicy
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(),
+                            horizontalArrangement = Arrangement.spacedBy(0.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            bottomDestinations.forEachIndexed { index, destination ->
+                                BeamDocsBottomNavigationItem(
+                                    destination = destination,
+                                    selected = selectedDestination == destination,
+                                    isFirst = index == 0,
+                                    isLast = index == bottomDestinations.lastIndex,
+                                    visuals = visuals,
+                                    showLabel = showLabels,
+                                    onClick = { onDestinationClick(destination.route) },
+                                    enabled = enabled,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
@@ -210,6 +257,7 @@ private fun BeamDocsBottomNavigationItem(
     isFirst: Boolean,
     isLast: Boolean,
     visuals: BottomNavVisuals,
+    showLabel: Boolean,
     onClick: () -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier
@@ -261,19 +309,23 @@ private fun BeamDocsBottomNavigationItem(
             ) {
                 Icon(
                     imageVector = if (selected) destination.activeIcon else destination.icon,
-                    contentDescription = null,
+                    // Icon-priority fallback: with the label hidden the icon is the
+                    // only thing left, so it has to name the destination itself.
+                    contentDescription = if (showLabel) null else label,
                     tint = contentColor,
                     modifier = Modifier.size(iconSize)
                 )
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (showLabel) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
