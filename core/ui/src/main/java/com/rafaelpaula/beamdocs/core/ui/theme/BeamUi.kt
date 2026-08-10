@@ -554,6 +554,10 @@ object BeamUi {
     val documentMetadataItemMinHeight = 20.dp
     val compactPillPaddingVertical = 2.dp
     val searchIconButtonVisualSize = 40.dp
+    // Small state dot marking "something is active here" on a pill or icon action.
+    val attentionDot = 6.dp
+    // Diagonal nudge that lifts an attention dot off the corner of the icon it annotates.
+    val attentionDotOffset = 3.dp
     val chipPaddingHorizontal = 10.dp
     val chipPaddingVertical = 6.dp
     val smartIconContainer = 32.dp

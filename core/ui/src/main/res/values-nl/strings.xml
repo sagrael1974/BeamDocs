@@ -525,6 +525,7 @@
     <string name="folders_your_folders_section">Je mappen</string>
     <string name="folders_search_results_title">Resultaten</string>
     <string name="folder_filter_sort">Mappen sorteren en filteren</string>
+    <string name="folder_filter_state_active">Weergave aangepast</string>
     <string name="folder_sort_filter_sheet_title">Sorteren en filteren</string>
     <string name="folder_sort_filter_section_sort">Sorteren</string>
     <string name="folder_sort_filter_section_show">Tonen</string>

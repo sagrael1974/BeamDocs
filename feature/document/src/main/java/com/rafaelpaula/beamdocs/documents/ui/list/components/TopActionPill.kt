@@ -1,7 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,8 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -31,6 +35,10 @@ internal data class TopActionPillAction(
     val icon: ImageVector,
     val contentDescription: String,
     val enabled: Boolean = true,
+    /** Sage dot marking that the action currently deviates from its default state. */
+    val showActiveDot: Boolean = false,
+    /** TalkBack equivalent of [showActiveDot]; the dot itself stays out of semantics. */
+    val stateDescription: String? = null,
     val onClick: () -> Unit
 )
 
@@ -56,14 +64,33 @@ internal fun TopActionPill(
                 enabled = action.enabled,
                 modifier = Modifier
                     .size(BeamUi.minTouchTarget)
-                    .semantics { role = Role.Button }
+                    .semantics {
+                        role = Role.Button
+                        action.stateDescription?.let { stateDescription = it }
+                    }
             ) {
-                Icon(
-                    imageVector = action.icon,
-                    contentDescription = action.contentDescription,
-                    tint = if (action.enabled) iconColor else disabledIconColor,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = action.icon,
+                        contentDescription = action.contentDescription,
+                        tint = if (action.enabled) iconColor else disabledIconColor,
+                        modifier = Modifier.size(BeamUi.iconMd)
+                    )
+                    if (action.showActiveDot) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(
+                                    x = BeamUi.attentionDotOffset,
+                                    y = -BeamUi.attentionDotOffset
+                                )
+                                .size(BeamUi.attentionDot)
+                                .clip(RoundedCornerShape(BeamRadius.pill))
+                                .background(palette.primary)
+                                .clearAndSetSemantics {}
+                        )
+                    }
+                }
             }
         }
     }

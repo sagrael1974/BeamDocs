@@ -57,6 +57,10 @@ fun FolderHubContent(
     searchOpenRequestVersion: Int = 0,
     searchActive: Boolean = false,
     activeQuickFilter: QuickFilter? = null,
+    folderSort: FolderUiSort = DefaultFolderUiSort,
+    folderShowFilters: Set<FolderHubShowFilter> = emptySet(),
+    onResetFolderFilters: () -> Unit = {},
+    onFilterActionAvailableChanged: (Boolean) -> Unit = {},
     onSearchQueryChange: (String) -> Unit = {},
     onQuickFilterSelected: (QuickFilter?) -> Unit,
     onDocumentListFilterSelected: (DocumentListFilter) -> Unit,
@@ -71,13 +75,6 @@ fun FolderHubContent(
     onRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit = {}
 ) {
     var showCreateFolderSheet by remember { mutableStateOf(false) }
-    var folderSort by rememberSaveable { mutableStateOf(FolderUiSort.NEWEST) }
-    var folderShowFilterKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val folderShowFilters = remember(folderShowFilterKeys) {
-        folderShowFilterKeys
-            .mapNotNull { key -> runCatching { FolderHubShowFilter.valueOf(key) }.getOrNull() }
-            .toSet()
-    }
     val unfiledName = stringResource(R.string.folders_unfiled_title)
     val hub = remember(documents, folders, reminders, unfiledName) {
         FolderHubUiMapper.map(
@@ -162,6 +159,14 @@ fun FolderHubContent(
         customFolderCount = customItems.size,
         query = query
     )
+    val isFilterActionAvailable = shouldShowFolderFilterAction(
+        isSearchActive = isSearchActive,
+        searchExpanded = searchExpanded,
+        activeQuickFilter = activeQuickFilter,
+        showFilters = folderShowFilters,
+        customFolderCount = customItems.size,
+        query = query
+    )
     val isFoldersRootWithoutCustomFoldersVisible = isFoldersRootWithoutCustomFoldersVisible(
         isLoading = isLoading,
         isSearchActive = isSearchActive,
@@ -180,6 +185,9 @@ fun FolderHubContent(
     }
     LaunchedEffect(isFoldersRootWithoutCustomFoldersVisible) {
         onRootWithoutCustomFoldersVisibleChanged(isFoldersRootWithoutCustomFoldersVisible)
+    }
+    LaunchedEffect(isFilterActionAvailable) {
+        onFilterActionAvailableChanged(isFilterActionAvailable)
     }
     LaunchedEffect(searchOpenRequestVersion) {
         if (searchOpenRequestVersion > 0) {
@@ -207,6 +215,7 @@ fun FolderHubContent(
         val listState = if (isSearchActive) searchListState else rootListState
         val latestVisibleFolderItems by rememberUpdatedState(visibleFolderItems)
         val latestListState by rememberUpdatedState(listState)
+        val latestHasUtilityHeader by rememberUpdatedState(showFolderUtilityHeader)
         val latestUsePinnedSections by rememberUpdatedState(
             shouldUsePinnedFolderSections(
                 isSearchActive = isSearchActive,
@@ -247,6 +256,7 @@ fun FolderHubContent(
                     folderId = created.folder.id,
                     visibleItems = latestVisibleFolderItems,
                     hasShortcutRow = hasRootShortcutRow,
+                    hasUtilityHeader = latestHasUtilityHeader,
                     usePinnedSections = latestUsePinnedSections
                 )
             )
@@ -303,24 +313,11 @@ fun FolderHubContent(
                         folderUtilityHeaderSection(
                             isSearchActive = isSearchActive,
                             activeQuickFilter = activeQuickFilter,
-                            sort = folderSort,
                             showFilters = folderShowFilters,
                             searchRowVisible = searchActive || searchExpanded || searchQuery.isNotBlank(),
                             searchQuery = searchQuery,
                             searchOpenRequestVersion = searchOpenRequestVersion,
-                            onResetFilters = {
-                                folderShowFilterKeys = emptyList()
-                            },
-                            onSortChange = { folderSort = it },
-                            onShowFilterChange = { selectedFilter ->
-                                val nextFilters = nextFolderShowFilters(
-                                    current = folderShowFilters,
-                                    selected = selectedFilter
-                                )
-                                folderShowFilterKeys = FolderHubShowFilter.entries
-                                    .filter { it in nextFilters }
-                                    .map { it.name }
-                            },
+                            onResetFilters = onResetFolderFilters,
                             onCreateFolderClick = {
                                 showCreateFolderSheet = true
                             },
@@ -438,9 +435,14 @@ internal fun folderRootListIndexForFolder(
     folderId: Long,
     visibleItems: List<FolderHubItemUiModel>,
     hasShortcutRow: Boolean,
+    hasUtilityHeader: Boolean,
     usePinnedSections: Boolean
 ): Int {
-    val contentStartIndex = if (hasShortcutRow) 3 else 2
+    // Fixed items before the folder rows: shortcuts (conditional), the always-emitted
+    // selection bar, and the utility header (conditional).
+    val contentStartIndex = (if (hasShortcutRow) 1 else 0) +
+        1 +
+        (if (hasUtilityHeader) 1 else 0)
     if (!usePinnedSections) {
         val folderIndex = visibleItems.indexOfFirst { it.folder?.id == folderId }.coerceAtLeast(0)
         return contentStartIndex + folderIndex

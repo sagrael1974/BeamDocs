@@ -21,7 +21,6 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.TopLevelInlineSearc
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShortcutItem
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShortcutTarget
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShowFilter
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderUiSort
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubLibraryHeader
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubNoCustomFoldersEmpty
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubSearchEmpty
@@ -76,14 +75,11 @@ internal fun LazyListScope.folderSelectionBarSection(
 internal fun LazyListScope.folderUtilityHeaderSection(
     isSearchActive: Boolean,
     activeQuickFilter: QuickFilter?,
-    sort: FolderUiSort,
     showFilters: Set<FolderHubShowFilter>,
     searchRowVisible: Boolean,
     searchQuery: String,
     searchOpenRequestVersion: Int,
     onResetFilters: () -> Unit,
-    onSortChange: (FolderUiSort) -> Unit,
-    onShowFilterChange: (FolderHubShowFilter) -> Unit,
     onCreateFolderClick: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSearchFieldFocusChanged: (Boolean) -> Unit
@@ -99,11 +95,6 @@ internal fun LazyListScope.folderUtilityHeaderSection(
                 isSearchActive = isSearchActive
             ),
             onResetFilters = onResetFilters,
-            sort = sort,
-            showFilters = showFilters,
-            showSort = !isSearchActive,
-            onSortChange = onSortChange,
-            onShowFilterChange = onShowFilterChange,
             onCreateFolderClick = onCreateFolderClick
         )
         AnimatedVisibility(

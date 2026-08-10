@@ -94,10 +94,10 @@ class RawDimensionRatchetTest {
         /**
          * Lower this whenever a slice removes literals. Never raise it.
          *
-         * 124 - the current count after the Detail visual norm row lost its
-         * explicit 1.dp border width.
+         * 123 - the folder shortcut attention dot now reads BeamUi.attentionDot,
+         * which the top pill's filter dot shares.
          */
-        private const val MaxRawDimensionLiterals = 124
+        private const val MaxRawDimensionLiterals = 123
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

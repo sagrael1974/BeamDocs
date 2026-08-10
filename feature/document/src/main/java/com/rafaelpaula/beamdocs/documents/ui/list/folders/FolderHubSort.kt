@@ -13,6 +13,8 @@ enum class FolderUiSort {
     DOCUMENT_COUNT_DESC
 }
 
+val DefaultFolderUiSort = FolderUiSort.NEWEST
+
 enum class FolderHubShowFilter {
     PINNED_ONLY,
     WITH_REMINDERS,
@@ -129,6 +131,37 @@ internal fun shouldShowFolderRootUtilityHeader(
         showFilters.isNotEmpty() ||
         customFolderCount > 0 ||
         query.isNotBlank()
+
+/**
+ * The filter action now lives in the top pill instead of the utility header, so it needs the
+ * same predicate the header uses plus the two states in which a filter makes no sense:
+ * the empty root (nothing to filter) and inline search (search ignores folder filters).
+ */
+internal fun shouldShowFolderFilterAction(
+    isSearchActive: Boolean,
+    searchExpanded: Boolean,
+    activeQuickFilter: QuickFilter?,
+    showFilters: Set<FolderHubShowFilter>,
+    customFolderCount: Int,
+    query: String
+): Boolean =
+    !isSearchActive &&
+        !searchExpanded &&
+        shouldShowFolderRootUtilityHeader(
+            isSearchActive = isSearchActive,
+            searchExpanded = searchExpanded,
+            activeQuickFilter = activeQuickFilter,
+            showFilters = showFilters,
+            customFolderCount = customFolderCount,
+            query = query
+        )
+
+/** Drives the active dot on the filter action: any non-default sort or any show filter. */
+internal fun isFolderViewAdjusted(
+    sort: FolderUiSort,
+    showFilters: Set<FolderHubShowFilter>
+): Boolean =
+    sort != DefaultFolderUiSort || showFilters.isNotEmpty()
 
 internal fun folderNameValidationIssue(
     folderName: String,

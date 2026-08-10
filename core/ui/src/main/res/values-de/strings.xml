@@ -624,6 +624,7 @@
     <string name="folders_your_folders_section">Deine Ordner</string>
     <string name="folders_search_results_title">Ergebnisse</string>
     <string name="folder_filter_sort">Ordner sortieren und filtern</string>
+    <string name="folder_filter_state_active">Ansicht angepasst</string>
     <plurals name="folders_active_filters_status">
         <item quantity="one">%1$d Filter aktiv &#183; Zur&#252;cksetzen</item>
         <item quantity="other">%1$d Filter aktiv &#183; Zur&#252;cksetzen</item>

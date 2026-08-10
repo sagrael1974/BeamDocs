@@ -617,6 +617,7 @@
     <string name="folders_your_folders_section">Your folders</string>
     <string name="folders_search_results_title">Results</string>
     <string name="folder_filter_sort">Sort and filter folders</string>
+    <string name="folder_filter_state_active">View adjusted</string>
     <plurals name="folders_active_filters_status">
         <item quantity="one">%1$d filter active &#183; Reset</item>
         <item quantity="other">%1$d filters active &#183; Reset</item>

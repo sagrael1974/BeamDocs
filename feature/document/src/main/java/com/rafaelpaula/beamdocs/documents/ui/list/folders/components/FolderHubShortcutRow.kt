@@ -108,7 +108,7 @@ private fun FolderHubShortcutPill(
                 Spacer(Modifier.width(BeamUi.space8))
                 Box(
                     modifier = Modifier
-                        .size(6.dp)
+                        .size(BeamUi.attentionDot)
                         .clip(RoundedCornerShape(BeamRadius.pill))
                         .background(palette.warning)
                         .clearAndSetSemantics {}

@@ -518,6 +518,7 @@
     <string name="folders_your_folders_section">Vos dossiers</string>
     <string name="folders_search_results_title">Résultats</string>
     <string name="folder_filter_sort">Trier et filtrer les dossiers</string>
+    <string name="folder_filter_state_active">Vue personnalisée</string>
     <string name="folder_sort_filter_sheet_title">Trier et filtrer</string>
     <string name="folder_sort_filter_section_sort">Tri</string>
     <string name="folder_sort_filter_section_show">Afficher</string>

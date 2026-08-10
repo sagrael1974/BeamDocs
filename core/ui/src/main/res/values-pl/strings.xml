@@ -622,6 +622,7 @@
     <string name="folders_your_folders_section">Twoje foldery</string>
     <string name="folders_search_results_title">Wyniki</string>
     <string name="folder_filter_sort">Sortuj i filtruj foldery</string>
+    <string name="folder_filter_state_active">Widok dostosowany</string>
     <plurals name="folders_active_filters_status">
         <item quantity="one">%1$d filtr aktywny &#183; Resetuj</item>
         <item quantity="few">%1$d filtry aktywne &#183; Resetuj</item>

@@ -1,9 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,30 +13,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
@@ -47,87 +36,57 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShowFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderUiSort
 
+/**
+ * Stateless sort/filter sheet. The trigger lives in the screen's top action pill, so visibility
+ * is owned by the screen and this composable only renders while it should be open.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FolderHubFilterButton(
+internal fun FolderHubFilterSheet(
     sort: FolderUiSort,
     showFilters: Set<FolderHubShowFilter>,
     onSortChange: (FolderUiSort) -> Unit,
-    onShowFilterChange: (FolderHubShowFilter) -> Unit
+    onShowFilterChange: (FolderHubShowFilter) -> Unit,
+    onDismiss: () -> Unit
 ) {
-    var showSheet by remember { mutableStateOf(false) }
     val palette = BeamColors.current
-    val filterLabel = stringResource(R.string.folder_filter_sort)
-    Box(
-        modifier = Modifier
-            .size(BeamUi.minTouchTarget)
-            .clickable(
-                role = Role.Button,
-                onClick = { showSheet = true }
-            )
-            .semantics {
-                contentDescription = filterLabel
-            },
-        contentAlignment = Alignment.Center
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = { BeamBottomSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = palette.surfaceHigh,
+        contentColor = palette.text
     ) {
-        Surface(
-            modifier = Modifier.size(BeamUi.searchIconButtonVisualSize),
-            color = palette.surface,
-            contentColor = palette.textSub,
-            shape = RoundedCornerShape(BeamRadius.lg),
-            border = BorderStroke(
-                width = BeamUi.borderHairline,
-                color = palette.borderSoft
-            )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space20)
+                .padding(top = BeamUi.space4)
+                .padding(bottom = BeamUi.space24),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = BeamIcons.Tune,
-                    contentDescription = null,
-                    modifier = Modifier.size(BeamUi.iconSm)
+            Text(
+                text = stringResource(R.string.folder_sort_filter_sheet_title),
+                style = BeamType.cardTitle,
+                fontWeight = FontWeight.SemiBold
+            )
+            FolderHubSheetSectionTitle(text = stringResource(R.string.folder_sort_filter_section_sort))
+            FolderUiSort.entries.forEach { option ->
+                FolderHubSheetSortRow(
+                    label = stringResource(option.labelRes()),
+                    selected = option == sort,
+                    onClick = { onSortChange(option) }
                 )
             }
-        }
-    }
-    if (showSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            dragHandle = { BeamBottomSheetDragHandle() },
-            shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-            containerColor = palette.surfaceHigh,
-            contentColor = palette.text
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = BeamUi.space20)
-                    .padding(top = BeamUi.space4)
-                    .padding(bottom = BeamUi.space24),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                Text(
-                    text = stringResource(R.string.folder_sort_filter_sheet_title),
-                    style = BeamType.cardTitle,
-                    fontWeight = FontWeight.SemiBold
+            Spacer(modifier = Modifier.height(BeamUi.space4))
+            FolderHubSheetSectionTitle(text = stringResource(R.string.folder_sort_filter_section_show))
+            FolderHubShowFilter.entries.forEach { option ->
+                FolderHubSheetFilterRow(
+                    label = stringResource(option.labelRes()),
+                    checked = option in showFilters,
+                    onClick = { onShowFilterChange(option) }
                 )
-                FolderHubSheetSectionTitle(text = stringResource(R.string.folder_sort_filter_section_sort))
-                FolderUiSort.entries.forEach { option ->
-                    FolderHubSheetSortRow(
-                        label = stringResource(option.labelRes()),
-                        selected = option == sort,
-                        onClick = { onSortChange(option) }
-                    )
-                }
-                Spacer(modifier = Modifier.height(BeamUi.space4))
-                FolderHubSheetSectionTitle(text = stringResource(R.string.folder_sort_filter_section_show))
-                FolderHubShowFilter.entries.forEach { option ->
-                    FolderHubSheetFilterRow(
-                        label = stringResource(option.labelRes()),
-                        checked = option in showFilters,
-                        onClick = { onShowFilterChange(option) }
-                    )
-                }
             }
         }
     }

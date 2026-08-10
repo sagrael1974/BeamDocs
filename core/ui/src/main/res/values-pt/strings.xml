@@ -518,6 +518,7 @@
     <string name="folders_your_folders_section">Suas pastas</string>
     <string name="folders_search_results_title">Resultados</string>
     <string name="folder_filter_sort">Ordenar e filtrar pastas</string>
+    <string name="folder_filter_state_active">Vista personalizada</string>
     <string name="folder_sort_filter_sheet_title">Ordenar e filtrar</string>
     <string name="folder_sort_filter_section_sort">Ordenar</string>
     <string name="folder_sort_filter_section_show">Mostrar</string>

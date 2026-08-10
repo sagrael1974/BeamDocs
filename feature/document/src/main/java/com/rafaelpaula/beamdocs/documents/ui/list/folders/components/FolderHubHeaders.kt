@@ -39,19 +39,12 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShowFilter
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderUiSort
 
 @Composable
 internal fun FolderHubLibraryHeader(
     titleRes: Int,
     activeFilterCount: Int,
     onResetFilters: () -> Unit,
-    sort: FolderUiSort,
-    showFilters: Set<FolderHubShowFilter>,
-    showSort: Boolean,
-    onSortChange: (FolderUiSort) -> Unit,
-    onShowFilterChange: (FolderHubShowFilter) -> Unit,
     onCreateFolderClick: () -> Unit
 ) {
     Row(
@@ -95,14 +88,6 @@ internal fun FolderHubLibraryHeader(
                     )
                 }
             }
-        }
-        if (showSort) {
-            FolderHubFilterButton(
-                sort = sort,
-                showFilters = showFilters,
-                onSortChange = onSortChange,
-                onShowFilterChange = onShowFilterChange
-            )
         }
         FolderHubAddFolderButton(onClick = onCreateFolderClick)
     }

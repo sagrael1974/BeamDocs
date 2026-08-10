@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,9 +52,14 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.components.*
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.DefaultFolderUiSort
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubContent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShowFilter
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubFilterSheet
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.isFolderViewAdjusted
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.nextFolderShowFilters
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
@@ -107,6 +113,18 @@ fun DocumentsScreen(
     var favoritesSearchExpanded by remember { mutableStateOf(false) }
     var favoritesSearchFocused by remember { mutableStateOf(false) }
     var folderSearchOpenRequestVersion by remember { mutableStateOf(0) }
+    // Folder sort/filter is owned here because the trigger lives in the top bar pill while the
+    // state drives FolderHubContent — the two are on opposite sides of the Scaffold.
+    var folderSort by rememberSaveable { mutableStateOf(DefaultFolderUiSort) }
+    var folderShowFilterKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val folderShowFilters = remember(folderShowFilterKeys) {
+        folderShowFilterKeys
+            .mapNotNull { key -> runCatching { FolderHubShowFilter.valueOf(key) }.getOrNull() }
+            .toSet()
+    }
+    var showFolderFilterSheet by remember { mutableStateOf(false) }
+    var folderFilterActionAvailable by remember { mutableStateOf(false) }
+    val folderViewAdjusted = isFolderViewAdjusted(folderSort, folderShowFilters)
     val focusManager = LocalFocusManager.current
 
     LaunchedEffect(bulkMoveRequestVersion) {
@@ -176,6 +194,7 @@ fun DocumentsScreen(
     LaunchedEffect(topLevelMode, showFoldersRoot) {
         if (topLevelMode != DocumentsTopLevelMode.Folders || !showFoldersRoot) {
             onFoldersRootWithoutCustomFoldersVisibleChanged(false)
+            folderFilterActionAvailable = false
         }
     }
 
@@ -237,7 +256,10 @@ fun DocumentsScreen(
         topBar = {
             if (isFoldersRoot) {
                 FoldersRootTopBar(
-                    onSearchClick = { folderSearchOpenRequestVersion += 1 }
+                    onSearchClick = { folderSearchOpenRequestVersion += 1 },
+                    showFilterAction = folderFilterActionAvailable,
+                    filterAdjusted = folderViewAdjusted,
+                    onFilterClick = { showFolderFilterSheet = true }
                 )
             } else if (isFavoritesRoot) {
                 FavoritesRootTopBar(
@@ -337,6 +359,10 @@ fun DocumentsScreen(
                                 searchOpenRequestVersion = folderSearchOpenRequestVersion,
                                 searchActive = false,
                                 activeQuickFilter = quickFilter,
+                                folderSort = folderSort,
+                                folderShowFilters = folderShowFilters,
+                                onResetFolderFilters = { folderShowFilterKeys = emptyList() },
+                                onFilterActionAvailableChanged = { folderFilterActionAvailable = it },
                                 onSearchQueryChange = onFolderSearchQueryChange,
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onDocumentListFilterSelected = {
@@ -508,6 +534,10 @@ fun DocumentsScreen(
                                 searchOpenRequestVersion = folderSearchOpenRequestVersion,
                                 searchActive = false,
                                 activeQuickFilter = quickFilter,
+                                folderSort = folderSort,
+                                folderShowFilters = folderShowFilters,
+                                onResetFolderFilters = { folderShowFilterKeys = emptyList() },
+                                onFilterActionAvailableChanged = { folderFilterActionAvailable = it },
                                 onSearchQueryChange = onFolderSearchQueryChange,
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onDocumentListFilterSelected = {
@@ -690,6 +720,24 @@ fun DocumentsScreen(
                 showSortDialog = false
             },
             onDismiss = { showSortDialog = false }
+        )
+    }
+
+    if (showFolderFilterSheet) {
+        FolderHubFilterSheet(
+            sort = folderSort,
+            showFilters = folderShowFilters,
+            onSortChange = { folderSort = it },
+            onShowFilterChange = { selectedFilter ->
+                val nextFilters = nextFolderShowFilters(
+                    current = folderShowFilters,
+                    selected = selectedFilter
+                )
+                folderShowFilterKeys = FolderHubShowFilter.entries
+                    .filter { it in nextFilters }
+                    .map { it.name }
+            },
+            onDismiss = { showFolderFilterSheet = false }
         )
     }
 
@@ -1021,7 +1069,10 @@ private fun FavoritesEmptyState(
 
 @Composable
 private fun FoldersRootTopBar(
-    onSearchClick: () -> Unit
+    onSearchClick: () -> Unit,
+    showFilterAction: Boolean,
+    filterAdjusted: Boolean,
+    onFilterClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier
@@ -1029,14 +1080,25 @@ private fun FoldersRootTopBar(
             .padding(top = BeamUi.space8),
         color = MaterialTheme.colorScheme.background
     ) {
-        FoldersSummaryTopBarContent(onSearchClick = onSearchClick)
+        FoldersSummaryTopBarContent(
+            onSearchClick = onSearchClick,
+            showFilterAction = showFilterAction,
+            filterAdjusted = filterAdjusted,
+            onFilterClick = onFilterClick
+        )
     }
 }
 
 @Composable
 private fun FoldersSummaryTopBarContent(
-    onSearchClick: () -> Unit
+    onSearchClick: () -> Unit,
+    showFilterAction: Boolean,
+    filterAdjusted: Boolean,
+    onFilterClick: () -> Unit
 ) {
+    val searchLabel = stringResource(R.string.folder_search_placeholder)
+    val filterLabel = stringResource(R.string.folder_filter_sort)
+    val filterActiveState = stringResource(R.string.folder_filter_state_active)
     BeamTopLevelHeader(
         title = stringResource(R.string.folders_organize_screen_title),
         modifier = Modifier
@@ -1046,13 +1108,26 @@ private fun FoldersSummaryTopBarContent(
             ),
         action = {
             TopActionPill(
-                actions = listOf(
-                    TopActionPillAction(
-                        icon = BeamIcons.Search,
-                        contentDescription = stringResource(R.string.folder_search_placeholder),
-                        onClick = onSearchClick
+                actions = buildList {
+                    add(
+                        TopActionPillAction(
+                            icon = BeamIcons.Search,
+                            contentDescription = searchLabel,
+                            onClick = onSearchClick
+                        )
                     )
-                )
+                    if (showFilterAction) {
+                        add(
+                            TopActionPillAction(
+                                icon = BeamIcons.Tune,
+                                contentDescription = filterLabel,
+                                showActiveDot = filterAdjusted,
+                                stateDescription = filterActiveState.takeIf { filterAdjusted },
+                                onClick = onFilterClick
+                            )
+                        )
+                    }
+                }
             )
         }
     )

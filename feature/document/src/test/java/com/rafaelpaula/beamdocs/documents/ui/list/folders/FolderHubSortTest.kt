@@ -266,6 +266,7 @@ class FolderHubSortTest {
                 folderId = 1L,
                 visibleItems = items,
                 hasShortcutRow = true,
+                hasUtilityHeader = true,
                 usePinnedSections = true
             )
         )
@@ -275,6 +276,7 @@ class FolderHubSortTest {
                 folderId = 3L,
                 visibleItems = items,
                 hasShortcutRow = true,
+                hasUtilityHeader = true,
                 usePinnedSections = true
             )
         )
@@ -293,7 +295,48 @@ class FolderHubSortTest {
                 folderId = 2L,
                 visibleItems = items,
                 hasShortcutRow = false,
+                hasUtilityHeader = true,
                 usePinnedSections = true
+            )
+        )
+    }
+
+    @Test
+    fun `root folder list index drops one slot when the utility header is absent`() {
+        val items = listOf(
+            folderItem(id = 1L, name = "Archive"),
+            folderItem(id = 2L, name = "Bills")
+        )
+
+        // shortcuts + selection bar + utility header, then the second folder row.
+        assertEquals(
+            4,
+            folderRootListIndexForFolder(
+                folderId = 2L,
+                visibleItems = items,
+                hasShortcutRow = true,
+                hasUtilityHeader = true,
+                usePinnedSections = false
+            )
+        )
+        assertEquals(
+            3,
+            folderRootListIndexForFolder(
+                folderId = 2L,
+                visibleItems = items,
+                hasShortcutRow = true,
+                hasUtilityHeader = false,
+                usePinnedSections = false
+            )
+        )
+        assertEquals(
+            2,
+            folderRootListIndexForFolder(
+                folderId = 2L,
+                visibleItems = items,
+                hasShortcutRow = false,
+                hasUtilityHeader = false,
+                usePinnedSections = false
             )
         )
     }
@@ -491,6 +534,84 @@ class FolderHubSortTest {
                 query = ""
             )
         )
+    }
+
+    @Test
+    fun `top pill filter action is hidden in the empty root and during search`() {
+        // Empty root: nothing to filter yet.
+        assertFalse(
+            shouldShowFolderFilterAction(
+                isSearchActive = false,
+                searchExpanded = false,
+                activeQuickFilter = null,
+                showFilters = emptySet(),
+                customFolderCount = 0,
+                query = ""
+            )
+        )
+        // Inline search open but still empty, and inline search with a query.
+        assertFalse(
+            shouldShowFolderFilterAction(
+                isSearchActive = false,
+                searchExpanded = true,
+                activeQuickFilter = null,
+                showFilters = emptySet(),
+                customFolderCount = 3,
+                query = ""
+            )
+        )
+        assertFalse(
+            shouldShowFolderFilterAction(
+                isSearchActive = true,
+                searchExpanded = false,
+                activeQuickFilter = null,
+                showFilters = emptySet(),
+                customFolderCount = 3,
+                query = "faktura"
+            )
+        )
+    }
+
+    @Test
+    fun `top pill filter action is visible once folders or filters exist`() {
+        assertTrue(
+            shouldShowFolderFilterAction(
+                isSearchActive = false,
+                searchExpanded = false,
+                activeQuickFilter = null,
+                showFilters = emptySet(),
+                customFolderCount = 1,
+                query = ""
+            )
+        )
+        // An active filter can hide every folder; the action must survive so it can be undone.
+        assertTrue(
+            shouldShowFolderFilterAction(
+                isSearchActive = false,
+                searchExpanded = false,
+                activeQuickFilter = null,
+                showFilters = setOf(FolderHubShowFilter.EMPTY_FOLDERS),
+                customFolderCount = 0,
+                query = ""
+            )
+        )
+        assertTrue(
+            shouldShowFolderFilterAction(
+                isSearchActive = false,
+                searchExpanded = false,
+                activeQuickFilter = QuickFilter.Unfiled,
+                showFilters = emptySet(),
+                customFolderCount = 0,
+                query = ""
+            )
+        )
+    }
+
+    @Test
+    fun `filter active dot follows non-default sort or any show filter`() {
+        assertFalse(isFolderViewAdjusted(DefaultFolderUiSort, emptySet()))
+        assertTrue(isFolderViewAdjusted(FolderUiSort.NAME_ASC, emptySet()))
+        assertTrue(isFolderViewAdjusted(DefaultFolderUiSort, setOf(FolderHubShowFilter.PINNED_ONLY)))
     }
 
     @Test

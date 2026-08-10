@@ -533,6 +533,7 @@
     <string name="folders_your_folders_section">Le tue cartelle</string>
     <string name="folders_search_results_title">Risultati</string>
     <string name="folder_filter_sort">Ordina e filtra cartelle</string>
+    <string name="folder_filter_state_active">Vista personalizzata</string>
     <string name="folder_sort_filter_sheet_title">Ordina e filtra</string>
     <string name="folder_sort_filter_section_sort">Ordinamento</string>
     <string name="folder_sort_filter_section_show">Mostra</string>
