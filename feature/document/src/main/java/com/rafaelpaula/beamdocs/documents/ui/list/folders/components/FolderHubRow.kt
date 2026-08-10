@@ -325,14 +325,9 @@ private fun FolderHubRowContent(
 ) {
     val palette = BeamColors.current
     val folderAccentContent = palette.iconSecondary
-    // Alpha over `onSurfaceVariant` pushed the empty-folder meta well below 4.5:1.
-    // Both states are opaque tokens now; the empty folder stays quieter through
-    // `textTertiary` instead of through transparency.
-    val folderMetaColor = if (item.documentCount > 0) {
-        palette.textSub
-    } else {
-        palette.textTertiary
-    }
+    // Opaque token, never alpha over `onSurfaceVariant`: that pushed the meta line
+    // below 4.5:1. Only counted folders reach this colour — see the subtitle below.
+    val folderMetaColor = palette.textSub
     val folderOptionsLabel = stringResource(R.string.cd_folder_options)
     val trailingRevealReserve = if (isSystemFolder) 0.dp else BeamUi.folderRevealWidth * revealProgress
     Box(
@@ -392,22 +387,29 @@ private fun FolderHubRowContent(
                         )
                     }
                 }
-                Spacer(Modifier.height(BeamUi.space8))
-                Text(
-                    text = if (isSystemFolder) {
-                        stringResource(R.string.folders_unfiled_subtitle)
-                    } else {
-                        metaLabel
-                    },
-                    style = BeamType.cardMeta,
-                    color = if (isSystemFolder) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        folderMetaColor
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                // An empty folder shows no meta line: `Leer` / `Pusty` repeated down the
+                // list carries no information at list scale. The state stays available
+                // non-visually through the row's content description, which still spells
+                // out `metaLabel`.
+                val subtitle = when {
+                    isSystemFolder -> stringResource(R.string.folders_unfiled_subtitle)
+                    item.documentCount > 0 -> metaLabel
+                    else -> null
+                }
+                if (subtitle != null) {
+                    Spacer(Modifier.height(BeamUi.space8))
+                    Text(
+                        text = subtitle,
+                        style = BeamType.cardMeta,
+                        color = if (isSystemFolder) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            folderMetaColor
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             if (!isSystemFolder) {
                 Spacer(Modifier.width(BeamUi.space4))

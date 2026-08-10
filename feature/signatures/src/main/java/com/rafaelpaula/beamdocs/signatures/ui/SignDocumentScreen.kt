@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -732,12 +731,14 @@ private fun SignContent(
                     }
 
                     // Precise-nudge controls float over the document (WCAG 2.2 SC 2.5.7
-                    // non-drag alternative), keeping the docked footer a fixed height so the
-                    // document height matches the detail preview.
+                    // non-drag alternative for *moving*), keeping the docked footer a fixed
+                    // height so the document height matches the detail preview. Resizing is
+                    // deliberately absent here: its non-drag alternative is tethered to the
+                    // selection frame, so this pill stays four targets narrow and covers
+                    // less of the page the user is aiming at.
                     if (hasSignature) {
                         SignaturePreciseBar(
                             onMove = onMoveSignature,
-                            onResize = onResizeSignature,
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .padding(bottom = BeamUi.space12)
@@ -1074,12 +1075,13 @@ private fun SignatureHandleButton(
 @Composable
 private fun SignaturePreciseBar(
     onMove: (SignatureNudgeDirection) -> Unit,
-    onResize: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Compact single-row pill: four directional steps + shrink/grow. Lives above the
-    // sheet peek so the signature stays visible while stepping. Each control is a 48dp
-    // target with a spoken label, doubling as the visible form of the a11y actions.
+    // Compact single-row pill: four directional steps, nothing else. Shrink/grow lives
+    // on the selection frame's own handle bar, so it is not repeated here as free-floating
+    // page chrome that reads like a zoom control. Lives above the sheet peek so the
+    // signature stays visible while stepping. Each control is a 48dp target with a spoken
+    // label, doubling as the visible form of the a11y actions.
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(BeamRadius.pill),
@@ -1107,23 +1109,6 @@ private fun SignaturePreciseBar(
                 icon = BeamIcons.ChevronRight,
                 contentDescription = stringResource(R.string.signature_nudge_right)
             ) { onMove(SignatureNudgeDirection.Right) }
-
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = BeamUi.space4)
-                    .width(BeamUi.borderThin)
-                    .height(BeamUi.space24)
-                    .background(MaterialTheme.colorScheme.outlineVariant)
-            )
-
-            PreciseIconButton(
-                icon = BeamIcons.Minus,
-                contentDescription = stringResource(R.string.signature_shrink)
-            ) { onResize(-SignatureScalePolicy.RESIZE_STEP_PERCENT) }
-            PreciseIconButton(
-                icon = BeamIcons.Add,
-                contentDescription = stringResource(R.string.signature_grow)
-            ) { onResize(SignatureScalePolicy.RESIZE_STEP_PERCENT) }
         }
     }
 }

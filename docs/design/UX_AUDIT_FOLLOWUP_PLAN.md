@@ -359,12 +359,28 @@ pill is now the `PRO` label alone. The card itself stays clickable, so no afford
 
 ---
 
-## P3
+## P3 — **shipped 2026-08-10**
 
-- Floating `− +` zoom control sits over the middle of the page during signature placement,
-  covering the area being aimed at.
-- `folder_empty_root_meta` ("Leer") repeated as every empty folder's subtitle is dead text at
-  list scale.
+### 15. Floating `− +` covers the page during signature placement — **[done]**
+Read as a zoom control; page zoom is off in signing mode, so the pair was shrink/grow.
+
+**Implemented as:** the shrink/grow pair (plus its divider) was removed from
+`SignaturePreciseBar` (`SignDocumentScreen.kt:1075`). Resizing already has an object-tethered
+non-drag alternative — `SignatureHandleBar`, hung off the selection frame's top-right corner
+since `25cdd2cc` — plus TalkBack custom actions on the overlay, so WCAG 2.2 SC 2.5.7 stays
+covered without free-floating page chrome. The floating pill is now four directional nudges
+instead of six controls (~96dp narrower) and no longer reads as zoom. Move-by-tap has no
+tethered equivalent, so the arrows stay where they are.
+
+### 16. `folder_empty_root_meta` as every empty folder's subtitle — **[done]**
+**Implemented as:** `FolderHubRow.kt` no longer renders a meta line when
+`documentCount == 0`; counted folders keep `folder_document_count` and the system Inbox row
+keeps `folders_unfiled_subtitle`. The row's `contentDescription` still spells out the empty
+label, so the state survives TalkBack — the string and `FolderRootMetaKind.EMPTY` are kept for
+exactly that, not dead. The empty-state text colour branch (`textTertiary`) went with the
+text; `folderMetaColor` is now `textSub` only. Row height is unchanged at 100% (the 68dp
+`folderHubRowMinHeight` floor governs); at 200% an empty row is one line shorter than a
+counted one.
 
 ---
 
