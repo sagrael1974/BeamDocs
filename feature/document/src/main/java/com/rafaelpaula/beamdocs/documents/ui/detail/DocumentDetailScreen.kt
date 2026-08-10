@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -41,6 +43,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorConten
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOpeningContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.FIRST_PAGE_INDEX
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailSigningBottomChromeHeight
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailSuccessContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.sheets.DocumentDetailOverlays
@@ -247,7 +250,20 @@ fun DocumentDetailScreen(
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // The bottom slot (OCR dock + action rail, or the signing action bar) lives
+        // in scaffold content, not in `bottomBar`, so the Scaffold cannot offset the
+        // snackbar for it. Reserve exactly that slot's height here, otherwise
+        // "signed copy saved" lands on top of Share / Sign / Remind / More.
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(
+                        bottom = detailSigningBottomChromeHeight(LocalDensity.current.fontScale)
+                    )
+            )
+        },
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         Column(

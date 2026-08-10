@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -420,7 +422,25 @@ private fun PostScanReviewScreen(
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        // The sticky Save bar is scaffold content, not `bottomBar`, so the Scaffold
+        // cannot offset the snackbar for it. Reserve the bar's height here so a
+        // message never covers Save / Discard or the trust line above them.
+        snackbarHost = {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val policy = BeamUi.adaptivePolicyFor(
+                    width = maxWidth,
+                    fontScale = LocalDensity.current.fontScale
+                )
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = if (uiState is DocumentDetailUiState.Success) {
+                        Modifier.padding(bottom = postScanBottomBarHeight(policy))
+                    } else {
+                        Modifier
+                    }
+                )
+            }
+        }
     ) { padding ->
         Box(
             modifier = Modifier
@@ -634,7 +654,7 @@ private fun PostScanReviewContent(
                 when (
                     val renderResult = pdfPageRepository.renderPage(
                         documentId = document.id,
-                        pageIndex = 0,
+                        pageIndex = PostScanPreviewPageIndex,
                         targetWidthPx = POST_SCAN_PREVIEW_RENDER_WIDTH,
                         priority = PdfPageRenderPriority.VISIBLE
                     )

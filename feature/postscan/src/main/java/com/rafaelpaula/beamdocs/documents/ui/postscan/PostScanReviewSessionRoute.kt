@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +61,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailController
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewPageNumber
 
 @Composable
 fun PostScanReviewSessionRoute(
@@ -411,10 +414,22 @@ private fun SessionPreviewCard(
                 }
             }
         }
+        val safePageCount = pageCount.coerceAtLeast(1)
+        val pageLabel = stringResource(
+            R.string.pdf_viewer_page_indicator,
+            PostScanPreviewPageNumber,
+            safePageCount
+        )
+        val pageAccessibilityLabel = stringResource(
+            R.string.pdf_viewer_page_indicator_a11y,
+            PostScanPreviewPageNumber,
+            safePageCount
+        )
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(BeamUi.space8),
+                .padding(BeamUi.space8)
+                .clearAndSetSemantics { contentDescription = pageAccessibilityLabel },
             shape = RoundedCornerShape(BeamRadius.pill),
             color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f)
         ) {
@@ -430,7 +445,7 @@ private fun SessionPreviewCard(
                 )
                 Spacer(Modifier.width(BeamUi.space4))
                 Text(
-                    text = "1 / ${pageCount.coerceAtLeast(1)}",
+                    text = pageLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.inverseOnSurface,
                     fontWeight = FontWeight.SemiBold,

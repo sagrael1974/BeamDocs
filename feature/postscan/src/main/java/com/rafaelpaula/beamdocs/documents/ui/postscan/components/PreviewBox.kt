@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -34,6 +36,15 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
+
+/** The page the post-scan preview renders. It is a thumbnail, not a pager. */
+internal const val PostScanPreviewPageIndex = 0
+
+/**
+ * The number the page pill shows. Derived from the page actually rendered rather
+ * than hardcoded, so a paged preview cannot silently keep claiming page one.
+ */
+internal const val PostScanPreviewPageNumber = PostScanPreviewPageIndex + 1
 
 @Composable
 internal fun PreviewBox(
@@ -77,10 +88,25 @@ internal fun PreviewBox(
                 tint = palette.textTertiary
             )
         }
+        val safePageCount = document.pageCount.coerceAtLeast(1)
+        // The review preview renders the first page only (see the `pageIndex = 0`
+        // render in PostScanReviewScreen), so the pill names that page explicitly
+        // instead of hardcoding an unlocalized "1 / N".
+        val pageLabel = stringResource(
+            R.string.pdf_viewer_page_indicator,
+            PostScanPreviewPageNumber,
+            safePageCount
+        )
+        val pageAccessibilityLabel = stringResource(
+            R.string.pdf_viewer_page_indicator_a11y,
+            PostScanPreviewPageNumber,
+            safePageCount
+        )
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(BeamUi.space8),
+                .padding(BeamUi.space8)
+                .clearAndSetSemantics { contentDescription = pageAccessibilityLabel },
             shape = RoundedCornerShape(BeamRadius.pill),
             color = palette.previewOverlay
         ) {
@@ -96,7 +122,7 @@ internal fun PreviewBox(
                 )
                 Spacer(Modifier.width(BeamUi.space4))
                 androidx.compose.material3.Text(
-                    text = "1 / ${document.pageCount}",
+                    text = pageLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = palette.onPreviewOverlay,
                     fontWeight = FontWeight.SemiBold,
