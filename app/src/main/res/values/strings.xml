@@ -11,7 +11,6 @@
     <string name="preparing_review_taking_longer">Still preparing your document…</string>
     <string name="search_documents_pro">Search documents</string>
     <string name="bottom_nav_home">Start</string>
-    <string name="bottom_nav_settings">Options</string>
     <string name="folders">Folders</string>
     <string name="favorites">Favorites</string>
     <string name="favorites_empty_title">No favorites yet</string>
@@ -126,7 +125,6 @@
     <string name="cd_back">Navigate back</string>
     <string name="premium_free">Free Version</string>
     <string name="upgrade_to_pro">Upgrade to PRO</string>
-    <string name="upgrade_to_pro_desc">Unlock multi-page scanning and Smart Organization</string>
 
     <!-- Paywall -->
     <string name="paywall_free_title">Free</string>

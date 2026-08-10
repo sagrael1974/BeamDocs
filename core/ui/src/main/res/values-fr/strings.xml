@@ -216,7 +216,7 @@
     <string name="cd_paywall_close">Fermer l\'écran d\'abonnement</string>
     <string name="cd_search_clear">Effacer la recherche</string>
     <string name="cd_signature_preview">Aperçu de la signature</string>
-    <string name="upgrade_to_pro_desc">Débloquez les scans multipages et Smart Organization</string>
+    <string name="upgrade_to_pro_desc">Free inclut toutes les fonctionnalités jusqu’à 60 documents. Pro offre des documents illimités.</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Recommandé</string>

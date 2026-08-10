@@ -22,7 +22,6 @@
     <string name="all_documents">Alle</string>
     <string name="search_documents_pro">Documenten zoeken</string>
     <string name="bottom_nav_home">Start</string>
-    <string name="bottom_nav_settings">Opties</string>
     <string name="folders">Mappen</string>
     <string name="favorites">Favorieten</string>
     <string name="favorites_empty_title">Nog geen favorieten</string>
@@ -199,7 +198,6 @@
     <string name="cd_paywall_close">Abonnementsscherm sluiten</string>
     <string name="cd_search_clear">Zoekopdracht wissen</string>
     <string name="cd_signature_preview">Voorvertoning handtekening</string>
-    <string name="upgrade_to_pro_desc">Ontgrendel scans met meerdere pagina\'s en Smart Organization</string>
     <string name="paywall_subtitle">Organiseer scans sneller, privé, op dit apparaat.</string>
     <string name="paywall_benefit_smart">Slimme namen, categorieën en mapsuggesties</string>
     <string name="paywall_free_title">Free</string>

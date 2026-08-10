@@ -27,7 +27,6 @@
     <string name="all_documents">Wszystkie</string>
     <string name="search_documents_pro">Szukaj dokumentów</string>
     <string name="bottom_nav_home">Start</string>
-    <string name="bottom_nav_settings">Opcje</string>
     <string name="folders">Foldery</string>
     <string name="favorites">Ulubione</string>
     <string name="favorites_empty_title">Brak ulubionych</string>
@@ -140,7 +139,6 @@
     <string name="cd_back">Wróć</string>
     <string name="premium_free">Wersja Darmowa</string>
     <string name="upgrade_to_pro">Przejdź na PRO</string>
-    <string name="upgrade_to_pro_desc">Odblokuj skany wielostronicowe i Smart Organization</string>
 
     <!-- Paywall -->
     <string name="paywall_free_title">Free</string>

@@ -158,7 +158,7 @@
     <string name="cd_back">Navigate back</string>
     <string name="premium_free">Free Version</string>
     <string name="upgrade_to_pro">Upgrade to PRO</string>
-    <string name="upgrade_to_pro_desc">Unlock multi-page scanning and Smart Organization</string>
+    <string name="upgrade_to_pro_desc">Free includes all features up to 60 documents. Pro gives you unlimited documents.</string>
 
     <!-- Paywall -->
     <string name="paywall_free_title">Free</string>

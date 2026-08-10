@@ -22,7 +22,6 @@
     <string name="all_documents">Todos</string>
     <string name="search_documents_pro">Buscar documentos</string>
     <string name="bottom_nav_home">Inicio</string>
-    <string name="bottom_nav_settings">Opciones</string>
     <string name="folders">Carpetas</string>
     <string name="favorites">Favoritos</string>
     <string name="favorites_empty_title">Aun no hay favoritos</string>
@@ -194,7 +193,6 @@
     <string name="cd_paywall_close">Cerrar pantalla de suscripción</string>
     <string name="cd_search_clear">Borrar búsqueda</string>
     <string name="cd_signature_preview">Vista previa de la firma</string>
-    <string name="upgrade_to_pro_desc">Desbloquea escaneos multipágina y Smart Organization</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Recomendado</string>

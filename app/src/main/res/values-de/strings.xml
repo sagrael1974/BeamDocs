@@ -25,7 +25,6 @@
     <string name="preparing_review_taking_longer">Dokument wird weiter vorbereitet…</string>
     <string name="search_documents_pro">Dokumente durchsuchen</string>
     <string name="bottom_nav_home">Start</string>
-    <string name="bottom_nav_settings">Optionen</string>
     <string name="folders">Ordner</string>
     <string name="favorites">Favoriten</string>
     <string name="favorites_empty_title">Noch keine Favoriten</string>
@@ -119,7 +118,6 @@
     <string name="cd_back">Zurück navigieren</string>
     <string name="premium_free">Kostenlose Version</string>
     <string name="upgrade_to_pro">Upgrade auf PRO</string>
-    <string name="upgrade_to_pro_desc">Mehrseitiges Scannen und Smart Organization freischalten</string>
 
     <!-- Paywall -->
     <string name="paywall_subtitle">Scans schneller organisieren, privat auf diesem Gerät.</string>

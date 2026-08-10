@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
@@ -465,7 +466,7 @@ private val BottomDestination.labelRes: Int
         BottomDestination.Start -> R.string.bottom_nav_home
         BottomDestination.Folders -> R.string.folders
         BottomDestination.Favorites -> R.string.favorites
-        BottomDestination.Settings -> R.string.bottom_nav_settings
+        BottomDestination.Settings -> CoreUiR.string.settings
     }
 
 private val BottomDestination.icon: ImageVector

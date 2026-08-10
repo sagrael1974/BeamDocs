@@ -22,7 +22,6 @@
     <string name="all_documents">Tutti</string>
     <string name="search_documents_pro">Cerca documenti</string>
     <string name="bottom_nav_home">Inizio</string>
-    <string name="bottom_nav_settings">Opzioni</string>
     <string name="folders">Cartelle</string>
     <string name="favorites">Preferiti</string>
     <string name="favorites_empty_title">Nessun preferito</string>
@@ -198,7 +197,6 @@
     <string name="cd_paywall_close">Chiudi schermata abbonamento</string>
     <string name="cd_search_clear">Cancella ricerca</string>
     <string name="cd_signature_preview">Anteprima firma</string>
-    <string name="upgrade_to_pro_desc">Sblocca scansioni multipagina e Smart Organization</string>
     <string name="paywall_subtitle">Organizza le scansioni più rapidamente, in privato, su questo dispositivo.</string>
     <string name="paywall_pro_feature_search_sort">Ordinamento avanzato e flussi più rapidi</string>
     <string name="paywall_free_title">Free</string>

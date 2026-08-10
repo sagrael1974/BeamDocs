@@ -151,7 +151,7 @@
     <string name="cd_back">Zurück navigieren</string>
     <string name="premium_free">Kostenlose Version</string>
     <string name="upgrade_to_pro">Upgrade auf PRO</string>
-    <string name="upgrade_to_pro_desc">Mehrseitiges Scannen und Smart Organization freischalten</string>
+    <string name="upgrade_to_pro_desc">Free enthält alle Funktionen bis zu 60 Dokumente. Pro bietet unbegrenzte Dokumente.</string>
 
     <!-- Paywall -->
     <string name="paywall_subtitle">Scans schneller organisieren, privat auf diesem Gerät.</string>
