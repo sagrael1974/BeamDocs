@@ -97,6 +97,17 @@ internal fun folderHubShortcutItems(
         }
     }
 
+/**
+ * Show filters are persisted as enum names so they survive process death. Keys from an older
+ * build are dropped instead of crashing, and [folderShowFilterKeysOf] always writes them back in
+ * declaration order so the stored value stays stable.
+ */
+internal fun folderShowFiltersFromKeys(keys: List<String>): Set<FolderHubShowFilter> =
+    FolderHubShowFilter.entries.filterTo(mutableSetOf()) { it.name in keys }
+
+internal fun folderShowFilterKeysOf(filters: Set<FolderHubShowFilter>): List<String> =
+    FolderHubShowFilter.entries.filter { it in filters }.map { it.name }
+
 internal fun activeFolderFilterCount(filters: Set<FolderHubShowFilter>): Int =
     filters.size
 

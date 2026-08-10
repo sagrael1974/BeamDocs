@@ -196,6 +196,47 @@ class FolderHubSortTest {
     }
 
     @Test
+    fun `show filters survive a round trip through their saved keys`() {
+        val filters = setOf(FolderHubShowFilter.EMPTY_FOLDERS, FolderHubShowFilter.PINNED_ONLY)
+
+        val keys = folderShowFilterKeysOf(filters)
+
+        // Declaration order, not insertion order, so the saved value stays stable.
+        assertEquals(listOf("PINNED_ONLY", "EMPTY_FOLDERS"), keys)
+        assertEquals(filters, folderShowFiltersFromKeys(keys))
+    }
+
+    @Test
+    fun `unknown saved filter keys are dropped instead of crashing`() {
+        assertEquals(
+            setOf(FolderHubShowFilter.WITH_REMINDERS),
+            folderShowFiltersFromKeys(listOf("WITH_REMINDERS", "REMOVED_IN_OLDER_BUILD"))
+        )
+        assertEquals(emptySet<FolderHubShowFilter>(), folderShowFiltersFromKeys(emptyList()))
+    }
+
+    @Test
+    fun `resetting filters clears the status, the active dot and the folder filtering`() {
+        val items = listOf(
+            folderItem(id = 1L, name = "Archive", isPinned = false),
+            folderItem(id = 2L, name = "Pinned", isPinned = true)
+        )
+        val active = folderShowFiltersFromKeys(
+            folderShowFilterKeysOf(setOf(FolderHubShowFilter.PINNED_ONLY))
+        )
+
+        assertEquals(1, visibleActiveFolderFilterCount(active, isSearchActive = false))
+        assertEquals(listOf(2L), applyFolderShowFilter(items, active).map { it.folder?.id })
+
+        // Reset clears the saved keys; sort is a separate control and keeps its own state.
+        val reset = folderShowFiltersFromKeys(emptyList())
+
+        assertEquals(0, visibleActiveFolderFilterCount(reset, isSearchActive = false))
+        assertEquals(listOf(1L, 2L), applyFolderShowFilter(items, reset).map { it.folder?.id })
+        assertFalse(isFolderViewAdjusted(DefaultFolderUiSort, reset))
+    }
+
+    @Test
     fun `search mode can use unfiltered folders while root keeps active show filter`() {
         val items = listOf(
             folderItem(id = 1L, name = "Archive", isPinned = false),

@@ -2,20 +2,13 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,22 +16,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
-import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -46,7 +34,6 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
@@ -56,8 +43,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.DefaultFolderUiSort
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubContent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShowFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubFilterSheet
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderShowFilterKeysOf
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderShowFiltersFromKeys
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.isFolderViewAdjusted
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.nextFolderShowFilters
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
@@ -101,8 +89,6 @@ fun DocumentsScreen(
     onFolderSearchQueryChange: (String) -> Unit = {},
     onAction: (DocumentsAction) -> Unit
 ) {
-
-
     var showSortDialog by remember { mutableStateOf(false) }
     var moveRequest by remember { mutableStateOf<MoveRequest?>(null) }
     var isSearchMode by remember { mutableStateOf(false) }
@@ -118,9 +104,7 @@ fun DocumentsScreen(
     var folderSort by rememberSaveable { mutableStateOf(DefaultFolderUiSort) }
     var folderShowFilterKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val folderShowFilters = remember(folderShowFilterKeys) {
-        folderShowFilterKeys
-            .mapNotNull { key -> runCatching { FolderHubShowFilter.valueOf(key) }.getOrNull() }
-            .toSet()
+        folderShowFiltersFromKeys(folderShowFilterKeys)
     }
     var showFolderFilterSheet by remember { mutableStateOf(false) }
     var folderFilterActionAvailable by remember { mutableStateOf(false) }
@@ -704,12 +688,8 @@ fun DocumentsScreen(
                     onDismiss = { moveRequest = null }
                 )
             }
-
         }
     }
-
-
-
 
 
     if (showSortDialog) {
@@ -729,13 +709,12 @@ fun DocumentsScreen(
             showFilters = folderShowFilters,
             onSortChange = { folderSort = it },
             onShowFilterChange = { selectedFilter ->
-                val nextFilters = nextFolderShowFilters(
-                    current = folderShowFilters,
-                    selected = selectedFilter
+                folderShowFilterKeys = folderShowFilterKeysOf(
+                    nextFolderShowFilters(
+                        current = folderShowFilters,
+                        selected = selectedFilter
+                    )
                 )
-                folderShowFilterKeys = FolderHubShowFilter.entries
-                    .filter { it in nextFilters }
-                    .map { it.name }
             },
             onDismiss = { showFolderFilterSheet = false }
         )
