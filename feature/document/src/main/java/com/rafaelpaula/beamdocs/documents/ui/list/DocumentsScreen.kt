@@ -237,8 +237,6 @@ fun DocumentsScreen(
         topBar = {
             if (isFoldersRoot) {
                 FoldersRootTopBar(
-                    importPdfEnabled = importPdfEnabled,
-                    onImportPdfClick = { onAction(DocumentsAction.ImportPdfClick) },
                     onSearchClick = { folderSearchOpenRequestVersion += 1 }
                 )
             } else if (isFavoritesRoot) {
@@ -957,11 +955,13 @@ private fun FavoritesRootTopBar(
             ),
             action = {
                 TopActionPill(
-                    showImport = false,
-                    importPdfEnabled = true,
-                    onImportPdfClick = {},
-                    searchContentDescription = stringResource(R.string.search_documents_pro),
-                    onSearchClick = onSearchClick
+                    actions = listOf(
+                        TopActionPillAction(
+                            icon = BeamIcons.Search,
+                            contentDescription = stringResource(R.string.search_documents_pro),
+                            onClick = onSearchClick
+                        )
+                    )
                 )
             }
         )
@@ -1021,8 +1021,6 @@ private fun FavoritesEmptyState(
 
 @Composable
 private fun FoldersRootTopBar(
-    importPdfEnabled: Boolean,
-    onImportPdfClick: () -> Unit,
     onSearchClick: () -> Unit
 ) {
     Surface(
@@ -1031,18 +1029,12 @@ private fun FoldersRootTopBar(
             .padding(top = BeamUi.space8),
         color = MaterialTheme.colorScheme.background
     ) {
-        FoldersSummaryTopBarContent(
-            importPdfEnabled = importPdfEnabled,
-            onImportPdfClick = onImportPdfClick,
-            onSearchClick = onSearchClick
-        )
+        FoldersSummaryTopBarContent(onSearchClick = onSearchClick)
     }
 }
 
 @Composable
 private fun FoldersSummaryTopBarContent(
-    importPdfEnabled: Boolean,
-    onImportPdfClick: () -> Unit,
     onSearchClick: () -> Unit
 ) {
     BeamTopLevelHeader(
@@ -1054,11 +1046,13 @@ private fun FoldersSummaryTopBarContent(
             ),
         action = {
             TopActionPill(
-                showImport = true,
-                importPdfEnabled = importPdfEnabled,
-                onImportPdfClick = onImportPdfClick,
-                searchContentDescription = stringResource(R.string.folder_search_placeholder),
-                onSearchClick = onSearchClick
+                actions = listOf(
+                    TopActionPillAction(
+                        icon = BeamIcons.Search,
+                        contentDescription = stringResource(R.string.folder_search_placeholder),
+                        onClick = onSearchClick
+                    )
+                )
             )
         }
     )

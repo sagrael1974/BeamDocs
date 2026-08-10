@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.components.TopActionPill
+import com.rafaelpaula.beamdocs.documents.ui.list.components.TopActionPillAction
 
 @Composable
 internal fun HomeTopBar(
@@ -65,11 +66,25 @@ internal fun HomeTopBar(
                     }
                 } else {
                     TopActionPill(
-                        showImport = showImportAction,
-                        importPdfEnabled = importPdfEnabled,
-                        onImportPdfClick = onImportPdfClick,
-                        searchContentDescription = stringResource(R.string.search_documents_pro),
-                        onSearchClick = onSearchClick
+                        actions = buildList {
+                            if (showImportAction) {
+                                add(
+                                    TopActionPillAction(
+                                        icon = BeamIcons.Import,
+                                        contentDescription = stringResource(R.string.import_pdf),
+                                        enabled = importPdfEnabled,
+                                        onClick = onImportPdfClick
+                                    )
+                                )
+                            }
+                            add(
+                                TopActionPillAction(
+                                    icon = BeamIcons.Search,
+                                    contentDescription = stringResource(R.string.search_documents_pro),
+                                    onClick = onSearchClick
+                                )
+                            )
+                        }
                     )
                 }
             }

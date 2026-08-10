@@ -8,29 +8,38 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
+/**
+ * One icon action inside [TopActionPill]. Screens declare which actions they expose,
+ * so the pill has no per-screen knowledge of import, search or filter.
+ */
+@Immutable
+internal data class TopActionPillAction(
+    val icon: ImageVector,
+    val contentDescription: String,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit
+)
+
 @Composable
 internal fun TopActionPill(
-    showImport: Boolean,
-    importPdfEnabled: Boolean,
-    onImportPdfClick: () -> Unit,
-    searchContentDescription: String,
-    onSearchClick: () -> Unit
+    actions: List<TopActionPillAction>
 ) {
+    if (actions.isEmpty()) return
+
     val palette = BeamColors.current
     val iconColor = palette.textSub
     val disabledIconColor = iconColor.copy(alpha = BeamStateAlpha.DisabledContent)
@@ -41,34 +50,21 @@ internal fun TopActionPill(
             .padding(horizontal = BeamUi.space4, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (showImport) {
+        actions.forEach { action ->
             IconButton(
-                onClick = onImportPdfClick,
-                enabled = importPdfEnabled,
+                onClick = action.onClick,
+                enabled = action.enabled,
                 modifier = Modifier
                     .size(BeamUi.minTouchTarget)
                     .semantics { role = Role.Button }
             ) {
                 Icon(
-                    imageVector = BeamIcons.Import,
-                    contentDescription = stringResource(R.string.import_pdf),
-                    tint = if (importPdfEnabled) iconColor else disabledIconColor,
+                    imageVector = action.icon,
+                    contentDescription = action.contentDescription,
+                    tint = if (action.enabled) iconColor else disabledIconColor,
                     modifier = Modifier.size(BeamUi.iconMd)
                 )
             }
-        }
-        IconButton(
-            onClick = onSearchClick,
-            modifier = Modifier
-                .size(BeamUi.minTouchTarget)
-                .semantics { role = Role.Button }
-        ) {
-            Icon(
-                imageVector = BeamIcons.Search,
-                contentDescription = searchContentDescription,
-                tint = iconColor,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
         }
     }
 }

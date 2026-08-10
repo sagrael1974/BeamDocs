@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -125,17 +126,17 @@ private fun FolderHubToolButton(
     onClick: () -> Unit
 ) {
     val palette = BeamColors.current
+    // Only the Surface carries semantics — describing the wrapper too made TalkBack
+    // announce the control twice. The wrapper reserves the 48dp slot;
+    // minimumInteractiveComponentSize keeps the touch target 48dp around the 40dp visual.
     Box(
-        modifier = Modifier
-            .size(BeamUi.minTouchTarget)
-            .semantics {
-                this.contentDescription = contentDescription
-            },
+        modifier = Modifier.size(BeamUi.minTouchTarget),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             onClick = onClick,
             modifier = Modifier
+                .minimumInteractiveComponentSize()
                 .size(BeamUi.searchIconButtonVisualSize)
                 .semantics {
                     this.contentDescription = contentDescription
