@@ -13,19 +13,19 @@ internal object BeamOrganizationIcons {
 
     /** A selected folder has a distinct tab path, not merely a different tint. */
     val FolderSelected = folderIcon("BeamFolderSelected") {
-        moveTo(4f, 9f)
+        moveTo(4f, 6.5f)
         horizontalLineTo(20f)
     }
     val FolderSelectedActive = folderIcon("BeamFolderSelectedActive", strokeLineWidth = ActiveStroke) {
-        moveTo(4f, 9f)
+        moveTo(4f, 6.5f)
         horizontalLineTo(20f)
     }
 
     val FolderPlus = folderIcon("BeamFolderPlus") {
-        moveTo(16.5f, 15.5f)
+        moveTo(16.5f, 14f)
         horizontalLineTo(21f)
-        moveTo(18.75f, 13.25f)
-        verticalLineTo(17.75f)
+        moveTo(18.75f, 11.75f)
+        verticalLineTo(16.25f)
     }
 
     val Pin = pinIcon("BeamPin")
@@ -65,14 +65,17 @@ private fun folderIcon(
     addition: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit
 ): ImageVector = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
     path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = strokeLineWidth, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
-        moveTo(3.5f, 7.5f)
+        // Centred on the 24x24 grid (stroke-inclusive box y 4.1..19.9). The
+        // glyph used to sit 2 units low, which read as a misaligned bottom-nav
+        // icon next to the home/star/settings glyphs.
+        moveTo(3.5f, 5f)
         horizontalLineTo(9.5f)
-        lineTo(11.5f, 9.5f)
+        lineTo(11.5f, 7f)
         horizontalLineTo(20.5f)
-        verticalLineTo(18.5f)
-        curveTo(20.5f, 19.6f, 19.6f, 20.5f, 18.5f, 20.5f)
+        verticalLineTo(17f)
+        curveTo(20.5f, 18.1f, 19.6f, 19f, 18.5f, 19f)
         horizontalLineTo(5.5f)
-        curveTo(4.4f, 20.5f, 3.5f, 19.6f, 3.5f, 18.5f)
+        curveTo(4.4f, 19f, 3.5f, 18.1f, 3.5f, 17f)
         close()
     }
     path(

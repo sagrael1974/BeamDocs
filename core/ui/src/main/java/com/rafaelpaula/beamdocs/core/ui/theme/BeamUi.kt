@@ -654,8 +654,15 @@ object BeamUi {
     val bottomNavItemHeight = 50.dp
     val bottomNavSelectedItemWidth = 64.dp
     val bottomNavSelectedItemHeight = 44.dp
-    val bottomNavIconSize = iconMd
-    val bottomNavSelectedIconSize = iconMd + 3.dp
+    // One size for every state. The selected destination is already carried by
+    // the pill, the tint and the thicker active glyph; growing the icon on top
+    // of that only made the row look unevenly sized.
+    val bottomNavIconSize = iconLg
+    // Icon-priority rows have no label to budget for, so the glyph can grow to
+    // stay proportional to the 58dp scan action. It must not be used when the
+    // label shows: icon + gap + label would exactly fill the 60dp slot and the
+    // label would clip as soon as the font scale rises above 1.0.
+    val bottomNavIconOnlySize = 28.dp
     val bottomNavScanSize = 58.dp
     val bottomNavScanIconSize = iconLg + 1.dp
     val topLevelBottomShellListPadding = space24

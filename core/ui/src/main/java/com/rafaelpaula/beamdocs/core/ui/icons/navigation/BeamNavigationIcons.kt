@@ -16,7 +16,7 @@ internal object BeamNavigationIcons {
     val FavoriteActive = outlineIcon("BeamFavoriteActive", strokeLineWidth = ActiveStroke, block = favoritePath)
     val FavoriteFilled = filledIcon("BeamFavoriteFilled", block = favoritePath)
 
-    val Settings = settingsIcon("BeamSettings", outerStroke = 1.5f, innerStroke = InactiveStroke)
+    val Settings = settingsIcon("BeamSettings", outerStroke = InactiveStroke, innerStroke = InactiveStroke)
     val SettingsActive = settingsIcon("BeamSettingsActive", outerStroke = ActiveStroke, innerStroke = ActiveStroke)
 
     val Scan = ImageVector.Builder(
@@ -39,30 +39,34 @@ internal object BeamNavigationIcons {
 private const val InactiveStroke = 1.8f
 private const val ActiveStroke = 2.0f
 
+// Optical grid: every navigation glyph is drawn so that its stroke-inclusive
+// bounding box is ~17.2 tall and centred on y = 12. Without that the icons sit
+// at visibly different heights in the bottom-nav row even though every Icon()
+// gets the same dp size.
 private val homePath: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit = {
-    moveTo(4f, 11.5f)
-    lineTo(12f, 5f)
-    lineTo(20f, 11.5f)
-    verticalLineTo(20f)
+    moveTo(4f, 11f)
+    lineTo(12f, 4.3f)
+    lineTo(20f, 11f)
+    verticalLineTo(19.7f)
     horizontalLineTo(15f)
-    verticalLineTo(15f)
+    verticalLineTo(14.6f)
     horizontalLineTo(9f)
-    verticalLineTo(20f)
+    verticalLineTo(19.7f)
     horizontalLineTo(4f)
     close()
 }
 
 private val favoritePath: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit = {
-    moveTo(12f, 4.2f)
-    lineTo(14.35f, 8.95f)
-    lineTo(19.6f, 9.72f)
-    lineTo(15.8f, 13.42f)
-    lineTo(16.7f, 18.65f)
-    lineTo(12f, 16.18f)
-    lineTo(7.3f, 18.65f)
-    lineTo(8.2f, 13.42f)
-    lineTo(4.4f, 9.72f)
-    lineTo(9.65f, 8.95f)
+    moveTo(12f, 4.4f)
+    lineTo(14.36f, 9.55f)
+    lineTo(19.99f, 10.2f)
+    lineTo(15.82f, 14.04f)
+    lineTo(16.94f, 19.6f)
+    lineTo(12f, 16.82f)
+    lineTo(7.06f, 19.6f)
+    lineTo(8.18f, 14.04f)
+    lineTo(4.01f, 10.2f)
+    lineTo(9.64f, 9.55f)
     close()
 }
 
@@ -84,11 +88,11 @@ private fun settingsIcon(
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round
         ) {
-            moveTo(15.5f, 12f)
-            curveTo(15.5f, 13.93f, 13.93f, 15.5f, 12f, 15.5f)
-            curveTo(10.07f, 15.5f, 8.5f, 13.93f, 8.5f, 12f)
-            curveTo(8.5f, 10.07f, 10.07f, 8.5f, 12f, 8.5f)
-            curveTo(13.93f, 8.5f, 15.5f, 10.07f, 15.5f, 12f)
+            moveTo(15f, 12f)
+            curveTo(15f, 13.66f, 13.66f, 15f, 12f, 15f)
+            curveTo(10.34f, 15f, 9f, 13.66f, 9f, 12f)
+            curveTo(9f, 10.34f, 10.34f, 9f, 12f, 9f)
+            curveTo(13.66f, 9f, 15f, 10.34f, 15f, 12f)
             close()
         }
         path(
@@ -98,33 +102,33 @@ private fun settingsIcon(
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round
         ) {
-            moveTo(19f, 12f)
-            curveTo(19f, 11.6f, 18.97f, 11.2f, 18.9f, 10.8f)
-            lineTo(20.9f, 9.3f)
-            lineTo(18.9f, 5.8f)
-            lineTo(16.5f, 6.8f)
-            curveTo(15.9f, 6.35f, 15.23f, 5.98f, 14.5f, 5.7f)
-            lineTo(14.2f, 3f)
-            horizontalLineTo(9.8f)
-            lineTo(9.5f, 5.7f)
-            curveTo(8.77f, 5.98f, 8.1f, 6.35f, 7.5f, 6.8f)
-            lineTo(5.1f, 5.8f)
-            lineTo(3.1f, 9.3f)
-            lineTo(5.1f, 10.8f)
-            curveTo(5.03f, 11.2f, 5f, 11.6f, 5f, 12f)
-            curveTo(5f, 12.4f, 5.03f, 12.8f, 5.1f, 13.2f)
-            lineTo(3.1f, 14.7f)
-            lineTo(5.1f, 18.2f)
-            lineTo(7.5f, 17.2f)
-            curveTo(8.1f, 17.65f, 8.77f, 18.02f, 9.5f, 18.3f)
-            lineTo(9.8f, 21f)
-            horizontalLineTo(14.2f)
-            lineTo(14.5f, 18.3f)
-            curveTo(15.23f, 18.02f, 15.9f, 17.65f, 16.5f, 17.2f)
-            lineTo(18.9f, 18.2f)
-            lineTo(20.9f, 14.7f)
-            lineTo(18.9f, 13.2f)
-            curveTo(18.97f, 12.8f, 19f, 12.4f, 19f, 12f)
+            moveTo(18f, 12f)
+            curveTo(18f, 11.66f, 17.96f, 11.32f, 17.91f, 10.97f)
+            lineTo(19.61f, 9.69f)
+            lineTo(17.91f, 6.7f)
+            lineTo(15.85f, 7.55f)
+            curveTo(15.34f, 7.17f, 14.76f, 6.85f, 14.14f, 6.61f)
+            lineTo(13.88f, 4.3f)
+            horizontalLineTo(10.12f)
+            lineTo(9.86f, 6.61f)
+            curveTo(9.24f, 6.85f, 8.66f, 7.17f, 8.15f, 7.55f)
+            lineTo(6.1f, 6.7f)
+            lineTo(4.39f, 9.69f)
+            lineTo(6.1f, 10.97f)
+            curveTo(6.04f, 11.32f, 6.01f, 11.66f, 6.01f, 12f)
+            curveTo(6.01f, 12.34f, 6.04f, 12.68f, 6.1f, 13.03f)
+            lineTo(4.39f, 14.31f)
+            lineTo(6.1f, 17.3f)
+            lineTo(8.15f, 16.45f)
+            curveTo(8.66f, 16.83f, 9.24f, 17.15f, 9.86f, 17.39f)
+            lineTo(10.12f, 19.7f)
+            horizontalLineTo(13.88f)
+            lineTo(14.14f, 17.39f)
+            curveTo(14.76f, 17.15f, 15.34f, 16.83f, 15.85f, 16.45f)
+            lineTo(17.91f, 17.3f)
+            lineTo(19.61f, 14.31f)
+            lineTo(17.91f, 13.03f)
+            curveTo(17.96f, 12.68f, 18f, 12.34f, 18f, 12f)
             close()
         }
     }.build()

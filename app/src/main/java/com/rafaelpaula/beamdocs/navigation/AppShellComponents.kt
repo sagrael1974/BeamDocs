@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -269,11 +268,6 @@ private fun BeamDocsBottomNavigationItem(
         animationSpec = BeamMotion.fast(),
         label = "bottomNavSelectedContainer"
     )
-    val iconSize by animateDpAsState(
-        targetValue = if (selected) BeamUi.bottomNavSelectedIconSize else BeamUi.bottomNavIconSize,
-        animationSpec = BeamMotion.fast(),
-        label = "bottomNavIconSize"
-    )
     val label = stringResource(destination.labelRes)
     Column(
         modifier = modifier
@@ -301,21 +295,20 @@ private fun BeamDocsBottomNavigationItem(
                 )
                 .padding(horizontal = BeamUi.space6, vertical = BeamUi.space4),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            // The pill has a min height, so without the centered alignment the
+            // slack lands entirely below the content and the icon rides high.
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterVertically)
         ) {
-            Box(
-                modifier = Modifier.size(BeamUi.iconLg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (selected) destination.activeIcon else destination.icon,
-                    // Icon-priority fallback: with the label hidden the icon is the
-                    // only thing left, so it has to name the destination itself.
-                    contentDescription = if (showLabel) null else label,
-                    tint = contentColor,
-                    modifier = Modifier.size(iconSize)
+            Icon(
+                imageVector = if (selected) destination.activeIcon else destination.icon,
+                // Icon-priority fallback: with the label hidden the icon is the
+                // only thing left, so it has to name the destination itself.
+                contentDescription = if (showLabel) null else label,
+                tint = contentColor,
+                modifier = Modifier.size(
+                    if (showLabel) BeamUi.bottomNavIconSize else BeamUi.bottomNavIconOnlySize
                 )
-            }
+            )
             if (showLabel) {
                 Text(
                     text = label,
