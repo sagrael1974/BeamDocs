@@ -533,6 +533,11 @@ appears, it is the reading terminal's code page, not the file. Do not open a
 
 ## Slice 7 — Tests and QA
 
+**Status: implemented 2026-08-12.** Existing codec, streaming, restore, folder,
+reminder and Settings flow coverage was completed with focused tests for the
+remaining pre-pass, process-local worker, localized copy, and envelope-size
+contracts. No production backup behavior changed in this slice.
+
 Codec tests:
 
 - workspace payload round-trip;
@@ -602,8 +607,8 @@ Hardening tests **[NEW]**:
 
 Verification:
 
-- **`:data:backup:testDebugUnitTest` must compile first** — it does not today
-  (see Prerequisite P). Any claim of "tests pass" before that fix is false;
+- **`:data:backup:testDebugUnitTest` must compile first** — it now does after
+  Prerequisite P; any future slice must keep this gate green;
 - targeted backup/settings tests;
 - `:app:compileDebugKotlin --console=plain`;
 - `git diff --check`;
@@ -614,8 +619,11 @@ Measured on this branch, 2026-08-12:
 | Check | Result |
 | --- | --- |
 | `:app:compileDebugKotlin` | passes |
-| `:data:backup:testDebugUnitTest` | **fails to compile** — `FakeDocumentsRepository` drift, see Prerequisite P |
+| `:data:backup:testDebugUnitTest` | passes, including the new worker and pre-pass contracts |
+| `:feature:settings:testDebugUnitTest` | passes, including the localized copy contract |
+| `:core:storage:testDebugUnitTest` | passes, including `plaintextSizeOf` for BDPDF1/BDPDF2 |
 | `git diff --check` | passes |
+| PL UI smoke at 100% / 150% / 200% | skipped — slice 7 changed tests and docs only |
 
 ## Assumptions
 

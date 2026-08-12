@@ -5,6 +5,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -82,6 +83,28 @@ class EncryptedSecureDocumentStoreTest {
             readable.readBytes()
         }
         assertArrayEquals(plainBytes, readableBytes)
+    }
+
+    @Test
+    fun `plaintextSizeOf matches the decrypted length for legacy and current envelopes`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store-size").toFile()
+        val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        val store = storeFor(root, cipher)
+        val plainBytes = ByteArray(4096) { it.toByte() }
+        val plain = root.resolve("plain.pdf").also { it.writeBytes(plainBytes) }
+        val v1 = root.resolve("files/v1.bdpdf").also { cipher.encryptV1(plain, it) }
+        val v2 = root.resolve("files/v2.bdpdf").also { cipher.encryptV2(plain, it) }
+
+        val readableV1 = store.withReadablePdf(v1.absolutePath, ReadablePdfPurpose.BACKUP) { it.length() }
+        val readableV2 = store.withReadablePdf(v2.absolutePath, ReadablePdfPurpose.BACKUP) { it.length() }
+
+        assertNotNull(readableV1)
+        assertNotNull(readableV2)
+        assertEquals(plainBytes.size.toLong(), readableV1)
+        assertEquals(plainBytes.size.toLong(), readableV2)
+        assertEquals(readableV1, store.plaintextSizeOf(v1.absolutePath))
+        assertEquals(readableV2, store.plaintextSizeOf(v2.absolutePath))
+        assertEquals(null, store.plaintextSizeOf(root.resolve("missing.bdpdf").absolutePath))
     }
 
     @Test
