@@ -51,12 +51,12 @@ class DataBackupRepository @Inject constructor(
      * backup keeps writing, and only the result is no longer observed.
      */
     override suspend fun createEncryptedBackup(
-        destination: OperationalUri,
+        treeUri: OperationalUri,
         password: WipeablePassword,
         onProgress: (completed: Int, total: Int) -> Unit
     ): EncryptedBackupResult {
         val work = OneTimeWorkRequestBuilder<EncryptedBackupWorker>().build()
-        requestRegistry.register(work.id, EncryptedBackupRequest(destination, password))
+        requestRegistry.register(work.id, EncryptedBackupRequest(treeUri, password))
         val enqueued = runCatching { workManager.enqueue(work).result.get() }.isSuccess
         if (!enqueued) {
             requestRegistry.discard(work.id)

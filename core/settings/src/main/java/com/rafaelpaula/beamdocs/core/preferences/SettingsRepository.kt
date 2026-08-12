@@ -30,7 +30,14 @@ data class BackupSettings(
     val lastSkippedCount: Int = 0,
     val lastFailedCount: Int = 0,
     val lastErrorType: String? = null,
-    val initialFullBackupCompleted: Boolean = false
+    val initialFullBackupCompleted: Boolean = false,
+    // Backup BeamDocs (.bdbak) keeps its own status: it is a separate operation from the PDF folder
+    // copies above, and the two must never overwrite each other's last-run line.
+    val encryptedLastOutcome: BackupLastOutcomeState = BackupLastOutcomeState.NEVER_RUN,
+    val encryptedLastOutcomeAt: Long? = null,
+    val encryptedLastExportedCount: Int = 0,
+    val encryptedLastSkippedCount: Int = 0,
+    val encryptedLastErrorType: String? = null
 )
 
 interface SettingsRepository {
@@ -63,6 +70,12 @@ interface SettingsRepository {
         failedCount: Int,
         errorType: String? = null,
         initialFullBackupCompleted: Boolean = false
+    )
+    suspend fun updateEncryptedBackupOutcome(
+        outcome: BackupLastOutcomeState,
+        exportedCount: Int,
+        skippedCount: Int,
+        errorType: String? = null
     )
     suspend fun setAnalyticsEnabled(enabled: Boolean)
 }

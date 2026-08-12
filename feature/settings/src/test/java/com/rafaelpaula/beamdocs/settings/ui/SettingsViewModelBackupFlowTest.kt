@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProEntitlementDebugController
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
@@ -219,6 +220,66 @@ class SettingsViewModelBackupFlowTest {
 
         verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
     }
+
+    @Test
+    fun `encrypted backup without folder asks for one instead of the password`() = runTestWithDispatcher {
+        val viewModel = createViewModel()
+
+        viewModel.requestEncryptedBackup()
+        advanceUntilIdle()
+
+        assertEquals(
+            SettingsEvent.OpenBackupFolderPicker(BackupFolderSelectionIntent.Neutral),
+            viewModel.events.first()
+        )
+        assertEquals(false, viewModel.encryptedBackupState.value.isPasswordRequested)
+    }
+
+    @Test
+    fun `a failed encrypted backup still records its own last-run status`() = runTestWithDispatcher {
+        backupSettingsFlow.value = availableSettings()
+        // The operation itself cannot run here: resolving the persisted folder token needs
+        // Uri.parse, which is not available in a plain JVM unit test. The archive path is covered by
+        // the :data:backup tests; what matters here is that a run that never produced a file still
+        // leaves a status line, and does not touch the PDF-copy status.
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.backupSettings.collect() }
+        advanceUntilIdle()
+
+        viewModel.createEncryptedBackup("password123".toCharArray())
+        advanceUntilIdle()
+
+        // The PDF folder copies keep their own status line; the two must not overwrite each other.
+        verify(repository).updateEncryptedBackupOutcome(
+            outcome = BackupLastOutcomeState.FAILED,
+            exportedCount = 0,
+            skippedCount = 0,
+            errorType = "CREATE_FAILED"
+        )
+        verify(repository, never()).updateBackupOutcome(any(), any(), any(), any(), anyOrNull(), any())
+    }
+
+    @Test
+    fun `encrypted backup with lost folder access never starts and never keeps the password`() =
+        runTestWithDispatcher {
+            backupSettingsFlow.value = availableSettings().copy(
+                folderAccessState = BackupFolderAccessState.ACCESS_LOST
+            )
+            val viewModel = createViewModel()
+            backgroundScope.launch { viewModel.backupSettings.collect() }
+            advanceUntilIdle()
+            val password = "password123".toCharArray()
+
+            viewModel.createEncryptedBackup(password)
+            advanceUntilIdle()
+
+            assertEquals(
+                SettingsEvent.ShowError(com.rafaelpaula.beamdocs.core.ui.R.string.backup_folder_access_lost),
+                viewModel.events.first()
+            )
+            assertEquals("", String(password).trim(Char(0)))
+            verify(backupRepository, never()).createEncryptedBackup(any<OperationalUri>(), any(), any())
+        }
 
     @Test
     fun `settings route state is split by owner area`() = runTestWithDispatcher {

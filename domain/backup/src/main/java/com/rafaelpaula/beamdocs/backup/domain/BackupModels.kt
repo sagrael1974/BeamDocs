@@ -79,6 +79,9 @@ enum class EncryptedBackupError {
 
     /** Not enough free cache space to materialize the documents one at a time. */
     NOT_ENOUGH_SPACE,
+
+    /** The remembered backup folder is missing, or its permission was revoked. */
+    FOLDER_UNAVAILABLE,
     CREATE_FAILED,
     WRITE_FAILED
 }

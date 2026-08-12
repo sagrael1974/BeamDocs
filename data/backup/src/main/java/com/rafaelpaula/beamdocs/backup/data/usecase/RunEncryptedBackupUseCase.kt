@@ -1,10 +1,10 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
 import android.content.Context
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
+import com.rafaelpaula.beamdocs.backup.data.BdbakDestinationResult
+import com.rafaelpaula.beamdocs.backup.data.BdbakDestinationWriter
 import com.rafaelpaula.beamdocs.backup.data.BdbakEntryPlan
 import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteError
@@ -39,16 +39,18 @@ import javax.inject.Inject
  * folder. Everything is taken from one transactional snapshot, so the manifest cannot disagree with
  * its own payload.
  *
- * The destination is written under a `.part` name and renamed only after the last entry lands, so an
- * interrupted run never leaves a truncated file under the name the user believes is a valid backup.
+ * The archive lands in the remembered backup folder under a human-readable, dated name. It is
+ * written under a `.part` companion and renamed only after the last entry lands, so an interrupted
+ * run never leaves a truncated file under the name the user believes is a valid backup.
  */
 class RunEncryptedBackupUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val backupSnapshotRepository: BackupSnapshotRepository,
+    private val destinationWriter: BdbakDestinationWriter,
     private val documentStore: SecureDocumentStore
 ) {
     suspend operator fun invoke(
-        destination: OperationalUri,
+        treeUri: OperationalUri,
         password: WipeablePassword,
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
     ): EncryptedBackupResult = withContext(Dispatchers.IO) {
@@ -94,7 +96,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
             )
 
             writeArchive(
-                destination = destination,
+                treeUri = treeUri,
                 password = password,
                 documentPlan = prePass.plan,
                 workspaceBytes = workspaceBytes,
@@ -186,7 +188,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
     }
 
     private fun writeArchive(
-        destination: OperationalUri,
+        treeUri: OperationalUri,
         password: WipeablePassword,
         documentPlan: List<BdbakEntryPlan>,
         workspaceBytes: ByteArray,
@@ -205,19 +207,23 @@ class RunEncryptedBackupUseCase @Inject constructor(
                 createdAt = createdAt
             )
         ) + documentPlan
-        val destinationUri = destination.unwrapForOperation()
-        val finalName = queryDisplayName(destination)
-        val partUri = finalName
-            ?.let { name ->
-                runCatching {
-                    DocumentsContract.renameDocument(context.contentResolver, destinationUri, "$name$PART_SUFFIX")
-                }.getOrNull()
-            }
-            ?: destinationUri
+        val destination = when (val opened = destinationWriter.open(treeUri, createdAt)) {
+            is BdbakDestinationResult.Ready -> opened.destination
+            BdbakDestinationResult.AccessLost -> return EncryptedBackupResult(
+                exported = 0,
+                skipped = skipped,
+                error = EncryptedBackupError.FOLDER_UNAVAILABLE
+            )
+            BdbakDestinationResult.CreateFailed -> return EncryptedBackupResult(
+                exported = 0,
+                skipped = skipped,
+                error = EncryptedBackupError.WRITE_FAILED
+            )
+        }
 
         var completed = 0
         val writeResult = runCatching {
-            context.contentResolver.openOutputStream(partUri, "w")?.use { output ->
+            destinationWriter.openStream(destination)?.use { output ->
                 BufferedOutputStream(output, STREAM_BUFFER_BYTES).use { buffered ->
                     BdbakStreamingArchiveWriter().write(
                         output = buffered,
@@ -242,7 +248,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
         }.getOrNull()
 
         if (writeResult !is BdbakStreamWriteResult.Success) {
-            runCatching { DocumentsContract.deleteDocument(context.contentResolver, partUri) }
+            destinationWriter.discard(destination)
             return EncryptedBackupResult(
                 exported = 0,
                 skipped = skipped,
@@ -251,18 +257,13 @@ class RunEncryptedBackupUseCase @Inject constructor(
             )
         }
 
-        if (finalName != null && partUri != destinationUri) {
-            val renamed = runCatching {
-                DocumentsContract.renameDocument(context.contentResolver, partUri, finalName)
-            }.getOrNull()
-            if (renamed == null) {
-                runCatching { DocumentsContract.deleteDocument(context.contentResolver, partUri) }
-                return EncryptedBackupResult(
-                    exported = 0,
-                    skipped = skipped,
-                    error = EncryptedBackupError.WRITE_FAILED
-                )
-            }
+        if (!destinationWriter.finish(destination)) {
+            destinationWriter.discard(destination)
+            return EncryptedBackupResult(
+                exported = 0,
+                skipped = skipped,
+                error = EncryptedBackupError.WRITE_FAILED
+            )
         }
 
         // The workspace entry is archive plumbing, not a document the user recognizes.
@@ -286,23 +287,6 @@ class RunEncryptedBackupUseCase @Inject constructor(
         }
     }
 
-    private fun queryDisplayName(destination: OperationalUri): String? =
-        runCatching {
-            context.contentResolver.query(
-                destination.unwrapForOperation(),
-                arrayOf(OpenableColumns.DISPLAY_NAME),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                if (!cursor.moveToFirst()) return@use null
-                cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    .takeIf { it >= 0 }
-                    ?.let(cursor::getString)
-                    ?.takeIf { it.isNotBlank() }
-            }
-        }.getOrNull()
-
     private fun BdbakStreamWriteError.toBackupError(): EncryptedBackupError =
         when (this) {
             BdbakStreamWriteError.EMPTY -> EncryptedBackupError.EMPTY_LIBRARY
@@ -324,7 +308,6 @@ class RunEncryptedBackupUseCase @Inject constructor(
 
     private companion object {
         const val ENTRY_KIND_DOCUMENT_PDF = "document_pdf"
-        const val PART_SUFFIX = ".part"
         const val STREAM_BUFFER_BYTES = 256 * 1024
         const val CACHE_HEADROOM_BYTES = 32L * 1024L * 1024L
     }

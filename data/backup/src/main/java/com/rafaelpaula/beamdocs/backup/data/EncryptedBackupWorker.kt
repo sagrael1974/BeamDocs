@@ -40,7 +40,7 @@ class EncryptedBackupWorker @AssistedInject constructor(
         )
 
         val result = runEncryptedBackup(
-            destination = request.destination,
+            treeUri = request.treeUri,
             password = request.password
         ) { completed, total ->
             setProgressAsync(

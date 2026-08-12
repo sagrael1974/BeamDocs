@@ -17,9 +17,11 @@ interface BackupRepository {
     /**
      * Runs the encrypted backup outside the caller's scope: cancelling the coroutine that awaits
      * the result stops the waiting, not the backup. [onProgress] reports completed/total documents.
+     *
+     * [treeUri] is the remembered backup folder; the archive's own name is chosen inside.
      */
     suspend fun createEncryptedBackup(
-        destination: OperationalUri,
+        treeUri: OperationalUri,
         password: WipeablePassword,
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
     ): EncryptedBackupResult

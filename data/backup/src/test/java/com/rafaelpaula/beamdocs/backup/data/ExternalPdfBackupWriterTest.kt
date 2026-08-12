@@ -179,6 +179,17 @@ class ExternalPdfBackupWriterTest {
                 node.parentUri == parentUri && node.displayName == displayName && node.mimeType == mimeType
             }?.key
 
+        override fun listChildren(parentUri: Uri): List<BackupDocumentChild> =
+            nodes.entries
+                .filter { (_, node) -> node.parentUri == parentUri }
+                .map { (uri, node) -> BackupDocumentChild(uri, node.displayName, node.mimeType) }
+
+        override fun renameDocument(uri: Uri, displayName: String): Uri? {
+            val node = nodes[uri] ?: return null
+            nodes[uri] = node.copy(displayName = displayName)
+            return uri
+        }
+
         override fun createDocument(parentUri: Uri, mimeType: String, displayName: String): Uri {
             val uri = mock<Uri>()
             nodes[uri] = Node(parentUri = parentUri, displayName = displayName, mimeType = mimeType)

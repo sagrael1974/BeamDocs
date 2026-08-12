@@ -291,12 +291,20 @@ internal interface BackupDocumentTree {
     fun hasPersistedWritePermission(treeUri: Uri): Boolean
     fun rootDocumentUri(treeUri: Uri): Uri?
     fun findChild(parentUri: Uri, displayName: String, mimeType: String): Uri?
+    fun listChildren(parentUri: Uri): List<BackupDocumentChild>
     fun createDocument(parentUri: Uri, mimeType: String, displayName: String): Uri?
+    fun renameDocument(uri: Uri, displayName: String): Uri?
     fun openOutputStream(uri: Uri, mode: String): OutputStream?
     fun queryDisplayName(uri: Uri): String?
     fun querySize(uri: Uri): Long?
     fun deleteDocument(uri: Uri)
 }
+
+internal data class BackupDocumentChild(
+    val uri: Uri,
+    val displayName: String,
+    val mimeType: String
+)
 
 internal class AndroidBackupDocumentTree(
     private val contentResolver: ContentResolver
@@ -338,8 +346,38 @@ internal class AndroidBackupDocumentTree(
         return null
     }
 
+    override fun listChildren(parentUri: Uri): List<BackupDocumentChild> {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+            parentUri,
+            DocumentsContract.getDocumentId(parentUri)
+        )
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE
+        )
+        val children = mutableListOf<BackupDocumentChild>()
+        contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+            val idIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            val mimeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            while (cursor.moveToNext()) {
+                val displayName = cursor.getString(nameIndex) ?: continue
+                children += BackupDocumentChild(
+                    uri = DocumentsContract.buildDocumentUriUsingTree(parentUri, cursor.getString(idIndex)),
+                    displayName = displayName,
+                    mimeType = cursor.getString(mimeIndex).orEmpty()
+                )
+            }
+        }
+        return children
+    }
+
     override fun createDocument(parentUri: Uri, mimeType: String, displayName: String): Uri? =
         DocumentsContract.createDocument(contentResolver, parentUri, mimeType, displayName)
+
+    override fun renameDocument(uri: Uri, displayName: String): Uri? =
+        runCatching { DocumentsContract.renameDocument(contentResolver, uri, displayName) }.getOrNull()
 
     override fun openOutputStream(uri: Uri, mode: String): OutputStream? =
         contentResolver.openOutputStream(uri, mode)

@@ -143,6 +143,8 @@ fun BackupSettingsRoute(
         onAutoRestorePreviewSelected = viewModel::selectAutoRestorePreview,
         onDismissAutoRestore = viewModel::dismissAutoRestorePreview,
         onRunAutoRestore = viewModel::runAutoRestore,
+        onRequestEncryptedBackup = viewModel::requestEncryptedBackup,
+        onDismissEncryptedBackupPassword = viewModel::dismissEncryptedBackupPassword,
         onCreateEncryptedBackup = viewModel::createEncryptedBackup,
         onRestoreEncryptedBackup = viewModel::restoreEncryptedBackup,
         onNavigateBack = onNavigateBack

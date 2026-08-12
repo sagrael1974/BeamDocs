@@ -41,6 +41,11 @@ class DataStoreSettingsRepository @Inject constructor(
     private val BACKUP_LAST_FAILED_COUNT_KEY = intPreferencesKey("backup_last_failed_count")
     private val BACKUP_LAST_ERROR_TYPE_KEY = stringPreferencesKey("backup_last_error_type")
     private val BACKUP_INITIAL_FULL_COMPLETED_KEY = booleanPreferencesKey("backup_initial_full_completed")
+    private val BDBAK_LAST_OUTCOME_KEY = stringPreferencesKey("bdbak_last_outcome")
+    private val BDBAK_LAST_OUTCOME_AT_KEY = longPreferencesKey("bdbak_last_outcome_at")
+    private val BDBAK_LAST_EXPORTED_COUNT_KEY = intPreferencesKey("bdbak_last_exported_count")
+    private val BDBAK_LAST_SKIPPED_COUNT_KEY = intPreferencesKey("bdbak_last_skipped_count")
+    private val BDBAK_LAST_ERROR_TYPE_KEY = stringPreferencesKey("bdbak_last_error_type")
     private val SMART_IGNORED_SUGGESTIONS_KEY = stringSetPreferencesKey("smart_ignored_suggestions")
     private val SMART_ACCEPTED_SUGGESTIONS_KEY = stringSetPreferencesKey("smart_accepted_suggestions")
     private val APP_LOCK_ENABLED_KEY = booleanPreferencesKey("app_lock_enabled")
@@ -175,7 +180,14 @@ class DataStoreSettingsRepository @Inject constructor(
             lastSkippedCount = preferences[BACKUP_LAST_SKIPPED_COUNT_KEY] ?: 0,
             lastFailedCount = preferences[BACKUP_LAST_FAILED_COUNT_KEY] ?: 0,
             lastErrorType = preferences[BACKUP_LAST_ERROR_TYPE_KEY],
-            initialFullBackupCompleted = preferences[BACKUP_INITIAL_FULL_COMPLETED_KEY] ?: false
+            initialFullBackupCompleted = preferences[BACKUP_INITIAL_FULL_COMPLETED_KEY] ?: false,
+            encryptedLastOutcome = preferences[BDBAK_LAST_OUTCOME_KEY]
+                ?.let { value -> enumValueOrNull<BackupLastOutcomeState>(value) }
+                ?: BackupLastOutcomeState.NEVER_RUN,
+            encryptedLastOutcomeAt = preferences[BDBAK_LAST_OUTCOME_AT_KEY],
+            encryptedLastExportedCount = preferences[BDBAK_LAST_EXPORTED_COUNT_KEY] ?: 0,
+            encryptedLastSkippedCount = preferences[BDBAK_LAST_SKIPPED_COUNT_KEY] ?: 0,
+            encryptedLastErrorType = preferences[BDBAK_LAST_ERROR_TYPE_KEY]
         )
     }
 
@@ -241,6 +253,25 @@ class DataStoreSettingsRepository @Inject constructor(
             }
             if (initialFullBackupCompleted) {
                 preferences[BACKUP_INITIAL_FULL_COMPLETED_KEY] = true
+            }
+        }
+    }
+
+    override suspend fun updateEncryptedBackupOutcome(
+        outcome: BackupLastOutcomeState,
+        exportedCount: Int,
+        skippedCount: Int,
+        errorType: String?
+    ) {
+        context.dataStore.edit { preferences ->
+            preferences[BDBAK_LAST_OUTCOME_KEY] = outcome.name
+            preferences[BDBAK_LAST_OUTCOME_AT_KEY] = System.currentTimeMillis()
+            preferences[BDBAK_LAST_EXPORTED_COUNT_KEY] = exportedCount
+            preferences[BDBAK_LAST_SKIPPED_COUNT_KEY] = skippedCount
+            if (errorType == null) {
+                preferences.remove(BDBAK_LAST_ERROR_TYPE_KEY)
+            } else {
+                preferences[BDBAK_LAST_ERROR_TYPE_KEY] = errorType
             }
         }
     }

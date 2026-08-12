@@ -9,8 +9,8 @@ import javax.inject.Singleton
 /**
  * Process-local handover between the password dialog and [EncryptedBackupWorker].
  *
- * Neither the password nor the destination URI may be persisted: `WorkRequest` input `Data` is
- * written to WorkManager's database, and a document URI is exactly the kind of path this project
+ * Neither the password nor the backup folder URI may be persisted: `WorkRequest` input `Data` is
+ * written to WorkManager's database, and a SAF tree URI is exactly the kind of path this project
  * keeps out of durable storage and logs. So the request lives only here, in memory, keyed by work
  * id — the id is the only thing that travels through `Data`.
  *
@@ -38,6 +38,6 @@ class EncryptedBackupRequestRegistry @Inject constructor() {
 }
 
 class EncryptedBackupRequest(
-    val destination: OperationalUri,
+    val treeUri: OperationalUri,
     val password: WipeablePassword
 )

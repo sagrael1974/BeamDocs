@@ -483,7 +483,14 @@
     <string name="encrypted_backup_document_too_large">One document is too large to include in a BeamDocs backup.</string>
     <string name="encrypted_backup_library_too_large">This library is too large to fit in one BeamDocs backup.</string>
     <string name="encrypted_backup_not_enough_space">Not enough free space to create the backup. Free up space and try again.</string>
+    <string name="encrypted_backup_folder_unavailable">The backup folder is not available. Choose the folder again.</string>
     <string name="encrypted_backup_failed">Encrypted backup failed. Try another destination and check storage access.</string>
+    <string name="encrypted_backup_password_confirm_label">Repeat password</string>
+    <string name="encrypted_backup_password_mismatch">The passwords do not match.</string>
+    <string name="encrypted_backup_last_never">No BeamDocs backup yet.</string>
+    <string name="encrypted_backup_last_completed">Last backup: %1$s, %2$d documents.</string>
+    <string name="encrypted_backup_last_completed_with_issues">Last backup: %1$s, %2$d documents, %3$d skipped.</string>
+    <string name="encrypted_backup_last_failed">Last attempt failed: %1$s.</string>
     <string name="encrypted_restore_action">Restore .bdbak</string>
     <string name="encrypted_restore_password_title">Unlock backup</string>
     <string name="encrypted_restore_password_body">Enter the backup password. Restored documents are added as new copies.</string>

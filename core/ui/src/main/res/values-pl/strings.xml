@@ -490,7 +490,14 @@
     <string name="encrypted_backup_document_too_large">Jeden z dokumentów jest za duży, aby zmieścić go w kopii BeamDocs.</string>
     <string name="encrypted_backup_library_too_large">Biblioteka jest za duża, aby zmieścić się w jednej kopii.</string>
     <string name="encrypted_backup_not_enough_space">Za mało wolnego miejsca w pamięci, aby utworzyć kopię. Zwolnij miejsce i spróbuj ponownie.</string>
+    <string name="encrypted_backup_folder_unavailable">Brak dostępu do folderu kopii. Wybierz folder ponownie.</string>
     <string name="encrypted_backup_failed">Zaszyfrowany backup nie powiódł się. Wybierz inne miejsce i sprawdź dostęp do pamięci.</string>
+    <string name="encrypted_backup_password_confirm_label">Powtórz hasło</string>
+    <string name="encrypted_backup_password_mismatch">Hasła nie są takie same.</string>
+    <string name="encrypted_backup_last_never">Nie ma jeszcze kopii BeamDocs.</string>
+    <string name="encrypted_backup_last_completed">Ostatnia kopia: %1$s, dokumenty: %2$d.</string>
+    <string name="encrypted_backup_last_completed_with_issues">Ostatnia kopia: %1$s, dokumenty: %2$d, pominięte: %3$d.</string>
+    <string name="encrypted_backup_last_failed">Ostatnia próba nie powiodła się: %1$s.</string>
     <string name="encrypted_restore_action">Przywróć .bdbak</string>
     <string name="encrypted_restore_password_title">Odblokuj backup</string>
     <string name="encrypted_restore_password_body">Wpisz hasło backupu. Przywrócone dokumenty zostaną dodane jako nowe kopie.</string>

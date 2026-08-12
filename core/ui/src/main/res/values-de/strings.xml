@@ -493,7 +493,14 @@
     <string name="encrypted_backup_document_too_large">Ein Dokument ist zu gro&#223; f&#252;r eine BeamDocs-Kopie.</string>
     <string name="encrypted_backup_library_too_large">Diese Bibliothek ist zu gro&#223; f&#252;r eine einzelne BeamDocs-Kopie.</string>
     <string name="encrypted_backup_not_enough_space">Zu wenig freier Speicher f&#252;r die Kopie. Gib Speicher frei und versuche es erneut.</string>
+    <string name="encrypted_backup_folder_unavailable">Kein Zugriff auf den Backup-Ordner. W&#228;hle den Ordner erneut.</string>
     <string name="encrypted_backup_failed">Verschl&#252;sseltes Backup fehlgeschlagen. W&#228;hle ein anderes Ziel und pr&#252;fe den Speicherzugriff.</string>
+    <string name="encrypted_backup_password_confirm_label">Passwort wiederholen</string>
+    <string name="encrypted_backup_password_mismatch">Die Passw&#246;rter stimmen nicht &#252;berein.</string>
+    <string name="encrypted_backup_last_never">Noch keine BeamDocs-Kopie.</string>
+    <string name="encrypted_backup_last_completed">Letzte Kopie: %1$s, %2$d Dokumente.</string>
+    <string name="encrypted_backup_last_completed_with_issues">Letzte Kopie: %1$s, %2$d Dokumente, %3$d &#252;bersprungen.</string>
+    <string name="encrypted_backup_last_failed">Letzter Versuch fehlgeschlagen: %1$s.</string>
     <string name="encrypted_restore_action">.bdbak wiederherstellen</string>
     <string name="encrypted_restore_password_title">Backup entsperren</string>
     <string name="encrypted_restore_password_body">Gib das Backup-Passwort ein. Wiederhergestellte Dokumente werden als neue Kopien hinzugef&#252;gt.</string>

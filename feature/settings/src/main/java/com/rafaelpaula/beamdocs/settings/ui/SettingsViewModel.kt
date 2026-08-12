@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.domain.BackupErrorType
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
@@ -489,7 +490,44 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun createEncryptedBackup(destination: OperationalUri, passwordChars: CharArray) {
+    /**
+     * Asks for the backup folder when there is none, instead of opening the password dialog on a
+     * backup that has nowhere to land.
+     */
+    fun requestEncryptedBackup() {
+        if (BackupFolderSelectionPolicy.shouldPromptForFolder(backupSettings.value)) {
+            viewModelScope.launch {
+                _events.send(SettingsEvent.OpenBackupFolderPicker(BackupFolderSelectionIntent.Neutral))
+            }
+            return
+        }
+        _encryptedBackupState.value = _encryptedBackupState.value.copy(isPasswordRequested = true)
+    }
+
+    fun dismissEncryptedBackupPassword() {
+        _encryptedBackupState.value = _encryptedBackupState.value.copy(isPasswordRequested = false)
+    }
+
+    /** The destination is the remembered backup folder; the archive names itself inside it. */
+    fun createEncryptedBackup(passwordChars: CharArray) {
+        val settings = backupSettings.value
+        val treeUri = settings.treeUri
+        if (treeUri == null || settings.folderAccessState != BackupFolderAccessState.AVAILABLE) {
+            passwordChars.fill(Char(0))
+            _encryptedBackupState.value = _encryptedBackupState.value.copy(isPasswordRequested = false)
+            viewModelScope.launch {
+                _events.send(
+                    SettingsEvent.ShowError(
+                        if (treeUri == null) {
+                            R.string.backup_choose_folder_first
+                        } else {
+                            R.string.backup_folder_access_lost
+                        }
+                    )
+                )
+            }
+            return
+        }
         if (_encryptedBackupState.value.isCreating || _encryptedBackupState.value.isRestoring) {
             passwordChars.fill('\u0000')
             return
@@ -499,12 +537,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _encryptedBackupState.value = _encryptedBackupState.value.copy(
                 isCreating = true,
+                isPasswordRequested = false,
                 completedDocuments = 0,
                 totalDocuments = 0
             )
             val result = runCatching {
                 backupRepository.createEncryptedBackup(
-                    destination = destination,
+                    treeUri = treeUri.asOperationalUri(),
                     password = password
                 ) { completed, total ->
                     _encryptedBackupState.value = _encryptedBackupState.value.copy(
@@ -522,6 +561,25 @@ class SettingsViewModel @Inject constructor(
                 totalDocuments = 0
             )
             val error = result?.error
+            // The last-run line is what the user checks months later, so it is recorded for every
+            // outcome — including the failures that leave no file in the folder at all.
+            repository.updateEncryptedBackupOutcome(
+                outcome = when {
+                    result == null || error != null -> BackupLastOutcomeState.FAILED
+                    result.hasIssues -> BackupLastOutcomeState.COMPLETED_WITH_ISSUES
+                    else -> BackupLastOutcomeState.COMPLETED
+                },
+                exportedCount = result?.exported ?: 0,
+                skippedCount = result?.skipped ?: 0,
+                errorType = if (result == null) {
+                    EncryptedBackupError.CREATE_FAILED.name
+                } else {
+                    error?.name
+                }
+            )
+            if (error == EncryptedBackupError.FOLDER_UNAVAILABLE) {
+                repository.updateBackupFolderAccessState(BackupFolderAccessState.ACCESS_LOST)
+            }
             _events.send(
                 SettingsEvent.ShowMessage(
                     when {
@@ -609,6 +667,8 @@ data class AutoRestoreUiState(
 )
 
 data class EncryptedBackupUiState(
+    // The password dialog is state, not a picker result: the destination is the remembered folder.
+    val isPasswordRequested: Boolean = false,
     val isCreating: Boolean = false,
     val isRestoring: Boolean = false,
     // Backup runs in a worker, so leaving Settings no longer cancels it; progress is whatever the
@@ -629,6 +689,8 @@ private fun com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.toMessag
             R.string.encrypted_backup_library_too_large
         com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.NOT_ENOUGH_SPACE ->
             R.string.encrypted_backup_not_enough_space
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.FOLDER_UNAVAILABLE ->
+            R.string.encrypted_backup_folder_unavailable
         com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.CREATE_FAILED,
         com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.WRITE_FAILED ->
             R.string.encrypted_backup_failed

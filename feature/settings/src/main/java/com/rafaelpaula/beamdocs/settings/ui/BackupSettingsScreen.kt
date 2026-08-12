@@ -77,14 +77,15 @@ fun BackupSettingsScreen(
     onAutoRestorePreviewSelected: (AutoRestoreSelectedRef) -> Unit,
     onDismissAutoRestore: () -> Unit,
     onRunAutoRestore: () -> Unit,
-    onCreateEncryptedBackup: (OperationalUri, CharArray) -> Unit,
+    onRequestEncryptedBackup: () -> Unit,
+    onDismissEncryptedBackupPassword: () -> Unit,
+    onCreateEncryptedBackup: (CharArray) -> Unit,
     onRestoreEncryptedBackup: (OperationalUri, CharArray) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var activeBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
-    var pendingEncryptedBackupDestination by remember { mutableStateOf<OperationalUri?>(null) }
     var pendingEncryptedRestoreSource by remember { mutableStateOf<OperationalUri?>(null) }
     val palette = settingsPalette()
 
@@ -145,13 +146,6 @@ fun BackupSettingsScreen(
             coroutineScope.launch {
                 snackbarHostState.showSnackbar(context.getString(R.string.restore_auto_failed))
             }
-        }
-    }
-    val encryptedBackupLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream")
-    ) { uri ->
-        if (uri != null) {
-            pendingEncryptedBackupDestination = OperationalUri.from(uri)
         }
     }
     val encryptedRestoreLauncher = rememberLauncherForActivityResult(
@@ -250,11 +244,10 @@ fun BackupSettingsScreen(
                 item {
                     SettingsSectionCard(title = stringResource(R.string.encrypted_backup_title)) {
                         EncryptedBackupRow(
+                            backupSettings = backupSettings,
                             isCreating = encryptedBackupState.isCreating,
                             isRestoring = encryptedBackupState.isRestoring,
-                            onCreate = {
-                                encryptedBackupLauncher.launch(defaultBdbakFileName())
-                            },
+                            onCreate = onRequestEncryptedBackup,
                             onRestore = {
                                 encryptedRestoreLauncher.launch(
                                     arrayOf(
@@ -299,17 +292,17 @@ fun BackupSettingsScreen(
                 onDismiss = onDismissAutoRestore
             )
         }
-        pendingEncryptedBackupDestination?.let { destination ->
+        if (encryptedBackupState.isPasswordRequested) {
             EncryptedBackupPasswordDialog(
                 title = stringResource(R.string.encrypted_backup_password_title),
                 body = stringResource(R.string.encrypted_backup_password_body),
                 confirmLabel = stringResource(R.string.encrypted_backup_create_action),
                 isRunning = encryptedBackupState.isCreating,
-                onConfirm = { password ->
-                    pendingEncryptedBackupDestination = null
-                    onCreateEncryptedBackup(destination, password)
-                },
-                onDismiss = { pendingEncryptedBackupDestination = null }
+                // A mistyped create password produces an archive nobody can ever open, and the
+                // mistake only surfaces after a reinstall. Restore has no such trap.
+                requireConfirmation = true,
+                onConfirm = onCreateEncryptedBackup,
+                onDismiss = onDismissEncryptedBackupPassword
             )
         }
         pendingEncryptedRestoreSource?.let { source ->
@@ -318,6 +311,7 @@ fun BackupSettingsScreen(
                 body = stringResource(R.string.encrypted_restore_password_body),
                 confirmLabel = stringResource(R.string.encrypted_restore_action),
                 isRunning = encryptedBackupState.isRestoring,
+                requireConfirmation = false,
                 onConfirm = { password ->
                     pendingEncryptedRestoreSource = null
                     onRestoreEncryptedBackup(source, password)
@@ -402,6 +396,7 @@ private fun BackupStatusCard(
 
 @Composable
 private fun EncryptedBackupRow(
+    backupSettings: BackupSettings,
     isCreating: Boolean,
     isRestoring: Boolean,
     onCreate: () -> Unit,
@@ -416,7 +411,8 @@ private fun EncryptedBackupRow(
         } else if (isRestoring) {
             stringResource(R.string.encrypted_restore_running)
         } else {
-            stringResource(R.string.encrypted_backup_desc)
+            stringResource(R.string.encrypted_backup_desc) + "\n" +
+                encryptedBackupLastRunText(backupSettings)
         },
         forceExpandedText = true,
         trailing = {
@@ -444,15 +440,26 @@ private fun EncryptedBackupPasswordDialog(
     body: String,
     confirmLabel: String,
     isRunning: Boolean,
+    requireConfirmation: Boolean,
     onConfirm: (CharArray) -> Unit,
     onDismiss: () -> Unit
 ) {
     var password by remember { mutableStateOf("") }
-    val canConfirm = password.length >= MIN_BDBAK_PASSWORD_LENGTH && !isRunning
+    var confirmation by remember { mutableStateOf("") }
+    val longEnough = password.length >= MIN_BDBAK_PASSWORD_LENGTH
+    val matches = !requireConfirmation || confirmation == password
+    // The mismatch is only reported once the user has actually typed into the second field, not
+    // while it is still empty by definition.
+    val showMismatch = requireConfirmation && confirmation.isNotEmpty() && !matches
+    val canConfirm = longEnough && matches && !isRunning
+    val clear = {
+        password = ""
+        confirmation = ""
+    }
     AlertDialog(
         onDismissRequest = {
             if (!isRunning) {
-                password = ""
+                clear()
                 onDismiss()
             }
         },
@@ -472,6 +479,23 @@ private fun EncryptedBackupPasswordDialog(
                     enabled = !isRunning,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (requireConfirmation) {
+                    OutlinedTextField(
+                        value = confirmation,
+                        onValueChange = { confirmation = it },
+                        label = { Text(stringResource(R.string.encrypted_backup_password_confirm_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        enabled = !isRunning,
+                        isError = showMismatch,
+                        supportingText = if (showMismatch) {
+                            { Text(stringResource(R.string.encrypted_backup_password_mismatch)) }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 Text(
                     text = stringResource(R.string.encrypted_backup_password_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -484,7 +508,7 @@ private fun EncryptedBackupPasswordDialog(
                 enabled = canConfirm,
                 onClick = {
                     val chars = password.toCharArray()
-                    password = ""
+                    clear()
                     onConfirm(chars)
                 }
             ) {
@@ -495,7 +519,7 @@ private fun EncryptedBackupPasswordDialog(
             TextButton(
                 enabled = !isRunning,
                 onClick = {
-                    password = ""
+                    clear()
                     onDismiss()
                 }
             ) {
@@ -505,8 +529,29 @@ private fun EncryptedBackupPasswordDialog(
     )
 }
 
-private fun defaultBdbakFileName(): String =
-    "beamdocs-${System.currentTimeMillis()}.bdbak"
+@Composable
+private fun encryptedBackupLastRunText(settings: BackupSettings): String {
+    val at = settings.encryptedLastOutcomeAt
+    return when {
+        settings.encryptedLastOutcome == BackupLastOutcomeState.NEVER_RUN || at == null ->
+            stringResource(R.string.encrypted_backup_last_never)
+        settings.encryptedLastOutcome == BackupLastOutcomeState.FAILED -> stringResource(
+            R.string.encrypted_backup_last_failed,
+            formatBackupTimestamp(at)
+        )
+        settings.encryptedLastOutcome == BackupLastOutcomeState.COMPLETED_WITH_ISSUES -> stringResource(
+            R.string.encrypted_backup_last_completed_with_issues,
+            formatBackupTimestamp(at),
+            settings.encryptedLastExportedCount,
+            settings.encryptedLastSkippedCount
+        )
+        else -> stringResource(
+            R.string.encrypted_backup_last_completed,
+            formatBackupTimestamp(at),
+            settings.encryptedLastExportedCount
+        )
+    }
+}
 
 private const val MIN_BDBAK_PASSWORD_LENGTH = 8
 

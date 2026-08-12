@@ -24,6 +24,26 @@ class BackupNamePolicyTest {
     }
 
     @Test
+    fun bdbakDisplayName_usesADateTheUserCanReadMonthsLater() {
+        assertEquals("BeamDocs-1970-01-01.bdbak", BackupNamePolicy.bdbakDisplayName(nowMillis = dayMillis()))
+    }
+
+    @Test
+    fun bdbakDisplayName_suffixesInsteadOfColliding() {
+        val day = dayMillis()
+        val first = BackupNamePolicy.bdbakDisplayName(day)
+        val second = BackupNamePolicy.bdbakDisplayName(day, listOf(first))
+        // Case-insensitively, because SAF folders on removable media are.
+        val third = BackupNamePolicy.bdbakDisplayName(day, listOf(first.uppercase(), second.uppercase()))
+
+        assertEquals("BeamDocs-1970-01-01 (2).bdbak", second)
+        assertEquals("BeamDocs-1970-01-01 (3).bdbak", third)
+    }
+
+    private fun dayMillis(): Long =
+        java.util.GregorianCalendar(1970, java.util.Calendar.JANUARY, 1, 12, 0).timeInMillis
+
+    @Test
     fun monthFolder_usesYearMonthFormatForAutoBackups() {
         assertEquals("1970-01", BackupNamePolicy.monthFolder(0L))
     }
