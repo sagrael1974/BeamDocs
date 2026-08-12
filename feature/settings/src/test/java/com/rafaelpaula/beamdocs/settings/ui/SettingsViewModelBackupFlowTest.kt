@@ -193,7 +193,7 @@ class SettingsViewModelBackupFlowTest {
     }
 
     @Test
-    fun `restore folder with manifest saves selected folder for future backups`() = runTestWithDispatcher {
+    fun `restore folder selection reuses shared folder and opens preview`() = runTestWithDispatcher {
         val viewModel = createViewModel()
         val uri = mock<android.net.Uri>()
         whenever(backupRepository.previewAutoRestore(any<OperationalUri>())).thenReturn(
@@ -215,10 +215,16 @@ class SettingsViewModelBackupFlowTest {
             )
         )
 
-        viewModel.previewAutoRestore(OperationalUri.from(uri), flags = 3, folderDisplayName = "BeamDocs backup")
+        viewModel.onBackupFolderSelected(
+            uri = OperationalUri.from(uri),
+            flags = 3,
+            folderDisplayName = "BeamDocs backup",
+            intent = BackupFolderSelectionIntent.RestoreAuto
+        )
         advanceUntilIdle()
 
         verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
+        verify(backupRepository).previewAutoRestore(any<OperationalUri>())
     }
 
     @Test

@@ -73,7 +73,6 @@ fun BackupSettingsScreen(
     onBackupNow: () -> Unit,
     onChangeBackupFolder: () -> Unit,
     onAutoRestoreFromBackupFolder: () -> Unit,
-    onAutoRestoreFolderSelected: (OperationalUri, Int, String?) -> Unit,
     onAutoRestorePreviewSelected: (AutoRestoreSelectedRef) -> Unit,
     onDismissAutoRestore: () -> Unit,
     onRunAutoRestore: () -> Unit,
@@ -116,35 +115,15 @@ fun BackupSettingsScreen(
             )
         } else {
             coroutineScope.launch {
-                snackbarHostState.showSnackbar(context.getString(R.string.backup_failed))
-            }
-        }
-    }
-    val restoreFolderLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val uri = result.data?.data ?: return@rememberLauncherForActivityResult
-        val resultFlags = result.data?.flags ?: 0
-        val persistableFlags = resultFlags and (
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        )
-        val safeFlags = if (persistableFlags == 0) {
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        } else {
-            persistableFlags
-        }
-        val permissionPersisted = runCatching {
-            context.contentResolver.takePersistableUriPermission(uri, safeFlags)
-        }.isSuccess
-        if (permissionPersisted) {
-            onAutoRestoreFolderSelected(
-                OperationalUri.from(uri),
-                safeFlags,
-                resolveBackupFolderDisplayName(context, uri)
-            )
-        } else {
-            coroutineScope.launch {
-                snackbarHostState.showSnackbar(context.getString(R.string.restore_auto_failed))
+                snackbarHostState.showSnackbar(
+                    context.getString(
+                        if (selectionIntent == BackupFolderSelectionIntent.RestoreAuto) {
+                            R.string.restore_auto_failed
+                        } else {
+                            R.string.backup_failed
+                        }
+                    )
+                )
             }
         }
     }
@@ -172,7 +151,8 @@ fun BackupSettingsScreen(
         ) {
             onAutoRestoreFromBackupFolder()
         } else {
-            restoreFolderLauncher.launch(createBackupFolderPickerIntent())
+            activeBackupFolderIntent = BackupFolderSelectionIntent.RestoreAuto
+            backupFolderLauncher.launch(createBackupFolderPickerIntent())
         }
     }
 

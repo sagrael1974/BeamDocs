@@ -273,6 +273,12 @@ class SettingsViewModel @Inject constructor(
         intent: BackupFolderSelectionIntent
     ) {
         viewModelScope.launch {
+            // A restore picker is also the shared backup-folder picker, but do not replace a
+            // working folder until the selected location actually contains a restorable backup.
+            if (intent == BackupFolderSelectionIntent.RestoreAuto) {
+                previewAutoRestore(uri, flags, folderDisplayName)
+                return@launch
+            }
             val saveSucceeded = runCatching {
                 repository.saveBackupFolder(
                     uri = uri,
@@ -305,6 +311,7 @@ class SettingsViewModel @Inject constructor(
                 BackupFolderSelectionIntent.ChangeFolder -> {
                     _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_changed))
                 }
+                BackupFolderSelectionIntent.RestoreAuto -> Unit
                 BackupFolderSelectionIntent.Neutral -> {
                     _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_selected))
                 }
@@ -427,14 +434,24 @@ class SettingsViewModel @Inject constructor(
                     )
                 }
             }
-            _autoRestoreState.value = AutoRestoreUiState(
-                isLoading = false,
-                previews = previews,
-                selectedRef = previews.firstOrNull()?.selectedRef
-            )
-            if (previews.isEmpty()) {
-                _events.send(SettingsEvent.ShowError(R.string.restore_auto_no_manifest))
-            }
+            showAutoRestorePreview(previews)
+        }
+    }
+
+    private suspend fun loadAutoRestorePreview(uri: OperationalUri) {
+        _autoRestoreState.value = AutoRestoreUiState(isLoading = true)
+        val previews = runCatching { backupRepository.previewAutoRestore(uri) }.getOrDefault(emptyList())
+        showAutoRestorePreview(previews)
+    }
+
+    private suspend fun showAutoRestorePreview(previews: List<AutoRestorePreview>) {
+        _autoRestoreState.value = AutoRestoreUiState(
+            isLoading = false,
+            previews = previews,
+            selectedRef = previews.firstOrNull()?.selectedRef
+        )
+        if (previews.isEmpty()) {
+            _events.send(SettingsEvent.ShowError(R.string.restore_auto_no_manifest))
         }
     }
 

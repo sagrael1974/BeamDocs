@@ -7,6 +7,7 @@ enum class BackupFolderSelectionIntent {
     ManualBackup,
     AutoBackupEnable,
     ChangeFolder,
+    RestoreAuto,
     Neutral
 }
 

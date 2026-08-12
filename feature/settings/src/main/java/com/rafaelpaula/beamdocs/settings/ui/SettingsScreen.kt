@@ -139,7 +139,6 @@ fun BackupSettingsRoute(
         onBackupNow = viewModel::requestManualBackup,
         onChangeBackupFolder = viewModel::requestChangeBackupFolder,
         onAutoRestoreFromBackupFolder = viewModel::previewAutoRestoreFromBackupFolder,
-        onAutoRestoreFolderSelected = viewModel::previewAutoRestore,
         onAutoRestorePreviewSelected = viewModel::selectAutoRestorePreview,
         onDismissAutoRestore = viewModel::dismissAutoRestorePreview,
         onRunAutoRestore = viewModel::runAutoRestore,
