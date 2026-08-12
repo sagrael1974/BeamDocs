@@ -486,6 +486,10 @@
     <string name="encrypted_backup_finished">Zaszyfrowany backup utworzony.</string>
     <string name="encrypted_backup_finished_with_issues">Zaszyfrowany backup utworzony, ale część PDF-ów pominięto.</string>
     <string name="encrypted_backup_no_documents">Brak dokumentów do zaszyfrowanego backupu.</string>
+    <string name="encrypted_backup_too_many_documents">Biblioteka ma za dużo dokumentów, aby zmieścić się w jednej kopii BeamDocs.</string>
+    <string name="encrypted_backup_document_too_large">Jeden z dokumentów jest za duży, aby zmieścić go w kopii BeamDocs.</string>
+    <string name="encrypted_backup_library_too_large">Biblioteka jest za duża, aby zmieścić się w jednej kopii.</string>
+    <string name="encrypted_backup_not_enough_space">Za mało wolnego miejsca w pamięci, aby utworzyć kopię. Zwolnij miejsce i spróbuj ponownie.</string>
     <string name="encrypted_backup_failed">Zaszyfrowany backup nie powiódł się. Wybierz inne miejsce i sprawdź dostęp do pamięci.</string>
     <string name="encrypted_restore_action">Przywróć .bdbak</string>
     <string name="encrypted_restore_password_title">Odblokuj backup</string>

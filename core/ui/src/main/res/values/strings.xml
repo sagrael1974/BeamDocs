@@ -479,6 +479,10 @@
     <string name="encrypted_backup_finished">Encrypted backup created.</string>
     <string name="encrypted_backup_finished_with_issues">Encrypted backup created, but some PDFs were skipped.</string>
     <string name="encrypted_backup_no_documents">No documents available for encrypted backup.</string>
+    <string name="encrypted_backup_too_many_documents">This library has too many documents to fit in one BeamDocs backup.</string>
+    <string name="encrypted_backup_document_too_large">One document is too large to include in a BeamDocs backup.</string>
+    <string name="encrypted_backup_library_too_large">This library is too large to fit in one BeamDocs backup.</string>
+    <string name="encrypted_backup_not_enough_space">Not enough free space to create the backup. Free up space and try again.</string>
     <string name="encrypted_backup_failed">Encrypted backup failed. Try another destination and check storage access.</string>
     <string name="encrypted_restore_action">Restore .bdbak</string>
     <string name="encrypted_restore_password_title">Unlock backup</string>

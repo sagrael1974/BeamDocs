@@ -1,19 +1,25 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestorePreview
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.data.usecase.PreviewAutoRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunAutoRestoreUseCase
-import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedBackupUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,8 +29,9 @@ class DataBackupRepository @Inject constructor(
     private val runManualBackup: RunManualBackupUseCase,
     private val previewAutoRestore: PreviewAutoRestoreUseCase,
     private val runAutoRestore: RunAutoRestoreUseCase,
-    private val runEncryptedBackup: RunEncryptedBackupUseCase,
-    private val runEncryptedRestore: RunEncryptedRestoreUseCase
+    private val runEncryptedRestore: RunEncryptedRestoreUseCase,
+    private val requestRegistry: EncryptedBackupRequestRegistry,
+    private val workManager: WorkManager
 ) : BackupRepository {
     override suspend fun validateBackupFolderAccess(treeUri: OperationalUri): Boolean =
         writer.validateAccess(treeUri)
@@ -38,11 +45,47 @@ class DataBackupRepository @Inject constructor(
     override suspend fun runAutoRestore(selectedRef: AutoRestoreSelectedRef): AutoRestoreResult =
         runAutoRestore.invoke(selectedRef)
 
+    /**
+     * Hands the operation to [EncryptedBackupWorker] and waits for its outcome. The wait is
+     * cancellable; the work is not. If the caller's scope dies — the user leaves Settings — the
+     * backup keeps writing, and only the result is no longer observed.
+     */
     override suspend fun createEncryptedBackup(
         destination: OperationalUri,
-        password: WipeablePassword
-    ): EncryptedBackupResult =
-        runEncryptedBackup.invoke(destination = destination, password = password)
+        password: WipeablePassword,
+        onProgress: (completed: Int, total: Int) -> Unit
+    ): EncryptedBackupResult {
+        val work = OneTimeWorkRequestBuilder<EncryptedBackupWorker>().build()
+        requestRegistry.register(work.id, EncryptedBackupRequest(destination, password))
+        val enqueued = runCatching { workManager.enqueue(work).result.get() }.isSuccess
+        if (!enqueued) {
+            requestRegistry.discard(work.id)
+            return EncryptedBackupResult(exported = 0, skipped = 0, error = EncryptedBackupError.CREATE_FAILED)
+        }
+
+        val finished = workManager.getWorkInfoByIdFlow(work.id)
+            .filterNotNull()
+            .onEach { info ->
+                val total = info.progress.getInt(EncryptedBackupWorker.KEY_PROGRESS_TOTAL, 0)
+                if (total > 0) {
+                    onProgress(info.progress.getInt(EncryptedBackupWorker.KEY_PROGRESS_COMPLETED, 0), total)
+                }
+            }
+            .first { info -> info.state.isFinished }
+
+        val output = finished.outputData
+        val errorName = output.getString(EncryptedBackupWorker.KEY_ERROR)
+        return EncryptedBackupResult(
+            exported = output.getInt(EncryptedBackupWorker.KEY_EXPORTED, 0),
+            skipped = output.getInt(EncryptedBackupWorker.KEY_SKIPPED, 0),
+            error = when {
+                errorName != null -> runCatching { EncryptedBackupError.valueOf(errorName) }
+                    .getOrDefault(EncryptedBackupError.CREATE_FAILED)
+                finished.state == WorkInfo.State.SUCCEEDED -> null
+                else -> EncryptedBackupError.CREATE_FAILED
+            }
+        )
+    }
 
     override suspend fun restoreEncryptedBackup(
         source: OperationalUri,

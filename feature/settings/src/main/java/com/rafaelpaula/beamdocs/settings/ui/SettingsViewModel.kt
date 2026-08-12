@@ -497,17 +497,30 @@ class SettingsViewModel @Inject constructor(
         val password = WipeablePassword.from(passwordChars)
         passwordChars.fill('\u0000')
         viewModelScope.launch {
-            _encryptedBackupState.value = _encryptedBackupState.value.copy(isCreating = true)
+            _encryptedBackupState.value = _encryptedBackupState.value.copy(
+                isCreating = true,
+                completedDocuments = 0,
+                totalDocuments = 0
+            )
             val result = runCatching {
                 backupRepository.createEncryptedBackup(
                     destination = destination,
                     password = password
-                )
+                ) { completed, total ->
+                    _encryptedBackupState.value = _encryptedBackupState.value.copy(
+                        completedDocuments = completed,
+                        totalDocuments = total
+                    )
+                }
             }.getOrElse {
                 password.close()
                 null
             }
-            _encryptedBackupState.value = _encryptedBackupState.value.copy(isCreating = false)
+            _encryptedBackupState.value = _encryptedBackupState.value.copy(
+                isCreating = false,
+                completedDocuments = 0,
+                totalDocuments = 0
+            )
             val error = result?.error
             _events.send(
                 SettingsEvent.ShowMessage(
@@ -597,13 +610,25 @@ data class AutoRestoreUiState(
 
 data class EncryptedBackupUiState(
     val isCreating: Boolean = false,
-    val isRestoring: Boolean = false
+    val isRestoring: Boolean = false,
+    // Backup runs in a worker, so leaving Settings no longer cancels it; progress is whatever the
+    // worker last reported while the screen was observing.
+    val completedDocuments: Int = 0,
+    val totalDocuments: Int = 0
 )
 
 private fun com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.toMessageRes(): Int =
     when (this) {
         com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.EMPTY_LIBRARY ->
             R.string.encrypted_backup_no_documents
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.TOO_MANY_DOCUMENTS ->
+            R.string.encrypted_backup_too_many_documents
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.DOCUMENT_TOO_LARGE ->
+            R.string.encrypted_backup_document_too_large
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.LIBRARY_TOO_LARGE ->
+            R.string.encrypted_backup_library_too_large
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.NOT_ENOUGH_SPACE ->
+            R.string.encrypted_backup_not_enough_space
         com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.CREATE_FAILED,
         com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.WRITE_FAILED ->
             R.string.encrypted_backup_failed

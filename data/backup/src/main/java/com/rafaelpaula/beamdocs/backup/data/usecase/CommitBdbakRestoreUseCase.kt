@@ -56,7 +56,9 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                 prepared.cleanupArtifacts()
                 BdbakRestoreCommitResult(restored = 0, failed = stagedRestore.entries.size)
             } finally {
-                stagedRestore.entries.forEach { it.plainBytes.fill(0) }
+                // The staging directory is wiped by the caller as well; dropping each payload as
+                // soon as it is committed keeps peak disk usage at one library, not two.
+                stagedRestore.entries.forEach { entry -> runCatching { entry.plainFile.delete() } }
             }
         }
 
@@ -72,7 +74,7 @@ class CommitBdbakRestoreUseCase @Inject constructor(
         var thumbnailPath: String? = null
 
         return try {
-            plainFile.writeBytes(entry.plainBytes)
+            entry.plainFile.copyTo(plainFile, overwrite = true)
             val validation = documentStore.validatePdf(plainFile.absolutePath)
             if (validation !is PdfValidationResult.Valid) return null
 

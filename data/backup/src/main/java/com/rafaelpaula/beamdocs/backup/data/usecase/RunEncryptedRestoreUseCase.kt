@@ -15,10 +15,17 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
+import java.io.BufferedInputStream
+import java.io.File
 import javax.inject.Inject
 
+/**
+ * Restores an encrypted `.bdbak` archive.
+ *
+ * The archive is read sequentially and each entry is decrypted straight to a staging file, so
+ * neither the archive nor the decrypted library is ever held in memory. The staging directory is
+ * wiped in `finally` on every path, including success and cancellation.
+ */
 class RunEncryptedRestoreUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val commitBdbakRestore: CommitBdbakRestoreUseCase
@@ -27,7 +34,8 @@ class RunEncryptedRestoreUseCase @Inject constructor(
         source: OperationalUri,
         password: WipeablePassword
     ): EncryptedRestoreResult = withContext(Dispatchers.IO) {
-        var staged: BdbakRestoreStageResult.Success? = null
+        val stagingDir = File(context.cacheDir, STAGING_DIR)
+        var stagedCount = 0
         try {
             val sourceUri = source.unwrapForOperation()
             val archiveSize = querySize(sourceUri = source)
@@ -39,39 +47,25 @@ class RunEncryptedRestoreUseCase @Inject constructor(
                 )
             }
 
-            val archiveRead = context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                input.readBdbakArchiveBytes()
+            stagingDir.wipe()
+            val stageResult = context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                BufferedInputStream(input, STREAM_BUFFER_BYTES).use { buffered ->
+                    BdbakRestoreStager(stagingDir).stage(buffered, password)
+                }
             } ?: return@withContext EncryptedRestoreResult(
                 restored = 0,
                 failed = 0,
                 error = EncryptedRestoreError.READ_FAILED
             )
-            val archiveBytes = when (archiveRead) {
-                is ArchiveReadResult.Success -> archiveRead.bytes
-                ArchiveReadResult.TooLarge -> {
-                    return@withContext EncryptedRestoreResult(
-                        restored = 0,
-                        failed = 0,
-                        error = EncryptedRestoreError.ARCHIVE_TOO_LARGE
-                    )
-                }
-            }
-            if (archiveBytes.size.toLong() > BdbakFormatLimits.MAX_ARCHIVE_BYTES) {
-                return@withContext EncryptedRestoreResult(
-                    restored = 0,
-                    failed = 0,
-                    error = EncryptedRestoreError.ARCHIVE_TOO_LARGE
-                )
-            }
 
-            when (val stageResult = BdbakRestoreStager().stage(archiveBytes, password)) {
+            when (stageResult) {
                 is BdbakRestoreStageResult.Invalid -> EncryptedRestoreResult(
                     restored = 0,
                     failed = 0,
                     error = stageResult.toEncryptedRestoreError()
                 )
                 is BdbakRestoreStageResult.Success -> {
-                    staged = stageResult
+                    stagedCount = stageResult.entries.size
                     val commit = commitBdbakRestore(stageResult)
                     EncryptedRestoreResult(
                         restored = commit.restored,
@@ -80,15 +74,28 @@ class RunEncryptedRestoreUseCase @Inject constructor(
                     )
                 }
             }
+        } catch (_: OutOfMemoryError) {
+            EncryptedRestoreResult(
+                restored = 0,
+                failed = stagedCount,
+                error = EncryptedRestoreError.ARCHIVE_TOO_LARGE
+            )
         } catch (_: Exception) {
             EncryptedRestoreResult(
                 restored = 0,
-                failed = staged?.entries?.size ?: 0,
+                failed = stagedCount,
                 error = EncryptedRestoreError.RESTORE_FAILED
             )
         } finally {
-            staged?.entries?.forEach { it.plainBytes.fill(0) }
+            stagingDir.wipe()
             password.close()
+        }
+    }
+
+    private fun File.wipe() {
+        runCatching {
+            listFiles()?.forEach { file -> file.delete() }
+            delete()
         }
     }
 
@@ -116,27 +123,12 @@ class RunEncryptedRestoreUseCase @Inject constructor(
             error == BdbakRestoreStageError.DECRYPTION_FAILED ||
                 formatError == BdbakFormatError.DECRYPTION_FAILED -> EncryptedRestoreError.WRONG_PASSWORD
             error == BdbakRestoreStageError.EMPTY_ARCHIVE -> EncryptedRestoreError.EMPTY_ARCHIVE
+            formatError == BdbakFormatError.ARCHIVE_TOO_LARGE -> EncryptedRestoreError.ARCHIVE_TOO_LARGE
             else -> EncryptedRestoreError.INVALID_ARCHIVE
         }
-}
 
-internal fun InputStream.readBdbakArchiveBytes(
-    maxBytes: Long = BdbakFormatLimits.MAX_ARCHIVE_BYTES
-): ArchiveReadResult {
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        var total = 0L
-        while (true) {
-            val read = read(buffer)
-            if (read == -1) break
-            total += read.toLong()
-            if (total > maxBytes) return ArchiveReadResult.TooLarge
-            output.write(buffer, 0, read)
-        }
-        return ArchiveReadResult.Success(output.toByteArray())
-}
-
-internal sealed interface ArchiveReadResult {
-    data class Success(val bytes: ByteArray) : ArchiveReadResult
-    data object TooLarge : ArchiveReadResult
+    private companion object {
+        const val STAGING_DIR = "BdbakRestoreStaging"
+        const val STREAM_BUFFER_BYTES = 256 * 1024
+    }
 }

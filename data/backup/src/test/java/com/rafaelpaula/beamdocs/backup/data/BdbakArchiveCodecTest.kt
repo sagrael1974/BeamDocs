@@ -305,9 +305,12 @@ class BdbakArchiveCodecTest {
                 iterations = 210_000,
                 saltBytes = 16
             ),
-            saltBase64 = "c2FsdA==",
-            archiveNonceBase64 = "bm9uY2U="
+            saltBase64 = base64(ByteArray(16) { it.toByte() }),
+            archiveNonceBase64 = base64(ByteArray(12) { it.toByte() })
         )
+
+    private fun base64(bytes: ByteArray): String =
+        java.util.Base64.getEncoder().encodeToString(bytes)
 
     private fun manifest(entries: List<BdbakManifestEntry> = emptyList()): BdbakManifest =
         BdbakManifest(
@@ -324,8 +327,14 @@ class BdbakArchiveCodecTest {
             createdAt = 1000L
         )
 
+    // The lowest work factor the format accepts. Anything below is rejected as an invalid header,
+    // so tests cannot opt out of the hardened range.
     private fun fastKdfParams(): BdbakKdfParams =
-        BdbakKdfParams(version = 1, iterations = 1_000, saltBytes = 16)
+        BdbakKdfParams(
+            version = 1,
+            iterations = BdbakFormatLimits.MIN_KDF_ITERATIONS,
+            saltBytes = BdbakFormatLimits.MIN_SALT_BYTES
+        )
 
     private fun headerJsonLength(archive: ByteArray): Int =
         java.nio.ByteBuffer.wrap(archive, BDBAK_MAGIC_SIZE, Int.SIZE_BYTES)

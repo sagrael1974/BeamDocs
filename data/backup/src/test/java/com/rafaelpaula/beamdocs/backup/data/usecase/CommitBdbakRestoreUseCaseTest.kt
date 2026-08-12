@@ -34,10 +34,12 @@ import java.nio.file.Files
 
 class CommitBdbakRestoreUseCaseTest {
     private val tempDir = Files.createTempDirectory("beamdocs-bdbak-restore").toFile()
+    private val stagingDir = Files.createTempDirectory("beamdocs-bdbak-staging").toFile()
 
     @After
     fun tearDown() {
         tempDir.deleteRecursively()
+        stagingDir.deleteRecursively()
     }
 
     @Test
@@ -77,7 +79,7 @@ class CommitBdbakRestoreUseCaseTest {
             repository.savedDocuments
         )
         assertEquals(listOf(100L, 101L), scheduler.enqueuedIds)
-        assertTrue(staged.entries.all { entry -> entry.plainBytes.all { it == 0.toByte() } })
+        assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
     }
 
     @Test
@@ -126,7 +128,7 @@ class CommitBdbakRestoreUseCaseTest {
             ),
             store.deletedFileNames
         )
-        assertTrue(staged.entries.all { entry -> entry.plainBytes.all { it == 0.toByte() } })
+        assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
     }
 
     @Test
@@ -147,7 +149,7 @@ class CommitBdbakRestoreUseCaseTest {
             ),
             store.deletedPaths
         )
-        assertTrue(staged.entries.single().plainBytes.all { it == 0.toByte() })
+        assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
     }
 
     @Test
@@ -174,7 +176,7 @@ class CommitBdbakRestoreUseCaseTest {
             repository.savedDocuments
         )
         assertEquals(emptyList<String>(), store.deletedPaths)
-        assertTrue(staged.entries.single().plainBytes.all { it == 0.toByte() })
+        assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
     }
 
     @Test
@@ -191,7 +193,7 @@ class CommitBdbakRestoreUseCaseTest {
         BdbakRestoreStageResult.Success(
             header = BdbakHeader(
                 kdfAlgorithm = "PBKDF2_HMAC_SHA256",
-                kdfParams = BdbakKdfParams(version = 1, iterations = 1_000, saltBytes = 16),
+                kdfParams = BdbakKdfParams(version = 1, iterations = 120_000, saltBytes = 16),
                 saltBase64 = "c2FsdA==",
                 archiveNonceBase64 = "bm9uY2U="
             ),
@@ -211,7 +213,10 @@ class CommitBdbakRestoreUseCaseTest {
                 byteSize = bytes.size.toLong(),
                 createdAt = 1000L
             ),
-            plainBytes = bytes
+            plainFile = File(stagingDir, "entry_${ref.hashCode()}.pdf").also { file ->
+                file.parentFile?.mkdirs()
+                file.writeBytes(bytes)
+            }
         )
 
     private fun restoreUseCase(

@@ -95,6 +95,23 @@ class DocumentEnvelopeCipher @Inject constructor(
         }.getOrDefault(DocumentEnvelopeFormat.UNKNOWN)
     }
 
+    /**
+     * Plaintext length of [file] without decrypting it. Envelope overhead is fixed per format
+     * (v1: magic + nonce + tag; v2: additionally the wrapped DEK and its nonce), so this costs a
+     * `length()` and a magic check. Returns `null` when the format is unknown or the file is too
+     * short to carry its own envelope.
+     */
+    fun plaintextLengthOf(file: File): Long? {
+        if (!file.exists() || !file.isFile) return null
+        val overheadBytes = when (formatVersion(file)) {
+            DocumentEnvelopeFormat.V1 -> V1_OVERHEAD_BYTES
+            DocumentEnvelopeFormat.V2 -> V2_OVERHEAD_BYTES
+            DocumentEnvelopeFormat.PLAINTEXT -> 0L
+            DocumentEnvelopeFormat.UNKNOWN -> return null
+        }
+        return (file.length() - overheadBytes).takeIf { it >= 0L }
+    }
+
     // --- v1 (legacy) ---------------------------------------------------------
 
     /** Writes v1 format. Retained for test fixtures only; production writes v2 via [encrypt]. */
@@ -229,5 +246,8 @@ class DocumentEnvelopeCipher @Inject constructor(
         const val DEK_BYTES = 32
         const val WRAPPED_DEK_BYTES = DEK_BYTES + TAG_BYTES
         const val IO_BUFFER_BYTES = 256 * 1024
+        const val V1_OVERHEAD_BYTES = (MAGIC_BYTES + NONCE_BYTES + TAG_BYTES).toLong()
+        const val V2_OVERHEAD_BYTES =
+            (MAGIC_BYTES + NONCE_BYTES + WRAPPED_DEK_BYTES + NONCE_BYTES + TAG_BYTES).toLong()
     }
 }

@@ -32,6 +32,15 @@ interface SecureDocumentStore {
 
     fun exists(path: String): Boolean
 
+    /**
+     * Plaintext size of the artifact at [path], without materializing a readable copy. Callers that
+     * must declare exact sizes before reading (encrypted backup manifests) rely on this; the
+     * envelope overhead is owned here, never by the caller. Returns `null` when the artifact is
+     * missing or its on-disk format is unrecognized.
+     */
+    fun plaintextSizeOf(path: String): Long? =
+        File(path).takeIf { it.exists() && it.isFile }?.length()
+
     fun validatePdf(pdfPath: String): PdfValidationResult
 
     fun generateThumbnail(pdfPath: String): String?

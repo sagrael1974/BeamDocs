@@ -366,6 +366,9 @@ class EncryptedSecureDocumentStore @Inject constructor(
     override fun exists(path: String): Boolean =
         File(path).exists()
 
+    override fun plaintextSizeOf(path: String): Long? =
+        cipher.plaintextLengthOf(File(path))
+
     override fun validatePdf(pdfPath: String): PdfValidationResult {
         return withReadablePdf(pdfPath, ReadablePdfPurpose.VALIDATION) { readable ->
             pdfFileManager.validatePdfFile(readable.absolutePath)

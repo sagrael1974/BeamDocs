@@ -105,6 +105,31 @@ class DocumentEnvelopeCipherTest {
         assertArrayEquals(source.readBytes(), decrypted.readBytes())
     }
 
+    @Test
+    fun `plaintextLengthOf matches the decrypted length for v1 v2 and plaintext`() {
+        // Encrypted backups declare every entry's exact plaintext size in the manifest before any
+        // payload is encrypted. If this drifts from the real decrypted length, every restore fails
+        // on a size mismatch — so it is pinned against an actual decryption here.
+        val dir = tempDir("beamdocs-cipher-size")
+        val source = dir.resolve("source.pdf").also { it.writeBytes(sampleBytes(4096)) }
+        val v1 = dir.resolve("v1.bdpdf").also { cipher.encryptV1(source, it) }
+        val v2 = dir.resolve("v2.bdpdf").also { cipher.encryptV2(source, it) }
+
+        val decryptedV1 = dir.resolve("v1-readable.pdf").also { cipher.decrypt(v1, it) }
+        val decryptedV2 = dir.resolve("v2-readable.pdf").also { cipher.decrypt(v2, it) }
+
+        assertEquals(decryptedV1.length(), cipher.plaintextLengthOf(v1))
+        assertEquals(decryptedV2.length(), cipher.plaintextLengthOf(v2))
+        assertEquals(source.length(), cipher.plaintextLengthOf(source))
+    }
+
+    @Test
+    fun `plaintextLengthOf returns null for a missing file`() {
+        val dir = tempDir("beamdocs-cipher-size-missing")
+
+        assertEquals(null, cipher.plaintextLengthOf(dir.resolve("missing.pdf")))
+    }
+
     // --- v2 tamper tests (envelope plan §5.1.5) ------------------------------
     // Offsets: header 0, dekNonce 6, wrappedDek 18, contentNonce 66, content 78.
 

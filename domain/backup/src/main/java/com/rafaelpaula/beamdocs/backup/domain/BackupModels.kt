@@ -67,6 +67,18 @@ data class EncryptedBackupResult(
 
 enum class EncryptedBackupError {
     EMPTY_LIBRARY,
+
+    /** More documents than one archive can hold. Distinct so the copy can say what to do. */
+    TOO_MANY_DOCUMENTS,
+
+    /** One document exceeds the per-entry format limit. */
+    DOCUMENT_TOO_LARGE,
+
+    /** The library does not fit in a single archive, or ran the process out of memory. */
+    LIBRARY_TOO_LARGE,
+
+    /** Not enough free cache space to materialize the documents one at a time. */
+    NOT_ENOUGH_SPACE,
     CREATE_FAILED,
     WRITE_FAILED
 }

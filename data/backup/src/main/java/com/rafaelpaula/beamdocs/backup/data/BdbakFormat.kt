@@ -13,9 +13,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.security.SecureRandom
 import java.util.Base64
 import javax.crypto.Cipher
@@ -29,8 +28,27 @@ internal object BdbakFormatLimits {
     const val MAX_MANIFEST_BYTES: Int = 1_048_576
     const val MAX_ENTRY_BYTES: Long = 524_288_000L
     const val MAX_ENTRY_COUNT: Int = 2_000
+
+    /**
+     * Documents that fit in one archive. [MAX_ENTRY_COUNT] bounds *all* entries and the workspace
+     * payload takes one slot, so the document budget is one below it. The parser limit is not
+     * raised for a product reason — it exists to bound parser work.
+     */
+    const val MAX_DOCUMENT_ENTRY_COUNT: Int = MAX_ENTRY_COUNT - 1
     const val MAX_REF_LENGTH: Int = 256
     const val MAX_HEADER_BYTES: Int = 65_536
+
+    /**
+     * Accepted PBKDF2 work factor. Matches the calibrator's band, which every shipped version
+     * coerces its iteration count into. Without an upper bound a crafted header can demand
+     * `Int.MAX_VALUE` iterations and hang the app before a single byte is decrypted.
+     */
+    const val MIN_KDF_ITERATIONS: Int = 120_000
+    const val MAX_KDF_ITERATIONS: Int = 600_000
+    const val MIN_SALT_BYTES: Int = 16
+    const val MAX_SALT_BYTES: Int = 64
+    const val ARCHIVE_NONCE_BYTES: Int = 12
+    const val SUPPORTED_KDF_PARAMS_VERSION: Int = 1
 }
 
 internal object BdbakArchiveCodec {
@@ -38,45 +56,26 @@ internal object BdbakArchiveCodec {
         prettyPrint = true
         encodeDefaults = true
     }
-    private val magic = byteArrayOf(
-        'B'.code.toByte(),
-        'D'.code.toByte(),
-        'B'.code.toByte(),
-        'A'.code.toByte(),
-        'K'.code.toByte(),
-        '1'.code.toByte()
-    )
-
+    /**
+     * In-memory convenience over [BdbakArchiveStreamWriter]. Production backups stream instead —
+     * see `RunEncryptedBackupUseCase` — but small archives (tests, fixtures) are cheaper to build
+     * in one shot, and both paths share the same framing and validation.
+     */
     fun build(
         header: BdbakHeader,
         manifest: BdbakManifest,
         encryptedEntries: List<BdbakEncryptedEntryPayload> = emptyList()
     ): ByteArray {
-        validateHeader(header)?.let { error(it.name) }
-        validateManifest(manifest)?.let { error(it.name) }
         validateEncryptedEntries(manifest, encryptedEntries)?.let { error(it.name) }
-        val headerBytes = json.encodeToString(JsonObject.serializer(), header.toJsonObject())
-            .toByteArray(Charsets.UTF_8)
-        val manifestBytes = json.encodeToString(JsonObject.serializer(), manifest.toJsonObject())
-            .toByteArray(Charsets.UTF_8)
-        if (headerBytes.size > BdbakFormatLimits.MAX_HEADER_BYTES) error(BdbakFormatError.HEADER_TOO_LARGE.name)
-        if (manifestBytes.size > BdbakFormatLimits.MAX_MANIFEST_BYTES) error(BdbakFormatError.MANIFEST_TOO_LARGE.name)
-
+        val head = when (val encoded = encodeHead(header, manifest)) {
+            is BdbakEncodeHeadResult.Success -> encoded.head
+            is BdbakEncodeHeadResult.Invalid -> error(encoded.error.name)
+        }
         val output = ByteArrayOutputStream()
-        output.write(magic)
-        output.writeInt(headerBytes.size)
-        output.write(headerBytes)
-        output.writeInt(manifestBytes.size)
-        output.write(manifestBytes)
-        output.writeInt(encryptedEntries.size)
+        val writer = BdbakArchiveStreamWriter(output)
+        writer.writeHead(head, encryptedEntries.size)
         encryptedEntries.forEach { entry ->
-            val refBytes = entry.ref.toByteArray(Charsets.UTF_8)
-            output.writeInt(refBytes.size)
-            output.write(refBytes)
-            output.writeInt(entry.nonce.size)
-            output.write(entry.nonce)
-            output.writeInt(entry.cipherText.size)
-            output.write(entry.cipherText)
+            writer.writeEntry(entry.ref, entry.nonce, entry.cipherText)
         }
         val archive = output.toByteArray()
         if (archive.size.toLong() > BdbakFormatLimits.MAX_ARCHIVE_BYTES) {
@@ -85,95 +84,96 @@ internal object BdbakArchiveCodec {
         return archive
     }
 
+    /** Serializes and size-checks the head so a streaming writer can emit it before any entry. */
+    fun encodeHead(header: BdbakHeader, manifest: BdbakManifest): BdbakEncodeHeadResult {
+        validateHeader(header)?.let { return BdbakEncodeHeadResult.Invalid(it) }
+        validateManifest(manifest)?.let { return BdbakEncodeHeadResult.Invalid(it) }
+        val headerBytes = json.encodeToString(JsonObject.serializer(), header.toJsonObject())
+            .toByteArray(Charsets.UTF_8)
+        val manifestBytes = json.encodeToString(JsonObject.serializer(), manifest.toJsonObject())
+            .toByteArray(Charsets.UTF_8)
+        if (headerBytes.size > BdbakFormatLimits.MAX_HEADER_BYTES) {
+            return BdbakEncodeHeadResult.Invalid(BdbakFormatError.HEADER_TOO_LARGE)
+        }
+        if (manifestBytes.size > BdbakFormatLimits.MAX_MANIFEST_BYTES) {
+            return BdbakEncodeHeadResult.Invalid(BdbakFormatError.MANIFEST_TOO_LARGE)
+        }
+        return BdbakEncodeHeadResult.Success(BdbakEncodedHead(headerBytes, manifestBytes))
+    }
+
+    /**
+     * In-memory convenience over [BdbakArchiveStreamReader]. Restore streams instead, so it never
+     * holds more than one entry at a time.
+     */
     fun parse(bytes: ByteArray): BdbakParseResult {
         if (bytes.size.toLong() > BdbakFormatLimits.MAX_ARCHIVE_BYTES) {
             return BdbakParseResult.Invalid(BdbakFormatError.ARCHIVE_TOO_LARGE)
         }
-        if (bytes.size < magic.size + Int.SIZE_BYTES) {
-            return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-        }
-        if (!bytes.take(magic.size).toByteArray().contentEquals(magic)) {
-            return BdbakParseResult.Invalid(BdbakFormatError.BAD_MAGIC)
-        }
-
-        val cursor = Cursor(bytes, magic.size)
-        val headerSize = cursor.readIntOrNull()
-            ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-        if (headerSize <= 0) return BdbakParseResult.Invalid(BdbakFormatError.INVALID_HEADER)
-        if (headerSize > BdbakFormatLimits.MAX_HEADER_BYTES) {
-            return BdbakParseResult.Invalid(BdbakFormatError.HEADER_TOO_LARGE)
-        }
-        val headerBytes = cursor.readBytesOrNull(headerSize)
-            ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-        val header = parseHeader(headerBytes.decodeToString())
-            ?: return BdbakParseResult.Invalid(BdbakFormatError.INVALID_HEADER)
-        validateHeader(header)?.let { return BdbakParseResult.Invalid(it) }
-
-        val manifestSize = cursor.readIntOrNull()
-            ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-        if (manifestSize <= 0) return BdbakParseResult.Invalid(BdbakFormatError.INVALID_MANIFEST)
-        if (manifestSize > BdbakFormatLimits.MAX_MANIFEST_BYTES) {
-            return BdbakParseResult.Invalid(BdbakFormatError.MANIFEST_TOO_LARGE)
-        }
-        val manifestBytes = cursor.readBytesOrNull(manifestSize)
-            ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-        val manifest = parseManifest(manifestBytes.decodeToString())
-            ?: return BdbakParseResult.Invalid(BdbakFormatError.INVALID_MANIFEST)
-        validateManifest(manifest)?.let { return BdbakParseResult.Invalid(it) }
-        val encryptedEntryCount = cursor.readIntOrNull()
-            ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-        if (encryptedEntryCount < 0 || encryptedEntryCount > BdbakFormatLimits.MAX_ENTRY_COUNT) {
-            return BdbakParseResult.Invalid(BdbakFormatError.TOO_MANY_ENTRIES)
+        val reader = BdbakArchiveStreamReader(ByteArrayInputStream(bytes))
+        val head = when (val result = reader.readHead()) {
+            is BdbakHeadReadResult.Success -> result.head
+            is BdbakHeadReadResult.Invalid -> return BdbakParseResult.Invalid(result.error)
         }
         val encryptedEntries = mutableListOf<BdbakEncryptedEntryPayload>()
-        repeat(encryptedEntryCount) {
-            val refSize = cursor.readIntOrNull()
-                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-            if (refSize <= 0 || refSize > BdbakFormatLimits.MAX_REF_LENGTH) {
-                return BdbakParseResult.Invalid(BdbakFormatError.REF_TOO_LONG)
+        while (true) {
+            when (val result = reader.readNextEntry()) {
+                is BdbakEntryReadResult.Success -> encryptedEntries += result.entry
+                is BdbakEntryReadResult.Invalid -> return BdbakParseResult.Invalid(result.error)
+                BdbakEntryReadResult.End -> break
             }
-            val ref = cursor.readBytesOrNull(refSize)?.decodeToString()
-                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-            val nonceSize = cursor.readIntOrNull()
-                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-            if (nonceSize <= 0) return BdbakParseResult.Invalid(BdbakFormatError.INVALID_ENTRY_PAYLOAD)
-            val nonce = cursor.readBytesOrNull(nonceSize)
-                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-            val cipherTextSize = cursor.readIntOrNull()
-                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-            if (cipherTextSize <= 0 || cipherTextSize.toLong() > BdbakFormatLimits.MAX_ENTRY_BYTES) {
-                return BdbakParseResult.Invalid(BdbakFormatError.ENTRY_TOO_LARGE)
-            }
-            val cipherText = cursor.readBytesOrNull(cipherTextSize)
-                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-            encryptedEntries += BdbakEncryptedEntryPayload(ref, nonce, cipherText)
         }
-        validateEncryptedEntries(manifest, encryptedEntries)?.let { return BdbakParseResult.Invalid(it) }
-        if (!cursor.isAtEnd()) return BdbakParseResult.Invalid(BdbakFormatError.TRAILING_BYTES)
+        validateEncryptedEntries(head.manifest, encryptedEntries)?.let { return BdbakParseResult.Invalid(it) }
 
         return BdbakParseResult.Success(
-            header = header,
-            manifest = manifest,
-            headerAad = headerBytes,
-            manifestAad = manifestBytes,
+            header = head.header,
+            manifest = head.manifest,
+            headerAad = head.headerAad,
+            manifestAad = head.manifestAad,
             encryptedEntries = encryptedEntries
         )
     }
 
-    private fun validateHeader(header: BdbakHeader): BdbakFormatError? {
+    /**
+     * Rejects a crafted crypto header before any key derivation happens. Every field the KDF and
+     * the GCM layer consume is bounded here — an unbounded iteration count alone is enough to hang
+     * the app without decrypting a single byte.
+     */
+    fun validateHeader(header: BdbakHeader): BdbakFormatError? {
         if (header.formatVersion !in BDBAK_MIN_SUPPORTED_FORMAT_VERSION..BDBAK_FORMAT_VERSION) {
             return BdbakFormatError.UNSUPPORTED_VERSION
         }
-        if (header.kdfAlgorithm.isBlank()) return BdbakFormatError.INVALID_HEADER
-        if (header.kdfParams.version <= 0) return BdbakFormatError.INVALID_HEADER
-        if (header.kdfParams.iterations <= 0) return BdbakFormatError.INVALID_HEADER
-        if (header.kdfParams.saltBytes <= 0) return BdbakFormatError.INVALID_HEADER
-        if (header.saltBase64.isBlank()) return BdbakFormatError.INVALID_HEADER
-        if (header.archiveNonceBase64.isBlank()) return BdbakFormatError.INVALID_HEADER
+        if (header.kdfAlgorithm != BdbakEncryptedBackupCreator.KDF_ALGORITHM) {
+            return BdbakFormatError.INVALID_HEADER
+        }
+        if (header.kdfParams.version != BdbakFormatLimits.SUPPORTED_KDF_PARAMS_VERSION) {
+            return BdbakFormatError.UNSUPPORTED_VERSION
+        }
+        if (header.kdfParams.iterations !in
+            BdbakFormatLimits.MIN_KDF_ITERATIONS..BdbakFormatLimits.MAX_KDF_ITERATIONS
+        ) {
+            return BdbakFormatError.INVALID_HEADER
+        }
+        if (header.kdfParams.saltBytes !in
+            BdbakFormatLimits.MIN_SALT_BYTES..BdbakFormatLimits.MAX_SALT_BYTES
+        ) {
+            return BdbakFormatError.INVALID_HEADER
+        }
+        val salt = decodeBase64OrNull(header.saltBase64) ?: return BdbakFormatError.INVALID_HEADER
+        if (salt.size != header.kdfParams.saltBytes) return BdbakFormatError.INVALID_HEADER
+        val archiveNonce = decodeBase64OrNull(header.archiveNonceBase64)
+            ?: return BdbakFormatError.INVALID_HEADER
+        if (archiveNonce.size != BdbakFormatLimits.ARCHIVE_NONCE_BYTES) {
+            return BdbakFormatError.INVALID_HEADER
+        }
         return null
     }
 
-    private fun validateManifest(manifest: BdbakManifest): BdbakFormatError? {
+    private fun decodeBase64OrNull(value: String): ByteArray? {
+        if (value.isBlank()) return null
+        return runCatching { Base64.getDecoder().decode(value) }.getOrNull()
+    }
+
+    fun validateManifest(manifest: BdbakManifest): BdbakFormatError? {
         if (manifest.schemaVersion != BDBAK_MANIFEST_SCHEMA_VERSION) return BdbakFormatError.UNSUPPORTED_VERSION
         if (manifest.entries.size > BdbakFormatLimits.MAX_ENTRY_COUNT) return BdbakFormatError.TOO_MANY_ENTRIES
         manifest.entries.forEach { entry ->
@@ -218,7 +218,7 @@ internal object BdbakArchiveCodec {
         return null
     }
 
-    private fun parseHeader(document: String): BdbakHeader? = runCatching {
+    fun parseHeaderJson(document: String): BdbakHeader? = runCatching {
         val root = json.parseToJsonElement(document).jsonObject
         val kdfParams = root["kdfParams"]?.jsonObject ?: return@runCatching null
         BdbakHeader(
@@ -234,7 +234,7 @@ internal object BdbakArchiveCodec {
         )
     }.getOrNull()
 
-    private fun parseManifest(document: String): BdbakManifest? = runCatching {
+    fun parseManifestJson(document: String): BdbakManifest? = runCatching {
         val root = json.parseToJsonElement(document).jsonObject
         BdbakManifest(
             schemaVersion = root.intField("schemaVersion") ?: return@runCatching null,
@@ -305,32 +305,11 @@ internal object BdbakArchiveCodec {
     private fun JsonObject.stringField(name: String): String? =
         this[name]?.jsonPrimitive?.contentOrNull
 
-    private fun ByteArrayOutputStream.writeInt(value: Int) {
-        write(ByteBuffer.allocate(Int.SIZE_BYTES).order(ByteOrder.BIG_ENDIAN).putInt(value).array())
-    }
+}
 
-    private class Cursor(
-        private val bytes: ByteArray,
-        private var offset: Int
-    ) {
-        fun readIntOrNull(): Int? {
-            if (offset + Int.SIZE_BYTES > bytes.size) return null
-            val value = ByteBuffer.wrap(bytes, offset, Int.SIZE_BYTES)
-                .order(ByteOrder.BIG_ENDIAN)
-                .int
-            offset += Int.SIZE_BYTES
-            return value
-        }
-
-        fun readBytesOrNull(size: Int): ByteArray? {
-            if (size < 0 || offset + size > bytes.size) return null
-            return bytes.copyOfRange(offset, offset + size).also {
-                offset += size
-            }
-        }
-
-        fun isAtEnd(): Boolean = offset == bytes.size
-    }
+internal sealed interface BdbakEncodeHeadResult {
+    data class Success(val head: BdbakEncodedHead) : BdbakEncodeHeadResult
+    data class Invalid(val error: BdbakFormatError) : BdbakEncodeHeadResult
 }
 
 internal data class BdbakHeader(
@@ -419,11 +398,12 @@ internal sealed interface BdbakParseResult {
         val encryptedEntries: List<BdbakEncryptedEntryPayload> = emptyList()
     ) : BdbakParseResult {
         fun aadFor(entry: BdbakManifestEntry): ByteArray =
-            if (header.formatVersion >= 2) {
-                headerAad + manifestAad + entry.toAadBytes()
-            } else {
-                headerAad
-            }
+            bdbakAadFor(
+                formatVersion = header.formatVersion,
+                headerAad = headerAad,
+                manifestAad = manifestAad,
+                entry = entry
+            )
 
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -650,7 +630,7 @@ private object BdbakKdfCalibrator {
     fun calibratedIterations(): Int = iterations
 }
 
-private fun BdbakManifestEntry.toAadBytes(): ByteArray =
+internal fun BdbakManifestEntry.toAadBytes(): ByteArray =
     listOf(ref, kind, byteSize.toString(), createdAt.toString(), folderRef.orEmpty())
         .joinToString(separator = "\u001F")
         .toByteArray(Charsets.UTF_8)

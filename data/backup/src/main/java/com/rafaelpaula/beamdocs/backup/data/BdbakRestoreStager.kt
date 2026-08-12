@@ -1,17 +1,28 @@
 package com.rafaelpaula.beamdocs.backup.data
 
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
+import java.io.File
+import java.io.InputStream
+import java.util.Base64
 
+/**
+ * Decrypts an archive entry by entry and stages each payload as a file under [stagingDir].
+ *
+ * Staging on disk rather than in RAM is what keeps a whole-library restore inside the Android heap:
+ * only one entry is decrypted at a time. The staging directory is caller-owned — it must be wiped in
+ * a `finally` on every path, including success.
+ */
 internal class BdbakRestoreStager(
-    private val encryptedBackupCreator: BdbakEncryptedBackupCreator = BdbakEncryptedBackupCreator()
+    private val stagingDir: File
 ) {
     fun stage(
-        archiveBytes: ByteArray,
+        input: InputStream,
         password: WipeablePassword
     ): BdbakRestoreStageResult {
-        val parsed = when (val result = BdbakArchiveCodec.parse(archiveBytes)) {
-            is BdbakParseResult.Success -> result
-            is BdbakParseResult.Invalid -> {
+        val reader = BdbakArchiveStreamReader(input)
+        val head = when (val result = reader.readHead()) {
+            is BdbakHeadReadResult.Success -> result.head
+            is BdbakHeadReadResult.Invalid -> {
                 return BdbakRestoreStageResult.Invalid(
                     BdbakRestoreStageError.PARSE_FAILED,
                     result.error
@@ -19,55 +30,81 @@ internal class BdbakRestoreStager(
             }
         }
 
-        if (parsed.manifest.entries.isEmpty()) {
+        if (head.manifest.entries.isEmpty()) {
             return BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.EMPTY_ARCHIVE)
         }
-        if (parsed.encryptedEntries.size != parsed.manifest.entries.size) {
+        if (head.entryCount != head.manifest.entries.size) {
             return BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.ENTRY_MISMATCH)
         }
 
-        val encryptedRefs = parsed.encryptedEntries.map { it.ref }.toSet()
-        if (parsed.manifest.entries.any { it.ref !in encryptedRefs }) {
-            return BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.ENTRY_MISMATCH)
-        }
+        val salt = runCatching { Base64.getDecoder().decode(head.header.saltBase64) }
+            .getOrElse {
+                return BdbakRestoreStageResult.Invalid(
+                    BdbakRestoreStageError.PARSE_FAILED,
+                    BdbakFormatError.INVALID_HEADER
+                )
+            }
 
-        val stagedEntries = mutableListOf<BdbakStagedRestoreEntry>()
-        parsed.manifest.entries.forEach { manifestEntry ->
-            val decrypted = encryptedBackupCreator.decryptEntry(
-                password = password,
-                parsed = parsed,
-                ref = manifestEntry.ref
-            )
-            val plainBytes = when (decrypted) {
-                is BdbakEntryDecryptResult.Success -> decrypted.plainBytes
-                is BdbakEntryDecryptResult.Invalid -> {
-                    stagedEntries.wipePlainBytes()
+        stagingDir.mkdirs()
+        val staged = mutableListOf<BdbakStagedRestoreEntry>()
+        BdbakArchiveCipher.derive(password, salt, head.header.kdfParams).use { cipher ->
+            while (true) {
+                val encrypted = when (val result = reader.readNextEntry()) {
+                    is BdbakEntryReadResult.Success -> result.entry
+                    is BdbakEntryReadResult.Invalid -> {
+                        staged.deleteStagedFiles()
+                        return BdbakRestoreStageResult.Invalid(
+                            BdbakRestoreStageError.PARSE_FAILED,
+                            result.error
+                        )
+                    }
+                    BdbakEntryReadResult.End -> break
+                }
+                val manifestEntry = head.manifest.entries.first { it.ref == encrypted.ref }
+                val plainBytes = runCatching {
+                    cipher.decrypt(
+                        nonce = encrypted.nonce,
+                        aad = head.aadFor(manifestEntry),
+                        cipherText = encrypted.cipherText
+                    )
+                }.getOrElse {
+                    staged.deleteStagedFiles()
                     return BdbakRestoreStageResult.Invalid(
                         BdbakRestoreStageError.DECRYPTION_FAILED,
-                        decrypted.error
+                        BdbakFormatError.DECRYPTION_FAILED
                     )
                 }
+                try {
+                    if (plainBytes.size.toLong() != manifestEntry.byteSize) {
+                        staged.deleteStagedFiles()
+                        return BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.SIZE_MISMATCH)
+                    }
+                    val stagedFile = File(stagingDir, "entry_${staged.size}.pdf")
+                    stagedFile.writeBytes(plainBytes)
+                    staged += BdbakStagedRestoreEntry(
+                        manifestEntry = manifestEntry,
+                        plainFile = stagedFile
+                    )
+                } finally {
+                    plainBytes.fill(0)
+                }
             }
-            if (plainBytes.size.toLong() != manifestEntry.byteSize) {
-                plainBytes.fill(0)
-                stagedEntries.wipePlainBytes()
-                return BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.SIZE_MISMATCH)
-            }
-            stagedEntries += BdbakStagedRestoreEntry(
-                manifestEntry = manifestEntry,
-                plainBytes = plainBytes
-            )
+        }
+
+        if (staged.size != head.manifest.entries.size) {
+            staged.deleteStagedFiles()
+            return BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.ENTRY_MISMATCH)
         }
 
         return BdbakRestoreStageResult.Success(
-            header = parsed.header,
-            manifest = parsed.manifest,
-            entries = stagedEntries
+            header = head.header,
+            manifest = head.manifest,
+            entries = staged
         )
     }
 
-    private fun List<BdbakStagedRestoreEntry>.wipePlainBytes() {
-        forEach { it.plainBytes.fill(0) }
+    private fun List<BdbakStagedRestoreEntry>.deleteStagedFiles() {
+        forEach { entry -> runCatching { entry.plainFile.delete() } }
     }
 }
 
@@ -86,21 +123,8 @@ internal sealed interface BdbakRestoreStageResult {
 
 internal data class BdbakStagedRestoreEntry(
     val manifestEntry: BdbakManifestEntry,
-    val plainBytes: ByteArray
-) {
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is BdbakStagedRestoreEntry) return false
-        return manifestEntry == other.manifestEntry &&
-            plainBytes.contentEquals(other.plainBytes)
-    }
-
-    override fun hashCode(): Int {
-        var result = manifestEntry.hashCode()
-        result = 31 * result + plainBytes.contentHashCode()
-        return result
-    }
-}
+    val plainFile: File
+)
 
 internal enum class BdbakRestoreStageError {
     PARSE_FAILED,

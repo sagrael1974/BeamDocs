@@ -14,9 +14,14 @@ interface BackupRepository {
     suspend fun runManualBackup(treeUri: OperationalUri): BackupResult
     suspend fun previewAutoRestore(treeUri: OperationalUri): List<AutoRestorePreview>
     suspend fun runAutoRestore(selectedRef: AutoRestoreSelectedRef): AutoRestoreResult
+    /**
+     * Runs the encrypted backup outside the caller's scope: cancelling the coroutine that awaits
+     * the result stops the waiting, not the backup. [onProgress] reports completed/total documents.
+     */
     suspend fun createEncryptedBackup(
         destination: OperationalUri,
-        password: WipeablePassword
+        password: WipeablePassword,
+        onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
     ): EncryptedBackupResult
 
     suspend fun restoreEncryptedBackup(

@@ -489,6 +489,10 @@
     <string name="encrypted_backup_finished">Verschl&#252;sseltes Backup erstellt.</string>
     <string name="encrypted_backup_finished_with_issues">Verschl&#252;sseltes Backup erstellt, aber einige PDFs wurden &#252;bersprungen.</string>
     <string name="encrypted_backup_no_documents">Keine Dokumente f&#252;r ein verschl&#252;sseltes Backup verf&#252;gbar.</string>
+    <string name="encrypted_backup_too_many_documents">Diese Bibliothek hat zu viele Dokumente f&#252;r eine einzelne BeamDocs-Kopie.</string>
+    <string name="encrypted_backup_document_too_large">Ein Dokument ist zu gro&#223; f&#252;r eine BeamDocs-Kopie.</string>
+    <string name="encrypted_backup_library_too_large">Diese Bibliothek ist zu gro&#223; f&#252;r eine einzelne BeamDocs-Kopie.</string>
+    <string name="encrypted_backup_not_enough_space">Zu wenig freier Speicher f&#252;r die Kopie. Gib Speicher frei und versuche es erneut.</string>
     <string name="encrypted_backup_failed">Verschl&#252;sseltes Backup fehlgeschlagen. W&#228;hle ein anderes Ziel und pr&#252;fe den Speicherzugriff.</string>
     <string name="encrypted_restore_action">.bdbak wiederherstellen</string>
     <string name="encrypted_restore_password_title">Backup entsperren</string>
