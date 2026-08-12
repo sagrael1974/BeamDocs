@@ -860,6 +860,10 @@ Current product decisions:
 - Current plaintext folder backup is compatibility-oriented and must not be
   expanded or marketed as secure backup. The secure backup format is
   `.bdbak`; default restore mode remains merge-as-new.
+- Backup settings now present `Backup BeamDocs` as the recommended recovery
+  path and `Kopie PDF do folderu` as an advanced readable-copy path. Both use
+  the shared backup folder; the screen also states the incomplete initial PDF
+  copy state and calmly explains the Free-cap consequence after restore.
 - `.bdbak` restore commit is prepare-then-commit. Before Room commit, any
   prepare/transaction failure must clean prepared artifacts and restore zero
   documents. After Room commit succeeds, follow-up work such as OCR scheduling

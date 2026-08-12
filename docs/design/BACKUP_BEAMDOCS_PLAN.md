@@ -460,6 +460,10 @@ and two sets of strings on a screen being sold as *simpler*.
 
 ## Slice 5 — Backup settings screen redesign
 
+**Status: implemented 2026-08-12.** The Settings screen now leads with Backup
+BeamDocs and keeps readable PDF copies in a clearly marked advanced section.
+Localization completion remains Slice 6 work.
+
 - Two sections:
   - **Backup BeamDocs** as the primary/recommended one;
   - **Zaawansowane: Kopie PDF do folderu** below it.

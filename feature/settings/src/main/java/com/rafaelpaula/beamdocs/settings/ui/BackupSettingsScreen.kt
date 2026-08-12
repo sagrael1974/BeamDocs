@@ -86,7 +86,6 @@ fun BackupSettingsScreen(
     val coroutineScope = rememberCoroutineScope()
     var activeBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
     var pendingEncryptedRestoreSource by remember { mutableStateOf<OperationalUri?>(null) }
-    val palette = settingsPalette()
 
     val backupFolderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -189,28 +188,15 @@ fun BackupSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
             ) {
                 item {
-                    BackupStatusCard(
-                        backupSettings = backupSettings,
-                        isBackupRunning = isBackupRunning,
-                        onBackupNow = onBackupNow
-                    )
-                }
-                item {
-                    SettingsSectionCard(title = stringResource(R.string.backup_auto_title)) {
-                        BackupToggleRow(
-                            title = stringResource(R.string.backup_auto_enable_title),
-                            subtitle = autoBackupSubtitle(backupSettings),
-                            checked = backupSettings.autoBackupEnabled,
-                            onCheckedChange = onAutoBackupToggleRequested,
-                            onClick = {
-                                onAutoBackupToggleRequested(!backupSettings.autoBackupEnabled)
-                            }
-                        )
+                    BackupSettingsSection(
+                        title = stringResource(R.string.backup_beamdocs_title),
+                        description = stringResource(R.string.backup_beamdocs_desc),
+                        recommended = stringResource(R.string.backup_beamdocs_recommended)
+                    ) {
                         BackupFolderRow(
-                            title = stringResource(R.string.backup_folder_title),
-                            subtitle = backupFolderDisplayName(backupSettings),
+                            title = stringResource(R.string.backup_shared_folder_title),
+                            subtitle = backupFolderSubtitle(backupSettings),
                             actionLabel = backupChangeFolderLabel(backupSettings),
-                            last = true,
                             onClick = {
                                 if (backupSettings.treeUri == null) {
                                     chooseBackupFolder()
@@ -219,16 +205,22 @@ fun BackupSettingsScreen(
                                 }
                             }
                         )
-                    }
-                }
-                item {
-                    SettingsSectionCard(title = stringResource(R.string.encrypted_backup_title)) {
-                        EncryptedBackupRow(
-                            backupSettings = backupSettings,
-                            isCreating = encryptedBackupState.isCreating,
-                            isRestoring = encryptedBackupState.isRestoring,
-                            onCreate = onRequestEncryptedBackup,
-                            onRestore = {
+                        BackupStatusRow(
+                            title = stringResource(R.string.backup_beamdocs_last_title),
+                            subtitle = encryptedBackupLastRunText(backupSettings)
+                        )
+                        BackupActionButton(
+                            label = stringResource(R.string.backup_beamdocs_create_action),
+                            icon = BeamIcons.Backup,
+                            enabled = !encryptedBackupState.isCreating && !encryptedBackupState.isRestoring,
+                            onClick = onRequestEncryptedBackup
+                        )
+                        BackupActionButton(
+                            label = stringResource(R.string.backup_beamdocs_restore_action),
+                            icon = BeamIcons.Restore,
+                            enabled = !encryptedBackupState.isCreating && !encryptedBackupState.isRestoring,
+                            outlined = true,
+                            onClick = {
                                 encryptedRestoreLauncher.launch(
                                     arrayOf(
                                         "application/octet-stream",
@@ -241,19 +233,49 @@ fun BackupSettingsScreen(
                     }
                 }
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.restore_auto_title)) {
-                        GroupedSettingsRow(
-                            icon = BeamIcons.Restore,
-                            title = stringResource(R.string.restore_auto_title),
-                            subtitle = stringResource(R.string.restore_auto_desc),
-                            forceExpandedText = true,
-                            trailing = {
-                                SettingsSmallAction(
-                                    label = stringResource(R.string.restore_auto_choose_folder),
-                                    onClick = openRestorePreview
-                                )
+                    BackupSettingsSection(
+                        title = stringResource(R.string.backup_pdf_copies_title),
+                        description = stringResource(R.string.backup_pdf_copies_desc)
+                    ) {
+                        BackupToggleRow(
+                            title = stringResource(R.string.backup_pdf_auto_title),
+                            subtitle = autoBackupSubtitle(backupSettings),
+                            checked = backupSettings.autoBackupEnabled,
+                            onCheckedChange = onAutoBackupToggleRequested,
+                            onClick = {
+                                onAutoBackupToggleRequested(!backupSettings.autoBackupEnabled)
+                            }
+                        )
+                        BackupFolderRow(
+                            title = stringResource(R.string.backup_shared_folder_title),
+                            subtitle = backupFolderSubtitle(backupSettings),
+                            actionLabel = backupChangeFolderLabel(backupSettings),
+                            onClick = {
+                                if (backupSettings.treeUri == null) {
+                                    chooseBackupFolder()
+                                } else {
+                                    onChangeBackupFolder()
+                                }
+                            }
+                        )
+                        BackupStatusRow(
+                            title = stringResource(R.string.backup_pdf_last_title),
+                            subtitle = backupLastOutcomeText(backupSettings)
+                        )
+                        BackupActionButton(
+                            label = if (isBackupRunning) {
+                                stringResource(R.string.backup_running)
+                            } else {
+                                stringResource(R.string.backup_pdf_copy_now_action)
                             },
-                            last = true,
+                            icon = BeamIcons.Backup,
+                            enabled = !isBackupRunning,
+                            onClick = onBackupNow
+                        )
+                        BackupActionButton(
+                            label = stringResource(R.string.backup_pdf_restore_action),
+                            icon = BeamIcons.Restore,
+                            outlined = true,
                             onClick = openRestorePreview
                         )
                     }
@@ -303,115 +325,147 @@ fun BackupSettingsScreen(
 }
 
 @Composable
-private fun BackupStatusCard(
-    backupSettings: BackupSettings,
-    isBackupRunning: Boolean,
-    onBackupNow: () -> Unit
+private fun BackupSettingsSection(
+    title: String,
+    description: String,
+    recommended: String? = null,
+    content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = settingsPalette()
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BeamRadius.xl),
-        color = palette.primaryCont,
-        border = BorderStroke(BeamUi.borderThin, palette.outlineStrong)
-    ) {
-        Column(
-            modifier = Modifier.padding(BeamUi.space20),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
-            ) {
-                Surface(
-                    modifier = Modifier.size(BeamUi.settingsProIconContainer),
-                    shape = RoundedCornerShape(BeamUi.settingsProIconRadius),
-                    color = palette.primary
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = BeamIcons.Backup,
-                            contentDescription = null,
-                            tint = palette.onPrimary,
-                            modifier = Modifier.size(BeamUi.iconLg)
-                        )
-                    }
-                }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val adaptivePolicy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            fontScale = LocalDensity.current.fontScale
+        )
+        val stackRecommended = recommended != null && adaptivePolicy.useLargeTextRows
+        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space10)) {
+            if (stackRecommended) {
                 Column(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.padding(horizontal = BeamUi.space20),
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
                 ) {
-                    Text(
-                        text = stringResource(R.string.backup_status_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = palette.text,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Clip
+                    BackupSectionTitle(title = title, palette = palette)
+                    BackupSectionRecommended(recommended = recommended, palette = palette)
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = BeamUi.space20),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                ) {
+                    BackupSectionTitle(
+                        title = title,
+                        palette = palette,
+                        modifier = Modifier.weight(1f)
                     )
-                    Text(
-                        text = manualBackupSubtitle(backupSettings),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.primary,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 4,
-                        overflow = TextOverflow.Clip
-                    )
+                    if (recommended != null) {
+                        BackupSectionRecommended(recommended = recommended, palette = palette)
+                    }
                 }
             }
-            SettingsSmallAction(
-                label = if (isBackupRunning) {
-                    stringResource(R.string.backup_running)
-                } else {
-                    stringResource(R.string.backup_now_action)
-                },
-                onClick = {
-                    if (!isBackupRunning) onBackupNow()
-                }
+            Text(
+                text = description,
+                modifier = Modifier.padding(horizontal = BeamUi.space20),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textMuted
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                content = content
             )
         }
     }
 }
 
 @Composable
-private fun EncryptedBackupRow(
-    backupSettings: BackupSettings,
-    isCreating: Boolean,
-    isRestoring: Boolean,
-    onCreate: () -> Unit,
-    onRestore: () -> Unit
+private fun BackupSectionTitle(
+    title: String,
+    palette: SettingsPalette,
+    modifier: Modifier = Modifier
 ) {
-    val isBusy = isCreating || isRestoring
-    GroupedSettingsRow(
-        icon = BeamIcons.Lock,
-        title = stringResource(R.string.encrypted_backup_title),
-        subtitle = if (isCreating) {
-            stringResource(R.string.encrypted_backup_creating)
-        } else if (isRestoring) {
-            stringResource(R.string.encrypted_restore_running)
-        } else {
-            stringResource(R.string.encrypted_backup_desc) + "\n" +
-                encryptedBackupLastRunText(backupSettings)
-        },
-        forceExpandedText = true,
-        trailing = {
-            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-                SettingsSmallAction(
-                    label = stringResource(R.string.encrypted_backup_create_action),
-                    enabled = !isBusy,
-                    onClick = onCreate
-                )
-                SettingsSmallAction(
-                    label = stringResource(R.string.encrypted_restore_action),
-                    enabled = !isBusy,
-                    onClick = onRestore
-                )
-            }
-        },
-        last = true,
-        onClick = if (isBusy) null else onCreate
+    Text(
+        text = title,
+        modifier = modifier,
+        style = MaterialTheme.typography.titleSmall,
+        color = palette.textSub,
+        fontWeight = FontWeight.Bold
     )
+}
+
+@Composable
+private fun BackupSectionRecommended(
+    recommended: String,
+    palette: SettingsPalette
+) {
+    Text(
+        text = recommended,
+        style = MaterialTheme.typography.labelMedium,
+        color = palette.primary,
+        fontWeight = FontWeight.Bold,
+        maxLines = 2,
+        textAlign = TextAlign.End
+    )
+}
+
+@Composable
+private fun BackupStatusRow(
+    title: String,
+    subtitle: String
+) {
+    val palette = settingsPalette()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = BeamUi.space20, vertical = BeamUi.space8),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = palette.text,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Clip
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.textMuted,
+            maxLines = 4,
+            overflow = TextOverflow.Clip
+        )
+    }
+}
+
+@Composable
+private fun BackupActionButton(
+    label: String,
+    icon: ImageVector,
+    enabled: Boolean = true,
+    outlined: Boolean = false,
+    onClick: () -> Unit
+) {
+    val modifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = BeamUi.buttonHeight)
+        .padding(horizontal = BeamUi.space20)
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(imageVector = icon, contentDescription = null)
+        Text(
+            text = label,
+            maxLines = 3,
+            overflow = TextOverflow.Clip,
+            textAlign = TextAlign.Center
+        )
+    }
+    if (outlined) {
+        OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier, content = content)
+    } else {
+        Button(onClick = onClick, enabled = enabled, modifier = modifier, content = content)
+    }
 }
 
 @Composable
@@ -570,7 +624,7 @@ private fun BackupFolderRow(
     title: String,
     subtitle: String,
     actionLabel: String,
-    last: Boolean,
+    last: Boolean = false,
     onClick: () -> Unit
 ) {
     val palette = settingsPalette()
@@ -786,6 +840,8 @@ private fun autoBackupSubtitle(settings: BackupSettings): String =
         settings.treeUri == null -> stringResource(R.string.backup_auto_choose_folder_first)
         settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST ->
             stringResource(R.string.backup_auto_access_lost_desc)
+        settings.autoBackupEnabled && !settings.initialFullBackupCompleted ->
+            stringResource(R.string.backup_auto_initial_full_pending)
         settings.autoBackupEnabled -> stringResource(
             R.string.backup_auto_enabled_folder_desc,
             backupFolderDisplayName(settings)
@@ -797,18 +853,12 @@ private fun autoBackupSubtitle(settings: BackupSettings): String =
     }
 
 @Composable
-private fun manualBackupSubtitle(settings: BackupSettings): String =
+private fun backupFolderSubtitle(settings: BackupSettings): String =
     when {
-        settings.treeUri == null -> stringResource(R.string.backup_manual_choose_folder_desc)
-        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST -> stringResource(
-            R.string.backup_manual_access_lost_desc,
-            backupFolderDisplayName(settings)
-        )
-        else -> stringResource(
-            R.string.backup_manual_folder_desc,
-            backupFolderDisplayName(settings),
-            backupLastOutcomeText(settings)
-        )
+        settings.treeUri == null -> stringResource(R.string.backup_choose_folder_first)
+        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST ->
+            stringResource(R.string.backup_folder_access_lost)
+        else -> backupFolderDisplayName(settings)
     }
 
 @Composable
