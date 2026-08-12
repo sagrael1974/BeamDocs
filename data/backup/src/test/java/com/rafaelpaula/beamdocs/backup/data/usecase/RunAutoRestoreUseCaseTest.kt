@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import java.util.concurrent.atomic.AtomicInteger
@@ -53,12 +54,13 @@ class RunAutoRestoreUseCaseTest {
                 fileUri = any(),
                 thumbnailUri = any(),
                 pageCount = any(),
+                fileSizeBytes = anyOrNull(),
                 requiresSignature = any(),
                 sourceType = any(),
                 isPending = any()
             )
         ).thenAnswer { invocation ->
-            savedWrites += invocation.getArgument<String>(5) to invocation.getArgument<Boolean>(6)
+            savedWrites += invocation.getArgument<String>(6) to invocation.getArgument<Boolean>(7)
             savedCount.incrementAndGet().toLong()
         }
 
