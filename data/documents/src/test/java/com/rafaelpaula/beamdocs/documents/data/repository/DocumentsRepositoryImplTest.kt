@@ -158,13 +158,17 @@ class DocumentsRepositoryImplTest {
             fileUri = "secure/restored.pdf",
             thumbnailUri = null,
             pageCount = 1,
-            sourceType = SOURCE_TYPE_RESTORE
+            sourceType = SOURCE_TYPE_RESTORE,
+            folderId = 7L,
+            isFavorite = true
         )
 
         repository.saveRestoredDocumentsAtomically(listOf(restored))
 
         verify(dao).insertAllAtomically(argThat { entities ->
-            entities.single().nameSource == DocumentNameSource.USER
+            entities.single().nameSource == DocumentNameSource.USER &&
+                entities.single().folderId == 7L &&
+                entities.single().isFavorite
         })
     }
 

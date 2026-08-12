@@ -144,12 +144,16 @@ interface DocumentsRepository {
 }
 
 data class RestoredDocumentWrite(
+    val archiveRef: String? = null,
     val fileName: String,
     val fileUri: String,
     val thumbnailUri: String?,
     val pageCount: Int,
     val fileSizeBytes: Long? = null,
     val sourceType: String,
+    val folderRef: String? = null,
+    val folderId: Long? = null,
+    val isFavorite: Boolean = false,
     val isPending: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()
 )

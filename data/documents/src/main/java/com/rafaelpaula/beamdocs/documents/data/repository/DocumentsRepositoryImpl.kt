@@ -261,6 +261,8 @@ class DocumentsRepositoryImpl @Inject constructor(
                 fileSizeBytes = document.fileSizeBytes,
                 requiresSignature = false,
                 sourceType = document.sourceType,
+                folderId = document.folderId,
+                isFavorite = document.isFavorite,
                 isPending = document.isPending
             )
         }

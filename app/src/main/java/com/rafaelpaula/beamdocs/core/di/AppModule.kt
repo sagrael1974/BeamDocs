@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImp
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.export.SafPdfDestinationWriter
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.RestoredWorkspaceRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepositoryImpl
 import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
@@ -33,6 +34,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.PolishOcrTextEntityDetector
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
 import com.rafaelpaula.beamdocs.documents.domain.export.PdfDestinationWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
@@ -216,6 +218,12 @@ abstract class RepositoryModule {
     abstract fun bindDocumentRemindersRepository(
         impl: DocumentRemindersRepositoryImpl
     ): DocumentRemindersRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindRestoredWorkspaceRepository(
+        impl: RestoredWorkspaceRepositoryImpl
+    ): RestoredWorkspaceRepository
 
     @Binds
     @Singleton

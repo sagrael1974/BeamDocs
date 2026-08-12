@@ -11,9 +11,16 @@ class EnqueueAutoBackupCatchUpUseCase @Inject constructor(
     suspend operator fun invoke(): Int {
         val documents = documentsRepository.getDocuments().first()
             .filterNot { it.isPending }
-        documents.forEach { document ->
-            autoBackupScheduler.enqueueNewPdf(document.id)
-        }
-        return documents.size
+        return enqueueForIds(documents.map { it.id })
+    }
+
+    /** Enqueues only the documents committed by a restore, not a full-library sweep. */
+    suspend fun forDocuments(documentIds: List<Long>): Int =
+        enqueueForIds(documentIds)
+
+    private fun enqueueForIds(documentIds: List<Long>): Int {
+        val uniqueIds = documentIds.distinct()
+        uniqueIds.forEach(autoBackupScheduler::enqueueNewPdf)
+        return uniqueIds.size
     }
 }

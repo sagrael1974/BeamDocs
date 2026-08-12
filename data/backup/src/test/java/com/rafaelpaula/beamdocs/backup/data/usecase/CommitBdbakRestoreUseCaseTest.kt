@@ -8,22 +8,41 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakManifest
 import com.rafaelpaula.beamdocs.backup.data.BdbakManifestEntry
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStagedRestoreEntry
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceDocument
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceFolder
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayload
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceReminder
+import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
+import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -31,6 +50,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import java.io.File
 import java.nio.file.Files
 
@@ -199,6 +220,109 @@ class CommitBdbakRestoreUseCaseTest {
     }
 
     @Test
+    fun invoke_restoresWorkspaceTitleFavoriteAndFolderMetadata() = runTest {
+        val repository = FakeDocumentsRepository()
+        val workspaceRepository = FakeRestoredWorkspaceRepository(repository)
+        val staged = stagedRestore(
+            workspaceEntry(
+                BdbakWorkspacePayload(
+                    folders = listOf(BdbakWorkspaceFolder("folder_0", "Faktury", true, 10L)),
+                    documents = listOf(
+                        BdbakWorkspaceDocument(
+                            ref = "doc_7_pdf",
+                            title = "Invoice April.pdf",
+                            createdAt = 20L,
+                            pageCount = 1,
+                            fileSizeBytes = 3L,
+                            folderRef = "folder_0",
+                            isFavorite = true
+                        )
+                    )
+                )
+            ),
+            stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3))
+        )
+
+        val result = restoreUseCase(
+            repository = repository,
+            store = FakeSecureDocumentStore(tempDir),
+            scheduler = FakeOcrScheduler(),
+            workspaceRepository = workspaceRepository
+        )(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
+        assertEquals("Invoice April.pdf", workspaceRepository.documents.single().fileName)
+        assertEquals(true, workspaceRepository.documents.single().isFavorite)
+        assertEquals("folder_0", workspaceRepository.documents.single().folderRef)
+        assertEquals("Faktury", workspaceRepository.folders.single().name)
+        assertEquals(true, workspaceRepository.folders.single().isPinned)
+        assertEquals(20L, workspaceRepository.documents.single().createdAt)
+    }
+
+    @Test
+    fun invoke_schedulesOnlyNonOverdueRestoredReminders() = runTest {
+        val repository = FakeDocumentsRepository()
+        val workspaceRepository = FakeRestoredWorkspaceRepository(repository)
+        val scheduled = mutableListOf<DocumentReminder>()
+        val reminderScheduler = object : ReminderScheduler {
+            override fun schedule(reminder: DocumentReminder) { scheduled += reminder }
+            override fun cancel(reminderId: String) = Unit
+        }
+        val today = java.time.LocalDate.now()
+        val staged = stagedRestore(
+            workspaceEntry(
+                BdbakWorkspacePayload(
+                    documents = listOf(
+                        BdbakWorkspaceDocument("doc_7_pdf", "Invoice.pdf", 20L, 1, 3L, null, false)
+                    ),
+                    reminders = listOf(
+                        BdbakWorkspaceReminder(
+                            "doc_7_pdf", "Future", today.plusDays(1).toString(),
+                            "ONE_DAY", "MANUAL", 1L, 2L
+                        ),
+                        BdbakWorkspaceReminder(
+                            "doc_7_pdf", "Past", today.minusDays(1).toString(),
+                            "SAME_DAY", "MANUAL", 3L, 4L
+                        )
+                    )
+                )
+            ),
+            stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3))
+        )
+
+        val result = restoreUseCase(
+            repository = repository,
+            store = FakeSecureDocumentStore(tempDir),
+            scheduler = FakeOcrScheduler(),
+            workspaceRepository = workspaceRepository,
+            reminderScheduler = reminderScheduler
+        )(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
+        assertEquals(2, workspaceRepository.reminders.size)
+        assertEquals(1, scheduled.size)
+        assertEquals("Future", scheduled.single().title)
+    }
+
+    @Test
+    fun invoke_scopesAutoBackupCatchUpToRestoredIds() = runTest {
+        val repository = FakeDocumentsRepository()
+        val autoBackupScheduler = RecordingAutoBackupScheduler()
+        val settingsRepository = enabledSettingsRepository()
+        val staged = stagedRestore(stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)))
+
+        restoreUseCase(
+            repository = repository,
+            store = FakeSecureDocumentStore(tempDir),
+            scheduler = FakeOcrScheduler(),
+            settingsRepository = settingsRepository,
+            autoBackupScheduler = autoBackupScheduler
+        )(staged)
+
+        assertEquals(listOf(100L), autoBackupScheduler.enqueuedIds)
+    }
+
+    @Test
     fun namePolicy_sanitizesRefsAndUsesSafeFallback() {
         val name = BdbakRestoreCommitNamePolicy.uniqueRestoredName(
             entry = stagedEntry("../", byteArrayOf(1)),
@@ -225,6 +349,25 @@ class CommitBdbakRestoreUseCaseTest {
         )
 
     private fun workspaceEntry(): BdbakStagedRestoreEntry =
+        workspaceEntry(BdbakWorkspacePayload())
+
+    private fun workspaceEntry(payload: BdbakWorkspacePayload): BdbakStagedRestoreEntry {
+        val bytes = BdbakWorkspacePayloadCodec.encode(payload)
+        return BdbakStagedRestoreEntry(
+            manifestEntry = BdbakManifestEntry(
+                ref = BDBAK_WORKSPACE_ENTRY_REF,
+                kind = BDBAK_WORKSPACE_ENTRY_KIND,
+                byteSize = bytes.size.toLong(),
+                createdAt = 1000L
+            ),
+            plainFile = File(stagingDir, "entry_workspace.json").also { file ->
+                file.parentFile?.mkdirs()
+                file.writeBytes(bytes)
+            }
+        )
+    }
+
+    private fun legacyWorkspaceEntry(): BdbakStagedRestoreEntry =
         BdbakStagedRestoreEntry(
             manifestEntry = BdbakManifestEntry(
                 ref = BDBAK_WORKSPACE_ENTRY_REF,
@@ -255,14 +398,41 @@ class CommitBdbakRestoreUseCaseTest {
     private fun restoreUseCase(
         repository: DocumentsRepository,
         store: SecureDocumentStore,
-        scheduler: OcrScheduler
+        scheduler: OcrScheduler,
+        workspaceRepository: RestoredWorkspaceRepository = FakeRestoredWorkspaceRepository(repository),
+        reminderScheduler: ReminderScheduler = NoOpReminderScheduler,
+        settingsRepository: SettingsRepository = disabledSettingsRepository(),
+        autoBackupScheduler: AutoBackupScheduler = NoOpAutoBackupScheduler
     ): CommitBdbakRestoreUseCase =
         CommitBdbakRestoreUseCase(
             documentsRepository = repository,
+            restoredWorkspaceRepository = workspaceRepository,
             documentStore = store,
             ocrScheduler = scheduler,
+            reminderScheduler = reminderScheduler,
+            enqueueAutoBackupCatchUp = EnqueueAutoBackupCatchUpUseCase(
+                documentsRepository = repository,
+                autoBackupScheduler = autoBackupScheduler
+            ),
+            settingsRepository = settingsRepository,
             privacyLogger = PrivacyLogger()
         )
+
+    private fun disabledSettingsRepository(): SettingsRepository = mock<SettingsRepository>().also { repository ->
+        whenever(repository.backupSettingsFlow).thenReturn(flowOf(BackupSettings()))
+    }
+
+    private fun enabledSettingsRepository(): SettingsRepository = mock<SettingsRepository>().also { repository ->
+        whenever(repository.backupSettingsFlow).thenReturn(
+            flowOf(
+                BackupSettings(
+                    treeUri = PersistedSafPermissionToken.fromRawToken("content://backup"),
+                    autoBackupEnabled = true,
+                    folderAccessState = BackupFolderAccessState.AVAILABLE
+                )
+            )
+        )
+    }
 
     private fun existingDocument(fileName: String): DocumentItem =
         DocumentItem(
@@ -397,6 +567,62 @@ class CommitBdbakRestoreUseCaseTest {
         ): Unit = unsupported()
 
         private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
+    }
+
+    private class FakeRestoredWorkspaceRepository(
+        private val documentsRepository: DocumentsRepository
+    ) : RestoredWorkspaceRepository {
+        var folders: List<RestoredFolderWrite> = emptyList()
+        var documents: List<RestoredDocumentWrite> = emptyList()
+        var reminders: List<RestoredReminderWrite> = emptyList()
+
+        override suspend fun saveRestoredWorkspaceAtomically(
+            folders: List<RestoredFolderWrite>,
+            documents: List<RestoredDocumentWrite>,
+            reminders: List<RestoredReminderWrite>
+        ): RestoredWorkspaceIds {
+            this.folders = folders
+            this.documents = documents
+            this.reminders = reminders
+            val ids = documentsRepository.saveRestoredDocumentsAtomically(documents)
+            val idsByRef = documents.mapIndexedNotNull { index, document ->
+                document.archiveRef?.let { it to ids[index] }
+            }.toMap()
+            val restoredReminders = reminders.mapNotNull { reminder ->
+                val documentId = idsByRef[reminder.documentRef] ?: return@mapNotNull null
+                DocumentReminder(
+                    reminderId = "restored-${reminder.title}",
+                    documentId = documentId,
+                    title = reminder.title,
+                    dueDate = reminder.dueDate,
+                    reminderOption = reminder.reminderOption,
+                    source = reminder.source,
+                    createdAt = reminder.createdAt,
+                    updatedAt = reminder.updatedAt
+                )
+            }
+            return RestoredWorkspaceIds(
+                documentIdsByArchiveRef = idsByRef,
+                reminders = restoredReminders
+            )
+        }
+    }
+
+    private object NoOpReminderScheduler : ReminderScheduler {
+        override fun schedule(reminder: DocumentReminder) = Unit
+        override fun cancel(reminderId: String) = Unit
+    }
+
+    private object NoOpAutoBackupScheduler : AutoBackupScheduler {
+        override fun enqueueNewPdf(documentId: Long) = Unit
+    }
+
+    private class RecordingAutoBackupScheduler : AutoBackupScheduler {
+        val enqueuedIds = mutableListOf<Long>()
+
+        override fun enqueueNewPdf(documentId: Long) {
+            enqueuedIds += documentId
+        }
     }
 
     private class FakeSecureDocumentStore(
