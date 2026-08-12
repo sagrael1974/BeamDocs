@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.backup.data.WorkManagerAutoBackupScheduler
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
+import com.rafaelpaula.beamdocs.backup.domain.BackupSnapshotRepository
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentReminderDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
@@ -14,6 +15,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
+import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.export.SafPdfDestinationWriter
@@ -202,6 +204,12 @@ abstract class RepositoryModule {
     abstract fun bindFoldersRepository(
         impl: FoldersRepositoryImpl
     ): FoldersRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBackupSnapshotRepository(
+        impl: BackupSnapshotRepositoryImpl
+    ): BackupSnapshotRepository
 
     @Binds
     @Singleton

@@ -8,6 +8,9 @@ interface FolderDao {
     @Query("SELECT * FROM folders ORDER BY createdAt ASC, name COLLATE NOCASE ASC")
     fun getAllFolders(): Flow<List<FolderEntity>>
 
+    @Query("SELECT * FROM folders ORDER BY createdAt ASC, name COLLATE NOCASE ASC")
+    suspend fun getAllFoldersSnapshot(): List<FolderEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertFolder(folder: FolderEntity): Long
 

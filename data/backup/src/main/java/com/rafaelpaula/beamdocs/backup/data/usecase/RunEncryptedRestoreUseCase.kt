@@ -65,13 +65,23 @@ class RunEncryptedRestoreUseCase @Inject constructor(
                     error = stageResult.toEncryptedRestoreError()
                 )
                 is BdbakRestoreStageResult.Success -> {
-                    stagedCount = stageResult.entries.size
-                    val commit = commitBdbakRestore(stageResult)
-                    EncryptedRestoreResult(
-                        restored = commit.restored,
-                        failed = commit.failed,
-                        error = if (commit.hasIssues) EncryptedRestoreError.COMMIT_FAILED else null
-                    )
+                    stagedCount = stageResult.documentEntries.size
+                    if (stagedCount == 0) {
+                        // A workspace payload without documents restores nothing; saying so beats
+                        // reporting a silent success.
+                        EncryptedRestoreResult(
+                            restored = 0,
+                            failed = 0,
+                            error = EncryptedRestoreError.EMPTY_ARCHIVE
+                        )
+                    } else {
+                        val commit = commitBdbakRestore(stageResult)
+                        EncryptedRestoreResult(
+                            restored = commit.restored,
+                            failed = commit.failed,
+                            error = if (commit.hasIssues) EncryptedRestoreError.COMMIT_FAILED else null
+                        )
+                    }
                 }
             }
         } catch (_: OutOfMemoryError) {

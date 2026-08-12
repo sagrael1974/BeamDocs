@@ -1,0 +1,188 @@
+package com.rafaelpaula.beamdocs.backup.data
+
+import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BdbakWorkspacePayloadTest {
+
+    @Test
+    fun encode_roundTripsFoldersDocumentsAndReminders() {
+        val payload = BdbakWorkspacePayloadBuilder.build(
+            snapshot = snapshot(),
+            folderRefById = folderRefs(),
+            documentRefById = documentRefs()
+        )
+
+        assertEquals(payload, BdbakWorkspacePayloadCodec.decode(BdbakWorkspacePayloadCodec.encode(payload)))
+    }
+
+    @Test
+    fun build_resolvesFoldersFavoritesAndRemindersThroughArchiveRefs() {
+        val payload = BdbakWorkspacePayloadBuilder.build(
+            snapshot = snapshot(),
+            folderRefById = folderRefs(),
+            documentRefById = documentRefs()
+        )
+
+        assertEquals(
+            listOf("folder_0" to "Faktury", "folder_1" to "Umowy"),
+            payload.folders.map { it.ref to it.name }
+        )
+        assertEquals(listOf(true, false), payload.folders.map { it.isPinned })
+        assertEquals(
+            listOf(
+                Triple("document_7_pdf", "Faktura marzec.pdf", "folder_0"),
+                Triple("document_8_pdf", "Umowa najmu.pdf", null)
+            ),
+            payload.documents.map { Triple(it.ref, it.title, it.folderRef) }
+        )
+        assertEquals(listOf(true, false), payload.documents.map { it.isFavorite })
+        assertEquals(
+            listOf("document_7_pdf" to "Zapłać fakturę"),
+            payload.reminders.map { it.documentRef to it.title }
+        )
+        assertEquals(DocumentReminderOption.THREE_DAYS.name, payload.reminders.single().reminderOption)
+    }
+
+    @Test
+    fun build_dropsDocumentsAndRemindersThePrePassSkipped() {
+        val payload = BdbakWorkspacePayloadBuilder.build(
+            snapshot = snapshot(),
+            folderRefById = folderRefs(),
+            // Document 7 vanished between the snapshot and the streaming pre-pass.
+            documentRefById = mapOf(8L to "document_8_pdf")
+        )
+
+        assertEquals(listOf("document_8_pdf"), payload.documents.map { it.ref })
+        assertEquals(emptyList<BdbakWorkspaceReminder>(), payload.reminders)
+        // Folders are library organization and survive a skipped document.
+        assertEquals(2, payload.folders.size)
+    }
+
+    @Test
+    fun folderRefs_areArchiveLocalAndDoNotLeakSourceIds() {
+        val refs = BdbakWorkspacePayloadBuilder.folderRefsById(snapshot().folders)
+
+        assertEquals(mapOf(41L to "folder_0", 42L to "folder_1"), refs)
+    }
+
+    @Test
+    fun decode_rejectsAnUnknownPayloadVersion() {
+        val encoded = BdbakWorkspacePayloadCodec
+            .encode(BdbakWorkspacePayload(version = 1))
+            .decodeToString()
+            .replace("\"version\":1", "\"version\":2")
+
+        assertNull(BdbakWorkspacePayloadCodec.decode(encoded.toByteArray()))
+    }
+
+    @Test
+    fun decode_returnsNullForGarbageInsteadOfThrowing() {
+        assertNull(BdbakWorkspacePayloadCodec.decode("not json".toByteArray()))
+        assertNull(BdbakWorkspacePayloadCodec.decode(ByteArray(0)))
+    }
+
+    @Test
+    fun manifestCarriesNoTitlesFolderNamesOrReminderText() {
+        val payload = BdbakWorkspacePayloadBuilder.build(
+            snapshot = snapshot(),
+            folderRefById = folderRefs(),
+            documentRefById = documentRefs()
+        )
+        val manifest = BdbakManifest(
+            appVersion = "1.0.0",
+            createdAt = 1000L,
+            entries = listOf(
+                BdbakManifestEntry(
+                    ref = BDBAK_WORKSPACE_ENTRY_REF,
+                    kind = BDBAK_WORKSPACE_ENTRY_KIND,
+                    byteSize = BdbakWorkspacePayloadCodec.encode(payload).size.toLong(),
+                    createdAt = 1000L
+                ),
+                BdbakManifestEntry(
+                    ref = "document_7_pdf",
+                    kind = "document_pdf",
+                    byteSize = 12L,
+                    createdAt = 1000L,
+                    folderRef = "folder_0"
+                )
+            )
+        )
+
+        val head = BdbakArchiveCodec.encodeHead(headerFixture(), manifest) as BdbakEncodeHeadResult.Success
+        val manifestText = head.head.manifestBytes.decodeToString()
+
+        listOf("Faktura marzec", "Umowa najmu", "Faktury", "Umowy", "Zapłać fakturę").forEach { secret ->
+            assertFalse("manifest leaks '$secret'", manifestText.contains(secret))
+        }
+        assertTrue(manifestText.contains("folder_0"))
+    }
+
+    private fun snapshot(): BackupWorkspaceSnapshot =
+        BackupWorkspaceSnapshot(
+            documents = listOf(
+                document(id = 7L, name = "Faktura marzec.pdf", folderId = 41L, isFavorite = true),
+                document(id = 8L, name = "Umowa najmu.pdf", folderId = null, isFavorite = false)
+            ),
+            folders = listOf(
+                FolderItem(id = 41L, name = "Faktury", createdAt = 900L, isPinned = true),
+                FolderItem(id = 42L, name = "Umowy", createdAt = 950L, isPinned = false)
+            ),
+            reminders = listOf(
+                DocumentReminder(
+                    reminderId = "reminder-1",
+                    documentId = 7L,
+                    title = "Zapłać fakturę",
+                    dueDate = "2026-09-01",
+                    reminderOption = DocumentReminderOption.THREE_DAYS,
+                    source = DocumentReminderSource.MANUAL,
+                    createdAt = 1000L,
+                    updatedAt = 1000L
+                )
+            )
+        )
+
+    private fun folderRefs(): Map<Long, String> = mapOf(41L to "folder_0", 42L to "folder_1")
+
+    private fun documentRefs(): Map<Long, String> =
+        mapOf(7L to "document_7_pdf", 8L to "document_8_pdf")
+
+    private fun document(
+        id: Long,
+        name: String,
+        folderId: Long?,
+        isFavorite: Boolean
+    ): DocumentItem =
+        DocumentItem(
+            id = id,
+            fileName = name,
+            fileUri = "secure/$id.bdpdf",
+            thumbnailUri = null,
+            createdAt = 1000L + id,
+            pageCount = 3,
+            fileSizeBytes = 4096L,
+            folderId = folderId,
+            isFavorite = isFavorite
+        )
+
+    private fun headerFixture(): BdbakHeader =
+        BdbakHeader(
+            kdfAlgorithm = BdbakEncryptedBackupCreator.KDF_ALGORITHM,
+            kdfParams = BdbakKdfParams(
+                version = 1,
+                iterations = BdbakFormatLimits.MIN_KDF_ITERATIONS,
+                saltBytes = BdbakFormatLimits.MIN_SALT_BYTES
+            ),
+            saltBase64 = java.util.Base64.getEncoder().encodeToString(ByteArray(16)),
+            archiveNonceBase64 = java.util.Base64.getEncoder().encodeToString(ByteArray(12))
+        )
+}

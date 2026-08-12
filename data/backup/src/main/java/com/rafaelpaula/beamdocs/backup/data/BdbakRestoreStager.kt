@@ -113,7 +113,35 @@ internal sealed interface BdbakRestoreStageResult {
         val header: BdbakHeader,
         val manifest: BdbakManifest,
         val entries: List<BdbakStagedRestoreEntry>
-    ) : BdbakRestoreStageResult
+    ) : BdbakRestoreStageResult {
+        /**
+         * Everything that is a real document. The workspace payload is JSON, not a PDF, and would
+         * fail PDF validation and abort the whole restore if it reached the commit step.
+         */
+        val documentEntries: List<BdbakStagedRestoreEntry>
+            get() = entries.filterNot { entry ->
+                entry.manifestEntry.ref == BDBAK_WORKSPACE_ENTRY_REF ||
+                    entry.manifestEntry.kind == BDBAK_WORKSPACE_ENTRY_KIND
+            }
+
+        /**
+         * The workspace payload, or `null` when the archive has none — the fallback for archives
+         * written before this entry existed, which restore as PDFs only.
+         *
+         * Never read from a v1 archive: for `formatVersion == 1` the entry AAD covers the header
+         * only, so a v1 manifest can be edited without breaking decryption. Every archive this app
+         * writes is v2.
+         */
+        val workspaceEntry: BdbakStagedRestoreEntry?
+            get() = if (header.formatVersion >= BDBAK_WORKSPACE_MIN_FORMAT_VERSION) {
+                entries.firstOrNull { entry ->
+                    entry.manifestEntry.ref == BDBAK_WORKSPACE_ENTRY_REF &&
+                        entry.manifestEntry.kind == BDBAK_WORKSPACE_ENTRY_KIND
+                }
+            } else {
+                null
+            }
+    }
 
     data class Invalid(
         val error: BdbakRestoreStageError,

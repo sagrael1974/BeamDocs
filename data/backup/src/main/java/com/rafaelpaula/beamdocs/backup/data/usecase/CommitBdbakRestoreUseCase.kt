@@ -31,9 +31,11 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                 .map { it.fileName }
                 .toMutableSet()
             val prepared = mutableListOf<PreparedRestoreEntry>()
+            // The workspace payload is not a document; it is read separately and never committed.
+            val documentEntries = stagedRestore.documentEntries
 
             try {
-                stagedRestore.entries.forEach { entry ->
+                documentEntries.forEach { entry ->
                     val fileName = BdbakRestoreCommitNamePolicy.uniqueRestoredName(
                         entry = entry,
                         existingNames = existingNames
@@ -41,7 +43,7 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                     val result = prepareEntry(entry, fileName)
                     if (result == null) {
                         prepared.cleanupArtifacts()
-                        return@withContext BdbakRestoreCommitResult(restored = 0, failed = stagedRestore.entries.size)
+                        return@withContext BdbakRestoreCommitResult(restored = 0, failed = documentEntries.size)
                     }
                     prepared += result
                     existingNames += fileName
@@ -54,7 +56,7 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                 BdbakRestoreCommitResult(restored = ids.size, failed = 0)
             } catch (_: Exception) {
                 prepared.cleanupArtifacts()
-                BdbakRestoreCommitResult(restored = 0, failed = stagedRestore.entries.size)
+                BdbakRestoreCommitResult(restored = 0, failed = documentEntries.size)
             } finally {
                 // The staging directory is wiped by the caller as well; dropping each payload as
                 // soon as it is committed keeps peak disk usage at one library, not two.

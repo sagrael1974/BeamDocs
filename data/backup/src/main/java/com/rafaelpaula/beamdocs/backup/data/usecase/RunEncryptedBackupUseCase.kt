@@ -3,11 +3,16 @@ package com.rafaelpaula.beamdocs.backup.data.usecase
 import android.content.Context
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
 import com.rafaelpaula.beamdocs.backup.data.BdbakEntryPlan
 import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteError
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadBuilder
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
+import com.rafaelpaula.beamdocs.backup.domain.BackupSnapshotRepository
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
@@ -16,10 +21,8 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
 import javax.inject.Inject
@@ -31,12 +34,17 @@ import javax.inject.Inject
  * can be written first, then each document is decrypted, encrypted and written one at a time. Peak
  * memory is one document, not the library.
  *
+ * Titles, folder names and reminders travel in a dedicated encrypted `workspace_metadata` entry, not
+ * in the manifest — the manifest is plaintext JSON readable by anything that can read the backup
+ * folder. Everything is taken from one transactional snapshot, so the manifest cannot disagree with
+ * its own payload.
+ *
  * The destination is written under a `.part` name and renamed only after the last entry lands, so an
  * interrupted run never leaves a truncated file under the name the user believes is a valid backup.
  */
 class RunEncryptedBackupUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val documentsRepository: DocumentsRepository,
+    private val backupSnapshotRepository: BackupSnapshotRepository,
     private val documentStore: SecureDocumentStore
 ) {
     suspend operator fun invoke(
@@ -45,8 +53,9 @@ class RunEncryptedBackupUseCase @Inject constructor(
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
     ): EncryptedBackupResult = withContext(Dispatchers.IO) {
         try {
-            val documents = documentsRepository.getDocuments().first()
-            val prePass = planEntries(documents)
+            val snapshot = backupSnapshotRepository.snapshot()
+            val folderRefById = BdbakWorkspacePayloadBuilder.folderRefsById(snapshot.folders)
+            val prePass = planEntries(snapshot.documents, folderRefById)
             prePass.error?.let { error ->
                 return@withContext EncryptedBackupResult(
                     exported = 0,
@@ -74,10 +83,21 @@ class RunEncryptedBackupUseCase @Inject constructor(
                 )
             }
 
+            // Built after the pre-pass so it describes exactly the documents the manifest declares,
+            // and before the manifest so its own entry can carry an exact byte size.
+            val workspaceBytes = BdbakWorkspacePayloadCodec.encode(
+                BdbakWorkspacePayloadBuilder.build(
+                    snapshot = snapshot,
+                    folderRefById = folderRefById,
+                    documentRefById = prePass.documentRefById
+                )
+            )
+
             writeArchive(
                 destination = destination,
                 password = password,
-                plan = prePass.plan,
+                documentPlan = prePass.plan,
+                workspaceBytes = workspaceBytes,
                 sourceByRef = prePass.sourceByRef,
                 skipped = prePass.skipped,
                 onProgress = onProgress
@@ -105,9 +125,13 @@ class RunEncryptedBackupUseCase @Inject constructor(
      * a document declared in the manifest but missing at write time would produce an archive that
      * fails its own size check on restore.
      */
-    private fun planEntries(documents: List<DocumentItem>): PrePassResult {
+    private fun planEntries(
+        documents: List<DocumentItem>,
+        folderRefById: Map<Long, String>
+    ): PrePassResult {
         val plan = mutableListOf<BdbakEntryPlan>()
         val sourceByRef = mutableMapOf<String, String>()
+        val documentRefById = mutableMapOf<Long, String>()
         var skipped = 0
 
         documents.forEach { document ->
@@ -122,6 +146,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
                 return PrePassResult(
                     plan = emptyList(),
                     sourceByRef = emptyMap(),
+                    documentRefById = emptyMap(),
                     skipped = skipped,
                     error = EncryptedBackupError.DOCUMENT_TOO_LARGE
                 )
@@ -132,9 +157,12 @@ class RunEncryptedBackupUseCase @Inject constructor(
                 kind = ENTRY_KIND_DOCUMENT_PDF,
                 byteSize = plaintextSize,
                 createdAt = document.createdAt,
-                folderRef = document.folderId?.toString()
+                // Archive-local ref, not the source folder id: the manifest is plaintext and the
+                // target device numbers its folders itself.
+                folderRef = document.folderId?.let(folderRefById::get)
             )
             sourceByRef[ref] = document.fileUri
+            documentRefById[document.id] = ref
         }
 
         // MAX_ENTRY_COUNT bounds every archive entry and the workspace payload reserves one slot,
@@ -143,21 +171,40 @@ class RunEncryptedBackupUseCase @Inject constructor(
             return PrePassResult(
                 plan = emptyList(),
                 sourceByRef = emptyMap(),
+                documentRefById = emptyMap(),
                 skipped = skipped,
                 error = EncryptedBackupError.TOO_MANY_DOCUMENTS
             )
         }
-        return PrePassResult(plan = plan, sourceByRef = sourceByRef, skipped = skipped, error = null)
+        return PrePassResult(
+            plan = plan,
+            sourceByRef = sourceByRef,
+            documentRefById = documentRefById,
+            skipped = skipped,
+            error = null
+        )
     }
 
     private fun writeArchive(
         destination: OperationalUri,
         password: WipeablePassword,
-        plan: List<BdbakEntryPlan>,
+        documentPlan: List<BdbakEntryPlan>,
+        workspaceBytes: ByteArray,
         sourceByRef: Map<String, String>,
         skipped: Int,
         onProgress: (Int, Int) -> Unit
     ): EncryptedBackupResult {
+        val createdAt = System.currentTimeMillis()
+        // The workspace entry goes first so a reader has the library's organization before the
+        // payloads it describes. It occupies the entry slot reserved by MAX_DOCUMENT_ENTRY_COUNT.
+        val plan = listOf(
+            BdbakEntryPlan(
+                ref = BDBAK_WORKSPACE_ENTRY_REF,
+                kind = BDBAK_WORKSPACE_ENTRY_KIND,
+                byteSize = workspaceBytes.size.toLong(),
+                createdAt = createdAt
+            )
+        ) + documentPlan
         val destinationUri = destination.unwrapForOperation()
         val finalName = queryDisplayName(destination)
         val partUri = finalName
@@ -176,14 +223,19 @@ class RunEncryptedBackupUseCase @Inject constructor(
                         output = buffered,
                         password = password,
                         appVersion = BuildConfig.VERSION_NAME,
-                        createdAt = System.currentTimeMillis(),
+                        createdAt = createdAt,
                         plan = plan
                     ) { entry ->
-                        readPlaintext(sourceByRef[entry.ref], entry.byteSize)
-                            ?.also {
-                                completed += 1
-                                onProgress(completed, plan.size)
-                            }
+                        if (entry.ref == BDBAK_WORKSPACE_ENTRY_REF) {
+                            // The writer wipes whatever it is handed, so it gets its own copy.
+                            workspaceBytes.copyOf()
+                        } else {
+                            readPlaintext(sourceByRef[entry.ref], entry.byteSize)
+                                ?.also {
+                                    completed += 1
+                                    onProgress(completed, documentPlan.size)
+                                }
+                        }
                     }
                 }
             }
@@ -213,7 +265,12 @@ class RunEncryptedBackupUseCase @Inject constructor(
             }
         }
 
-        return EncryptedBackupResult(exported = writeResult.written, skipped = skipped, error = null)
+        // The workspace entry is archive plumbing, not a document the user recognizes.
+        return EncryptedBackupResult(
+            exported = documentPlan.size,
+            skipped = skipped,
+            error = null
+        )
     }
 
     /**
@@ -260,6 +317,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
     private data class PrePassResult(
         val plan: List<BdbakEntryPlan>,
         val sourceByRef: Map<String, String>,
+        val documentRefById: Map<Long, String>,
         val skipped: Int,
         val error: EncryptedBackupError?
     )

@@ -1,0 +1,196 @@
+package com.rafaelpaula.beamdocs.backup.data
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+
+/**
+ * The archive entry that carries everything the user typed.
+ *
+ * The `.bdbak` header and manifest are plaintext JSON — only entry payloads are AES-GCM encrypted —
+ * so document titles, folder names and reminder titles cannot live in the manifest. They live here,
+ * in an entry encrypted exactly like a document payload, and the manifest stays technical: refs,
+ * kinds, byte sizes, timestamps.
+ */
+internal const val BDBAK_WORKSPACE_ENTRY_REF = "workspace_metadata"
+internal const val BDBAK_WORKSPACE_ENTRY_KIND = "workspace_v1"
+internal const val BDBAK_WORKSPACE_PAYLOAD_VERSION = 1
+
+/**
+ * Workspace metadata is only trusted from `formatVersion >= 2`, where the entry AAD binds the full
+ * manifest bytes. A v1 manifest is not covered by the AAD and can be edited without breaking
+ * decryption, so a v1 archive is always restored as PDFs only.
+ */
+internal const val BDBAK_WORKSPACE_MIN_FORMAT_VERSION = 2
+
+internal data class BdbakWorkspacePayload(
+    val version: Int = BDBAK_WORKSPACE_PAYLOAD_VERSION,
+    val folders: List<BdbakWorkspaceFolder> = emptyList(),
+    val documents: List<BdbakWorkspaceDocument> = emptyList(),
+    val reminders: List<BdbakWorkspaceReminder> = emptyList()
+)
+
+/**
+ * [ref] is assigned by the archive writer and is stable only inside one archive. Folder ids are not
+ * reused, because they mean nothing on the device the archive is restored to.
+ */
+internal data class BdbakWorkspaceFolder(
+    val ref: String,
+    val name: String,
+    val isPinned: Boolean,
+    val createdAt: Long
+)
+
+internal data class BdbakWorkspaceDocument(
+    val ref: String,
+    val title: String,
+    val createdAt: Long,
+    val pageCount: Int,
+    val fileSizeBytes: Long?,
+    val folderRef: String?,
+    val isFavorite: Boolean
+)
+
+/**
+ * Reminder ids are deliberately absent: restore generates fresh ones, because the archived id is a
+ * WorkManager unique name that can collide with a reminder already present in the target library.
+ */
+internal data class BdbakWorkspaceReminder(
+    val documentRef: String,
+    val title: String,
+    val dueDate: String,
+    val reminderOption: String,
+    val source: String,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+internal object BdbakWorkspacePayloadCodec {
+    private val json = Json { prettyPrint = false }
+
+    fun encode(payload: BdbakWorkspacePayload): ByteArray =
+        json.encodeToString(JsonObject.serializer(), payload.toJsonObject())
+            .toByteArray(Charsets.UTF_8)
+
+    /**
+     * Returns `null` for anything this version cannot read. A workspace entry that fails to parse
+     * degrades the restore to PDFs only — the same fallback as an archive written before the entry
+     * existed — rather than aborting a restore whose documents are perfectly readable.
+     */
+    fun decode(bytes: ByteArray): BdbakWorkspacePayload? = runCatching {
+        val root = json.parseToJsonElement(bytes.decodeToString()).jsonObject
+        val version = root.intField("version") ?: return@runCatching null
+        if (version != BDBAK_WORKSPACE_PAYLOAD_VERSION) return@runCatching null
+        BdbakWorkspacePayload(
+            version = version,
+            folders = root.arrayField("folders").mapNotNull(::parseFolder),
+            documents = root.arrayField("documents").mapNotNull(::parseDocument),
+            reminders = root.arrayField("reminders").mapNotNull(::parseReminder)
+        )
+    }.getOrNull()
+
+    private fun parseFolder(element: JsonElement): BdbakWorkspaceFolder? {
+        val root = element as? JsonObject ?: return null
+        return BdbakWorkspaceFolder(
+            ref = root.stringField("ref")?.takeIf { it.isNotBlank() } ?: return null,
+            name = root.stringField("name") ?: return null,
+            isPinned = root.booleanField("isPinned") ?: false,
+            createdAt = root.longField("createdAt") ?: return null
+        )
+    }
+
+    private fun parseDocument(element: JsonElement): BdbakWorkspaceDocument? {
+        val root = element as? JsonObject ?: return null
+        return BdbakWorkspaceDocument(
+            ref = root.stringField("ref")?.takeIf { it.isNotBlank() } ?: return null,
+            title = root.stringField("title") ?: return null,
+            createdAt = root.longField("createdAt") ?: return null,
+            pageCount = root.intField("pageCount") ?: return null,
+            fileSizeBytes = root.longField("fileSizeBytes"),
+            folderRef = root.stringField("folderRef"),
+            isFavorite = root.booleanField("isFavorite") ?: false
+        )
+    }
+
+    private fun parseReminder(element: JsonElement): BdbakWorkspaceReminder? {
+        val root = element as? JsonObject ?: return null
+        return BdbakWorkspaceReminder(
+            documentRef = root.stringField("documentRef")?.takeIf { it.isNotBlank() } ?: return null,
+            title = root.stringField("title") ?: return null,
+            dueDate = root.stringField("dueDate")?.takeIf { it.isNotBlank() } ?: return null,
+            reminderOption = root.stringField("reminderOption") ?: return null,
+            source = root.stringField("source") ?: return null,
+            createdAt = root.longField("createdAt") ?: return null,
+            updatedAt = root.longField("updatedAt") ?: return null
+        )
+    }
+
+    private fun BdbakWorkspacePayload.toJsonObject(): JsonObject =
+        JsonObject(
+            mapOf(
+                "version" to JsonPrimitive(version),
+                "folders" to JsonArray(folders.map { it.toJsonObject() }),
+                "documents" to JsonArray(documents.map { it.toJsonObject() }),
+                "reminders" to JsonArray(reminders.map { it.toJsonObject() })
+            )
+        )
+
+    private fun BdbakWorkspaceFolder.toJsonObject(): JsonObject =
+        JsonObject(
+            mapOf(
+                "ref" to JsonPrimitive(ref),
+                "name" to JsonPrimitive(name),
+                "isPinned" to JsonPrimitive(isPinned),
+                "createdAt" to JsonPrimitive(createdAt)
+            )
+        )
+
+    private fun BdbakWorkspaceDocument.toJsonObject(): JsonObject =
+        JsonObject(
+            mapOf(
+                "ref" to JsonPrimitive(ref),
+                "title" to JsonPrimitive(title),
+                "createdAt" to JsonPrimitive(createdAt),
+                "pageCount" to JsonPrimitive(pageCount),
+                "fileSizeBytes" to (fileSizeBytes?.let { JsonPrimitive(it) } ?: JsonNull),
+                "folderRef" to (folderRef?.let { JsonPrimitive(it) } ?: JsonNull),
+                "isFavorite" to JsonPrimitive(isFavorite)
+            )
+        )
+
+    private fun BdbakWorkspaceReminder.toJsonObject(): JsonObject =
+        JsonObject(
+            mapOf(
+                "documentRef" to JsonPrimitive(documentRef),
+                "title" to JsonPrimitive(title),
+                "dueDate" to JsonPrimitive(dueDate),
+                "reminderOption" to JsonPrimitive(reminderOption),
+                "source" to JsonPrimitive(source),
+                "createdAt" to JsonPrimitive(createdAt),
+                "updatedAt" to JsonPrimitive(updatedAt)
+            )
+        )
+
+    private fun JsonObject.arrayField(name: String): List<JsonElement> =
+        this[name]?.takeIf { it !is JsonNull }?.jsonArray ?: emptyList()
+
+    private fun JsonObject.intField(name: String): Int? = this[name]?.jsonPrimitive?.intOrNull
+
+    private fun JsonObject.longField(name: String): Long? = this[name]?.jsonPrimitive?.longOrNull
+
+    private fun JsonObject.booleanField(name: String): Boolean? =
+        this[name]?.jsonPrimitive?.booleanOrNull
+
+    private fun JsonObject.stringField(name: String): String? =
+        this[name]?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull
+}

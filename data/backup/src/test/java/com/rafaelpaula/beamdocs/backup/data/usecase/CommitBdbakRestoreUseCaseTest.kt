@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
 import com.rafaelpaula.beamdocs.backup.data.BdbakHeader
 import com.rafaelpaula.beamdocs.backup.data.BdbakKdfParams
 import com.rafaelpaula.beamdocs.backup.data.BdbakManifest
@@ -180,6 +182,23 @@ class CommitBdbakRestoreUseCaseTest {
     }
 
     @Test
+    fun invoke_neverCommitsTheWorkspacePayloadAsADocument() = runTest {
+        val repository = FakeDocumentsRepository()
+        val store = FakeSecureDocumentStore(tempDir)
+        val scheduler = FakeOcrScheduler()
+        val staged = stagedRestore(
+            workspaceEntry(),
+            stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3))
+        )
+
+        val result = restoreUseCase(repository, store, scheduler)(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
+        assertEquals(listOf("Restored doc_7_pdf.pdf"), repository.savedDocuments.map { it.fileName })
+        assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
+    }
+
+    @Test
     fun namePolicy_sanitizesRefsAndUsesSafeFallback() {
         val name = BdbakRestoreCommitNamePolicy.uniqueRestoredName(
             entry = stagedEntry("../", byteArrayOf(1)),
@@ -203,6 +222,20 @@ class CommitBdbakRestoreUseCaseTest {
                 entries = entries.map { it.manifestEntry }
             ),
             entries = entries.toList()
+        )
+
+    private fun workspaceEntry(): BdbakStagedRestoreEntry =
+        BdbakStagedRestoreEntry(
+            manifestEntry = BdbakManifestEntry(
+                ref = BDBAK_WORKSPACE_ENTRY_REF,
+                kind = BDBAK_WORKSPACE_ENTRY_KIND,
+                byteSize = 2L,
+                createdAt = 1000L
+            ),
+            plainFile = File(stagingDir, "entry_workspace.json").also { file ->
+                file.parentFile?.mkdirs()
+                file.writeBytes("{}".toByteArray())
+            }
         )
 
     private fun stagedEntry(ref: String, bytes: ByteArray): BdbakStagedRestoreEntry =
