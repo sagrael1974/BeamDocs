@@ -420,6 +420,7 @@
     <string name="settings_delete_signature_confirm_title">Delete signature?</string>
     <string name="settings_delete_signature_confirm_body">You can add it again later.</string>
     <string name="settings_data_backup">Data &amp; Backup</string>
+    <string name="settings_data_section">Data</string>
     <string name="backup_beamdocs_title">Backup BeamDocs</string>
     <string name="backup_beamdocs_recommended">Recommended</string>
     <string name="backup_beamdocs_desc">Create an encrypted copy of your documents and folders that you can recover after reinstalling the app.</string>

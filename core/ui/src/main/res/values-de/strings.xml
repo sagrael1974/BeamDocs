@@ -430,6 +430,7 @@
     <string name="settings_delete_signature_confirm_title">Unterschrift löschen?</string>
     <string name="settings_delete_signature_confirm_body">Sie können sie später wieder hinzufügen.</string>
     <string name="settings_data_backup">Daten &amp; Backup</string>
+    <string name="settings_data_section">Daten</string>
     <string name="backup_choose_folder_action">Wählen</string>
     <string name="backup_folder_selected">Backup-Ordner gespeichert. Starte jetzt das erste Backup.</string>
     <string name="backup_choose_folder_first">Wähle zuerst einen Backup-Ordner.</string>

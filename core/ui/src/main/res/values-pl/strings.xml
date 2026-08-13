@@ -427,6 +427,7 @@
     <string name="settings_delete_signature_confirm_title">Usunąć podpis?</string>
     <string name="settings_delete_signature_confirm_body">Możesz dodać go ponownie później.</string>
     <string name="settings_data_backup">Dane i backup</string>
+    <string name="settings_data_section">Dane</string>
     <string name="backup_beamdocs_title">Backup BeamDocs</string>
     <string name="backup_beamdocs_recommended">Zalecane</string>
     <string name="backup_beamdocs_desc">Zrób zaszyfrowaną kopię dokumentów i folderów, którą możesz odzyskać po reinstalacji aplikacji.</string>

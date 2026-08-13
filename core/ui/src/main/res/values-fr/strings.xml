@@ -359,6 +359,7 @@
     <string name="settings_delete_signature_confirm_title">Supprimer la signature ?</string>
     <string name="settings_delete_signature_confirm_body">Vous pourrez l\'ajouter à nouveau plus tard.</string>
     <string name="settings_data_backup">Données et sauvegarde</string>
+    <string name="settings_data_section">Données</string>
     <string name="backup_choose_folder_action">Choisir</string>
     <string name="backup_folder_selected">Dossier de sauvegarde enregistré. Lancez maintenant la première sauvegarde.</string>
     <string name="backup_choose_folder_first">Choisissez d\'abord un dossier de sauvegarde.</string>

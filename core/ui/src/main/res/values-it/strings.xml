@@ -374,6 +374,7 @@
     <string name="settings_delete_signature_confirm_title">Eliminare la firma?</string>
     <string name="settings_delete_signature_confirm_body">Puoi aggiungerla di nuovo in seguito.</string>
     <string name="settings_data_backup">Dati e backup</string>
+    <string name="settings_data_section">Dati</string>
     <string name="backup_choose_folder_action">Scegli</string>
     <string name="backup_folder_selected">Cartella di backup salvata. Esegui ora il primo backup.</string>
     <string name="backup_choose_folder_first">Scegli prima una cartella di backup.</string>

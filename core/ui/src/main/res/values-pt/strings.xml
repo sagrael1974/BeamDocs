@@ -359,6 +359,7 @@
     <string name="settings_delete_signature_confirm_title">Excluir assinatura?</string>
     <string name="settings_delete_signature_confirm_body">Você pode adicioná-la novamente mais tarde.</string>
     <string name="settings_data_backup">Dados e backup</string>
+    <string name="settings_data_section">Dados</string>
     <string name="backup_choose_folder_action">Escolher</string>
     <string name="backup_folder_selected">Pasta de backup salva. Execute agora o primeiro backup.</string>
     <string name="backup_choose_folder_first">Escolha primeiro uma pasta de backup.</string>

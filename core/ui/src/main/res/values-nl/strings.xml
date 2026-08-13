@@ -366,6 +366,7 @@
     <string name="settings_delete_signature_confirm_title">Handtekening verwijderen?</string>
     <string name="settings_delete_signature_confirm_body">Je kunt deze later opnieuw toevoegen.</string>
     <string name="settings_data_backup">Gegevens en back-up</string>
+    <string name="settings_data_section">Gegevens</string>
     <string name="backup_choose_folder_action">Kiezen</string>
     <string name="backup_folder_selected">Back-upmap opgeslagen. Voer nu de eerste back-up uit.</string>
     <string name="backup_choose_folder_first">Kies eerst een back-upmap.</string>

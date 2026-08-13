@@ -298,38 +298,6 @@ fun SettingsScreen(
                 }
 
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.appearance)) {
-                        GroupedSettingsRow(
-                            icon = BeamIcons.Theme,
-                            title = stringResource(R.string.theme),
-                            subtitle = when (themeMode) {
-                                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-                                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                                ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                            },
-                            onClick = { showThemeSheet = true }
-                        )
-                        GroupedSettingsRow(
-                            icon = BeamIcons.Language,
-                            title = stringResource(R.string.language),
-                            subtitle = when (currentLanguage) {
-                                "en" -> stringResource(R.string.language_en)
-                                "de" -> stringResource(R.string.language_de)
-                                "pl" -> stringResource(R.string.language_pl)
-                                "fr" -> stringResource(R.string.language_fr)
-                                "es" -> stringResource(R.string.language_es)
-                                "it" -> stringResource(R.string.language_it)
-                                "pt" -> stringResource(R.string.language_pt)
-                                "nl" -> stringResource(R.string.language_nl)
-                                else -> stringResource(R.string.language_system)
-                            },
-                            last = true,
-                            onClick = { showLanguageSheet = true }
-                        )
-                    }
-                }
-
-                item {
                     SettingsSectionCard(title = stringResource(R.string.settings_documents_section)) {
                         GroupedSettingsRow(
                             icon = BeamIcons.Document,
@@ -347,27 +315,11 @@ fun SettingsScreen(
                             onClick = { showDocumentNamingSheet = true }
                         )
                         GroupedSettingsRow(
-                            icon = BeamIcons.Favorite,
-                            title = stringResource(R.string.settings_free_pro_info_title),
-                            // Free state: SettingsProCard above already states the 60-document
-                            // limit, so repeating it here would be the same sentence twice on
-                            // one screen. Only the Pro state needs its own subtitle.
-                            subtitle = stringResource(R.string.settings_free_pro_info_desc_pro)
-                                .takeIf { isPro },
-                            onClick = onFreeProInfoClick
-                        )
-                        GroupedSettingsRow(
                             icon = BeamIcons.Signature,
                             title = stringResource(R.string.settings_my_signature),
                             subtitle = stringResource(R.string.settings_my_signature_desc),
-                            onClick = onSignatureClick
-                        )
-                        GroupedSettingsRow(
-                            icon = BeamIcons.Backup,
-                            title = stringResource(R.string.settings_data_backup),
-                            subtitle = stringResource(R.string.settings_data_backup_desc),
                             last = true,
-                            onClick = onBackupClick
+                            onClick = onSignatureClick
                         )
                     }
                 }
@@ -415,7 +367,61 @@ fun SettingsScreen(
                 }
 
                 item {
+                    SettingsSectionCard(title = stringResource(R.string.settings_data_section)) {
+                        GroupedSettingsRow(
+                            icon = BeamIcons.Backup,
+                            title = stringResource(R.string.settings_data_backup),
+                            subtitle = stringResource(R.string.settings_data_backup_desc),
+                            last = true,
+                            onClick = onBackupClick
+                        )
+                    }
+                }
+
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.appearance)) {
+                        GroupedSettingsRow(
+                            icon = BeamIcons.Theme,
+                            title = stringResource(R.string.theme),
+                            subtitle = when (themeMode) {
+                                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+                                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                                ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                            },
+                            onClick = { showThemeSheet = true }
+                        )
+                        GroupedSettingsRow(
+                            icon = BeamIcons.Language,
+                            title = stringResource(R.string.language),
+                            subtitle = when (currentLanguage) {
+                                "en" -> stringResource(R.string.language_en)
+                                "de" -> stringResource(R.string.language_de)
+                                "pl" -> stringResource(R.string.language_pl)
+                                "fr" -> stringResource(R.string.language_fr)
+                                "es" -> stringResource(R.string.language_es)
+                                "it" -> stringResource(R.string.language_it)
+                                "pt" -> stringResource(R.string.language_pt)
+                                "nl" -> stringResource(R.string.language_nl)
+                                else -> stringResource(R.string.language_system)
+                            },
+                            last = true,
+                            onClick = { showLanguageSheet = true }
+                        )
+                    }
+                }
+
+                item {
                     SettingsSectionCard(title = stringResource(R.string.about)) {
+                        // Free state: SettingsProCard above is the only entry point to Pro
+                        // information, so this row exists for Pro users only.
+                        if (isPro) {
+                            GroupedSettingsRow(
+                                icon = BeamIcons.Favorite,
+                                title = stringResource(R.string.settings_free_pro_info_title),
+                                subtitle = stringResource(R.string.settings_free_pro_info_desc_pro),
+                                onClick = onFreeProInfoClick
+                            )
+                        }
                         GroupedSettingsRow(
                             icon = BeamIcons.Info,
                             title = stringResource(R.string.version),
