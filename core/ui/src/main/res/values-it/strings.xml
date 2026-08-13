@@ -563,7 +563,8 @@
     <string name="backup_beamdocs_create_action">Crea Backup BeamDocs</string>
     <string name="backup_beamdocs_restore_action">Ripristina da Backup BeamDocs</string>
     <string name="backup_shared_folder_title">Cartella delle copie</string>
-    <string name="backup_pdf_copies_title">Avanzate: copie PDF nella cartella</string>
+    <string name="backup_advanced_section">Avanzate</string>
+    <string name="backup_pdf_copies_title">Copie PDF nella cartella</string>
     <string name="backup_pdf_copies_desc">Crea copie PDF leggibili nella cartella selezionata. Non ripristina automaticamente l’intera libreria BeamDocs.</string>
     <string name="backup_pdf_auto_title">Copie PDF automatiche</string>
     <string name="backup_pdf_last_title">Ultima copia PDF</string>

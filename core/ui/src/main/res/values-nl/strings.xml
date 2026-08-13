@@ -555,7 +555,8 @@
     <string name="backup_beamdocs_create_action">Backup BeamDocs maken</string>
     <string name="backup_beamdocs_restore_action">Herstellen uit Backup BeamDocs</string>
     <string name="backup_shared_folder_title">Map voor kopieën</string>
-    <string name="backup_pdf_copies_title">Geavanceerd: PDF-kopieën naar een map</string>
+    <string name="backup_advanced_section">Geavanceerd</string>
+    <string name="backup_pdf_copies_title">PDF-kopieën naar een map</string>
     <string name="backup_pdf_copies_desc">Maakt leesbare PDF-kopieën in de gekozen map. Hiermee wordt niet automatisch je hele BeamDocs-bibliotheek hersteld.</string>
     <string name="backup_pdf_auto_title">Automatische PDF-kopieën</string>
     <string name="backup_pdf_last_title">Laatste PDF-kopie</string>

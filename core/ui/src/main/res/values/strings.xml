@@ -432,7 +432,8 @@
     <string name="backup_beamdocs_create_action">Create Backup BeamDocs</string>
     <string name="backup_beamdocs_restore_action">Restore from Backup BeamDocs</string>
     <string name="backup_shared_folder_title">Backup folder</string>
-    <string name="backup_pdf_copies_title">Advanced: PDF copies to folder</string>
+    <string name="backup_advanced_section">Advanced</string>
+    <string name="backup_pdf_copies_title">PDF copies to folder</string>
     <string name="backup_pdf_copies_desc">Creates readable PDF copies in the selected folder. It does not automatically restore your whole BeamDocs library.</string>
     <string name="backup_pdf_auto_title">Automatic PDF copies</string>
     <string name="backup_pdf_last_title">Last PDF copy</string>

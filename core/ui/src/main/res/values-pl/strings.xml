@@ -439,7 +439,8 @@
     <string name="backup_beamdocs_create_action">Utwórz backup BeamDocs</string>
     <string name="backup_beamdocs_restore_action">Przywróć z kopii BeamDocs</string>
     <string name="backup_shared_folder_title">Folder kopii</string>
-    <string name="backup_pdf_copies_title">Zaawansowane: Kopie PDF do folderu</string>
+    <string name="backup_advanced_section">Zaawansowane</string>
+    <string name="backup_pdf_copies_title">Kopie PDF do folderu</string>
     <string name="backup_pdf_copies_desc">Tworzy czytelne kopie PDF w wybranym folderze. Nie odtwarza automatycznie całej biblioteki BeamDocs.</string>
     <string name="backup_pdf_auto_title">Automatyczne kopie PDF</string>
     <string name="backup_pdf_last_title">Ostatnia kopia PDF</string>

@@ -524,7 +524,8 @@
     <string name="backup_beamdocs_create_action">Backup BeamDocs erstellen</string>
     <string name="backup_beamdocs_restore_action">Aus Backup BeamDocs wiederherstellen</string>
     <string name="backup_shared_folder_title">Ordner f&#252;r Kopien</string>
-    <string name="backup_pdf_copies_title">Erweitert: PDF-Kopien im Ordner</string>
+    <string name="backup_advanced_section">Erweitert</string>
+    <string name="backup_pdf_copies_title">PDF-Kopien im Ordner</string>
     <string name="backup_pdf_copies_desc">Erstellt lesbare PDF-Kopien im ausgew&#228;hlten Ordner. Die gesamte BeamDocs-Bibliothek wird dadurch nicht automatisch wiederhergestellt.</string>
     <string name="backup_pdf_auto_title">Automatische PDF-Kopien</string>
     <string name="backup_pdf_last_title">Letzte PDF-Kopie</string>

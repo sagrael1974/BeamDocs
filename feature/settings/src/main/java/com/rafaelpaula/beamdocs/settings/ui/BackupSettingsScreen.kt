@@ -235,7 +235,10 @@ fun BackupSettingsScreen(
                 item {
                     BackupSettingsSection(
                         title = stringResource(R.string.backup_pdf_copies_title),
-                        description = stringResource(R.string.backup_pdf_copies_desc)
+                        description = stringResource(R.string.backup_pdf_copies_desc),
+                        // The rank marker is a section label, never a title prefix: an
+                        // "Advanced:" prefix does not survive PL/DE word order.
+                        sectionLabel = stringResource(R.string.backup_advanced_section)
                     ) {
                         BackupToggleRow(
                             title = stringResource(R.string.backup_pdf_auto_title),
@@ -250,6 +253,8 @@ fun BackupSettingsScreen(
                             title = stringResource(R.string.backup_pdf_last_title),
                             subtitle = backupLastOutcomeText(backupSettings)
                         )
+                        // Both PDF actions stay outlined so the only filled button on the
+                        // screen belongs to the recommended encrypted backup.
                         BackupActionButton(
                             label = if (isBackupRunning) {
                                 stringResource(R.string.backup_running)
@@ -258,6 +263,7 @@ fun BackupSettingsScreen(
                             },
                             icon = BeamIcons.Backup,
                             enabled = !isBackupRunning,
+                            outlined = true,
                             onClick = onBackupNow
                         )
                         BackupActionButton(
@@ -317,6 +323,7 @@ private fun BackupSettingsSection(
     title: String,
     description: String,
     recommended: String? = null,
+    sectionLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = settingsPalette()
@@ -327,6 +334,9 @@ private fun BackupSettingsSection(
         )
         val stackRecommended = recommended != null && adaptivePolicy.useLargeTextRows
         Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space10)) {
+            if (sectionLabel != null) {
+                BackupSectionLabel(label = sectionLabel, palette = palette)
+            }
             if (stackRecommended) {
                 Column(
                     modifier = Modifier.padding(horizontal = BeamUi.space20),
@@ -380,6 +390,22 @@ private fun BackupSectionTitle(
         style = MaterialTheme.typography.titleSmall,
         color = palette.textSub,
         fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+private fun BackupSectionLabel(
+    label: String,
+    palette: SettingsPalette
+) {
+    Text(
+        text = label,
+        modifier = Modifier.padding(horizontal = BeamUi.space20),
+        style = MaterialTheme.typography.labelMedium,
+        color = palette.textTertiary,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 2,
+        overflow = TextOverflow.Clip
     )
 }
 

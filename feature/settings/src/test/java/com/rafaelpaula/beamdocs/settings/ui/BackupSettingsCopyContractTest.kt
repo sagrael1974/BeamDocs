@@ -35,6 +35,7 @@ class BackupSettingsCopyContractTest {
     fun pdfCopyLabels_doNotMarketTheAdvancedSectionAsABackup() {
         val resourceRoot = File("../../core/ui/src/main/res")
         val keys = setOf(
+            "backup_advanced_section",
             "backup_pdf_copies_title",
             "backup_pdf_auto_title",
             "backup_pdf_last_title",
@@ -55,6 +56,13 @@ class BackupSettingsCopyContractTest {
             values.forEach { (key, value) ->
                 assertFalse("$key must not use backup as its primary label: $value", value.contains("backup", true))
             }
+            // The advanced rank is carried by its own section label, so no localized title may
+            // reintroduce it as a prefix.
+            val advancedLabel = values.getValue("backup_advanced_section")
+            assertFalse(
+                "backup_pdf_copies_title must not prefix the advanced label: ${values.getValue("backup_pdf_copies_title")}",
+                values.getValue("backup_pdf_copies_title").startsWith(advancedLabel, ignoreCase = true)
+            )
         }
     }
 
