@@ -53,6 +53,39 @@ class SettingsCopyContractTest {
         }
     }
 
+    /**
+     * The About row renders BuildConfig values, so no Settings source may carry a version literal
+     * or hand-build the build line; both used to drift silently from the real release.
+     */
+    @Test
+    fun settingsSources_containNoHardcodedVersionOrBuildLiteral() {
+        settingsSources().forEach { source ->
+            val text = source.readText()
+            assertFalse("${source.name} hardcodes a version name", text.contains("1.0.0"))
+            assertFalse("${source.name} hardcodes a build label", text.contains("\"build ", ignoreCase = true))
+        }
+    }
+
+    /** The build number is a formatted resource, so every locale keeps its own word order. */
+    @Test
+    fun versionKeys_existInEveryActiveLocaleAndFormatTheBuildNumber() {
+        localeDirectories().forEach { directory ->
+            val values = stringsOf(directory)
+            assertNotNull("version is missing from ${directory.name}", values["version"])
+            val build = values["version_build"] ?: error("version_build is missing from ${directory.name}")
+            assertTrue(
+                "version_build must format the build number in ${directory.name}: $build",
+                build.contains("%1\$d")
+            )
+        }
+    }
+
+    private fun settingsSources(): List<File> {
+        val sourceRoot = File("src/main/java/com/rafaelpaula/beamdocs/settings/ui")
+        require(sourceRoot.isDirectory) { "settings sources must be resolved module-relatively" }
+        return sourceRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+    }
+
     private fun localeDirectories(): List<File> {
         val resourceRoot = File("../../core/ui/src/main/res")
         require(resourceRoot.isDirectory) { "core:ui resources must be resolved explicitly" }
