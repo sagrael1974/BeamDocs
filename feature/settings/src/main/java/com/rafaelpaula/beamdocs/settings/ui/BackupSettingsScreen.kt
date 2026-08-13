@@ -246,18 +246,6 @@ fun BackupSettingsScreen(
                                 onAutoBackupToggleRequested(!backupSettings.autoBackupEnabled)
                             }
                         )
-                        BackupFolderRow(
-                            title = stringResource(R.string.backup_shared_folder_title),
-                            subtitle = backupFolderSubtitle(backupSettings),
-                            actionLabel = backupChangeFolderLabel(backupSettings),
-                            onClick = {
-                                if (backupSettings.treeUri == null) {
-                                    chooseBackupFolder()
-                                } else {
-                                    onChangeBackupFolder()
-                                }
-                            }
-                        )
                         BackupStatusRow(
                             title = stringResource(R.string.backup_pdf_last_title),
                             subtitle = backupLastOutcomeText(backupSettings)
