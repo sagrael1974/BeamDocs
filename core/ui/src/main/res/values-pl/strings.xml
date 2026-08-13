@@ -167,6 +167,7 @@
     <string name="choose_theme">Wybierz motyw</string>
     <string name="about">O aplikacji</string>
     <string name="version">Wersja</string>
+    <string name="version_build">Kompilacja %1$d</string>
     <string name="privacy_policy">Polityka prywatności</string>
     <string name="privacy_policy_desc">Przeczytaj naszą politykę prywatności</string>
     <string name="rate_app">Oceń aplikację</string>

@@ -101,7 +101,9 @@ fun SettingsRoute(
         onScreenshotsAllowedForQaChanged = onScreenshotsAllowedForQaChanged,
         proOverrideAvailableForQa = proState.debugOverrideAvailable,
         proOverrideEnabledForQa = proState.debugOverrideEnabled,
-        onProOverrideForQaChanged = viewModel::setDebugProOverrideEnabled
+        onProOverrideForQaChanged = viewModel::setDebugProOverrideEnabled,
+        appVersionName = viewModel.appVersion.versionName,
+        appVersionCode = viewModel.appVersion.versionCode
     )
 }
 
@@ -247,7 +249,9 @@ fun SettingsScreen(
     onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
     proOverrideAvailableForQa: Boolean,
     proOverrideEnabledForQa: Boolean,
-    onProOverrideForQaChanged: (Boolean) -> Unit
+    onProOverrideForQaChanged: (Boolean) -> Unit,
+    appVersionName: String,
+    appVersionCode: Int
 ) {
     val context = LocalContext.current
     val showScreenshotQaToggle = remember(context) {
@@ -415,10 +419,10 @@ fun SettingsScreen(
                         GroupedSettingsRow(
                             icon = BeamIcons.Info,
                             title = stringResource(R.string.version),
-                            subtitle = "1.0.0",
+                            subtitle = appVersionName,
                             trailing = {
                                 Text(
-                                    text = "build 142",
+                                    text = stringResource(R.string.version_build, appVersionCode),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textMuted
                                 )

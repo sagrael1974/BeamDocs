@@ -57,6 +57,7 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.preferences.DataStoreSettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.platform.AppVersionInfo
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkMonitor
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -187,6 +188,14 @@ object DatabaseModule {
     fun provideScanPdfOptimizationPolicy(): ScanPdfOptimizationPolicy =
         ScanPdfOptimizationPolicy(
             enabled = BuildConfig.DEBUG && BuildConfig.SCAN_PDF_OPTIMIZATION_ENABLED
+        )
+
+    @Provides
+    @Singleton
+    fun provideAppVersionInfo(): AppVersionInfo =
+        AppVersionInfo(
+            versionName = BuildConfig.VERSION_NAME,
+            versionCode = BuildConfig.VERSION_CODE
         )
 }
 

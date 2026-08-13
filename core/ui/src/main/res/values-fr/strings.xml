@@ -134,6 +134,7 @@
     <string name="choose_theme">Choisir le thème</string>
     <string name="about">À propos</string>
     <string name="version">Version</string>
+    <string name="version_build">Build %1$d</string>
     <string name="privacy_policy">Politique de confidentialité</string>
     <string name="privacy_policy_desc">Lire notre politique de confidentialité</string>
     <string name="rate_app">Évaluer l\'application</string>

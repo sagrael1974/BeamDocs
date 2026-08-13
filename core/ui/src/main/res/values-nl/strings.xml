@@ -136,6 +136,7 @@
     <string name="choose_theme">Thema kiezen</string>
     <string name="about">Over de app</string>
     <string name="version">Versie</string>
+    <string name="version_build">Build %1$d</string>
     <string name="privacy_policy">Privacybeleid</string>
     <string name="privacy_policy_desc">Lees ons privacybeleid</string>
     <string name="rate_app">App beoordelen</string>

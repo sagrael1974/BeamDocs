@@ -151,6 +151,7 @@
     <string name="choose_theme">Choose Theme</string>
     <string name="about">About</string>
     <string name="version">Version</string>
+    <string name="version_build">Build %1$d</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="privacy_policy_desc">Read our privacy policy</string>
     <string name="rate_app">Rate App</string>

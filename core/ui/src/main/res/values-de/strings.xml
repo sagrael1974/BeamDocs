@@ -144,6 +144,7 @@
     <string name="choose_theme">Design auswählen</string>
     <string name="about">Über die App</string>
     <string name="version">Version</string>
+    <string name="version_build">Build %1$d</string>
     <string name="privacy_policy">Datenschutz</string>
     <string name="privacy_policy_desc">Datenschutzhinweise lesen</string>
     <string name="rate_app">App bewerten</string>

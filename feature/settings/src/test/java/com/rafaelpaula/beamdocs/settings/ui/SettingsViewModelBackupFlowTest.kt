@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProEntitlementDebugController
+import com.rafaelpaula.beamdocs.core.platform.AppVersionInfo
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
@@ -353,8 +354,17 @@ class SettingsViewModelBackupFlowTest {
         verify(proEntitlementDebugController).setOverrideEnabled(true)
     }
 
+    @Test
+    fun `app version comes from the injected build contract`() = runTestWithDispatcher {
+        val viewModel = createViewModel()
+
+        assertEquals(fakeAppVersion, viewModel.appVersion)
+    }
+
     private fun runTestWithDispatcher(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
         runTest(dispatcher, testBody = block)
+
+    private val fakeAppVersion = AppVersionInfo(versionName = "9.9.9", versionCode = 4242)
 
     private fun createViewModel(): SettingsViewModel =
         SettingsViewModel(
@@ -365,6 +375,7 @@ class SettingsViewModelBackupFlowTest {
             backupRepository = backupRepository,
             enqueueAutoBackupCatchUp = enqueueAutoBackupCatchUp,
             loadSavedSignatureBitmap = LoadSavedSignatureBitmapUseCase(signatureRepository),
+            appVersion = fakeAppVersion,
         )
 
     private fun availableSettings(): BackupSettings =
