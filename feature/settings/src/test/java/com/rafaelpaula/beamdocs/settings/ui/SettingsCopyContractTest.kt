@@ -114,7 +114,6 @@ class SettingsCopyContractTest {
         )
         // Debug/QA subtitles are deliberately excluded: they are multi-sentence and never ship.
         val SUBTITLE_KEYS = STATE_KEYS + listOf(
-            "settings_import_pdf_desc",
             "settings_data_backup_desc",
             "settings_free_pro_info_desc_pro",
             "privacy_summary_desc",

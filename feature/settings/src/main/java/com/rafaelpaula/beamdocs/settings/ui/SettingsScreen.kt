@@ -72,7 +72,6 @@ fun SettingsRoute(
     onNavigateToSignature: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToFreeProInfo: () -> Unit,
-    onImportPdfClick: () -> Unit,
     onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
@@ -117,7 +116,6 @@ fun SettingsRoute(
         onSignatureClick = onNavigateToSignature,
         hasSavedSignature = generalState.hasSavedSignature,
         onPrivacyClick = onNavigateToPrivacy,
-        onImportPdfClick = onImportPdfClick,
         appLockEnabled = privacyState.appLockEnabled,
         onAppLockChanged = { requestedEnabled ->
             when (
@@ -251,7 +249,6 @@ fun SettingsScreen(
     onSignatureClick: () -> Unit,
     hasSavedSignature: Boolean,
     onPrivacyClick: () -> Unit,
-    onImportPdfClick: () -> Unit,
     appLockEnabled: Boolean,
     onAppLockChanged: (Boolean) -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -312,12 +309,6 @@ fun SettingsScreen(
 
                 item {
                     SettingsSectionCard(title = stringResource(R.string.settings_documents_section)) {
-                        GroupedSettingsRow(
-                            icon = BeamIcons.Document,
-                            title = stringResource(R.string.settings_import_pdf_title),
-                            subtitle = stringResource(R.string.settings_import_pdf_desc),
-                            onClick = onImportPdfClick
-                        )
                         GroupedSettingsRow(
                             icon = BeamIcons.Sparkle,
                             title = stringResource(R.string.smart_naming_mode_title),

@@ -779,7 +779,6 @@ internal fun BeamDocsAppNavHost(
                             launchSingleTop = true
                         }
                     },
-                    onImportPdfClick = onImportPdfClick,
                     onAppLockConfirmed = onAppLockConfirmed,
                     onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
                     screenshotsAllowedForQa = screenshotsAllowedForQa,
