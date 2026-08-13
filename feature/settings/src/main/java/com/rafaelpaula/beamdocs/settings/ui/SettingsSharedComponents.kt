@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -334,6 +335,58 @@ internal fun GroupedSettingsRow(
     }
 }
 
+/**
+ * Content, not a control. Explanatory blocks must not borrow the navigation-row shape: no ripple,
+ * no [Role.Button], no chevron and no divider. TalkBack reads title and body as one node, and the
+ * body is never truncated, so large font scales stay readable.
+ */
+@Composable
+internal fun InformationalSettingsRow(
+    icon: ImageVector,
+    title: String,
+    body: String
+) {
+    val palette = settingsPalette()
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val adaptivePolicy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            fontScale = LocalDensity.current.fontScale
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = BeamUi.space12)
+                .semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            ) {
+                if (!adaptivePolicy.isVeryLargeFontScale) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = palette.iconSecondary,
+                        modifier = Modifier.size(BeamUi.iconLg)
+                    )
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = palette.text,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textMuted
+            )
+        }
+    }
+}
+
 @Composable
 internal fun SettingsSmallAction(
     label: String,
@@ -385,7 +438,9 @@ internal fun SettingsTrustFooterLargeText() {
             width = maxWidth,
             fontScale = LocalDensity.current.fontScale
         )
-        val footerText = stringResource(R.string.privacy_local_only) + " - " + stringResource(R.string.privacy_no_cloud)
+        // One localized sentence: the old runtime concatenation produced calques and a separator
+        // no locale could adapt.
+        val footerText = stringResource(R.string.privacy_trust_footer)
         if (adaptivePolicy.useLargeTextRows) {
             Column(
                 modifier = Modifier

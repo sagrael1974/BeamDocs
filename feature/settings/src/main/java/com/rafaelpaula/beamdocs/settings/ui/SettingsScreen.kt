@@ -363,38 +363,47 @@ fun SettingsScreen(
                             icon = BeamIcons.Policy,
                             title = stringResource(R.string.settings_privacy_security_section),
                             subtitle = stringResource(R.string.privacy_summary_desc),
-                            last = !showAnyQaToggle,
+                            last = true,
                             onClick = onPrivacyClick
                         )
-                        if (showScreenshotQaToggle) {
-                            GroupedSettingsRow(
-                                icon = BeamIcons.Bug,
-                                title = stringResource(R.string.qa_screenshots_title),
-                                subtitle = stringResource(R.string.qa_screenshots_desc),
-                                last = !showProQaToggle,
-                                trailing = {
-                                    Switch(
-                                        checked = screenshotsAllowedForQa,
-                                        onCheckedChange = onScreenshotsAllowedForQaChanged
-                                    )
-                                },
-                                onClick = { onScreenshotsAllowedForQaChanged(!screenshotsAllowedForQa) }
-                            )
-                        }
-                        if (showProQaToggle) {
-                            GroupedSettingsRow(
-                                icon = BeamIcons.Favorite,
-                                title = stringResource(R.string.qa_pro_access_title),
-                                subtitle = stringResource(R.string.qa_pro_access_desc),
-                                last = true,
-                                trailing = {
-                                    Switch(
-                                        checked = proOverrideEnabledForQa,
-                                        onCheckedChange = onProOverrideForQaChanged
-                                    )
-                                },
-                                onClick = { onProOverrideForQaChanged(!proOverrideEnabledForQa) }
-                            )
+                    }
+                }
+
+                // Debug builds only: QA switches are not user settings and must not sit inside
+                // Privacy & Security.
+                if (showAnyQaToggle) {
+                    item {
+                        SettingsSectionCard(title = stringResource(R.string.settings_debug_qa_section)) {
+                            if (showScreenshotQaToggle) {
+                                GroupedSettingsRow(
+                                    icon = BeamIcons.Bug,
+                                    title = stringResource(R.string.qa_screenshots_title),
+                                    subtitle = stringResource(R.string.qa_screenshots_desc),
+                                    last = !showProQaToggle,
+                                    trailing = {
+                                        Switch(
+                                            checked = screenshotsAllowedForQa,
+                                            onCheckedChange = onScreenshotsAllowedForQaChanged
+                                        )
+                                    },
+                                    onClick = { onScreenshotsAllowedForQaChanged(!screenshotsAllowedForQa) }
+                                )
+                            }
+                            if (showProQaToggle) {
+                                GroupedSettingsRow(
+                                    icon = BeamIcons.Favorite,
+                                    title = stringResource(R.string.qa_pro_access_title),
+                                    subtitle = stringResource(R.string.qa_pro_access_desc),
+                                    last = true,
+                                    trailing = {
+                                        Switch(
+                                            checked = proOverrideEnabledForQa,
+                                            onCheckedChange = onProOverrideForQaChanged
+                                        )
+                                    },
+                                    onClick = { onProOverrideForQaChanged(!proOverrideEnabledForQa) }
+                                )
+                            }
                         }
                     }
                 }

@@ -210,6 +210,7 @@
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Solo elaborazione locale</string>
+    <string name="privacy_trust_footer">I tuoi documenti vengono elaborati solo su questo dispositivo</string>
     <string name="post_scan_review_short_title">Rivedi</string>
     <string name="post_scan_save">Salva documento</string>
     <string name="cd_clear_selection">Cancella selezione</string>
@@ -264,7 +265,7 @@
     <string name="privacy">Privacy</string>
     <string name="privacy_summary_desc">Come BeamDocs salva ed elabora i tuoi documenti</string>
     <string name="privacy_beamdocs_title">I tuoi documenti restano con te</string>
-    <string name="privacy_beamdocs_body_short">BeamDocs è creato per gestire documenti localmente. Scansioni, testo OCR e dati di organizzazione restano sul dispositivo, salvo quando scegli di condividere un PDF con un?altra app.</string>
+    <string name="privacy_beamdocs_body_short">Le sezioni qui sotto spiegano dove sono conservati i tuoi documenti e quando qualcosa esce da BeamDocs.</string>
     <string name="privacy_local_storage">Archiviazione locale</string>
     <string name="privacy_local_storage_desc">Scansioni, miniature, testo OCR, cartelle e scelte Smart Organization sono salvate nello spazio app BeamDocs su questo dispositivo.</string>
     <string name="privacy_no_cloud">Nessun cloud documenti</string>
@@ -367,6 +368,7 @@
     <string name="qa_screenshots_desc">Interruttore debug temporaneo per screenshot QA. Disattiva la protezione finestra fino al riavvio dell\'app o alla disattivazione.</string>
     <string name="qa_pro_access_title">Attiva accesso Pro</string>
     <string name="qa_pro_access_desc">Interruttore debug temporaneo per QA. Sblocca i gate Pro solo in questa sessione.</string>
+    <string name="settings_debug_qa_section">Debug / QA</string>
     <string name="settings_data_backup_desc">Ripristino cifrato e copie PDF</string>
     <string name="settings_signature_section_title">Firma salvata</string>
     <string name="settings_signature_private_title">Locale e privata</string>

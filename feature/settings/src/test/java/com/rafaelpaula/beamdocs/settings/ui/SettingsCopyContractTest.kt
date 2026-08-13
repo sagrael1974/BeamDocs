@@ -14,7 +14,7 @@ import java.io.File
 class SettingsCopyContractTest {
     @Test
     fun statefulSubtitleKeys_existInEveryActiveLocale() {
-        STATE_KEYS.forEach { key ->
+        (STATE_KEYS + STRUCTURE_KEYS).forEach { key ->
             localeDirectories().forEach { directory ->
                 assertNotNull(
                     "$key is missing from ${directory.name}",
@@ -72,6 +72,12 @@ class SettingsCopyContractTest {
             "settings_my_signature_state_none",
             "app_lock_state_on",
             "app_lock_state_off"
+        )
+        // The footer is one localized sentence per locale, not a runtime concatenation, and the
+        // Debug/QA rows have their own section label instead of sitting under Privacy & Security.
+        val STRUCTURE_KEYS = listOf(
+            "privacy_trust_footer",
+            "settings_debug_qa_section"
         )
         // Debug/QA subtitles are deliberately excluded: they are multi-sentence and never ship.
         val SUBTITLE_KEYS = STATE_KEYS + listOf(

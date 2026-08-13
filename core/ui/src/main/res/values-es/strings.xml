@@ -206,6 +206,7 @@
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Solo procesamiento local</string>
+    <string name="privacy_trust_footer">Tus documentos se procesan solo en este dispositivo</string>
     <string name="post_scan_review_short_title">Revisar</string>
     <string name="post_scan_save">Guardar documento</string>
     <string name="cd_clear_selection">Borrar selección</string>
@@ -249,7 +250,7 @@
     <string name="privacy">Privacidad</string>
     <string name="privacy_summary_desc">Cómo BeamDocs almacena y procesa tus documentos</string>
     <string name="privacy_beamdocs_title">Tus documentos se quedan contigo</string>
-    <string name="privacy_beamdocs_body_short">BeamDocs está diseñado para trabajar con documentos de forma local. Los escaneos, el texto OCR y los datos de organización permanecen en tu dispositivo, salvo que decidas compartir un PDF con otra app.</string>
+    <string name="privacy_beamdocs_body_short">Las secciones siguientes explican dónde se guardan tus documentos y cuándo algo sale de BeamDocs.</string>
     <string name="privacy_local_storage">Almacenamiento local</string>
     <string name="privacy_local_storage_desc">Los escaneos, miniaturas, texto OCR, carpetas y elecciones de Smart Organization se guardan en el almacenamiento de BeamDocs en este dispositivo.</string>
     <string name="privacy_no_cloud">Sin nube de documentos</string>
@@ -352,6 +353,7 @@
     <string name="qa_screenshots_desc">Interruptor temporal de depuración para capturas de QA. Desactiva la protección de ventana hasta reiniciar la app o apagarlo.</string>
     <string name="qa_pro_access_title">Activar acceso Pro</string>
     <string name="qa_pro_access_desc">Interruptor temporal de depuración para QA. Desbloquea funciones Pro solo en esta sesión.</string>
+    <string name="settings_debug_qa_section">Debug / QA</string>
     <string name="settings_data_backup_desc">Recuperación cifrada y copias PDF</string>
     <string name="settings_signature_section_title">Firma guardada</string>
     <string name="settings_signature_private_title">Local y privada</string>

@@ -291,7 +291,7 @@
     <string name="privacy">Privacy</string>
     <string name="privacy_summary_desc">How BeamDocs stores and processes your documents</string>
     <string name="privacy_beamdocs_title">Your documents stay with you</string>
-    <string name="privacy_beamdocs_body_short">BeamDocs is built for local document handling. Scans, OCR text, and organization data stay on your device unless you choose to share a PDF with another app.</string>
+    <string name="privacy_beamdocs_body_short">The sections below explain where your documents are kept and when anything leaves BeamDocs.</string>
     <string name="privacy_local_storage">Local storage</string>
     <string name="privacy_local_storage_desc">Scans, thumbnails, OCR text, folders, and Smart Organization choices are stored in BeamDocs app storage on this device.</string>
     <string name="privacy_no_cloud">No document cloud</string>
@@ -309,6 +309,7 @@
     <string name="app_lock_locked_body">Use your device lock to view your documents again.</string>
     <string name="app_lock_unlock_action">Unlock</string>
     <string name="privacy_local_only">Local Processing Only</string>
+    <string name="privacy_trust_footer">Your documents are processed on this device only</string>
 
     <!-- Categories -->
     <string name="category_invoice">Invoice</string>
@@ -413,6 +414,7 @@
     <string name="qa_screenshots_desc">Temporary debug switch for QA screenshots. It disables secure-window protection until the app restarts or you turn it off.</string>
     <string name="qa_pro_access_title">Enable Pro access</string>
     <string name="qa_pro_access_desc">Temporary debug switch for QA. Unlocks Pro gates in this session only.</string>
+    <string name="settings_debug_qa_section">Debug / QA</string>
     <string name="settings_data_backup_desc">Encrypted recovery and PDF copies</string>
     <string name="settings_signature_section_title">Saved signature</string>
     <string name="settings_signature_private_title">Local and private</string>

@@ -211,6 +211,7 @@
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Alleen lokale verwerking</string>
+    <string name="privacy_trust_footer">Je documenten worden alleen op dit apparaat verwerkt</string>
     <string name="post_scan_review_short_title">Controleren</string>
     <string name="post_scan_save">Document opslaan</string>
     <string name="cd_clear_selection">Selectie wissen</string>
@@ -256,7 +257,7 @@
     <string name="privacy">Privacy</string>
     <string name="privacy_summary_desc">Hoe BeamDocs je documenten opslaat en verwerkt</string>
     <string name="privacy_beamdocs_title">Je documenten blijven bij jou</string>
-    <string name="privacy_beamdocs_body_short">BeamDocs is gebouwd voor lokale documentverwerking. Scans, OCR-tekst en organisatiedata blijven op je apparaat, tenzij je zelf een PDF deelt met een andere app.</string>
+    <string name="privacy_beamdocs_body_short">De secties hieronder leggen uit waar je documenten staan en wanneer er iets BeamDocs verlaat.</string>
     <string name="privacy_local_storage">Lokale opslag</string>
     <string name="privacy_local_storage_desc">Scans, miniaturen, OCR-tekst, mappen en Smart Organization-keuzes worden opgeslagen in de BeamDocs-appopslag op dit apparaat.</string>
     <string name="privacy_no_cloud">Geen documentencloud</string>
@@ -359,6 +360,7 @@
     <string name="qa_screenshots_desc">Tijdelijke debugschakelaar voor QA-screenshots. Schakelt vensterbeveiliging uit tot herstart of tot je hem uitzet.</string>
     <string name="qa_pro_access_title">Pro-toegang inschakelen</string>
     <string name="qa_pro_access_desc">Tijdelijke debugschakelaar voor QA. Ontgrendelt Pro-poorten alleen in deze sessie.</string>
+    <string name="settings_debug_qa_section">Debug / QA</string>
     <string name="settings_data_backup_desc">Versleuteld herstel en pdf-kopieën</string>
     <string name="settings_signature_section_title">Opgeslagen handtekening</string>
     <string name="settings_signature_private_title">Lokaal en privé</string>

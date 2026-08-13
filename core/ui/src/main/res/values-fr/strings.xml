@@ -205,6 +205,7 @@
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Traitement local uniquement</string>
+    <string name="privacy_trust_footer">Vos documents sont traités uniquement sur cet appareil</string>
     <string name="post_scan_review_short_title">Vérifier</string>
     <string name="post_scan_save">Enregistrer le document</string>
     <string name="retry">Réessayer</string>
@@ -249,7 +250,7 @@
     <string name="privacy">Confidentialité</string>
     <string name="privacy_summary_desc">Comment BeamDocs stocke et traite vos documents</string>
     <string name="privacy_beamdocs_title">Vos documents restent avec vous</string>
-    <string name="privacy_beamdocs_body_short">BeamDocs est conçu pour gérer les documents localement. Les scans, le texte OCR et les données d’organisation restent sur votre appareil, sauf si vous choisissez de partager un PDF avec une autre app.</string>
+    <string name="privacy_beamdocs_body_short">Les sections ci-dessous expliquent où vos documents sont conservés et quand quelque chose quitte BeamDocs.</string>
     <string name="privacy_local_storage">Stockage local</string>
     <string name="privacy_local_storage_desc">Les scans, miniatures, texte OCR, dossiers et choix Smart Organization sont stockés dans l’espace de BeamDocs sur cet appareil.</string>
     <string name="privacy_no_cloud">Pas de cloud de documents</string>
@@ -352,6 +353,7 @@
     <string name="qa_screenshots_desc">Interrupteur de débogage temporaire pour les captures QA. Il désactive la protection de fenêtre jusqu’au redémarrage ou sa désactivation.</string>
     <string name="qa_pro_access_title">Activer l’accès Pro</string>
     <string name="qa_pro_access_desc">Interrupteur de débogage temporaire pour QA. Déverrouille les accès Pro uniquement pour cette session.</string>
+    <string name="settings_debug_qa_section">Debug / QA</string>
     <string name="settings_data_backup_desc">Récupération chiffrée et copies PDF</string>
     <string name="settings_signature_section_title">Signature enregistrée</string>
     <string name="settings_signature_private_title">Local et privé</string>

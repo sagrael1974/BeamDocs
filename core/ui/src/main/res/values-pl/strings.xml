@@ -294,7 +294,7 @@
     <string name="privacy">Prywatność</string>
     <string name="privacy_summary_desc">Jak BeamDocs przechowuje i przetwarza Twoje dokumenty</string>
     <string name="privacy_beamdocs_title">Twoje dokumenty zostają u Ciebie</string>
-    <string name="privacy_beamdocs_body_short">BeamDocs powstał do lokalnej pracy z dokumentami. Skany, tekst OCR i dane organizacji zostają na Twoim urządzeniu, chyba że samodzielnie udostępnisz PDF innej aplikacji.</string>
+    <string name="privacy_beamdocs_body_short">Sekcje poniżej wyjaśniają, gdzie są przechowywane Twoje dokumenty i kiedy cokolwiek opuszcza BeamDocs.</string>
     <string name="privacy_local_storage">Lokalne przechowywanie</string>
     <string name="privacy_local_storage_desc">Skany, miniatury, tekst OCR, foldery i wybory Smart Organization są zapisywane w pamięci aplikacji BeamDocs na tym urządzeniu.</string>
     <string name="privacy_no_cloud">Brak chmury dokumentów</string>
@@ -366,6 +366,7 @@
     <!-- Smart Suggestions -->
     <string name="share">Udostępnij</string>
     <string name="privacy_local_only">Tylko lokalne przetwarzanie</string>
+    <string name="privacy_trust_footer">Twoje dokumenty są przetwarzane tylko na tym urządzeniu</string>
 
     <!-- PDF Signatures -->
     <string name="sign_document_action">Podpisz dokument</string>
@@ -420,6 +421,7 @@
     <string name="qa_screenshots_desc">Tymczasowy przełącznik debug do QA. Wyłącza ochronę okna do restartu aplikacji albo ponownego wyłączenia.</string>
     <string name="qa_pro_access_title">Włącz dostęp Pro</string>
     <string name="qa_pro_access_desc">Tymczasowy przełącznik debug do QA. Odblokowuje bramki Pro tylko w tej sesji.</string>
+    <string name="settings_debug_qa_section">Debug / QA</string>
     <string name="settings_data_backup_desc">Zaszyfrowane odzyskiwanie i kopie PDF</string>
     <string name="settings_signature_section_title">Zapisany podpis</string>
     <string name="settings_signature_private_title">Lokalnie i prywatnie</string>

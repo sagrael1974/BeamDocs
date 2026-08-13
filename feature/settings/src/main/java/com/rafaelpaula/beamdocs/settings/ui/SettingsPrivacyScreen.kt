@@ -98,7 +98,7 @@ internal fun SettingsPrivacyScreen(
                 }
             }
             item {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
                     PrivacySection(
                         icon = BeamIcons.Archive,
                         title = stringResource(R.string.privacy_local_storage),
@@ -112,8 +112,7 @@ internal fun SettingsPrivacyScreen(
                     PrivacySection(
                         icon = BeamIcons.Share,
                         title = stringResource(R.string.privacy_share_to_apps),
-                        body = stringResource(R.string.privacy_share_to_apps_desc),
-                        last = true
+                        body = stringResource(R.string.privacy_share_to_apps_desc)
                     )
                 }
             }
@@ -126,15 +125,12 @@ internal fun SettingsPrivacyScreen(
 private fun PrivacySection(
     icon: ImageVector,
     title: String,
-    body: String,
-    last: Boolean = false
+    body: String
 ) {
-    GroupedSettingsRow(
+    InformationalSettingsRow(
         icon = icon,
         title = title,
-        subtitle = body,
-        forceExpandedText = true,
-        last = last
+        body = body
     )
 }
 

@@ -295,7 +295,7 @@
     <string name="privacy">Datenschutz</string>
     <string name="privacy_summary_desc">Wie BeamDocs deine Dokumente speichert und verarbeitet</string>
     <string name="privacy_beamdocs_title">Deine Dokumente bleiben bei dir</string>
-    <string name="privacy_beamdocs_body_short">BeamDocs ist für lokale Dokumentenarbeit gebaut. Scans, OCR-Text und Organisationsdaten bleiben auf deinem Gerät, außer du teilst ein PDF bewusst mit einer anderen App.</string>
+    <string name="privacy_beamdocs_body_short">Die Abschnitte unten erklären, wo deine Dokumente liegen und wann etwas BeamDocs verlässt.</string>
     <string name="privacy_local_storage">Lokale Speicherung</string>
     <string name="privacy_local_storage_desc">Scans, Vorschaubilder, OCR-Text, Ordner und Smart-Organization-Auswahlen werden im BeamDocs-App-Speicher auf diesem Gerät gespeichert.</string>
     <string name="privacy_no_cloud">Keine Dokumenten-Cloud</string>
@@ -369,6 +369,7 @@
     <string name="no_documents_title">Noch keine Dokumente</string>
     <string name="free_folder_limit_reached">Free enthält bis zu %d Ordner. Upgrade auf PRO für unbegrenzte Ordner.</string>
     <string name="privacy_local_only">Nur lokale Verarbeitung</string>
+    <string name="privacy_trust_footer">Deine Dokumente werden nur auf diesem Gerät verarbeitet</string>
 
     <!-- PDF Signatures -->
     <string name="sign_document_action">Dokument signieren</string>
@@ -423,6 +424,7 @@
     <string name="qa_screenshots_desc">Temporärer Debug-Schalter für QA-Screenshots. Deaktiviert den Fensterschutz bis zum Neustart der App oder bis du ihn ausschaltest.</string>
     <string name="qa_pro_access_title">Pro-Zugriff aktivieren</string>
     <string name="qa_pro_access_desc">Temporärer Debug-Schalter für QA. Entsperrt Pro-Gates nur in dieser Sitzung.</string>
+    <string name="settings_debug_qa_section">Debug / QA</string>
     <string name="settings_data_backup_desc">Verschlüsselte Wiederherstellung und PDF-Kopien</string>
     <string name="settings_signature_section_title">Gespeicherte Unterschrift</string>
     <string name="settings_signature_private_title">Lokal und privat</string>
