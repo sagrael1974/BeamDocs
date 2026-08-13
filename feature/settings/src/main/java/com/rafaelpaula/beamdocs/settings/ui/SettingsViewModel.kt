@@ -97,15 +97,30 @@ class SettingsViewModel @Inject constructor(
             initialValue = BackupSettings()
         )
 
+    /**
+     * Only whether a signature exists, never the signature itself: the root Settings row must not
+     * pull [signatureSettingsState], which decodes the saved bitmap through
+     * [LoadSavedSignatureBitmapUseCase] just to render a subtitle.
+     */
+    val hasSavedSignature: StateFlow<Boolean> = signatureRepository.savedSignatureFlow
+        .map { it != null }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
     val generalSettingsState: StateFlow<GeneralSettingsUiState> = combine(
         themeMode,
         language,
-        documentNamingMode
-    ) { themeMode, language, documentNamingMode ->
+        documentNamingMode,
+        hasSavedSignature
+    ) { themeMode, language, documentNamingMode, hasSavedSignature ->
         GeneralSettingsUiState(
             themeMode = themeMode,
             currentLanguage = language,
-            documentNamingMode = documentNamingMode
+            documentNamingMode = documentNamingMode,
+            hasSavedSignature = hasSavedSignature
         )
     }.stateIn(
         scope = viewModelScope,
@@ -649,7 +664,8 @@ class SettingsViewModel @Inject constructor(
 data class GeneralSettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val currentLanguage: String = "system",
-    val documentNamingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE
+    val documentNamingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
+    val hasSavedSignature: Boolean = false
 )
 
 data class PrivacySettingsUiState(

@@ -310,7 +310,9 @@ class SettingsViewModelBackupFlowTest {
             GeneralSettingsUiState(
                 themeMode = ThemeMode.DARK,
                 currentLanguage = "pl",
-                documentNamingMode = DocumentNamingMode.DETAILED
+                documentNamingMode = DocumentNamingMode.DETAILED,
+                // The root list needs the presence of a signature, not the signature itself.
+                hasSavedSignature = true
             ),
             viewModel.generalSettingsState.value
         )
@@ -323,6 +325,19 @@ class SettingsViewModelBackupFlowTest {
             viewModel.signatureSettingsState.value.savedSignature
         )
         assertEquals(true, viewModel.debugProSettingsState.value.isPro)
+    }
+
+    @Test
+    fun `root settings signature state does not decode the saved signature`() = runTestWithDispatcher {
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.generalSettingsState.collect() }
+
+        savedSignatureFlow.value = SignatureItem(ref = "signature-ref", createdAt = 42L)
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.generalSettingsState.value.hasSavedSignature)
+        // Entering Settings must not read the encrypted signature bytes just to render a subtitle.
+        verify(signatureRepository, never()).loadSignatureBytes(any())
     }
 
     @Test

@@ -334,9 +334,11 @@
     <string name="error_scanner_unavailable">El escaneo de documentos no está disponible en este dispositivo.</string>
     <string name="settings_my_signature">Mi firma</string>
     <string name="settings_my_signature_desc">Firma local para PDFs.</string>
+    <string name="settings_my_signature_state_saved">Firma guardada</string>
+    <string name="settings_my_signature_state_none">Sin firma guardada</string>
     <string name="settings_documents_section">Documentos</string>
     <string name="settings_import_pdf_title">Añadir PDF de este dispositivo</string>
-    <string name="settings_import_pdf_desc">Elige un PDF existente y guarda una copia local en BeamDocs.</string>
+    <string name="settings_import_pdf_desc">Elige un PDF existente y guarda una copia local en BeamDocs</string>
     <string name="smart_naming_mode_title">Nombre inteligente</string>
     <string name="smart_naming_mode_choose">Elegir modo de nombre inteligente</string>
     <string name="smart_naming_mode_private">Privado</string>
@@ -350,7 +352,7 @@
     <string name="qa_screenshots_desc">Interruptor temporal de depuración para capturas de QA. Desactiva la protección de ventana hasta reiniciar la app o apagarlo.</string>
     <string name="qa_pro_access_title">Activar acceso Pro</string>
     <string name="qa_pro_access_desc">Interruptor temporal de depuración para QA. Desbloquea funciones Pro solo en esta sesión.</string>
-    <string name="settings_data_backup_desc">Copias de seguridad y recuperación de datos</string>
+    <string name="settings_data_backup_desc">Recuperación cifrada y copias PDF</string>
     <string name="settings_signature_section_title">Firma guardada</string>
     <string name="settings_signature_private_title">Local y privada</string>
     <string name="settings_signature_saved_local">Firma guardada</string>
@@ -538,7 +540,7 @@
     <string name="folder_selection_options">Opciones</string>
     <string name="folder_swipe_options">Opciones</string>
     <string name="settings_free_pro_info_title">BeamDocs Free y Pro</string>
-    <string name="settings_free_pro_info_desc_pro">Pro está activo: documentos ilimitados.</string>
+    <string name="settings_free_pro_info_desc_pro">Pro está activo: documentos ilimitados</string>
     <string name="backup_beamdocs_title">Backup BeamDocs</string>
     <string name="backup_beamdocs_recommended">Recomendado</string>
     <string name="backup_beamdocs_desc">Crea una copia cifrada de tus documentos y carpetas que podrás recuperar después de reinstalar la aplicación.</string>

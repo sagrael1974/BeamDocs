@@ -405,9 +405,11 @@
     <string name="error_scanner_unavailable">Dokumentenscannen ist auf diesem Gerät nicht verfügbar.</string>
     <string name="settings_my_signature">Meine Unterschrift</string>
     <string name="settings_my_signature_desc">Lokale Signatur für PDFs.</string>
+    <string name="settings_my_signature_state_saved">Unterschrift gespeichert</string>
+    <string name="settings_my_signature_state_none">Keine Unterschrift gespeichert</string>
     <string name="settings_documents_section">Dokumente</string>
     <string name="settings_import_pdf_title">PDF von diesem Gerät hinzufügen</string>
-    <string name="settings_import_pdf_desc">Wähle eine vorhandene PDF und speichere eine lokale BeamDocs-Kopie.</string>
+    <string name="settings_import_pdf_desc">Wähle eine vorhandene PDF und speichere eine lokale BeamDocs-Kopie</string>
     <string name="smart_naming_mode_title">Smart Naming</string>
     <string name="smart_naming_mode_choose">Smart-Naming-Modus wählen</string>
     <string name="smart_naming_mode_private">Privat</string>
@@ -421,7 +423,7 @@
     <string name="qa_screenshots_desc">Temporärer Debug-Schalter für QA-Screenshots. Deaktiviert den Fensterschutz bis zum Neustart der App oder bis du ihn ausschaltest.</string>
     <string name="qa_pro_access_title">Pro-Zugriff aktivieren</string>
     <string name="qa_pro_access_desc">Temporärer Debug-Schalter für QA. Entsperrt Pro-Gates nur in dieser Sitzung.</string>
-    <string name="settings_data_backup_desc">Backups und Datenwiederherstellung</string>
+    <string name="settings_data_backup_desc">Verschlüsselte Wiederherstellung und PDF-Kopien</string>
     <string name="settings_signature_section_title">Gespeicherte Unterschrift</string>
     <string name="settings_signature_private_title">Lokal und privat</string>
     <string name="settings_signature_saved_local">Unterschrift gespeichert</string>
@@ -711,5 +713,5 @@
     <string name="welcome_value_status_free_title">Pro - kommt bald</string>
     <string name="welcome_value_status_free_body">Unbegrenzt gespeicherte Dokumente, sobald Pro verfuegbar ist.</string>
     <string name="settings_free_pro_info_title">BeamDocs Free und Pro</string>
-    <string name="settings_free_pro_info_desc_pro">Pro ist aktiv: unbegrenzte Dokumente.</string>
+    <string name="settings_free_pro_info_desc_pro">Pro ist aktiv: unbegrenzte Dokumente</string>
 </resources>

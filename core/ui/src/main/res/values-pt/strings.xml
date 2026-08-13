@@ -334,9 +334,11 @@
     <string name="error_scanner_unavailable">A digitalização de documentos não está disponível neste dispositivo.</string>
     <string name="settings_my_signature">Minha assinatura</string>
     <string name="settings_my_signature_desc">Assinatura local para PDFs.</string>
+    <string name="settings_my_signature_state_saved">Assinatura salva</string>
+    <string name="settings_my_signature_state_none">Nenhuma assinatura salva</string>
     <string name="settings_documents_section">Documentos</string>
     <string name="settings_import_pdf_title">Adicionar PDF deste dispositivo</string>
-    <string name="settings_import_pdf_desc">Escolha um PDF existente e salve uma cópia local no BeamDocs.</string>
+    <string name="settings_import_pdf_desc">Escolha um PDF existente e salve uma cópia local no BeamDocs</string>
     <string name="smart_naming_mode_title">Nome inteligente</string>
     <string name="smart_naming_mode_choose">Escolher modo de nome inteligente</string>
     <string name="smart_naming_mode_private">Privado</string>
@@ -350,7 +352,7 @@
     <string name="qa_screenshots_desc">Alternador temporário de debug para capturas de QA. Desativa a proteção da janela até reiniciar o app ou desligar.</string>
     <string name="qa_pro_access_title">Ativar acesso Pro</string>
     <string name="qa_pro_access_desc">Alternador temporário de debug para QA. Desbloqueia recursos Pro apenas nesta sessão.</string>
-    <string name="settings_data_backup_desc">Backups e recuperação de dados</string>
+    <string name="settings_data_backup_desc">Recuperação criptografada e cópias PDF</string>
     <string name="settings_signature_section_title">Assinatura salva</string>
     <string name="settings_signature_private_title">Local e privada</string>
     <string name="settings_signature_saved_local">Assinatura salva</string>
@@ -538,7 +540,7 @@
     <string name="folder_selection_options">Opções</string>
     <string name="folder_swipe_options">Opções</string>
     <string name="settings_free_pro_info_title">BeamDocs Free e Pro</string>
-    <string name="settings_free_pro_info_desc_pro">Pro está ativo: documentos ilimitados.</string>
+    <string name="settings_free_pro_info_desc_pro">Pro está ativo: documentos ilimitados</string>
     <string name="backup_beamdocs_title">Backup BeamDocs</string>
     <string name="backup_beamdocs_recommended">Recomendado</string>
     <string name="backup_beamdocs_desc">Crie uma cópia criptografada dos seus documentos e pastas para recuperar após reinstalar o aplicativo.</string>

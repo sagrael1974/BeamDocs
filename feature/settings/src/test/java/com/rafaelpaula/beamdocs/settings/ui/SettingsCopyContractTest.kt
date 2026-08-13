@@ -1,0 +1,87 @@
+package com.rafaelpaula.beamdocs.settings.ui
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Copy rules for the root Settings list: every row subtitle is either a current value or a short
+ * feature description, and none of them is a sentence with a full stop.
+ */
+class SettingsCopyContractTest {
+    @Test
+    fun statefulSubtitleKeys_existInEveryActiveLocale() {
+        STATE_KEYS.forEach { key ->
+            localeDirectories().forEach { directory ->
+                assertNotNull(
+                    "$key is missing from ${directory.name}",
+                    stringsOf(directory)[key]
+                )
+            }
+        }
+    }
+
+    @Test
+    fun rootSettingsSubtitles_haveNoTrailingPeriod() {
+        localeDirectories().forEach { directory ->
+            val values = stringsOf(directory)
+            SUBTITLE_KEYS.forEach { key ->
+                val value = values[key] ?: error("$key is missing from ${directory.name}")
+                assertFalse(
+                    "$key must not end with a period in ${directory.name}: $value",
+                    value.trimEnd().endsWith(".")
+                )
+            }
+        }
+    }
+
+    /** The subtitle used to restate its own title; it now says what the screen actually offers. */
+    @Test
+    fun dataBackupSubtitle_describesTheContentInsteadOfRepeatingTheTitle() {
+        localeDirectories().forEach { directory ->
+            val values = stringsOf(directory)
+            val title = values.getValue("settings_data_backup")
+            val subtitle = values.getValue("settings_data_backup_desc")
+            assertNotEquals("settings_data_backup_desc restates its title in ${directory.name}", title, subtitle)
+            assertTrue(
+                "settings_data_backup_desc must name the PDF copies in ${directory.name}: $subtitle",
+                subtitle.contains("pdf", ignoreCase = true)
+            )
+        }
+    }
+
+    private fun localeDirectories(): List<File> {
+        val resourceRoot = File("../../core/ui/src/main/res")
+        require(resourceRoot.isDirectory) { "core:ui resources must be resolved explicitly" }
+        return ACTIVE_LOCALE_DIRECTORIES.map(resourceRoot::resolve)
+    }
+
+    private fun stringsOf(directory: File): Map<String, String> =
+        STRING_PATTERN.findAll(directory.resolve("strings.xml").readText())
+            .associate { match -> match.groupValues[1] to match.groupValues[2] }
+
+    private companion object {
+        val ACTIVE_LOCALE_DIRECTORIES = listOf(
+            "values", "values-de", "values-es", "values-fr", "values-it", "values-nl", "values-pl", "values-pt"
+        )
+        val STATE_KEYS = listOf(
+            "settings_my_signature_state_saved",
+            "settings_my_signature_state_none",
+            "app_lock_state_on",
+            "app_lock_state_off"
+        )
+        // Debug/QA subtitles are deliberately excluded: they are multi-sentence and never ship.
+        val SUBTITLE_KEYS = STATE_KEYS + listOf(
+            "settings_import_pdf_desc",
+            "settings_data_backup_desc",
+            "settings_free_pro_info_desc_pro",
+            "privacy_summary_desc",
+            "privacy_policy_desc",
+            "rate_app_desc"
+        )
+        val STRING_PATTERN = Regex("""<string\s+name="([^"]+)">([^<]*)</string>""")
+    }
+}

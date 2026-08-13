@@ -115,6 +115,7 @@ fun SettingsRoute(
         onFreeProInfoClick = onNavigateToFreeProInfo,
         onBackupClick = onNavigateToBackup,
         onSignatureClick = onNavigateToSignature,
+        hasSavedSignature = generalState.hasSavedSignature,
         onPrivacyClick = onNavigateToPrivacy,
         onImportPdfClick = onImportPdfClick,
         appLockEnabled = privacyState.appLockEnabled,
@@ -248,6 +249,7 @@ fun SettingsScreen(
     onFreeProInfoClick: () -> Unit,
     onBackupClick: () -> Unit,
     onSignatureClick: () -> Unit,
+    hasSavedSignature: Boolean,
     onPrivacyClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     appLockEnabled: Boolean,
@@ -328,7 +330,11 @@ fun SettingsScreen(
                         GroupedSettingsRow(
                             icon = BeamIcons.Signature,
                             title = stringResource(R.string.settings_my_signature),
-                            subtitle = stringResource(R.string.settings_my_signature_desc),
+                            subtitle = if (hasSavedSignature) {
+                                stringResource(R.string.settings_my_signature_state_saved)
+                            } else {
+                                stringResource(R.string.settings_my_signature_state_none)
+                            },
                             last = true,
                             onClick = onSignatureClick
                         )
