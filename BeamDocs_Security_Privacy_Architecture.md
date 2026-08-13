@@ -320,6 +320,17 @@ Out of scope unless explicitly approved:
   active session on immediate return. The trusted-external marker is one-shot
   and cleared when BeamDocs foregrounds again; ordinary backgrounding still
   locks immediately.
+- The App Lock switch lives on the root Settings screen, so turning the gate on
+  or off is a one-tap action. Enabling still requires a configured device
+  credential and the system confirmation, and only persists on success.
+  Disabling is immediate and does not re-authenticate: reaching Settings already
+  requires an unlocked device, and App Lock is a UX/security gate, not
+  encryption, so a prompt on disable adds friction without closing a threat.
+- A confirmed credential in the enable flow must both persist the setting and
+  report the unlock, so the pending background timestamp from the credential
+  dialog is cleared. Without that, the zero-timeout policy gates the user
+  immediately after they authenticated. A real minimize-and-return after App
+  Lock is on must still lock immediately.
 
 ---
 

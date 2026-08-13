@@ -57,16 +57,12 @@ import java.util.Date
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsPrivacyScreen(
-    appLockEnabled: Boolean,
-    snackbarHostState: SnackbarHostState,
-    onAppLockChanged: (Boolean) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.privacy)) },
+                title = { Text(stringResource(R.string.settings_privacy_security_section)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(BeamIcons.Back, contentDescription = stringResource(R.string.cd_back))
@@ -103,10 +99,6 @@ internal fun SettingsPrivacyScreen(
             }
             item {
                 Column {
-                    AppLockPrivacyRow(
-                        enabled = appLockEnabled,
-                        onCheckedChange = onAppLockChanged
-                    )
                     PrivacySection(
                         icon = BeamIcons.Archive,
                         title = stringResource(R.string.privacy_local_storage),
@@ -143,25 +135,6 @@ private fun PrivacySection(
         subtitle = body,
         forceExpandedText = true,
         last = last
-    )
-}
-
-@Composable
-private fun AppLockPrivacyRow(
-    enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    GroupedSettingsRow(
-        icon = if (enabled) BeamIcons.Lock else BeamIcons.Unlock,
-        title = stringResource(R.string.app_lock_title),
-        subtitle = stringResource(R.string.app_lock_desc),
-        forceExpandedText = true,
-        trailing = {
-            Switch(
-                checked = enabled,
-                onCheckedChange = onCheckedChange
-            )
-        }
     )
 }
 

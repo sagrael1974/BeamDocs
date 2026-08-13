@@ -299,6 +299,8 @@
     <string name="privacy_share_to_apps">Sharing to other apps</string>
     <string name="privacy_share_to_apps_desc">When you open or share a PDF with email, cloud storage, or another app, that action happens outside BeamDocs and is always your choice.</string>
     <string name="app_lock_title">App Lock</string>
+    <string name="app_lock_state_on">On</string>
+    <string name="app_lock_state_off">Off</string>
     <string name="app_lock_desc">Require your device lock after BeamDocs has been in the background for a short time.</string>
     <string name="app_lock_device_lock_required">Set up a device screen lock first. BeamDocs uses Android’s device lock and does not create a separate PIN.</string>
     <string name="app_lock_prompt_title">Unlock BeamDocs</string>

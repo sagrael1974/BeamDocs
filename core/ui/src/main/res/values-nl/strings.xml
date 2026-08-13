@@ -263,6 +263,9 @@
     <string name="privacy_no_cloud_desc">BeamDocs vereist geen account en uploadt je documentbestanden niet voor verwerking of organisatie.</string>
     <string name="privacy_share_to_apps">Delen met andere apps</string>
     <string name="privacy_share_to_apps_desc">Wanneer je een PDF opent of deelt met e-mail, cloudopslag of een andere app, gebeurt dat buiten BeamDocs en is het altijd jouw keuze.</string>
+    <string name="app_lock_title">App-vergrendeling</string>
+    <string name="app_lock_state_on">Aan</string>
+    <string name="app_lock_state_off">Uit</string>
     <string name="category_invoice">Factuur</string>
     <string name="category_contract">Contract</string>
     <string name="category_receipt">Bon</string>

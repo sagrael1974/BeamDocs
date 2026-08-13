@@ -780,6 +780,7 @@ internal fun BeamDocsAppNavHost(
                         }
                     },
                     onImportPdfClick = onImportPdfClick,
+                    onAppLockConfirmed = onAppLockConfirmed,
                     onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
                     screenshotsAllowedForQa = screenshotsAllowedForQa,
                     onScreenshotsAllowedForQaChanged = onScreenshotsAllowedForQaChanged
@@ -801,8 +802,7 @@ internal fun BeamDocsAppNavHost(
 
         composable(Routes.SETTINGS_PRIVACY) {
             SettingsPrivacyRoute(
-                onNavigateBack = { navController.popBackStack() },
-                onAppLockConfirmed = onAppLockConfirmed
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

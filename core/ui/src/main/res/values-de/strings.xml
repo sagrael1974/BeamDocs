@@ -303,6 +303,8 @@
     <string name="privacy_share_to_apps">Teilen mit anderen Apps</string>
     <string name="privacy_share_to_apps_desc">Wenn du ein PDF per E-Mail, Cloud-Speicher oder einer anderen App öffnest oder teilst, geschieht das außerhalb von BeamDocs und immer durch deine Entscheidung.</string>
     <string name="app_lock_title">App-Sperre</string>
+    <string name="app_lock_state_on">Ein</string>
+    <string name="app_lock_state_off">Aus</string>
     <string name="app_lock_desc">Ger&#228;tesperre verlangen, nachdem BeamDocs kurz im Hintergrund war.</string>
     <string name="app_lock_device_lock_required">Richte zuerst eine Ger&#228;tesperre ein. BeamDocs verwendet die Android-Ger&#228;tesperre und erstellt keine eigene PIN.</string>
     <string name="app_lock_prompt_title">BeamDocs entsperren</string>

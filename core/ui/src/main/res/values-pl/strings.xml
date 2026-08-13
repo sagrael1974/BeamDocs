@@ -302,6 +302,8 @@
     <string name="privacy_share_to_apps">Udostępnianie do innych aplikacji</string>
     <string name="privacy_share_to_apps_desc">Gdy otwierasz lub udostępniasz PDF przez e-mail, chmurę albo inną aplikację, dzieje się to poza BeamDocs i zawsze jest Twoją decyzją.</string>
     <string name="app_lock_title">Blokada aplikacji</string>
+    <string name="app_lock_state_on">Włączona</string>
+    <string name="app_lock_state_off">Wyłączona</string>
     <string name="app_lock_desc">Wymagaj blokady urządzenia, gdy BeamDocs było przez chwilę w tle.</string>
     <string name="app_lock_device_lock_required">Najpierw ustaw blokadę ekranu urządzenia. BeamDocs używa blokady Androida i nie tworzy osobnego PIN-u.</string>
     <string name="app_lock_prompt_title">Odblokuj BeamDocs</string>

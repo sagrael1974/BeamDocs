@@ -256,6 +256,9 @@
     <string name="privacy_no_cloud_desc">BeamDocs ne nécessite pas de compte et n’importe pas vos fichiers de documents pour les traiter ou les organiser.</string>
     <string name="privacy_share_to_apps">Partage avec d’autres apps</string>
     <string name="privacy_share_to_apps_desc">Lorsque vous ouvrez ou partagez un PDF par e-mail, stockage cloud ou une autre app, cette action se produit en dehors de BeamDocs et reste toujours votre choix.</string>
+    <string name="app_lock_title">Verrouillage de l’app</string>
+    <string name="app_lock_state_on">Activé</string>
+    <string name="app_lock_state_off">Désactivé</string>
     <string name="category_invoice">Facture</string>
     <string name="category_contract">Contrat</string>
     <string name="category_receipt">Reçu</string>

@@ -73,6 +73,7 @@ fun SettingsRoute(
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToFreeProInfo: () -> Unit,
     onImportPdfClick: () -> Unit,
+    onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
     onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
@@ -80,6 +81,27 @@ fun SettingsRoute(
 ) {
     val generalState by viewModel.generalSettingsState.collectAsStateWithLifecycle()
     val proState by viewModel.debugProSettingsState.collectAsStateWithLifecycle()
+    val privacyState by viewModel.privacySettingsState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val appLockEnableLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        when (AppLockTogglePolicy.credentialResultAction(result.resultCode)) {
+            AppLockCredentialAction.EnableAndConfirmUnlock -> {
+                viewModel.setAppLockEnabled(true)
+                onAppLockConfirmed()
+            }
+            AppLockCredentialAction.Ignore -> Unit
+        }
+    }
+    val showDeviceLockRequired: () -> Unit = {
+        coroutineScope.launch {
+            snackbarHostState.showSnackbar(context.getString(R.string.app_lock_device_lock_required))
+        }
+        Unit
+    }
 
     SettingsScreen(
         themeMode = generalState.themeMode,
@@ -95,6 +117,27 @@ fun SettingsRoute(
         onSignatureClick = onNavigateToSignature,
         onPrivacyClick = onNavigateToPrivacy,
         onImportPdfClick = onImportPdfClick,
+        appLockEnabled = privacyState.appLockEnabled,
+        onAppLockChanged = { requestedEnabled ->
+            when (
+                AppLockTogglePolicy.toggleAction(
+                    requestedEnabled = requestedEnabled,
+                    deviceCredentialAvailable = context.isDeviceCredentialAvailableForSettings()
+                )
+            ) {
+                AppLockToggleAction.Disable -> viewModel.setAppLockEnabled(false)
+                AppLockToggleAction.ShowDeviceLockRequired -> showDeviceLockRequired()
+                AppLockToggleAction.RequestDeviceCredential -> {
+                    val intent = context.createAppLockCredentialIntentForSettings()
+                    if (intent == null) {
+                        showDeviceLockRequired()
+                    } else {
+                        appLockEnableLauncher.launch(intent)
+                    }
+                }
+            }
+        },
+        snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
         onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
         screenshotsAllowedForQa = screenshotsAllowedForQa,
@@ -184,45 +227,9 @@ fun SignatureSettingsRoute(
 }
 @Composable
 fun SettingsPrivacyRoute(
-    onNavigateBack: () -> Unit,
-    onAppLockConfirmed: () -> Unit,
-    viewModel: SettingsViewModel = hiltViewModel()
+    onNavigateBack: () -> Unit
 ) {
-    val privacyState by viewModel.privacySettingsState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
-    val appLockEnableLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            viewModel.setAppLockEnabled(true)
-            onAppLockConfirmed()
-        }
-    }
     SettingsPrivacyScreen(
-        appLockEnabled = privacyState.appLockEnabled,
-        snackbarHostState = snackbarHostState,
-        onAppLockChanged = { enabled ->
-            if (!enabled) {
-                viewModel.setAppLockEnabled(false)
-                return@SettingsPrivacyScreen
-            }
-            if (!context.isDeviceCredentialAvailableForSettings()) {
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar(context.getString(R.string.app_lock_device_lock_required))
-                }
-                return@SettingsPrivacyScreen
-            }
-            val intent = context.createAppLockCredentialIntentForSettings()
-            if (intent == null) {
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar(context.getString(R.string.app_lock_device_lock_required))
-                }
-            } else {
-                appLockEnableLauncher.launch(intent)
-            }
-        },
         onNavigateBack = onNavigateBack
     )
 }
@@ -243,6 +250,9 @@ fun SettingsScreen(
     onSignatureClick: () -> Unit,
     onPrivacyClick: () -> Unit,
     onImportPdfClick: () -> Unit,
+    appLockEnabled: Boolean,
+    onAppLockChanged: (Boolean) -> Unit,
+    snackbarHostState: SnackbarHostState,
     onNavigateBack: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
@@ -269,6 +279,7 @@ fun SettingsScreen(
         topBar = {
             SettingsTopBar()
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         BeamAdaptiveContent(
@@ -327,8 +338,24 @@ fun SettingsScreen(
                 item {
                     SettingsSectionCard(title = stringResource(R.string.settings_privacy_security_section)) {
                         GroupedSettingsRow(
-                            icon = BeamIcons.Lock,
-                            title = stringResource(R.string.settings_document_protection),
+                            icon = if (appLockEnabled) BeamIcons.Lock else BeamIcons.Unlock,
+                            title = stringResource(R.string.app_lock_title),
+                            subtitle = if (appLockEnabled) {
+                                stringResource(R.string.app_lock_state_on)
+                            } else {
+                                stringResource(R.string.app_lock_state_off)
+                            },
+                            trailing = {
+                                Switch(
+                                    checked = appLockEnabled,
+                                    onCheckedChange = onAppLockChanged
+                                )
+                            },
+                            onClick = { onAppLockChanged(!appLockEnabled) }
+                        )
+                        GroupedSettingsRow(
+                            icon = BeamIcons.Policy,
+                            title = stringResource(R.string.settings_privacy_security_section),
                             subtitle = stringResource(R.string.privacy_summary_desc),
                             last = !showAnyQaToggle,
                             onClick = onPrivacyClick
