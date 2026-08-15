@@ -71,7 +71,6 @@ fun SettingsRoute(
     onNavigateToBackup: () -> Unit,
     onNavigateToSignature: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
-    onNavigateToFreeProInfo: () -> Unit,
     onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
@@ -111,7 +110,6 @@ fun SettingsRoute(
         onLanguageChanged = viewModel::setLanguage,
         onDocumentNamingModeChanged = viewModel::setDocumentNamingMode,
         onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
-        onFreeProInfoClick = onNavigateToFreeProInfo,
         onBackupClick = onNavigateToBackup,
         onSignatureClick = onNavigateToSignature,
         hasSavedSignature = generalState.hasSavedSignature,
@@ -244,7 +242,6 @@ fun SettingsScreen(
     onLanguageChanged: (String) -> Unit,
     onDocumentNamingModeChanged: (DocumentNamingMode) -> Unit,
     onUpgradeClick: () -> Unit,
-    onFreeProInfoClick: () -> Unit,
     onBackupClick: () -> Unit,
     onSignatureClick: () -> Unit,
     hasSavedSignature: Boolean,
@@ -271,8 +268,6 @@ fun SettingsScreen(
     var showThemeSheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showDocumentNamingSheet by remember { mutableStateOf(false) }
-
-    val palette = settingsPalette()
 
     Scaffold(
         topBar = {
@@ -337,70 +332,27 @@ fun SettingsScreen(
                         GroupedSettingsRow(
                             icon = if (appLockEnabled) BeamIcons.Lock else BeamIcons.Unlock,
                             title = stringResource(R.string.app_lock_title),
-                            subtitle = if (appLockEnabled) {
-                                stringResource(R.string.app_lock_state_on)
-                            } else {
-                                stringResource(R.string.app_lock_state_off)
-                            },
+                            subtitle = stringResource(R.string.app_lock_desc),
                             trailing = {
                                 Switch(
                                     checked = appLockEnabled,
                                     onCheckedChange = onAppLockChanged
                                 )
                             },
+                            trailingAtEnd = true,
                             onClick = { onAppLockChanged(!appLockEnabled) }
                         )
                         GroupedSettingsRow(
                             icon = BeamIcons.Policy,
-                            title = stringResource(R.string.settings_privacy_security_section),
-                            subtitle = stringResource(R.string.privacy_summary_desc),
+                            title = stringResource(R.string.settings_privacy_protection),
                             last = true,
                             onClick = onPrivacyClick
                         )
                     }
                 }
 
-                // Debug builds only: QA switches are not user settings and must not sit inside
-                // Privacy & Security.
-                if (showAnyQaToggle) {
-                    item {
-                        SettingsSectionCard(title = stringResource(R.string.settings_debug_qa_section)) {
-                            if (showScreenshotQaToggle) {
-                                GroupedSettingsRow(
-                                    icon = BeamIcons.Bug,
-                                    title = stringResource(R.string.qa_screenshots_title),
-                                    subtitle = stringResource(R.string.qa_screenshots_desc),
-                                    last = !showProQaToggle,
-                                    trailing = {
-                                        Switch(
-                                            checked = screenshotsAllowedForQa,
-                                            onCheckedChange = onScreenshotsAllowedForQaChanged
-                                        )
-                                    },
-                                    onClick = { onScreenshotsAllowedForQaChanged(!screenshotsAllowedForQa) }
-                                )
-                            }
-                            if (showProQaToggle) {
-                                GroupedSettingsRow(
-                                    icon = BeamIcons.Favorite,
-                                    title = stringResource(R.string.qa_pro_access_title),
-                                    subtitle = stringResource(R.string.qa_pro_access_desc),
-                                    last = true,
-                                    trailing = {
-                                        Switch(
-                                            checked = proOverrideEnabledForQa,
-                                            onCheckedChange = onProOverrideForQaChanged
-                                        )
-                                    },
-                                    onClick = { onProOverrideForQaChanged(!proOverrideEnabledForQa) }
-                                )
-                            }
-                        }
-                    }
-                }
-
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.settings_data_section)) {
+                    SettingsSectionCard(title = stringResource(R.string.settings_data_backup)) {
                         GroupedSettingsRow(
                             icon = BeamIcons.Backup,
                             title = stringResource(R.string.settings_data_backup),
@@ -416,7 +368,7 @@ fun SettingsScreen(
                         GroupedSettingsRow(
                             icon = BeamIcons.Theme,
                             title = stringResource(R.string.theme),
-                            subtitle = when (themeMode) {
+                            trailingValue = when (themeMode) {
                                 ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
                                 ThemeMode.LIGHT -> stringResource(R.string.theme_light)
                                 ThemeMode.DARK -> stringResource(R.string.theme_dark)
@@ -426,7 +378,7 @@ fun SettingsScreen(
                         GroupedSettingsRow(
                             icon = BeamIcons.Language,
                             title = stringResource(R.string.language),
-                            subtitle = when (currentLanguage) {
+                            trailingValue = when (currentLanguage) {
                                 "en" -> stringResource(R.string.language_en)
                                 "de" -> stringResource(R.string.language_de)
                                 "pl" -> stringResource(R.string.language_pl)
@@ -444,33 +396,19 @@ fun SettingsScreen(
                 }
 
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.about)) {
-                        // Free state: SettingsProCard above is the only entry point to Pro
-                        // information, so this row exists for Pro users only.
-                        if (isPro) {
-                            GroupedSettingsRow(
-                                icon = BeamIcons.Favorite,
-                                title = stringResource(R.string.settings_free_pro_info_title),
-                                subtitle = stringResource(R.string.settings_free_pro_info_desc_pro),
-                                onClick = onFreeProInfoClick
-                            )
-                        }
+                    SettingsSectionCard(title = stringResource(R.string.settings_about_beamdocs)) {
                         GroupedSettingsRow(
-                            icon = BeamIcons.Info,
+                            icon = null,
                             title = stringResource(R.string.version),
-                            subtitle = appVersionName,
-                            trailing = {
-                                Text(
-                                    text = stringResource(R.string.version_build, appVersionCode),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = palette.textMuted
-                                )
-                            },
+                            trailingValue = stringResource(
+                                R.string.version_with_build,
+                                appVersionName,
+                                appVersionCode
+                            )
                         )
                         GroupedSettingsRow(
-                            icon = BeamIcons.Policy,
+                            icon = null,
                             title = stringResource(R.string.privacy_policy),
-                            subtitle = stringResource(R.string.privacy_policy_desc),
                             trailingIcon = BeamIcons.External,
                             onClick = {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sagrael1974.github.io/beamdocs-privacy/"))
@@ -479,9 +417,8 @@ fun SettingsScreen(
                             }
                         )
                         GroupedSettingsRow(
-                            icon = BeamIcons.Favorite,
+                            icon = null,
                             title = stringResource(R.string.rate_app),
-                            subtitle = stringResource(R.string.rate_app_desc),
                             trailingIcon = BeamIcons.External,
                             last = true,
                             onClick = {
@@ -503,6 +440,46 @@ fun SettingsScreen(
                 }
                 item {
                     Spacer(Modifier.height(BeamUi.space12))
+                }
+
+                // Debug builds only: QA switches follow all user-facing Settings content.
+                if (showAnyQaToggle) {
+                    item {
+                        SettingsSectionCard(title = stringResource(R.string.settings_debug_qa_section)) {
+                            if (showScreenshotQaToggle) {
+                                GroupedSettingsRow(
+                                    icon = BeamIcons.Bug,
+                                    title = stringResource(R.string.qa_screenshots_title),
+                                    subtitle = stringResource(R.string.qa_screenshots_desc),
+                                    last = !showProQaToggle,
+                                    trailing = {
+                                        Switch(
+                                            checked = screenshotsAllowedForQa,
+                                            onCheckedChange = onScreenshotsAllowedForQaChanged
+                                        )
+                                    },
+                                    trailingAtEnd = true,
+                                    onClick = { onScreenshotsAllowedForQaChanged(!screenshotsAllowedForQa) }
+                                )
+                            }
+                            if (showProQaToggle) {
+                                GroupedSettingsRow(
+                                    icon = BeamIcons.Favorite,
+                                    title = stringResource(R.string.qa_pro_access_title),
+                                    subtitle = stringResource(R.string.qa_pro_access_desc),
+                                    last = true,
+                                    trailing = {
+                                        Switch(
+                                            checked = proOverrideEnabledForQa,
+                                            onCheckedChange = onProOverrideForQaChanged
+                                        )
+                                    },
+                                    trailingAtEnd = true,
+                                    onClick = { onProOverrideForQaChanged(!proOverrideEnabledForQa) }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         } // close BeamAdaptiveContent

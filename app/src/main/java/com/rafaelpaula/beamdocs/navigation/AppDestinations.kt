@@ -774,11 +774,6 @@ internal fun BeamDocsAppNavHost(
                     onNavigateToPaywall = { source ->
                         navController.navigate(Routes.paywall(source))
                     },
-                    onNavigateToFreeProInfo = {
-                        navController.navigate(Routes.FREE_PRO_INFO) {
-                            launchSingleTop = true
-                        }
-                    },
                     onAppLockConfirmed = onAppLockConfirmed,
                     onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
                     screenshotsAllowedForQa = screenshotsAllowedForQa,

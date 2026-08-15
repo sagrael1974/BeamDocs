@@ -315,7 +315,7 @@
     <string name="settings_import_pdf_desc">Choose an existing PDF and save a local BeamDocs copy.</string>
     <string name="settings_privacy_security_section">Privacy &amp; Security</string>
     <string name="settings_document_protection">Document protection</string>
-    <string name="settings_data_backup_desc">Backups and data recovery</string>
+    <string name="settings_data_backup_desc">Encrypted recovery and PDF copies</string>
     <string name="settings_signature_section_title">Saved signature</string>
     <string name="settings_signature_private_title">Local and private</string>
     <string name="settings_signature_saved_local">Signature saved</string>

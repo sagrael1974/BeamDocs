@@ -80,8 +80,11 @@ internal fun SettingsProCard(
         border = BorderStroke(BeamUi.borderThin, palette.proBorder)
     ) {
         Column(
-            modifier = Modifier.padding(BeamUi.settingsProCardPadding),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.settingsProCardContentSpacing)
+            modifier = Modifier.padding(
+                horizontal = BeamUi.settingsProCardPadding,
+                vertical = BeamUi.space12
+            ),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -193,7 +196,9 @@ internal fun GroupedSettingsRow(
     title: String,
     subtitle: String? = null,
     trailingIcon: ImageVector? = null,
+    trailingValue: String? = null,
     trailing: (@Composable () -> Unit)? = null,
+    trailingAtEnd: Boolean = false,
     forceExpandedText: Boolean = false,
     last: Boolean = false,
     danger: Boolean = false,
@@ -210,7 +215,7 @@ internal fun GroupedSettingsRow(
         } else {
             BeamUi.settingsRowMinHeight
         }
-        val compactRow = maxWidth < 340.dp || forceExpandedText
+        val compactRow = maxWidth < BeamUi.settingsCompactRowBreakpoint || forceExpandedText
         val titleMaxLines = if (compactRow || adaptivePolicy.useLargeTextRows) 3 else 2
         val subtitleMaxLines = when {
             forceExpandedText -> 5
@@ -219,8 +224,13 @@ internal fun GroupedSettingsRow(
             adaptivePolicy.isVeryLargeFontScale -> 3
             else -> 2
         }
-        val stackTrailing = trailing != null && adaptivePolicy.useLargeTextRows
-        val showChevron = (trailingIcon != null || onClick != null) &&
+        val placeTrailingAtEnd = trailing != null && trailingAtEnd &&
+            !adaptivePolicy.useLargeTextRows && !compactRow
+        val placeDefaultTrailingBelowRow = trailing != null && !trailingAtEnd &&
+            adaptivePolicy.useLargeTextRows
+        val placeTrailingValueAtEnd = trailingValue != null &&
+            !adaptivePolicy.useLargeTextRows && !compactRow
+        val showChevron = trailing == null && (trailingIcon != null || onClick != null) &&
             !adaptivePolicy.useLargeTextRows &&
             !compactRow
         val showLeadingIcon = icon != null && !adaptivePolicy.isVeryLargeFontScale
@@ -236,7 +246,7 @@ internal fun GroupedSettingsRow(
                     .fillMaxWidth()
                     .heightIn(min = rowMinHeight)
                     .then(
-                        if (onClick != null) {
+                        if (onClick != null && !trailingAtEnd) {
                             Modifier.clickable(
                                 role = Role.Button,
                                 onClickLabel = title,
@@ -291,7 +301,16 @@ internal fun GroupedSettingsRow(
                             overflow = if (compactRow) TextOverflow.Clip else TextOverflow.Ellipsis
                         )
                     }
-                    if (trailing != null && !stackTrailing) {
+                    if (trailingValue != null && !placeTrailingValueAtEnd) {
+                        Text(
+                            text = trailingValue,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.textMuted,
+                            maxLines = 2,
+                            overflow = TextOverflow.Clip
+                        )
+                    }
+                    if (trailing != null && !placeTrailingAtEnd && !placeDefaultTrailingBelowRow) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -302,7 +321,21 @@ internal fun GroupedSettingsRow(
                         }
                     }
                 }
-                if (showChevron && !stackTrailing) {
+                if (placeTrailingValueAtEnd) {
+                    Text(
+                        text = trailingValue.orEmpty(),
+                        modifier = Modifier.widthIn(max = BeamUi.settingsTrailingValueMaxWidth),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.textMuted,
+                        textAlign = TextAlign.End,
+                        maxLines = 2,
+                        overflow = TextOverflow.Clip
+                    )
+                }
+                if (placeTrailingAtEnd) {
+                    trailing?.invoke()
+                }
+                if (showChevron) {
                     Icon(
                         imageVector = trailingIcon ?: BeamIcons.ChevronRight,
                         contentDescription = null,
@@ -311,7 +344,7 @@ internal fun GroupedSettingsRow(
                     )
                 }
             }
-            if (stackTrailing) {
+            if (placeDefaultTrailingBelowRow) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -322,7 +355,7 @@ internal fun GroupedSettingsRow(
                         ),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    trailing()
+                    trailing?.invoke()
                 }
             }
             if (!last) {

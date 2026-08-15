@@ -150,8 +150,10 @@
     <string name="theme_dark">Dark</string>
     <string name="choose_theme">Choose Theme</string>
     <string name="about">About</string>
+    <string name="settings_about_beamdocs">About BeamDocs</string>
     <string name="version">Version</string>
     <string name="version_build">Build %1$d</string>
+    <string name="version_with_build">%1$s (Build %2$d)</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="privacy_policy_desc">Read our privacy policy</string>
     <string name="rate_app">Rate App</string>
@@ -399,7 +401,7 @@
     <string name="settings_my_signature_state_saved">Signature saved</string>
     <string name="settings_my_signature_state_none">No signature saved</string>
     <string name="settings_documents_section">Documents</string>
-    <string name="smart_naming_mode_title">Smart naming</string>
+    <string name="smart_naming_mode_title">Smart document naming</string>
     <string name="smart_naming_mode_choose">Choose smart naming mode</string>
     <string name="smart_naming_mode_private">Private</string>
     <string name="smart_naming_mode_private_desc">Keeps names neutral and avoids document numbers, amounts, and personal identifiers.</string>
@@ -407,6 +409,7 @@
     <string name="smart_naming_mode_detailed_desc">Allows more detail after privacy checks. Amounts are still never added to names.</string>
     <string name="smart_naming_mode_note">This only sets the naming policy for future Smart Naming V2 suggestions.</string>
     <string name="settings_privacy_security_section">Privacy &amp; Security</string>
+    <string name="settings_privacy_protection">How BeamDocs protects your data</string>
     <string name="settings_document_protection">Document protection</string>
     <string name="qa_screenshots_title">Allow screenshots</string>
     <string name="qa_screenshots_desc">Temporary debug switch for QA screenshots. It disables secure-window protection until the app restarts or you turn it off.</string>

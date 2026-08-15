@@ -16,6 +16,9 @@ code.
 
 ## Lessons
 
+- For Compose screen changes, use `android-ui-ux-pro` whenever the work needs
+  UX, accessibility, adaptive-layout, or production-readiness judgment.
+
 - When Rafael asks to check, review or assess a UI idea, do not modify code
   until he explicitly asks to add, change or implement it.
 - Selected bottom navigation tabs need structural affordance, such as the

@@ -321,7 +321,7 @@
     <string name="settings_import_pdf_desc">Wybierz istniejący PDF i zapisz lokalną kopię w BeamDocs.</string>
     <string name="settings_privacy_security_section">Prywatność i bezpieczeństwo</string>
     <string name="settings_document_protection">Ochrona dokumentów</string>
-    <string name="settings_data_backup_desc">Kopie zapasowe i odzyskiwanie danych</string>
+    <string name="settings_data_backup_desc">Zaszyfrowane odzyskiwanie i kopie PDF</string>
     <string name="settings_signature_section_title">Zapisany podpis</string>
     <string name="settings_signature_private_title">Lokalnie i prywatnie</string>
     <string name="settings_signature_saved_local">Zapisany podpis</string>

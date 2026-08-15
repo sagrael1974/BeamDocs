@@ -135,8 +135,10 @@
     <string name="theme_dark">Donker</string>
     <string name="choose_theme">Thema kiezen</string>
     <string name="about">Over de app</string>
+    <string name="settings_about_beamdocs">Over BeamDocs</string>
     <string name="version">Versie</string>
     <string name="version_build">Build %1$d</string>
+    <string name="version_with_build">%1$s (build %2$d)</string>
     <string name="privacy_policy">Privacybeleid</string>
     <string name="privacy_policy_desc">Lees ons privacybeleid</string>
     <string name="rate_app">App beoordelen</string>
@@ -345,7 +347,7 @@
     <string name="settings_my_signature_state_saved">Handtekening opgeslagen</string>
     <string name="settings_my_signature_state_none">Geen handtekening opgeslagen</string>
     <string name="settings_documents_section">Documenten</string>
-    <string name="smart_naming_mode_title">Slimme naamgeving</string>
+    <string name="smart_naming_mode_title">Slimme documentnamen</string>
     <string name="smart_naming_mode_choose">Kies slimme naamgevingsmodus</string>
     <string name="smart_naming_mode_private">Privé</string>
     <string name="smart_naming_mode_private_desc">Houdt namen neutraal en vermijdt documentnummers, bedragen en persoonlijke identificatie.</string>
@@ -353,6 +355,7 @@
     <string name="smart_naming_mode_detailed_desc">Staat meer detail toe na privacycontroles. Bedragen worden nog steeds nooit aan namen toegevoegd.</string>
     <string name="smart_naming_mode_note">Dit stelt alleen het naamgevingsbeleid in voor toekomstige Smart Naming V2-suggesties.</string>
     <string name="settings_privacy_security_section">Privacy en beveiliging</string>
+    <string name="settings_privacy_protection">Hoe BeamDocs je gegevens beschermt</string>
     <string name="settings_document_protection">Documentbescherming</string>
     <string name="qa_screenshots_title">Screenshots toestaan</string>
     <string name="qa_screenshots_desc">Tijdelijke debugschakelaar voor QA-screenshots. Schakelt vensterbeveiliging uit tot herstart of tot je hem uitzet.</string>

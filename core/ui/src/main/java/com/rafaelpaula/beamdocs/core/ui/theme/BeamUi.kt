@@ -529,6 +529,8 @@ object BeamUi {
     val space32 = 32.dp
     val space40 = 40.dp
     val space48 = 48.dp
+    val settingsTrailingValueMaxWidth = 128.dp
+    val settingsCompactRowBreakpoint = 340.dp
     val borderThin = 1.dp
     val borderHairline = 0.5.dp
 

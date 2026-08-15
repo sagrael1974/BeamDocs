@@ -38,6 +38,29 @@ class SettingsCopyContractTest {
         }
     }
 
+    @Test
+    fun rootSettings_usesTheCompactInformationArchitecture() {
+        val screenSource = settingsSources()
+            .first { it.name == "SettingsScreen.kt" }
+            .readText()
+
+        assertTrue(screenSource.contains("R.string.settings_data_backup"))
+        assertTrue(screenSource.contains("R.string.settings_about_beamdocs"))
+        assertTrue(screenSource.contains("R.string.settings_privacy_protection"))
+        assertFalse(screenSource.contains("R.string.settings_data_section"))
+        assertFalse(screenSource.contains("R.string.settings_free_pro_info_"))
+        assertFalse(screenSource.contains("R.string.app_lock_state_"))
+    }
+
+    @Test
+    fun switchRows_doNotAlsoExposeTheParentRowClickAction() {
+        val sharedComponentsSource = settingsSources()
+            .first { it.name == "SettingsSharedComponents.kt" }
+            .readText()
+
+        assertTrue(sharedComponentsSource.contains("onClick != null && !trailingAtEnd"))
+    }
+
     /** The subtitle used to restate its own title; it now says what the screen actually offers. */
     @Test
     fun dataBackupSubtitle_describesTheContentInsteadOfRepeatingTheTitle() {
@@ -49,6 +72,18 @@ class SettingsCopyContractTest {
             assertTrue(
                 "settings_data_backup_desc must name the PDF copies in ${directory.name}: $subtitle",
                 subtitle.contains("pdf", ignoreCase = true)
+            )
+        }
+    }
+
+    @Test
+    fun appResourceOverride_matchesTheSettingsBackupCopy() {
+        localeDirectories().zip(appLocaleDirectories()).forEach { (coreDirectory, appDirectory) ->
+            val coreValue = stringsOf(coreDirectory).getValue("settings_data_backup_desc")
+            val appValue = stringsOf(appDirectory)["settings_data_backup_desc"]
+            assertTrue(
+                "app Settings copy must not override ${coreDirectory.name} with stale text",
+                appValue == null || appValue == coreValue
             )
         }
     }
@@ -92,6 +127,12 @@ class SettingsCopyContractTest {
         return ACTIVE_LOCALE_DIRECTORIES.map(resourceRoot::resolve)
     }
 
+    private fun appLocaleDirectories(): List<File> {
+        val resourceRoot = File("../../app/src/main/res")
+        require(resourceRoot.isDirectory) { "app resources must be resolved explicitly" }
+        return ACTIVE_LOCALE_DIRECTORIES.map(resourceRoot::resolve)
+    }
+
     private fun stringsOf(directory: File): Map<String, String> =
         STRING_PATTERN.findAll(directory.resolve("strings.xml").readText())
             .associate { match -> match.groupValues[1] to match.groupValues[2] }
@@ -110,15 +151,14 @@ class SettingsCopyContractTest {
         // Debug/QA rows have their own section label instead of sitting under Privacy & Security.
         val STRUCTURE_KEYS = listOf(
             "privacy_trust_footer",
-            "settings_debug_qa_section"
+            "settings_debug_qa_section",
+            "settings_about_beamdocs",
+            "settings_privacy_protection",
+            "version_with_build"
         )
         // Debug/QA subtitles are deliberately excluded: they are multi-sentence and never ship.
         val SUBTITLE_KEYS = STATE_KEYS + listOf(
-            "settings_data_backup_desc",
-            "settings_free_pro_info_desc_pro",
-            "privacy_summary_desc",
-            "privacy_policy_desc",
-            "rate_app_desc"
+            "settings_data_backup_desc"
         )
         val STRING_PATTERN = Regex("""<string\s+name="([^"]+)">([^<]*)</string>""")
     }

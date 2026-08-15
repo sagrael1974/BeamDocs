@@ -133,8 +133,10 @@
     <string name="theme_dark">Sombre</string>
     <string name="choose_theme">Choisir le thème</string>
     <string name="about">À propos</string>
+    <string name="settings_about_beamdocs">À propos de BeamDocs</string>
     <string name="version">Version</string>
     <string name="version_build">Build %1$d</string>
+    <string name="version_with_build">%1$s (build %2$d)</string>
     <string name="privacy_policy">Politique de confidentialité</string>
     <string name="privacy_policy_desc">Lire notre politique de confidentialité</string>
     <string name="rate_app">Évaluer l\'application</string>
@@ -338,7 +340,7 @@
     <string name="settings_my_signature_state_saved">Signature enregistrée</string>
     <string name="settings_my_signature_state_none">Aucune signature enregistrée</string>
     <string name="settings_documents_section">Documents</string>
-    <string name="smart_naming_mode_title">Nom intelligent</string>
+    <string name="smart_naming_mode_title">Nommage intelligent des documents</string>
     <string name="smart_naming_mode_choose">Choisir le mode de nom intelligent</string>
     <string name="smart_naming_mode_private">Privé</string>
     <string name="smart_naming_mode_private_desc">Garde des noms neutres et évite les numéros de document, montants et identifiants personnels.</string>
@@ -346,6 +348,7 @@
     <string name="smart_naming_mode_detailed_desc">Autorise plus de détails après contrôle de confidentialité. Les montants ne sont jamais ajoutés aux noms.</string>
     <string name="smart_naming_mode_note">Cela définit uniquement la politique de nommage pour les futures suggestions Smart Naming V2.</string>
     <string name="settings_privacy_security_section">Confidentialité et sécurité</string>
+    <string name="settings_privacy_protection">Comment BeamDocs protège vos données</string>
     <string name="settings_document_protection">Protection des documents</string>
     <string name="qa_screenshots_title">Autoriser les captures</string>
     <string name="qa_screenshots_desc">Interrupteur de débogage temporaire pour les captures QA. Il désactive la protection de fenêtre jusqu’au redémarrage ou sa désactivation.</string>

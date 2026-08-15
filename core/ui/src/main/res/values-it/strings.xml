@@ -135,8 +135,10 @@
     <string name="theme_dark">Scuro</string>
     <string name="choose_theme">Scegli tema</string>
     <string name="about">Informazioni</string>
+    <string name="settings_about_beamdocs">Informazioni su BeamDocs</string>
     <string name="version">Versione</string>
     <string name="version_build">Build %1$d</string>
+    <string name="version_with_build">%1$s (build %2$d)</string>
     <string name="privacy_policy">Informativa sulla privacy</string>
     <string name="privacy_policy_desc">Leggi la nostra informativa sulla privacy</string>
     <string name="rate_app">Valuta l?app</string>
@@ -353,7 +355,7 @@
     <string name="settings_my_signature_state_saved">Firma salvata</string>
     <string name="settings_my_signature_state_none">Nessuna firma salvata</string>
     <string name="settings_documents_section">Documenti</string>
-    <string name="smart_naming_mode_title">Nome intelligente</string>
+    <string name="smart_naming_mode_title">Nomi intelligenti dei documenti</string>
     <string name="smart_naming_mode_choose">Scegli il modo di nome intelligente</string>
     <string name="smart_naming_mode_private">Privato</string>
     <string name="smart_naming_mode_private_desc">Mantiene nomi neutri ed evita numeri documento, importi e identificatori personali.</string>
@@ -361,6 +363,7 @@
     <string name="smart_naming_mode_detailed_desc">Consente più dettagli dopo i controlli privacy. Gli importi non vengono mai aggiunti ai nomi.</string>
     <string name="smart_naming_mode_note">Imposta solo la politica dei nomi per i futuri suggerimenti Smart Naming V2.</string>
     <string name="settings_privacy_security_section">Privacy e sicurezza</string>
+    <string name="settings_privacy_protection">Come BeamDocs protegge i tuoi dati</string>
     <string name="settings_document_protection">Protezione documenti</string>
     <string name="qa_screenshots_title">Consenti screenshot</string>
     <string name="qa_screenshots_desc">Interruttore debug temporaneo per screenshot QA. Disattiva la protezione finestra fino al riavvio dell\'app o alla disattivazione.</string>

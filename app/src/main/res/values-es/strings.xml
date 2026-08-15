@@ -288,7 +288,7 @@
     <string name="settings_import_pdf_desc">Elige un PDF existente y guarda una copia local en BeamDocs.</string>
     <string name="settings_privacy_security_section">Privacidad y seguridad</string>
     <string name="settings_document_protection">Protección de documentos</string>
-    <string name="settings_data_backup_desc">Copias de seguridad y recuperación de datos</string>
+    <string name="settings_data_backup_desc">Recuperación cifrada y copias PDF</string>
     <string name="settings_signature_section_title">Firma guardada</string>
     <string name="settings_signature_private_title">Local y privada</string>
     <string name="settings_signature_saved_local">Firma guardada</string>
