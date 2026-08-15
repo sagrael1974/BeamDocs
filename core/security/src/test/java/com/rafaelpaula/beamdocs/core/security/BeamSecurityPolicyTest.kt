@@ -34,6 +34,29 @@ class BeamSecurityPolicyTest {
     }
 
     @Test
+    fun screenshotConsent_overridesSensitiveRoutesAndAppLock() {
+        assertFalse(
+            BeamSecurityPolicy.requiresSecureWindow(
+                BeamSecurityRoutes.DOCUMENT_DETAIL,
+                screenshotsAllowed = true
+            )
+        )
+        assertFalse(
+            BeamSecurityPolicy.requiresSecureWindow(
+                "settings",
+                appLockEnabled = true,
+                screenshotsAllowed = true
+            )
+        )
+    }
+
+    @Test
+    fun withdrawingScreenshotConsent_restoresSensitiveRouteAndAppLockProtection() {
+        assertTrue(BeamSecurityPolicy.requiresSecureWindow(BeamSecurityRoutes.DOCUMENT_DETAIL))
+        assertTrue(BeamSecurityPolicy.requiresSecureWindow("settings", appLockEnabled = true))
+    }
+
+    @Test
     fun shouldRequireUnlock_staysDisabledWhenAppLockIsOff() {
         assertFalse(
             BeamSecurityPolicy.shouldRequireUnlock(

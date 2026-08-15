@@ -45,8 +45,10 @@ class SettingsCopyContractTest {
             .readText()
 
         assertTrue(screenSource.contains("R.string.settings_data_backup"))
-        assertTrue(screenSource.contains("R.string.settings_about_beamdocs"))
+        assertTrue(screenSource.contains("R.string.version"))
         assertTrue(screenSource.contains("R.string.settings_privacy_protection"))
+        assertTrue(screenSource.contains("R.string.screenshots_allowed_title"))
+        assertFalse(screenSource.contains("qa_screenshots"))
         assertFalse(screenSource.contains("R.string.settings_data_section"))
         assertFalse(screenSource.contains("R.string.settings_free_pro_info_"))
         assertFalse(screenSource.contains("R.string.app_lock_state_"))
@@ -154,6 +156,11 @@ class SettingsCopyContractTest {
             "settings_debug_qa_section",
             "settings_about_beamdocs",
             "settings_privacy_protection",
+            "screenshots_allowed_title",
+            "screenshots_allowed_desc",
+            "screenshots_allowed_dialog_title",
+            "screenshots_allowed_dialog_message",
+            "screenshots_allowed_dialog_confirm",
             "version_with_build"
         )
         // Debug/QA subtitles are deliberately excluded: they are multi-sentence and never ship.

@@ -178,9 +178,21 @@ class SettingsViewModel @Inject constructor(
             initialValue = false
         )
 
-    val privacySettingsState: StateFlow<PrivacySettingsUiState> = appLockEnabled
-        .map { appLockEnabled ->
-            PrivacySettingsUiState(appLockEnabled = appLockEnabled)
+    val screenshotsAllowed: StateFlow<Boolean> = repository.screenshotsAllowedFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
+    val privacySettingsState: StateFlow<PrivacySettingsUiState> = combine(
+        appLockEnabled,
+        screenshotsAllowed
+    ) { appLockEnabled, screenshotsAllowed ->
+            PrivacySettingsUiState(
+                appLockEnabled = appLockEnabled,
+                screenshotsAllowed = screenshotsAllowed
+            )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -196,6 +208,12 @@ class SettingsViewModel @Inject constructor(
     fun setAppLockEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setAppLockEnabled(enabled)
+        }
+    }
+
+    fun setScreenshotsAllowed(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setScreenshotsAllowed(enabled)
         }
     }
 
@@ -669,7 +687,8 @@ data class GeneralSettingsUiState(
 )
 
 data class PrivacySettingsUiState(
-    val appLockEnabled: Boolean = false
+    val appLockEnabled: Boolean = false,
+    val screenshotsAllowed: Boolean = false
 )
 
 data class BackupSettingsUiState(

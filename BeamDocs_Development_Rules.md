@@ -294,9 +294,11 @@ code.
 - Do not implement a custom PIN in v1 unless explicitly approved.
 - Sensitive screens may use `FLAG_SECURE`: document preview, OCR viewer,
   signatures, backup and restore.
-- Temporary screenshot QA toggles must be debuggable-build only, explicit in
-  Settings, in-memory/non-persistent and reset on app restart. They must not
-  change App Lock, encryption or storage policy.
+- Screenshot permission is a release-visible, DataStore-backed privacy setting,
+  disabled by default. Enabling it requires an explicit informed-consent dialog;
+  while enabled, it intentionally overrides `FLAG_SECURE` on every route,
+  including the global App Lock protection. Disabling it restores protection
+  immediately. It must not change encryption or storage policy.
 - Test background/resume, timeout, deep-link and recents behavior when App Lock
   is touched.
 

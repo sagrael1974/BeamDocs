@@ -3,8 +3,11 @@ package com.rafaelpaula.beamdocs.core.security
 object BeamSecurityPolicy {
     const val DEFAULT_APP_LOCK_TIMEOUT_MILLIS: Long = 0L
 
-    fun requiresSecureWindow(route: String?, appLockEnabled: Boolean = false): Boolean =
-        appLockEnabled || route in secureWindowRoutes
+    fun requiresSecureWindow(
+        route: String?,
+        appLockEnabled: Boolean = false,
+        screenshotsAllowed: Boolean = false
+    ): Boolean = !screenshotsAllowed && (appLockEnabled || route in secureWindowRoutes)
 
     fun shouldRequireUnlock(
         appLockEnabled: Boolean,

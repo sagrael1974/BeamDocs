@@ -120,7 +120,7 @@ fun SignatureSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
             ) {
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.settings_signature_section_title)) {
+                    SettingsSectionCard {
                         MySignatureSection(
                             savedSignature = savedSignature,
                             signatureBitmap = signatureBitmap,

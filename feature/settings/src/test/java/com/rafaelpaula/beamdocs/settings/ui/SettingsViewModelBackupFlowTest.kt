@@ -59,6 +59,7 @@ class SettingsViewModelBackupFlowTest {
     private lateinit var proFlow: MutableStateFlow<Boolean>
     private lateinit var proOverrideEnabledFlow: MutableStateFlow<Boolean>
     private lateinit var appLockFlow: MutableStateFlow<Boolean>
+    private lateinit var screenshotsAllowedFlow: MutableStateFlow<Boolean>
     private lateinit var savedSignatureFlow: MutableStateFlow<SignatureItem?>
 
     @Before
@@ -71,6 +72,7 @@ class SettingsViewModelBackupFlowTest {
         proFlow = MutableStateFlow(false)
         proOverrideEnabledFlow = MutableStateFlow(false)
         appLockFlow = MutableStateFlow(false)
+        screenshotsAllowedFlow = MutableStateFlow(false)
         savedSignatureFlow = MutableStateFlow(null)
         repository = mock {
             on { themeModeFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.themeModeFlow)
@@ -79,6 +81,7 @@ class SettingsViewModelBackupFlowTest {
             on { backupSettingsFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.backupSettingsFlow)
             on { analyticsEnabledFlow }.thenReturn(MutableStateFlow(false))
             on { appLockEnabledFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.appLockFlow)
+            on { screenshotsAllowedFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.screenshotsAllowedFlow)
         }
         proAccessManager = mock {
             on { isProUnlockedFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.proFlow)
@@ -302,6 +305,7 @@ class SettingsViewModelBackupFlowTest {
         languageFlow.value = "pl"
         backupSettingsFlow.value = availableSettings()
         appLockFlow.value = true
+        screenshotsAllowedFlow.value = true
         proFlow.value = true
         savedSignatureFlow.value = SignatureItem(ref = "signature-ref", createdAt = 42L)
         advanceUntilIdle()
@@ -317,7 +321,10 @@ class SettingsViewModelBackupFlowTest {
             viewModel.generalSettingsState.value
         )
         assertEquals(availableSettings(), viewModel.backupSettingsState.value.backupSettings)
-        assertEquals(true, viewModel.privacySettingsState.value.appLockEnabled)
+        assertEquals(
+            PrivacySettingsUiState(appLockEnabled = true, screenshotsAllowed = true),
+            viewModel.privacySettingsState.value
+        )
         // The signature area no longer carries a Pro gate (758801cd removed the free
         // feature gates); it owns the saved signature instead.
         assertEquals(
@@ -367,6 +374,26 @@ class SettingsViewModelBackupFlowTest {
         viewModel.setDebugProOverrideEnabled(true)
 
         verify(proEntitlementDebugController).setOverrideEnabled(true)
+    }
+
+    @Test
+    fun `screenshot permission state restores the persisted repository value`() = runTestWithDispatcher {
+        screenshotsAllowedFlow.value = true
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.privacySettingsState.collect() }
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.privacySettingsState.value.screenshotsAllowed)
+    }
+
+    @Test
+    fun `confirming screenshot permission delegates persistent enablement to repository`() = runTestWithDispatcher {
+        val viewModel = createViewModel()
+
+        viewModel.setScreenshotsAllowed(true)
+        advanceUntilIdle()
+
+        verify(repository).setScreenshotsAllowed(true)
     }
 
     @Test

@@ -350,8 +350,11 @@
     <string name="settings_privacy_security_section">Confidentialité et sécurité</string>
     <string name="settings_privacy_protection">Comment BeamDocs protège vos données</string>
     <string name="settings_document_protection">Protection des documents</string>
-    <string name="qa_screenshots_title">Autoriser les captures</string>
-    <string name="qa_screenshots_desc">Interrupteur de débogage temporaire pour les captures QA. Il désactive la protection de fenêtre jusqu’au redémarrage ou sa désactivation.</string>
+    <string name="screenshots_allowed_title">Autoriser les captures</string>
+    <string name="screenshots_allowed_desc">Autorise les captures et l’enregistrement d’écran</string>
+    <string name="screenshots_allowed_dialog_title">Autoriser les captures ?</string>
+    <string name="screenshots_allowed_dialog_message">Les captures, les enregistrements d’écran et les aperçus des apps récentes peuvent révéler le contenu de vos documents. Activez cette option seulement si vous acceptez ce compromis de confidentialité.</string>
+    <string name="screenshots_allowed_dialog_confirm">Autoriser</string>
     <string name="qa_pro_access_title">Activer l’accès Pro</string>
     <string name="qa_pro_access_desc">Interrupteur de débogage temporaire pour QA. Déverrouille les accès Pro uniquement pour cette session.</string>
     <string name="settings_debug_qa_section">Debug / QA</string>

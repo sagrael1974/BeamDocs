@@ -46,6 +46,7 @@ interface SettingsRepository {
     val themeModeFlow: Flow<ThemeMode>
     val documentNamingModeFlow: Flow<DocumentNamingMode>
     val appLockEnabledFlow: Flow<Boolean>
+    val screenshotsAllowedFlow: Flow<Boolean>
     val hasSeenWelcomeValueFlow: Flow<Boolean>
     val backupSettingsFlow: Flow<BackupSettings>
     val analyticsEnabledFlow: Flow<Boolean>
@@ -54,6 +55,7 @@ interface SettingsRepository {
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setDocumentNamingMode(mode: DocumentNamingMode)
     suspend fun setAppLockEnabled(enabled: Boolean)
+    suspend fun setScreenshotsAllowed(enabled: Boolean)
     suspend fun markWelcomeValueSeen()
     suspend fun saveBackupFolder(
         uri: OperationalUri,
