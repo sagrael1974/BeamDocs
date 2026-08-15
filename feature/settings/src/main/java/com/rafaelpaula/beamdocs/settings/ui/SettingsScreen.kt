@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
 import android.app.Activity
-import android.content.pm.ApplicationInfo
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
@@ -73,8 +72,6 @@ fun SettingsRoute(
     onNavigateToPaywall: (String) -> Unit,
     onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
-    screenshotsAllowedForQa: Boolean,
-    onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val generalState by viewModel.generalSettingsState.collectAsStateWithLifecycle()
@@ -137,8 +134,8 @@ fun SettingsRoute(
         snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
         onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
-        screenshotsAllowedForQa = screenshotsAllowedForQa,
-        onScreenshotsAllowedForQaChanged = onScreenshotsAllowedForQaChanged,
+        screenshotsAllowed = privacyState.screenshotsAllowed,
+        onScreenshotsAllowedChanged = viewModel::setScreenshotsAllowed,
         proOverrideAvailableForQa = proState.debugOverrideAvailable,
         proOverrideEnabledForQa = proState.debugOverrideEnabled,
         onProOverrideForQaChanged = viewModel::setDebugProOverrideEnabled,
@@ -251,8 +248,8 @@ fun SettingsScreen(
     snackbarHostState: SnackbarHostState,
     onNavigateBack: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
-    screenshotsAllowedForQa: Boolean,
-    onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
+    screenshotsAllowed: Boolean,
+    onScreenshotsAllowedChanged: (Boolean) -> Unit,
     proOverrideAvailableForQa: Boolean,
     proOverrideEnabledForQa: Boolean,
     onProOverrideForQaChanged: (Boolean) -> Unit,
@@ -260,14 +257,11 @@ fun SettingsScreen(
     appVersionCode: Int
 ) {
     val context = LocalContext.current
-    val showScreenshotQaToggle = remember(context) {
-        context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-    }
     val showProQaToggle = proOverrideAvailableForQa
-    val showAnyQaToggle = showScreenshotQaToggle || showProQaToggle
     var showThemeSheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showDocumentNamingSheet by remember { mutableStateOf(false) }
+    var screenshotConsentDialogVisible by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -303,7 +297,7 @@ fun SettingsScreen(
                 }
 
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.settings_documents_section)) {
+                    SettingsSectionCard {
                         GroupedSettingsRow(
                             icon = BeamIcons.Sparkle,
                             title = stringResource(R.string.smart_naming_mode_title),
@@ -328,7 +322,7 @@ fun SettingsScreen(
                 }
 
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.settings_privacy_security_section)) {
+                    SettingsSectionCard {
                         GroupedSettingsRow(
                             icon = if (appLockEnabled) BeamIcons.Lock else BeamIcons.Unlock,
                             title = stringResource(R.string.app_lock_title),
@@ -344,6 +338,37 @@ fun SettingsScreen(
                         )
                         GroupedSettingsRow(
                             icon = BeamIcons.Policy,
+                            title = stringResource(R.string.screenshots_allowed_title),
+                            subtitle = stringResource(R.string.screenshots_allowed_desc),
+                            trailing = {
+                                Switch(
+                                    checked = screenshotsAllowed,
+                                    onCheckedChange = { enabled ->
+                                        when (ScreenshotPermissionTogglePolicy.actionFor(enabled)) {
+                                            ScreenshotPermissionToggleAction.ShowConsent -> {
+                                                screenshotConsentDialogVisible = true
+                                            }
+                                            ScreenshotPermissionToggleAction.SaveDisabled -> {
+                                                onScreenshotsAllowedChanged(false)
+                                            }
+                                        }
+                                    }
+                                )
+                            },
+                            trailingAtEnd = true,
+                            onClick = {
+                                when (ScreenshotPermissionTogglePolicy.actionFor(!screenshotsAllowed)) {
+                                    ScreenshotPermissionToggleAction.ShowConsent -> {
+                                        screenshotConsentDialogVisible = true
+                                    }
+                                    ScreenshotPermissionToggleAction.SaveDisabled -> {
+                                        onScreenshotsAllowedChanged(false)
+                                    }
+                                }
+                            }
+                        )
+                        GroupedSettingsRow(
+                            icon = BeamIcons.Policy,
                             title = stringResource(R.string.settings_privacy_protection),
                             last = true,
                             onClick = onPrivacyClick
@@ -352,7 +377,7 @@ fun SettingsScreen(
                 }
 
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.settings_data_backup)) {
+                    SettingsSectionCard {
                         GroupedSettingsRow(
                             icon = BeamIcons.Backup,
                             title = stringResource(R.string.settings_data_backup),
@@ -364,7 +389,7 @@ fun SettingsScreen(
                 }
 
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.appearance)) {
+                    SettingsSectionCard {
                         GroupedSettingsRow(
                             icon = BeamIcons.Theme,
                             title = stringResource(R.string.theme),
@@ -396,7 +421,7 @@ fun SettingsScreen(
                 }
 
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.settings_about_beamdocs)) {
+                    SettingsSectionCard {
                         GroupedSettingsRow(
                             icon = null,
                             title = stringResource(R.string.version),
@@ -442,42 +467,24 @@ fun SettingsScreen(
                     Spacer(Modifier.height(BeamUi.space12))
                 }
 
-                // Debug builds only: QA switches follow all user-facing Settings content.
-                if (showAnyQaToggle) {
+                // Debug builds can still override Pro only; screenshot permission is a user setting.
+                if (showProQaToggle) {
                     item {
-                        SettingsSectionCard(title = stringResource(R.string.settings_debug_qa_section)) {
-                            if (showScreenshotQaToggle) {
-                                GroupedSettingsRow(
-                                    icon = BeamIcons.Bug,
-                                    title = stringResource(R.string.qa_screenshots_title),
-                                    subtitle = stringResource(R.string.qa_screenshots_desc),
-                                    last = !showProQaToggle,
-                                    trailing = {
-                                        Switch(
-                                            checked = screenshotsAllowedForQa,
-                                            onCheckedChange = onScreenshotsAllowedForQaChanged
-                                        )
-                                    },
-                                    trailingAtEnd = true,
-                                    onClick = { onScreenshotsAllowedForQaChanged(!screenshotsAllowedForQa) }
-                                )
-                            }
-                            if (showProQaToggle) {
-                                GroupedSettingsRow(
-                                    icon = BeamIcons.Favorite,
-                                    title = stringResource(R.string.qa_pro_access_title),
-                                    subtitle = stringResource(R.string.qa_pro_access_desc),
-                                    last = true,
-                                    trailing = {
-                                        Switch(
-                                            checked = proOverrideEnabledForQa,
-                                            onCheckedChange = onProOverrideForQaChanged
-                                        )
-                                    },
-                                    trailingAtEnd = true,
-                                    onClick = { onProOverrideForQaChanged(!proOverrideEnabledForQa) }
-                                )
-                            }
+                        SettingsSectionCard {
+                            GroupedSettingsRow(
+                                icon = BeamIcons.Favorite,
+                                title = stringResource(R.string.qa_pro_access_title),
+                                subtitle = stringResource(R.string.qa_pro_access_desc),
+                                last = true,
+                                trailing = {
+                                    Switch(
+                                        checked = proOverrideEnabledForQa,
+                                        onCheckedChange = onProOverrideForQaChanged
+                                    )
+                                },
+                                trailingAtEnd = true,
+                                onClick = { onProOverrideForQaChanged(!proOverrideEnabledForQa) }
+                            )
                         }
                     }
                 }
@@ -523,7 +530,38 @@ fun SettingsScreen(
                 onDismiss = { showDocumentNamingSheet = false }
             )
         }
+        if (screenshotConsentDialogVisible) {
+            ScreenshotPermissionConsentDialog(
+                onConfirm = {
+                    onScreenshotsAllowedChanged(true)
+                    screenshotConsentDialogVisible = false
+                },
+                onDismiss = { screenshotConsentDialogVisible = false }
+            )
+        }
     }
+}
+
+@Composable
+private fun ScreenshotPermissionConsentDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.screenshots_allowed_dialog_title)) },
+        text = { Text(stringResource(R.string.screenshots_allowed_dialog_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.screenshots_allowed_dialog_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
 }
 
 @Composable

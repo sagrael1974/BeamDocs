@@ -12,14 +12,14 @@ import androidx.compose.ui.platform.LocalContext
 fun SecureWindowForRoute(
     route: String?,
     appLockEnabled: Boolean = false,
-    screenshotsAllowedForQa: Boolean = false
+    screenshotsAllowed: Boolean = false
 ) {
     val activity = LocalContext.current.findActivity()
-    val requireSecureWindow = !screenshotsAllowedForQa &&
-        BeamSecurityPolicy.requiresSecureWindow(
-            route = route,
-            appLockEnabled = appLockEnabled
-        )
+    val requireSecureWindow = BeamSecurityPolicy.requiresSecureWindow(
+        route = route,
+        appLockEnabled = appLockEnabled,
+        screenshotsAllowed = screenshotsAllowed
+    )
 
     DisposableEffect(activity, requireSecureWindow) {
         if (activity != null) {

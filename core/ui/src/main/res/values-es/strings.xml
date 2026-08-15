@@ -350,8 +350,11 @@
     <string name="settings_privacy_security_section">Privacidad y seguridad</string>
     <string name="settings_privacy_protection">Cómo BeamDocs protege tus datos</string>
     <string name="settings_document_protection">Protección de documentos</string>
-    <string name="qa_screenshots_title">Permitir capturas</string>
-    <string name="qa_screenshots_desc">Interruptor temporal de depuración para capturas de QA. Desactiva la protección de ventana hasta reiniciar la app o apagarlo.</string>
+    <string name="screenshots_allowed_title">Permitir capturas</string>
+    <string name="screenshots_allowed_desc">Permite capturas y grabación de pantalla</string>
+    <string name="screenshots_allowed_dialog_title">¿Permitir capturas?</string>
+    <string name="screenshots_allowed_dialog_message">Las capturas, las grabaciones de pantalla y las vistas previas de apps recientes pueden mostrar el contenido de tus documentos. Actívalo solo si entiendes esta implicación de privacidad.</string>
+    <string name="screenshots_allowed_dialog_confirm">Permitir</string>
     <string name="qa_pro_access_title">Activar acceso Pro</string>
     <string name="qa_pro_access_desc">Interruptor temporal de depuración para QA. Desbloquea funciones Pro solo en esta sesión.</string>
     <string name="settings_debug_qa_section">Debug / QA</string>

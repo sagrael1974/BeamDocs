@@ -785,9 +785,12 @@ Document Detail:
 Settings:
 
 - Compact grouped menu.
-- The Settings mockup direction keeps the screen as a calm grouped menu with
-  Appearance, Documents, Privacy/Security and About sections. Free users may see
-  one Pro card; Pro users should not see a repeated upsell.
+- The root Settings screen is a calm grouped-card menu without visible external
+  section headers: Free users may see one Pro card, followed by Documents,
+  Privacy & Security, Data & Backup, Appearance and About BeamDocs. Group cards
+  use a quiet surface, subtle border and `BeamRadius.lg`, with no resting shadow.
+- Settings row icons use the existing 42dp neutral container with a visible 28dp
+  icon; the version row remains icon-free. Dividers align after that container.
 - Document-specific tools open sub-screens instead of overloading the main
   Settings page.
 - Privacy/security and backup controls should use plain language and avoid

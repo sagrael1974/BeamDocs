@@ -76,8 +76,6 @@ internal fun BeamDocsAppNavHost(
     onDocumentSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
-    screenshotsAllowedForQa: Boolean,
-    onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
     foldersTabReselectionVersion: Int = 0,
     onPostScanReviewSessionHandoffPreviewReady: (String, Bitmap, Int) -> Unit,
     onPostScanReviewSessionFinalContentReady: (String) -> Unit,
@@ -776,8 +774,6 @@ internal fun BeamDocsAppNavHost(
                     },
                     onAppLockConfirmed = onAppLockConfirmed,
                     onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
-                    screenshotsAllowedForQa = screenshotsAllowedForQa,
-                    onScreenshotsAllowedForQaChanged = onScreenshotsAllowedForQaChanged
                 )
             }
         }

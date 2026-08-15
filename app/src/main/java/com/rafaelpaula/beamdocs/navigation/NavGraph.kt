@@ -101,6 +101,7 @@ import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
 import com.rafaelpaula.beamdocs.scanner.ui.toMessageRes
 import com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource
+import com.rafaelpaula.beamdocs.settings.ui.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
@@ -112,7 +113,8 @@ import java.io.File
 fun NavGraph(
     scanViewModel: ScanViewModel = hiltViewModel(),
     appLockViewModel: AppLockViewModel = hiltViewModel(),
-    startupViewModel: StartupViewModel = hiltViewModel()
+    startupViewModel: StartupViewModel = hiltViewModel(),
+    settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
     val documentTransitionCoordinator: DocumentTransitionCoordinator = viewModel()
@@ -126,6 +128,7 @@ fun NavGraph(
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
     val currentScanState by rememberUpdatedState(scanState)
     val appLockState by appLockViewModel.uiState.collectAsStateWithLifecycle()
+    val screenshotsAllowed by settingsViewModel.screenshotsAllowed.collectAsStateWithLifecycle()
     val welcomeSeen by startupViewModel.welcomeSeen.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -145,7 +148,6 @@ fun NavGraph(
         welcomeSeen = welcomeSeen
     )
     val documentWorkspaceActive = documentWorkspaceMode is DocumentWorkspaceMode.Document
-    var screenshotsAllowedForQa by remember { mutableStateOf(false) }
     var foldersTabReselectionVersion by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(appLockState.isLocked) {
         if (appLockState.isLocked) {
@@ -210,7 +212,7 @@ fun NavGraph(
     SecureWindowForRoute(
         route = currentRoute,
         appLockEnabled = appLockState.appLockEnabled,
-        screenshotsAllowedForQa = screenshotsAllowedForQa
+        screenshotsAllowed = screenshotsAllowed
     )
     val documentChromeState = documentTransitionCoordinator.chromeState
     val listChromeVisible = documentChromeState == DocumentFlowChromeState.List && !documentWorkspaceActive
@@ -766,8 +768,6 @@ fun NavGraph(
                             onDocumentSelectionChromeChanged = onDocumentSelectionChromeChanged,
                             onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
                             onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
-                            screenshotsAllowedForQa = screenshotsAllowedForQa,
-                            onScreenshotsAllowedForQaChanged = { screenshotsAllowedForQa = it },
                             foldersTabReselectionVersion = foldersTabReselectionVersion,
                             onPostScanReviewSessionHandoffPreviewReady = { sessionId, bitmap, pageCount ->
                                 if (preparingReviewTransition?.sessionId == sessionId) {

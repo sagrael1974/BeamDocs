@@ -421,8 +421,11 @@
     <string name="settings_privacy_security_section">Datenschutz &amp; Sicherheit</string>
     <string name="settings_privacy_protection">So schützt BeamDocs deine Daten</string>
     <string name="settings_document_protection">Dokumentenschutz</string>
-    <string name="qa_screenshots_title">Screenshots erlauben</string>
-    <string name="qa_screenshots_desc">Temporärer Debug-Schalter für QA-Screenshots. Deaktiviert den Fensterschutz bis zum Neustart der App oder bis du ihn ausschaltest.</string>
+    <string name="screenshots_allowed_title">Screenshots erlauben</string>
+    <string name="screenshots_allowed_desc">Ermöglicht Screenshots und Bildschirmaufnahmen</string>
+    <string name="screenshots_allowed_dialog_title">Screenshots erlauben?</string>
+    <string name="screenshots_allowed_dialog_message">Screenshots, Bildschirmaufnahmen und Vorschauen in zuletzt verwendeten Apps können Inhalte deiner Dokumente zeigen. Aktiviere dies nur, wenn dir dieser Datenschutz-Kompromiss bewusst ist.</string>
+    <string name="screenshots_allowed_dialog_confirm">Erlauben</string>
     <string name="qa_pro_access_title">Pro-Zugriff aktivieren</string>
     <string name="qa_pro_access_desc">Temporärer Debug-Schalter für QA. Entsperrt Pro-Gates nur in dieser Sitzung.</string>
     <string name="settings_debug_qa_section">Debug / QA</string>

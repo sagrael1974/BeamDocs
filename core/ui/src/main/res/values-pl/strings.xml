@@ -418,8 +418,11 @@
     <string name="settings_privacy_security_section">Prywatność i bezpieczeństwo</string>
     <string name="settings_privacy_protection">Jak BeamDocs chroni Twoje dane</string>
     <string name="settings_document_protection">Ochrona dokumentów</string>
-    <string name="qa_screenshots_title">Zezwalaj na zrzuty ekranu</string>
-    <string name="qa_screenshots_desc">Tymczasowy przełącznik debug do QA. Wyłącza ochronę okna do restartu aplikacji albo ponownego wyłączenia.</string>
+    <string name="screenshots_allowed_title">Zezwalaj na zrzuty ekranu</string>
+    <string name="screenshots_allowed_desc">Umożliwia zrzuty ekranu i nagrywanie ekranu</string>
+    <string name="screenshots_allowed_dialog_title">Zezwalać na zrzuty ekranu?</string>
+    <string name="screenshots_allowed_dialog_message">Zrzuty ekranu, nagrania ekranu i podgląd treści w ostatnich aplikacjach mogą ujawnić zawartość Twoich dokumentów. Włącz tę opcję tylko, jeśli rozumiesz ten kompromis prywatności.</string>
+    <string name="screenshots_allowed_dialog_confirm">Zezwól</string>
     <string name="qa_pro_access_title">Włącz dostęp Pro</string>
     <string name="qa_pro_access_desc">Tymczasowy przełącznik debug do QA. Odblokowuje bramki Pro tylko w tej sesji.</string>
     <string name="settings_debug_qa_section">Debug / QA</string>

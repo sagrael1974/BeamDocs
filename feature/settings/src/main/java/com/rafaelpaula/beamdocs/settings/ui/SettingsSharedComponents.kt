@@ -45,7 +45,6 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.components.BeamSubsectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -175,18 +174,16 @@ private fun SettingsProCta(
 }
 @Composable
 internal fun SettingsSectionCard(
-    title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space10)) {
-        BeamSubsectionHeader(
-            title = title,
-            modifier = Modifier.padding(horizontal = BeamUi.space20)
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            content = content
-        )
+    val palette = settingsPalette()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BeamRadius.lg),
+        color = palette.surface,
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+    ) {
+        Column(content = content)
     }
 }
 
@@ -235,7 +232,7 @@ internal fun GroupedSettingsRow(
             !compactRow
         val showLeadingIcon = icon != null && !adaptivePolicy.isVeryLargeFontScale
         val dividerStart = if (showLeadingIcon) {
-            BeamUi.space20 + BeamUi.iconLg + BeamUi.space12
+            BeamUi.space20 + BeamUi.settingsRowIconContainer + BeamUi.space12
         } else {
             BeamUi.space20
         }
@@ -269,16 +266,28 @@ internal fun GroupedSettingsRow(
             ) {
                 if (icon != null && !adaptivePolicy.isVeryLargeFontScale) {
                     val isProIcon = icon == BeamIcons.Sparkle
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = when {
-                            danger -> palette.danger
-                            isProIcon -> palette.pro
-                            else -> palette.iconSecondary
-                        },
-                        modifier = Modifier.size(BeamUi.iconLg)
-                    )
+                    Surface(
+                        modifier = Modifier.size(BeamUi.settingsRowIconContainer),
+                        shape = RoundedCornerShape(BeamRadius.md),
+                        color = when {
+                            danger -> palette.danger.copy(alpha = 0.12f)
+                            isProIcon -> palette.proCont
+                            else -> palette.surfaceVar
+                        }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = when {
+                                    danger -> palette.danger
+                                    isProIcon -> palette.pro
+                                    else -> palette.iconSecondary
+                                },
+                                modifier = Modifier.size(BeamUi.iconLg)
+                            )
+                        }
+                    }
                 }
                 Column(
                     modifier = Modifier.weight(1f),

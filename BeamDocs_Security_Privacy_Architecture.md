@@ -304,11 +304,13 @@ Out of scope unless explicitly approved:
   globally to app routes to protect recents/background snapshots.
 - Sensitive screens should use `FLAG_SECURE` where appropriate:
   document preview, OCR viewer, signatures, backup and restore.
-- Temporary screenshot QA may bypass secure-window protection only in
-  debuggable builds, only through an explicit Settings debug toggle, and only
-  for the current process. It must not persist, must reset on restart and must
-  not be visible or reachable in release builds. Do not treat this QA path as a
-  change to the App Lock or storage encryption boundary.
+- Screenshot access is a user-controlled, DataStore-backed privacy preference
+  that defaults to disabled. Its informed-consent dialog explains that
+  screenshots, screen recordings and recent-app previews can expose document
+  content. A stored consent intentionally overrides `FLAG_SECURE` for every
+  route, including App Lock; revoking consent restores the normal route and
+  App Lock policy immediately. This changes display-capture protection only,
+  never the App Lock access gate or storage-encryption boundary.
 - Unlock state must clear on timeout/background according to the final product
   decision. Theme, locale or other configuration changes are not user
   backgrounding events and must not relock an already-unlocked active session.

@@ -357,8 +357,11 @@
     <string name="settings_privacy_security_section">Privacy en beveiliging</string>
     <string name="settings_privacy_protection">Hoe BeamDocs je gegevens beschermt</string>
     <string name="settings_document_protection">Documentbescherming</string>
-    <string name="qa_screenshots_title">Screenshots toestaan</string>
-    <string name="qa_screenshots_desc">Tijdelijke debugschakelaar voor QA-screenshots. Schakelt vensterbeveiliging uit tot herstart of tot je hem uitzet.</string>
+    <string name="screenshots_allowed_title">Screenshots toestaan</string>
+    <string name="screenshots_allowed_desc">Staat screenshots en schermopname toe</string>
+    <string name="screenshots_allowed_dialog_title">Screenshots toestaan?</string>
+    <string name="screenshots_allowed_dialog_message">Screenshots, schermopnames en voorbeelden in recente apps kunnen de inhoud van je documenten tonen. Schakel dit alleen in als je deze privacyafweging begrijpt.</string>
+    <string name="screenshots_allowed_dialog_confirm">Toestaan</string>
     <string name="qa_pro_access_title">Pro-toegang inschakelen</string>
     <string name="qa_pro_access_desc">Tijdelijke debugschakelaar voor QA. Ontgrendelt Pro-poorten alleen in deze sessie.</string>
     <string name="settings_debug_qa_section">Debug / QA</string>

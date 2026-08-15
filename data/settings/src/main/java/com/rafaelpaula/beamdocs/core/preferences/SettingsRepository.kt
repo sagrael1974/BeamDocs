@@ -49,6 +49,7 @@ class DataStoreSettingsRepository @Inject constructor(
     private val SMART_IGNORED_SUGGESTIONS_KEY = stringSetPreferencesKey("smart_ignored_suggestions")
     private val SMART_ACCEPTED_SUGGESTIONS_KEY = stringSetPreferencesKey("smart_accepted_suggestions")
     private val APP_LOCK_ENABLED_KEY = booleanPreferencesKey("app_lock_enabled")
+    private val SCREENSHOTS_ALLOWED_KEY = booleanPreferencesKey("screenshots_allowed")
     private val HAS_SEEN_WELCOME_VALUE_KEY = booleanPreferencesKey("has_seen_welcome_value_screen")
 
     override val languageFlow: Flow<String> = context.dataStore.data.map { preferences ->
@@ -150,6 +151,16 @@ class DataStoreSettingsRepository @Inject constructor(
     override suspend fun setAppLockEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[APP_LOCK_ENABLED_KEY] = enabled
+        }
+    }
+
+    override val screenshotsAllowedFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[SCREENSHOTS_ALLOWED_KEY] ?: false
+    }
+
+    override suspend fun setScreenshotsAllowed(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[SCREENSHOTS_ALLOWED_KEY] = enabled
         }
     }
 
