@@ -141,39 +141,129 @@ class ModuleDependencyDirectionTest {
     }
 
     @Test
-    fun featureViewModelsDoNotOwnPlatformOrRawFileBoundaries() {
-        val violations = includedModules()
+    fun featureProductionSourcesDoNotOwnPlatformOrRawFileBoundariesBeyondBaseline() {
+        val actual = includedModules()
             .filter { it.startsWith(":feature:") }
             .flatMap { module ->
                 productionKotlinFiles(module)
-                    .filter { file -> file.name.endsWith("ViewModel.kt") }
                     .flatMap { file ->
                         val sourceKey = file.sourceKey()
-                        featureViewModelBoundaryPatterns
+                        featurePlatformBoundaryPatterns
                             .filter { pattern -> pattern.regex.containsMatchIn(file.readText()) }
-                            .filterNot { pattern ->
-                                architectureExceptions.any { exception ->
-                                    exception.matches(sourceKey, pattern.id)
-                                }
-                            }
                             .map { pattern ->
-                                "$sourceKey: ${pattern.reason}"
+                                FeaturePlatformBoundaryViolation(
+                                    sourceKey = sourceKey,
+                                    patternId = pattern.id,
+                                    reason = pattern.reason,
+                                )
                             }
                     }
             }
-            .sorted()
+            .map(FeaturePlatformBoundaryViolation::baselineLine)
+            .toSortedSet()
+        val expected = featurePlatformBoundaryBaseline
+            .flatMap(FeaturePlatformBoundaryBaseline::baselineLines)
+            .toSortedSet()
+        val added = actual - expected
+        val removed = expected - actual
 
         assertTrue(
             buildString {
-                appendLine("Feature ViewModels must not own platform/storage workflow boundaries.")
-                appendLine("Move Context, ContentResolver, BitmapFactory, direct File/raw path APIs and raw Uri handling behind use cases or platform contracts.")
-                appendLine("Allowed legacy hotspots must be listed with owner, reason and removal plan:")
-                architectureExceptions
-                    .filter { it.gate == Gate.FeatureViewModelPlatformBoundary }
-                    .forEach { appendLine(it.describe()) }
-                violations.forEach { appendLine(it) }
+                appendLine("Feature production sources must not grow platform/storage workflow boundaries.")
+                appendLine("Move Context, ContentResolver, BitmapFactory, direct File/raw path APIs and raw Uri handling behind core/data contracts.")
+                appendLine("Existing hotspots are a shrinking baseline and must name an owner, reason and removal plan:")
+                featurePlatformBoundaryBaseline.forEach { appendLine(it.describe()) }
+                if (added.isNotEmpty()) {
+                    appendLine("New platform boundary violations:")
+                    added.forEach { appendLine(it) }
+                }
+                if (removed.isNotEmpty()) {
+                    appendLine("Resolved baseline entries to remove:")
+                    removed.forEach { appendLine(it) }
+                }
             },
-            violations.isEmpty(),
+            added.isEmpty() && removed.isEmpty(),
+        )
+    }
+
+    @Test
+    fun featurePlatformBoundaryBaselineEntriesAreDocumented() {
+        val undocumented = featurePlatformBoundaryBaseline.filter { entry ->
+            entry.owner.isBlank() || entry.reason.isBlank() || entry.removalPlan.isBlank() || entry.patternIds.isEmpty()
+        }
+
+        assertTrue(
+            "Feature platform boundary baseline entries must name patterns, an owner, reason and removal plan: $undocumented",
+            undocumented.isEmpty(),
+        )
+    }
+
+    @Test
+    fun composeScreenFilesStayWithinSizeLimitBeyondBaseline() {
+        assertSizeGateMatchesBaseline(
+            gate = SizeGate.ComposeScreenFile,
+            actual = productionKotlinFiles()
+                .filter(::isComposeScreenFile)
+                .filter { file -> file.lineCount() > MAX_FILE_LINES }
+                .map { file ->
+                    SizeGateViolation(
+                        gate = SizeGate.ComposeScreenFile,
+                        sourceKey = file.sourceKey(),
+                        subject = "file",
+                        detail = "${file.lineCount()} lines (limit $MAX_FILE_LINES)",
+                    )
+                },
+            heading = "Compose screen and route files must stay within $MAX_FILE_LINES lines.",
+        )
+    }
+
+    @Test
+    fun viewModelsStayWithinSizeLimitBeyondBaseline() {
+        assertSizeGateMatchesBaseline(
+            gate = SizeGate.ViewModelFile,
+            actual = productionKotlinFiles()
+                .filter { file -> file.name.endsWith("ViewModel.kt") }
+                .filter { file -> file.lineCount() > MAX_FILE_LINES }
+                .map { file ->
+                    SizeGateViolation(
+                        gate = SizeGate.ViewModelFile,
+                        sourceKey = file.sourceKey(),
+                        subject = "file",
+                        detail = "${file.lineCount()} lines (limit $MAX_FILE_LINES)",
+                    )
+                },
+            heading = "ViewModels must stay within $MAX_FILE_LINES lines.",
+        )
+    }
+
+    @Test
+    fun injectedConstructorsStayWithinDependencyLimitBeyondBaseline() {
+        assertSizeGateMatchesBaseline(
+            gate = SizeGate.InjectConstructor,
+            actual = productionKotlinFiles()
+                .flatMap(::injectedConstructorsIn)
+                .filter { constructor -> constructor.parameterCount > MAX_INJECT_CONSTRUCTOR_PARAMETERS }
+                .map { constructor ->
+                    SizeGateViolation(
+                        gate = SizeGate.InjectConstructor,
+                        sourceKey = constructor.sourceKey,
+                        subject = constructor.className,
+                        detail = "${constructor.parameterCount} parameters (limit $MAX_INJECT_CONSTRUCTOR_PARAMETERS)",
+                    )
+                },
+            heading = "@Inject constructors must stay within $MAX_INJECT_CONSTRUCTOR_PARAMETERS dependencies.",
+        )
+    }
+
+    @Test
+    fun sizeGateBaselineEntriesAreDocumented() {
+        val undocumented = sizeGateBaseline.filter { entry ->
+            entry.owner.isBlank() || entry.reason.isBlank() || entry.removalPlan.isBlank()
+        }
+
+        assertTrue(
+            "Size gate baseline entries must name an owner, reason and removal plan: $undocumented",
+            undocumented.isEmpty(),
         )
     }
 
@@ -418,6 +508,104 @@ class ModuleDependencyDirectionTest {
             .toList()
     }
 
+    private fun isComposeScreenFile(file: File): Boolean =
+        (file.name.endsWith("Screen.kt") || file.name.endsWith("Route.kt")) &&
+            "@Composable" in file.readText()
+
+    private fun File.lineCount(): Int = useLines { lines -> lines.count() }
+
+    private fun injectedConstructorsIn(file: File): List<InjectedConstructor> {
+        val source = file.readText()
+        return injectConstructorPattern.findAll(source).map { match ->
+            val openParenthesisIndex = match.range.last
+            val closeParenthesisIndex = matchingParenthesisIndex(source, openParenthesisIndex)
+            val className = classNameBefore(source, match.range.first)
+            val parameters = source.substring(openParenthesisIndex + 1, closeParenthesisIndex)
+            InjectedConstructor(
+                sourceKey = file.sourceKey(),
+                className = className,
+                parameterCount = topLevelParameterCount(parameters),
+            )
+        }.toList()
+    }
+
+    private fun matchingParenthesisIndex(source: String, openParenthesisIndex: Int): Int {
+        check(openParenthesisIndex >= 0) { "@Inject constructor without opening parenthesis" }
+        var depth = 0
+        for (index in openParenthesisIndex until source.length) {
+            when (source[index]) {
+                '(' -> depth += 1
+                ')' -> {
+                    depth -= 1
+                    if (depth == 0) return index
+                }
+            }
+        }
+        error("@Inject constructor without closing parenthesis")
+    }
+
+    private fun classNameBefore(source: String, annotationIndex: Int): String =
+        classNamePattern.findAll(source.substring(0, annotationIndex))
+            .lastOrNull()
+            ?.groupValues
+            ?.get(1)
+            ?: error("@Inject constructor without an enclosing class")
+
+    private fun topLevelParameterCount(parameters: String): Int {
+        if (parameters.isBlank()) return 0
+        var nestedParentheses = 0
+        var nestedGenerics = 0
+        var nestedBrackets = 0
+        var count = 1
+        parameters.forEach { character ->
+            when (character) {
+                '(' -> nestedParentheses += 1
+                ')' -> nestedParentheses -= 1
+                '<' -> nestedGenerics += 1
+                '>' -> nestedGenerics -= 1
+                '[' -> nestedBrackets += 1
+                ']' -> nestedBrackets -= 1
+                ',' -> if (nestedParentheses == 0 && nestedGenerics == 0 && nestedBrackets == 0) count += 1
+            }
+        }
+        return count
+    }
+
+    private fun assertSizeGateMatchesBaseline(
+        gate: SizeGate,
+        actual: List<SizeGateViolation>,
+        heading: String,
+    ) {
+        val actualLines = actual.map(SizeGateViolation::baselineLine).toSortedSet()
+        val expectedLines = sizeGateBaseline
+            .filter { entry -> entry.gate == gate }
+            .map(SizeGateBaseline::baselineLine)
+            .toSortedSet()
+        val added = actualLines - expectedLines
+        val removed = expectedLines - actualLines
+
+        assertTrue(
+            buildString {
+                appendLine(heading)
+                appendLine("Existing violations are a shrinking baseline and must name an owner, reason and removal plan:")
+                sizeGateBaseline
+                    .filter { entry -> entry.gate == gate }
+                    .forEach { entry -> appendLine(entry.describe()) }
+                if (added.isNotEmpty()) {
+                    appendLine("New violations:")
+                    actual.filter { violation -> violation.baselineLine in added }
+                        .sortedBy(SizeGateViolation::baselineLine)
+                        .forEach { violation -> appendLine(violation.describe()) }
+                }
+                if (removed.isNotEmpty()) {
+                    appendLine("Resolved baseline entries to remove:")
+                    removed.forEach { line -> appendLine(line) }
+                }
+            },
+            added.isEmpty() && removed.isEmpty(),
+        )
+    }
+
     private fun importsIn(file: File): List<String> =
         importPattern.findAll(file.readText())
             .map { it.groupValues[1] }
@@ -468,6 +656,64 @@ class ModuleDependencyDirectionTest {
         val id: String,
         val regex: Regex,
         val reason: String,
+    )
+
+    private data class FeaturePlatformBoundaryViolation(
+        val sourceKey: String,
+        val patternId: String,
+        val reason: String,
+    ) {
+        val baselineLine: String = "$sourceKey|$patternId"
+    }
+
+    private data class FeaturePlatformBoundaryBaseline(
+        val sourceKey: String,
+        val patternIds: Set<String>,
+        val owner: String,
+        val reason: String,
+        val removalPlan: String,
+    ) {
+        val baselineLines: Set<String> = patternIds.mapTo(sortedSetOf()) { patternId -> "$sourceKey|$patternId" }
+
+        fun describe(): String =
+            "- $sourceKey [${patternIds.sorted().joinToString()}], owner=$owner, reason=$reason, removalPlan=$removalPlan"
+    }
+
+    private enum class SizeGate {
+        ComposeScreenFile,
+        ViewModelFile,
+        InjectConstructor,
+    }
+
+    private data class SizeGateViolation(
+        val gate: SizeGate,
+        val sourceKey: String,
+        val subject: String,
+        val detail: String,
+    ) {
+        val baselineLine: String = "$sourceKey|$subject"
+
+        fun describe(): String = "- $baselineLine ($detail)"
+    }
+
+    private data class SizeGateBaseline(
+        val gate: SizeGate,
+        val sourceKey: String,
+        val subject: String,
+        val owner: String,
+        val reason: String,
+        val removalPlan: String,
+    ) {
+        val baselineLine: String = "$sourceKey|$subject"
+
+        fun describe(): String =
+            "- $baselineLine, owner=$owner, reason=$reason, removalPlan=$removalPlan"
+    }
+
+    private data class InjectedConstructor(
+        val sourceKey: String,
+        val className: String,
+        val parameterCount: Int,
     )
 
     private data class ArchitectureException(
@@ -521,7 +767,6 @@ class ModuleDependencyDirectionTest {
     }
 
     private enum class Gate {
-        FeatureViewModelPlatformBoundary,
         PackageConvention,
     }
 
@@ -535,6 +780,10 @@ class ModuleDependencyDirectionTest {
         val dependencyPattern = Regex("""(\w+)\(project\("(:[^"]+)"\)\)""")
         val importPattern = Regex("""^\s*import\s+([A-Za-z0-9_.*]+)""", RegexOption.MULTILINE)
         val packagePattern = Regex("""^\s*package\s+([A-Za-z0-9_.]+)""", RegexOption.MULTILINE)
+        val injectConstructorPattern = Regex("""@Inject\s+constructor\s*\(""")
+        val classNamePattern = Regex("""\bclass\s+([A-Za-z_][A-Za-z0-9_]*)\b""")
+        const val MAX_FILE_LINES = 400
+        const val MAX_INJECT_CONSTRUCTOR_PARAMETERS = 8
         val releaseEntitlementBypassPatterns = listOf(
             ForbiddenSourcePattern(
                 id = "fake-purchase-manager",
@@ -557,36 +806,369 @@ class ModuleDependencyDirectionTest {
                 reason = "commented Pro bypass",
             ),
         )
-        val featureViewModelBoundaryPatterns = listOf(
+        val featurePlatformBoundaryPatterns = listOf(
             ForbiddenSourcePattern(
                 id = "android-context",
                 regex = Regex("""\bandroid\.content\.Context\b|\bContext\b"""),
-                reason = "ViewModel directly owns Android Context",
+                reason = "feature source directly owns Android Context",
             ),
             ForbiddenSourcePattern(
                 id = "content-resolver",
                 regex = Regex("""\bContentResolver\b|\bcontentResolver\b"""),
-                reason = "ViewModel directly owns ContentResolver access",
+                reason = "feature source directly owns ContentResolver access",
             ),
             ForbiddenSourcePattern(
                 id = "bitmap-factory",
                 regex = Regex("""\bBitmapFactory\b"""),
-                reason = "ViewModel directly decodes bitmaps",
+                reason = "feature source directly decodes bitmaps",
             ),
             ForbiddenSourcePattern(
                 id = "java-file",
                 regex = Regex("""\bjava\.io\.File\b|\bFile\s*\("""),
-                reason = "ViewModel directly owns File APIs",
+                reason = "feature source directly owns File APIs",
             ),
             ForbiddenSourcePattern(
                 id = "raw-uri",
                 regex = Regex("""\bandroid\.net\.Uri\b|\bUri\b"""),
-                reason = "ViewModel directly handles raw Uri values",
+                reason = "feature source directly handles raw Uri values",
             ),
             ForbiddenSourcePattern(
                 id = "raw-path-api",
                 regex = Regex("""\b(filePath|absolutePath|canonicalPath)\b"""),
-                reason = "ViewModel directly handles raw file path values",
+                reason = "feature source directly handles raw file path values",
+            ),
+        )
+        val featurePlatformBoundaryBaseline = listOf(
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/CreateA4CopyUseCase.kt",
+                patternIds = setOf("raw-path-api"),
+                owner = "Document storage boundary",
+                reason = "the existing A4-copy adapter still names a file-path value while it bridges the document feature to storage",
+                removalPlan = "replace the adapter's file-path input with a core:storage logical document contract during the document storage split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/FinalPreSaveHeaderRecognitionUseCase.kt",
+                patternIds = setOf("raw-path-api"),
+                owner = "Pre-save OCR boundary",
+                reason = "the existing final header-recognition adapter still carries a file-path value for the local renderer",
+                removalPlan = "move the renderer-facing adapter behind the OCR/storage boundary when pre-save recognition is split from the feature",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/ResolvedThumbnail.kt",
+                patternIds = setOf("java-file"),
+                owner = "Document thumbnail boundary",
+                reason = "the presentation model still exposes a File-backed thumbnail while the storage handoff is being narrowed",
+                removalPlan = "replace the File-backed thumbnail representation with a core:storage presentation contract in the thumbnail follow-up",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/PdfPageWarmupCoordinator.kt",
+                patternIds = setOf("android-context"),
+                owner = "PDF viewer platform boundary",
+                reason = "the existing coordinator needs Context to warm the local PDF renderer",
+                removalPlan = "move renderer warmup behind the core:storage coordinator once the remaining viewer platform seam is split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/PdfViewerRoute.kt",
+                patternIds = setOf("android-context"),
+                owner = "PDF viewer route boundary",
+                reason = "the route still reads Context for viewer-specific Android integration",
+                removalPlan = "extract the Android viewer integration behind a route contract when PdfViewerRoute is split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
+                patternIds = setOf("android-context"),
+                owner = "Post-scan screen split",
+                reason = "the oversized post-scan screen still uses Context for a presentation-side Android integration",
+                removalPlan = "move the integration into a dedicated post-scan host as part of the planned screen split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/StagedPreSaveHeaderRecognitionUseCase.kt",
+                patternIds = setOf("raw-path-api"),
+                owner = "Pre-save OCR boundary",
+                reason = "the staged header-recognition adapter still carries a file-path value for the local renderer",
+                removalPlan = "move the renderer-facing adapter behind the OCR/storage boundary when staged recognition is split from the feature",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/cleanup/AndroidPdfScanEnhancer.kt",
+                patternIds = setOf("java-file", "raw-path-api"),
+                owner = "Scan PDF cleanup boundary",
+                reason = "the existing Android scan enhancer performs local file cleanup directly",
+                removalPlan = "move scan PDF cleanup behind a core:storage or data adapter when the scan feature's Android implementation boundary is split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/cleanup/PdfCleanupRenderer.kt",
+                patternIds = setOf("java-file"),
+                owner = "Scan PDF cleanup boundary",
+                reason = "the existing cleanup renderer allocates local files directly",
+                removalPlan = "move PDF cleanup rendering behind a core:storage adapter when scan cleanup is extracted from the feature",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/cleanup/ScanCleanupResult.kt",
+                patternIds = setOf("raw-path-api"),
+                owner = "Scan PDF cleanup boundary",
+                reason = "the cleanup result still names an internal file-path field",
+                removalPlan = "replace the result's raw path with a privacy-safe storage reference alongside the scan cleanup adapter split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/optimization/AndroidScanPdfOptimizer.kt",
+                patternIds = setOf("java-file", "raw-path-api"),
+                owner = "Scan PDF optimization boundary",
+                reason = "the existing Android optimizer owns local file operations and path state",
+                removalPlan = "move scan PDF optimization behind a core:storage or data adapter when the feature's Android implementation boundary is split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/optimization/ScanPdfOptimizationPolicy.kt",
+                patternIds = setOf("java-file"),
+                owner = "Scan PDF optimization boundary",
+                reason = "the optimization policy still accepts a File-backed input contract",
+                removalPlan = "replace the File-backed policy input with a storage contract during the scan optimization boundary split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/optimization/ScanPdfOptimizer.kt",
+                patternIds = setOf("raw-path-api"),
+                owner = "Scan PDF optimization boundary",
+                reason = "the optimizer contract still exposes a raw file-path field",
+                removalPlan = "replace the raw path with a privacy-safe storage reference during the scan optimization boundary split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/usecase/CreatePendingScanSessionUseCase.kt",
+                patternIds = setOf("android-context", "content-resolver", "java-file", "raw-path-api"),
+                owner = "Pending scan session boundary",
+                reason = "the existing use case coordinates Android scanner input and local staged-file work",
+                removalPlan = "move Android and storage details behind a platform adapter when pending-session creation is split from scan orchestration",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsPrivacyScreen.kt",
+                patternIds = setOf("android-context", "raw-uri"),
+                owner = "Privacy settings platform integration",
+                reason = "the privacy screen still opens an Android settings destination from Compose",
+                removalPlan = "route Android settings launch through a dedicated app-shell effect when the Settings route host is split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsScreen.kt",
+                patternIds = setOf("android-context", "raw-uri"),
+                owner = "Settings route platform integration",
+                reason = "the Settings route still opens Android settings destinations from Compose",
+                removalPlan = "route Android settings launches through a dedicated app-shell effect when the Settings route host is split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsSharedComponents.kt",
+                patternIds = setOf("android-context", "raw-uri"),
+                owner = "Settings route platform integration",
+                reason = "shared Settings controls still open Android settings destinations directly",
+                removalPlan = "move Android destination launching to the Settings route host when shared controls are narrowed",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SignatureSettingsScreen.kt",
+                patternIds = setOf("android-context", "raw-uri"),
+                owner = "Signature settings platform integration",
+                reason = "the signature settings screen still opens an Android settings destination from Compose",
+                removalPlan = "route Android settings launch through a dedicated app-shell effect when the signature settings host is split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/usecase/LoadSavedSignatureBitmapUseCase.kt",
+                patternIds = setOf("bitmap-factory"),
+                owner = "Saved signature storage boundary",
+                reason = "the feature use case still decodes the local saved signature bitmap directly",
+                removalPlan = "move bitmap decoding behind the saved-signature platform repository during the signature data-boundary split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/usecase/LoadSigningSessionUseCase.kt",
+                patternIds = setOf("bitmap-factory"),
+                owner = "Signing render boundary",
+                reason = "the signing session loader still decodes a local bitmap directly",
+                removalPlan = "move page bitmap decoding behind the signing platform adapter when signing rendering is split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/usecase/RenderSigningPageUseCase.kt",
+                patternIds = setOf("bitmap-factory"),
+                owner = "Signing render boundary",
+                reason = "the signing page renderer still decodes a local bitmap directly",
+                removalPlan = "move page bitmap decoding behind the signing platform adapter when signing rendering is split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/usecase/SaveSignedCopyUseCase.kt",
+                patternIds = setOf("raw-path-api"),
+                owner = "Signed-copy storage boundary",
+                reason = "the signed-copy use case still carries a file-path value while handing off to storage",
+                removalPlan = "replace the file-path value with a privacy-safe storage reference during the signed-copy data-boundary split",
+            ),
+            FeaturePlatformBoundaryBaseline(
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/usecase/SelectSigningSignatureUseCase.kt",
+                patternIds = setOf("bitmap-factory"),
+                owner = "Saved signature storage boundary",
+                reason = "the signature selector still decodes the local saved signature bitmap directly",
+                removalPlan = "move bitmap decoding behind the saved-signature platform repository during the signature data-boundary split",
+            ),
+        )
+        val sizeGateBaseline = listOf(
+            SizeGateBaseline(
+                gate = SizeGate.ComposeScreenFile,
+                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui/PaywallScreen.kt",
+                subject = "file",
+                owner = "Paywall screen structure",
+                reason = "the existing Compose screen bundles the current paywall states and purchase affordances",
+                removalPlan = "split cohesive paywall sections before extending the screen",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposeScreenFile,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsRoute.kt",
+                subject = "file",
+                owner = "Documents route structure",
+                reason = "the existing route still owns multiple top-level document entry states",
+                removalPlan = "extract cohesive route hosts before extending the route",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposeScreenFile,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt",
+                subject = "file",
+                owner = "Documents screen structure",
+                reason = "the existing screen still hosts several document-list presentation variants",
+                removalPlan = "split cohesive list sections before extending the screen",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposeScreenFile,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/PdfViewerRoute.kt",
+                subject = "file",
+                owner = "PDF viewer route structure",
+                reason = "the existing route combines viewer state, Android integration and presentation wiring",
+                removalPlan = "extract the viewer host and presentation sections before extending the route",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposeScreenFile,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
+                subject = "file",
+                owner = "Post-scan screen structure",
+                reason = "the existing screen still contains the unsplit post-scan review body",
+                removalPlan = "complete the planned post-scan body split before extending the screen",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposeScreenFile,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionRoute.kt",
+                subject = "file",
+                owner = "Post-scan route structure",
+                reason = "the existing route coordinates the pending-session review entry states",
+                removalPlan = "extract cohesive route hosts before extending the route",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposeScreenFile,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/BackupSettingsScreen.kt",
+                subject = "file",
+                owner = "Backup settings screen structure",
+                reason = "the existing screen contains multiple backup and restore presentation flows",
+                removalPlan = "move backup-specific UI to its reserved feature boundary before extending the screen",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposeScreenFile,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsScreen.kt",
+                subject = "file",
+                owner = "Settings screen structure",
+                reason = "the existing screen still aggregates several Settings entry sections",
+                removalPlan = "extract cohesive Settings sections before extending the screen",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposeScreenFile,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/WelcomeValueScreen.kt",
+                subject = "file",
+                owner = "Settings onboarding structure",
+                reason = "the existing onboarding screen contains multiple value and setup states",
+                removalPlan = "split cohesive onboarding sections before extending the screen",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposeScreenFile,
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                subject = "file",
+                owner = "Signing screen structure",
+                reason = "the existing signing screen is the remaining unplanned oversized Compose surface",
+                removalPlan = "write and execute a dedicated signing-screen split before extending the screen",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ViewModelFile,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
+                subject = "file",
+                owner = "Document detail state split",
+                reason = "the existing ViewModel coordinates document state, enrichment and review actions",
+                removalPlan = "extract cohesive detail responsibilities until the ViewModel is within the limit",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ViewModelFile,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsViewModel.kt",
+                subject = "file",
+                owner = "Documents list state split",
+                reason = "the existing ViewModel coordinates multiple document-list and folder entry states",
+                removalPlan = "extract cohesive list and folder responsibilities until the ViewModel is within the limit",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ViewModelFile,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/PdfViewerViewModel.kt",
+                subject = "file",
+                owner = "PDF viewer state split",
+                reason = "the existing ViewModel still contains viewer state and local page coordination",
+                removalPlan = "extract viewer loading and presentation responsibilities until the ViewModel is within the limit",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ViewModelFile,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionViewModel.kt",
+                subject = "file",
+                owner = "Post-scan state split",
+                reason = "the existing ViewModel still coordinates the pending-session review workflow",
+                removalPlan = "extract cohesive post-scan workflow responsibilities until the ViewModel is within the limit",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ViewModelFile,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsViewModel.kt",
+                subject = "file",
+                owner = "Settings state split",
+                reason = "the existing ViewModel aggregates general, privacy, backup and signature Settings state",
+                removalPlan = "complete the Settings state split before extending the ViewModel",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ViewModelFile,
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentViewModel.kt",
+                subject = "file",
+                owner = "Signing state split",
+                reason = "the existing ViewModel coordinates signing-session state and placement actions",
+                removalPlan = "extract cohesive signing state responsibilities until the ViewModel is within the limit",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.InjectConstructor,
+                sourceKey = "data/ocr/src/main/java/com/rafaelpaula/beamdocs/ocr/data/worker/OcrWorkProcessor.kt",
+                subject = "OcrWorkProcessor",
+                owner = "OCR worker orchestration",
+                reason = "the existing processor coordinates the current OCR worker dependencies",
+                removalPlan = "extract cohesive OCR worker collaborators until the constructor is within the limit",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.InjectConstructor,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
+                subject = "DocumentDetailViewModel",
+                owner = "Document detail state split",
+                reason = "the existing ViewModel coordinates several pre-existing document-detail responsibilities",
+                removalPlan = "extract cohesive detail responsibilities until the constructor is within the limit",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.InjectConstructor,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsViewModel.kt",
+                subject = "DocumentsViewModel",
+                owner = "Documents list state split",
+                reason = "the existing ViewModel coordinates several pre-existing list and folder responsibilities",
+                removalPlan = "extract cohesive list and folder responsibilities until the constructor is within the limit",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.InjectConstructor,
+                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/usecase/CreatePendingScanSessionUseCase.kt",
+                subject = "CreatePendingScanSessionUseCase",
+                owner = "Pending scan session boundary",
+                reason = "the existing use case coordinates the current pending-session collaborators",
+                removalPlan = "extract Android and storage adapters until the constructor is within the limit",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.InjectConstructor,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsViewModel.kt",
+                subject = "SettingsViewModel",
+                owner = "Settings state split",
+                reason = "the existing ViewModel aggregates several Settings responsibilities",
+                removalPlan = "complete the Settings state split before extending the constructor",
             ),
         )
         val architectureExceptions = listOf(

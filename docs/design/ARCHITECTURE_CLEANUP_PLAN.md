@@ -882,7 +882,7 @@ then `:app:testDebugUnitTest :feature:document:testDebugUnitTest
 The move is import-level and the motion code is byte-identical, but that is an
 argument, not a device pass.
 
-## Slice 19 — The size gate, last
+## Slice 19 — The size gate, last — completed 2026-08-16
 
 **Intent.** The AGENTS.md limits are written but unenforced. This lands only
 after Parts 1–3, so it does not fail on day one and get suppressed.
@@ -907,6 +907,26 @@ count. If CI ever exists, that is where detekt's `LongMethod` and
 removal plan are recorded.
 
 **Risk.** Low, but it will be the slice that surfaces anything Parts 1–3 missed.
+
+**Outcome.** `ModuleDependencyDirectionTest` now enforces all mechanically
+measurable AGENTS.md size limits with symmetric, shrinking baselines. It scans
+all production Kotlin source sets for Compose `*Screen.kt`/`*Route.kt` files
+over 400 lines, `*ViewModel.kt` files over 400 lines and `@Inject constructor`
+declarations with more than eight parameters. A new violation fails the gate;
+so does a baseline entry whose source is brought within the limit, forcing the
+entry to be removed rather than left as stale documentation.
+
+The initial size baseline contains 10 Compose screens/routes, six ViewModels and
+five injected constructors. Every entry names an owner, reason and removal plan.
+The widened feature platform boundary check now scans every
+`feature/*/src/main` Kotlin file rather than only ViewModels; its 32 existing
+pattern matches across 23 files are likewise a documented, shrinking baseline.
+
+The remaining two AGENTS.md limits — single-`@Composable` function size and
+composable parameter count — remain prose-only because reliable enforcement
+needs Kotlin parsing rather than text scanning. The architecture test passes
+with `:app:testDebugUnitTest --tests
+"com.rafaelpaula.beamdocs.architecture.ModuleDependencyDirectionTest"`.
 
 ---
 
