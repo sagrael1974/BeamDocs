@@ -25,7 +25,12 @@ wrapper per artifact kind:
 
 - `DocumentPdfRef`
 - `DocumentThumbnailRef`
+- `DocumentTextArtifactRef`
 - `StagedPdfRef`
+
+The fourth wrapper was added in slice 4A. ADR-3 mints refs for
+`DocumentOcrArtifactEntity` as well, so a three-kind registry could not represent
+every legacy locator the migration has to cover.
 
 The document identity stays `Long`. The UUID identifies the *artifact*, not the
 document, and is never surfaced in logs, analytics or user-visible strings.
@@ -65,6 +70,12 @@ Rules:
   permission regranted. The alternative — restore minting a new ref — is
   acceptable for restore only, and must then be stated per path.
 - `EXPIRED` applies to staging alone and triggers cleanup.
+- The table lists outbound transitions only, which left two inbound edges
+  implicit. Slice 4A made them explicit: `DELETED` is reachable from every
+  non-terminal state (a document can be deleted before its ref was ever verified
+  and before a legacy record materialised), and `EXPIRED` is reachable from every
+  non-terminal state for `STAGED_PDF` alone. Nothing transitions *into*
+  `MIGRATION_PENDING`.
 - **Who verifies:** `REGISTERED → AVAILABLE` runs on the repository-owned IO
   dispatcher, never lazily on first read from a Compose scope. A read of an
   unverified ref returns `REGISTERED` and schedules verification; it does not
@@ -290,6 +301,32 @@ them. Database is at version 23.
 and state machine, with unit tests and no call sites. Defines the lifecycle of
 PDFs, thumbnails, staging and preview cache, the cleanup owner, and the
 dispatcher for every operation.
+
+**Outcome (landed).** Six files in `com.rafaelpaula.beamdocs.core.artifact`
+inside `:core:storage`, the module every `:data:*` and `:feature:*` consumer
+already depends on, in a new package so slice 4C call sites are greppable.
+Nothing imports them yet.
+
+`ArtifactId` is a value class that rejects anything but a canonical lowercase
+UUID and redacts itself in `toString`, as does every `ArtifactRef`; no rejection
+reason in the codec echoes its input, because the input can be a legacy path.
+`ArtifactRefCodec` persists `<kind token>:<uuid>` so a ref read from the wrong
+column is rejected instead of silently resolving to the wrong kind, and
+`looksLikeRef` gives 4B its dual-read discriminator without a full decode.
+
+`ArtifactRecord` enforces the ADR-2 invariants at construction: the
+`ownerType + ownerId` back-reference exists exactly while the row is
+`MIGRATION_PENDING`, owner type and artifact kind agree, and only staging rows
+are `EXPIRED`. `materialized()` flips the state and drops the back-reference in
+one step, which is the atomicity 4E needs. Mapping a corrupt persisted row is
+explicitly the data adapter's job in 4B, not this contract's.
+
+`ArtifactRegistry` and `DocumentArtifactStore` are `suspend`-only and document
+that the implementation owns the IO dispatcher; `hasPendingMigrations()` is the
+completion signal 4F waits on. Two ADR gaps were closed rather than worked
+around — see ADR-1 (fourth kind) and ADR-2 (inbound edges).
+
+29 unit tests, no baseline change.
 
 ## Slice 4B — Database migration, dual-read
 
