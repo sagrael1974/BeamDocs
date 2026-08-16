@@ -5,7 +5,6 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -172,7 +171,7 @@ fun BackupSettingsRoute(
         snackbarHostState = snackbarHostState,
         pendingBackupFolderIntent = pendingBackupFolderIntent,
         onBackupFolderPickerConsumed = { pendingBackupFolderIntent = null },
-        onBackupFolderSelected = viewModel::onBackupFolderSelected,
+        onBackupFolderPicked = viewModel::onBackupFolderPicked,
         onAutoBackupToggleRequested = viewModel::requestAutoBackupToggle,
         onRefreshBackupFolderAccess = viewModel::refreshBackupFolderAccess,
         onBackupNow = viewModel::requestManualBackup,

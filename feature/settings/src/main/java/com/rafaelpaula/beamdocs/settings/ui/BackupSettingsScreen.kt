@@ -2,10 +2,7 @@ package com.rafaelpaula.beamdocs.settings.ui
 
 import android.app.Activity
 import android.app.KeyguardManager
-import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -24,7 +21,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,7 +50,6 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmationDialog
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
-import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,7 +62,7 @@ fun BackupSettingsScreen(
     snackbarHostState: SnackbarHostState,
     pendingBackupFolderIntent: BackupFolderSelectionIntent?,
     onBackupFolderPickerConsumed: () -> Unit,
-    onBackupFolderSelected: (OperationalUri, Int, String?, BackupFolderSelectionIntent) -> Unit,
+    onBackupFolderPicked: (OperationalUri, Int, BackupFolderSelectionIntent) -> Unit,
     onAutoBackupToggleRequested: (Boolean) -> Unit,
     onRefreshBackupFolderAccess: () -> Unit,
     onBackupNow: () -> Unit,
@@ -82,8 +77,6 @@ fun BackupSettingsScreen(
     onRestoreEncryptedBackup: (OperationalUri, CharArray) -> Unit,
     onNavigateBack: () -> Unit
 ) {
-    val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
     var activeBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
     var pendingEncryptedRestoreSource by remember { mutableStateOf<OperationalUri?>(null) }
 
@@ -93,38 +86,13 @@ fun BackupSettingsScreen(
         val selectionIntent = activeBackupFolderIntent ?: BackupFolderSelectionIntent.Neutral
         activeBackupFolderIntent = null
         val uri = result.data?.data ?: return@rememberLauncherForActivityResult
-        val resultFlags = result.data?.flags ?: 0
-        val persistableFlags = resultFlags and (
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        // Raw picker result only: persisting the grant and reading the folder name is a SAF
+        // boundary and lives behind the backup repository.
+        onBackupFolderPicked(
+            OperationalUri.from(uri),
+            result.data?.flags ?: 0,
+            selectionIntent
         )
-        val safeFlags = if (persistableFlags == 0) {
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        } else {
-            persistableFlags
-        }
-        val permissionPersisted = runCatching {
-            context.contentResolver.takePersistableUriPermission(uri, safeFlags)
-        }.isSuccess
-        if (permissionPersisted) {
-            onBackupFolderSelected(
-                OperationalUri.from(uri),
-                safeFlags,
-                resolveBackupFolderDisplayName(context, uri),
-                selectionIntent
-            )
-        } else {
-            coroutineScope.launch {
-                snackbarHostState.showSnackbar(
-                    context.getString(
-                        if (selectionIntent == BackupFolderSelectionIntent.RestoreAuto) {
-                            R.string.restore_auto_failed
-                        } else {
-                            R.string.backup_failed
-                        }
-                    )
-                )
-            }
-        }
     }
     val encryptedRestoreLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -916,22 +884,3 @@ private fun createBackupFolderPickerIntent(): Intent =
         addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
     }
-
-private fun resolveBackupFolderDisplayName(context: Context, treeUri: Uri): String {
-    val documentUri = runCatching {
-        DocumentsContract.buildDocumentUriUsingTree(
-            treeUri,
-            DocumentsContract.getTreeDocumentId(treeUri)
-        )
-    }.getOrNull() ?: return context.getString(R.string.backup_folder_display_fallback)
-    val projection = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-    return runCatching {
-        context.contentResolver.query(documentUri, projection, null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                cursor.getString(0)?.takeIf { it.isNotBlank() }
-            } else {
-                null
-            }
-        }
-    }.getOrNull() ?: context.getString(R.string.backup_folder_display_fallback)
-}

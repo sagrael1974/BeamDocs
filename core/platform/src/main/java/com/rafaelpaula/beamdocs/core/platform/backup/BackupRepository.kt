@@ -10,6 +10,16 @@ import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 
 interface BackupRepository {
+    /**
+     * Persists access to a picked backup folder. [pickerResultFlags] are the grant flags the
+     * picker returned; the implementation normalises them, takes the persistable permission and
+     * resolves the folder name on its own IO dispatcher.
+     */
+    suspend fun persistBackupFolderAccess(
+        treeUri: OperationalUri,
+        pickerResultFlags: Int
+    ): BackupFolderGrant
+
     suspend fun validateBackupFolderAccess(treeUri: OperationalUri): Boolean
     suspend fun runManualBackup(treeUri: OperationalUri): BackupResult
     suspend fun previewAutoRestore(treeUri: OperationalUri): List<AutoRestorePreview>

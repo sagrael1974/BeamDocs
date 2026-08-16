@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProEntitlementDebugController
 import com.rafaelpaula.beamdocs.core.platform.AppVersionInfo
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
@@ -301,55 +302,83 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun onBackupFolderSelected(
+    /**
+     * Takes the raw folder-picker result. Persisting the SAF grant is the repository's job; this
+     * only routes the outcome.
+     */
+    fun onBackupFolderPicked(
         uri: OperationalUri,
-        flags: Int,
-        folderDisplayName: String?,
+        pickerResultFlags: Int,
         intent: BackupFolderSelectionIntent
     ) {
         viewModelScope.launch {
-            // A restore picker is also the shared backup-folder picker, but do not replace a
-            // working folder until the selected location actually contains a restorable backup.
-            if (intent == BackupFolderSelectionIntent.RestoreAuto) {
-                previewAutoRestore(uri, flags, folderDisplayName)
-                return@launch
-            }
-            val saveSucceeded = runCatching {
-                repository.saveBackupFolder(
-                    uri = uri,
-                    persistableFlags = flags,
-                    folderDisplayName = folderDisplayName,
-                    releasePreviousPermission = intent == BackupFolderSelectionIntent.ChangeFolder
-                )
-            }.isSuccess
-            if (!saveSucceeded) {
-                _events.send(
+            when (val grant = backupRepository.persistBackupFolderAccess(uri, pickerResultFlags)) {
+                BackupFolderGrant.Denied -> _events.send(
                     SettingsEvent.ShowError(
-                        if (intent == BackupFolderSelectionIntent.ChangeFolder) {
-                            R.string.backup_change_folder_failed
+                        if (intent == BackupFolderSelectionIntent.RestoreAuto) {
+                            R.string.restore_auto_failed
                         } else {
                             R.string.backup_failed
                         }
                     )
                 )
-                return@launch
+                is BackupFolderGrant.Granted -> onBackupFolderSelected(
+                    uri = grant.treeUri,
+                    flags = grant.persistedFlags,
+                    folderDisplayName = grant.folderDisplayName,
+                    intent = intent
+                )
             }
-            when (intent) {
-                BackupFolderSelectionIntent.ManualBackup -> {
-                    startManualBackup(uri, R.string.backup_folder_saved_backup_started)
-                }
-                BackupFolderSelectionIntent.AutoBackupEnable -> {
-                    repository.setAutoBackupEnabled(true)
-                    enqueueAutoBackupCatchUp()
-                    _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_saved_auto_enabled))
-                }
-                BackupFolderSelectionIntent.ChangeFolder -> {
-                    _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_changed))
-                }
-                BackupFolderSelectionIntent.RestoreAuto -> Unit
-                BackupFolderSelectionIntent.Neutral -> {
-                    _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_selected))
-                }
+        }
+    }
+
+    private suspend fun onBackupFolderSelected(
+        uri: OperationalUri,
+        flags: Int,
+        folderDisplayName: String?,
+        intent: BackupFolderSelectionIntent
+    ) {
+        // A restore picker is also the shared backup-folder picker, but do not replace a
+        // working folder until the selected location actually contains a restorable backup.
+        if (intent == BackupFolderSelectionIntent.RestoreAuto) {
+            previewAutoRestore(uri, flags, folderDisplayName)
+            return
+        }
+        val saveSucceeded = runCatching {
+            repository.saveBackupFolder(
+                uri = uri,
+                persistableFlags = flags,
+                folderDisplayName = folderDisplayName,
+                releasePreviousPermission = intent == BackupFolderSelectionIntent.ChangeFolder
+            )
+        }.isSuccess
+        if (!saveSucceeded) {
+            _events.send(
+                SettingsEvent.ShowError(
+                    if (intent == BackupFolderSelectionIntent.ChangeFolder) {
+                        R.string.backup_change_folder_failed
+                    } else {
+                        R.string.backup_failed
+                    }
+                )
+            )
+            return
+        }
+        when (intent) {
+            BackupFolderSelectionIntent.ManualBackup -> {
+                startManualBackup(uri, R.string.backup_folder_saved_backup_started)
+            }
+            BackupFolderSelectionIntent.AutoBackupEnable -> {
+                repository.setAutoBackupEnabled(true)
+                enqueueAutoBackupCatchUp()
+                _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_saved_auto_enabled))
+            }
+            BackupFolderSelectionIntent.ChangeFolder -> {
+                _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_changed))
+            }
+            BackupFolderSelectionIntent.RestoreAuto -> Unit
+            BackupFolderSelectionIntent.Neutral -> {
+                _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_selected))
             }
         }
     }

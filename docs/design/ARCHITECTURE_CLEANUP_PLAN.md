@@ -569,7 +569,7 @@ rule, not an automated one.
 all green. No on-device pass; the change is compile-classpath only and
 `ThemeMode` is an enum with unchanged package, name and constants.
 
-## Slice 15 — SAF handling out of the backup screen **[PROTECTED: backup]**
+## Slice 15 — SAF handling out of the backup screen **[PROTECTED: backup]** — completed 2026-08-16
 
 **Intent.** `BackupSettingsScreen.kt:96-128` decides which URI permission flags
 to persist and calls `takePersistableUriPermission`; `:920-937` runs a
@@ -595,6 +595,57 @@ plus on-device: pick a folder, revoke access in system settings, re-enter.
 
 **Risk.** Medium. SAF permission loss is silent and only shows up at backup
 time; test the revoke-and-return path explicitly.
+
+**Outcome.** The SAF boundary moved into `:data:backup` as
+`SafBackupFolderAccess`, which normalises the picker's grant flags, takes the
+persistable permission and reads the folder name — all inside
+`withContext(Dispatchers.IO)`, matching `ExternalPdfBackupWriter`. It reuses the
+module-internal `AndroidBackupDocumentTree` instead of running its own
+`DocumentsContract` query, so the display-name lookup exists once.
+
+The contract is `BackupRepository.persistBackupFolderAccess(treeUri,
+pickerResultFlags): BackupFolderGrant` (`core:platform`), deliberately hung on
+the existing repository rather than a new injectable: `SettingsViewModel`
+already sits at the eight-dependency limit, and a separate granter would have
+made it nine.
+
+`BackupSettingsScreen` now forwards the raw picker result
+(`onBackupFolderPicked(OperationalUri, Int, BackupFolderSelectionIntent)`) and
+no longer holds a `LocalContext`, a `rememberCoroutineScope` or a failure
+snackbar of its own. `SettingsViewModel.onBackupFolderPicked` routes the
+outcome: `Denied` emits the existing `restore_auto_failed`/`backup_failed`
+error, `Granted` feeds the unchanged folder-selection logic, which is now a
+private suspend function.
+
+One deliberate behaviour change: a provider with no readable folder name now
+persists `null` instead of the localised fallback string. The UI already falls
+back at render time (`backupFolderDisplayName`), so the label is identical and
+no longer freezes the language chosen at pick time.
+
+Also removed: four dead `android.provider.DocumentsContract` imports left in
+`feature/settings` — the done marker is real, not nominal.
+
+**Automated check.** No new guard. `PlatformPublicApiBoundaryTest` already
+rejects raw `ContentResolver`/`Context` in `core:platform` contracts, which is
+what keeps the new contract honest. The "no `ContentResolver` under
+`feature/settings/`" marker is a grep, not a test; making it automatic belongs
+to slice 19's widened platform gate, not here.
+
+**Verification.** `:app:compileDebugKotlin`, `:feature:settings:testDebugUnitTest`,
+`:data:backup:testDebugUnitTest`, `:core:platform:testDebugUnitTest` and
+`:app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.architecture.*"` — all
+green. A new unit test covers the denied grant: no `saveBackupFolder`, error
+event raised. **Not run: the on-device revoke-and-return pass** — no device in
+this session, and it is the one failure mode unit tests cannot reach.
+
+**Harness repair in the same pass.** `SettingsViewModelBackupFlowTest > settings
+route state is split by owner area` was already failing on this branch before
+the slice: `signatureSettingsState` is built with `flowOn(Dispatchers.IO)`, so
+`advanceUntilIdle()` cannot drain it and the assertion raced. The test now
+awaits that emission on a real dispatcher. The underlying issue — a ViewModel
+pipeline pinned to a hardcoded `Dispatchers.IO` instead of an injected one —
+stays open; fixing it properly needs a dispatcher dependency the ViewModel has
+no room for until it is split.
 
 ## Slice 16 — Split-package baseline and the contract module rename
 

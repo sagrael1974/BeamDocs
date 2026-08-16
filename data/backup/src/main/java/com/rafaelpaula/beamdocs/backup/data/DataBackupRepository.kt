@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.backup.data.usecase.RunAutoRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import kotlinx.coroutines.flow.filterNotNull
@@ -31,8 +32,14 @@ class DataBackupRepository @Inject constructor(
     private val runAutoRestore: RunAutoRestoreUseCase,
     private val runEncryptedRestore: RunEncryptedRestoreUseCase,
     private val requestRegistry: EncryptedBackupRequestRegistry,
+    private val folderAccess: SafBackupFolderAccess,
     private val workManager: WorkManager
 ) : BackupRepository {
+    override suspend fun persistBackupFolderAccess(
+        treeUri: OperationalUri,
+        pickerResultFlags: Int
+    ): BackupFolderGrant = folderAccess.persist(treeUri, pickerResultFlags)
+
     override suspend fun validateBackupFolderAccess(treeUri: OperationalUri): Boolean =
         writer.validateAccess(treeUri)
 

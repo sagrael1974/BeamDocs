@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProEntitlementDebugController
 import com.rafaelpaula.beamdocs.core.platform.AppVersionInfo
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
@@ -26,6 +27,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -156,12 +159,12 @@ class SettingsViewModelBackupFlowTest {
             )
         ).thenThrow(IllegalStateException("save failed"))
         val viewModel = createViewModel()
-        val uri = mock<android.net.Uri>()
+        val uri = OperationalUri.from(mock<android.net.Uri>())
+        grantFolderAccess(uri, displayName = "New")
 
-        viewModel.onBackupFolderSelected(
-            uri = OperationalUri.from(uri),
-            flags = 3,
-            folderDisplayName = "New",
+        viewModel.onBackupFolderPicked(
+            uri = uri,
+            pickerResultFlags = 3,
             intent = BackupFolderSelectionIntent.ChangeFolder
         )
         advanceUntilIdle()
@@ -182,12 +185,12 @@ class SettingsViewModelBackupFlowTest {
             BackupResult(exported = 1, skipped = 0, failed = 0)
         )
         val viewModel = createViewModel()
-        val uri = mock<android.net.Uri>()
+        val uri = OperationalUri.from(mock<android.net.Uri>())
+        grantFolderAccess(uri, displayName = "Manual")
 
-        viewModel.onBackupFolderSelected(
-            uri = OperationalUri.from(uri),
-            flags = 3,
-            folderDisplayName = "Manual",
+        viewModel.onBackupFolderPicked(
+            uri = uri,
+            pickerResultFlags = 3,
             intent = BackupFolderSelectionIntent.ManualBackup
         )
         advanceUntilIdle()
@@ -199,7 +202,8 @@ class SettingsViewModelBackupFlowTest {
     @Test
     fun `restore folder selection reuses shared folder and opens preview`() = runTestWithDispatcher {
         val viewModel = createViewModel()
-        val uri = mock<android.net.Uri>()
+        val uri = OperationalUri.from(mock<android.net.Uri>())
+        grantFolderAccess(uri, displayName = "BeamDocs backup")
         whenever(backupRepository.previewAutoRestore(any<OperationalUri>())).thenReturn(
             listOf(
                 AutoRestorePreview(
@@ -219,16 +223,37 @@ class SettingsViewModelBackupFlowTest {
             )
         )
 
-        viewModel.onBackupFolderSelected(
-            uri = OperationalUri.from(uri),
-            flags = 3,
-            folderDisplayName = "BeamDocs backup",
+        viewModel.onBackupFolderPicked(
+            uri = uri,
+            pickerResultFlags = 3,
             intent = BackupFolderSelectionIntent.RestoreAuto
         )
         advanceUntilIdle()
 
         verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
         verify(backupRepository).previewAutoRestore(any<OperationalUri>())
+    }
+
+    @Test
+    fun `a denied SAF grant never touches the remembered folder`() = runTestWithDispatcher {
+        backupSettingsFlow.value = availableSettings()
+        val uri = OperationalUri.from(mock<android.net.Uri>())
+        whenever(backupRepository.persistBackupFolderAccess(any<OperationalUri>(), any()))
+            .thenReturn(BackupFolderGrant.Denied)
+        val viewModel = createViewModel()
+
+        viewModel.onBackupFolderPicked(
+            uri = uri,
+            pickerResultFlags = 3,
+            intent = BackupFolderSelectionIntent.ChangeFolder
+        )
+        advanceUntilIdle()
+
+        assertEquals(
+            SettingsEvent.ShowError(com.rafaelpaula.beamdocs.core.ui.R.string.backup_failed),
+            viewModel.events.first()
+        )
+        verify(repository, never()).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
     }
 
     @Test
@@ -326,10 +351,12 @@ class SettingsViewModelBackupFlowTest {
             viewModel.privacySettingsState.value
         )
         // The signature area no longer carries a Pro gate (758801cd removed the free
-        // feature gates); it owns the saved signature instead.
+        // feature gates); it owns the saved signature instead. Its pipeline runs on
+        // Dispatchers.IO, so the test scheduler cannot drain it — await the emission on a
+        // real dispatcher instead of reading the value after advanceUntilIdle().
         assertEquals(
             SignatureItem(ref = "signature-ref", createdAt = 42L),
-            viewModel.signatureSettingsState.value.savedSignature
+            awaitSignatureState(viewModel).savedSignature
         )
         assertEquals(true, viewModel.debugProSettingsState.value.isPro)
     }
@@ -401,6 +428,30 @@ class SettingsViewModelBackupFlowTest {
         val viewModel = createViewModel()
 
         assertEquals(fakeAppVersion, viewModel.appVersion)
+    }
+
+    /**
+     * [SettingsViewModel.signatureSettingsState] is produced with `flowOn(Dispatchers.IO)`, which
+     * the test scheduler does not control. Waiting on real time keeps the assertion deterministic
+     * without pinning the ViewModel to the test dispatcher.
+     */
+    private suspend fun awaitSignatureState(viewModel: SettingsViewModel): SignatureSettingsUiState =
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) {
+                viewModel.signatureSettingsState.first { it.savedSignature != null }
+            }
+        }
+
+    /** The SAF grant itself lives in `:data:backup`; here it is a precondition, not the subject. */
+    private suspend fun grantFolderAccess(uri: OperationalUri, displayName: String?) {
+        whenever(backupRepository.persistBackupFolderAccess(any<OperationalUri>(), any()))
+            .thenReturn(
+                BackupFolderGrant.Granted(
+                    treeUri = uri,
+                    persistedFlags = 3,
+                    folderDisplayName = displayName
+                )
+            )
     }
 
     private fun runTestWithDispatcher(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
