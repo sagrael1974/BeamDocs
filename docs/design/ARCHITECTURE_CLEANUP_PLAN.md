@@ -188,7 +188,7 @@ outside a `withContext(dispatchers.io)` block, and no IO in any
 
 **Risk.** Low. Behaviour-preserving; ordering within each method unchanged.
 
-## Slice 4 — `flowOn` the two list pipelines
+## Slice 4 — `flowOn` the two list pipelines — completed 2026-08-16
 
 **Intent.** `DocumentsViewModel.uiState:187` sorts the library, maps every
 document through `SimpleDateFormat`, does a linear `folderList.find` per
@@ -215,6 +215,10 @@ existing `logUiStateTiming` output (`:282`, `:359`) is the before/after measure.
 reduced on a library of 200+ documents.
 
 **Risk.** Medium — the thumbnail side-effect above is a real ordering hazard.
+
+**Landed as** `6dcf709c` (thumbnail-ref mutation lifted out of `combine` into
+`onEach`) and `3f1e47b7` (`flowOn(dispatchers.default)` on both chains plus the
+`folderNamesById` map hoist), in that order.
 
 ## Slice 5 — Stop probing the filesystem per Room emission
 
@@ -434,7 +438,7 @@ moved with the thresholds, so the whole decision is one pure function.
 **Risk.** Low, but it is Smart Organization behaviour — pin the thresholds in a
 test before moving them.
 
-## Slice 12 — Extract `DocumentThumbnailResolver`
+## Slice 12 — Extract `DocumentThumbnailResolver` — completed 2026-08-16
 
 **Intent.** `DocumentsViewModel` owns list state, home state, selection, seven
 filter flows, folder CRUD, startup maintenance *and* a thumbnail cache
@@ -450,6 +454,21 @@ both at once.
 **Done marker.** `DocumentsViewModel` under 800 lines; dependency count 12 → 11.
 
 **Risk.** Low–medium; interacts with slice 4, so land slice 4 first.
+
+**Outcome.** `DocumentThumbnailResolver` (new, `ui/list/`) owns
+`resolvedThumbnails`, `inFlightThumbnails`, the current-refs map, the
+concurrency semaphore and `ThumbnailRequestKey`. The ViewModel constructs it
+with `viewModelScope` + `DocumentsRepository` and only delegates, so the public
+surface (`requestThumbnail`, `invalidateReadableThumbnailCache`, both flows) is
+unchanged and `DocumentsViewModelThumbnailTest` still covers it end to end.
+
+Two done markers were not met and stay open:
+- **1008 → 918 lines**, not under 800. The remaining excess is folder CRUD
+  (`:714-816`), which this plan deliberately defers to its own slice.
+- **Dependency count unchanged at 13.** The resolver is constructed, not
+  injected — it needs `viewModelScope`, and injecting it would have *added* a
+  constructor parameter rather than removing one. The `12 → 11` figure in the
+  scope above was wrong when it was written.
 
 ---
 

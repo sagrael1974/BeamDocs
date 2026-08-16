@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
@@ -51,8 +50,6 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
 
 @HiltViewModel
@@ -143,14 +140,13 @@ class DocumentsViewModel @Inject constructor(
         clearSelection()
     }
 
-    private val _resolvedThumbnails = MutableStateFlow<Map<Long, ResolvedThumbnail>>(emptyMap())
-    val resolvedThumbnails: StateFlow<Map<Long, ResolvedThumbnail>> = _resolvedThumbnails.asStateFlow()
+    private val thumbnailResolver = DocumentThumbnailResolver(
+        scope = viewModelScope,
+        repository = repository
+    )
+    val resolvedThumbnails: StateFlow<Map<Long, ResolvedThumbnail>> = thumbnailResolver.resolvedThumbnails
+    val inFlightThumbnails: StateFlow<Set<ThumbnailRequestKey>> = thumbnailResolver.inFlightThumbnails
 
-    private val _inFlightThumbnails = MutableStateFlow<Set<ThumbnailRequestKey>>(emptySet())
-    val inFlightThumbnails: StateFlow<Set<ThumbnailRequestKey>> = _inFlightThumbnails.asStateFlow()
-
-    private val currentThumbnailRefs = MutableStateFlow<Map<Long, String?>>(emptyMap())
-    private val thumbnailResolveSemaphore = Semaphore(THUMBNAIL_RESOLVE_CONCURRENCY)
     private var fullLibraryStatePrewarmStarted = false
 
     val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
@@ -305,7 +301,7 @@ class DocumentsViewModel @Inject constructor(
         )
     }.flowOn(dispatchers.default)
         .onEach { emission ->
-            updateCurrentThumbnailRefs(
+            thumbnailResolver.updateCurrentThumbnailRefs(
                 documents = emission.documents,
                 isCompleteLibrary = emission.isCompleteLibrary
             )
@@ -396,7 +392,7 @@ class DocumentsViewModel @Inject constructor(
         )
     }.flowOn(dispatchers.default)
         .onEach { emission ->
-            updateCurrentThumbnailRefs(
+            thumbnailResolver.updateCurrentThumbnailRefs(
                 documents = emission.documents,
                 isCompleteLibrary = emission.isCompleteLibrary
             )
@@ -441,34 +437,11 @@ class DocumentsViewModel @Inject constructor(
     }
 
     fun requestThumbnail(documentId: Long, thumbnailRef: String?) {
-        val ref = thumbnailRef?.takeIf { it.isNotBlank() } ?: return
-        val key = ThumbnailRequestKey(documentId = documentId, ref = ref)
-        val currentResolved = _resolvedThumbnails.value[documentId]
-        if (currentResolved?.ref == ref && currentResolved.isReadableCachePresent()) return
-        if (currentResolved?.ref == ref) {
-            _resolvedThumbnails.update { current -> current - documentId }
-        }
-        if (key in _inFlightThumbnails.value) return
-
-        _inFlightThumbnails.update { it + key }
-        viewModelScope.launch {
-            try {
-                val readablePath = thumbnailResolveSemaphore.withPermit {
-                    repository.resolveReadableThumbnail(ref)
-                } ?: return@launch
-                if (currentThumbnailRefs.value[documentId] == ref) {
-                    _resolvedThumbnails.update { current ->
-                        current + (documentId to ResolvedThumbnail(ref = ref, readablePath = readablePath))
-                    }
-                }
-            } finally {
-                _inFlightThumbnails.update { it - key }
-            }
-        }
+        thumbnailResolver.requestThumbnail(documentId, thumbnailRef)
     }
 
     fun invalidateReadableThumbnailCache() {
-        _resolvedThumbnails.value = emptyMap()
+        thumbnailResolver.invalidateReadableThumbnailCache()
     }
 
     fun onAction(action: DocumentsAction) {
@@ -904,31 +877,6 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * [isCompleteLibrary] must be false when [documents] is only a slice of the library (e.g. the
-     * home preview). A partial list may only refresh the refs it knows about – pruning by it would
-     * evict the resolved thumbnails of every other document and make [requestThumbnail] drop their
-     * results as stale.
-     */
-    private fun updateCurrentThumbnailRefs(
-        documents: List<DocumentItem>,
-        isCompleteLibrary: Boolean
-    ) {
-        val refsById = documents.associate { document -> document.id to document.thumbnailRef }
-        if (!isCompleteLibrary) {
-            currentThumbnailRefs.update { current -> current + refsById }
-            return
-        }
-        currentThumbnailRefs.value = refsById
-        val currentIds = refsById.keys
-        _resolvedThumbnails.update { resolved ->
-            resolved.filterKeys { id -> id in currentIds }
-        }
-        _inFlightThumbnails.update { inFlight ->
-            inFlight.filter { request -> request.documentId in currentIds }.toSet()
-        }
-    }
-
     private fun logUiStateTiming(
         startedAt: Long,
         inputCount: Int,
@@ -988,14 +936,8 @@ class DocumentsViewModel @Inject constructor(
     }
 }
 
-data class ThumbnailRequestKey(
-    val documentId: Long,
-    val ref: String
-)
-
 private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
 private const val STARTUP_MAINTENANCE_DELAY_MS = 2_500L
-private const val THUMBNAIL_RESOLVE_CONCURRENCY = 3
 private const val MOVE_TARGET_FOLDER = "folder"
 private const val MOVE_TARGET_UNFILED = "unfiled"
 private const val MOVE_TARGET_SAME_NOOP = "same_target_noop"
