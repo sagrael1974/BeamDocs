@@ -5,10 +5,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Color
-import android.graphics.pdf.PdfDocument
-import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -82,6 +78,7 @@ import com.rafaelpaula.beamdocs.core.security.AppLockGate
 import com.rafaelpaula.beamdocs.core.security.AppLockViewModel
 import com.rafaelpaula.beamdocs.core.security.SecureWindowForRoute
 import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
+import com.rafaelpaula.beamdocs.core.file.PdfHandoffRenderCoordinator
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.postscan.POST_SCAN_PREVIEW_RENDER_WIDTH
@@ -102,12 +99,9 @@ import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
 import com.rafaelpaula.beamdocs.scanner.ui.toMessageRes
 import com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource
 import com.rafaelpaula.beamdocs.settings.ui.SettingsViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 
 @Composable
 fun NavGraph(
@@ -121,6 +115,12 @@ fun NavGraph(
     val context = LocalContext.current
     val activity = context as? Activity
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
+    val handoffRenderCoordinator = remember(context) {
+        EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            PdfHandoffRenderEntryPoint::class.java
+        ).pdfHandoffRenderCoordinator()
+    }
     val previewRenderScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -333,7 +333,10 @@ fun NavGraph(
                     "nav.review_handoff.pdf_preview_render_start",
                     "targetWidthPx" to REVIEW_HANDOFF_TARGET_WIDTH_PX
                 )
-                val bitmap = renderFirstPdfPageForHandoff(context, pendingPreview.uri)
+                val bitmap = handoffRenderCoordinator.renderFirstPage(
+                    uri = pendingPreview.uri,
+                    targetWidthPx = REVIEW_HANDOFF_TARGET_WIDTH_PX
+                )
                 if (
                     pendingPdfReviewPreview == pendingPreview &&
                     !finalReviewReady
@@ -389,7 +392,7 @@ fun NavGraph(
         )
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         previewRenderScope.launch {
-            prewarmPdfRenderer(context.applicationContext)
+            handoffRenderCoordinator.prewarm()
             prewarmPreSaveHeaderRecognizer(context.applicationContext)
         }
         reviewHandoffPreview = null
@@ -907,10 +910,6 @@ private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L
 private const val REVIEW_HANDOFF_FADE_OUT_MILLIS = 220
 private const val REVIEW_HANDOFF_CLEAR_AFTER_MILLIS = REVIEW_HANDOFF_FADE_OUT_MILLIS + 80L
 private const val REVIEW_HANDOFF_TARGET_WIDTH_PX = POST_SCAN_PREVIEW_RENDER_WIDTH
-private const val PDF_RENDERER_WARMUP_FILE_NAME = "beamdocs_pdf_renderer_warmup.pdf"
-
-@Volatile
-private var pdfRendererPrewarmed = false
 
 @Volatile
 private var preSaveHeaderRecognizerPrewarmed = false
@@ -946,50 +945,6 @@ private fun ScanUiState.timelineName(): String = when (this) {
     is ScanUiState.Error -> "Error"
 }
 
-private suspend fun renderFirstPdfPageForHandoff(
-    context: Context,
-    uri: OperationalUri
-): Bitmap? = withContext(Dispatchers.IO) {
-    try {
-        context.contentResolver.openFileDescriptor(uri.unwrapForOperation(), "r")?.use { descriptor ->
-            PdfRenderer(descriptor).use { renderer ->
-                if (renderer.pageCount <= 0) return@withContext null
-                renderer.openPage(0).use { page ->
-                    val width = REVIEW_HANDOFF_TARGET_WIDTH_PX
-                    val height = (width.toFloat() / page.width * page.height).toInt().coerceAtLeast(1)
-                    Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
-                        bitmap.eraseColor(Color.WHITE)
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    }
-                }
-            }
-        }
-    } catch (e: Exception) {
-        null
-    }
-}
-
-private suspend fun prewarmPdfRenderer(context: Context) = withContext(Dispatchers.IO) {
-    if (pdfRendererPrewarmed) return@withContext
-    runCatching {
-        val warmupFile = File(context.cacheDir, PDF_RENDERER_WARMUP_FILE_NAME)
-        writeWarmupPdf(warmupFile)
-        ParcelFileDescriptor.open(warmupFile, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-            PdfRenderer(descriptor).use { renderer ->
-                if (renderer.pageCount > 0) {
-                    renderer.openPage(0).use { page ->
-                        val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        bitmap.recycle()
-                    }
-                }
-            }
-        }
-        warmupFile.delete()
-        pdfRendererPrewarmed = true
-    }
-}
-
 private suspend fun prewarmPreSaveHeaderRecognizer(context: Context) {
     if (preSaveHeaderRecognizerPrewarmed) return
     val recognizer = EntryPointAccessors.fromApplication(
@@ -1012,16 +967,10 @@ private interface SignedCopyShareEntryPoint {
     fun documentsRepository(): DocumentsRepository
 }
 
-private fun writeWarmupPdf(file: File) {
-    val document = PdfDocument()
-    try {
-        val pageInfo = PdfDocument.PageInfo.Builder(1, 1, 1).create()
-        val page = document.startPage(pageInfo)
-        document.finishPage(page)
-        file.outputStream().use(document::writeTo)
-    } finally {
-        document.close()
-    }
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+private interface PdfHandoffRenderEntryPoint {
+    fun pdfHandoffRenderCoordinator(): PdfHandoffRenderCoordinator
 }
 
 @Composable
