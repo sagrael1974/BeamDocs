@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeResult
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeSource
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
@@ -553,6 +554,7 @@ class DocumentsViewModelThumbnailTest {
                 reminderScheduler = FakeReminderScheduler()
             ),
             thumbnailRepairScheduler = thumbnailRepairScheduler,
+            dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher),
             privacyLogger = PrivacyLogger()
         )
     }

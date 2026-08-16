@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -66,6 +68,7 @@ class DocumentsViewModel @Inject constructor(
     private val ocrScheduler: OcrScheduler,
     private val deleteDocumentReminder: DeleteDocumentReminderUseCase,
     private val thumbnailRepairScheduler: DocumentThumbnailRepairScheduler,
+    private val dispatchers: CoroutineDispatchers,
     private val privacyLogger: PrivacyLogger
 ) : ViewModel() {
 
@@ -193,6 +196,7 @@ class DocumentsViewModel @Inject constructor(
     ) { query: String, order: SortOrder, filters: FilterInputs, source: DocumentsSourceData ->
         val catFilter = filters.categoryFilter
         val folderList = filters.folders
+        val folderNamesById = folderList.associate { folder -> folder.id to folder.name }
         val activeQuickFilter = filters.quickFilter
         val docs = source.documents
         val reminders = source.reminders
@@ -208,7 +212,7 @@ class DocumentsViewModel @Inject constructor(
         }
 
         val mapped = sortedDocs.map { doc ->
-            val name = folderList.find { it.id == doc.folderId }?.name
+            val name = doc.folderId?.let(folderNamesById::get)
             doc.toUiModel()
                 .withResolvedThumbnail(thumbnailMap[doc.id])
                 .copy(folderName = name)
@@ -299,18 +303,21 @@ class DocumentsViewModel @Inject constructor(
             documents = docs,
             isCompleteLibrary = true
         )
-    }.onEach { emission ->
-        updateCurrentThumbnailRefs(
-            documents = emission.documents,
-            isCompleteLibrary = emission.isCompleteLibrary
-        )
-    }.map { emission ->
-        emission.state
-    }.catch { e ->
-        privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))
-        errorTracker.logNonFatal(e, "documents_load_failed")
-        emit(DocumentsUiState.Error(R.string.error_load_failed))
-    }.stateIn(
+    }.flowOn(dispatchers.default)
+        .onEach { emission ->
+            updateCurrentThumbnailRefs(
+                documents = emission.documents,
+                isCompleteLibrary = emission.isCompleteLibrary
+            )
+        }
+        .map { emission ->
+            emission.state
+        }
+        .catch { e ->
+            privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))
+            errorTracker.logNonFatal(e, "documents_load_failed")
+            emit(DocumentsUiState.Error(R.string.error_load_failed))
+        }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = DocumentsUiState.Loading
@@ -336,8 +343,9 @@ class DocumentsViewModel @Inject constructor(
         folderList: List<FolderItem> ->
         val startedAt = System.currentTimeMillis()
         val docs = homeRecent.previewDocs
+        val folderNamesById = folderList.associate { folder -> folder.id to folder.name }
         val mapped = docs.map { doc ->
-            val name = folderList.find { it.id == doc.folderId }?.name
+            val name = doc.folderId?.let(folderNamesById::get)
             doc.toUiModel()
                 .withResolvedThumbnail(thumbnailMap[doc.id])
                 .copy(folderName = name)
@@ -386,18 +394,21 @@ class DocumentsViewModel @Inject constructor(
             documents = docs,
             isCompleteLibrary = false
         )
-    }.onEach { emission ->
-        updateCurrentThumbnailRefs(
-            documents = emission.documents,
-            isCompleteLibrary = emission.isCompleteLibrary
-        )
-    }.map { emission ->
-        emission.state
-    }.catch { e ->
-        privacyLogger.error(SafeErrorCode.of("documents_home_observe_failed"))
-        errorTracker.logNonFatal(e, "documents_home_load_failed")
-        emit(DocumentsUiState.Error(R.string.error_load_failed))
-    }.stateIn(
+    }.flowOn(dispatchers.default)
+        .onEach { emission ->
+            updateCurrentThumbnailRefs(
+                documents = emission.documents,
+                isCompleteLibrary = emission.isCompleteLibrary
+            )
+        }
+        .map { emission ->
+            emission.state
+        }
+        .catch { e ->
+            privacyLogger.error(SafeErrorCode.of("documents_home_observe_failed"))
+            errorTracker.logNonFatal(e, "documents_home_load_failed")
+            emit(DocumentsUiState.Error(R.string.error_load_failed))
+        }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = DocumentsUiState.Success(documents = emptyList())
