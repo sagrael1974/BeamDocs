@@ -11,6 +11,8 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.rafaelpaula.beamdocs.core.file.usePage
+import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -74,10 +76,10 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
             if (!pdfFile.exists()) return@withContext noSignal(startedAt, "missing")
 
             ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                PdfRenderer(pfd).use { renderer ->
+                PdfRenderer(pfd).usePdfRenderer { renderer ->
                     if (renderer.pageCount <= 0) return@withContext noSignal(startedAt, "empty")
                     coroutineContext.ensureActive()
-                    renderer.openPage(0).use { page ->
+                    renderer.openPage(0).usePage { page ->
                         val spec = PreSaveHeaderRenderPolicy.calculate(page.width, page.height)
                         val bitmap = renderHeader(page, spec)
                         try {
@@ -233,17 +235,3 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         )
     }
 }
-
-private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T =
-    try {
-        block(this)
-    } finally {
-        close()
-    }
-
-private inline fun <T> PdfRenderer.Page.use(block: (PdfRenderer.Page) -> T): T =
-    try {
-        block(this)
-    } finally {
-        close()
-    }

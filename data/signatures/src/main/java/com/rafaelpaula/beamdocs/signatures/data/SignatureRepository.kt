@@ -12,6 +12,9 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
+import com.rafaelpaula.beamdocs.core.file.renderPageBitmap
+import com.rafaelpaula.beamdocs.core.file.usePage
+import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
@@ -163,15 +166,10 @@ class SignatureRepository @Inject constructor(
     private fun decodePdfFirstPage(uri: OperationalUri): Bitmap? {
         val pfd = context.contentResolver.openFileDescriptor(uri.unwrapForOperation(), "r") ?: return null
         return pfd.use {
-            PdfRenderer(it).use { renderer ->
+            PdfRenderer(it).usePdfRenderer { renderer ->
                 if (renderer.pageCount == 0) return null
-                renderer.openPage(0).use { page ->
-                    val width = 1200
-                    val height = (width.toFloat() / page.width * page.height).toInt().coerceAtLeast(1)
-                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                    bitmap.eraseColor(Color.WHITE)
-                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    bitmap
+                renderer.openPage(0).usePage { page ->
+                    page.renderPageBitmap(PDF_FIRST_PAGE_WIDTH_PX)
                 }
             }
         }
@@ -404,23 +402,8 @@ class SignatureRepository @Inject constructor(
         return samples[index].coerceIn(160, 255)
     }
 
-    private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
-
-    private inline fun <T> PdfRenderer.Page.use(block: (PdfRenderer.Page) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
-
     private companion object {
+        const val PDF_FIRST_PAGE_WIDTH_PX = 1200
         const val DEFAULT_WIPE_CHUNK = 64 * 1024
     }
 }

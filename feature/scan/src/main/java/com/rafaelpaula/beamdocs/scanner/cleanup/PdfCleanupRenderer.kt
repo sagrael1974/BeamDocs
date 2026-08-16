@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
+import com.rafaelpaula.beamdocs.core.file.usePage
 import java.io.File
 import java.io.FileOutputStream
 
@@ -30,7 +31,7 @@ internal class PdfCleanupRenderer(
                 } catch (_: Exception) {
                     return CleanupRenderResult.Skipped(ScanCleanupReason.RenderFailed)
                 }
-                page.closeAfterUse {
+                page.usePage {
                     when (val result = renderPage(it, document, index + 1)) {
                         CleanupRenderResult.Success -> Unit
                         is CleanupRenderResult.Skipped -> return result
@@ -133,14 +134,6 @@ internal class PdfCleanupRenderer(
             outputPage.canvas.drawBitmap(bitmap, 0f, 0f, paint)
         } finally {
             document.finishPage(outputPage)
-        }
-    }
-
-    private inline fun <T> PdfRenderer.Page.closeAfterUse(block: (PdfRenderer.Page) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
         }
     }
 

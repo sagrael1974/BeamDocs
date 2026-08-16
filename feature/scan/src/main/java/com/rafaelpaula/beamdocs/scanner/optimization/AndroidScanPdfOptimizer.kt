@@ -8,6 +8,8 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.usePage
+import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -43,7 +45,7 @@ class AndroidScanPdfOptimizer @Inject constructor(
 
         return try {
             ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                PdfRenderer(pfd).use { renderer ->
+                PdfRenderer(pfd).usePdfRenderer { renderer ->
                     val pageCount = renderer.pageCount
                     when (val decision = policy.shouldAttempt(inputFile, pageCount)) {
                         ScanPdfOptimizationDecision.Attempt -> Unit
@@ -104,7 +106,7 @@ class AndroidScanPdfOptimizer @Inject constructor(
                 val page = runCatching { renderer.openPage(index) }.getOrElse {
                     return RenderOptimizedPdfResult.Failed(ScanPdfOptimizationReason.RenderFailed)
                 }
-                page.use {
+                page.usePage {
                     val renderSize = policy.renderSizeForPage(it.width, it.height)
                         ?: return RenderOptimizedPdfResult.Failed(ScanPdfOptimizationReason.RenderSizeUnavailable)
                     val pageResult = addOptimizedPage(document, it, renderSize, index + 1)
@@ -171,7 +173,7 @@ class AndroidScanPdfOptimizer @Inject constructor(
         }
         return try {
             ParcelFileDescriptor.open(outputFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                PdfRenderer(pfd).use { renderer ->
+                PdfRenderer(pfd).usePdfRenderer { renderer ->
                     when {
                         renderer.pageCount != inputPageCount -> ScanPdfOptimizationReason.OutputValidationFailed
                         renderer.pageCount <= 0 -> ScanPdfOptimizationReason.OutputValidationFailed
@@ -228,7 +230,7 @@ class AndroidScanPdfOptimizer @Inject constructor(
     ): Boolean {
         for (index in 0 until pageCount) {
             val expected = expectedPageSizes.getOrNull(index) ?: return false
-            val matches = openPage(index).use { page ->
+            val matches = openPage(index).usePage { page ->
                 page.width == expected.width &&
                     page.height == expected.height &&
                     expected.pixels <= policy.maxPixelsPerPage
@@ -252,21 +254,5 @@ class AndroidScanPdfOptimizer @Inject constructor(
     private sealed interface RenderOptimizedPdfResult {
         data class Success(val pageSizes: List<ScanPdfOptimizationRenderSize>) : RenderOptimizedPdfResult
         data class Failed(val reason: ScanPdfOptimizationReason) : RenderOptimizedPdfResult
-    }
-
-    private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
-
-    private inline fun <T> PdfRenderer.Page.use(block: (PdfRenderer.Page) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
     }
 }

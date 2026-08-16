@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -23,9 +22,9 @@ object PdfPageRenderer {
                 val render: (File) -> Bitmap? = { pdfFile ->
                     val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
                     pfd.use {
-                        PdfRenderer(it).use { renderer ->
-                            if (renderer.pageCount == 0) null else renderer.openPage(0).use { page ->
-                                renderPage(page, targetWidth)
+                        PdfRenderer(it).usePdfRenderer { renderer ->
+                            if (renderer.pageCount == 0) null else renderer.openPage(0).usePage { page ->
+                                page.renderPageBitmap(targetWidth)
                             }
                         }
                     }
@@ -40,28 +39,4 @@ object PdfPageRenderer {
             }.getOrNull()
         }
 
-    private fun renderPage(page: PdfRenderer.Page, targetWidth: Int): Bitmap {
-        val width = targetWidth.coerceAtLeast(1)
-        val height = (width.toFloat() / page.width * page.height).toInt().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        bitmap.eraseColor(Color.WHITE)
-        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-        return bitmap
-    }
-
-    private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
-
-    private inline fun <T> PdfRenderer.Page.use(block: (PdfRenderer.Page) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
 }

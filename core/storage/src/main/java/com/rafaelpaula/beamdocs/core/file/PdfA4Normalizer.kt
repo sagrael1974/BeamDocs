@@ -47,7 +47,7 @@ class PdfA4Normalizer @Inject constructor(
         var pageCount = 0
         val result = runCatching {
             ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                PdfRenderer(pfd).use { renderer ->
+                PdfRenderer(pfd).usePdfRenderer { renderer ->
                     if (renderer.pageCount <= 0) {
                         return@runCatching PdfA4NormalizationResult.Failure(
                             PdfA4NormalizationFailureReason.EMPTY_DOCUMENT
@@ -93,7 +93,7 @@ class PdfA4Normalizer @Inject constructor(
                 val page = runCatching { renderer.openPage(index) }.getOrElse {
                     return PdfA4NormalizationResult.Failure(PdfA4NormalizationFailureReason.PAGE_OPEN_FAILED)
                 }
-                page.use {
+                page.usePage {
                     val pageResult = addNormalizedPage(document, it, index + 1)
                     if (pageResult is PdfA4NormalizationResult.Failure) return pageResult
                 }
@@ -188,20 +188,4 @@ class PdfA4Normalizer @Inject constructor(
             if (outputFile.exists() && !outputFile.delete()) return false
             tempFile.renameTo(outputFile)
         }.getOrDefault(false)
-
-    private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
-
-    private inline fun <T> PdfRenderer.Page.use(block: (PdfRenderer.Page) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
 }

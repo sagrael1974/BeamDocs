@@ -26,7 +26,7 @@ class PdfPageFormatInspector @Inject constructor() {
 
         return runCatching {
             ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                PdfRenderer(pfd).use { renderer ->
+                PdfRenderer(pfd).usePdfRenderer { renderer ->
                     inspect(renderer)
                 }
             }
@@ -55,27 +55,11 @@ class PdfPageFormatInspector @Inject constructor() {
         val pageSizes = buildList {
             for (index in 0 until renderer.pageCount) {
                 val page = renderer.openPage(index)
-                page.use {
+                page.usePage {
                     add(PdfPageSize(widthPt = it.width, heightPt = it.height))
                 }
             }
         }
         return inspect(pageSizes)
-    }
-
-    private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
-
-    private inline fun <T> PdfRenderer.Page.use(block: (PdfRenderer.Page) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
     }
 }

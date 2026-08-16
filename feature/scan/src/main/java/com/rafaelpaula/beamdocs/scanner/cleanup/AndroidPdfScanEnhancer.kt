@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.scanner.cleanup
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +32,7 @@ class AndroidPdfScanEnhancer @Inject constructor(
 
             try {
                 ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                    PdfRenderer(pfd).closeAfterUse { pdfRenderer ->
+                    PdfRenderer(pfd).usePdfRenderer { pdfRenderer ->
                         if (pdfRenderer.pageCount <= 0) {
                             cleanupPartial(outputFile)
                             return@withContext skipped(ScanCleanupReason.NoPages)
@@ -88,7 +89,7 @@ class AndroidPdfScanEnhancer @Inject constructor(
 
     private fun pageCount(path: String): Int {
         return ParcelFileDescriptor.open(File(path), ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-            PdfRenderer(pfd).closeAfterUse { it.pageCount }
+            PdfRenderer(pfd).usePdfRenderer { it.pageCount }
         }
     }
 
@@ -113,12 +114,4 @@ class AndroidPdfScanEnhancer @Inject constructor(
 
     private fun cleanupCode(prefix: String, reason: ScanCleanupReason): SafeErrorCode =
         SafeErrorCode.of("${prefix}_${reason.name.lowercase()}")
-
-    private inline fun <T> PdfRenderer.closeAfterUse(block: (PdfRenderer) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
 }

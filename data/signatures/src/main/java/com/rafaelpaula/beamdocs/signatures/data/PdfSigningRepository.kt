@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.signatures.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -14,6 +13,9 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.renderPageBitmap
+import com.rafaelpaula.beamdocs.core.file.usePage
+import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -53,11 +55,14 @@ class PdfSigningRepository @Inject constructor(
                     if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withReadablePdf null
                     val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
                     pfd.use {
-                        PdfRenderer(it).use { renderer ->
+                        PdfRenderer(it).usePdfRenderer { renderer ->
                             if (!PdfProcessingPolicy.isWithinSigningPageLimit(renderer.pageCount)) return@withReadablePdf null
                             if (pageIndex !in 0 until renderer.pageCount) return@withReadablePdf null
-                            renderer.openPage(pageIndex).use { page ->
-                                renderPage(page, targetWidth).toPagePreview()
+                            renderer.openPage(pageIndex).usePage { page ->
+                                page.renderPageBitmap(
+                                    targetWidth = targetWidth,
+                                    maxPixels = PdfProcessingPolicy.MAX_SIGNING_RENDER_PIXELS
+                                ).toPagePreview()
                             }
                         }
                     }
@@ -132,7 +137,7 @@ class PdfSigningRepository @Inject constructor(
 
                 var actualPageCount = document.pageCount
                 val validationFailure = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                    PdfRenderer(pfd).use { renderer ->
+                    PdfRenderer(pfd).usePdfRenderer { renderer ->
                         actualPageCount = renderer.pageCount
                         when {
                             renderer.pageCount <= 0 -> SignedPdfOutcome.UnreadablePdf
@@ -196,19 +201,6 @@ class PdfSigningRepository @Inject constructor(
             .getOrElse { SignedPdfOutcome.UnreadablePdf }
     }
 
-    private fun renderPage(page: PdfRenderer.Page, targetWidth: Int): Bitmap {
-        val size = PdfProcessingPolicy.calculateBoundedBitmapSize(
-            pageWidth = page.width,
-            pageHeight = page.height,
-            targetWidth = targetWidth.coerceAtLeast(1),
-            maxPixels = PdfProcessingPolicy.MAX_SIGNING_RENDER_PIXELS
-        )
-        val bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
-        bitmap.eraseColor(Color.WHITE)
-        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-        return bitmap
-    }
-
     private fun Bitmap.toPagePreview(): SignaturePagePreview? {
         return try {
             val bytes = ByteArrayOutputStream().use { output ->
@@ -235,21 +227,5 @@ class PdfSigningRepository @Inject constructor(
 
     private companion object {
         private const val PdfExtension = ".pdf"
-    }
-
-    private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
-
-    private inline fun <T> PdfRenderer.Page.use(block: (PdfRenderer.Page) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
     }
 }

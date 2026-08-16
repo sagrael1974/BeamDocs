@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -101,7 +100,7 @@ class PdfFileManager(
 
         return try {
             ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                PdfRenderer(pfd).use { renderer ->
+                PdfRenderer(pfd).usePdfRenderer { renderer ->
                     when {
                         renderer.pageCount <= 0 -> PdfValidationResult.Invalid(PdfValidationError.Empty)
                         !PdfProcessingPolicy.isWithinPageLimit(renderer.pageCount) ||
@@ -127,23 +126,20 @@ class PdfFileManager(
         return try {
             val pdfFile = File(pdfPath)
             val thumbFile = createThumbnailFile(pdfFile.nameWithoutExtension + THUMBNAIL_EXTENSION)
-            val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
-            val renderer = PdfRenderer(pfd)
-            val page = renderer.openPage(0)
-
-            val width = 400
-            val height = (width.toFloat() / page.width * page.height).toInt()
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            bitmap.eraseColor(Color.WHITE)
-            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-
-            FileOutputStream(thumbFile).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).usePdfRenderer { renderer ->
+                    renderer.openPage(0).usePage { page ->
+                        val bitmap = page.renderPageBitmap(THUMBNAIL_WIDTH_PX)
+                        try {
+                            FileOutputStream(thumbFile).use { out ->
+                                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                            }
+                        } finally {
+                            bitmap.recycle()
+                        }
+                    }
+                }
             }
-            page.close()
-            renderer.close()
-            pfd.close()
-            bitmap.recycle()
 
             thumbFile.absolutePath
         } catch (e: Exception) {
@@ -169,12 +165,9 @@ class PdfFileManager(
 
     fun getPageCount(pdfPath: String): Int {
         return try {
-            val pfd = ParcelFileDescriptor.open(File(pdfPath), ParcelFileDescriptor.MODE_READ_ONLY)
-            val renderer = PdfRenderer(pfd)
-            val count = renderer.pageCount
-            renderer.close()
-            pfd.close()
-            count
+            ParcelFileDescriptor.open(File(pdfPath), ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).usePdfRenderer { renderer -> renderer.pageCount }
+            }
         } catch (e: Exception) {
             privacyLogger.warn(SafeErrorCode.of("pdf_page_count_unreadable"))
             1
@@ -219,16 +212,9 @@ class PdfFileManager(
         return false
     }
 
-    private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {
-        return try {
-            block(this)
-        } finally {
-            close()
-        }
-    }
-
     companion object {
         const val MAX_PDF_PAGES = PdfProcessingPolicy.MAX_PDF_PAGES
         const val MAX_PDF_FILE_BYTES = PdfProcessingPolicy.MAX_PDF_FILE_BYTES
+        private const val THUMBNAIL_WIDTH_PX = 400
     }
 }

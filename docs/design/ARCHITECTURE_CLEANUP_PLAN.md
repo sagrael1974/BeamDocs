@@ -474,7 +474,7 @@ Two done markers were not met and stay open:
 
 # Part 4 — Module hygiene
 
-## Slice 13 — One `PdfRenderer` closing helper
+## Slice 13 — One `PdfRenderer` closing helper — completed 2026-08-16
 
 **Intent.** A `close()`-in-`finally` wrapper is re-implemented 11 times across
 five modules (`PdfA4Normalizer`, `PdfFileManager`, `PdfPageFormatInspector`,
@@ -493,6 +493,37 @@ five modules (`PdfA4Normalizer`, `PdfFileManager`, `PdfPageFormatInspector`,
 
 **Risk.** Low, but every call site touches file descriptors — verify no leak
 with StrictMode `detectLeakedClosableObjects`.
+
+**Outcome.** `core/storage/.../PdfRendererClosing.kt` now owns `usePdfRenderer`,
+`usePage` and `renderPageBitmap`; all eleven local wrappers are gone, as are the
+three copies of `renderPage(page, targetWidth)`.
+
+`renderPageBitmap(targetWidth, maxPixels = Long.MAX_VALUE, renderMode = …)`
+folds both sizing shapes into one call: the signing paths pass
+`PdfProcessingPolicy.MAX_SIGNING_RENDER_PIXELS`, the unbounded thumbnail/preview
+paths take the default, which makes `calculateBoundedBitmapSize` degenerate to
+the plain aspect-ratio calculation they used before. The page-clipped header
+render in `AndroidPreSaveHeaderRecognizer` and the policy-sized render loops in
+`PdfA4Normalizer` / `AndroidScanPdfOptimizer` / `PdfCleanupRenderer` keep their
+own bitmap construction — they need a destination `Rect`/`Matrix` or an
+OOM-guarded allocation — and only swapped their close wrappers.
+
+Two things beyond the stated scope, both in the same file the slice touched:
+`PdfFileManager.generateThumbnail` and `getPageCount` closed the renderer and
+descriptor by hand *after* the work instead of in a `finally`, so any throw
+leaked both. They now go through the helper.
+
+**Automated check.** `app/src/test/.../architecture/PdfRendererClosingGuardTest.kt`
+scans every included module's `src/main` and fails if a scoped-use extension on
+`PdfRenderer`/`PdfRenderer.Page` is declared outside `PdfRendererClosing.kt`.
+
+**Verification.** `:app:compileDebugKotlin`, then `:core:storage:`,
+`:data:signatures:` and `:feature:scan:testDebugUnitTest` plus the architecture
+guards in `:app:testDebugUnitTest` — all green.
+`:data:ocr:testDebugUnitTest` could not run: `OcrWorkProcessorTest`'s
+`FakeSettingsRepository` does not implement `setScreenshotsAllowed`, a
+pre-existing break on this branch unrelated to this slice. No StrictMode
+on-device pass was run.
 
 ## Slice 14 — `ThemeMode` out of `core:settings`
 
