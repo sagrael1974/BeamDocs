@@ -2,8 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.detail.SmartOutcome
-import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartNamePrivacyUiState
 
 /**
  * Display trust of a Smart suggestion, driving the strip's two states:

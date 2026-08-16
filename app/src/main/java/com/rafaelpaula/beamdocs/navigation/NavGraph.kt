@@ -90,8 +90,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
-import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
+import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
+import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult

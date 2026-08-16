@@ -75,24 +75,25 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailAction
-import com.rafaelpaula.beamdocs.documents.ui.detail.ReminderDatePickerDialog
-import com.rafaelpaula.beamdocs.documents.ui.detail.ReminderOptionRow
-import com.rafaelpaula.beamdocs.documents.ui.detail.formatLocalizedDate
-import com.rafaelpaula.beamdocs.documents.ui.detail.handleOpen
-import com.rafaelpaula.beamdocs.documents.ui.detail.handlePrint
-import com.rafaelpaula.beamdocs.documents.ui.detail.handleShare
-import com.rafaelpaula.beamdocs.documents.ui.detail.toReminderIsoDate
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailController
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
-import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSeed
-import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionUiState
-import com.rafaelpaula.beamdocs.documents.ui.detail.SmartOutcome
-import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiInput
-import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiPolicy
-import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderDatePickerDialog
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderOptionRow
+import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
+import com.rafaelpaula.beamdocs.documents.ui.contract.handleOpen
+import com.rafaelpaula.beamdocs.documents.ui.contract.handlePrint
+import com.rafaelpaula.beamdocs.documents.ui.contract.handleShare
+import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
+import com.rafaelpaula.beamdocs.documents.ui.contract.toReminderIsoDate
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed
+import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiInput
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiPolicy
+import com.rafaelpaula.beamdocs.documents.ui.contract.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.DiscardScanDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanDetailsSheet
@@ -101,8 +102,8 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanFolderOverl
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanOverflowMenu
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanSmartSuggestionSheet
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanPreviewOverlays
-import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
-import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
+import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
+import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -777,7 +778,7 @@ private fun PostScanReviewContent(
         ?: visibleDueDateSuggestion?.dueDate?.toDisplayDueDate()
     val analysisSummaryText = analysisSummary?.parts?.joinToString(" - ")
     val privacyNote = when (namePrivacyState) {
-        com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState.KeptPrivate ->
+        com.rafaelpaula.beamdocs.documents.ui.contract.SmartNamePrivacyUiState.KeptPrivate ->
             stringResource(R.string.smart_name_privacy_note)
         null -> null
     }

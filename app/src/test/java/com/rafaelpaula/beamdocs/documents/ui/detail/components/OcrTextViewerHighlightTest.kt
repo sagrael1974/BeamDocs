@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntityType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextLayoutFormatter
+import com.rafaelpaula.beamdocs.documents.ui.contract.buildHighlightedBlockText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

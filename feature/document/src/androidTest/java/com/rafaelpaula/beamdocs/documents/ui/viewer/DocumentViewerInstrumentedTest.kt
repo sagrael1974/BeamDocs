@@ -18,8 +18,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerEvent.CollapseOcr
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerEvent.ShowOcr
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent.CollapseOcr
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent.ShowOcr
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

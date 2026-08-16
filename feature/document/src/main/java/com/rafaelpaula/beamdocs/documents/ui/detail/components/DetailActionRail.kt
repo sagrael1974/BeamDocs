@@ -55,11 +55,11 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiInput
-import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiPolicy
-import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
-import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiInput
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiPolicy
+import com.rafaelpaula.beamdocs.documents.ui.contract.AnalysisSummaryUi
+import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
 
 @Composable
 internal fun DetailDocumentControlPanel(

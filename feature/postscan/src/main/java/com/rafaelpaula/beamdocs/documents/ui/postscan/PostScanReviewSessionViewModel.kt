@@ -12,8 +12,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
-import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSeed
-import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSource
+import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed
+import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException

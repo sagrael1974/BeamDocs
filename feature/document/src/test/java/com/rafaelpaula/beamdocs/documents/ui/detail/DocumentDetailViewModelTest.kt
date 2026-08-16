@@ -49,6 +49,16 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.SavePostScanReviewUseCa
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed
+import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartPolicyReason
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionFingerprint
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiInput
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiPolicy
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers

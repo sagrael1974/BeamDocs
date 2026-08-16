@@ -29,8 +29,8 @@ import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
-import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
+import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
+import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchStateHolder
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState

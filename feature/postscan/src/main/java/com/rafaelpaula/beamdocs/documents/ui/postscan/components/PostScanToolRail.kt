@@ -24,6 +24,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 
 @Composable
 internal fun PostScanToolRail(

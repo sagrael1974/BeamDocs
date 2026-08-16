@@ -281,11 +281,11 @@ Lock, renderer bounds and large PDF behavior.
 
 ### OCR, Smart Naming And Smart Recognition
 
-- `data/ocr/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/OcrWorker.kt`
-- `data/ocr/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/OcrWorkProcessor.kt`
-- `data/ocr/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/WorkManagerOcrScheduler.kt`
-- `data/ocr/src/main/java/com/rafaelpaula/beamdocs/core/ocr/OcrManager.kt`
-- `data/ocr/src/main/java/com/rafaelpaula/beamdocs/core/ocr/OcrRenderPolicy.kt`
+- `data/ocr/src/main/java/com/rafaelpaula/beamdocs/ocr/data/worker/OcrWorker.kt`
+- `data/ocr/src/main/java/com/rafaelpaula/beamdocs/ocr/data/worker/OcrWorkProcessor.kt`
+- `data/ocr/src/main/java/com/rafaelpaula/beamdocs/ocr/data/worker/WorkManagerOcrScheduler.kt`
+- `data/ocr/src/main/java/com/rafaelpaula/beamdocs/ocr/data/OcrManager.kt`
+- `data/ocr/src/main/java/com/rafaelpaula/beamdocs/ocr/data/OcrRenderPolicy.kt`
 - `domain/ocr/src/main/java/com/rafaelpaula/beamdocs/core/ocr/CanonicalOcrLayout.kt`
 - `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/intelligence/DocumentIntelligenceAnalyzer.kt`
 - `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/intelligence/DocumentUnderstandingEngine.kt`
@@ -305,9 +305,9 @@ generation, release/debug model boundary and benchmark/export redaction.
 - `feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt`
 - `feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt`
 - `feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt`
-- `ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/DocumentDetailController.kt`
-- `ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/DocumentDetailUiState.kt`
-- `ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/DocumentDetailUiModel.kt`
+- `ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/DocumentDetailController.kt`
+- `ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/DocumentDetailUiState.kt`
+- `ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/DocumentDetailUiModel.kt`
 - `core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/BeamUi.kt`
 
 Review focus: Compose state ownership, no business logic in composables, no raw
@@ -382,7 +382,7 @@ Start with these when reviewing architecture or release readiness:
 - `feature/postscan/src/test/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionViewModelTest.kt`
 - `feature/postscan/src/test/java/com/rafaelpaula/beamdocs/documents/ui/postscan/FinalizePendingScanSessionUseCaseTest.kt`
 - `feature/postscan/src/test/java/com/rafaelpaula/beamdocs/documents/ui/postscan/DiscardPendingScanSessionUseCaseTest.kt`
-- `data/ocr/src/test/java/com/rafaelpaula/beamdocs/documents/data/worker/OcrWorkProcessorTest.kt`
+- `data/ocr/src/test/java/com/rafaelpaula/beamdocs/ocr/data/worker/OcrWorkProcessorTest.kt`
 - `core/storage/src/test/java/com/rafaelpaula/beamdocs/core/file/EncryptedSecureDocumentStoreTest.kt`
 - `core/storage/src/test/java/com/rafaelpaula/beamdocs/core/file/ShareManagerTest.kt`
 - `data/backup/src/test/java/com/rafaelpaula/beamdocs/backup/data/BdbakArchiveCodecTest.kt`

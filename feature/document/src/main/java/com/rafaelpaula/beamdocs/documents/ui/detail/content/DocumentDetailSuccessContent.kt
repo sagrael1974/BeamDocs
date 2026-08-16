@@ -40,10 +40,10 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamPageOverlaySurface
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailOverlayState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailSigningState
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailCollapsedOcrDock
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentControlPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailGoToLastPageHint
@@ -53,11 +53,11 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailSigningBott
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.previewArtifactName
 import com.rafaelpaula.beamdocs.documents.ui.detail.rememberOcrBodyNestedScrollConnection
-import com.rafaelpaula.beamdocs.documents.ui.detail.sharePlainText
+import com.rafaelpaula.beamdocs.documents.ui.contract.sharePlainText
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewer
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerEvent
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi

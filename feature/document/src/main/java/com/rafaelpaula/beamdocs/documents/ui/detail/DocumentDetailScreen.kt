@@ -39,6 +39,9 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOpeningContent
@@ -47,7 +50,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailSigningBott
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailSuccessContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.sheets.DocumentDetailOverlays
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
+import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerBackResult
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot

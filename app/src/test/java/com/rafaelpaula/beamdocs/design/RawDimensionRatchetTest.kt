@@ -101,8 +101,12 @@ class RawDimensionRatchetTest {
          * The grouped-surface slice had left the tree at 125 without moving this
          * ceiling, so the ratchet was already red before this slice; 121 is the
          * measured count, not a relaxation.
+         *
+         * 120 - measured at HEAD before the split-package slice; an earlier slice
+         * removed a literal without lowering the ceiling, so the ratchet was red
+         * again. This only records the ground already gained.
          */
-        private const val MaxRawDimensionLiterals = 121
+        private const val MaxRawDimensionLiterals = 120
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

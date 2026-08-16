@@ -57,6 +57,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrPanelPosition
 import kotlin.math.roundToInt
 
 /**

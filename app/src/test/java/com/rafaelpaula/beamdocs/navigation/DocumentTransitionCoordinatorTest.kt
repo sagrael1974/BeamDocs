@@ -5,7 +5,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
-import com.rafaelpaula.beamdocs.documents.ui.viewer.NormalizedBoundsUi
+import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentThumbnailCacheKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

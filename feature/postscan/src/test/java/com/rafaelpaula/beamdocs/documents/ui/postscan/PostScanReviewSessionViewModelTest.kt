@@ -10,7 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionRes
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
-import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSource
+import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

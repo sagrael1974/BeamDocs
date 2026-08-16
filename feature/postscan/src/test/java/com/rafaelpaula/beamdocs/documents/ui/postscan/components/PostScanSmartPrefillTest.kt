@@ -1,11 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.detail.SmartOutcome
-import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionFingerprint
-import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiInput
-import com.rafaelpaula.beamdocs.documents.ui.detail.SmartSuggestionUiPolicy
-import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionFingerprint
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiInput
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiPolicy
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartNamePrivacyUiState
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

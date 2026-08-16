@@ -17,10 +17,10 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
-import com.rafaelpaula.beamdocs.documents.ui.detail.sharePlainText
-import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerSheetContent
+import com.rafaelpaula.beamdocs.documents.ui.contract.sharePlainText
+import com.rafaelpaula.beamdocs.documents.ui.contract.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.FullDocumentPreviewDialog
 
 /**

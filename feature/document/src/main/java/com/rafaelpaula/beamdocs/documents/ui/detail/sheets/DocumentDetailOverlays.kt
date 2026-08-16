@@ -18,17 +18,17 @@ import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPoli
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailOverlayState
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentInfoSheet
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOverflowSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentTypePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditSheet
 import com.rafaelpaula.beamdocs.documents.ui.list.components.MoveToFolderDialog
-import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
+import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
 
 /**
  * Every dialog and bottom sheet the detail screen puts over its own content.

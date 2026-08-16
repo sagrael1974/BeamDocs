@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.sheets
 
 import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
+import com.rafaelpaula.beamdocs.documents.ui.contract.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.FolderPickerSheet
 
 /**

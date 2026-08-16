@@ -6,6 +6,8 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrPanelPosition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred

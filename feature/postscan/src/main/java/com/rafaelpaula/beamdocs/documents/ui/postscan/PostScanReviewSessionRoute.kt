@@ -60,7 +60,7 @@ import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailController
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewPageNumber
 
 @Composable

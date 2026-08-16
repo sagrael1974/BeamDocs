@@ -25,8 +25,8 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.InlineOcrRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDueDateRow
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
@@ -36,7 +36,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PreviewBox
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SmartReviewStrip
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanBottomBarHeight
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
+import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPreviewHeight
 
 /**

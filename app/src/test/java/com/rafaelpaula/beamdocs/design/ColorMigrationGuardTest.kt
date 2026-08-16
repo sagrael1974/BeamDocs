@@ -159,7 +159,7 @@ class ColorMigrationGuardTest {
         }
 
         val ocrViewer = source(
-            "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/OcrTextViewerDialog.kt"
+            "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewerDialog.kt"
         )
         assertDoesNotContain(ocrViewer, "highlightColor = palette.primary")
         assertDoesNotContain(ocrViewer, "contentColor = palette.primary")

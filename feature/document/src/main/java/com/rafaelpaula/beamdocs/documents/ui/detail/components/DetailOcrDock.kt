@@ -42,7 +42,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.detailOcrPreviewColor
 import com.rafaelpaula.beamdocs.documents.ui.detail.detailOcrPreviewCompactLabel
 

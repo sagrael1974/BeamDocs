@@ -34,12 +34,12 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderUiModel
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.detail.ReminderDatePickerDialog
-import com.rafaelpaula.beamdocs.documents.ui.detail.ReminderOptionRow
-import com.rafaelpaula.beamdocs.documents.ui.detail.formatLocalizedDate
-import com.rafaelpaula.beamdocs.documents.ui.detail.toReminderIsoDate
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderDatePickerDialog
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderOptionRow
+import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
+import com.rafaelpaula.beamdocs.documents.ui.contract.toReminderIsoDate
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)

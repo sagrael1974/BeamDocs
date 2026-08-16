@@ -4,7 +4,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
-import com.rafaelpaula.beamdocs.documents.ui.detail.toDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.toDetailUiModel
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Test

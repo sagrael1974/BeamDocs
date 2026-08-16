@@ -44,6 +44,18 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewResult
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanSmartOutcome
 import com.rafaelpaula.beamdocs.documents.domain.usecase.SavePostScanReviewUseCase
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed
+import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
+import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionField
+import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionFingerprint
+import com.rafaelpaula.beamdocs.documents.ui.contract.toDetailUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.channels.Channel
@@ -118,7 +130,7 @@ class DocumentDetailViewModel @Inject constructor(
     private var documentEnrichmentJob: Job? = null
     private var preSaveHeaderRecognitionJob: Job? = null
     private var preSaveHeaderRecognitionDocumentId: Long? = null
-    private var pendingPreSaveHeaderSeed: com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSeed? = null
+    private var pendingPreSaveHeaderSeed: com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed? = null
     private val appliedPreSaveHeaderSeedSessions = mutableSetOf<String>()
     private var isCreatingA4Copy: Boolean = false
     private var isSavingPostScanReview: Boolean = false

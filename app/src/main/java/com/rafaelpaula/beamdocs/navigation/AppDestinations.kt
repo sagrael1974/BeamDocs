@@ -46,7 +46,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedTransitionCont
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedKey
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
-import com.rafaelpaula.beamdocs.documents.ui.viewer.NormalizedBoundsUi
+import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentsSharedTransitionHost
 import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentThumbnailCacheKey

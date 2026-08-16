@@ -1,0 +1,942 @@
+package com.rafaelpaula.beamdocs.ocr.data.worker
+
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionStage
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextBlock
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
+import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguageConfidenceBand
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNameDecision
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.io.File
+
+class OcrWorkProcessorTest {
+
+    @Test
+    fun `process stores atomic success with normalized text and analysis`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Invoice\n\nTotal 123 PLN",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            )
+        )
+        val analyzer = FakeAnalyzer(
+            result = analysisResult(
+                type = DocumentType.INVOICE,
+                suggestedName = "Acme Invoice 2026-05-26"
+            )
+        )
+
+        val outcome = processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertEquals(StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING), repository.statusUpdates.single())
+        assertEquals(
+            SuccessUpdate(
+                id = DOCUMENT_ID,
+                text = "Invoice Total 123 PLN",
+                category = "invoice",
+                suggestedName = "Acme Invoice 2026-05-26",
+                analysisType = "INVOICE",
+                analysisIssuer = "Acme",
+                analysisDate = "2026-05-26",
+                analysisConfidence = 0.82f,
+                analysisSignalFingerprint = "fingerprint-v1",
+                namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
+                namingSuppressedFieldCount = 0,
+                artifact = repository.successUpdate?.artifact,
+                derivedCache = repository.successUpdate?.derivedCache
+            ),
+            repository.successUpdate
+        )
+        val artifact = repository.successUpdate?.artifact
+        requireNotNull(artifact)
+        assertEquals(DocumentOcrArtifactStatus.READY, artifact.status)
+        assertEquals("OCR", artifact.sourceKind)
+        assertEquals("ML_KIT_TEXT_RECOGNITION_LATIN", artifact.engine)
+        assertEquals(1, artifact.artifactVersion)
+        assertEquals(1, artifact.layoutVersion)
+        assertEquals(1, artifact.readingOrderVersion)
+        assertEquals(1, artifact.derivedTextVersion)
+        assertEquals("Invoice\n\nTotal 123 PLN", artifact.extractedTextSnapshot)
+        assertEquals(
+            CanonicalOcrLayoutCodec.extractedTextHash("Invoice\n\nTotal 123 PLN"),
+            artifact.extractedTextHash
+        )
+        assertEquals(
+            "Invoice\n\nTotal 123 PLN",
+            CanonicalOcrLayoutCodec.decode(requireNotNull(artifact.layoutJson)).extractedTextSnapshot
+        )
+        assertEquals(true, artifact.qualitySummaryJson?.contains("\"overallBand\""))
+        val derivedCache = repository.successUpdate?.derivedCache
+        requireNotNull(derivedCache)
+        assertEquals(artifact.layoutHash, derivedCache.sourceLayoutHash)
+        assertEquals(1, derivedCache.entityExtractorVersion)
+        assertEquals(0, derivedCache.intelligenceVersion)
+        assertNull(derivedCache.smartSummaryJson)
+        assertEquals(true, derivedCache.entitiesJson?.contains("\"containsRawValues\":false"))
+        assertEquals(false, derivedCache.entitiesJson?.contains("Invoice") == true)
+        assertEquals(false, derivedCache.entitiesJson?.contains("123 PLN") == true)
+        assertEquals(1, derivedCache.segmenterVersion)
+        assertEquals(true, derivedCache.segmentsJson?.contains("\"containsRawValues\":false"))
+        assertEquals(true, derivedCache.segmentsJson?.contains("\"type\":\"BODY\""))
+        assertEquals(false, derivedCache.segmentsJson?.contains("Invoice") == true)
+        assertEquals(false, derivedCache.segmentsJson?.contains("123 PLN") == true)
+        assertEquals("Invoice\n\nTotal 123 PLN", analyzer.receivedText)
+        assertEquals(
+            listOf(
+                OcrFlowEvent.WORK_STARTED,
+                OcrFlowEvent.STATUS_PROCESSING_WRITTEN,
+                OcrFlowEvent.EXTRACTION_STARTED,
+                OcrFlowEvent.EXTRACTION_DONE,
+                OcrFlowEvent.ANALYSIS_STARTED,
+                OcrFlowEvent.ANALYSIS_DONE,
+                OcrFlowEvent.SUCCESS_WRITTEN
+            ),
+            repository.flowObserver.events.map { it.event }
+        )
+        assertEquals(
+            mapOf("documentType" to "INVOICE", "confidenceBand" to "HIGH"),
+            repository.flowObserver.events.first { it.event == OcrFlowEvent.ANALYSIS_DONE }.metadata
+        )
+    }
+
+    @Test
+    fun `process stores OCR success without smart metadata when recognition has no strong suggestion`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Loose note with no reliable document type",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            )
+        )
+        val analyzer = FakeAnalyzer(
+            result = analysisResult(
+                type = DocumentType.OTHER,
+                suggestedName = "Suggested name"
+            )
+        )
+
+        val outcome = processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        val update = requireNotNull(repository.successUpdate)
+        assertEquals("Loose note with no reliable document type", update.text)
+        assertNull(update.category)
+        assertNull(update.suggestedName)
+        assertNull(update.analysisType)
+        assertNull(update.analysisIssuer)
+        assertNull(update.analysisDate)
+        assertNull(update.analysisConfidence)
+        assertNull(update.analysisSignalFingerprint)
+        assertEquals(DocumentOcrArtifactStatus.READY, update.artifact?.status)
+    }
+
+    @Test
+    fun `process marks no text when extraction is blank`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(text = "   ", pageCount = 1, successfulPages = 1, failedPages = 0)
+        )
+
+        val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertEquals(
+            listOf(
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.NO_TEXT)
+            ),
+            repository.statusUpdates
+        )
+        assertNull(repository.successUpdate)
+        assertEquals(
+            listOf(
+                OcrFlowEvent.WORK_STARTED,
+                OcrFlowEvent.STATUS_PROCESSING_WRITTEN,
+                OcrFlowEvent.EXTRACTION_STARTED,
+                OcrFlowEvent.EXTRACTION_DONE,
+                OcrFlowEvent.NO_TEXT
+            ),
+            repository.flowObserver.events.map { it.event }
+        )
+    }
+
+    @Test
+    fun `process marks failed when extraction returns null`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(result = null)
+
+        val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertEquals(
+            listOf(
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.FAILED)
+            ),
+            repository.statusUpdates
+        )
+        assertEquals(OcrFlowEvent.EXTRACTION_FAILED, repository.flowObserver.events.last().event)
+    }
+
+    @Test
+    fun `process persists usable text as success on partial page failure`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Page one text",
+                pageCount = 2,
+                successfulPages = 1,
+                failedPages = 1
+            )
+        )
+
+        val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        // Only PROCESSING is written; the document is NOT marked FAILED because it
+        // holds readable text from the pages that succeeded.
+        assertEquals(
+            StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
+            repository.statusUpdates.single()
+        )
+        val update = requireNotNull(repository.successUpdate)
+        assertEquals("Page one text", update.text)
+        assertEquals(DocumentOcrArtifactStatus.READY, update.artifact?.status)
+        // The partial failure is still recorded for observability, ahead of success.
+        val partial = repository.flowObserver.events.first { it.event == OcrFlowEvent.PARTIAL_FAILURE }
+        assertEquals(
+            mapOf("pageCount" to "2", "successfulPages" to "1", "failedPages" to "1"),
+            partial.metadata
+        )
+        assertEquals(OcrFlowEvent.SUCCESS_WRITTEN, repository.flowObserver.events.last().event)
+    }
+
+    @Test
+    fun `process keeps readable text but marks failed when analysis throws`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Readable text",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            )
+        )
+        val analyzer = FakeAnalyzer(error = IllegalStateException("analysis failed"))
+
+        val outcome = processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertEquals(
+            listOf(
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
+                StatusUpdate(DOCUMENT_ID, "Readable text", OcrStatus.FAILED)
+            ),
+            repository.statusUpdates
+        )
+        assertNull(repository.successUpdate)
+        assertEquals(OcrFlowEvent.ANALYSIS_FAILED, repository.flowObserver.events.last().event)
+    }
+
+    @Test
+    fun `process retries transient crashes before final attempt`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(error = IllegalStateException("temporary"))
+
+        val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.RETRY, outcome)
+        assertEquals(listOf(StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING)), repository.statusUpdates)
+        assertEquals(OcrFlowEvent.RETRY_SCHEDULED, repository.flowObserver.events.last().event)
+    }
+
+    @Test
+    fun `process marks failed on final crash attempt`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(error = IllegalStateException("final"))
+
+        val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 2)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertEquals(
+            listOf(
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.FAILED)
+            ),
+            repository.statusUpdates
+        )
+        assertEquals(OcrFlowEvent.FINAL_FAILURE_WRITTEN, repository.flowObserver.events.last().event)
+    }
+
+    @Test
+    fun `process forwards extraction page observation into flow events`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Invoice text",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            ),
+            extractionEvents = listOf(
+                OcrExtractionEvent(
+                    stage = OcrExtractionStage.SOURCE_TRIAGE_DONE,
+                    pageCount = 1,
+                    selectedSource = OcrExtractionSource.OCR.name,
+                    fallbackReason = "NATIVE_TEXT_UNAVAILABLE",
+                    nativeTextAttempted = false,
+                    nativeTextPages = 0,
+                    ocrPages = 1
+                ),
+                OcrExtractionEvent(
+                    stage = OcrExtractionStage.PAGE_RENDER_STARTED,
+                    pageIndex = 0,
+                    pageCount = 1,
+                    width = 1350,
+                    height = 1800
+                ),
+                OcrExtractionEvent(
+                    stage = OcrExtractionStage.PAGE_PREPROCESS_DONE,
+                    pageIndex = 0,
+                    pageCount = 1
+                ),
+                OcrExtractionEvent(
+                    stage = OcrExtractionStage.PAGE_RECOGNITION_DONE,
+                    pageIndex = 0,
+                    pageCount = 1
+                )
+            )
+        )
+
+        processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        val events = repository.flowObserver.events
+        assertEquals(true, events.any { it.event == OcrFlowEvent.PAGE_RENDER_STARTED })
+        assertEquals(true, events.any { it.event == OcrFlowEvent.SOURCE_TRIAGE_DONE })
+        assertEquals(true, events.any { it.event == OcrFlowEvent.PAGE_PREPROCESS_DONE })
+        assertEquals(true, events.any { it.event == OcrFlowEvent.PAGE_RECOGNITION_DONE })
+        assertEquals(
+            mapOf("pageIndex" to "0", "pageCount" to "1", "width" to "1350", "height" to "1800"),
+            events.first { it.event == OcrFlowEvent.PAGE_RENDER_STARTED }.metadata
+        )
+        assertEquals(
+            mapOf(
+                "pageCount" to "1",
+                "selectedSource" to "OCR",
+                "fallbackReason" to "NATIVE_TEXT_UNAVAILABLE",
+                "nativeTextAttempted" to "false",
+                "nativeTextPages" to "0",
+                "ocrPages" to "1"
+            ),
+            events.first { it.event == OcrFlowEvent.SOURCE_TRIAGE_DONE }.metadata
+        )
+    }
+
+    @Test
+    fun `process passes structured OCR layout to analyzer`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Invoice\nTotal 123 PLN",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0,
+                blocks = listOf(
+                    OcrExtractedTextBlock(
+                        pageIndex = 0,
+                        blockIndex = 2,
+                        lines = listOf(
+                            OcrExtractedTextLine("Invoice", pageIndex = 0, blockIndex = 2, lineIndex = 0),
+                            OcrExtractedTextLine("Total 123 PLN", pageIndex = 0, blockIndex = 2, lineIndex = 1)
+                        )
+                    )
+                )
+            )
+        )
+        val analyzer = FakeAnalyzer()
+
+        processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(listOf("Invoice", "Total 123 PLN"), analyzer.receivedDocumentText?.rawLines)
+        assertEquals(0, analyzer.receivedDocumentText?.lines?.get(0)?.pageIndex)
+        assertEquals(2, analyzer.receivedDocumentText?.lines?.get(0)?.blockIndex)
+        assertEquals(
+            "Invoice\nTotal 123 PLN",
+            repository.successUpdate?.artifact?.extractedTextSnapshot
+        )
+    }
+
+    @Test
+    fun `process passes detailed naming mode from settings to analyzer`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Invoice FV/123/2026\nSeller ACME Energy GmbH",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            )
+        )
+        val analyzer = FakeAnalyzer()
+        val settingsRepository = FakeSettingsRepository(DocumentNamingMode.DETAILED)
+
+        processor(repository, extractor, analyzer, settingsRepository).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(DocumentNamingMode.DETAILED, analyzer.receivedNamingMode)
+    }
+
+    @Test
+    fun `process passes detected language to analyzer without persisting it as smart metadata`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Rechnung\nVersicherung\nFinanzamt",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            )
+        )
+        val analyzer = FakeAnalyzer()
+        val language = DetectedLanguage("de", DetectedLanguageConfidenceBand.HIGH)
+        val languageDetector = FakeLanguageDetector(result = language)
+
+        processor(
+            repository = repository,
+            extractor = extractor,
+            analyzer = analyzer,
+            languageDetector = languageDetector
+        ).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(language, analyzer.receivedDetectedLanguage)
+        assertEquals("Rechnung\nVersicherung\nFinanzamt", languageDetector.receivedText?.rawText)
+        assertNull(repository.successUpdate?.analysisType)
+        assertNull(repository.successUpdate?.analysisIssuer)
+        assertNull(repository.successUpdate?.analysisDate)
+    }
+
+    @Test
+    fun `process falls back when language detector fails`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Readable text",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            )
+        )
+        val analyzer = FakeAnalyzer()
+
+        val outcome = processor(
+            repository = repository,
+            extractor = extractor,
+            analyzer = analyzer,
+            languageDetector = FakeLanguageDetector(error = IllegalStateException("unavailable"))
+        ).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertNull(analyzer.receivedDetectedLanguage)
+        assertEquals(OcrFlowEvent.SUCCESS_WRITTEN, repository.flowObserver.events.last().event)
+    }
+
+    @Test
+    fun `process preserves native PDF text source for analyzer`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Invoice FV/123/2026\nSeller ACME Energy GmbH\nTotal due 123,45 EUR",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0,
+                source = OcrExtractionSource.NATIVE_PDF_TEXT
+            )
+        )
+        val analyzer = FakeAnalyzer()
+
+        processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrTextSource.NATIVE_PDF_TEXT, analyzer.receivedDocumentText?.source)
+        assertEquals(OcrExtractionSource.NATIVE_PDF_TEXT.name, repository.successUpdate?.artifact?.sourceKind)
+        assertEquals("ANDROID_NATIVE_PDF_TEXT", repository.successUpdate?.artifact?.engine)
+    }
+
+    private fun processor(
+        repository: FakeDocumentsRepository,
+        extractor: FakeOcrTextExtractor,
+        analyzer: FakeAnalyzer = FakeAnalyzer(),
+        settingsRepository: SettingsRepository = FakeSettingsRepository(),
+        languageDetector: DocumentLanguageDetector = FakeLanguageDetector()
+    ) = OcrWorkProcessor(
+        repository,
+        extractor,
+        FakeSecureDocumentStore,
+        analyzer,
+        settingsRepository,
+        TextCleaner(),
+        repository.flowObserver,
+        PrivacyLogger(),
+        languageDetector = languageDetector
+    )
+
+    private fun analysisResult(
+        type: DocumentType = DocumentType.INVOICE,
+        suggestedName: String = "Suggested name",
+        analysisSignalFingerprint: String? = "fingerprint-v1"
+    ) = DocumentAnalysisResult(
+        suggestedName = suggestedName,
+        nameDecision = nameDecision(suggestedName),
+        documentType = type,
+        entities = DocumentEntities(
+            issuer = "Acme",
+            date = "2026-05-26"
+        ),
+        confidence = ConfidenceBreakdown(
+            overall = 0.82f,
+            type = 0.9f,
+            issuer = 0.8f,
+            date = 0.7f,
+            number = 0.0f,
+            amount = 0.0f
+        ),
+        analysisSignalFingerprint = analysisSignalFingerprint
+    )
+
+    private fun nameDecision(
+        suggestedName: String,
+        finalPrivacyBand: PrivacySafetyBand = PrivacySafetyBand.HIGH
+    ) = DocumentNameDecision(
+        mode = DocumentNamingMode.PRIVATE,
+        suggestedName = suggestedName,
+        privacySafety = PrivacySafetyScore(1f, finalPrivacyBand),
+        semanticConfidence = SemanticConfidenceScore(0.82f, SemanticConfidenceBand.HIGH),
+        suppression = SuppressionPolicyResult(finalPrivacyBand = finalPrivacyBand)
+    )
+
+    private class FakeOcrTextExtractor(
+        private val result: OcrExtractionResult? = OcrExtractionResult(
+            text = "Readable text",
+            pageCount = 1,
+            successfulPages = 1,
+            failedPages = 0
+        ),
+        private val error: Exception? = null,
+        private val extractionEvents: List<OcrExtractionEvent> = listOf(
+            OcrExtractionEvent(
+                stage = OcrExtractionStage.EXTRACTION_DONE,
+                pageCount = result?.pageCount,
+                successfulPages = result?.successfulPages,
+                failedPages = result?.failedPages
+            )
+        )
+    ) : OcrTextExtractor {
+        var receivedPdfPath: String? = null
+            private set
+
+        override suspend fun extract(pdfPath: String, observer: OcrExtractionObserver): OcrExtractionResult? {
+            receivedPdfPath = pdfPath
+            error?.let { throw it }
+            extractionEvents.forEach(observer::record)
+            return result
+        }
+    }
+
+    private object FakeSecureDocumentStore : SecureDocumentStore {
+        override fun savePdf(sourceUri: com.rafaelpaula.beamdocs.core.privacy.OperationalUri, fileName: String): String? =
+            unsupported()
+
+        override fun securePdf(plainPdfPath: String): String? = plainPdfPath
+
+        override fun <T> withReadablePdf(
+            pdfPath: String,
+            purpose: ReadablePdfPurpose,
+            block: (File) -> T
+        ): T? = File(pdfPath).let(block)
+
+        override suspend fun <T> withReadablePdfSuspending(
+            pdfPath: String,
+            purpose: ReadablePdfPurpose,
+            block: suspend (File) -> T
+        ): T? = block(File(pdfPath))
+
+        override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = File(pdfPath)
+
+        override fun isSecurePath(path: String): Boolean = false
+
+        override fun exists(path: String): Boolean = true
+
+        override fun validatePdf(pdfPath: String): PdfValidationResult =
+            unsupported()
+
+        override fun generateThumbnail(pdfPath: String): String? =
+            unsupported()
+
+        override fun renamePdf(currentPath: String, newName: String): String? =
+            unsupported()
+
+        override fun createDocumentFile(fileName: String): File =
+            unsupported()
+
+        override fun deleteArtifact(path: String) = Unit
+
+        private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
+    }
+
+    private class FakeAnalyzer(
+        private val result: DocumentAnalysisResult = DocumentAnalysisResult(
+            suggestedName = "Suggested name",
+            documentType = DocumentType.OTHER,
+            entities = DocumentEntities(),
+            confidence = ConfidenceBreakdown.zero()
+        ),
+        private val error: Exception? = null
+    ) : DocumentIntelligenceAnalyzer {
+        var receivedText: String? = null
+            private set
+        var receivedDocumentText: OcrDocumentText? = null
+            private set
+        var receivedNamingMode: DocumentNamingMode? = null
+            private set
+        var receivedDetectedLanguage: DetectedLanguage? = null
+            private set
+
+        override fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult {
+            error?.let { throw it }
+            receivedText = ocrText
+            return result
+        }
+
+        override fun analyze(
+            ocrText: String,
+            createdAtMillis: Long,
+            namingMode: DocumentNamingMode
+        ): DocumentAnalysisResult {
+            error?.let { throw it }
+            receivedText = ocrText
+            receivedNamingMode = namingMode
+            return result
+        }
+
+        override fun analyze(ocrText: OcrDocumentText, createdAtMillis: Long): DocumentAnalysisResult {
+            error?.let { throw it }
+            receivedText = ocrText.rawText
+            receivedDocumentText = ocrText
+            return result
+        }
+
+        override fun analyze(
+            ocrText: OcrDocumentText,
+            createdAtMillis: Long,
+            namingMode: DocumentNamingMode
+        ): DocumentAnalysisResult {
+            error?.let { throw it }
+            receivedText = ocrText.rawText
+            receivedDocumentText = ocrText
+            receivedNamingMode = namingMode
+            return result
+        }
+
+        override fun analyze(
+            ocrText: OcrDocumentText,
+            createdAtMillis: Long,
+            namingMode: DocumentNamingMode,
+            detectedLanguage: DetectedLanguage?
+        ): DocumentAnalysisResult {
+            error?.let { throw it }
+            receivedText = ocrText.rawText
+            receivedDocumentText = ocrText
+            receivedNamingMode = namingMode
+            receivedDetectedLanguage = detectedLanguage
+            return result
+        }
+    }
+
+    private class FakeLanguageDetector(
+        private val result: DetectedLanguage? = null,
+        private val error: Exception? = null
+    ) : DocumentLanguageDetector {
+        var receivedText: OcrDocumentText? = null
+            private set
+
+        override suspend fun detect(text: OcrDocumentText): DetectedLanguage? {
+            receivedText = text
+            error?.let { throw it }
+            return result
+        }
+    }
+
+    private class FakeSettingsRepository(
+        initialNamingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE
+    ) : SettingsRepository {
+        override val languageFlow: Flow<String> = MutableStateFlow("system")
+        override val isProUnlockedFlow: Flow<Boolean> = MutableStateFlow(false)
+        override val themeModeFlow: Flow<ThemeMode> = MutableStateFlow(ThemeMode.SYSTEM)
+        override val documentNamingModeFlow: Flow<DocumentNamingMode> = MutableStateFlow(initialNamingMode)
+        override val appLockEnabledFlow: Flow<Boolean> = MutableStateFlow(false)
+        override val hasSeenWelcomeValueFlow: Flow<Boolean> = MutableStateFlow(true)
+        override val backupSettingsFlow: Flow<BackupSettings> = MutableStateFlow(BackupSettings())
+        override val analyticsEnabledFlow: Flow<Boolean> = MutableStateFlow(false)
+        override val screenshotsAllowedFlow: Flow<Boolean> = MutableStateFlow(false)
+
+        override suspend fun setLanguage(language: String) = Unit
+        override suspend fun setThemeMode(mode: ThemeMode) = Unit
+        override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) = Unit
+        override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
+        override suspend fun markWelcomeValueSeen() = Unit
+        override suspend fun saveBackupFolder(
+            uri: OperationalUri,
+            persistableFlags: Int,
+            folderDisplayName: String?,
+            releasePreviousPermission: Boolean
+        ) = Unit
+        override suspend fun setAutoBackupEnabled(enabled: Boolean) = Unit
+        override suspend fun updateBackupFolderAccessState(
+            state: com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
+        ) = Unit
+        override suspend fun updateBackupOutcome(
+            outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState,
+            exportedCount: Int,
+            skippedCount: Int,
+            failedCount: Int,
+            errorType: String?,
+            initialFullBackupCompleted: Boolean
+        ) = Unit
+        override suspend fun updateEncryptedBackupOutcome(
+            outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState,
+            exportedCount: Int,
+            skippedCount: Int,
+            errorType: String?
+        ) = Unit
+        override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
+        override suspend fun setScreenshotsAllowed(enabled: Boolean) = Unit
+    }
+
+    private class FakeDocumentsRepository : DocumentsRepository {
+        val statusUpdates = mutableListOf<StatusUpdate>()
+        val flowObserver = FakeOcrFlowObserver()
+        var successUpdate: SuccessUpdate? = null
+
+        override fun getDocuments(): Flow<List<DocumentItem>> = emptyFlow()
+
+        override suspend fun getDocument(id: Long): DocumentItem? = DocumentItem(
+            id = id,
+            fileName = "scan.pdf",
+            fileUri = "path/to/scan.pdf",
+            thumbnailUri = null,
+            createdAt = 123L,
+            pageCount = 1
+        )
+
+        override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = unsupported()
+        override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
+        override suspend fun repairThumbnails(): Int = unsupported()
+
+        override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
+            statusUpdates += StatusUpdate(id, text, status)
+        }
+
+        override suspend fun updateOcrSuccessWithAnalysis(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
+        ) {
+            successUpdate = SuccessUpdate(
+                id = id,
+                text = text,
+                category = category,
+                suggestedName = suggestedName,
+                analysisType = analysisType,
+                analysisIssuer = analysisIssuer,
+                analysisDate = analysisDate,
+                analysisConfidence = analysisConfidence,
+                analysisSignalFingerprint = analysisSignalFingerprint
+            )
+        }
+
+        override suspend fun updateOcrSuccessWithArtifact(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int,
+            artifact: OcrArtifactWrite,
+            derivedCache: OcrDerivedCacheWrite?
+        ) {
+            successUpdate = SuccessUpdate(
+                id = id,
+                text = text,
+                category = category,
+                suggestedName = suggestedName,
+                analysisType = analysisType,
+                analysisIssuer = analysisIssuer,
+                analysisDate = analysisDate,
+                analysisConfidence = analysisConfidence,
+                analysisSignalFingerprint = analysisSignalFingerprint,
+                namingFinalPrivacyBand = namingFinalPrivacyBand,
+                namingSuppressedFieldCount = namingSuppressedFieldCount,
+                artifact = artifact,
+                derivedCache = derivedCache
+            )
+        }
+
+        override suspend fun saveDocument(
+            fileName: String,
+            fileUri: String,
+            thumbnailUri: String?,
+            pageCount: Int,
+            fileSizeBytes: Long?,
+            requiresSignature: Boolean,
+            sourceType: String,
+            isPending: Boolean
+        ): Long = unsupported()
+
+        override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
+            unsupported()
+
+        override suspend fun saveSignedCopy(
+            sourceDocumentId: Long,
+            fileName: String,
+            fileUri: String,
+            thumbnailUri: String?,
+            pageCount: Int,
+            fileSizeBytes: Long?
+        ): Long = unsupported()
+
+        override suspend fun renameDocument(id: Long, newName: String): Unit = unsupported()
+        override suspend fun renameDocumentWithNameSource(
+            id: Long,
+            newName: String,
+            nameSource: DocumentNameSource
+        ): Unit = unsupported()
+        override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource): Unit = unsupported()
+        override suspend fun deleteDocument(id: Long): Unit = unsupported()
+        override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = unsupported()
+        override suspend fun commitPendingDocument(id: Long): Unit = unsupported()
+        @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
+        override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = unsupported()
+        override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
+        override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
+        override suspend fun updateFavorite(id: Long, isFavorite: Boolean): Unit = unsupported()
+        override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?): Unit =
+            unsupported()
+        override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
+        override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
+        override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit = unsupported()
+        override suspend fun updateDocumentAnalysis(
+            id: Long,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
+        ): Unit = unsupported()
+
+        private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
+    }
+
+    private data class StatusUpdate(
+        val id: Long,
+        val text: String?,
+        val status: OcrStatus
+    )
+
+    private data class SuccessUpdate(
+        val id: Long,
+        val text: String,
+        val category: String?,
+        val suggestedName: String?,
+        val analysisType: String?,
+        val analysisIssuer: String?,
+        val analysisDate: String?,
+        val analysisConfidence: Float?,
+        val analysisSignalFingerprint: String? = null,
+        val namingFinalPrivacyBand: PrivacySafetyBand? = null,
+        val namingSuppressedFieldCount: Int = 0,
+        val artifact: OcrArtifactWrite? = null,
+        val derivedCache: OcrDerivedCacheWrite? = null
+    )
+
+    private class FakeOcrFlowObserver : OcrFlowObserver {
+        val events = mutableListOf<FlowRecord>()
+
+        override fun record(documentId: Long, event: OcrFlowEvent, metadata: Map<String, String>) {
+            events += FlowRecord(documentId, event, metadata)
+        }
+    }
+
+    private data class FlowRecord(
+        val documentId: Long,
+        val event: OcrFlowEvent,
+        val metadata: Map<String, String>
+    )
+
+    private companion object {
+        private const val DOCUMENT_ID = 42L
+    }
+}

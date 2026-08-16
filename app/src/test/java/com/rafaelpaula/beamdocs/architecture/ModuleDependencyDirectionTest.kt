@@ -220,6 +220,56 @@ class ModuleDependencyDirectionTest {
         )
     }
 
+    @Test
+    fun productionPackagesAreNotSplitAcrossModulesBeyondBaseline() {
+        val modulesByPackage = productionKotlinFiles()
+            .mapNotNull { file ->
+                val packageName = packageNameIn(file) ?: return@mapNotNull null
+                packageName to moduleFor(file)
+            }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, modules) -> modules.distinct().sorted() }
+
+        val actual = modulesByPackage
+            .filterValues { it.size > 1 }
+            .map { (packageName, modules) -> "$packageName|${modules.joinToString(",")}" }
+            .toSortedSet()
+
+        val expected = knownSplitPackages.map(KnownSplitPackage::baselineLine).toSortedSet()
+        val added = actual - expected
+        val removed = expected - actual
+
+        assertTrue(
+            buildString {
+                appendLine("Split packages break `internal` as a boundary and defeat package-to-layer inference.")
+                appendLine("A package must be declared in exactly one module unless it is listed below with an owner and a removal plan.")
+                appendLine("Known split-package debt:")
+                knownSplitPackages.forEach { appendLine(it.describe()) }
+                if (added.isNotEmpty()) {
+                    appendLine("New split packages:")
+                    added.forEach { appendLine(it) }
+                }
+                if (removed.isNotEmpty()) {
+                    appendLine("Resolved baseline entries to remove:")
+                    removed.forEach { appendLine(it) }
+                }
+            },
+            added.isEmpty() && removed.isEmpty(),
+        )
+    }
+
+    @Test
+    fun splitPackageBaselineEntriesAreDocumented() {
+        val undocumented = knownSplitPackages.filter { entry ->
+            entry.owner.isBlank() || entry.reason.isBlank() || entry.removalPlan.isBlank()
+        }
+
+        assertTrue(
+            "Split-package baseline entries must name an owner, reason and removal plan: $undocumented",
+            undocumented.isEmpty(),
+        )
+    }
+
     private fun forbiddenDependencyReasons(dependency: ModuleDependency): List<String> {
         val source = dependency.source
         val target = dependency.target
@@ -384,6 +434,19 @@ class ModuleDependencyDirectionTest {
 
         fun describe(): String =
             "- $sourceKey [$patternId], owner=$owner, reason=$reason, removalPlan=$removalPlan"
+    }
+
+    private data class KnownSplitPackage(
+        val packageName: String,
+        val modules: List<String>,
+        val owner: String,
+        val reason: String,
+        val removalPlan: String,
+    ) {
+        val baselineLine: String = "$packageName|${modules.joinToString(",")}"
+
+        fun describe(): String =
+            "- $baselineLine, owner=$owner, reason=$reason, removalPlan=$removalPlan"
     }
 
     private data class CoreToDomainDependencyException(
@@ -572,13 +635,77 @@ class ModuleDependencyDirectionTest {
                 reason = "app-owned WorkManager scheduler follows the existing worker package while postscan depends only on the core platform contract",
                 removalPlan = "move pending-session finalization scheduler adapter to an app worker package with explicit bindings",
             ),
-            ArchitectureException(
-                gate = Gate.PackageConvention,
-                sourceKey = "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/DocumentShareMapping.kt",
-                patternId = "domain-package-outside-domain-module",
-                owner = "UI document contract cleanup",
-                reason = "shared UI contract mapper currently uses a legacy domain model package for binary compatibility",
-                removalPlan = "move to documents.ui package with a compatibility import cleanup when document contracts are touched",
+        )
+        val knownSplitPackages = listOf(
+            KnownSplitPackage(
+                packageName = "com.rafaelpaula.beamdocs.core.billing",
+                modules = listOf(":app", ":core:common"),
+                owner = "Monetization boundary",
+                reason = "app still hosts billing wiring in the core billing package while the contracts live in core:common",
+                removalPlan = "move the app-owned billing adapters into an app package when :app feature internals are pulled out",
+            ),
+            KnownSplitPackage(
+                packageName = "com.rafaelpaula.beamdocs.core.common",
+                modules = listOf(":app", ":core:common"),
+                owner = "App composition root",
+                reason = "legacy app-owned helpers still declare the shared core.common package",
+                removalPlan = "move the app-owned helpers to an app package when :app feature internals are pulled out",
+            ),
+            KnownSplitPackage(
+                packageName = "com.rafaelpaula.beamdocs.core.preferences",
+                modules = listOf(":core:common", ":core:settings"),
+                owner = "Settings contract boundary",
+                reason = "settings contracts sit in core:settings while the theme and document settings contracts moved to core:common",
+                removalPlan = "give core:settings its own package once the settings contract split is finished",
+            ),
+            KnownSplitPackage(
+                packageName = "com.rafaelpaula.beamdocs.core.security",
+                modules = listOf(":app", ":core:security"),
+                owner = "App Lock platform boundary",
+                reason = "AppLockGate remains app-owned in the core.security package, mirroring the monolith baseline entry",
+                removalPlan = "move the App Lock Compose gate to an app UI package when the legacy app-owned core package is split",
+            ),
+            KnownSplitPackage(
+                packageName = "com.rafaelpaula.beamdocs.documents.domain.classifier",
+                modules = listOf(":domain:documents", ":domain:folders"),
+                owner = "Documents domain split",
+                reason = "folder classification was extracted into domain:folders but kept the documents classifier package",
+                removalPlan = "rename the folders-owned classifier package when the folders domain gets its own namespace",
+            ),
+            KnownSplitPackage(
+                packageName = "com.rafaelpaula.beamdocs.documents.domain.intelligence",
+                modules = listOf(":app", ":domain:documents"),
+                owner = "Smart Recognition runtime boundary",
+                reason = "the Android model adapter mirrors the domain intelligence package for DI/runtime compatibility",
+                removalPlan = "move Android model runtime adapters to a data/platform package if the model graduates beyond shadow usage",
+            ),
+            KnownSplitPackage(
+                packageName = "com.rafaelpaula.beamdocs.documents.domain.migration",
+                modules = listOf(":app", ":domain:documents"),
+                owner = "Stage 3 P3 Boundary hygiene",
+                reason = "the app-owned storage migration use case remains in a domain-named package",
+                removalPlan = "move migration orchestration behind the documents data/platform boundary when migration ownership is split",
+            ),
+            KnownSplitPackage(
+                packageName = "com.rafaelpaula.beamdocs.documents.domain.model",
+                modules = listOf(":domain:documents", ":domain:folders", ":domain:ocr"),
+                owner = "Documents domain split",
+                reason = "the shared documents model package is declared by all three domain modules after the domain split",
+                removalPlan = "give folders and ocr their own model packages when their domain namespaces are finalized",
+            ),
+            KnownSplitPackage(
+                packageName = "com.rafaelpaula.beamdocs.documents.domain.repository",
+                modules = listOf(":domain:documents", ":domain:folders", ":domain:ocr"),
+                owner = "Documents domain split",
+                reason = "repository contracts for folders and ocr were extracted but kept the documents repository package",
+                removalPlan = "give folders and ocr their own repository packages when their domain namespaces are finalized",
+            ),
+            KnownSplitPackage(
+                packageName = "com.rafaelpaula.beamdocs.documents.domain.usecase",
+                modules = listOf(":domain:documents", ":domain:folders"),
+                owner = "Documents domain split",
+                reason = "folder use cases were extracted into domain:folders but kept the documents usecase package",
+                removalPlan = "give folders its own usecase package when the folders domain gets its own namespace",
             ),
         )
         val coreToDomainDependencyExceptions = listOf(

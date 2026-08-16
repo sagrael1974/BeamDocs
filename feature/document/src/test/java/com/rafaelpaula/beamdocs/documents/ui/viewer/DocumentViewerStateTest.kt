@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.viewer
 
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrPanelPosition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -1,5 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.viewer
 
+import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
+
+
 /**
  * In-memory thumbnail handoff used while the detail renderer prepares page
  * zero. It intentionally contains neither a URI nor a document identifier.

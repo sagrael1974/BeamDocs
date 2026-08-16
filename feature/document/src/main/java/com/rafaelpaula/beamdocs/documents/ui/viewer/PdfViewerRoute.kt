@@ -86,10 +86,10 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
-import com.rafaelpaula.beamdocs.documents.ui.components.ZoomableDocumentTransformBox
-import com.rafaelpaula.beamdocs.documents.ui.components.rememberDocumentPageTransformState
-import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
+import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
+import com.rafaelpaula.beamdocs.documents.ui.contract.ZoomableDocumentTransformBox
+import com.rafaelpaula.beamdocs.documents.ui.contract.rememberDocumentPageTransformState
+import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

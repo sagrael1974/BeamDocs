@@ -1,8 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import com.rafaelpaula.beamdocs.documents.ui.detail.toLocalDateFromUtcDatePickerMillis
-import com.rafaelpaula.beamdocs.documents.ui.detail.toReminderIsoDate
-import com.rafaelpaula.beamdocs.documents.ui.detail.toUtcDatePickerMillis
+import com.rafaelpaula.beamdocs.documents.ui.contract.toLocalDateFromUtcDatePickerMillis
+import com.rafaelpaula.beamdocs.documents.ui.contract.toReminderIsoDate
+import com.rafaelpaula.beamdocs.documents.ui.contract.toUtcDatePickerMillis
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -34,8 +34,8 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.components.ZoomableDocumentTransformBox
-import com.rafaelpaula.beamdocs.documents.ui.components.rememberDocumentPageTransformState
+import com.rafaelpaula.beamdocs.documents.ui.contract.ZoomableDocumentTransformBox
+import com.rafaelpaula.beamdocs.documents.ui.contract.rememberDocumentPageTransformState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

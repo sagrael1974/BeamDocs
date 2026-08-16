@@ -8,7 +8,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
-import com.rafaelpaula.beamdocs.documents.ui.viewer.OcrPanelPosition
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrPanelPosition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.traceViewerSection
 
 /**
