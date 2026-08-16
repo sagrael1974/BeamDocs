@@ -159,6 +159,8 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.coroutines.test)
+    // Architecture size gates parse Kotlin sources with PSI instead of regex.
+    testImplementation(libs.kotlin.compiler.embeddable)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.room.testing)

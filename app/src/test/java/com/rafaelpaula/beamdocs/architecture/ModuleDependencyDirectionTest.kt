@@ -240,8 +240,8 @@ class ModuleDependencyDirectionTest {
     fun injectedConstructorsStayWithinDependencyLimitBeyondBaseline() {
         assertSizeGateMatchesBaseline(
             gate = SizeGate.InjectConstructor,
-            actual = productionKotlinFiles()
-                .flatMap(::injectedConstructorsIn)
+            actual = analyzedProductionSources()
+                .flatMap { model -> model.injectedConstructors }
                 .filter { constructor -> constructor.parameterCount > MAX_INJECT_CONSTRUCTOR_PARAMETERS }
                 .map { constructor ->
                     SizeGateViolation(
@@ -252,6 +252,43 @@ class ModuleDependencyDirectionTest {
                     )
                 },
             heading = "@Inject constructors must stay within $MAX_INJECT_CONSTRUCTOR_PARAMETERS dependencies.",
+        )
+    }
+
+    @Test
+    fun composablesStayWithinSizeLimitBeyondBaseline() {
+        assertSizeGateMatchesBaseline(
+            gate = SizeGate.ComposableFunction,
+            actual = gatedComposables()
+                .filter { composable -> composable.lineCount > MAX_COMPOSABLE_LINES }
+                .map { composable ->
+                    SizeGateViolation(
+                        gate = SizeGate.ComposableFunction,
+                        sourceKey = composable.sourceKey,
+                        subject = composable.name,
+                        detail = "${composable.lineCount} lines (limit $MAX_COMPOSABLE_LINES)",
+                    )
+                },
+            heading = "Single @Composable functions must stay within $MAX_COMPOSABLE_LINES lines.",
+        )
+    }
+
+    @Test
+    fun composablesStayWithinParameterLimitBeyondBaseline() {
+        assertSizeGateMatchesBaseline(
+            gate = SizeGate.ComposableParameters,
+            actual = gatedComposables()
+                .filter { composable -> composable.parameterCount > MAX_COMPOSABLE_PARAMETERS }
+                .map { composable ->
+                    SizeGateViolation(
+                        gate = SizeGate.ComposableParameters,
+                        sourceKey = composable.sourceKey,
+                        subject = composable.name,
+                        detail = "${composable.parameterCount} parameters (limit $MAX_COMPOSABLE_PARAMETERS)",
+                    )
+                },
+            heading = "@Composable functions must stay within $MAX_COMPOSABLE_PARAMETERS parameters; " +
+                "beyond that, pass a state or parameter object.",
         )
     }
 
@@ -514,62 +551,20 @@ class ModuleDependencyDirectionTest {
 
     private fun File.lineCount(): Int = useLines { lines -> lines.count() }
 
-    private fun injectedConstructorsIn(file: File): List<InjectedConstructor> {
-        val source = file.readText()
-        return injectConstructorPattern.findAll(source).map { match ->
-            val openParenthesisIndex = match.range.last
-            val closeParenthesisIndex = matchingParenthesisIndex(source, openParenthesisIndex)
-            val className = classNameBefore(source, match.range.first)
-            val parameters = source.substring(openParenthesisIndex + 1, closeParenthesisIndex)
-            InjectedConstructor(
-                sourceKey = file.sourceKey(),
-                className = className,
-                parameterCount = topLevelParameterCount(parameters),
-            )
-        }.toList()
-    }
+    /**
+     * Parsed once per test class run; PSI parsing every production source is the expensive step in
+     * these gates.
+     */
+    private fun analyzedProductionSources(): List<KotlinSourceModel> = analyzedSources
 
-    private fun matchingParenthesisIndex(source: String, openParenthesisIndex: Int): Int {
-        check(openParenthesisIndex >= 0) { "@Inject constructor without opening parenthesis" }
-        var depth = 0
-        for (index in openParenthesisIndex until source.length) {
-            when (source[index]) {
-                '(' -> depth += 1
-                ')' -> {
-                    depth -= 1
-                    if (depth == 0) return index
-                }
-            }
-        }
-        error("@Inject constructor without closing parenthesis")
-    }
-
-    private fun classNameBefore(source: String, annotationIndex: Int): String =
-        classNamePattern.findAll(source.substring(0, annotationIndex))
-            .lastOrNull()
-            ?.groupValues
-            ?.get(1)
-            ?: error("@Inject constructor without an enclosing class")
-
-    private fun topLevelParameterCount(parameters: String): Int {
-        if (parameters.isBlank()) return 0
-        var nestedParentheses = 0
-        var nestedGenerics = 0
-        var nestedBrackets = 0
-        var count = 1
-        parameters.forEach { character ->
-            when (character) {
-                '(' -> nestedParentheses += 1
-                ')' -> nestedParentheses -= 1
-                '<' -> nestedGenerics += 1
-                '>' -> nestedGenerics -= 1
-                '[' -> nestedBrackets += 1
-                ']' -> nestedBrackets -= 1
-                ',' -> if (nestedParentheses == 0 && nestedGenerics == 0 && nestedBrackets == 0) count += 1
-            }
-        }
-        return count
-    }
+    /**
+     * `@Preview` composables are parsed so the analyzer has no blind spot, but they are excluded
+     * from the size limits, per the AGENTS.md exclusion for previews and fixtures.
+     */
+    private fun gatedComposables(): List<ComposableDeclaration> =
+        analyzedProductionSources()
+            .flatMap { model -> model.composables }
+            .filterNot { composable -> composable.isPreview }
 
     private fun assertSizeGateMatchesBaseline(
         gate: SizeGate,
@@ -683,6 +678,8 @@ class ModuleDependencyDirectionTest {
         ComposeScreenFile,
         ViewModelFile,
         InjectConstructor,
+        ComposableFunction,
+        ComposableParameters,
     }
 
     private data class SizeGateViolation(
@@ -709,12 +706,6 @@ class ModuleDependencyDirectionTest {
         fun describe(): String =
             "- $baselineLine, owner=$owner, reason=$reason, removalPlan=$removalPlan"
     }
-
-    private data class InjectedConstructor(
-        val sourceKey: String,
-        val className: String,
-        val parameterCount: Int,
-    )
 
     private data class ArchitectureException(
         val gate: Gate,
@@ -780,10 +771,23 @@ class ModuleDependencyDirectionTest {
         val dependencyPattern = Regex("""(\w+)\(project\("(:[^"]+)"\)\)""")
         val importPattern = Regex("""^\s*import\s+([A-Za-z0-9_.*]+)""", RegexOption.MULTILINE)
         val packagePattern = Regex("""^\s*package\s+([A-Za-z0-9_.]+)""", RegexOption.MULTILINE)
-        val injectConstructorPattern = Regex("""@Inject\s+constructor\s*\(""")
-        val classNamePattern = Regex("""\bclass\s+([A-Za-z_][A-Za-z0-9_]*)\b""")
+        /**
+         * JUnit builds a fresh test instance per method, so the PSI parse is cached here and shared
+         * by both composable gates and the constructor gate. The walker is stateless, hence the
+         * throwaway instance rather than a duplicated file walk.
+         */
+        val analyzedSources: List<KotlinSourceModel> by lazy {
+            ModuleDependencyDirectionTest().productionKotlinFiles().map { file ->
+                KotlinSourceAnalyzer.analyze(
+                    sourceKey = file.relativeTo(rootDir).invariantSeparatorsPath,
+                    source = file.readText(),
+                )
+            }
+        }
         const val MAX_FILE_LINES = 400
         const val MAX_INJECT_CONSTRUCTOR_PARAMETERS = 8
+        const val MAX_COMPOSABLE_LINES = 120
+        const val MAX_COMPOSABLE_PARAMETERS = 8
         val releaseEntitlementBypassPatterns = listOf(
             ForbiddenSourcePattern(
                 id = "fake-purchase-manager",
@@ -1163,12 +1167,756 @@ class ModuleDependencyDirectionTest {
                 removalPlan = "extract Android and storage adapters until the constructor is within the limit",
             ),
             SizeGateBaseline(
-                gate = SizeGate.InjectConstructor,
-                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsViewModel.kt",
-                subject = "SettingsViewModel",
-                owner = "Settings state split",
-                reason = "the existing ViewModel aggregates several Settings responsibilities",
-                removalPlan = "complete the Settings state split before extending the constructor",
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppDestinations.kt",
+                subject = "BeamDocsAppNavHost",
+                owner = "Navigation host split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellComponents.kt",
+                subject = "BeamDocsBottomNavigation",
+                owner = "Navigation host split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/NavGraph.kt",
+                subject = "NavGraph",
+                owner = "Navigation host split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailRoute.kt",
+                subject = "DocumentDetailRoute",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt",
+                subject = "DocumentDetailScreen",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailActionRail.kt",
+                subject = "DetailMainActionRow",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailSmartSuggestionSection.kt",
+                subject = "SmartSuggestionEditSheet",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/content/DocumentDetailSuccessContent.kt",
+                subject = "DocumentDetailSuccessContent",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/sheets/AddOrEditReminderSheet.kt",
+                subject = "AddOrEditReminderSheet",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/sheets/DocumentDetailOverlays.kt",
+                subject = "DocumentDetailOverlays",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsRoute.kt",
+                subject = "DocumentsRoute",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt",
+                subject = "DocumentsScreen",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components/MoveToFolderDialog.kt",
+                subject = "MoveToFolderDialog",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/FolderHubContent.kt",
+                subject = "FolderHubContent",
+                owner = "Folder Hub seam",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 3)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/CreateFolderBottomSheet.kt",
+                subject = "CreateFolderBottomSheet",
+                owner = "Folder Hub seam",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 3)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubRow.kt",
+                subject = "FolderHubRowContent",
+                owner = "Folder Hub seam",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 3)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubSelectionBar.kt",
+                subject = "FolderHubSelectionBar",
+                owner = "Folder Hub seam",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 3)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubSwipeRevealRow.kt",
+                subject = "FolderHubSwipeRevealRow",
+                owner = "Folder Hub seam",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 3)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/HomeDashboardContent.kt",
+                subject = "HomeDashboardContent",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/HomeDocumentRow.kt",
+                subject = "HomeDocumentRow",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/HomeEmptyState.kt",
+                subject = "SmartSnapHero",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/DocumentViewer.kt",
+                subject = "DocumentOcrPanel",
+                owner = "PDF viewer split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 8)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/PdfViewerRoute.kt",
+                subject = "PdfWorkspaceContent",
+                owner = "PDF viewer split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 8)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
+                subject = "AddReminderSheet",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
+                subject = "PostScanReviewContent",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
+                subject = "PostScanReviewRoute",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
+                subject = "PostScanReviewScreen",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionRoute.kt",
+                subject = "PostScanReviewSessionRoute",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionRoute.kt",
+                subject = "PostScanReviewSessionScreen",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/components/PostScanDetailsCard.kt",
+                subject = "PostScanDetailsCard",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/content/PostScanReviewFormColumn.kt",
+                subject = "PostScanReviewFormColumn",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/sheets/PostScanSmartSuggestionSheet.kt",
+                subject = "PostScanSmartSuggestionSheet",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/BackupSettingsScreen.kt",
+                subject = "AutoRestorePreviewSheet",
+                owner = "Settings route split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 11)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/BackupSettingsScreen.kt",
+                subject = "BackupSettingsScreen",
+                owner = "Settings route split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 11)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsScreen.kt",
+                subject = "SettingsScreen",
+                owner = "Settings route split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 11)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsSharedComponents.kt",
+                subject = "GroupedSettingsRow",
+                owner = "Settings route split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 11)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SignatureSettingsScreen.kt",
+                subject = "SignatureSettingsScreen",
+                owner = "Settings route split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 11)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/WelcomeValueScreen.kt",
+                subject = "WelcomeValueScreen",
+                owner = "Settings route split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 11)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                subject = "SignContent",
+                owner = "Signing screen split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 10)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                subject = "SignatureOverlay",
+                owner = "Signing screen split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 10)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableFunction,
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                subject = "SigningPage",
+                owner = "Signing screen split",
+                reason = "pre-existing composable predates the 120-line limit",
+                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 10)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppDestinations.kt",
+                subject = "BeamDocsAppNavHost",
+                owner = "Navigation host split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellComponents.kt",
+                subject = "BeamDocsBottomNavigation",
+                owner = "Navigation host split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellComponents.kt",
+                subject = "BeamDocsBottomNavigationItem",
+                owner = "Navigation host split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellComponents.kt",
+                subject = "BottomShellSlot",
+                owner = "Navigation host split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamPremiumSurfaces.kt",
+                subject = "PremiumRow",
+                owner = "Core UI component API",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamPremiumSurfaces.kt",
+                subject = "SearchIconButton",
+                owner = "Core UI component API",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamSearchBar.kt",
+                subject = "BeamSearchBar",
+                owner = "Core UI component API",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailRoute.kt",
+                subject = "DocumentDetailRoute",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt",
+                subject = "DocumentDetailScreen",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailActionRail.kt",
+                subject = "DetailDocumentControlPanel",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailActionRail.kt",
+                subject = "DetailRailAction",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailOverflowSheetContent.kt",
+                subject = "DetailOverflowSheetContent",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailPreviewPanel.kt",
+                subject = "DetailPreviewPanel",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/content/DocumentDetailSuccessContent.kt",
+                subject = "DocumentDetailSuccessContent",
+                owner = "Document detail split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 6A/6B)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsRoute.kt",
+                subject = "DocumentsRoute",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt",
+                subject = "DocumentsScreen",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt",
+                subject = "FavoritesRootContent",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt",
+                subject = "HomeSearchResultsContent",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components/DocumentsHeaderToolbar.kt",
+                subject = "DocumentsHeaderToolbar",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components/DocumentsList.kt",
+                subject = "DocumentsList",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components/DocumentsTopBar.kt",
+                subject = "DocumentsTopBar",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/FolderHubContent.kt",
+                subject = "FolderHubContent",
+                owner = "Folder Hub seam",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 3)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubRow.kt",
+                subject = "FolderHubItemSurface",
+                owner = "Folder Hub seam",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 3)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubRow.kt",
+                subject = "FolderHubRow",
+                owner = "Folder Hub seam",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 3)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubRow.kt",
+                subject = "FolderHubRowContent",
+                owner = "Folder Hub seam",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 3)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/HomeDashboardContent.kt",
+                subject = "HomeDashboardContent",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/HomeDocumentRow.kt",
+                subject = "HomeDocumentCard",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/HomeDocumentRow.kt",
+                subject = "HomeDocumentRow",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/RecentDocumentsSection.kt",
+                subject = "RecentDocumentCard",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/RecentDocumentsSection.kt",
+                subject = "RecentDocumentsSection",
+                owner = "Documents list split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/PdfViewerRoute.kt",
+                subject = "PdfViewerPageItem",
+                owner = "PDF viewer split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/PdfViewerRoute.kt",
+                subject = "PdfViewerScreen",
+                owner = "PDF viewer split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/PdfViewerRoute.kt",
+                subject = "PdfWorkspaceContent",
+                owner = "PDF viewer split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
+                subject = "PostScanReviewContent",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
+                subject = "PostScanReviewRoute",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
+                subject = "PostScanReviewScreen",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionRoute.kt",
+                subject = "PostScanReviewSessionRoute",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/content/PostScanReviewFormColumn.kt",
+                subject = "PostScanReviewFormColumn",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/sheets/PostScanDetailsSheet.kt",
+                subject = "PostScanDetailsSheet",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/sheets/PostScanFolderOverlays.kt",
+                subject = "PostScanFolderOverlays",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/sheets/PostScanPreviewOverlays.kt",
+                subject = "PostScanPreviewOverlays",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/sheets/PostScanSmartSuggestionSheet.kt",
+                subject = "PostScanSmartSuggestionSheet",
+                owner = "Post-scan review split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 9)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/BackupSettingsScreen.kt",
+                subject = "BackupSettingsScreen",
+                owner = "Settings route split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 11)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsScreen.kt",
+                subject = "SettingsScreen",
+                owner = "Settings route split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 11)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsSharedComponents.kt",
+                subject = "GroupedSettingsRow",
+                owner = "Settings route split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 11)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                subject = "SignContent",
+                owner = "Signing screen split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 10)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                subject = "SignDocumentBody",
+                owner = "Signing screen split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 10)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                subject = "SigningPage",
+                owner = "Signing screen split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 10)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                subject = "SigningPagerPreview",
+                owner = "Signing screen split",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 10)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewerDialog.kt",
+                subject = "DocumentTextActionToolbar",
+                owner = "Document text viewer contract",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewerDialog.kt",
+                subject = "DocumentTextPanel",
+                owner = "Document text viewer contract",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewerDialog.kt",
+                subject = "OcrTextViewerDialog",
+                owner = "Document text viewer contract",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
+            ),
+            SizeGateBaseline(
+                gate = SizeGate.ComposableParameters,
+                sourceKey = "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewerDialog.kt",
+                subject = "OcrTextViewerSheetContent",
+                owner = "Document text viewer contract",
+                reason = "pre-existing composable predates the 8-parameter limit",
+                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
             ),
         )
         val architectureExceptions = listOf(

@@ -258,3 +258,10 @@ code.
   DONE result carrying the text that succeeded.
 - Avoid pasted typographic separators in Settings copy when ASCII works; a
   middle dot can surface as `Â·`/mojibake on device.
+
+- Do not count Kotlin declarations with regex or hand-rolled bracket depth. The
+  architecture gate's parameter counter over-counted on a trailing comma and
+  under-counted whenever a function-type `->` was read as a closing generic
+  bracket. Parse with PSI instead. Two gotchas: `kotlin-compiler-embeddable`
+  relocates IntelliJ classes to `org.jetbrains.kotlin.com.intellij.*`, and
+  `KtPsiFactory` rejects `\r`, so normalize line endings before creating a file.

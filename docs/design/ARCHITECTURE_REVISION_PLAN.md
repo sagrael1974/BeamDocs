@@ -1,0 +1,538 @@
+# BeamDocs Architecture Revision Plan
+
+Successor to `ARCHITECTURE_CLEANUP_PLAN.md`, which closed with slice 19 (size
+gate with shrinking baselines). That plan removed the measurable dispatcher and
+boundary debt. This one removes the remaining structural debt: path-shaped
+storage APIs, oversized ViewModels and screens, and the baseline itself.
+
+Scope: `:core:storage`, `:data:*`, `:feature:*`, `:app`. Protected areas touched:
+scan/save, backup/restore, data model and migrations, signatures, billing
+(Paywall only), App Lock (viewer only). Every protected slice needs explicit
+scope approval before it starts.
+
+---
+
+# Part 0 — Decisions to record before any implementation
+
+These are ADRs, not implementation notes. They are written down first because
+every later slice depends on them and because two of them (artifact lifecycle,
+viewer session ownership) cannot be reversed cheaply once call sites move.
+
+## ADR-1 Artifact references
+
+`ArtifactRef` is not a path wrapper. It is a persistent UUID with a typed
+wrapper per artifact kind:
+
+- `DocumentPdfRef`
+- `DocumentThumbnailRef`
+- `StagedPdfRef`
+
+The document identity stays `Long`. The UUID identifies the *artifact*, not the
+document, and is never surfaced in logs, analytics or user-visible strings.
+
+The registry maps a ref to an opaque storage key. It does **not** store the
+original file name, document title or SAF URI. Today's on-disk names can carry
+the document title; moving to UUID-shaped names is a privacy improvement and is
+therefore the target state.
+
+Getting there needs an explicit step. Three constraints look independently
+reasonable and are jointly contradictory: the migration must not touch the
+filesystem (ADR-3), renaming happens lazily on next write, and legacy columns
+are dropped one release later. A document nobody opens is never written, so it
+never materialises, so its legacy locator is still the only way to find it — and
+the legacy column cannot be dropped. Lazy rename is therefore **not** the
+mechanism. Materialisation is an explicit background pass (slice 4E), and its
+completion is the entry condition for dropping legacy columns.
+
+## ADR-2 Registry states
+
+| State | Meaning | Transitions out |
+|---|---|---|
+| `MIGRATION_PENDING` | legacy record awaiting materialisation | → `REGISTERED` |
+| `REGISTERED` | ref exists, availability unverified | → `AVAILABLE`, → `MISSING` |
+| `AVAILABLE` | artifact verified present | → `MISSING`, → `DELETED` |
+| `MISSING` | document exists, artifact does not | → `AVAILABLE` (re-verification), → `DELETED` |
+| `EXPIRED` | staging lifetime elapsed | → `DELETED` (cleanup) |
+| `DELETED` | deliberately removed | terminal |
+
+Rules:
+
+- A ref is never reused, including after `DELETED`.
+- `MISSING` never deletes the document. The UI keeps today's unavailable-artifact
+  presentation.
+- `MISSING → AVAILABLE` is a real transition and must be implemented. Artifacts
+  come back: restore from `.bdbak`, `DocumentThumbnailRepairScheduler`, SAF
+  permission regranted. The alternative — restore minting a new ref — is
+  acceptable for restore only, and must then be stated per path.
+- `EXPIRED` applies to staging alone and triggers cleanup.
+- **Who verifies:** `REGISTERED → AVAILABLE` runs on the repository-owned IO
+  dispatcher, never lazily on first read from a Compose scope. A read of an
+  unverified ref returns `REGISTERED` and schedules verification; it does not
+  block on `stat()`.
+- **Retention:** `DELETED` rows are pruned by the same cleanup worker that
+  handles `EXPIRED`, after a fixed retention window long enough to keep restore
+  idempotent. Without this the registry grows without bound.
+
+**Resolving a `MIGRATION_PENDING` ref.** The registry stores no path — but it
+must still be able to find the artifact before materialisation. It therefore
+carries a private back-reference to the owner of the legacy locator,
+`ownerType + ownerId` (for example `DocumentPdf` + document id), and nothing
+else. Only the data-layer adapter dereferences it, by reading the legacy column
+on that owner, and only for as long as dual-read is active. Contracts above the
+data layer never see a path, and the registry itself never stores one. After
+materialisation the back-reference is dropped along with the state.
+
+## ADR-3 Migration constraints
+
+- Room migrations run in a transaction; filesystem operations do not. The
+  migration therefore **must not touch the filesystem** — no renames, no moves,
+  no existence checks. It mints UUIDs in state `MIGRATION_PENDING` with an
+  `ownerType + ownerId` back-reference for `DocumentEntity.fileUri` /
+  `thumbnailUri`, `PendingScanSessionEntity` and `DocumentOcrArtifactEntity`,
+  and nothing else.
+- Filesystem work happens afterwards, in `ArtifactMaterializer` (slice 4E), one
+  artifact at a time, off the migration path.
+- Dual-read stays in place for at least one release **and** until every record
+  has materialised. Legacy columns are dropped in a separate, later commit whose
+  entry condition is both of those, not elapsed time alone.
+- Interrupted migration must be restart-safe and idempotent. This is a named
+  test, not an assumption.
+
+## ADR-4 Backup and restore compatibility
+
+This was the largest hole in the previous draft and it sits inside a protected
+area.
+
+- A `.bdbak` written before the migration carries legacy paths; one written
+  after carries refs. Restore must accept both.
+- Restore mints refs for imported artifacts and **must not resurrect refs in
+  state `DELETED`**. A restored artifact whose ref matches a `DELETED` row gets
+  a new ref.
+- Round-trip equivalence is tested in both directions across the migration
+  boundary: legacy backup → migrated app, and post-migration backup → app
+  rolled back to dual-read.
+
+## ADR-5 Viewer session ownership
+
+`@ViewModelScoped` and "scoped to the route entry" are different mechanisms;
+two ViewModels on one route would get two instances. The decision:
+
+- `PdfViewerSessionCoordinator` is scoped to the viewer route's
+  `NavBackStackEntry`. It survives rotation, gets its own instance per window,
+  and ends the session exactly once, idempotently, when the entry leaves the
+  back stack.
+- It is a **facade over the existing `PdfViewerSessionManager`**, not a
+  replacement. `PdfRenderer` ownership stays where `PdfRendererClosingGuardTest`
+  already guards it: a renderer is shared per file with a refcount, and the last
+  session to release it closes it. Per-session renderers on the same file are
+  the close-while-in-use crash that guard exists for.
+
+## ADR-6 Staging pipeline result
+
+`PendingScanArtifactPipeline` returns a sealed result. No control-flow
+exceptions.
+
+- `Prepared(ref, metadata)` and `Fallback(ref, reason, metadata)` always carry a
+  valid `StagedPdfRef`.
+- `ValidationFailure` and `CleanupFailure` leave the document untouched and only
+  change session status.
+
+## ADR-7 Size gate semantics
+
+Recorded so the parser has a specification rather than an implementation.
+
+- A `@Composable` function's size is its physical line count from the `fun`
+  keyword to the closing brace of its body.
+- `Modifier` counts as one parameter. A callbacks object counts as one
+  parameter.
+- All `@Composable fun` declarations count: private, local and `@Preview`.
+  (`@Preview` bodies are excluded from the *screen file* line gate, per the
+  existing exclusion for previews and fixtures, but a `@Preview` composable is
+  still parsed so the parser has no silent blind spot.)
+- Android API ownership and the route-host allowlist are recorded in the same
+  ADR, so slice 1B has something concrete to enforce zero-tolerance against.
+
+---
+
+# Part 1 — Gate repair
+
+## Slice 1A — Fix the measurement, then specify it
+
+The gate is currently wrong in both directions, so every prioritisation derived
+from it is suspect. `topLevelParameterCount` in
+`ModuleDependencyDirectionTest.kt`:
+
+- **Over-counts by one** on a trailing comma — `count` starts at 1 and every
+  comma increments. `SettingsViewModel` has exactly eight parameters and is
+  within the limit, yet carries a baseline entry.
+- **Under-counts** on function-type parameters: `->` decrements the generics
+  depth via `>`, the counter goes negative, and every subsequent top-level comma
+  is ignored.
+- Does not track `{}`, so a default-value lambda containing a comma is
+  mis-counted.
+- Does not skip comments or string literals.
+
+Work:
+
+- Replace the hand-rolled counter with **one small PSI analyzer**, not a fix plus
+  a second parser. Repairing `topLevelParameterCount` while building a separate
+  Composable parser would leave two independent Kotlin analyses to keep
+  consistent, and the defects above are exactly the class of bug that recurs in
+  hand-rolled scanning. The single analyzer reports:
+  - `@Inject constructor` parameter counts,
+  - `@Composable` declarations,
+  - their parameter counts and line ranges.
+  The gate tests consume that one model.
+- Remove the false `SettingsViewModel` baseline entry. The other four
+  `InjectConstructor` entries are real: `OcrWorkProcessor` 12,
+  `DocumentDetailViewModel` ~20, `DocumentsViewModel` 13,
+  `CreatePendingScanSessionUseCase` 10.
+- Analyzer tests, shared across both gates: annotations, comments, string
+  literals, generics, function types, trailing commas, lambda default values,
+  expression bodies, nested local functions.
+- Write Part 0 ADR-7.
+
+**Baseline consequence.** This slice *grows* the baseline, because two new gates
+start reporting. That is expected and is the single exception to the shrinking
+rule — see the Definition of Done.
+
+**Verification.**
+`.\gradlew.bat :app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.architecture.*" --console=plain`
+
+**Risk.** Low. No production code changes.
+
+**Outcome (landed).** `KotlinSourceAnalyzer` is the single PSI model behind all
+three declaration gates; the hand-rolled counter, its bracket-matching helpers
+and their regexes are gone. Thirteen analyzer tests cover the defect classes
+above plus CRLF sources, overloads, and nested/local/preview composables.
+
+The false `SettingsViewModel` entry is removed and the constructor gate passes
+with the four real violations unchanged, which confirms the PSI count agrees
+with the regex count everywhere the regex was not wrong.
+
+Two new gates are live. `@Preview` composables are parsed but excluded from
+both, per the AGENTS.md preview exclusion. The baseline grew by 94 documented
+entries — 41 composables over 120 lines (worst: `BeamDocsAppNavHost` 755,
+`NavGraph` 754, `DocumentsScreen` 662, `PostScanReviewContent` 546) and 53 over
+8 parameters (worst: `DocumentDetailScreen` 30, `DocumentsScreen` 28,
+`HomeDashboardContent` 28, `FolderHubContent` 27). Every entry names the slice
+that removes it, so the distribution doubles as a work map: post-scan,
+documents list and document detail carry most of it.
+
+---
+
+# Part 2 — Cheap structural slices (no protected areas)
+
+## Slice 2 — FolderCommands
+
+Domain commands for create, rename, pin, delete-with-documents and move, each
+returning a domain result. Transactions, validation, UI error mapping and Smart
+Organization learning are preserved exactly. Folder CRUD leaves
+`DocumentsViewModel`.
+
+Directly shrinks a baselined 13-dependency constructor, so it pays for itself
+against the gate.
+
+**Protected:** Smart Organization learning behaviour — preserve, do not
+redesign.
+
+## Slice 3 — Chrome and Folder Hub seam
+
+Selection chrome and the bulk bar move to `:ui:document-contract`.
+`:feature:folders` owns `FolderHubSearchStateHolder`; `:app` depends on the
+contract, never the implementation. Selection ownership and routes are
+unchanged.
+
+---
+
+# Part 3 — Storage contracts and migration
+
+Split into six commits. The previous draft treated this as one "mini-ADR"
+slice; it is the most expensive and highest-risk work in the plan and it crosses
+two protected areas at once (data model / migrations, backup / restore).
+
+The surface is wider than it looks: `SecureDocumentStore` exposes `String`
+paths across `savePdf`, `securePdf`, `isSecurePath`, `exists`, `renamePdf`,
+`generateThumbnail`, `deleteArtifact`, `saveTextArtifact`, `readTextArtifact`
+and the readable-PDF scopes; `DocumentEntity` stores `fileUri` and
+`thumbnailUri` as columns; `PendingScanSessionEntity`,
+`DocumentOcrArtifactEntity`, share, preview cache and backup/restore all read
+them. Database is at version 23.
+
+## Slice 4A — Contracts only
+
+`ArtifactRefCodec`, `ArtifactRegistry`, `DocumentArtifactStore`. Types, codec
+and state machine, with unit tests and no call sites. Defines the lifecycle of
+PDFs, thumbnails, staging and preview cache, the cleanup owner, and the
+dispatcher for every operation.
+
+## Slice 4B — Database migration, dual-read
+
+Legacy columns → UUID registry in `MIGRATION_PENDING`. No filesystem access
+(ADR-3). Dual-read so a rollback still resolves artifacts. Tests: upgrade from
+23, restart mid-migration, idempotent re-run.
+
+## Slice 4C — Call-site migration
+
+One consumer per commit, each with an equivalence test against the legacy path.
+Order: documents repository → thumbnails → preview cache → share → OCR
+artifacts.
+
+## Slice 4D — Backup and restore compatibility
+
+ADR-4 in code: dual-format read, ref minting on restore, no resurrection of
+`DELETED`, round-trip tests in both directions across the migration boundary.
+
+**Protected:** backup/restore. Needs its own approval and its own QA pass.
+
+## Slice 4E — `ArtifactMaterializer`
+
+The step that makes 4F possible. An asynchronous pass, running after the
+migration rather than inside it, that moves or renames one artifact at a time
+and atomically flips that registry row from `MIGRATION_PENDING` to `REGISTERED`
+while dropping its `ownerType + ownerId` back-reference. Per-artifact atomicity
+means an interrupted pass leaves a mix of materialised and pending rows, both of
+which resolve correctly under dual-read.
+
+Runs on the repository-owned IO dispatcher, yields to foreground work, and is
+suspended while a backup is in progress. Exposes a completion signal: "no rows
+remain in `MIGRATION_PENDING`". That signal, not a release count, is what 4F
+waits on.
+
+Tests: interrupted mid-pass, restart, idempotent re-run, a row whose legacy file
+is already gone (→ `MISSING`, document untouched), and concurrent access to an
+artifact being materialised.
+
+## Slice 4F — Legacy removal
+
+Drop legacy columns and the dual-read adapter.
+
+**Entry condition — all three:** 4D landed, `ArtifactMaterializer` reports zero
+remaining `MIGRATION_PENDING` rows across the fleet's supported upgrade paths,
+and at least one full release has shipped with dual-read. Elapsed time alone is
+not sufficient; an untouched document is materialised by 4E or not at all.
+
+---
+
+# Part 4 — Feature slices
+
+## Slice 5 — Scan and import staging
+
+`PendingScanArtifactPipeline` per ADR-6. Enhancer, optimizer, A4 normalisation,
+validation and cleanup move to storage/data. `:feature:scan` stops using
+`Context`, `File` and paths — which also clears
+`CreatePendingScanSessionUseCase` from the constructor baseline.
+
+**Protected:** scan/save semantics. Highest behavioural risk after 4D.
+
+## Slice 6A — Document detail, non-artifact split
+
+Smart Organization, folder actions and reminder actions leave
+`DocumentDetailViewModel`. Does not depend on Part 3, and `DocumentDetailViewModel`
+is the worst constructor in the repo — landing this early removes the largest
+single baseline entry without waiting on storage.
+
+## Slice 6B — Document detail, artifact-dependent split
+
+A4 copy and pre-save recognition move to `DocumentPdfRef`. Loader and post-scan
+save are extracted. Depends on 4C.
+
+## Slice 7 — OCR
+
+`OcrWorkProcessor` splits into extraction, analysis and artifact persistence.
+Retry, statuses and privacy-safe logging unchanged. Clears the second-worst
+constructor baseline entry.
+
+## Slice 8 — PDF viewer
+
+Preview width policy and warm-up move behind the storage contract. Route-scoped
+`PdfViewerSessionCoordinator` per ADR-5. Viewer UI splits with no change to
+cache, prefetch or App Lock behaviour.
+
+**Protected:** App Lock and secure-window behaviour.
+
+## Slice 9 — Post-scan review
+
+The Composable Hilt entry point is replaced by `StagedPdfPreviewLoader`. Save,
+discard, retry, artifact transfer and error mapping are preserved.
+
+**Protected:** scan/save semantics. Depends on 5.
+
+## Slice 10 — Signatures
+
+Signature contracts take opaque refs; bitmap decode lives in core UI/data.
+Signed-copy write, thumbnail and cleanup move to the storage/signing adapter.
+`SignDocumentScreen` and `SignDocumentViewModel` split — both are on the size
+baseline.
+
+**Protected:** signature repository, onboarding and placement behaviour.
+
+## Slice 11 — Settings
+
+Route-scoped ViewModels for general, privacy, signatures, backup and debug/pro.
+`Dispatchers.IO` leaves the UI. `:app` owns the App Lock and system-settings
+launchers; the feature emits effects.
+
+Two notes. First, after 1A the Settings constructor is *not* a gate violation —
+this slice is architectural value, not measured debt, and should not be
+prioritised by the broken measurement it currently appears in. Second, it
+collides with the in-flight `SETTINGS_IA_PLAN.md` on `codex/settings-ia`; land
+the IA work first, exactly as the previous plan sequenced slice 10 ahead of
+`UI_STRUCTURE_REFACTOR_PLAN.md` slice 6.
+
+## Slice 12A — Documents
+
+## Slice 12B — Paywall
+
+**Protected:** billing and Pro gates. Presentation split only; no entitlement
+decision moves.
+
+## Slice 12C — Welcome
+
+Split separately, not as one "remaining UI" bucket. A single catch-all slice
+here is what would keep 1B permanently blocked. Each extract has one
+responsibility, a test that runs without Android, and an API named after its use
+case.
+
+---
+
+# Part 5 — Closing the baseline
+
+## Slice 1B — Zero tolerance
+
+Remove every baseline entry. Enable zero tolerance for size overruns, platform
+leaks in `feature/*`, and `:app` importing feature implementations.
+
+The allowlist is a different thing from the baseline and survives. The bar is
+**no unjustified entries and no new entry without owner, reason and review
+date** — not an empty list. Named route hosts for SAF, share and system settings
+are a correct architectural boundary, deliberately owned by `:app`; they are
+permanent entries, not debt waiting to be paid off. Conflating the two would
+either force a fake refactor or push the boundary somewhere worse.
+
+A review date is a prompt to re-justify, not an expiry that auto-fails the
+build.
+
+---
+
+# Sequencing
+
+| Slice | Risk | Protected | Depends on |
+|---|---|---|---|
+| 1A Gate repair | none | — | — |
+| 2 FolderCommands | medium | Smart Org | — |
+| 3 Chrome / Folder Hub seam | low | — | — |
+| 4A Contracts | low | — | 1A |
+| 4B DB migration | **high** | **data model** | 4A |
+| 4C Call sites | medium | — | 4B |
+| 4D Backup compatibility | **high** | **backup/restore** | 4C |
+| 4E `ArtifactMaterializer` | medium | data model | 4D |
+| 4F Legacy removal | medium | **data model** | 4E complete + one release |
+| 5 Scan staging | high | **scan/save** | 4C |
+| 6A Detail, non-artifact | medium | — | 2 |
+| 6B Detail, artifact | medium | — | 4C, 6A |
+| 7 OCR | medium | — | 4C |
+| 8 Viewer | medium | **App Lock** | 4C |
+| 9 Post-scan | high | **scan/save** | 5 |
+| 10 Signatures | medium | **signatures** | 4C |
+| 11 Settings | low | — | **blocked on SETTINGS_IA** |
+| 12A/B/C UI splits | low | billing (12B) | 3 |
+| 1B Baseline closure | low | — | all |
+
+Cheap set, no protected behaviour: **1A, 3, 4A, 6A, 12A, 12C**. Start here.
+
+Slice 11 is *not* in that set. Its risk is low but it is blocked while
+`SETTINGS_IA_PLAN.md` is in flight on `codex/settings-ia`; treating it as a
+start candidate invites two concurrent rewrites of the same feature.
+
+`4D` and `9` are the two slices that should never be worked on alongside
+anything else.
+
+---
+
+# Definition of Done
+
+Per slice:
+
+- characterisation tests pass
+- `:app:compileDebugKotlin`
+- `git diff --check`
+- no new imports breaking the allowlist
+- smoke test of the specific flow
+- migration decision recorded in the owning source of truth
+
+**Baseline rule.** The baseline shrinks in every slice, with one exception: a
+slice that introduces a new gate may grow it, and every new entry must carry an
+owner, a reason and a removal plan. Slice 1A is that exception; nothing else
+qualifies.
+
+For 4B–4F, 5, 8, 9 and 10: a separate contract commit, a separate call-site
+migration with an equivalence test, and a separate commit removing legacy code.
+Rollback uses dual-read or a compatibility adapter and never logs paths, URIs,
+titles or OCR text.
+
+---
+
+# Critical tests
+
+**Migration and registry**
+
+- Upgrade from DB 23; restart mid-migration; idempotent re-run.
+- Materialisation interrupted mid-pass; a database holding both materialised and
+  `MIGRATION_PENDING` rows resolves every artifact correctly under dual-read.
+- `MIGRATION_PENDING` resolves through `ownerType + ownerId` without any path
+  crossing the contract boundary.
+- `MISSING`, `MISSING → AVAILABLE`, `EXPIRED`, `DELETED`, retention pruning.
+- Rollback to dual-read with a post-migration database.
+- Backup round trip in both directions across the migration boundary; restore
+  does not resurrect `DELETED`.
+
+**Flows**
+
+- Scan/import, A4, post-scan save/discard/retry, folder move/delete, OCR,
+  viewer after rotation and in multi-window, signing, backup/restore, App Lock.
+- ENOSPC during the staging → save transfer.
+- Process death mid-transfer in post-scan: can a staged ref still expire?
+
+**Non-functional**
+
+- A dispatcher assertion or StrictMode check for every new storage path.
+  AGENTS.md requires the executing dispatcher to be stated for each new file,
+  database or full-list path; state it in the slice report and assert it in a
+  test where practical.
+- Cleanup worker interaction with App Lock and with a backup in progress.
+
+**Localisation and layout**
+
+- PL/DE, 1.0×/2.0× font scale, light/dark, insets, touch targets, back
+  navigation.
+
+---
+
+# Verification commands
+
+```powershell
+$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME
+```
+
+- Gate: `.\gradlew.bat :app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.architecture.*" --console=plain`
+- Storage: `.\gradlew.bat :core:storage:test :data:documents:test --console=plain`
+- Backup: `.\gradlew.bat :data:backup:test --console=plain`
+- Features: `.\gradlew.bat :feature:document:test :feature:scan:test :feature:signatures:test --console=plain`
+- Full: `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest --console=plain`
+- Every slice: `git diff --check` plus a scoped diff review before reporting.
+
+---
+
+# Open decisions for Rafael
+
+1. Scope approval for the protected slices: 2, 4B, 4D, 4E, 4F, 5, 8, 9, 10, 12B.
+2. ADR-1: do on-disk artifact names become UUID-shaped? Recommended yes, via the
+   4E materialiser — never during migration, never by lazy rename.
+3. ADR-2: on restore, re-verify an existing `MISSING` ref, or mint a new one?
+   Recommended: mint new on restore, re-verify everywhere else.
+4. Slice 11 versus `SETTINGS_IA_PLAN.md` — confirm the IA work lands first;
+   until then slice 11 stays blocked.
+5. 4E scheduling: opportunistic background pass, or a WorkManager job with an
+   explicit progress surface? Fleet-wide completion is 4F's entry condition, so
+   this decides how that condition is observed.
