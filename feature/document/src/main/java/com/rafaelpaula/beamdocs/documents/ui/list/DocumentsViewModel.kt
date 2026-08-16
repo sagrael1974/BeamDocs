@@ -8,15 +8,19 @@ import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommandRejection
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommandResult
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommands
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCountResult
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderMoveRequest
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderMoveResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
-import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -44,7 +48,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreateFromQueryPolicy
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.MaxPinnedFolders
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
 import kotlinx.coroutines.FlowPreview
@@ -57,7 +60,7 @@ class DocumentsViewModel @Inject constructor(
     private val repository: DocumentsRepository,
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val remindersRepository: DocumentRemindersRepository,
-    private val foldersRepository: FoldersRepository,
+    private val folderCommands: FolderCommands,
     private val settingsRepository: DocumentSettingsRepository,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
@@ -149,7 +152,7 @@ class DocumentsViewModel @Inject constructor(
 
     private var fullLibraryStatePrewarmStarted = false
 
-    val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
+    val folders: StateFlow<List<FolderItem>> = folderCommands.observeFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val filterInputs = combine(
@@ -555,22 +558,15 @@ class DocumentsViewModel @Inject constructor(
         if (ids.isEmpty()) return
 
         viewModelScope.launch {
-            try {
-                val newId = foldersRepository.createFolder(name)
-                moveDocuments(
+            when (val result = folderCommands.createForMove(name)) {
+                is FolderCommandResult.Created -> moveDocuments(
                     ids = ids,
-                    folderId = newId,
+                    folderId = result.folderId,
                     clearSelectionAfterMove = true,
                     analyticsSource = MoveAnalyticsSource.Bulk,
                     knownFolderName = name
                 )
-            } catch (e: FolderException.FolderAlreadyExists) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
-            } catch (e: FolderException.FolderNameTooLong) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "create_move_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
+                else -> emitFolderFailure(result, "create_move_failed", R.string.error_folder_create_failed)
             }
         }
     }
@@ -652,22 +648,15 @@ class DocumentsViewModel @Inject constructor(
 
     private fun createAndMoveDocumentToFolder(documentId: Long, name: String) {
         viewModelScope.launch {
-            try {
-                val newId = foldersRepository.createFolder(name)
-                moveDocuments(
+            when (val result = folderCommands.createForMove(name)) {
+                is FolderCommandResult.Created -> moveDocuments(
                     ids = listOf(documentId),
-                    folderId = newId,
+                    folderId = result.folderId,
                     clearSelectionAfterMove = false,
                     analyticsSource = MoveAnalyticsSource.Single,
                     knownFolderName = name
                 )
-            } catch (e: FolderException.FolderAlreadyExists) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
-            } catch (e: FolderException.FolderNameTooLong) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "create_single_move_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
+                else -> emitFolderFailure(result, "create_single_move_failed", R.string.error_folder_create_failed)
             }
         }
     }
@@ -679,30 +668,53 @@ class DocumentsViewModel @Inject constructor(
         analyticsSource: MoveAnalyticsSource,
         knownFolderName: String? = null
     ) {
-        if (ids.isEmpty()) return
+        val result = folderCommands.move(
+            FolderMoveRequest(
+                documentIds = ids,
+                targetFolderId = folderId,
+                knownFolderName = knownFolderName
+            )
+        )
 
-        try {
-            val documents = ids.mapNotNull { id -> repository.getDocument(id) }
-            if (documents.isEmpty()) return
-
-            if (documents.all { it.folderId == folderId }) {
-                trackMoveCompleted(analyticsSource, documents.size, MOVE_TARGET_SAME_NOOP)
+        when (result) {
+            is FolderMoveResult.NothingToMove -> Unit
+            is FolderMoveResult.AlreadyInTarget -> {
+                trackMoveCompleted(analyticsSource, result.documentCount, MOVE_TARGET_SAME_NOOP)
                 if (clearSelectionAfterMove) clearSelection()
-                return
             }
-
-            repository.moveDocumentsToFolder(documents.map { it.id }, folderId)
-            documents.forEach { document ->
-                foldersRepository.recordFolderPreference(document.category, folderId)
+            is FolderMoveResult.Moved -> {
+                trackMoveCompleted(analyticsSource, result.documentCount, moveTargetType(folderId))
+                _events.emit(
+                    DocumentsEvent.DocumentsMoved(result.documentCount, result.folderName, folderId)
+                )
+                if (clearSelectionAfterMove) clearSelection()
             }
-            val folderName = knownFolderName ?: foldersRepository.getFolderById(folderId ?: -1L)?.name
-            trackMoveCompleted(analyticsSource, documents.size, moveTargetType(folderId))
-            _events.emit(DocumentsEvent.DocumentsMoved(documents.size, folderName, folderId))
-            if (clearSelectionAfterMove) clearSelection()
-        } catch (e: Exception) {
-            errorTracker.logNonFatal(e, "move_documents_failed")
-            _events.emit(DocumentsEvent.Error(R.string.error_move_failed))
+            is FolderMoveResult.Failed -> {
+                errorTracker.logNonFatal(result.cause, "move_documents_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_move_failed))
+            }
         }
+    }
+
+    /** Maps a rejected or failed folder command to the message the list already showed for it. */
+    private suspend fun emitFolderFailure(
+        result: FolderCommandResult,
+        errorCode: String,
+        @StringRes genericMessageRes: Int
+    ) {
+        val messageRes = when (result) {
+            is FolderCommandResult.Rejected -> when (result.reason) {
+                FolderCommandRejection.NAME_ALREADY_EXISTS -> R.string.error_folder_already_exists
+                FolderCommandRejection.NAME_TOO_LONG -> R.string.error_folder_name_too_long
+                FolderCommandRejection.PIN_LIMIT_REACHED -> R.string.folder_pin_limit_reached
+            }
+            is FolderCommandResult.Failed -> {
+                errorTracker.logNonFatal(result.cause, errorCode)
+                genericMessageRes
+            }
+            else -> return
+        }
+        _events.emit(DocumentsEvent.Error(messageRes))
     }
 
     private fun trackMoveCompleted(source: MoveAnalyticsSource, count: Int, targetType: String) {
@@ -718,81 +730,66 @@ class DocumentsViewModel @Inject constructor(
 
     private fun requestDeleteFolder(folder: FolderItem) {
         viewModelScope.launch {
-            try {
-                val count = repository.getDocumentCountByFolder(folder.id)
-                _events.emit(DocumentsEvent.ShowFolderOptions(folder, count))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "request_delete_folder_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_load_failed))
+            when (val result = folderCommands.documentCountIn(folder.id)) {
+                is FolderCountResult.Counted ->
+                    _events.emit(DocumentsEvent.ShowFolderOptions(folder, result.documentCount))
+                is FolderCountResult.Failed -> {
+                    errorTracker.logNonFatal(result.cause, "request_delete_folder_failed")
+                    _events.emit(DocumentsEvent.Error(R.string.error_load_failed))
+                }
             }
         }
     }
 
     private fun confirmDeleteFolder(folderId: Long) {
         viewModelScope.launch {
-            try {
-                val count = repository.getDocumentCountByFolder(folderId)
-                foldersRepository.deleteFolderKeepingDocuments(folderId)
-                
-                // If we are currently filtering by this folder, go back to ALL
-                val current = _currentFilter.value
-                if (current is FolderFilter.Folder && current.id == folderId) {
-                    _currentFilter.value = FolderFilter.All
+            when (val result = folderCommands.deleteKeepingDocuments(folderId)) {
+                is FolderCommandResult.Deleted -> {
+                    // If we are currently filtering by this folder, go back to ALL
+                    val current = _currentFilter.value
+                    if (current is FolderFilter.Folder && current.id == folderId) {
+                        _currentFilter.value = FolderFilter.All
+                    }
+
+                    _events.emit(DocumentsEvent.FolderDeleted(result.documentCount))
                 }
-                
-                _events.emit(DocumentsEvent.FolderDeleted(count))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "confirm_delete_folder_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
+                else -> emitFolderFailure(result, "confirm_delete_folder_failed", R.string.error_delete_failed)
             }
         }
     }
 
     private fun renameFolder(folderId: Long, newName: String) {
         viewModelScope.launch {
-            try {
-                foldersRepository.renameFolder(folderId, newName)
-                _events.emit(DocumentsEvent.FolderRenamed)
-            } catch (e: FolderException.FolderAlreadyExists) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
-            } catch (e: FolderException.FolderNameTooLong) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "rename_folder_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_rename_failed))
+            when (val result = folderCommands.rename(folderId, newName)) {
+                is FolderCommandResult.Renamed -> _events.emit(DocumentsEvent.FolderRenamed)
+                else -> emitFolderFailure(result, "rename_folder_failed", R.string.error_folder_rename_failed)
             }
         }
     }
 
     private fun setFolderPinned(folderId: Long, pinned: Boolean) {
         viewModelScope.launch {
-            try {
-                if (pinned && folders.value.count { it.isPinned } >= MaxPinnedFolders) {
-                    _events.emit(DocumentsEvent.Error(R.string.folder_pin_limit_reached))
-                    return@launch
-                }
-                foldersRepository.setFolderPinned(folderId, pinned)
-                _events.emit(DocumentsEvent.FolderPinnedChanged(pinned))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "set_folder_pinned_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
+            val result = folderCommands.setPinned(
+                folderId = folderId,
+                pinned = pinned,
+                currentPinnedCount = folders.value.count { it.isPinned }
+            )
+            when (result) {
+                is FolderCommandResult.PinChanged ->
+                    _events.emit(DocumentsEvent.FolderPinnedChanged(result.pinned))
+                else -> emitFolderFailure(result, "set_folder_pinned_failed", R.string.error_save_changes_failed)
             }
         }
     }
 
     private fun createFolder(name: String) {
         viewModelScope.launch {
-            try {
-                val folderId = foldersRepository.createFolder(name)
-                val folder = foldersRepository.getFolderById(folderId) ?: return@launch
-                _events.emit(DocumentsEvent.FolderCreated(folder))
-            } catch (e: FolderException.FolderAlreadyExists) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
-            } catch (e: FolderException.FolderNameTooLong) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "create_folder_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
+            when (val result = folderCommands.create(name)) {
+                is FolderCommandResult.Created -> {
+                    val folder = result.folder ?: return@launch
+                    _events.emit(DocumentsEvent.FolderCreated(folder))
+                }
+                else -> emitFolderFailure(result, "create_folder_failed", R.string.error_folder_create_failed)
             }
         }
     }
@@ -804,18 +801,16 @@ class DocumentsViewModel @Inject constructor(
                 _events.emit(DocumentsEvent.Error(R.string.error_folder_create_from_search_invalid))
                 return@launch
             }
-            try {
-                val folderId = foldersRepository.createFolder(folderName)
-                val folder = foldersRepository.getFolderById(folderId)
-                    ?: FolderItem(id = folderId, name = folderName, createdAt = System.currentTimeMillis())
-                _events.emit(DocumentsEvent.FolderCreatedFromSearch(folder))
-            } catch (e: FolderException.FolderAlreadyExists) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
-            } catch (e: FolderException.FolderNameTooLong) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "create_folder_from_search_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
+            when (val result = folderCommands.create(folderName)) {
+                is FolderCommandResult.Created -> {
+                    val folder = result.folder ?: FolderItem(
+                        id = result.folderId,
+                        name = folderName,
+                        createdAt = System.currentTimeMillis()
+                    )
+                    _events.emit(DocumentsEvent.FolderCreatedFromSearch(folder))
+                }
+                else -> emitFolderFailure(result, "create_folder_from_search_failed", R.string.error_folder_create_failed)
             }
         }
     }

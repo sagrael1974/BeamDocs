@@ -1495,6 +1495,17 @@ Correction memory:
   policy allows the category. Automatic `other`/unknown/unfiled outcomes must
   not train folder memory; only intentional user move/select/apply actions do.
 
+Learning entry points are deliberately asymmetric, decided 2026-08-16 with slice 2
+of `docs/design/ARCHITECTURE_REVISION_PLAN.md`:
+- A move from the document list (single or bulk) records the folder preference
+  only. It writes no correction memory and demotes no rule. `FolderCommands.move`
+  in `:domain:folders` is the single site of that behaviour.
+- Document Detail and post-scan save go through `RecordFolderLearningUseCase`,
+  which additionally records the correction and demotes a corrected rule.
+- Unifying the two is an open product decision, not a cleanup: routing bulk moves
+  through the full use case would let one gesture weigh as many corrections, and
+  the list has no `preferredFolderMemoryRuleId` to demote against.
+
 QA exporter:
 - `scripts/export_ocr_qa_from_device.ps1` can pull the debug Room DB and emit
   redacted OCR/Smart Markdown + JSON under `qa_ocr_exports/`.

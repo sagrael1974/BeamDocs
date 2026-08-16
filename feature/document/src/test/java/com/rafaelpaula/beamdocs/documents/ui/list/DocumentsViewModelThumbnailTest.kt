@@ -25,6 +25,7 @@ import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
@@ -543,7 +544,10 @@ class DocumentsViewModelThumbnailTest {
             repository = repository,
             pendingScanSessionRepository = FakePendingScanSessionRepository(),
             remindersRepository = remindersRepository,
-            foldersRepository = FakeFoldersRepository(),
+            folderCommands = FolderCommands(
+                foldersRepository = FakeFoldersRepository(),
+                documentsRepository = repository
+            ),
             settingsRepository = FakeDocumentSettingsRepository(),
             analytics = AnalyticsTracker(),
             errorTracker = ErrorTracker(PrivacyLogger()),

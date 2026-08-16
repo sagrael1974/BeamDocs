@@ -65,8 +65,6 @@ internal data class FolderRootSections(
     val regularItems: List<FolderHubItemUiModel>
 )
 
-const val MaxPinnedFolders = 4
-
 /**
  * Shortcut visibility is specified, not incidental: `BeamDocs_UI_System.md:588-592` shows the
  * unfiled pill only while at least one document is unassigned and the reminders pill only while

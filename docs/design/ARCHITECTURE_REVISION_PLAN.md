@@ -247,6 +247,29 @@ against the gate.
 **Protected:** Smart Organization learning behaviour — preserve, do not
 redesign.
 
+**Outcome (landed).** `FolderCommands` in `:domain:folders` owns create, rename,
+pin, delete-keeping-documents, move and the folder-count read behind
+`FolderCommandResult` / `FolderMoveResult` / `FolderCountResult`. Nothing throws
+for a condition the list is expected to handle; the ViewModel maps results to
+string resources, analytics, selection state and non-fatal logging with the same
+error codes as before. `DocumentsViewModel` drops `FoldersRepository` (13 → 12
+constructor dependencies) and gets five lines shorter despite the added mapping.
+
+The scope approval this slice needed was not the extraction but the learning
+asymmetry it exposes. A move from the list records the folder preference only,
+bypassing `RecordFolderLearningUseCase`, which Detail and post-scan use to also
+write correction memory and demote a corrected rule. Rafael's call: preserve it
+verbatim, and treat unification as a separate product decision. `FolderCommands`
+therefore does not depend on `CorrectionMemoryRepository` at all, so the
+asymmetry is structural rather than a habit that can drift; the decision is
+recorded in `BeamDocs_Project_Memory.md`.
+
+`MaxPinnedFolders` moved out of the folder-hub UI package into
+`MAX_PINNED_FOLDERS` next to the command that enforces it — it had exactly one
+caller, and a limit checked by the caller is the duplication this plan removes.
+
+19 command tests plus the existing list tests, no baseline change.
+
 ## Slice 3 — Chrome and Folder Hub seam
 
 Selection chrome and the bulk bar move to `:ui:document-contract`.
