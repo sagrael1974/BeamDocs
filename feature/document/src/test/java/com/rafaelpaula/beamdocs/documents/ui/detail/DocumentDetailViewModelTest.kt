@@ -1488,14 +1488,7 @@ class DocumentDetailViewModelTest {
         return DocumentDetailViewModel(
             repository = documentsRepository,
             remindersRepository = remindersRepository,
-            foldersRepository = foldersRepository,
             ocrScheduler = ocrScheduler,
-            reminderScheduler = reminderScheduler,
-            deleteDocumentReminderUseCase = DeleteDocumentReminderUseCase(
-                remindersRepository = remindersRepository,
-                reminderScheduler = reminderScheduler
-            ),
-            dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
             settingsRepository = settingsRepository,
             checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
                 documentsRepository = documentsRepository,
@@ -1522,9 +1515,34 @@ class DocumentDetailViewModelTest {
                     proAccessManager = proAccessManager
                 )
             ),
-            correctionMemoryRepository = correctionMemoryRepository,
-            resolveTargetFolder = resolveTargetFolder,
-            recordFolderLearning = recordFolderLearning,
+            enrichmentLoader = DocumentDetailEnrichmentLoader(
+                documentsRepository = documentsRepository,
+                foldersRepository = foldersRepository,
+                correctionMemoryRepository = correctionMemoryRepository,
+                settingsRepository = settingsRepository,
+                resolveTargetFolder = resolveTargetFolder,
+                dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default())
+            ),
+            smartOrganization = DocumentSmartOrganizationCommands(
+                documentsRepository = documentsRepository,
+                correctionMemoryRepository = correctionMemoryRepository,
+                settingsRepository = settingsRepository,
+                resolveTargetFolder = resolveTargetFolder,
+                recordFolderLearning = recordFolderLearning,
+                smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder
+            ),
+            folderCommands = DocumentDetailFolderCommands(
+                foldersRepository = foldersRepository,
+                recordFolderLearning = recordFolderLearning
+            ),
+            reminderCommands = DocumentReminderCommands(
+                remindersRepository = remindersRepository,
+                reminderScheduler = reminderScheduler,
+                deleteDocumentReminderUseCase = DeleteDocumentReminderUseCase(
+                    remindersRepository = remindersRepository,
+                    reminderScheduler = reminderScheduler
+                )
+            ),
             savePostScanReviewUseCase = SavePostScanReviewUseCase(
                 documentsRepository = documentsRepository,
                 remindersRepository = remindersRepository,
@@ -1534,7 +1552,6 @@ class DocumentDetailViewModelTest {
                 recordFolderLearning = recordFolderLearning,
                 smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder
             ),
-            smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder,
             finalPreSaveHeaderRecognition = finalPreSaveHeaderRecognition,
             privacyLogger = PrivacyLogger()
         )

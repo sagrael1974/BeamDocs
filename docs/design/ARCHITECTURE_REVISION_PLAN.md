@@ -417,6 +417,48 @@ Smart Organization, folder actions and reminder actions leave
 is the worst constructor in the repo — landing this early removes the largest
 single baseline entry without waiting on storage.
 
+**Protected:** Smart Organization rules, and reminder scheduling and
+notification semantics — preserve, do not redesign.
+
+**Outcome (landed).** Four feature-local collaborators, all in
+`documents/ui/detail` next to `CreateA4CopyUseCase`, which is the existing
+pattern for detail-owned use cases:
+
+- `DocumentDetailEnrichmentLoader` — the preferred folder, the learned title
+  proposal, correction-memory presence, seen suggestion fingerprints, the OCR
+  layout and the due-date candidate, plus `DocumentDetailEnrichment` itself.
+- `DocumentSmartOrganizationCommands` — apply, edit, ignore and forget, the
+  fingerprint keys, and the title and document-type correction records.
+- `DocumentDetailFolderCommands` — move, create, create-and-move, and the
+  folders flow.
+- `DocumentReminderCommands` — reminder upsert and delete.
+
+They live in `:feature:document` rather than a domain module because
+`SmartSuggestionFingerprint` and `SmartOutcome` are owned by
+`:ui:document-contract`; moving Smart Organization policy across a module
+boundary is a separate decision, not a side effect of this split.
+
+Behaviour is unchanged. String resources, analytics and every
+`errorTracker.logNonFatal` code stay in the ViewModel, mapped from
+`SmartOrganizationResult`, `DetailFolderCommandResult` and
+`DocumentReminderCommandResult` through three small `emitOutcome` helpers. The
+existing ViewModel test suite is the 1:1 evidence: it constructs the new
+collaborators from the same fakes and passes unchanged.
+
+The learning asymmetry from slice 2 is preserved and now structural in a second
+way: detail folder actions go through `RecordFolderLearningUseCase`, never
+through `FolderCommands`. The two demotion orders are pinned by tests — an
+explicit move demotes *after* the document lands, an accepted suggestion demotes
+*before* it.
+
+`DocumentDetailViewModel`: 1242 → 894 lines, 20 → 16 constructor dependencies.
+Both baseline entries remain (the file and constructor limits are still
+exceeded); the remaining dependencies belong to 6B and slice 7. A dead private
+`recordSmartOutcome`, superseded by the one in `SavePostScanReviewUseCase`, was
+removed rather than carried into the new class, along with three unused imports.
+
+32 new tests, no baseline change.
+
 ## Slice 6B — Document detail, artifact-dependent split
 
 A4 copy and pre-save recognition move to `DocumentPdfRef`. Loader and post-scan
@@ -514,7 +556,7 @@ build.
 | 4E `ArtifactMaterializer` | medium | data model | 4D |
 | 4F Legacy removal | medium | **data model** | 4E complete + one release |
 | 5 Scan staging | high | **scan/save** | 4C |
-| 6A Detail, non-artifact | medium | — | 2 |
+| 6A Detail, non-artifact | medium | Smart Org, reminders | 2 |
 | 6B Detail, artifact | medium | — | 4C, 6A |
 | 7 OCR | medium | — | 4C |
 | 8 Viewer | medium | **App Lock** | 4C |
@@ -524,7 +566,7 @@ build.
 | 12A/B/C UI splits | low | billing (12B) | 3 |
 | 1B Baseline closure | low | — | all |
 
-Cheap set, no protected behaviour: **1A, 3, 4A, 6A, 12A, 12C**. Start here.
+Cheap set, no protected behaviour: **1A, 3, 4A, 12A, 12C**. Start here.
 
 Slice 11 is *not* in that set. Its risk is low but it is blocked while
 `SETTINGS_IA_PLAN.md` is in flight on `codex/settings-ia`; treating it as a
