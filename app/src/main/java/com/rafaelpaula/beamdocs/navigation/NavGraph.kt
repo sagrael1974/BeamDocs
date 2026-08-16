@@ -90,7 +90,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiEffect
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
@@ -114,7 +113,12 @@ fun NavGraph(
     val documentTransitionCoordinator: DocumentTransitionCoordinator = viewModel()
     val context = LocalContext.current
     val activity = context as? Activity
-    val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
+    val scannerClient = remember(context) {
+        EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            ScannerClientEntryPoint::class.java
+        ).scannerClient()
+    }
     val handoffRenderCoordinator = remember(context) {
         EntryPointAccessors.fromApplication(
             context.applicationContext,
@@ -971,6 +975,12 @@ private interface SignedCopyShareEntryPoint {
 @InstallIn(SingletonComponent::class)
 private interface PdfHandoffRenderEntryPoint {
     fun pdfHandoffRenderCoordinator(): PdfHandoffRenderCoordinator
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+private interface ScannerClientEntryPoint {
+    fun scannerClient(): ScannerClient
 }
 
 @Composable
