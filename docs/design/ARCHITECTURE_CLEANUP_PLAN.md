@@ -100,7 +100,14 @@ and one constructor change solve).
 
 # Part 0 — Gates that cost nothing
 
-## Slice 1 — Close the three free gate gaps
+## Slice 1 — Close the three free gate gaps — completed
+
+**Landed as** `55aed64f` ("Harden architecture dependency gates"), before this
+plan was written up. Verified on 2026-08-16: `domainPurityViolation` now matches
+all `android.` and `androidx.` prefixes, `core-must-not-depend-on-domain` exists
+with the two documented exceptions (`:core:platform`, `:core:settings`), and
+`production-must-not-depend-on-test-utils` can fire because dependency *targets*
+come from the unfiltered `includedDependencyTargets()`.
 
 **Intent.** Three rules the test appears to enforce but does not. All have zero
 current violations, so each lands without a baseline.
@@ -123,7 +130,13 @@ current violations, so each lands without a baseline.
 
 **Risk.** None. Test-only change.
 
-## Slice 2 — Repair the gate harness
+## Slice 2 — Repair the gate harness — completed
+
+**Landed as** `b0221354` ("test: repair architecture gate harness"). Verified on
+2026-08-16: both tests resolve `rootDir` by walking up to the directory holding
+`settings.gradle.kts`, `MonolithPackageBoundaryTest` scans every included module
+and asserts a non-empty file count, and `toBeamLayer` matches `"ui" in parts`
+before `core`, so `core.ui.*` classifies as `Ui`.
 
 **Intent.** Two defects that silently narrow existing coverage.
 
@@ -149,7 +162,15 @@ with owners; do not fix them in this slice.
 
 # Part 1 — Correctness: get IO off the main thread
 
-## Slice 3 — Wrap the three unguarded repository methods
+## Slice 3 — Wrap the three unguarded repository methods — completed
+
+**Landed as** `a957abfa` ("fix(documents): run storage maintenance on repository
+IO"). Verified on 2026-08-16: `deleteDocument`, `cleanupPendingDocumentsOlderThan`,
+`getReadyOcrLayoutJson` and `repairThumbnails` all open with
+`withContext(dispatchers.io)`, and the store constructor no longer does IO — the
+cache sweep moved behind `SecureDocumentStore.cleanupExpiredCaches()`, called
+from `cleanupPendingDocumentsOlderThan` on the repository IO dispatcher.
+Still not verified: the StrictMode device pass named below.
 
 **Intent.** `SecureDocumentStore` is a fully blocking, non-suspend interface and
 `DocumentsRepositoryImpl` wraps only some calls in `withContext(dispatchers.io)`.
@@ -220,7 +241,11 @@ reduced on a library of 200+ documents.
 `onEach`) and `3f1e47b7` (`flowOn(dispatchers.default)` on both chains plus the
 `folderNamesById` map hoist), in that order.
 
-## Slice 5 — Stop probing the filesystem per Room emission
+## Slice 5 — Stop probing the filesystem per Room emission — completed
+
+**Landed as** `4b5fd759` ("Move detail file availability to repository").
+Verified on 2026-08-16: `SecureDocumentStore` no longer appears anywhere in
+`DocumentDetailViewModel`.
 
 **Intent.** `DocumentDetailViewModel:252` calls `documentStore.exists(doc.fileUri)`
 inside a `collect` launched with no dispatcher (`:237`), i.e. a `File.exists()`
@@ -740,7 +765,7 @@ number and had to move with the rename:
   is why `:data:ocr:testDebugUnitTest` was listed as a pre-existing blocker.
   Both overrides added, so the module's tests actually run against the rename.
 
-## Slice 17 — Resolve the empty modules
+## Slice 17 — Resolve the empty modules — completed 2026-08-16
 
 **Intent.** `:feature:home` and `:feature:folders` contain only a
 `build.gradle.kts` and are undocumented anywhere. `:feature:backup` is in the
@@ -757,6 +782,32 @@ entries and the three `:app` dependencies.
 documented reservation.
 
 **Risk.** None.
+
+**Outcome — kept, not deleted.** The premise "undocumented anywhere" was wrong:
+`BeamDocs_Project_Memory.md:1616` already records both as slice-ready modules
+from modularization slice 09, held back so the entry-point split does not create
+a forbidden `feature -> feature` dependency. Deleting them would have
+contradicted a recorded decision, so the reservation was written down instead —
+the reversible option, and the one the existing record already implies.
+
+**Where the rule now lives.** `BeamDocs_Development_Rules.md`, next to the
+`:feature:backup` bullet: one bullet for the two entry-point reservations, one
+for the general rule that a module in `settings.gradle.kts` either ships sources
+or is a documented reservation.
+
+**Automated check.** `ModuleDependencyDirectionTest` gained
+`includedModulesEitherShipSourcesOrAreDocumentedReservations` and
+`reservedEmptyModuleEntriesAreDocumented`, backed by a `ReservedEmptyModule`
+list (owner / reason / activation plan) holding exactly `:feature:backup`,
+`:feature:folders`, `:feature:home`. The check is symmetric: it fails on a new
+undocumented empty module *and* on a stale reservation once a module ships
+sources. Emptiness is measured over the whole `src/` tree, not just `src/main`,
+and over `includedDependencyTargets()` so `:test-utils:*` is covered too.
+
+**Verification.** `:app:testDebugUnitTest --tests "…architecture.*"` — green,
+both new cases present in the result XML. `:app:assembleDebug` was **not** run:
+no build file, module or dependency changed, so nothing in the Gradle graph
+moved.
 
 ## Slice 18 — Pull feature internals out of `:app`
 
@@ -887,7 +938,10 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
 
 # Open decisions for Rafael
 
-1. Slice 17 — document or delete `:feature:home` and `:feature:folders`.
+1. ~~Slice 17 — document or delete `:feature:home` and `:feature:folders`.~~
+   Resolved 2026-08-16: both kept and documented as reserved boundaries, because
+   `BeamDocs_Project_Memory.md:1616` already recorded them as slice-ready. Say so
+   if you would rather delete them.
 2. Scope approval for the seven protected slices (6, 7, 8, 9, 10, 11, 15).
 3. Whether the Hilt binding migration out of `AppModule` gets scheduled after
    this plan or stays deferred.

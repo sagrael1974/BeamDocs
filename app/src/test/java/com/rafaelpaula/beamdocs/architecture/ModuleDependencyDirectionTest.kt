@@ -270,6 +270,47 @@ class ModuleDependencyDirectionTest {
         )
     }
 
+    @Test
+    fun includedModulesEitherShipSourcesOrAreDocumentedReservations() {
+        val reserved = reservedEmptyModules.map(ReservedEmptyModule::module).toSortedSet()
+        val empty = includedDependencyTargets()
+            .filter { module -> kotlinSourcesIn(module).isEmpty() }
+            .toSortedSet()
+
+        val undocumented = empty - reserved
+        val stale = reserved - empty
+
+        assertTrue(
+            buildString {
+                appendLine("Every module in settings.gradle.kts must ship sources or be a documented reserved boundary.")
+                appendLine("An undocumented empty module is indistinguishable from a leftover.")
+                appendLine("Reserved boundaries:")
+                reservedEmptyModules.forEach { appendLine(it.describe()) }
+                if (undocumented.isNotEmpty()) {
+                    appendLine("Empty modules without a documented reservation:")
+                    undocumented.forEach { appendLine(it) }
+                }
+                if (stale.isNotEmpty()) {
+                    appendLine("Reservations to remove because the module now ships sources:")
+                    stale.forEach { appendLine(it) }
+                }
+            },
+            undocumented.isEmpty() && stale.isEmpty(),
+        )
+    }
+
+    @Test
+    fun reservedEmptyModuleEntriesAreDocumented() {
+        val undocumented = reservedEmptyModules.filter { entry ->
+            entry.owner.isBlank() || entry.reason.isBlank() || entry.activationPlan.isBlank()
+        }
+
+        assertTrue(
+            "Reserved empty modules must name an owner, reason and activation plan: $undocumented",
+            undocumented.isEmpty(),
+        )
+    }
+
     private fun forbiddenDependencyReasons(dependency: ModuleDependency): List<String> {
         val source = dependency.source
         val target = dependency.target
@@ -369,6 +410,14 @@ class ModuleDependencyDirectionTest {
             }
         }
 
+    private fun kotlinSourcesIn(module: String): List<File> {
+        val sourceRoot = moduleDir(module).resolve("src")
+        if (!sourceRoot.isDirectory) return emptyList()
+        return sourceRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .toList()
+    }
+
     private fun importsIn(file: File): List<String> =
         importPattern.findAll(file.readText())
             .map { it.groupValues[1] }
@@ -447,6 +496,16 @@ class ModuleDependencyDirectionTest {
 
         fun describe(): String =
             "- $baselineLine, owner=$owner, reason=$reason, removalPlan=$removalPlan"
+    }
+
+    private data class ReservedEmptyModule(
+        val module: String,
+        val owner: String,
+        val reason: String,
+        val activationPlan: String,
+    ) {
+        fun describe(): String =
+            "- $module, owner=$owner, reason=$reason, activationPlan=$activationPlan"
     }
 
     private data class CoreToDomainDependencyException(
@@ -706,6 +765,26 @@ class ModuleDependencyDirectionTest {
                 owner = "Documents domain split",
                 reason = "folder use cases were extracted into domain:folders but kept the documents usecase package",
                 removalPlan = "give folders its own usecase package when the folders domain gets its own namespace",
+            ),
+        )
+        val reservedEmptyModules = listOf(
+            ReservedEmptyModule(
+                module = ":feature:backup",
+                owner = "Backup feature boundary",
+                reason = "reserved boundary for a later split of backup UI/contracts out of Settings; backup UI still lives behind the Settings route",
+                activationPlan = "move the backup settings route and its contracts here when the backup UI is split from :feature:settings",
+            ),
+            ReservedEmptyModule(
+                module = ":feature:folders",
+                owner = "Documents entry-point split",
+                reason = "reserved boundary from modularization slice 09; the folders UI still shares DocumentsRoute/DocumentsViewModel with :feature:document",
+                activationPlan = "move the folders entry point here once folder state leaves DocumentsViewModel, without introducing a feature -> feature dependency",
+            ),
+            ReservedEmptyModule(
+                module = ":feature:home",
+                owner = "Documents entry-point split",
+                reason = "reserved boundary from modularization slice 09; the home UI still shares DocumentsRoute/DocumentsViewModel with :feature:document",
+                activationPlan = "move the home entry point here once the shared documents state holder is split, without introducing a feature -> feature dependency",
             ),
         )
         val coreToDomainDependencyExceptions = listOf(
