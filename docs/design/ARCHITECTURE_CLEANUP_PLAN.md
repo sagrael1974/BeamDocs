@@ -327,7 +327,7 @@ the emitted analytics events are unchanged in name and order.
 **Risk.** Low. Analytics semantics are protected — the event payloads must be
 byte-identical, so diff the emitted events before and after.
 
-## Slice 9 — Two folder use cases **[PROTECTED: Smart Organization]**
+## Slice 9 — Two folder use cases **[PROTECTED: Smart Organization]** — completed 2026-08-16
 
 **Intent.** Folder learning and folder resolution are each duplicated inside one
 file. `recordFolderPreference` + `recordFolderCorrection` +
@@ -338,12 +338,21 @@ walking `foldersRepository.getFolders().first()` and applying
 `FolderSuggestionPolicy` + `CategoryFolderAliases`.
 
 **Scope.** `ResolveTargetFolderUseCase(category, confidence, proposedName): Long?`
-and `RecordFolderLearningUseCase(...)`, both in `domain:documents`.
+and `RecordFolderLearningUseCase(...)`. They live in `domain:folders`: that is
+the owning module for `FoldersRepository`, correction memory and the folder
+policy. Moving them to `domain:documents` would create a Gradle cycle because
+`domain:folders` already depends on `domain:documents`.
 
 **Verification.** New unit tests for both use cases — this logic currently has
 none — plus `:feature:document:test`.
 
-**Done marker.** Four call sites reduced to one line each.
+**Done marker.** Complete. The ViewModel delegates folder resolution and all
+folder-learning effects to the two use cases. Post-scan creation still returns
+`null` for a handled `FolderException`; direct Detail actions still propagate
+the error to their existing UI handlers. A missing post-scan proposal never
+selects a category alias; alias lookup without a proposal is explicit and used
+only for Detail enrichment. Post-scan learning remains detached and best-effort
+after commit.
 
 **Risk.** Medium. The demote rule is Smart Organization behaviour; the three
 resolution variants differ subtly in `createFolder` failure handling, so

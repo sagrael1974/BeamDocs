@@ -26,7 +26,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRep
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
-import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliases
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
@@ -37,6 +36,10 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionSta
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCreationFailureHandling
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
+import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
+import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.channels.Channel
@@ -77,6 +80,8 @@ class DocumentDetailViewModel @Inject constructor(
     private val dispatchers: CoroutineDispatchers,
     private val createA4CopyUseCase: CreateA4CopyUseCase,
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository,
+    private val resolveTargetFolder: ResolveTargetFolderUseCase,
+    private val recordFolderLearning: RecordFolderLearningUseCase,
     private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder,
     private val finalPreSaveHeaderRecognition: FinalPreSaveHeaderRecognitionUseCase,
     private val privacyLogger: PrivacyLogger
@@ -216,7 +221,14 @@ class DocumentDetailViewModel @Inject constructor(
             ?: folderableCategory?.let { foldersRepository.getPreferredFolderForCategory(it) }
 
         val preferredFolderName = preferredFolder?.name
-            ?: folderableCategory?.let { findExistingCategoryFolderName(it) }
+            ?: resolveTargetFolder(
+                doc.category,
+                doc.analysisConfidence,
+                proposedName = null,
+                allowCategoryAliasWhenProposalMissing = true
+            )
+                ?.let { foldersRepository.getFolderById(it) }
+                ?.name
         val folderName = doc.folderId
             ?.let { foldersRepository.getFolderById(it) }
             ?.name
@@ -486,16 +498,14 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val effectiveCategory = category ?: doc.category
-                val targetFolderId =
-                    ensureFolder(effectiveCategory, doc.analysisConfidence, proposed) ?: return@launch
-                demoteMemoryFolderIfCorrected(doc, targetFolderId)
-                repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
-                foldersRepository.recordFolderPreference(effectiveCategory, targetFolderId)
-                correctionMemoryRepository.recordFolderCorrection(
-                    analysisType = doc.analysisType,
-                    issuer = doc.analysisIssuer,
-                    folderId = targetFolderId,
-                    confidence = doc.analysisConfidence
+                val targetFolderId = resolveTargetFolder(
+                    effectiveCategory,
+                    doc.analysisConfidence,
+                    proposed
+                ) ?: return@launch
+                recordFolderLearning.moveAndRecord(
+                    doc.toFolderLearningInput(effectiveCategory, targetFolderId),
+                    demoteBeforeMove = true
                 )
                 // Category is applied only when the caller passed one, i.e. the
                 // user explicitly confirmed it. Keeps the name suggestion alive.
@@ -543,7 +553,7 @@ class DocumentDetailViewModel @Inject constructor(
                 val targetFolderId = folderName
                     ?.trim()
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { ensureFolder(effectiveCategory, doc.analysisConfidence, it) }
+                    ?.let { resolveTargetFolder(effectiveCategory, doc.analysisConfidence, it) }
                 repository.updateSmartMetadata(doc.id, effectiveCategory, null)
                 smartNamingShadowStatsRecorder.recordEvent(
                     if (matchesSuggestion) SmartNamingShadowEvent.APPLIED else SmartNamingShadowEvent.EDITED
@@ -555,14 +565,9 @@ class DocumentDetailViewModel @Inject constructor(
                 )
 
                 if (targetFolderId != null) {
-                    demoteMemoryFolderIfCorrected(doc, targetFolderId)
-                    repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
-                    foldersRepository.recordFolderPreference(effectiveCategory, targetFolderId)
-                    correctionMemoryRepository.recordFolderCorrection(
-                        analysisType = doc.analysisType,
-                        issuer = doc.analysisIssuer,
-                        folderId = targetFolderId,
-                        confidence = doc.analysisConfidence
+                    recordFolderLearning.moveAndRecord(
+                        doc.toFolderLearningInput(effectiveCategory, targetFolderId),
+                        demoteBeforeMove = true
                     )
                 }
                 _events.send(DocumentDetailEvent.SmartSuggestionApplied)
@@ -745,15 +750,16 @@ class DocumentDetailViewModel @Inject constructor(
                 if (nameOutcome != SmartOutcome.NONE || folderOutcome != SmartOutcome.NONE) {
                     repository.updateSmartMetadata(doc.id, doc.category, null)
                 }
-                val resolvedProposedFolderId = if (folderId == null) {
-                    resolveProposedFolderId(proposedFolderName, doc.category, doc.analysisConfidence)
-                } else {
-                    null
-                }
+                val resolvedProposedFolderId = if (folderId == null) resolveTargetFolder(
+                    doc.category,
+                    doc.analysisConfidence,
+                    proposedFolderName,
+                    creationFailureHandling = FolderCreationFailureHandling.ReturnNull
+                ) else null
                 val effectiveFolderId = folderId ?: resolvedProposedFolderId
                 val shouldRecordFolderLearning = folderId != null || resolvedProposedFolderId != null
-                demoteMemoryFolderIfCorrected(doc, effectiveFolderId)
-                repository.moveDocumentsToFolder(listOf(doc.id), effectiveFolderId)
+                val folderLearning = doc.toFolderLearningInput(doc.category, effectiveFolderId)
+                recordFolderLearning.moveAndDemote(folderLearning, demoteBeforeMove = true)
                 repository.updateRequiresSignature(doc.id, requiresSignature)
                 if (doc.isPending) {
                     when (repository.commitPendingDocumentWithinLimit(
@@ -787,7 +793,7 @@ class DocumentDetailViewModel @Inject constructor(
                 }
                 recordPostScanSaveLearning(
                     doc = doc,
-                    effectiveFolderId = effectiveFolderId,
+                    folderLearning = folderLearning,
                     correctedTitle = trimmedName.takeIf { shouldRecordTitleCorrection },
                     shouldRecordFolderLearning = shouldRecordFolderLearning
                 )
@@ -920,7 +926,7 @@ class DocumentDetailViewModel @Inject constructor(
 
     private fun recordPostScanSaveLearning(
         doc: DocumentDetailUiModel,
-        effectiveFolderId: Long?,
+        folderLearning: FolderLearningInput,
         correctedTitle: String?,
         shouldRecordFolderLearning: Boolean
     ) {
@@ -930,43 +936,11 @@ class DocumentDetailViewModel @Inject constructor(
                     recordTitleCorrectionIfChanged(doc, title)
                 }
                 if (shouldRecordFolderLearning) {
-                    foldersRepository.recordFolderPreference(doc.category, effectiveFolderId)
-                    correctionMemoryRepository.recordFolderCorrection(
-                        analysisType = doc.analysisType,
-                        issuer = doc.analysisIssuer,
-                        folderId = effectiveFolderId,
-                        confidence = doc.analysisConfidence
-                    )
+                    recordFolderLearning.record(folderLearning)
                 }
             }.onFailure { error ->
                 errorTracker.logNonFatal(error, "post_scan_review_learning_failed")
             }
-        }
-    }
-
-    /**
-     * Resolves a Smart-proposed folder name to an existing or newly created folder id.
-     * Silently no-ops (returns null) when no proposal is available or folder
-     * creation fails (e.g. duplicate / too long).
-     *
-     * Existing aliases across languages are reused via [CategoryFolderAliases]
-     * so a language switch never creates a duplicate category folder.
-     */
-    private suspend fun resolveProposedFolderId(
-        proposedFolderName: String?,
-        category: String?,
-        analysisConfidence: Float?
-    ): Long? {
-        val proposed = proposedFolderName?.trim()?.takeIf { it.isNotBlank() } ?: return null
-        val folderableCategory = computeFolderSuggestion(category, analysisConfidence).allowedCategoryKey() ?: return null
-        val existingFolders = foldersRepository.getFolders().first()
-        val existing = existingFolders.firstOrNull { it.name.equals(proposed, ignoreCase = true) }
-            ?: existingFolders.firstOrNull { CategoryFolderAliases.matches(folderableCategory, it.name) }
-        if (existing != null) return existing.id
-        return try {
-            foldersRepository.createFolder(proposed)
-        } catch (e: FolderException) {
-            null
         }
     }
 
@@ -996,17 +970,6 @@ class DocumentDetailViewModel @Inject constructor(
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_folder_create_failed))
             }
         }
-    }
-
-    private suspend fun ensureFolder(category: String?, analysisConfidence: Float?, name: String): Long? {
-        val folderableCategory = computeFolderSuggestion(category, analysisConfidence).allowedCategoryKey() ?: return null
-        val folders = foldersRepository.getFolders().first()
-        val existing = folders.firstOrNull { it.name.equals(name, ignoreCase = true) }
-            ?: folders.firstOrNull { folder ->
-                CategoryFolderAliases.matches(folderableCategory, folder.name)
-            }
-
-        return existing?.id ?: foldersRepository.createFolder(name)
     }
 
     private fun computeFolderSuggestion(category: String?, analysisConfidence: Float?): FolderSuggestion =
@@ -1078,16 +1041,9 @@ class DocumentDetailViewModel @Inject constructor(
     }
 
     private suspend fun applyMoveToFolder(doc: DocumentDetailUiModel, folderId: Long?) {
-        repository.moveDocumentsToFolder(listOf(doc.id), folderId)
-        demoteMemoryFolderIfCorrected(doc, folderId)
-        foldersRepository.recordFolderPreference(doc.category, folderId)
-
-        // Record correction memory (Explicit user action: Move)
-        correctionMemoryRepository.recordFolderCorrection(
-            analysisType = doc.analysisType,
-            issuer = doc.analysisIssuer,
-            folderId = folderId,
-            confidence = doc.analysisConfidence
+        recordFolderLearning.moveAndRecord(
+            doc.toFolderLearningInput(doc.category, folderId),
+            demoteBeforeMove = false
         )
     }
 
@@ -1109,15 +1065,19 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
-    private suspend fun demoteMemoryFolderIfCorrected(
-        doc: DocumentDetailUiModel,
+    private fun DocumentDetailUiModel.toFolderLearningInput(
+        category: String?,
         selectedFolderId: Long?
-    ) {
-        val ruleId = doc.preferredFolderMemoryRuleId ?: return
-        if (doc.preferredFolderId != selectedFolderId) {
-            correctionMemoryRepository.demoteRule(ruleId, "folder_corrected")
-        }
-    }
+    ) = FolderLearningInput(
+        documentId = id,
+        category = category,
+        analysisType = analysisType,
+        issuer = analysisIssuer,
+        confidence = analysisConfidence,
+        selectedFolderId = selectedFolderId,
+        preferredFolderId = preferredFolderId,
+        preferredFolderMemoryRuleId = preferredFolderMemoryRuleId
+    )
 
     private fun addDocumentReminder(
         existingReminderId: String?,
@@ -1240,13 +1200,6 @@ class DocumentDetailViewModel @Inject constructor(
         val name: String,
         val canAutoPrefill: Boolean
     )
-
-    private suspend fun findExistingCategoryFolderName(category: String): String? {
-        return foldersRepository.getFolders()
-            .first()
-            .firstOrNull { folder -> CategoryFolderAliases.matches(category, folder.name) }
-            ?.name
-    }
 
     private fun deleteDocument() {
         val doc = currentDoc() ?: run {

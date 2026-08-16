@@ -43,6 +43,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitl
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
+import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
@@ -520,6 +522,51 @@ class DocumentDetailViewModelTest {
                 requiresSignature = false,
                 signNow = false,
                 proposedFolderName = "Inne"
+            )
+        )
+        runCurrent()
+
+        assertEquals(listOf(null), documentsRepository.movedFolderIds)
+        assertEquals(emptyList<Pair<String?, Long?>>(), foldersRepository.recordedFolderPreferences)
+        assertEquals(emptyList<Long?>(), correctionMemoryRepository.recordedFolderCorrections)
+    }
+
+    @Test
+    fun `post scan without proposed folder does not resolve existing category folder`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Invoice.pdf",
+            fileUri = "secure/invoice.bdpdf",
+            thumbnailUri = "secure/invoice.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            ocrStatus = OcrStatus.DONE,
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            isPending = false
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(FolderItem(id = 4L, name = "Faktury", createdAt = 1L))
+        )
+        val correctionMemoryRepository = FakeCorrectionMemoryRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository(),
+            foldersRepository = foldersRepository,
+            correctionMemoryRepository = correctionMemoryRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.SavePostScanReview(
+                name = "Invoice",
+                folderId = null,
+                requiresSignature = false,
+                signNow = false,
+                proposedFolderName = null
             )
         )
         runCurrent()
@@ -1424,6 +1471,12 @@ class DocumentDetailViewModelTest {
                 )
             ),
             correctionMemoryRepository = correctionMemoryRepository,
+            resolveTargetFolder = ResolveTargetFolderUseCase(foldersRepository),
+            recordFolderLearning = RecordFolderLearningUseCase(
+                documentsRepository = documentsRepository,
+                foldersRepository = foldersRepository,
+                correctionMemoryRepository = correctionMemoryRepository
+            ),
             smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder,
             finalPreSaveHeaderRecognition = finalPreSaveHeaderRecognition,
             privacyLogger = PrivacyLogger()

@@ -1323,6 +1323,16 @@ Quality principle:
   diagnostics.
 
 Current Smart/OCR baseline:
+- Architecture Cleanup Slice 9 (2026-08-16) centralizes Smart folder behavior
+  in `ResolveTargetFolderUseCase` and `RecordFolderLearningUseCase` under
+  `:domain:folders`, the module that owns folders, correction memory and alias
+  policy. This avoids a `:domain:documents` ↔ `:domain:folders` dependency
+  cycle. The use cases preserve the existing difference in failure handling:
+  post-scan proposal creation treats `FolderException` as no proposed folder,
+  while explicit Detail actions still surface that failure. A missing post-scan
+  proposal cannot select an existing category alias; that lookup is opt-in for
+  Detail enrichment only. Post-scan learning remains detached and non-fatal
+  after the document commit.
 - OCR v1 Foundation is now being implemented in gated slices. Slice 01 adds the
   passive `document_ocr_artifacts` Room table, DAO and database migration v12
   as the future 1:1 canonical OCR artifact store. Existing runtime behavior is
