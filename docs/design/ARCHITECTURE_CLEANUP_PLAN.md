@@ -809,7 +809,7 @@ both new cases present in the result XML. `:app:assembleDebug` was **not** run:
 no build file, module or dependency changed, so nothing in the Gradle graph
 moved.
 
-## Slice 18 — Pull feature internals out of `:app`
+## Slice 18 — Pull feature internals out of `:app` — completed 2026-08-16
 
 **Intent.** ~2 900 lines of navigation in a 35-file app module, importing 34
 distinct `documents.ui.*` symbols. `NavGraph.kt` itself imports `PdfDocument`,
@@ -840,6 +840,47 @@ shared-element transition QA on document open.
 
 **Risk.** Medium. Shared-element transitions break invisibly; screenshot QA
 required.
+
+**Landed as three commits, in this order.**
+
+1. `6fb00a6c` — `PdfHandoffRenderCoordinator` in `:core:storage`. It absorbed
+   both PDF render steps, not just the warmup: `prewarmPdfRenderer` +
+   `writeWarmupPdf` *and* `renderFirstPdfPageForHandoff`, which used the same
+   three imports and would have left the done marker unmet. Reached through a
+   Hilt entry point, matching the two entry points `NavGraph.kt` already used.
+   It reuses `usePdfRenderer` / `usePage` / `renderPageBitmap` from slice 13
+   instead of repeating the descriptor and bitmap handling, runs on the injected
+   IO dispatcher rather than a hardcoded `Dispatchers.IO`, and keeps prewarm
+   idempotency in an `AtomicBoolean` inside the singleton instead of a
+   file-level `@Volatile var` in the composition root.
+2. `9c68b238` — `ScannerClient` injected. It was already `@Singleton @Inject`,
+   so the hand-built `ScannerClient(ScannerOptionsFactory())` also meant every
+   composition got a private instance while the graph's went unused.
+3. `8f3e3c45` — shared-motion vocabulary into `:ui:document-contract`. All seven
+   symbols moved; `NormalizedBoundsUi` was already there from an earlier slice.
+   `DocumentsSharedTransitionHost` moved too, though the plan's list omitted it —
+   `:app` calls it, so leaving it behind would have kept the import it exists to
+   remove. `documentSharedThumbnail` stayed in `:feature:document`: it is
+   `internal`, and only the list and detail surfaces call it.
+
+**Done marker met.** No `android.graphics.pdf` and no `ParcelFileDescriptor`
+import under `app/.../navigation/`.
+
+**Scope kept, deliberately.** `:app` still imports `DocumentsRoute`,
+`DocumentDetailRoute`, `PostScanReviewRoute`, `PdfViewerRoute`, their
+ViewModels, `DocumentSelectionChrome`/`ChromeOwnerId`, `BulkActionBar`,
+`FolderHubSearchStateHolder`, `PostScanReviewHandoffSurface`,
+`PdfPreviewRenderWidthPolicy` and `PdfPageWarmupCoordinatorEntryPoints` from
+feature modules. Routes and their ViewModels are the composition root's job. The
+chrome and warmup-policy imports are real remaining debt and are *not* covered
+by this slice's scope; they need their own seam decision.
+
+**Verification.** `:app:compileDebugKotlin`, `:feature:document:compileDebugKotlin`,
+then `:app:testDebugUnitTest :feature:document:testDebugUnitTest
+:ui:document-contract:testDebugUnitTest` — all green.
+**Not run:** the shared-element transition QA this slice's risk note asks for.
+The move is import-level and the motion code is byte-identical, but that is an
+argument, not a device pass.
 
 ## Slice 19 — The size gate, last
 
