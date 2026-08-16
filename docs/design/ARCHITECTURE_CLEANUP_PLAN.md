@@ -408,7 +408,7 @@ where partial failure is most damaging. The critical path moves verbatim; the
 best-effort boundary is the one thing being deliberately redesigned, so it needs
 an explicit test that a learning failure still yields `Saved`.
 
-## Slice 11 — Move the learned-title thresholds into the policy layer **[PROTECTED: Smart Organization]**
+## Slice 11 — Move the learned-title thresholds into the policy layer **[PROTECTED: Smart Organization]** — completed 2026-08-16
 
 **Intent.** `resolveLearnedTitleProposal:1306` and its constants at `:1428`
 encode seven tuned recognition thresholds (support 3, score 75, gap 20; autofill
@@ -417,12 +417,19 @@ encode seven tuned recognition thresholds (support 3, score 75, gap 20; autofill
 `SmartRecognitionThresholds.kt` already exist for exactly this.
 
 **Scope.** `LearnedTitleProposalPolicy` in
-`domain/documents/.../intelligence/`, pure, taking the `TitleMemorySignal` and
-current name, returning `LearnedTitleProposal?`. One file, one call site.
+`domain/documents/.../intelligence/`, pure, returning `LearnedTitleProposal?`.
+One file, one call site.
+
+**Signal type constraint.** `CorrectionMemoryTitleSignal` lives in
+`:domain:folders`, which depends on `:domain:documents`, so the policy cannot
+take the signal type without inverting that edge. It takes the signal's fields
+(`normalizedTitleKey`, positive/negative counts, score, score gap) plus the
+current name instead. The name derivation via `CorrectionMemoryTitlePatternPolicy`
+moved with the thresholds, so the whole decision is one pure function.
 
 **Verification.** Unit test pinning each threshold boundary.
 
-**Done marker.** No numeric recognition constant left in any ViewModel.
+**Done marker.** Complete. No numeric recognition constant left in any ViewModel.
 
 **Risk.** Low, but it is Smart Organization behaviour — pin the thresholds in a
 test before moving them.

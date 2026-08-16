@@ -11,9 +11,10 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTitlePatternPolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.LearnedTitleProposal
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.LearnedTitleProposalPolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentDueDateCandidateDetector
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
@@ -1156,30 +1157,15 @@ class DocumentDetailViewModel @Inject constructor(
             analysisDate = doc.analysisDate,
             createdAtMillis = doc.createdAt
         ) ?: return null
-        val currentName = DisplayNameFormatter.fromPdfFileName(doc.fileName)
-        val learnedName = CorrectionMemoryTitlePatternPolicy
-            .userVisibleTitleForTargetKey(signal.normalizedTitleKey)
-            .takeIf { it.isNotBlank() }
-            ?: return null
-        val canShowProposal = signal.positiveCount >= MIN_LEARNED_TITLE_SUPPORT &&
-            signal.score >= MIN_LEARNED_TITLE_SCORE &&
-            signal.scoreGap >= MIN_LEARNED_TITLE_SCORE_GAP &&
-            signal.negativeCount == 0 &&
-            !learnedName.equals(currentName, ignoreCase = true)
-        if (!canShowProposal) return null
-
-        return LearnedTitleProposal(
-            name = learnedName,
-            canAutoPrefill = signal.positiveCount >= MIN_LEARNED_TITLE_AUTOFILL_SUPPORT &&
-                signal.score >= MIN_LEARNED_TITLE_AUTOFILL_SCORE &&
-                signal.scoreGap >= MIN_LEARNED_TITLE_AUTOFILL_SCORE_GAP
+        return LearnedTitleProposalPolicy.resolve(
+            normalizedTitleKey = signal.normalizedTitleKey,
+            positiveCount = signal.positiveCount,
+            negativeCount = signal.negativeCount,
+            score = signal.score,
+            scoreGap = signal.scoreGap,
+            currentName = DisplayNameFormatter.fromPdfFileName(doc.fileName)
         )
     }
-
-    private data class LearnedTitleProposal(
-        val name: String,
-        val canAutoPrefill: Boolean
-    )
 
     private fun deleteDocument() {
         val doc = currentDoc() ?: run {
@@ -1240,11 +1226,5 @@ class DocumentDetailViewModel @Inject constructor(
     private companion object {
         const val SOURCE_STAGED = "staged"
         const val SOURCE_FINAL = "final"
-        const val MIN_LEARNED_TITLE_SUPPORT = 3
-        const val MIN_LEARNED_TITLE_SCORE = 75
-        const val MIN_LEARNED_TITLE_SCORE_GAP = 20
-        const val MIN_LEARNED_TITLE_AUTOFILL_SUPPORT = 5
-        const val MIN_LEARNED_TITLE_AUTOFILL_SCORE = 90
-        const val MIN_LEARNED_TITLE_AUTOFILL_SCORE_GAP = 25
     }
 }

@@ -1323,6 +1323,15 @@ Quality principle:
   diagnostics.
 
 Current Smart/OCR baseline:
+- Architecture Cleanup Slice 11 (2026-08-16) moves the learned-title recognition
+  thresholds out of `DocumentDetailViewModel` into `LearnedTitleProposalPolicy`
+  under `:domain:documents` intelligence, next to `RecognitionThresholds`. The
+  tuned values are unchanged (show at support 3 / score 75 / gap 20 with zero
+  negative corrections; autofill at 5 / 90 / 25) and are now pinned by boundary
+  unit tests. The policy also owns the user-visible title derivation, so the
+  whole proposal decision is one pure function. It takes the correction-memory
+  signal's fields rather than `CorrectionMemoryTitleSignal` itself, because that
+  type lives in `:domain:folders`, which depends on `:domain:documents`.
 - Architecture Cleanup Slice 9 (2026-08-16) centralizes Smart folder behavior
   in `ResolveTargetFolderUseCase` and `RecordFolderLearningUseCase` under
   `:domain:folders`, the module that owns folders, correction memory and alias
