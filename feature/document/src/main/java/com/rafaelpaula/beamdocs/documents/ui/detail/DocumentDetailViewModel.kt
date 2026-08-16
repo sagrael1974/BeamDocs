@@ -21,7 +21,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
@@ -36,10 +35,14 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionSta
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCreationFailureHandling
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
+import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanOcrEnqueuePolicy
+import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewInput
+import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewResult
+import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanSmartOutcome
+import com.rafaelpaula.beamdocs.documents.domain.usecase.SavePostScanReviewUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.channels.Channel
@@ -82,6 +85,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository,
     private val resolveTargetFolder: ResolveTargetFolderUseCase,
     private val recordFolderLearning: RecordFolderLearningUseCase,
+    private val savePostScanReviewUseCase: SavePostScanReviewUseCase,
     private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder,
     private val finalPreSaveHeaderRecognition: FinalPreSaveHeaderRecognitionUseCase,
     private val privacyLogger: PrivacyLogger
@@ -722,88 +726,64 @@ class DocumentDetailViewModel @Inject constructor(
         // nothing — equivalent to a plain manual save.
         viewModelScope.launch {
             try {
-                val trimmedName = name.trim()
-                val nameIsCorrected = nameOutcome == SmartOutcome.CORRECTED
-                val shouldRecordTitleCorrection = trimmedName.isNotBlank() &&
-                    trimmedName != doc.displayName &&
-                    nameIsCorrected
-                if (trimmedName.isNotBlank() && trimmedName != doc.displayName) {
-                    val nameSource = when (nameOutcome) {
-                        SmartOutcome.CONFIRMED,
-                        SmartOutcome.AUTO_APPLIED_UNREVIEWED -> DocumentNameSource.SMART_APPLIED
-                        else -> DocumentNameSource.USER
-                    }
-                    repository.renameDocumentWithNameSource(doc.id, trimmedName, nameSource)
-                }
-                recordSmartOutcome(
-                    doc = doc,
-                    field = SmartSuggestionField.NAME,
-                    outcome = nameOutcome,
-                    values = listOfNotNull(visibleSuggestedName, trimmedName)
+                val result = savePostScanReviewUseCase(
+                    PostScanReviewInput(
+                        documentId = doc.id,
+                        currentName = doc.displayName,
+                        category = doc.category,
+                        analysisConfidence = doc.analysisConfidence,
+                        isPending = doc.isPending,
+                        sourceType = doc.sourceType,
+                        name = name,
+                        folderId = folderId,
+                        requiresSignature = requiresSignature,
+                        proposedFolderName = proposedFolderName,
+                        nameOutcome = nameOutcome.toPostScanSmartOutcome(),
+                        folderOutcome = folderOutcome.toPostScanSmartOutcome(),
+                        nameOutcomeFingerprintKeys = smartNameFingerprintKeys(doc, visibleSuggestedName, name),
+                        folderOutcomeFingerprintKeys = smartFolderFingerprintKeys(
+                            doc,
+                            listOfNotNull(folderSuggestionName ?: proposedFolderName)
+                        ),
+                        folderLearning = doc.toFolderLearningInput(doc.category, selectedFolderId = null),
+                        creationLimit = checkDocumentCreationCapacity.resolveLimit()
+                    )
                 )
-                recordSmartOutcome(
-                    doc = doc,
-                    field = SmartSuggestionField.FOLDER,
-                    outcome = folderOutcome,
-                    values = listOfNotNull(folderSuggestionName ?: proposedFolderName)
-                )
-                if (nameOutcome != SmartOutcome.NONE || folderOutcome != SmartOutcome.NONE) {
-                    repository.updateSmartMetadata(doc.id, doc.category, null)
-                }
-                val resolvedProposedFolderId = if (folderId == null) resolveTargetFolder(
-                    doc.category,
-                    doc.analysisConfidence,
-                    proposedFolderName,
-                    creationFailureHandling = FolderCreationFailureHandling.ReturnNull
-                ) else null
-                val effectiveFolderId = folderId ?: resolvedProposedFolderId
-                val shouldRecordFolderLearning = folderId != null || resolvedProposedFolderId != null
-                val folderLearning = doc.toFolderLearningInput(doc.category, effectiveFolderId)
-                recordFolderLearning.moveAndDemote(folderLearning, demoteBeforeMove = true)
-                repository.updateRequiresSignature(doc.id, requiresSignature)
-                if (doc.isPending) {
-                    when (repository.commitPendingDocumentWithinLimit(
-                        doc.id,
-                        checkDocumentCreationCapacity.resolveLimit()
-                    )) {
-                        is DocumentCreationResult.Committed -> Unit
-                        DocumentCreationResult.LimitReached -> {
-                            _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.DOCUMENT_LIMIT))
-                            return@launch
+                when (result) {
+                    is PostScanReviewResult.Saved -> {
+                        if (doc.isPending) enqueuePostScanOcrBestEffort(doc.id)
+                        if (signNow) {
+                            _events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
+                        } else {
+                            _events.send(DocumentDetailEvent.PostScanReviewSaved)
                         }
-                        DocumentCreationResult.NotFound -> error("Pending document disappeared before commit")
-                        is DocumentCreationResult.Created -> error("Pending document commit returned creation result")
+                        recordPostScanSaveLearning(
+                            doc = doc,
+                            folderLearning = result.value.folderLearning,
+                            correctedTitle = result.value.correctedTitle,
+                            shouldRecordFolderLearning = result.value.shouldRecordFolderLearning
+                        )
                     }
-                    enqueuePostScanOcrBestEffort(doc.id)
-                    remindersRepository.commitPendingReminders(doc.id)
-                    remindersRepository.getDocumentReminders(doc.id)
-                        .filter { !it.isPending }
-                        .forEach { reminder ->
-                            runCatching { reminderScheduler.schedule(reminder) }
-                        }
-                    if (doc.sourceType == SOURCE_TYPE_SCAN) {
-                        settingsRepository.incrementScanCount()
+                    PostScanReviewResult.LimitReached ->
+                        _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.DOCUMENT_LIMIT))
+                    is PostScanReviewResult.Failed -> {
+                        errorTracker.logNonFatal(result.error, "post_scan_review_save_failed")
+                        _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
                     }
                 }
-
-                if (signNow) {
-                    _events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
-                } else {
-                    _events.send(DocumentDetailEvent.PostScanReviewSaved)
-                }
-                recordPostScanSaveLearning(
-                    doc = doc,
-                    folderLearning = folderLearning,
-                    correctedTitle = trimmedName.takeIf { shouldRecordTitleCorrection },
-                    shouldRecordFolderLearning = shouldRecordFolderLearning
-                )
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "post_scan_review_save_failed")
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
             } finally {
                 isSavingPostScanReview = false
             }
         }
+    }
+
+    private fun SmartOutcome.toPostScanSmartOutcome(): PostScanSmartOutcome = when (this) {
+        SmartOutcome.NONE -> PostScanSmartOutcome.NONE
+        SmartOutcome.AUTO_APPLIED_UNREVIEWED -> PostScanSmartOutcome.AUTO_APPLIED_UNREVIEWED
+        SmartOutcome.IGNORED_IMPLICIT -> PostScanSmartOutcome.IGNORED_IMPLICIT
+        SmartOutcome.CONFIRMED -> PostScanSmartOutcome.CONFIRMED
+        SmartOutcome.CORRECTED -> PostScanSmartOutcome.CORRECTED
+        SmartOutcome.REJECTED -> PostScanSmartOutcome.REJECTED
     }
 
     private suspend fun enqueuePostScanOcrBestEffort(documentId: Long) {

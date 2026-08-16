@@ -45,6 +45,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
+import com.rafaelpaula.beamdocs.documents.domain.usecase.SavePostScanReviewUseCase
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
@@ -196,6 +197,41 @@ class DocumentDetailViewModelTest {
         runCurrent()
 
         assertEquals(1, documentsRepository.commitPendingDocumentCalls)
+    }
+
+    @Test
+    fun `post scan save succeeds when delayed learning fails`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            sourceType = SOURCE_TYPE_SCAN,
+            isPending = true
+        )
+        val documentsRepository = FakeDocumentsRepository(document).also { it.allowCommit.complete(Unit) }
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository(),
+            correctionMemoryRepository = FakeCorrectionMemoryRepository(throwOnTitleCorrection = true)
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.SavePostScanReview(
+                name = "Edited scan",
+                folderId = null,
+                requiresSignature = false,
+                signNow = false,
+                nameOutcome = SmartOutcome.CORRECTED
+            )
+        )
+        runCurrent()
+
+        assertEquals(DocumentDetailEvent.PostScanReviewSaved, viewModel.events.first())
     }
 
     @Test
@@ -1433,6 +1469,12 @@ class DocumentDetailViewModelTest {
         smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
         proAccessManager: ProAccessManager = FakeProAccessManager()
     ): DocumentDetailViewModel {
+        val resolveTargetFolder = ResolveTargetFolderUseCase(foldersRepository)
+        val recordFolderLearning = RecordFolderLearningUseCase(
+            documentsRepository = documentsRepository,
+            foldersRepository = foldersRepository,
+            correctionMemoryRepository = correctionMemoryRepository
+        )
         return DocumentDetailViewModel(
             repository = documentsRepository,
             remindersRepository = remindersRepository,
@@ -1471,11 +1513,16 @@ class DocumentDetailViewModelTest {
                 )
             ),
             correctionMemoryRepository = correctionMemoryRepository,
-            resolveTargetFolder = ResolveTargetFolderUseCase(foldersRepository),
-            recordFolderLearning = RecordFolderLearningUseCase(
+            resolveTargetFolder = resolveTargetFolder,
+            recordFolderLearning = recordFolderLearning,
+            savePostScanReviewUseCase = SavePostScanReviewUseCase(
                 documentsRepository = documentsRepository,
-                foldersRepository = foldersRepository,
-                correctionMemoryRepository = correctionMemoryRepository
+                remindersRepository = remindersRepository,
+                settingsRepository = settingsRepository,
+                reminderScheduler = reminderScheduler,
+                resolveTargetFolder = resolveTargetFolder,
+                recordFolderLearning = recordFolderLearning,
+                smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder
             ),
             smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder,
             finalPreSaveHeaderRecognition = finalPreSaveHeaderRecognition,
@@ -1795,7 +1842,9 @@ private class FakeProAccessManager : ProAccessManager {
         ProUpgradeResult.BillingUnavailable
 }
 
-private class FakeCorrectionMemoryRepository : CorrectionMemoryRepository {
+private class FakeCorrectionMemoryRepository(
+    private val throwOnTitleCorrection: Boolean = false
+) : CorrectionMemoryRepository {
     val recordedFolderCorrections = mutableListOf<Long?>()
     val recordedDocumentTypeCorrections = mutableListOf<DocumentTypeCorrectionCall>()
     val forgottenIssuers = mutableListOf<String?>()
@@ -1824,7 +1873,9 @@ private class FakeCorrectionMemoryRepository : CorrectionMemoryRepository {
         issuer: String?,
         title: String?,
         confidence: Float?
-    ) = Unit
+    ) {
+        if (throwOnTitleCorrection) error("learning failed")
+    }
 
     override suspend fun recordDocumentTypeCorrection(
         analysisType: String?,

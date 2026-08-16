@@ -358,7 +358,7 @@ after commit.
 resolution variants differ subtly in `createFolder` failure handling, so
 reconcile that difference explicitly rather than picking one.
 
-## Slice 10 — `SavePostScanReviewUseCase` **[PROTECTED: scan/save, Smart Org]**
+## Slice 10 — `SavePostScanReviewUseCase` **[PROTECTED: scan/save, Smart Org]** — completed 2026-08-16
 
 **Intent.** `savePostScanReview:798-896` is a 7-step **sequential workflow** —
 not an atomic transaction, and the plan must not describe it as one. It renames
@@ -381,7 +381,9 @@ extraction must preserve the difference:
   **cannot be moved verbatim** into a suspending domain use case — doing so
   would make a learning failure fail the save.
 
-**Scope.** `SavePostScanReviewUseCase` in `domain:documents` owns the critical
+**Scope.** `SavePostScanReviewUseCase` lives in `domain:folders`: that module
+already owns `ResolveTargetFolderUseCase` and `RecordFolderLearningUseCase`, so
+placing it in `domain:documents` would introduce a Gradle cycle. It owns the critical
 path only, taking a `PostScanReviewInput` and returning a sealed
 `PostScanReviewResult` (`Saved` / `LimitReached` / `Failed`). The best-effort
 work stays outside it: either fire-and-forget from the ViewModel exactly as
