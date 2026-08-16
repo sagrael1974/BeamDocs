@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -197,7 +198,6 @@ class DocumentsViewModel @Inject constructor(
         val reminders = source.reminders
         val thumbnailMap = source.thumbnails
         val startedAt = System.currentTimeMillis()
-        updateCurrentThumbnailRefs(docs, isCompleteLibrary = true)
         val filter = filters.folderFilter
         val sortedDocs = when (order) {
             SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
@@ -294,7 +294,18 @@ class DocumentsViewModel @Inject constructor(
                 DocumentsUiState.Loading -> "loading"
             }
         )
-        state
+        DocumentsUiStateEmission(
+            state = state,
+            documents = docs,
+            isCompleteLibrary = true
+        )
+    }.onEach { emission ->
+        updateCurrentThumbnailRefs(
+            documents = emission.documents,
+            isCompleteLibrary = emission.isCompleteLibrary
+        )
+    }.map { emission ->
+        emission.state
     }.catch { e ->
         privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))
         errorTracker.logNonFatal(e, "documents_load_failed")
@@ -325,7 +336,6 @@ class DocumentsViewModel @Inject constructor(
         folderList: List<FolderItem> ->
         val startedAt = System.currentTimeMillis()
         val docs = homeRecent.previewDocs
-        updateCurrentThumbnailRefs(docs, isCompleteLibrary = false)
         val mapped = docs.map { doc ->
             val name = folderList.find { it.id == doc.folderId }?.name
             doc.toUiModel()
@@ -371,7 +381,18 @@ class DocumentsViewModel @Inject constructor(
                 DocumentsUiState.Loading -> "home_loading"
             }
         )
-        state
+        DocumentsUiStateEmission(
+            state = state,
+            documents = docs,
+            isCompleteLibrary = false
+        )
+    }.onEach { emission ->
+        updateCurrentThumbnailRefs(
+            documents = emission.documents,
+            isCompleteLibrary = emission.isCompleteLibrary
+        )
+    }.map { emission ->
+        emission.state
     }.catch { e ->
         privacyLogger.error(SafeErrorCode.of("documents_home_observe_failed"))
         errorTracker.logNonFatal(e, "documents_home_load_failed")
@@ -984,6 +1005,12 @@ private data class DocumentsSourceData(
     val documents: List<DocumentItem>,
     val reminders: List<DocumentReminder>,
     val thumbnails: Map<Long, ResolvedThumbnail>
+)
+
+private data class DocumentsUiStateEmission(
+    val state: DocumentsUiState,
+    val documents: List<DocumentItem>,
+    val isCompleteLibrary: Boolean
 )
 
 private data class HomeRecentDocuments(
