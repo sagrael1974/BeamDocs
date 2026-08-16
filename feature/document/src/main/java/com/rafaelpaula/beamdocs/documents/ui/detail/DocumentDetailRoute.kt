@@ -75,12 +75,12 @@ fun DocumentDetailRoute(
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
     }
 
-    viewModel.onRouteEntered(
+    viewModel.workspaceTelemetry.onRouteEntered(
         id = documentId,
-        routeTelemetryKey = routeTelemetryKey,
+        routeKey = routeTelemetryKey,
         enteredAtMillis = routeEnteredAtMillis
     )
-    viewModel.onShellComposed(documentId, routeTelemetryKey)
+    viewModel.workspaceTelemetry.onShellComposed(documentId, routeTelemetryKey)
 
     LaunchedEffect(documentId) {
         DebugTimelineLogger.mark("detail.enter", "documentId" to documentId)
@@ -144,15 +144,15 @@ fun DocumentDetailRoute(
         DocumentDetailOpeningShell(
             thumbnailHandoff = thumbnailHandoff,
             detailChromeVisible = detailChromeVisible,
-            onShellPlaced = { viewModel.onShellPlaced(documentId) },
+            onShellPlaced = { viewModel.workspaceTelemetry.onShellPlaced(documentId) },
             onShellFirstDraw = {
                 hasStableShellDrawn = true
-                viewModel.onShellFirstDraw(documentId)
+                viewModel.workspaceTelemetry.onShellFirstDraw(documentId)
             },
-            onPreviewArtifactShown = { artifact -> viewModel.onPreviewArtifactShown(documentId, artifact) },
-            onOpeningControlPanelFirstDraw = { viewModel.onOpeningControlPanelFirstDraw(documentId) },
+            onPreviewArtifactShown = { artifact -> viewModel.workspaceTelemetry.onPreviewArtifactShown(documentId, artifact) },
+            onOpeningControlPanelFirstDraw = { viewModel.workspaceTelemetry.onOpeningControlPanelFirstDraw(documentId) },
             onNavigateBack = {
-                viewModel.onDetailBackTap(documentId)
+                viewModel.workspaceTelemetry.onDetailBackTap(documentId)
                 onNavigateBack()
             }
         )
@@ -190,7 +190,7 @@ fun DocumentDetailRoute(
             when (event) {
                 is DocumentDetailEvent.NavigateBack ->
                     traceViewerSection("DocumentDetail.Exit") {
-                        viewModel.onDetailBackTap(documentId)
+                        viewModel.workspaceTelemetry.onDetailBackTap(documentId)
                         // Release the PDF page bitmap cache before the pop
                         // animation runs, not after: otherwise it competes
                         // with Coil for memory during the exact window the
@@ -268,22 +268,22 @@ fun DocumentDetailRoute(
         onRetryPage = pdfViewerViewModel::retryPage,
         onPdfFirstPageRendered = {
             DebugTimelineLogger.mark("detail.pdf_first_page_rendered", "documentId" to documentId)
-            viewModel.onPdfPageZeroShown(documentId)
+            viewModel.workspaceTelemetry.onPdfPageZeroShown(documentId)
             onPdfFirstPageRendered(documentId)
         },
-        onPdfFirstPageStateReady = { viewModel.onPdfPageZeroStateReady(documentId) },
-        onDetailSuccessComposed = { viewModel.onDetailSuccessComposed(documentId) },
-        onPreviewPanelFirstDraw = { artifact -> viewModel.onPreviewPanelFirstDraw(documentId, artifact) },
-        onOpeningControlPanelFirstDraw = { viewModel.onOpeningControlPanelFirstDraw(documentId) },
-        onControlPanelFirstDraw = { viewModel.onControlPanelFirstDraw(documentId) },
+        onPdfFirstPageStateReady = { viewModel.workspaceTelemetry.onPdfPageZeroStateReady(documentId) },
+        onDetailSuccessComposed = { viewModel.workspaceTelemetry.onDetailSuccessComposed(documentId) },
+        onPreviewPanelFirstDraw = { artifact -> viewModel.workspaceTelemetry.onPreviewPanelFirstDraw(documentId, artifact) },
+        onOpeningControlPanelFirstDraw = { viewModel.workspaceTelemetry.onOpeningControlPanelFirstDraw(documentId) },
+        onControlPanelFirstDraw = { viewModel.workspaceTelemetry.onControlPanelFirstDraw(documentId) },
         onNavigateBack = onNavigateBack,
-        onShellPlaced = { viewModel.onShellPlaced(documentId) },
+        onShellPlaced = { viewModel.workspaceTelemetry.onShellPlaced(documentId) },
         onShellFirstDraw = {
             hasStableShellDrawn = true
-            viewModel.onShellFirstDraw(documentId)
+            viewModel.workspaceTelemetry.onShellFirstDraw(documentId)
         },
         onPreviewArtifactShown = { artifact ->
-            viewModel.onPreviewArtifactShown(
+            viewModel.workspaceTelemetry.onPreviewArtifactShown(
                 documentId,
                 artifact
             )

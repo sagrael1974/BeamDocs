@@ -7,7 +7,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
-import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -113,106 +112,10 @@ class DocumentDetailViewModel @Inject constructor(
     private val appliedPreSaveHeaderSeedSessions = mutableSetOf<String>()
     private var isCreatingA4Copy: Boolean = false
     private var isSavingPostScanReview: Boolean = false
-    private var routeEnteredAtMillis: Long = 0L
-    private var activeRouteTelemetryKey: String? = null
-    private var shellComposedLoggedForRouteKey: String? = null
-    private var shellPlacedLoggedForDocumentId: Long? = null
-    private var shellFirstDrawLoggedForDocumentId: Long? = null
-    private var previewArtifactLoggedForDocumentId: Long? = null
-    private var pdfPageZeroLoggedForDocumentId: Long? = null
-    private var detailSuccessComposedLoggedForDocumentId: Long? = null
-    private var openingControlPanelFirstDrawLoggedForDocumentId: Long? = null
-    private var previewPanelFirstDrawLoggedForDocumentId: Long? = null
-    private var controlPanelFirstDrawLoggedForDocumentId: Long? = null
-    private var pdfPageZeroStateReadyLoggedForDocumentId: Long? = null
+    internal val workspaceTelemetry = DocumentWorkspaceTelemetry(privacyLogger)
 
     override fun loadDocument(id: Long) {
         observeDocument(id, resolveReadableThumbnail = true)
-    }
-
-    fun onRouteEntered(
-        id: Long,
-        routeTelemetryKey: String,
-        enteredAtMillis: Long = System.currentTimeMillis()
-    ) {
-        if (activeRouteTelemetryKey == routeTelemetryKey) return
-        activeRouteTelemetryKey = routeTelemetryKey
-        routeEnteredAtMillis = enteredAtMillis
-        shellComposedLoggedForRouteKey = null
-        shellPlacedLoggedForDocumentId = null
-        shellFirstDrawLoggedForDocumentId = null
-        previewArtifactLoggedForDocumentId = null
-        pdfPageZeroLoggedForDocumentId = null
-        detailSuccessComposedLoggedForDocumentId = null
-        openingControlPanelFirstDrawLoggedForDocumentId = null
-        previewPanelFirstDrawLoggedForDocumentId = null
-        controlPanelFirstDrawLoggedForDocumentId = null
-        pdfPageZeroStateReadyLoggedForDocumentId = null
-        logWorkspaceEvent(id, "route_entered", phase = "navigation")
-    }
-
-    fun onShellComposed(id: Long, routeTelemetryKey: String) {
-        if (shellComposedLoggedForRouteKey == routeTelemetryKey) return
-        shellComposedLoggedForRouteKey = routeTelemetryKey
-        logWorkspaceEvent(id, "shell_composed", phase = "composition")
-    }
-
-    fun onShellPlaced(id: Long) {
-        if (shellPlacedLoggedForDocumentId == id) return
-        shellPlacedLoggedForDocumentId = id
-        logWorkspaceEvent(id, "shell_placed", phase = "layout")
-    }
-
-    fun onShellFirstDraw(id: Long) {
-        if (shellFirstDrawLoggedForDocumentId == id) return
-        shellFirstDrawLoggedForDocumentId = id
-        logWorkspaceEvent(id, "shell_first_draw", phase = "draw")
-    }
-
-    fun onPreviewArtifactShown(id: Long, artifact: String) {
-        if (previewArtifactLoggedForDocumentId == id) return
-        previewArtifactLoggedForDocumentId = id
-        logWorkspaceEvent(id, "preview_artifact_shown", phase = "draw", artifact = artifact)
-    }
-
-    fun onDetailSuccessComposed(id: Long) {
-        if (detailSuccessComposedLoggedForDocumentId == id) return
-        detailSuccessComposedLoggedForDocumentId = id
-        logWorkspaceEvent(id, "detail_success_composed", phase = "composition")
-    }
-
-    fun onPreviewPanelFirstDraw(id: Long, artifact: String) {
-        if (previewPanelFirstDrawLoggedForDocumentId == id) return
-        previewPanelFirstDrawLoggedForDocumentId = id
-        logWorkspaceEvent(id, "preview_panel_first_draw", phase = "draw", artifact = artifact)
-    }
-
-    fun onOpeningControlPanelFirstDraw(id: Long) {
-        if (openingControlPanelFirstDrawLoggedForDocumentId == id) return
-        openingControlPanelFirstDrawLoggedForDocumentId = id
-        logWorkspaceEvent(id, "opening_control_panel_first_draw", phase = "draw")
-    }
-
-    fun onControlPanelFirstDraw(id: Long) {
-        if (controlPanelFirstDrawLoggedForDocumentId == id) return
-        controlPanelFirstDrawLoggedForDocumentId = id
-        logWorkspaceEvent(id, "control_panel_first_draw", phase = "draw")
-    }
-
-    fun onPdfPageZeroStateReady(id: Long) {
-        if (pdfPageZeroStateReadyLoggedForDocumentId == id) return
-        pdfPageZeroStateReadyLoggedForDocumentId = id
-        logWorkspaceEvent(id, "pdf_page_0_state_ready", phase = "state", artifact = "pdf_page")
-    }
-
-    fun onPdfPageZeroShown(id: Long) {
-        if (pdfPageZeroLoggedForDocumentId == id) return
-        pdfPageZeroLoggedForDocumentId = id
-        logWorkspaceEvent(id, "pdf_page_0_shown", phase = "draw", artifact = "pdf_page")
-    }
-
-    fun onDetailBackTap(id: Long) {
-        logWorkspaceEvent(id, "detail_back_tap", phase = "input")
     }
 
     fun loadDocumentForPreview(id: Long) {
@@ -1400,28 +1303,6 @@ class DocumentDetailViewModel @Inject constructor(
 
     private fun currentDoc(): DocumentDetailUiModel? =
         (_uiState.value as? DocumentDetailUiState.Success)?.document
-
-    private fun logWorkspaceEvent(
-        documentId: Long,
-        event: String,
-        phase: String,
-        artifact: String? = null
-    ) {
-        val durationMs = (System.currentTimeMillis() - routeEnteredAtMillis)
-            .takeIf { routeEnteredAtMillis > 0L }
-            ?: 0L
-        privacyLogger.debug(
-            SafeErrorCode.of("document_workspace_event"),
-            PrivacyMetadata.of(
-                "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
-                "event" to PrivacySafeString.safe(event),
-                "phase" to PrivacySafeString.safe(phase),
-                "artifact" to PrivacySafeString.safe(artifact ?: "none"),
-                "durationMs" to PrivacySafeString.count(durationMs),
-                "dispatcher" to PrivacySafeString.safe("ui")
-            )
-        )
-    }
 
     private companion object {
         const val SOURCE_STAGED = "staged"
