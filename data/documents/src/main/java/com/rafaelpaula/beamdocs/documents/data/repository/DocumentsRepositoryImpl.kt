@@ -151,14 +151,15 @@ class DocumentsRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getReadyOcrLayoutJson(id: Long): String? =
+    override suspend fun getReadyOcrLayoutJson(id: Long): String? = withContext(dispatchers.io) {
         artifactDao.getByDocumentId(id)
             ?.takeIf { it.status == DocumentOcrArtifactStatus.READY }
             ?.layoutJson
             ?.let(documentStore::readTextArtifact)
             ?.takeIf { it.isNotBlank() }
+    }
 
-    override suspend fun repairThumbnails(): Int {
+    override suspend fun repairThumbnails(): Int = withContext(dispatchers.io) {
         var repairCount = 0
         val repairedMissing = dao.getAllSnapshot().map { entity ->
             val repaired = repairMissingThumbnail(entity)
@@ -166,7 +167,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             repaired
         }
         repairCount += repairDuplicateThumbnails(repairedMissing)
-        return repairCount
+        repairCount
     }
 
     override suspend fun saveDocument(
@@ -353,24 +354,26 @@ class DocumentsRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun deleteDocument(id: Long) {
-        val entity = dao.getById(id) ?: return
+    override suspend fun deleteDocument(id: Long) = withContext(dispatchers.io) {
+        val entity = dao.getById(id) ?: return@withContext
         deleteStoredOcrArtifacts(id)
         documentStore.deleteArtifact(entity.fileUri)
         entity.thumbnailUri?.let { documentStore.deleteArtifact(it) }
         dao.deleteById(id)
     }
 
-    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> {
-        val pendingDrafts = dao.getPendingOlderThan(cutoffMillis)
-        pendingDrafts.forEach { entity ->
-            deleteStoredOcrArtifacts(entity.id)
-            documentStore.deleteArtifact(entity.fileUri)
-            entity.thumbnailUri?.let { documentStore.deleteArtifact(it) }
-            dao.deleteById(entity.id)
+    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> =
+        withContext(dispatchers.io) {
+            documentStore.cleanupExpiredCaches()
+            val pendingDrafts = dao.getPendingOlderThan(cutoffMillis)
+            pendingDrafts.forEach { entity ->
+                deleteStoredOcrArtifacts(entity.id)
+                documentStore.deleteArtifact(entity.fileUri)
+                entity.thumbnailUri?.let { documentStore.deleteArtifact(it) }
+                dao.deleteById(entity.id)
+            }
+            pendingDrafts.map { it.id }
         }
-        return pendingDrafts.map { it.id }
-    }
 
     override suspend fun commitPendingDocument(id: Long) {
         dao.markCommitted(id)

@@ -543,6 +543,23 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `repairThumbnails runs storage and database work on io dispatcher`() = runTest {
+        val ioDispatcher = RecordingDispatcher()
+        repository = DocumentsRepositoryImpl(
+            dao = dao,
+            artifactDao = artifactDao,
+            documentStore = documentStore,
+            autoBackupScheduler = autoBackupScheduler,
+            dispatchers = testDispatchers(io = ioDispatcher)
+        )
+        whenever(dao.getAllSnapshot()).thenReturn(emptyList())
+
+        repository.repairThumbnails()
+
+        org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
+    }
+
+    @Test
     fun `renameDocument updates both file and database with user source`() = runTest {
         val id = 1L
         val oldPath = "old/path.pdf"
@@ -702,6 +719,23 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `deleteDocument runs storage and database work on io dispatcher`() = runTest {
+        val ioDispatcher = RecordingDispatcher()
+        repository = DocumentsRepositoryImpl(
+            dao = dao,
+            artifactDao = artifactDao,
+            documentStore = documentStore,
+            autoBackupScheduler = autoBackupScheduler,
+            dispatchers = testDispatchers(io = ioDispatcher)
+        )
+        whenever(dao.getById(1L)).thenReturn(null)
+
+        repository.deleteDocument(1L)
+
+        org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
+    }
+
+    @Test
     fun `deleteDocument deletes secure OCR artifact refs before database entry`() = runTest {
         val id = 1L
         val entity = DocumentEntity(id, "test", "path/to/file.pdf", null, 0L, 1)
@@ -764,8 +798,27 @@ class DocumentsRepositoryImplTest {
 
         verify(documentStore).deleteArtifact("path/to/draft.pdf")
         verify(documentStore).deleteArtifact("path/to/draft.jpg")
+        verify(documentStore).cleanupExpiredCaches()
         verify(dao).deleteById(10L)
         org.junit.Assert.assertEquals(listOf(10L), deletedIds)
+    }
+
+    @Test
+    fun `cleanupPendingDocumentsOlderThan runs startup cache cleanup on io dispatcher`() = runTest {
+        val ioDispatcher = RecordingDispatcher()
+        repository = DocumentsRepositoryImpl(
+            dao = dao,
+            artifactDao = artifactDao,
+            documentStore = documentStore,
+            autoBackupScheduler = autoBackupScheduler,
+            dispatchers = testDispatchers(io = ioDispatcher)
+        )
+        whenever(dao.getPendingOlderThan(1_000L)).thenReturn(emptyList())
+
+        repository.cleanupPendingDocumentsOlderThan(1_000L)
+
+        org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
+        verify(documentStore).cleanupExpiredCaches()
     }
 
     @Test
@@ -984,6 +1037,14 @@ class DocumentsRepositoryImplTest {
 
     @Test
     fun `getReadyOcrLayoutJson reads secure artifact ref through document store`() = runTest {
+        val ioDispatcher = RecordingDispatcher()
+        repository = DocumentsRepositoryImpl(
+            dao = dao,
+            artifactDao = artifactDao,
+            documentStore = documentStore,
+            autoBackupScheduler = autoBackupScheduler,
+            dispatchers = testDispatchers(io = ioDispatcher)
+        )
         whenever(artifactDao.getByDocumentId(7L)).thenReturn(
             DocumentOcrArtifactEntity(
                 documentId = 7L,
@@ -1002,6 +1063,7 @@ class DocumentsRepositoryImplTest {
         val layoutJson = repository.getReadyOcrLayoutJson(7L)
 
         org.junit.Assert.assertEquals("""{"layoutVersion":1}""", layoutJson)
+        org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
         verify(documentStore).readTextArtifact("secure-layout-ref")
     }
 
