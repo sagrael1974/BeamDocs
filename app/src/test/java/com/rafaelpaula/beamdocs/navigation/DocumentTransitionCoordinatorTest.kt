@@ -3,10 +3,10 @@ package com.rafaelpaula.beamdocs.navigation
 import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedElement
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
-import com.rafaelpaula.beamdocs.documents.ui.viewer.documentThumbnailCacheKey
+import com.rafaelpaula.beamdocs.documents.ui.contract.documentThumbnailCacheKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame

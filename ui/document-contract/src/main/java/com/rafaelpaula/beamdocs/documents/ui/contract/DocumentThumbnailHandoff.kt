@@ -1,7 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.ui.viewer
-
-import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
-
+package com.rafaelpaula.beamdocs.documents.ui.contract
 
 /**
  * In-memory thumbnail handoff used while the detail renderer prepares page

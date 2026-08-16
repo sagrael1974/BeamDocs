@@ -5,52 +5,18 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
-
-/** The only document surface permitted to take part in shared motion. */
-enum class DocumentSharedElement {
-    Thumbnail
-}
-
-/**
- * Identifies one concrete thumbnail instance, not merely a document.
- *
- * The same document can be visible in multiple list sections or destinations;
- * source entry and item identities keep those instances from being matched.
- */
-data class DocumentSharedKey(
-    val documentId: Long,
-    val sourceEntryId: String,
-    val sourceItemKey: String,
-    val element: DocumentSharedElement = DocumentSharedElement.Thumbnail
-)
-
-data class DocumentSharedTransitionContext(
-    val transitionScope: SharedTransitionScope,
-    val visibilityScope: AnimatedVisibilityScope,
-    val sourceKeyFor: (Long) -> DocumentSharedKey,
-    val activeKey: () -> DocumentSharedKey?,
-    val onSourceThumbnailBoundsChanged: ((DocumentSharedKey, Boolean) -> Unit)? = null
-)
-
-val LocalDocumentSharedTransition = staticCompositionLocalOf<DocumentSharedTransitionContext?> { null }
-
-/**
- * Kept as a named host so document shared motion remains isolated from shell,
- * bottom navigation and scan surfaces.
- */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun DocumentsSharedTransitionHost(content: @Composable SharedTransitionScope.() -> Unit) {
-    androidx.compose.animation.SharedTransitionLayout(content = content)
-}
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedKey
 
 /**
  * Applies shared motion to a thumbnail only when it is the explicitly active
  * origin. Card text, metadata and surrounding card layout never receive this
  * modifier.
+ *
+ * The shared-motion vocabulary itself - [DocumentSharedKey], its context and the
+ * host - lives in `:ui:document-contract`, because the app shell drives the
+ * transition and must not reach into this feature to do so.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable

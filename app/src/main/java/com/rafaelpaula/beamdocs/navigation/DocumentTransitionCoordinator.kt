@@ -6,9 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavBackStackEntry
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedKey
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedElement
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedKey
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
