@@ -525,7 +525,7 @@ guards in `:app:testDebugUnitTest` — all green.
 pre-existing break on this branch unrelated to this slice. No StrictMode
 on-device pass was run.
 
-## Slice 14 — `ThemeMode` out of `core:settings`
+## Slice 14 — `ThemeMode` out of `core:settings` — completed 2026-08-16
 
 **Intent.** `core/ui/build.gradle.kts:13` depends on `core:settings` for exactly
 one type, used in five files. That drags `api(domain:documents)` →
@@ -540,6 +540,34 @@ two entries.
 **Done marker.** `core:ui` depends only on `core:common` among project modules.
 
 **Risk.** Low.
+
+**Outcome.** `ThemeMode.kt` moved from `core:settings` to `core:common`, keeping
+package `com.rafaelpaula.beamdocs.core.preferences`, so no import in the eight
+consuming files changed. `core/ui/build.gradle.kts` now takes
+`implementation(project(":core:common"))` instead of `":core:settings"`, and
+`core:settings` gained `api(project(":core:common"))` — `SettingsRepository`
+exposes `ThemeMode` in its public API, so the type must stay on its consumers'
+compile classpath. `core:ui` has exactly one project dependency, `core:common`,
+and no longer pulls `domain:documents` → `domain:ocr` onto the design system's
+classpath.
+
+The scope line above was wrong about the allowlist: `core:ui` → `core:settings`
+was a core→core edge, never an allowlisted `core→domain` exception.
+`ModuleDependencyDirectionTest.coreToDomainDependencyExceptions` already held
+exactly two entries (`:core:platform`, `:core:settings`) before this slice and
+is unchanged by it.
+
+**Automated check.** No new guard. The existing
+`ModuleDependencyDirectionTest.productionModuleDependenciesFollowBeamDocsDirection`
+already parses every module's `build.gradle.kts`, so a reintroduced
+`core:ui` → `core:settings` edge would not fail it — that edge is legal by
+direction. Keeping `core:ui` on a single project dependency is a review-time
+rule, not an automated one.
+
+**Verification.** `:core:ui:compileDebugKotlin :app:compileDebugKotlin` and
+`:app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.architecture.*"` —
+all green. No on-device pass; the change is compile-classpath only and
+`ThemeMode` is an enum with unchanged package, name and constants.
 
 ## Slice 15 — SAF handling out of the backup screen **[PROTECTED: backup]**
 

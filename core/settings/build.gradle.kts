@@ -7,6 +7,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:common"))
     api(project(":domain:documents"))
 
     implementation(project(":core:privacy"))
