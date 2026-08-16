@@ -29,6 +29,8 @@ import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
@@ -72,7 +74,6 @@ fun DocumentsRoute(
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     onNavigateBackFromDocumentList: (() -> Unit)? = null,
     foldersTabReselectionVersion: Int = 0,
-    folderHubSearchStateHolder: FolderHubSearchStateHolder? = null,
     viewModel: DocumentsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -97,6 +98,11 @@ fun DocumentsRoute(
     }
     val uiState by uiStateFlow.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
+    // Folder Hub search is the only mode with a state holder, and the feature owns it:
+    // the shell must not have to know this type exists. `hiltViewModel()` resolves the same
+    // NavBackStackEntry the shell used, so scoping and lifetime are unchanged.
+    val folderHubSearchStateHolder: FolderHubSearchStateHolder? =
+        if (topLevelMode == DocumentsTopLevelMode.Folders) hiltViewModel() else null
     val fallbackFolderHubSearchQuery = remember { mutableStateOf("") }
     val folderHubSearchQueryState = folderHubSearchStateHolder
         ?.query

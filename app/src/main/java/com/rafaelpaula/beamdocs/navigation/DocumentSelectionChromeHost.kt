@@ -3,8 +3,8 @@ package com.rafaelpaula.beamdocs.navigation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.rafaelpaula.beamdocs.documents.ui.list.ChromeOwnerId
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSelectionChrome
+import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 
 /**
  * App-shell state for document selection chrome.

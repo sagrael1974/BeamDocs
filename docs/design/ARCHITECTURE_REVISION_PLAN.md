@@ -243,6 +243,31 @@ Selection chrome and the bulk bar move to `:ui:document-contract`.
 contract, never the implementation. Selection ownership and routes are
 unchanged.
 
+**Outcome (landed).** `DocumentSelectionChrome`, `ChromeOwnerId` and
+`BulkActionBar` (with its label-fit policy and that policy's test) now live in
+`:ui:document-contract`. `BulkActionBar` had exactly one caller — the app shell
+— so the contract module is its natural home rather than a feature internal.
+
+`FolderHubSearchStateHolder` stayed in `:feature:document` rather than moving to
+the reserved `:feature:folders` module: the holder reads `DocumentSearchMatcher`,
+`DocumentUiModel` and `toUiModel` from the document list package, so moving the
+type alone would have split that package across modules and traded one boundary
+violation for another. What changed is ownership of its *acquisition*:
+`DocumentsRoute` now resolves it itself in `Folders` mode, so `:app` no longer
+names the type. `hiltViewModel()` inside the route resolves the same
+`NavBackStackEntry` the shell was passing — `TopLevelDestination` is a plain
+`Box` and does not override `LocalViewModelStoreOwner` — so scoping and
+lifetime are unchanged, and the Home/Favorites fallback path is untouched.
+Moving the holder into `:feature:folders` belongs with the rest of the folder
+package, i.e. slice 12A, not here.
+
+`:app` production sources now import three symbols from the document list
+package: `DocumentsRoute`, `DocumentsTopLevelMode`, `DocumentsViewModel` — the
+route entry point and the shared view model, which is composition-root work.
+`appProductionSourcesImportDocumentListRouteEntryPointsOnly` enforces exactly
+that set with a zero baseline, and was verified to fail when the allowlist is
+narrowed, so it is not a vacuous gate.
+
 ---
 
 # Part 3 — Storage contracts and migration

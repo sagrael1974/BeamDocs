@@ -38,12 +38,11 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.documentThumbnailCacheKey
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
-import com.rafaelpaula.beamdocs.documents.ui.list.ChromeOwnerId
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSelectionChrome
+import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchStateHolder
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSessionRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
@@ -324,7 +323,6 @@ internal fun BeamDocsAppNavHost(
 
         composable(Routes.FOLDERS) { backStackEntry ->
             val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
-            val folderHubSearchStateHolder: FolderHubSearchStateHolder = hiltViewModel(backStackEntry)
             val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
             val transitionContext = DocumentSharedTransitionContext(
                 transitionScope = this@DocumentsSharedTransitionHost,
@@ -403,7 +401,6 @@ internal fun BeamDocsAppNavHost(
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     foldersTabReselectionVersion = foldersTabReselectionVersion,
-                    folderHubSearchStateHolder = folderHubSearchStateHolder,
                     viewModel = documentsViewModel
                 )
             }

@@ -65,6 +65,36 @@ class ModuleDependencyDirectionTest {
         )
     }
 
+    /**
+     * The shell composes document routes; it does not reach into their internals. Shared UI the
+     * shell genuinely needs — selection chrome, the bulk action bar — belongs in
+     * `:ui:document-contract`, and a route's own state holders stay owned by the feature.
+     *
+     * Zero baseline on purpose: the seam was closed in one slice, so any new entry here is a
+     * regression rather than inherited debt.
+     */
+    @Test
+    fun appProductionSourcesImportDocumentListRouteEntryPointsOnly() {
+        val violations = productionKotlinFiles(":app")
+            .flatMap { file ->
+                importsIn(file)
+                    .filter { importedName -> importedName.startsWith(DOCUMENT_LIST_PACKAGE) }
+                    .filterNot { importedName -> importedName in documentListRouteEntryPoints }
+                    .map { importedName -> "${file.sourceKey()} imports $importedName" }
+            }
+            .sorted()
+
+        assertTrue(
+            buildString {
+                appendLine(":app may import document list route entry points only:")
+                documentListRouteEntryPoints.sorted().forEach { appendLine("- $it") }
+                appendLine("Shared chrome belongs in :ui:document-contract; state holders stay in the feature.")
+                violations.forEach { appendLine(it) }
+            },
+            violations.isEmpty(),
+        )
+    }
+
     @Test
     fun domainProductionSourcesStayJvmPure() {
         val violations = includedModules()
@@ -784,6 +814,12 @@ class ModuleDependencyDirectionTest {
                 )
             }
         }
+        const val DOCUMENT_LIST_PACKAGE = "com.rafaelpaula.beamdocs.documents.ui.list"
+        val documentListRouteEntryPoints = setOf(
+            "$DOCUMENT_LIST_PACKAGE.DocumentsRoute",
+            "$DOCUMENT_LIST_PACKAGE.DocumentsTopLevelMode",
+            "$DOCUMENT_LIST_PACKAGE.DocumentsViewModel",
+        )
         const val MAX_FILE_LINES = 400
         const val MAX_INJECT_CONSTRUCTOR_PARAMETERS = 8
         const val MAX_COMPOSABLE_LINES = 120

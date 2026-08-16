@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import com.rafaelpaula.beamdocs.documents.ui.list.ChromeOwnerId
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSelectionChrome
+import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame

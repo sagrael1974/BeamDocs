@@ -73,8 +73,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSelectionChrome
-import com.rafaelpaula.beamdocs.documents.ui.list.components.BulkActionBar
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
+import com.rafaelpaula.beamdocs.documents.ui.contract.BulkActionBar
 
 @Composable
 internal fun BeamDocsBottomNavigation(

@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.ui.list.components
+package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertFalse

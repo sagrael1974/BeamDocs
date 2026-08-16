@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.ui.list
+package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import androidx.compose.runtime.Immutable
 
@@ -6,8 +6,9 @@ import androidx.compose.runtime.Immutable
  * Contextual selection actions published by a document route to the app shell.
  *
  * The shell owns placement; the route owns the currently selected documents and
- * the action callbacks. This keeps selection state scoped to [DocumentsViewModel]
- * while allowing the shell to swap its chrome in a later slice.
+ * the action callbacks. Selection state therefore stays scoped to the route's
+ * own state holder, and this contract is the only thing the shell needs to know
+ * about it.
  */
 @Immutable
 data class DocumentSelectionChrome(

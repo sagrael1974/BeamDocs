@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.ui.list.components
+package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
