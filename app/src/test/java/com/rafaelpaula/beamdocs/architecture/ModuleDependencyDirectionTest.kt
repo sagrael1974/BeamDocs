@@ -19,10 +19,24 @@ class ModuleDependencyDirectionTest {
             buildString {
                 appendLine("Production module dependencies must follow BeamDocs direction:")
                 appendLine("feature -> domain/core/contracts, data -> domain/core/data, domain -> domain/core, app -> composition root.")
-                appendLine("No transitional production dependency exceptions are allowed.")
+                appendLine("No production dependency exceptions beyond the documented core-to-domain boundary are allowed.")
+                appendLine("Accepted core -> domain exceptions:")
+                coreToDomainDependencyExceptions.forEach { appendLine(it.describe()) }
                 violations.forEach { appendLine(it) }
             },
             violations.isEmpty(),
+        )
+    }
+
+    @Test
+    fun coreToDomainDependencyExceptionsAreDocumented() {
+        val undocumentedExceptions = coreToDomainDependencyExceptions.filter { exception ->
+            exception.owner.isBlank() || exception.reason.isBlank() || exception.removalPlan.isBlank()
+        }
+
+        assertTrue(
+            "Core-to-domain dependency exceptions must name an owner, reason and removal plan: $undocumentedExceptions",
+            undocumentedExceptions.isEmpty(),
         )
     }
 
@@ -241,6 +255,12 @@ class ModuleDependencyDirectionTest {
                 reasons += "core-must-not-depend-on-feature"
             source.startsWith(":core:") && target.startsWith(":ui:") ->
                 reasons += "core-must-not-depend-on-ui-contracts"
+            source.startsWith(":core:") && target.startsWith(":domain:") &&
+                coreToDomainDependencyExceptions.none { it.matches(source) } ->
+                reasons += "core-must-not-depend-on-domain"
+
+            target.startsWith(":test-utils:") ->
+                reasons += "production-must-not-depend-on-test-utils"
 
             // UI contracts are the seam features reach each other through, so they must
             // stay above app wiring, data implementations and any feature themselves.
@@ -256,8 +276,8 @@ class ModuleDependencyDirectionTest {
     }
 
     private fun projectDependencies(): List<ModuleDependency> {
-        val modules = includedModules()
-        return modules.flatMap { module ->
+        val dependencyTargets = includedDependencyTargets()
+        return includedModules().flatMap { module ->
             val buildFile = moduleDir(module).resolve("build.gradle.kts")
             if (!buildFile.exists()) return@flatMap emptyList()
 
@@ -266,6 +286,7 @@ class ModuleDependencyDirectionTest {
                     val configuration = match.groupValues[1]
                     val target = match.groupValues[2]
                     if (!configuration.isProductionConfiguration()) return@mapNotNull null
+                    if (target !in dependencyTargets) return@mapNotNull null
                     ModuleDependency(source = module, target = target)
                 }
                 .toList()
@@ -273,9 +294,12 @@ class ModuleDependencyDirectionTest {
     }
 
     private fun includedModules(): List<String> =
+        includedDependencyTargets()
+            .filterNot { it.startsWith(":test-utils:") }
+
+    private fun includedDependencyTargets(): List<String> =
         includePattern.findAll(rootDir.resolve("settings.gradle.kts").readText())
             .map { it.groupValues[1] }
-            .filterNot { it.startsWith(":test-utils:") }
             .toList()
 
     private fun productionKotlinFiles(module: String): List<File> {
@@ -306,8 +330,7 @@ class ModuleDependencyDirectionTest {
     private fun domainPurityViolation(importedPackage: String): String? =
         when {
             importedPackage.startsWith("android.") -> "domain-must-not-import-android-framework"
-            importedPackage.startsWith("androidx.room.") -> "domain-must-not-import-room"
-            importedPackage.startsWith("androidx.compose.") -> "domain-must-not-import-compose"
+            importedPackage.startsWith("androidx.") -> "domain-must-not-import-androidx"
             importedPackage.startsWith("dagger.hilt.") -> "domain-must-not-import-hilt"
             importedPackage.startsWith("dagger.") -> "domain-must-not-import-dagger"
             else -> null
@@ -361,6 +384,18 @@ class ModuleDependencyDirectionTest {
 
         fun describe(): String =
             "- $sourceKey [$patternId], owner=$owner, reason=$reason, removalPlan=$removalPlan"
+    }
+
+    private data class CoreToDomainDependencyException(
+        val source: String,
+        val owner: String,
+        val reason: String,
+        val removalPlan: String,
+    ) {
+        fun matches(source: String): Boolean = this.source == source
+
+        fun describe(): String =
+            "- $source -> :domain:*, owner=$owner, reason=$reason, removalPlan=$removalPlan"
     }
 
     private enum class Gate {
@@ -540,6 +575,20 @@ class ModuleDependencyDirectionTest {
                 owner = "UI document contract cleanup",
                 reason = "shared UI contract mapper currently uses a legacy domain model package for binary compatibility",
                 removalPlan = "move to documents.ui package with a compatibility import cleanup when document contracts are touched",
+            ),
+        )
+        val coreToDomainDependencyExceptions = listOf(
+            CoreToDomainDependencyException(
+                source = ":core:platform",
+                owner = "Platform contract boundary",
+                reason = "core platform exposes backup and saved-signature contracts consumed by Android-facing adapters",
+                removalPlan = "split those contracts into core-owned boundaries before removing the domain dependencies",
+            ),
+            CoreToDomainDependencyException(
+                source = ":core:settings",
+                owner = "Settings contract boundary",
+                reason = "core settings exposes document setting contracts to feature modules",
+                removalPlan = "move document settings contracts to a core-owned boundary before removing the domain dependency",
             ),
         )
     }
