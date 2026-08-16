@@ -35,6 +35,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemorySi
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
+import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -68,6 +69,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val foldersRepository: FoldersRepository,
     private val ocrScheduler: OcrScheduler,
     private val reminderScheduler: ReminderScheduler,
+    private val deleteDocumentReminderUseCase: DeleteDocumentReminderUseCase,
     private val dueDateCandidateDetector: DocumentDueDateCandidateDetector,
     private val settingsRepository: DocumentSettingsRepository,
     private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
@@ -1253,8 +1255,7 @@ class DocumentDetailViewModel @Inject constructor(
     private fun deleteDocumentReminder(reminderId: String) {
         viewModelScope.launch {
             try {
-                remindersRepository.deleteReminder(reminderId)
-                reminderScheduler.cancel(reminderId)
+                deleteDocumentReminderUseCase(reminderId)
                 _events.send(DocumentDetailEvent.ShowMessage(R.string.reminder_deleted))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "delete_document_reminder_failed")

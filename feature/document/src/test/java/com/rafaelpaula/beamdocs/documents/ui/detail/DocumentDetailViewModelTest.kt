@@ -35,6 +35,7 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
+import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
@@ -1391,6 +1392,10 @@ class DocumentDetailViewModelTest {
             foldersRepository = foldersRepository,
             ocrScheduler = ocrScheduler,
             reminderScheduler = reminderScheduler,
+            deleteDocumentReminderUseCase = DeleteDocumentReminderUseCase(
+                remindersRepository = remindersRepository,
+                reminderScheduler = reminderScheduler
+            ),
             dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
             settingsRepository = settingsRepository,
             checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
