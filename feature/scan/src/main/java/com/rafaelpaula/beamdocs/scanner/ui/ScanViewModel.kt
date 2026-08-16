@@ -16,9 +16,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentRequest
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionResult
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionUseCase
@@ -32,7 +30,7 @@ class ScanViewModel @Inject constructor(
     private val pdfFileManager: PdfFileManager,
     private val createPendingScanSessionUseCase: CreatePendingScanSessionUseCase,
     private val proAccessManager: ProAccessManager,
-    private val documentsRepository: DocumentsRepository,
+    private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
     private val analytics: AnalyticsTracker
 ) : ViewModel() {
 
@@ -156,7 +154,6 @@ class ScanViewModel @Inject constructor(
                 reportedPageCount = reportedPageCount,
                 sourceType = sourceType,
                 requiresSignature = requiresSignature,
-                isProUnlocked = isProUnlocked
             )
         )) {
             is CreatePendingScanSessionResult.Success -> {
@@ -180,11 +177,7 @@ class ScanViewModel @Inject constructor(
         scanInFlight = false
     }
 
-    private suspend fun hasCreationCapacity(): Boolean =
-        DocumentCreationPolicy.allowsCreation(
-            committedDocumentCount = documentsRepository.getDocumentCount().first(),
-            limit = if (isProUnlocked) DocumentCreationLimit.Unlimited else DocumentCreationLimit.Free()
-        )
+    private suspend fun hasCreationCapacity(): Boolean = checkDocumentCreationCapacity().hasCapacity
 
     /** Reset state back to Idle (e.g. after error dialog dismiss). */
     fun resetState() {

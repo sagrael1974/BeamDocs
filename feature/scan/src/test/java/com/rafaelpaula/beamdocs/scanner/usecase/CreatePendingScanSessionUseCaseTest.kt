@@ -15,12 +15,14 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupReason
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
@@ -53,6 +55,7 @@ class CreatePendingScanSessionUseCaseTest {
     private lateinit var pdfA4Normalizer: PdfA4Normalizer
     private lateinit var pdfPageFormatInspector: PdfPageFormatInspector
     private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var proAccessManager: ProAccessManager
     private lateinit var pendingScanSessionRepository: RecordingPendingScanSessionRepository
     private lateinit var context: Context
     private lateinit var contentResolver: ContentResolver
@@ -70,6 +73,9 @@ class CreatePendingScanSessionUseCaseTest {
         documentsRepository = mock {
             on { getDocumentCount() }.thenReturn(documentCountFlow)
         }
+        proAccessManager = mock {
+            on { isProUnlockedFlow }.thenReturn(MutableStateFlow(false))
+        }
         pendingScanSessionRepository = RecordingPendingScanSessionRepository()
         context = mock()
         contentResolver = mock()
@@ -86,7 +92,10 @@ class CreatePendingScanSessionUseCaseTest {
             scanPdfOptimizer = scanPdfOptimizer,
             pdfA4Normalizer = pdfA4Normalizer,
             pdfPageFormatInspector = pdfPageFormatInspector,
-            documentsRepository = documentsRepository,
+            checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
+                documentsRepository = documentsRepository,
+                proAccessManager = proAccessManager
+            ),
             pendingScanSessionRepository = pendingScanSessionRepository,
             privacyLogger = PrivacyLogger(),
             dispatchers = CoroutineDispatchers(
@@ -345,7 +354,6 @@ class CreatePendingScanSessionUseCaseTest {
             reportedPageCount = reportedPageCount,
             sourceType = "scan",
             requiresSignature = false,
-            isProUnlocked = false,
             processingMode = processingMode
         )
 
@@ -356,8 +364,7 @@ class CreatePendingScanSessionUseCaseTest {
             uri = OperationalUri.from(uri),
             reportedPageCount = null,
             sourceType = "import",
-            requiresSignature = false,
-            isProUnlocked = false
+            requiresSignature = false
         )
 
     private fun portraitA4Inspection(): PdfPageFormatInspection =

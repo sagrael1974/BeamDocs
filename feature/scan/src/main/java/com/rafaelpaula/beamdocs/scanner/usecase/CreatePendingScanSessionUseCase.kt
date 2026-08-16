@@ -22,9 +22,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
 import com.rafaelpaula.beamdocs.scanner.optimization.ScanPdfOptimizationResult
@@ -48,7 +46,7 @@ class CreatePendingScanSessionUseCase @Inject constructor(
     private val scanPdfOptimizer: ScanPdfOptimizer,
     private val pdfA4Normalizer: PdfA4Normalizer,
     private val pdfPageFormatInspector: PdfPageFormatInspector,
-    private val documentsRepository: DocumentsRepository,
+    private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val privacyLogger: PrivacyLogger,
     private val dispatchers: CoroutineDispatchers,
@@ -62,7 +60,7 @@ class CreatePendingScanSessionUseCase @Inject constructor(
     private suspend fun createOnIo(request: CommitScannedDocumentRequest): CreatePendingScanSessionResult {
         val artifacts = PendingSessionArtifacts(documentStore)
         try {
-            val capacityFailure = validateCreationCapacity(request)
+            val capacityFailure = validateCreationCapacity()
             if (capacityFailure != null) return capacityFailure
             coroutineContext.ensureActive()
 
@@ -156,11 +154,8 @@ class CreatePendingScanSessionUseCase @Inject constructor(
         }
     }
 
-    private suspend fun validateCreationCapacity(
-        request: CommitScannedDocumentRequest
-    ): CreatePendingScanSessionResult.Failure? {
-        val limit = if (request.isProUnlocked) DocumentCreationLimit.Unlimited else DocumentCreationLimit.Free()
-        return if (!DocumentCreationPolicy.allowsCreation(documentsRepository.getDocumentCount().first(), limit)) {
+    private suspend fun validateCreationCapacity(): CreatePendingScanSessionResult.Failure? {
+        return if (!checkDocumentCreationCapacity().hasCapacity) {
             CreatePendingScanSessionResult.Failure(
                 error = ScanError.DocumentLimitReached,
                 analyticsKey = "document_capacity_reached_preflight"

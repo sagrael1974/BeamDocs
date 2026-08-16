@@ -8,16 +8,13 @@ import com.rafaelpaula.beamdocs.core.file.PdfLayoutPolicy
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import javax.inject.Inject
-import kotlinx.coroutines.flow.first
 
 class CreateA4CopyUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
@@ -25,13 +22,13 @@ class CreateA4CopyUseCase @Inject constructor(
     private val pdfA4Normalizer: PdfA4Normalizer,
     private val eligibilityResolver: DocumentA4CopyEligibilityResolver,
     private val ocrScheduler: OcrScheduler,
-    private val proAccessManager: ProAccessManager
+    private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase
 ) {
     suspend operator fun invoke(documentId: Long): CreateA4CopyResult {
         val source = documentsRepository.getDocument(documentId)
             ?: return CreateA4CopyResult.Failure(CreateA4CopyError.DocumentMissing)
-        val creationLimit = documentCreationLimit()
-        if (!hasCreationCapacity(creationLimit)) {
+        val creationCapacity = checkDocumentCreationCapacity()
+        if (!creationCapacity.hasCapacity) {
             return CreateA4CopyResult.Failure(CreateA4CopyError.LimitReached)
         }
         if (!eligibilityResolver.canCreateA4Copy(source)) {
@@ -86,7 +83,7 @@ class CreateA4CopyUseCase @Inject constructor(
                     requiresSignature = false,
                     sourceType = source.sourceType
                 ),
-                limit = creationLimit
+                limit = creationCapacity.limit
             )
         } catch (_: Exception) {
             documentStore.deleteArtifact(securePdfPath)
@@ -112,19 +109,6 @@ class CreateA4CopyUseCase @Inject constructor(
         enqueueOcrBestEffort(newDocumentId)
         return CreateA4CopyResult.Success(newDocumentId)
     }
-
-    private suspend fun documentCreationLimit(): DocumentCreationLimit =
-        if (proAccessManager.isProUnlockedFlow.first()) {
-            DocumentCreationLimit.Unlimited
-        } else {
-            DocumentCreationLimit.Free()
-        }
-
-    private suspend fun hasCreationCapacity(limit: DocumentCreationLimit): Boolean =
-        DocumentCreationPolicy.allowsCreation(
-            committedDocumentCount = documentsRepository.getDocumentCount().first(),
-            limit = limit
-        )
 
     private suspend fun enqueueOcrBestEffort(documentId: Long) {
         runCatching {

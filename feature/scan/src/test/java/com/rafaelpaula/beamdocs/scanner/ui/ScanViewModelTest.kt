@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentRequest
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionResult
@@ -294,7 +295,6 @@ class ScanViewModelTest {
                 assertEquals(2, request.reportedPageCount)
                 assertEquals("scan", request.sourceType)
                 assertEquals(false, request.requiresSignature)
-                assertEquals(false, request.isProUnlocked)
             }
         )
     }
@@ -315,7 +315,10 @@ class ScanViewModelTest {
             pdfFileManager = pdfFileManager,
             createPendingScanSessionUseCase = createSessionUseCase,
             proAccessManager = proAccessManager,
-            documentsRepository = documentsRepository,
+            checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
+                documentsRepository = documentsRepository,
+                proAccessManager = proAccessManager
+            ),
             analytics = analytics
         )
 }

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
+import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeResult
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeSource
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
@@ -1381,7 +1382,8 @@ class DocumentDetailViewModelTest {
         correctionMemoryRepository: CorrectionMemoryRepository = FakeCorrectionMemoryRepository(),
         remindersRepository: DocumentRemindersRepository = FakeDocumentRemindersRepository(),
         reminderScheduler: ReminderScheduler = FakeReminderScheduler(),
-        smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder()
+        smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
+        proAccessManager: ProAccessManager = FakeProAccessManager()
     ): DocumentDetailViewModel {
         return DocumentDetailViewModel(
             repository = documentsRepository,
@@ -1391,7 +1393,10 @@ class DocumentDetailViewModelTest {
             reminderScheduler = reminderScheduler,
             dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
             settingsRepository = settingsRepository,
-            proAccessManager = FakeProAccessManager(),
+            checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
+                documentsRepository = documentsRepository,
+                proAccessManager = proAccessManager
+            ),
             analytics = AnalyticsTracker(),
             errorTracker = ErrorTracker(PrivacyLogger()),
             dispatchers = CoroutineDispatchers(
@@ -1408,7 +1413,10 @@ class DocumentDetailViewModelTest {
                     pdfPageFormatInspector = PdfPageFormatInspector()
                 ),
                 ocrScheduler = mock(),
-                proAccessManager = FakeProAccessManager()
+                checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
+                    documentsRepository = documentsRepository,
+                    proAccessManager = proAccessManager
+                )
             ),
             correctionMemoryRepository = correctionMemoryRepository,
             smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder,

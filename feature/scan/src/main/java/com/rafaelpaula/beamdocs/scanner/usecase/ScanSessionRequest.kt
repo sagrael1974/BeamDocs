@@ -17,7 +17,6 @@ data class CommitScannedDocumentRequest(
     val reportedPageCount: Int?,
     val sourceType: String,
     val requiresSignature: Boolean,
-    val isProUnlocked: Boolean,
     val processingMode: ScanProcessingMode = ScanProcessingMode.FAST
 )
 

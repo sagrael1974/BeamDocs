@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
+import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.test.runTest
@@ -58,7 +59,10 @@ class CreateA4CopyUseCaseTest {
             pdfA4Normalizer = normalizer,
             eligibilityResolver = eligibilityResolver,
             ocrScheduler = ocrScheduler,
-            proAccessManager = proAccessManager
+            checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
+                documentsRepository = repository,
+                proAccessManager = proAccessManager
+            )
         )
         sourceDocument = DocumentItem(
             id = 7L,

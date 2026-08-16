@@ -2,23 +2,20 @@ package com.rafaelpaula.beamdocs.signatures.usecase
 
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
-import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
 import javax.inject.Inject
-import kotlinx.coroutines.flow.first
 
 class SaveSignedCopyUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val pdfSigningRepository: PdfSigningRepository,
     private val documentStore: SecureDocumentStore,
-    private val proAccessManager: ProAccessManager
+    private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase
 ) {
     suspend operator fun invoke(
         documentId: Long,
@@ -27,8 +24,8 @@ class SaveSignedCopyUseCase @Inject constructor(
     ): SaveSignedCopyResult {
         val document = documentsRepository.getDocument(documentId)
             ?: return SaveSignedCopyResult.Failure(SaveSignedCopyError.DocumentMissing)
-        val creationLimit = documentCreationLimit()
-        if (!hasCreationCapacity(creationLimit)) {
+        val creationCapacity = checkDocumentCreationCapacity()
+        if (!creationCapacity.hasCapacity) {
             return SaveSignedCopyResult.Failure(SaveSignedCopyError.LimitReached)
         }
         // The active signature (transient one-off or saved default) is chosen in the
@@ -72,7 +69,7 @@ class SaveSignedCopyUseCase @Inject constructor(
                 thumbnailUri = thumbnail,
                 pageCount = signedPdf.pageCount,
                 fileSizeBytes = signedPdfSizeBytes,
-                limit = creationLimit
+                limit = creationCapacity.limit
             )
         } catch (_: Exception) {
             deleteSignedArtifacts(securePath, thumbnail)
@@ -107,18 +104,6 @@ class SaveSignedCopyUseCase @Inject constructor(
         thumbnailPath?.let(documentStore::deleteArtifact)
     }
 
-    private suspend fun documentCreationLimit(): DocumentCreationLimit =
-        if (proAccessManager.isProUnlockedFlow.first()) {
-            DocumentCreationLimit.Unlimited
-        } else {
-            DocumentCreationLimit.Free()
-        }
-
-    private suspend fun hasCreationCapacity(limit: DocumentCreationLimit): Boolean =
-        DocumentCreationPolicy.allowsCreation(
-            committedDocumentCount = documentsRepository.getDocumentCount().first(),
-            limit = limit
-        )
 }
 
 sealed interface SaveSignedCopyResult {

@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfResult
@@ -59,7 +60,10 @@ class SaveSignedCopyUseCaseTest {
             documentsRepository = documentsRepository,
             pdfSigningRepository = pdfSigningRepository,
             documentStore = documentStore,
-            proAccessManager = proAccessManager
+            checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
+                documentsRepository = documentsRepository,
+                proAccessManager = proAccessManager
+            )
         )
     }
 

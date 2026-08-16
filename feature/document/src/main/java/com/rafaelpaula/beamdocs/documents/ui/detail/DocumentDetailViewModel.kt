@@ -22,12 +22,10 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
-import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliases
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestion
@@ -38,6 +36,7 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
+import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.channels.Channel
@@ -71,7 +70,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val reminderScheduler: ReminderScheduler,
     private val dueDateCandidateDetector: DocumentDueDateCandidateDetector,
     private val settingsRepository: DocumentSettingsRepository,
-    proAccessManager: ProAccessManager,
+    private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
     private val dispatchers: CoroutineDispatchers,
@@ -92,7 +91,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val _events = Channel<DocumentDetailEvent>(Channel.BUFFERED)
     override val events = _events.receiveAsFlow()
 
-    override val isPro: StateFlow<Boolean> = proAccessManager.isProUnlockedFlow
+    override val isPro: StateFlow<Boolean> = checkDocumentCreationCapacity.isProUnlockedFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     override val folders = foldersRepository.getFolders()
@@ -852,7 +851,10 @@ class DocumentDetailViewModel @Inject constructor(
                 repository.moveDocumentsToFolder(listOf(doc.id), effectiveFolderId)
                 repository.updateRequiresSignature(doc.id, requiresSignature)
                 if (doc.isPending) {
-                    when (repository.commitPendingDocumentWithinLimit(doc.id, documentCreationLimit())) {
+                    when (repository.commitPendingDocumentWithinLimit(
+                        doc.id,
+                        checkDocumentCreationCapacity.resolveLimit()
+                    )) {
                         is DocumentCreationResult.Committed -> Unit
                         DocumentCreationResult.LimitReached -> {
                             _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.DOCUMENT_LIMIT))
@@ -1419,9 +1421,6 @@ class DocumentDetailViewModel @Inject constructor(
             )
         )
     }
-
-    private fun documentCreationLimit(): DocumentCreationLimit =
-        if (isPro.value) DocumentCreationLimit.Unlimited else DocumentCreationLimit.Free()
 
     private companion object {
         const val SOURCE_STAGED = "staged"
