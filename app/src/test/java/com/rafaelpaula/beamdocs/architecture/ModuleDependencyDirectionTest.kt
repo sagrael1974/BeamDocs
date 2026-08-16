@@ -404,7 +404,11 @@ class ModuleDependencyDirectionTest {
     }
 
     private companion object {
-        val rootDir: File = File("..").canonicalFile
+        val rootDir: File = generateSequence(
+            File(checkNotNull(System.getProperty("user.dir"))).absoluteFile
+        ) { directory -> directory.parentFile }
+            .filterNotNull()
+            .first { directory -> directory.resolve("settings.gradle.kts").isFile }
         val includePattern = Regex("""include\("(:[^"]+)"\)""")
         val dependencyPattern = Regex("""(\w+)\(project\("(:[^"]+)"\)\)""")
         val importPattern = Regex("""^\s*import\s+([A-Za-z0-9_.*]+)""", RegexOption.MULTILINE)

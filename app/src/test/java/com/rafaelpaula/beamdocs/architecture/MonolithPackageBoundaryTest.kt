@@ -7,12 +7,26 @@ import java.io.File
 class MonolithPackageBoundaryTest {
     @Test
     fun currentMonolithDoesNotAddNewForbiddenPackageDependencies() {
-        val actualViolations = KotlinSourceScanner.scan(mainSourceRoot)
+        val sources = includedModules()
+            .flatMap { module ->
+                KotlinSourceScanner.scan(
+                    root = moduleDir(module).resolve("src/main"),
+                    relativePathPrefix = "${module.removePrefix(":")}/src/main",
+                )
+            }
+        assertTrue(
+            "Monolith package-boundary gate must scan at least one production Kotlin file.",
+            sources.isNotEmpty(),
+        )
+
+        val actualViolations = sources
             .flatMap(::findForbiddenDependencies)
             .map { it.toBaselineLine() }
             .sorted()
 
-        val expectedViolations = knownMonolithBoundaryDebt.toSet()
+        val expectedViolations = knownMonolithBoundaryDebt
+            .map(KnownMonolithBoundaryDebt::baselineLine)
+            .toSet()
         val actualViolationSet = actualViolations.toSet()
         val addedViolations = actualViolationSet - expectedViolations
         val removedViolations = expectedViolations - actualViolationSet
@@ -20,6 +34,9 @@ class MonolithPackageBoundaryTest {
         assertTrue(
             buildString {
                 appendLine("Monolith package-boundary baseline changed.")
+                appendLine("Scanned ${sources.size} production Kotlin files across ${includedModules().size} modules.")
+                appendLine("Known baseline debt:")
+                knownMonolithBoundaryDebt.forEach { appendLine(it.describe()) }
                 if (addedViolations.isNotEmpty()) {
                     appendLine("New forbidden dependencies:")
                     addedViolations.forEach { appendLine(it) }
@@ -89,20 +106,34 @@ class MonolithPackageBoundaryTest {
         fun toBaselineLine(): String = "$reason|$relativePath|$packageName|$importName"
     }
 
+    private data class KnownMonolithBoundaryDebt(
+        val baselineLine: String,
+        val owner: String,
+        val reason: String,
+        val removalPlan: String,
+    ) {
+        fun describe(): String =
+            "- $baselineLine, owner=$owner, reason=$reason, removalPlan=$removalPlan"
+    }
+
     private object KotlinSourceScanner {
-        fun scan(root: File): List<KotlinSource> =
-            root.walkTopDown()
-                .filter { it.isFile && it.extension == "kt" }
-                .mapNotNull { file ->
-                    val sourceLine = parse(file.readLines())
-                    val packageName = sourceLine.packageName ?: return@mapNotNull null
-                    KotlinSource(
-                        relativePath = file.relativeTo(root).invariantSeparatorsPath,
-                        packageName = packageName,
-                        imports = sourceLine.imports,
-                    )
-                }
-                .toList()
+        fun scan(root: File, relativePathPrefix: String): List<KotlinSource> =
+            if (!root.isDirectory) {
+                emptyList()
+            } else {
+                root.walkTopDown()
+                    .filter { it.isFile && it.extension == "kt" }
+                    .mapNotNull { file ->
+                        val sourceLine = parse(file.readLines())
+                        val packageName = sourceLine.packageName ?: return@mapNotNull null
+                        KotlinSource(
+                            relativePath = "$relativePathPrefix/${file.relativeTo(root).invariantSeparatorsPath}",
+                            packageName = packageName,
+                            imports = sourceLine.imports,
+                        )
+                    }
+                    .toList()
+            }
 
         private fun parse(lines: List<String>): SourceLine {
             var packageName: String? = null
@@ -128,9 +159,35 @@ class MonolithPackageBoundaryTest {
     }
 
     private companion object {
-        val mainSourceRoot = File("src/main/java")
+        val rootDir: File = generateSequence(
+            File(checkNotNull(System.getProperty("user.dir"))).absoluteFile
+        ) { directory -> directory.parentFile }
+            .filterNotNull()
+            .first { directory -> directory.resolve("settings.gradle.kts").isFile }
+        val includePattern = Regex("""include\("(:[^"]+)"\)""")
 
-        val knownMonolithBoundaryDebt = emptyList<String>()
+        val knownMonolithBoundaryDebt = listOf(
+            KnownMonolithBoundaryDebt(
+                baselineLine = "core-imports-feature-ui|app/src/main/java/com/rafaelpaula/beamdocs/core/security/AppLockGate.kt|com.rafaelpaula.beamdocs.core.security|com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons",
+                owner = "App Lock platform boundary",
+                reason = "The app-owned AppLockGate remains in a legacy core.security package while it renders the lock screen with shared core UI tokens.",
+                removalPlan = "Move the App Lock Compose gate to an app UI package when the legacy app-owned core package is split.",
+            ),
+            KnownMonolithBoundaryDebt(
+                baselineLine = "core-imports-feature-ui|app/src/main/java/com/rafaelpaula/beamdocs/core/security/AppLockGate.kt|com.rafaelpaula.beamdocs.core.security|com.rafaelpaula.beamdocs.core.ui.theme.BeamUi",
+                owner = "App Lock platform boundary",
+                reason = "The app-owned AppLockGate remains in a legacy core.security package while it renders the lock screen with shared core UI tokens.",
+                removalPlan = "Move the App Lock Compose gate to an app UI package when the legacy app-owned core package is split.",
+            ),
+        )
+
+        fun includedModules(): List<String> =
+            includePattern.findAll(rootDir.resolve("settings.gradle.kts").readText())
+                .map { it.groupValues[1] }
+                .toList()
+
+        fun moduleDir(module: String): File =
+            rootDir.resolve(module.removePrefix(":").replace(":", File.separator))
     }
 }
 
@@ -145,10 +202,10 @@ private fun String.toBeamLayer(): BeamLayer? {
     val parts = removePrefix("com.rafaelpaula.beamdocs.").split(".")
 
     return when {
+        "ui" in parts -> BeamLayer.Ui
         parts.firstOrNull() == "core" -> BeamLayer.Core
         "data" in parts -> BeamLayer.Data
         "domain" in parts -> BeamLayer.Domain
-        "ui" in parts -> BeamLayer.Ui
         else -> null
     }
 }
