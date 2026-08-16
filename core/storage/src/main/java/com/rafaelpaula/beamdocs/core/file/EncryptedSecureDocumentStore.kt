@@ -39,7 +39,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
     private val readableThumbnailCacheDir: File
         get() = File(context.cacheDir, READABLE_THUMBNAIL_CACHE_DIR).also { it.mkdirs() }
 
-    init {
+    override fun cleanupExpiredCaches() {
         cleanupReadableCache(expiredOnly = true)
         cleanupReadableThumbnailCache(expiredOnly = true)
         synchronized(thumbnailCacheLock) {

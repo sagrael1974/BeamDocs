@@ -5,6 +5,14 @@ import java.io.Closeable
 import java.io.File
 
 interface SecureDocumentStore {
+    /**
+     * Removes expired readable PDF and thumbnail cache entries.
+     *
+     * Implementations perform blocking file work, so callers must invoke this from their
+     * repository-owned IO dispatcher.
+     */
+    fun cleanupExpiredCaches() = Unit
+
     fun savePdf(sourceUri: OperationalUri, fileName: String): String?
 
     fun securePdf(plainPdfPath: String): String?

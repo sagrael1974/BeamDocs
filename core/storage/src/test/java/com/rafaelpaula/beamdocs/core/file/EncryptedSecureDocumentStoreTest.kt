@@ -25,6 +25,41 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 
 class EncryptedSecureDocumentStoreTest {
+
+    @Test
+    fun `constructor does not clean readable caches before explicit startup maintenance`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val expiredPdf = root.resolve("cache/SecureDocumentRead/expired.pdf").also { file ->
+            file.parentFile?.mkdirs()
+            file.writeBytes(byteArrayOf(1))
+            file.setLastModified(System.currentTimeMillis() - 11 * 60 * 1000L)
+        }
+        val expiredThumbnail = root.resolve("cache/SecureThumbnailRead/expired.jpg").also { file ->
+            file.parentFile?.mkdirs()
+            file.writeBytes(byteArrayOf(1))
+            file.setLastModified(System.currentTimeMillis() - 11 * 60 * 1000L)
+        }
+
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+
+        assertTrue(expiredPdf.exists())
+        assertTrue(expiredThumbnail.exists())
+
+        store.cleanupExpiredCaches()
+
+        assertFalse(expiredPdf.exists())
+        assertFalse(expiredThumbnail.exists())
+    }
+
     @Test
     fun `secure pdf encrypts new document and removes plaintext source`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
@@ -748,6 +783,7 @@ class EncryptedSecureDocumentStoreTest {
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
         val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
         val expiredJunk = root.resolve("cache/SecureThumbnailRead/expired-junk.jpg").also { file ->
+            file.parentFile?.mkdirs()
             file.writeBytes(byteArrayOf(9))
             file.setLastModified(System.currentTimeMillis() - 11 * 60 * 1000L)
         }
