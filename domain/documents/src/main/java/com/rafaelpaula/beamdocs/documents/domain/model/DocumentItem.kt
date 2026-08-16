@@ -32,6 +32,7 @@ data class DocumentItem(
     val namingSuppressedFieldCount: Int = 0,
     val isFavorite: Boolean = false,
     val isPending: Boolean = false,
+    val isFileAvailable: Boolean = true,
     val nameSource: DocumentNameSource = DocumentNameSource.USER
 )
 

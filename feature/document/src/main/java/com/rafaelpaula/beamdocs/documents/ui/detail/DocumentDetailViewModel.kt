@@ -7,7 +7,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -75,7 +74,6 @@ class DocumentDetailViewModel @Inject constructor(
     proAccessManager: ProAccessManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
-    private val documentStore: SecureDocumentStore,
     private val dispatchers: CoroutineDispatchers,
     private val createA4CopyUseCase: CreateA4CopyUseCase,
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository,
@@ -249,7 +247,7 @@ class DocumentDetailViewModel @Inject constructor(
                         return@collect
                     }
 
-                    if (!documentStore.exists(doc.fileUri)) {
+                    if (!doc.isFileAvailable) {
                         documentEnrichmentJob?.cancel()
                         _uiState.value = DocumentDetailUiState.FileNotFound
                         return@collect

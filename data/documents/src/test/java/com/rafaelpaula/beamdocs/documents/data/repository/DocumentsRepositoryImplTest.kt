@@ -256,11 +256,13 @@ class DocumentsRepositoryImplTest {
             pageCount = 1
         )
         whenever(dao.observeById(5L)).thenReturn(flowOf(entity))
+        whenever(documentStore.exists(entity.fileUri)).thenReturn(true)
 
         val observed = repository.getDocumentFlow(5L).first()
 
         org.junit.Assert.assertEquals(5L, observed?.id)
         org.junit.Assert.assertEquals("observed.pdf", observed?.fileName)
+        org.junit.Assert.assertTrue(observed?.isFileAvailable == true)
         verify(dao).observeById(5L)
         verify(dao, never()).update(any())
         verify(documentStore, never()).generateThumbnail(any())
@@ -359,12 +361,15 @@ class DocumentsRepositoryImplTest {
             pageCount = 1
         )
         whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(documentStore.exists(entity.fileUri)).thenReturn(true)
         whenever(documentStore.readableThumbnailPath("secure/detail.bdthumb")).thenReturn("cache/detail.jpg")
 
         val result = repository.getDocument(1L)
 
         org.junit.Assert.assertEquals("secure/detail.bdthumb", result?.thumbnailRef)
         org.junit.Assert.assertEquals("cache/detail.jpg", result?.thumbnailUri)
+        org.junit.Assert.assertTrue(result?.isFileAvailable == true)
+        verify(documentStore).exists(entity.fileUri)
         verify(documentStore).readableThumbnailPath("secure/detail.bdthumb")
     }
 
@@ -402,12 +407,15 @@ class DocumentsRepositoryImplTest {
             pageCount = 1
         )
         whenever(dao.observeById(1L)).thenReturn(flowOf(entity))
+        whenever(documentStore.exists(entity.fileUri)).thenReturn(true)
         whenever(documentStore.readableThumbnailPath("secure/detail-flow.bdthumb")).thenReturn("cache/detail-flow.jpg")
 
         val result = repository.getDocumentFlow(1L).first()
 
         org.junit.Assert.assertEquals("secure/detail-flow.bdthumb", result?.thumbnailRef)
         org.junit.Assert.assertEquals("cache/detail-flow.jpg", result?.thumbnailUri)
+        org.junit.Assert.assertTrue(result?.isFileAvailable == true)
+        verify(documentStore).exists(entity.fileUri)
         verify(documentStore).readableThumbnailPath("secure/detail-flow.bdthumb")
     }
 
@@ -422,6 +430,7 @@ class DocumentsRepositoryImplTest {
             pageCount = 1
         )
         whenever(dao.observeById(1L)).thenReturn(flowOf(entity))
+        whenever(documentStore.exists(entity.fileUri)).thenReturn(true)
         whenever(documentStore.readableThumbnailPath("secure/detail-flow.bdthumb")).thenReturn("cache/detail-flow.jpg")
 
         val result = repository.getDocumentFlow(
@@ -431,6 +440,30 @@ class DocumentsRepositoryImplTest {
 
         org.junit.Assert.assertEquals("secure/detail-flow.bdthumb", result?.thumbnailRef)
         org.junit.Assert.assertNull(result?.thumbnailUri)
+        org.junit.Assert.assertTrue(result?.isFileAvailable == true)
+        verify(documentStore).exists(entity.fileUri)
+        verify(documentStore, never()).readableThumbnailPath(any())
+    }
+
+    @Test
+    fun `getDocumentFlow emits unavailable document without resolving its thumbnail`() = runTest {
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Missing detail.pdf",
+            fileUri = "secure/missing-detail.bdpdf",
+            thumbnailUri = "secure/missing-detail.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.observeById(1L)).thenReturn(flowOf(entity))
+        whenever(documentStore.exists(entity.fileUri)).thenReturn(false)
+
+        val result = repository.getDocumentFlow(1L).first()
+
+        org.junit.Assert.assertFalse(result?.isFileAvailable == true)
+        org.junit.Assert.assertEquals("secure/missing-detail.bdthumb", result?.thumbnailRef)
+        org.junit.Assert.assertNull(result?.thumbnailUri)
+        verify(documentStore).exists(entity.fileUri)
         verify(documentStore, never()).readableThumbnailPath(any())
     }
 

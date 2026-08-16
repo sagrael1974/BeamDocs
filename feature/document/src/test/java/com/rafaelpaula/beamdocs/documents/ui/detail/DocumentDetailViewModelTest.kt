@@ -131,6 +131,28 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `unavailable document emitted by repository renders file not found`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Missing.pdf",
+            fileUri = "secure/missing.bdpdf",
+            thumbnailUri = null,
+            createdAt = 1L,
+            pageCount = 1,
+            isFileAvailable = false
+        )
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+
+        assertEquals(DocumentDetailUiState.FileNotFound, viewModel.uiState.value)
+    }
+
+    @Test
     fun `post scan save does not wait for pre save header recognition`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
@@ -1372,7 +1394,6 @@ class DocumentDetailViewModelTest {
             proAccessManager = FakeProAccessManager(),
             analytics = AnalyticsTracker(),
             errorTracker = ErrorTracker(PrivacyLogger()),
-            documentStore = documentStore,
             dispatchers = CoroutineDispatchers(
                 main = dispatcher,
                 io = dispatcher,

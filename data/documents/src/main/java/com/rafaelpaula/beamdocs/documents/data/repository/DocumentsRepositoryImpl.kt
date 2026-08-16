@@ -681,11 +681,13 @@ class DocumentsRepositoryImpl @Inject constructor(
         resolveReadableThumbnail: Boolean
     ): DocumentItem =
         withContext(dispatchers.io) {
-            if (resolveReadableThumbnail) {
+            val isFileAvailable = documentStore.exists(entity.fileUri)
+            val document = if (resolveReadableThumbnail && isFileAvailable) {
                 entity.toDomainForDisplay()
             } else {
                 entity.toDomainForList()
             }
+            document.copy(isFileAvailable = isFileAvailable)
         }
 
     private fun logDocumentsMapTiming(
