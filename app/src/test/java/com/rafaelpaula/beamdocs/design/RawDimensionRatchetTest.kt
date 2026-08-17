@@ -105,8 +105,12 @@ class RawDimensionRatchetTest {
          * 120 - measured at HEAD before the split-package slice; an earlier slice
          * removed a literal without lowering the ceiling, so the ratchet was red
          * again. This only records the ground already gained.
+         *
+         * 119 - same story once more: the tree measured 119 while the ceiling still
+         * read 120, so the ratchet stayed red across the storage slices. The dark
+         * palette work is not the cause - `theme/` is excluded from the count.
          */
-        private const val MaxRawDimensionLiterals = 120
+        private const val MaxRawDimensionLiterals = 119
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 
