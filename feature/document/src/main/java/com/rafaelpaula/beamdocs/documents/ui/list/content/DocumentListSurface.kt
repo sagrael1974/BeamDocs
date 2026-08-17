@@ -28,17 +28,10 @@ internal fun DocumentListSurface(
     Column(modifier = Modifier.fillMaxSize()) {
         if (header.visible) {
             DocumentsHeaderToolbar(
-                sortOrder = header.sortOrder,
+                header = header,
                 currentFilter = filters.currentFilter,
                 activeQuickFilter = filters.quickFilter,
-                selectedDocumentCount = documents.size,
-                counts = header.counts,
-                folders = header.folders,
-                onSortClick = header.onSortClick,
-                showOverflowMenu = header.showOverflowMenu,
-                importPdfEnabled = header.importAction.enabled,
-                onImportPdfClick = header.importAction.onClick,
-                enabled = header.enabled
+                selectedDocumentCount = documents.size
             )
         }
 
@@ -70,20 +63,11 @@ internal fun DocumentsListSection(
     DocumentsList(
         documents = documents,
         selectedIds = selectedIds,
+        filters = filters,
+        layout = layout,
+        callbacks = callbacks,
         remindersByDocumentId = remindersByDocumentId,
-        searchQuery = filters.searchQuery,
-        documentListFilter = filters.documentListFilter,
-        currentFilter = filters.currentFilter,
-        quickFilter = filters.quickFilter,
-        hasActiveViewFilter = filters.hasActiveViewFilter,
-        onAction = callbacks.onAction,
-        onDocumentPressStart = callbacks.onDocumentPressStart,
-        onRequestThumbnail = callbacks.onRequestThumbnail,
         showNextStepHint = showNextStepHint,
-        listState = layout.listState,
-        bottomContentPadding = layout.bottomContentPadding,
-        horizontalContentPadding = layout.horizontalContentPadding,
-        onDocumentMenuExpandedChange = callbacks.onDocumentMenuExpandedChange,
         modifier = modifier
     )
 }

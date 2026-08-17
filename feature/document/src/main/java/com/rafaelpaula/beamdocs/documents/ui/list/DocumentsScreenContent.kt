@@ -251,9 +251,18 @@ private fun DocumentsScreenBinding.listHeader(
         sortOrder = sortOrder,
         counts = counts,
         folders = folders,
+        actions = listActions(state, overflowVisible = showOverflowMenu),
+        enabled = !modes.isSelectionMode
+    )
+
+/** Import and sort as the list offers them, wired to the screen-owned sort dialog. */
+internal fun DocumentsScreenBinding.listActions(
+    state: DocumentsScreenState,
+    overflowVisible: Boolean
+): DocumentsListActions =
+    DocumentsListActions(
+        overflowVisible = overflowVisible,
         importAction = importAction,
-        showOverflowMenu = showOverflowMenu,
-        enabled = !modes.isSelectionMode,
         onSortClick = { state.showSortDialog = true }
     )
 

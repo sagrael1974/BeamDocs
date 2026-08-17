@@ -35,48 +35,38 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListHeaderBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
-import com.rafaelpaula.beamdocs.documents.ui.list.SortOrder
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 import com.rafaelpaula.beamdocs.documents.ui.list.labelRes
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 
 @Composable
 internal fun DocumentsHeaderToolbar(
-    sortOrder: SortOrder,
+    header: DocumentsListHeaderBinding,
     currentFilter: FolderFilter,
     activeQuickFilter: QuickFilter?,
-    selectedDocumentCount: Int,
-    counts: HomeViewCounts,
-    folders: List<FolderItem>,
-    onSortClick: () -> Unit,
-    showOverflowMenu: Boolean = false,
-    importPdfEnabled: Boolean = true,
-    onImportPdfClick: () -> Unit = {},
-    enabled: Boolean = true,
+    selectedDocumentCount: Int
 ) {
+    val enabled = header.enabled
     var overflowExpanded by remember { mutableStateOf(false) }
     val visibleDocumentCountLabel = pluralStringResource(
         R.plurals.folder_document_count,
         selectedDocumentCount,
         selectedDocumentCount
     )
-    val documentCountLabel = if (selectedDocumentCount == counts.all) {
+    val documentCountLabel = if (selectedDocumentCount == header.counts.all) {
         visibleDocumentCountLabel
     } else {
         "$visibleDocumentCountLabel / ${
             pluralStringResource(
                 R.plurals.folder_document_count,
-                counts.all,
-                counts.all
+                header.counts.all,
+                header.counts.all
             )
         }"
     }
@@ -100,7 +90,7 @@ internal fun DocumentsHeaderToolbar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = selectedViewLabel(currentFilter, activeQuickFilter, folders),
+                text = selectedViewLabel(currentFilter, activeQuickFilter, header.folders),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -108,7 +98,7 @@ internal fun DocumentsHeaderToolbar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            if (showOverflowMenu) {
+            if (header.actions.overflowVisible) {
                 Box(Modifier.size(BeamUi.minTouchTarget)) {
                     IconButton(
                         onClick = { overflowExpanded = true },
@@ -122,33 +112,16 @@ internal fun DocumentsHeaderToolbar(
                             modifier = Modifier.size(BeamUi.iconMd)
                         )
                     }
-                    BeamDropdownMenu(
+                    DocumentsOverflowMenu(
                         expanded = overflowExpanded,
+                        actions = header.actions,
                         onDismissRequest = { overflowExpanded = false }
-                    ) {
-                        BeamMenuRow(
-                            icon = BeamIcons.PdfDocument,
-                            label = stringResource(R.string.import_pdf),
-                            enabled = importPdfEnabled,
-                            onClick = {
-                                overflowExpanded = false
-                                onImportPdfClick()
-                            }
-                        )
-                        BeamMenuRow(
-                            icon = BeamIcons.Filter,
-                            label = stringResource(R.string.sort_title),
-                            onClick = {
-                                overflowExpanded = false
-                                onSortClick()
-                            }
-                        )
-                    }
+                    )
                 }
             } else {
                 SortPill(
-                    label = stringResource(sortOrder.labelRes()),
-                    onClick = onSortClick,
+                    label = stringResource(header.sortOrder.labelRes()),
+                    onClick = header.actions.onSortClick,
                     enabled = enabled,
                     modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
                 )

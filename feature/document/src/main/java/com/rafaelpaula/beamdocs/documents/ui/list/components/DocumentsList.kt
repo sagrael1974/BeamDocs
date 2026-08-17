@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -38,7 +37,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -52,6 +50,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
@@ -80,33 +81,25 @@ internal fun documentListEmptyStateKind(
 internal fun DocumentsList(
     documents: List<DocumentUiModel>,
     selectedIds: Set<Long>,
+    filters: DocumentsFilterBinding,
+    layout: DocumentsListLayout,
+    callbacks: DocumentsListCallbacks,
     remindersByDocumentId: Map<Long, DocumentReminderUiModel> = emptyMap(),
-    searchQuery: String,
-    documentListFilter: DocumentListFilter? = null,
-    currentFilter: FolderFilter,
-    quickFilter: QuickFilter?,
-    hasActiveViewFilter: Boolean,
-    onAction: (DocumentsAction) -> Unit,
-    onDocumentPressStart: (DocumentUiModel) -> Unit = {},
-    onRequestThumbnail: (Long, String?) -> Unit,
-    showNextStepHint: Boolean,
-    listState: LazyListState,
-    bottomContentPadding: Dp = BeamUi.listBottomActionPadding,
-    horizontalContentPadding: Dp = BeamUi.space20,
-    onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
+    showNextStepHint: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val onAction = callbacks.onAction
     if (documents.isEmpty()) {
         Box(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             FilteredEmptyState(
-                query = searchQuery,
-                documentListFilter = documentListFilter,
-                currentFilter = currentFilter,
-                quickFilter = quickFilter,
-                hasActiveViewFilter = hasActiveViewFilter,
+                query = filters.searchQuery,
+                documentListFilter = filters.documentListFilter,
+                currentFilter = filters.currentFilter,
+                quickFilter = filters.quickFilter,
+                hasActiveViewFilter = filters.hasActiveViewFilter,
                 onClearSearch = { onAction(DocumentsAction.SearchQueryChanged("")) },
                 onResetFilters = {
                     onAction(DocumentsAction.SearchQueryChanged(""))
@@ -114,7 +107,9 @@ internal fun DocumentsList(
                     onAction(DocumentsAction.SetCategoryFilter(null))
                     onAction(DocumentsAction.SetQuickFilter(null))
                 },
-                modifier = Modifier.padding(horizontal = horizontalContentPadding + BeamUi.space12)
+                modifier = Modifier.padding(
+                    horizontal = layout.horizontalContentPadding + BeamUi.space12
+                )
             )
         }
         return
@@ -122,15 +117,15 @@ internal fun DocumentsList(
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
-            state = listState,
+            state = layout.listState,
             modifier = Modifier
                 .fillMaxSize()
                 .testTag(DocumentListTestTags.List),
             contentPadding = PaddingValues(
-                start = horizontalContentPadding,
+                start = layout.horizontalContentPadding,
                 top = BeamUi.space8,
-                end = horizontalContentPadding,
-                bottom = bottomContentPadding
+                end = layout.horizontalContentPadding,
+                bottom = layout.bottomContentPadding
             ),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
@@ -148,9 +143,9 @@ internal fun DocumentsList(
                         },
                         onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
                         onAction = onAction,
-                        onMenuExpandedChange = onDocumentMenuExpandedChange,
-                        onPressStart = { onDocumentPressStart(doc) },
-                        onRequestThumbnail = onRequestThumbnail
+                        onMenuExpandedChange = callbacks.onDocumentMenuExpandedChange,
+                        onPressStart = { callbacks.onDocumentPressStart(doc) },
+                        onRequestThumbnail = callbacks.onRequestThumbnail
                     ),
                     selection = DocumentCardSelection(
                         isSelected = isSelected,

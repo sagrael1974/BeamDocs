@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -17,130 +16,83 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FavoritesRootTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FoldersRootTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SavingOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ScannerLoadingOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchTopAppBar
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.isFolderViewAdjusted
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 
 // ─────────────────────────────────────────────
 // Screen – pure stateless Composable
 // ─────────────────────────────────────────────
+/**
+ * The documents surface. The route owns [binding]; the screen owns its local UI state and is the
+ * only place that turns a single-document move request into a dialog.
+ */
 @Composable
-fun DocumentsScreen(
-    topLevelMode: DocumentsTopLevelMode,
-    documentListFilter: DocumentListFilter? = null,
-    forceDocumentList: Boolean = false,
+internal fun DocumentsScreen(
+    binding: DocumentsScreenBinding,
     uiState: DocumentsUiState,
-    isScanning: Boolean,
-    isSaving: Boolean,
-    importPdfEnabled: Boolean = true,
-    sortOrder: SortOrder,
-    searchQuery: String,
-    folderSearchQuery: String = "",
-    folderSearchUiState: FolderHubSearchUiState = FolderHubSearchUiState(rawQuery = folderSearchQuery),
-    folderCreatedFromSearch: FolderHubCreatedFolderEvent? = null,
-    foldersTabReselectionVersion: Int = 0,
     selectedIds: Set<Long>,
+    overlays: DocumentsOverlayState,
     bulkMoveRequestVersion: Int = 0,
-    currentFilter: FolderFilter,
-    categoryFilter: String?,
-    quickFilter: QuickFilter?,
-    folders: List<FolderItem>,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    onHomeEmptyChanged: (Boolean) -> Unit = {},
-    onFoldersRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit = {},
-    onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> },
-    onDocumentPressStart: (DocumentUiModel) -> Unit = {},
-    onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
-    onNavigateBackFromDocumentList: (() -> Unit)? = null,
-    onFolderSearchQueryChange: (String) -> Unit = {},
-    onAction: (DocumentsAction) -> Unit
+    onHomeEmptyChanged: (Boolean) -> Unit = {}
 ) {
     val state = rememberDocumentsScreenState()
     val modes = documentsScreenModesOf(
-        topLevelMode = topLevelMode,
+        topLevelMode = binding.topLevelMode,
         uiState = uiState,
-        forceDocumentList = forceDocumentList,
-        searchQuery = searchQuery,
+        forceDocumentList = binding.forceDocumentList,
+        searchQuery = binding.filters.searchQuery,
         selectedIds = selectedIds,
-        currentFilter = currentFilter,
-        categoryFilter = categoryFilter,
-        quickFilter = quickFilter
+        currentFilter = binding.filters.currentFilter,
+        categoryFilter = binding.filters.categoryFilter,
+        quickFilter = binding.filters.quickFilter
     )
-    val handleAction: (DocumentsAction) -> Unit = { action ->
-        if (action is DocumentsAction.SingleMoveOpened) {
-            state.moveRequest = MoveRequest.Single(action.documentId)
-        }
-        onAction(action)
-    }
-    val binding = DocumentsScreenBinding(
-        topLevelMode = topLevelMode,
-        forceDocumentList = forceDocumentList,
-        sortOrder = sortOrder,
-        folders = folders,
-        filters = DocumentsFilterBinding(
-            searchQuery = searchQuery,
-            documentListFilter = documentListFilter,
-            currentFilter = currentFilter,
-            categoryFilter = categoryFilter,
-            quickFilter = quickFilter
-        ),
-        importAction = DocumentsImportAction(
-            enabled = importPdfEnabled,
-            onClick = { onAction(DocumentsAction.ImportPdfClick) }
-        ),
-        folderSearch = FolderHubSearchBinding(
-            query = folderSearchQuery,
-            uiState = folderSearchUiState,
-            createdFromSearch = folderCreatedFromSearch,
-            tabReselectionVersion = foldersTabReselectionVersion,
-            onQueryChange = onFolderSearchQueryChange
-        ),
-        callbacks = DocumentsListCallbacks(
-            onAction = handleAction,
-            onDocumentPressStart = onDocumentPressStart,
-            onRequestThumbnail = onRequestThumbnail,
-            onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
-        ),
-        canNavigateBackFromDocumentList = onNavigateBackFromDocumentList != null,
-        onNavigateBack = {
-            if (onNavigateBackFromDocumentList != null) {
-                onNavigateBackFromDocumentList()
-            } else {
-                clearDocumentListFilters(onAction)
-            }
-        },
-        onFoldersRootWithoutCustomFoldersVisibleChanged =
-            onFoldersRootWithoutCustomFoldersVisibleChanged
-    )
+    val screenBinding = binding.interceptingSingleMove(state)
 
     DocumentsScreenEffects(
-        binding = binding,
+        binding = screenBinding,
         modes = modes,
         state = state,
         bulkMoveRequestVersion = bulkMoveRequestVersion,
         onHomeEmptyChanged = onHomeEmptyChanged
     )
-    DocumentsScreenBackHandlers(binding = binding, modes = modes, state = state)
+    DocumentsScreenBackHandlers(binding = screenBinding, modes = modes, state = state)
 
     DocumentsScreenScaffold(
-        binding = binding,
+        binding = screenBinding,
         modes = modes,
         state = state,
         uiState = uiState,
         selectedIds = selectedIds,
-        overlays = DocumentsOverlayState(isScanning = isScanning, isSaving = isSaving)
+        overlays = overlays
     )
 
-    DocumentsScreenDialogs(binding = binding, state = state)
+    DocumentsScreenDialogs(binding = screenBinding, state = state)
+}
+
+/**
+ * A single-document move is requested by a card and answered by the screen's move dialog, so the
+ * screen records the request before the action reaches the route.
+ */
+private fun DocumentsScreenBinding.interceptingSingleMove(
+    state: DocumentsScreenState
+): DocumentsScreenBinding {
+    val routeAction = callbacks.onAction
+    return copy(
+        callbacks = callbacks.copy(
+            onAction = { action ->
+                if (action is DocumentsAction.SingleMoveOpened) {
+                    state.moveRequest = MoveRequest.Single(action.documentId)
+                }
+                routeAction(action)
+            }
+        )
+    )
 }
 
 internal data class DocumentsOverlayState(
@@ -250,13 +202,13 @@ private fun DocumentsScreenTopBar(
         else -> DocumentsTopBar(
             title = binding.documentsTopBarTitle(),
             selectionCount = selectionCount,
+            actions = binding.listActions(
+                state = state,
+                overflowVisible = binding.forceDocumentList && modes.hasDocumentsForOverflow
+            ),
             onNavigateBack = binding.onNavigateBack,
             onSearchClick = { state.isSearchMode = true },
-            onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
-            showOverflowMenu = binding.forceDocumentList && modes.hasDocumentsForOverflow,
-            importPdfEnabled = binding.importAction.enabled,
-            onImportPdfClick = binding.importAction.onClick,
-            onSortClick = { state.showSortDialog = true }
+            onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) }
         )
     }
 }

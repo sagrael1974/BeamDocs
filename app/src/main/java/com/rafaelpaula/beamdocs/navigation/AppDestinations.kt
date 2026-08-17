@@ -41,6 +41,9 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteChrome
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteEntry
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteNavigation
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
@@ -143,68 +146,65 @@ internal fun BeamDocsAppNavHost(
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
-                    topLevelMode = DocumentsTopLevelMode.Home,
-                    isScanning = false,
-                    isSaving = false,
-                    importPdfEnabled = importPdfEnabled,
-                    snackbarHostState = snackbarHostState,
-                    onNavigateToDetail = { id, thumbnailUri ->
-                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
-                        beginDocumentDetailNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            sourceBackStackEntry = backStackEntry,
-                            documentId = id,
-                            sourceItemKey = "home-document-$id",
-                            thumbnailUri = thumbnailUri,
-                            originKey = TopLevelDestinationKey.Home
-                        )
-                    },
-                    onPrepareDocumentDetail = {},
-                    onNavigateToDocumentReminder = { id ->
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            openReminder = true
-                        )
-                    },
-                    onNavigateToReminders = {
-                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
-                            launchSingleTop = true
+                    entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home),
+                    chrome = DocumentsRouteChrome(
+                        snackbarHostState = snackbarHostState,
+                        selectionChromeOwnerId = selectionChromeOwnerId,
+                        onSelectionChromeChanged = onDocumentSelectionChromeChanged,
+                        onScanClick = onScanClick,
+                        onImportPdfClick = onImportPdfClick,
+                        importPdfEnabled = importPdfEnabled,
+                        onHomeEmptyChanged = onHomeEmptyChanged,
+                        onFoldersRootWithoutCustomFoldersVisibleChanged = {
+                            onFoldersRootWithoutCustomFoldersVisibleChanged(false)
+                        },
+                        onFirstFrame = onDocumentsFirstFrame,
+                        onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
+                    ),
+                    navigation = DocumentsRouteNavigation(
+                        onNavigateToDetail = { id, thumbnailUri ->
+                            pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
+                            beginDocumentDetailNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                sourceBackStackEntry = backStackEntry,
+                                documentId = id,
+                                sourceItemKey = "home-document-$id",
+                                thumbnailUri = thumbnailUri,
+                                originKey = TopLevelDestinationKey.Home
+                            )
+                        },
+                        onNavigateToDocumentReminder = { id ->
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                openReminder = true
+                            )
+                        },
+                        onNavigateToReminders = {
+                            navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSettings = {
+                            navController.navigate(Routes.SETTINGS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSignDocument = { id ->
+                            navController.navigate(Routes.signDocument(id)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToDocumentList = { filter ->
+                            navController.navigate(
+                                Routes.documentList(filter, DocumentListOrigin.Start)
+                            ) {
+                                launchSingleTop = true
+                            }
                         }
-                    },
-                    onNavigateToPostScanReview = { id ->
-                        navController.navigate(Routes.postScanReview(id)) {
-                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSettings = {
-                        navController.navigate(Routes.SETTINGS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSignDocument = { id ->
-                        navController.navigate(Routes.signDocument(id)) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToDocumentList = { filter ->
-                        navController.navigate(Routes.documentList(filter, DocumentListOrigin.Start)) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onScanClick = onScanClick,
-                    onImportPdfClick = onImportPdfClick,
-                    onHomeEmptyChanged = onHomeEmptyChanged,
-                    onFoldersRootWithoutCustomFoldersVisibleChanged = {
-                        onFoldersRootWithoutCustomFoldersVisibleChanged(false)
-                    },
-                    selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
-                    onFirstFrame = onDocumentsFirstFrame,
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
+                    ),
                     viewModel = documentsViewModel
                 )
             }
@@ -257,64 +257,61 @@ internal fun BeamDocsAppNavHost(
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
-                    topLevelMode = DocumentsTopLevelMode.Home,
-                    documentListFilter = filter,
-                    isScanning = false,
-                    isSaving = false,
-                    importPdfEnabled = importPdfEnabled,
-                    snackbarHostState = snackbarHostState,
-                    onNavigateToDetail = { id, thumbnailUri ->
-                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
-                        beginDocumentDetailNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            sourceBackStackEntry = backStackEntry,
-                            documentId = id,
-                            sourceItemKey = "document-list-${filter.routeKey}-document-$id",
-                            thumbnailUri = thumbnailUri,
-                            originKey = origin.toTopLevelDestinationKey()
-                        )
-                    },
-                    onPrepareDocumentDetail = {},
-                    onNavigateToDocumentReminder = { id ->
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            openReminder = true
-                        )
-                    },
-                    onNavigateToReminders = {
-                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToPostScanReview = { id ->
-                        navController.navigate(Routes.postScanReview(id)) {
-                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSettings = {
-                        navController.navigate(Routes.SETTINGS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSignDocument = { id ->
-                        navController.navigate(Routes.signDocument(id)) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onScanClick = onScanClick,
-                    onImportPdfClick = onImportPdfClick,
-                    onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onFoldersRootWithoutCustomFoldersVisibleChanged = {
-                        onFoldersRootWithoutCustomFoldersVisibleChanged(false)
-                    },
-                    selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
-                    onNavigateBackFromDocumentList = { navController.popBackStack() },
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
+                    entry = DocumentsRouteEntry(
+                        topLevelMode = DocumentsTopLevelMode.Home,
+                        documentListFilter = filter
+                    ),
+                    chrome = DocumentsRouteChrome(
+                        snackbarHostState = snackbarHostState,
+                        selectionChromeOwnerId = selectionChromeOwnerId,
+                        onSelectionChromeChanged = onDocumentSelectionChromeChanged,
+                        onScanClick = onScanClick,
+                        onImportPdfClick = onImportPdfClick,
+                        importPdfEnabled = importPdfEnabled,
+                        onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                        onFoldersRootWithoutCustomFoldersVisibleChanged = {
+                            onFoldersRootWithoutCustomFoldersVisibleChanged(false)
+                        },
+                        onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
+                    ),
+                    navigation = DocumentsRouteNavigation(
+                        onNavigateToDetail = { id, thumbnailUri ->
+                            pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
+                            beginDocumentDetailNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                sourceBackStackEntry = backStackEntry,
+                                documentId = id,
+                                sourceItemKey = "document-list-${filter.routeKey}-document-$id",
+                                thumbnailUri = thumbnailUri,
+                                originKey = origin.toTopLevelDestinationKey()
+                            )
+                        },
+                        onNavigateToDocumentReminder = { id ->
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                openReminder = true
+                            )
+                        },
+                        onNavigateToReminders = {
+                            navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSettings = {
+                            navController.navigate(Routes.SETTINGS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSignDocument = { id ->
+                            navController.navigate(Routes.signDocument(id)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateBackFromDocumentList = { navController.popBackStack() }
+                    ),
                     viewModel = documentsViewModel
                 )
             }
@@ -340,67 +337,66 @@ internal fun BeamDocsAppNavHost(
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
-                    topLevelMode = DocumentsTopLevelMode.Folders,
-                    isScanning = false,
-                    isSaving = false,
-                    importPdfEnabled = importPdfEnabled,
-                    snackbarHostState = snackbarHostState,
-                    onNavigateToDetail = { id, thumbnailUri ->
-                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
-                        beginDocumentDetailNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            sourceBackStackEntry = backStackEntry,
-                            documentId = id,
-                            sourceItemKey = "folders-document-$id",
-                            thumbnailUri = thumbnailUri,
-                            originKey = TopLevelDestinationKey.Folders
-                        )
-                    },
-                    onPrepareDocumentDetail = {},
-                    onNavigateToDocumentReminder = { id ->
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            openReminder = true
-                        )
-                    },
-                    onNavigateToReminders = {
-                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
-                            launchSingleTop = true
+                    entry = DocumentsRouteEntry(
+                        topLevelMode = DocumentsTopLevelMode.Folders,
+                        foldersTabReselectionVersion = foldersTabReselectionVersion
+                    ),
+                    chrome = DocumentsRouteChrome(
+                        snackbarHostState = snackbarHostState,
+                        selectionChromeOwnerId = selectionChromeOwnerId,
+                        onSelectionChromeChanged = onDocumentSelectionChromeChanged,
+                        onScanClick = onScanClick,
+                        onImportPdfClick = onImportPdfClick,
+                        importPdfEnabled = importPdfEnabled,
+                        onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                        onFoldersRootWithoutCustomFoldersVisibleChanged =
+                            onFoldersRootWithoutCustomFoldersVisibleChanged,
+                        onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
+                    ),
+                    navigation = DocumentsRouteNavigation(
+                        onNavigateToDetail = { id, thumbnailUri ->
+                            pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
+                            beginDocumentDetailNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                sourceBackStackEntry = backStackEntry,
+                                documentId = id,
+                                sourceItemKey = "folders-document-$id",
+                                thumbnailUri = thumbnailUri,
+                                originKey = TopLevelDestinationKey.Folders
+                            )
+                        },
+                        onNavigateToDocumentReminder = { id ->
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                openReminder = true
+                            )
+                        },
+                        onNavigateToReminders = {
+                            navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSettings = {
+                            navController.navigate(Routes.SETTINGS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSignDocument = { id ->
+                            navController.navigate(Routes.signDocument(id)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToDocumentList = { filter ->
+                            navController.navigate(
+                                Routes.documentList(filter, DocumentListOrigin.Folders)
+                            ) {
+                                launchSingleTop = true
+                            }
                         }
-                    },
-                    onNavigateToPostScanReview = { id ->
-                        navController.navigate(Routes.postScanReview(id)) {
-                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSettings = {
-                        navController.navigate(Routes.SETTINGS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSignDocument = { id ->
-                        navController.navigate(Routes.signDocument(id)) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToDocumentList = { filter ->
-                        navController.navigate(Routes.documentList(filter, DocumentListOrigin.Folders)) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onScanClick = onScanClick,
-                    onImportPdfClick = onImportPdfClick,
-                    onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onFoldersRootWithoutCustomFoldersVisibleChanged =
-                        onFoldersRootWithoutCustomFoldersVisibleChanged,
-                    selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
-                    foldersTabReselectionVersion = foldersTabReselectionVersion,
+                    ),
                     viewModel = documentsViewModel
                 )
             }
@@ -426,62 +422,57 @@ internal fun BeamDocsAppNavHost(
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
-                    topLevelMode = DocumentsTopLevelMode.Favorites,
-                    isScanning = false,
-                    isSaving = false,
-                    importPdfEnabled = importPdfEnabled,
-                    snackbarHostState = snackbarHostState,
-                    onNavigateToDetail = { id, thumbnailUri ->
-                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
-                        beginDocumentDetailNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            sourceBackStackEntry = backStackEntry,
-                            documentId = id,
-                            sourceItemKey = "favorites-document-$id",
-                            thumbnailUri = thumbnailUri,
-                            originKey = TopLevelDestinationKey.Favorites
-                        )
-                    },
-                    onPrepareDocumentDetail = {},
-                    onNavigateToDocumentReminder = { id ->
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            openReminder = true
-                        )
-                    },
-                    onNavigateToReminders = {
-                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
-                            launchSingleTop = true
+                    entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites),
+                    chrome = DocumentsRouteChrome(
+                        snackbarHostState = snackbarHostState,
+                        selectionChromeOwnerId = selectionChromeOwnerId,
+                        onSelectionChromeChanged = onDocumentSelectionChromeChanged,
+                        onScanClick = onScanClick,
+                        onImportPdfClick = onImportPdfClick,
+                        importPdfEnabled = importPdfEnabled,
+                        onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                        onFoldersRootWithoutCustomFoldersVisibleChanged = {
+                            onFoldersRootWithoutCustomFoldersVisibleChanged(false)
+                        },
+                        onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
+                    ),
+                    navigation = DocumentsRouteNavigation(
+                        onNavigateToDetail = { id, thumbnailUri ->
+                            pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
+                            beginDocumentDetailNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                sourceBackStackEntry = backStackEntry,
+                                documentId = id,
+                                sourceItemKey = "favorites-document-$id",
+                                thumbnailUri = thumbnailUri,
+                                originKey = TopLevelDestinationKey.Favorites
+                            )
+                        },
+                        onNavigateToDocumentReminder = { id ->
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                openReminder = true
+                            )
+                        },
+                        onNavigateToReminders = {
+                            navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSettings = {
+                            navController.navigate(Routes.SETTINGS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSignDocument = { id ->
+                            navController.navigate(Routes.signDocument(id)) {
+                                launchSingleTop = true
+                            }
                         }
-                    },
-                    onNavigateToPostScanReview = { id ->
-                        navController.navigate(Routes.postScanReview(id)) {
-                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSettings = {
-                        navController.navigate(Routes.SETTINGS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSignDocument = { id ->
-                        navController.navigate(Routes.signDocument(id)) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onScanClick = onScanClick,
-                    onImportPdfClick = onImportPdfClick,
-                    onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onFoldersRootWithoutCustomFoldersVisibleChanged = {
-                        onFoldersRootWithoutCustomFoldersVisibleChanged(false)
-                    },
-                    selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
+                    ),
                     viewModel = documentsViewModel
                 )
             }

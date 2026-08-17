@@ -47,6 +47,17 @@ internal data class DocumentsImportAction(
     val onClick: () -> Unit
 )
 
+/**
+ * Import PDF and sort, the two list-level actions. The list top bar and the header toolbar offer
+ * them from the same overflow menu; the toolbar shows the sort pill instead when the menu is hidden.
+ */
+@Stable
+internal data class DocumentsListActions(
+    val overflowVisible: Boolean,
+    val importAction: DocumentsImportAction,
+    val onSortClick: () -> Unit
+)
+
 @Stable
 internal data class DocumentsListCallbacks(
     val onAction: (DocumentsAction) -> Unit,
@@ -90,8 +101,6 @@ internal data class DocumentsListHeaderBinding(
     val sortOrder: SortOrder,
     val counts: HomeViewCounts,
     val folders: List<FolderItem>,
-    val importAction: DocumentsImportAction,
-    val showOverflowMenu: Boolean,
-    val enabled: Boolean,
-    val onSortClick: () -> Unit
+    val actions: DocumentsListActions,
+    val enabled: Boolean
 )

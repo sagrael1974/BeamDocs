@@ -25,11 +25,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListActions
 
 /**
  * Stable document-list chrome. Navigation and action slots are always measured,
@@ -40,13 +39,10 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 internal fun DocumentsTopBar(
     title: String,
     selectionCount: Int,
+    actions: DocumentsListActions,
     onNavigateBack: () -> Unit,
     onSearchClick: () -> Unit,
     onClearSelection: () -> Unit,
-    showOverflowMenu: Boolean = false,
-    importPdfEnabled: Boolean = true,
-    onImportPdfClick: () -> Unit = {},
-    onSortClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val selectionActive = selectionCount > 0
@@ -103,7 +99,7 @@ internal fun DocumentsTopBar(
                     contentDescription = stringResource(R.string.search_documents_pro)
                 )
             }
-            if (showOverflowMenu) {
+            if (actions.overflowVisible) {
                 Box(
                     Modifier
                         .size(BeamUi.minTouchTarget)
@@ -122,28 +118,11 @@ internal fun DocumentsTopBar(
                             contentDescription = stringResource(R.string.post_scan_more_actions)
                         )
                     }
-                    BeamDropdownMenu(
+                    DocumentsOverflowMenu(
                         expanded = overflowExpanded,
+                        actions = actions,
                         onDismissRequest = { overflowExpanded = false }
-                    ) {
-                        BeamMenuRow(
-                            icon = BeamIcons.PdfDocument,
-                            label = stringResource(R.string.import_pdf),
-                            enabled = importPdfEnabled,
-                            onClick = {
-                                overflowExpanded = false
-                                onImportPdfClick()
-                            }
-                        )
-                        BeamMenuRow(
-                            icon = BeamIcons.Filter,
-                            label = stringResource(R.string.sort_title),
-                            onClick = {
-                                overflowExpanded = false
-                                onSortClick()
-                            }
-                        )
-                    }
+                    )
                 }
             }
         },

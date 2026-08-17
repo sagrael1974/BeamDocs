@@ -586,6 +586,45 @@ Two identical branches were collapsed rather than preserved: the overflow menu
 chose `BeamIcons.Favorite` in both arms of an `if`, and the row wrapped its
 single `Row` in a `fillMaxWidth` `Column` that measured the same either way.
 
+**Outcome (12A-3 landed).** The six remaining documents baseline entries are
+resolved and removed: `DocumentsRoute.kt` as a file, `DocumentsRoute` and
+`DocumentsScreen` as composables, and the parameter entries of `DocumentsList`,
+`DocumentsTopBar` and `DocumentsHeaderToolbar`. Only `MoveToFolderDialog`
+(composable length) is left in `ui/list`.
+
+`DocumentsRoute` went from 22 parameters and 435 lines to four parameters and 65,
+in a 500 → 86 line file. The shell now passes three objects instead of an
+argument list: `DocumentsRouteEntry` (which surface, which filter, which tab
+reselection), `DocumentsRouteChrome` (the snackbar host, the shell-owned scan and
+import affordances, and the reports the shell needs back) and
+`DocumentsRouteNavigation` (every destination). They are the only new names in
+`:app`'s route entry-point allowlist. `onNavigateToPostScanReview` was dead —
+threaded through all four call sites and never read — and is dropped.
+
+The route body split into named seams: `rememberDocumentsRouteViewState` collects
+the ViewModel flows, `DocumentsRouteState` holds the pending confirmations and the
+two one-shot version counters, `DocumentsRouteEffects` holds the lifecycle,
+selection-chrome and entry effects, `DocumentsRouteEventEffect` announces events,
+`DocumentsRouteDialogs` renders the four confirmations, and
+`documentsScreenBindingOf` assembles the screen's binding.
+
+`DocumentsScreen` is internal and takes six parameters instead of twenty, because
+the binding it used to assemble from those parameters is now built by the route.
+The one thing it still adds is its own: a single-document move request is recorded
+before the action reaches the route, stated once in `interceptingSingleMove`.
+
+Two duplications were closed rather than moved. The overflow menu existed twice,
+in the list top bar and in the header toolbar, with identical rows and identical
+dismiss-then-act ordering; both now render `DocumentsOverflowMenu` from one
+`DocumentsListActions`. And the share path built a chooser, caught two exception
+types with identical arms and showed the same failure message in two places; both
+single and bulk share now go through `DocumentsRouteShare`.
+
+`DocumentsRoutePlatform` is new and deliberate: the announcer needs strings and
+the chooser outside composition, and the platform gate forbids a feature source
+owning `Context`. The capabilities are captured in composition as four lambdas, so
+the announcer is Android-free.
+
 ## Slice 12B — Paywall
 
 **Protected:** billing and Pro gates. Presentation split only; no entitlement

@@ -817,6 +817,9 @@ class ModuleDependencyDirectionTest {
         const val DOCUMENT_LIST_PACKAGE = "com.rafaelpaula.beamdocs.documents.ui.list"
         val documentListRouteEntryPoints = setOf(
             "$DOCUMENT_LIST_PACKAGE.DocumentsRoute",
+            "$DOCUMENT_LIST_PACKAGE.DocumentsRouteChrome",
+            "$DOCUMENT_LIST_PACKAGE.DocumentsRouteEntry",
+            "$DOCUMENT_LIST_PACKAGE.DocumentsRouteNavigation",
             "$DOCUMENT_LIST_PACKAGE.DocumentsTopLevelMode",
             "$DOCUMENT_LIST_PACKAGE.DocumentsViewModel",
         )
@@ -1052,14 +1055,6 @@ class ModuleDependencyDirectionTest {
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposeScreenFile,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsRoute.kt",
-                subject = "file",
-                owner = "Documents route structure",
-                reason = "the existing route still owns multiple top-level document entry states",
-                removalPlan = "extract cohesive route hosts before extending the route",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposeScreenFile,
                 sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/PdfViewerRoute.kt",
                 subject = "file",
                 owner = "PDF viewer route structure",
@@ -1273,14 +1268,6 @@ class ModuleDependencyDirectionTest {
                 owner = "Document detail split",
                 reason = "pre-existing composable predates the 120-line limit",
                 removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 6A/6B)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableFunction,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsRoute.kt",
-                subject = "DocumentsRoute",
-                owner = "Documents list split",
-                reason = "pre-existing composable predates the 120-line limit",
-                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableFunction,
@@ -1601,46 +1588,6 @@ class ModuleDependencyDirectionTest {
                 owner = "Document detail split",
                 reason = "pre-existing composable predates the 8-parameter limit",
                 removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 6A/6B)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsRoute.kt",
-                subject = "DocumentsRoute",
-                owner = "Documents list split",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt",
-                subject = "DocumentsScreen",
-                owner = "Documents list split",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components/DocumentsHeaderToolbar.kt",
-                subject = "DocumentsHeaderToolbar",
-                owner = "Documents list split",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components/DocumentsList.kt",
-                subject = "DocumentsList",
-                owner = "Documents list split",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components/DocumentsTopBar.kt",
-                subject = "DocumentsTopBar",
-                owner = "Documents list split",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableParameters,
