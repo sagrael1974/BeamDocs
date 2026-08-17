@@ -14,7 +14,12 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 data class BackupWorkspaceSnapshot(
     val documents: List<DocumentItem>,
     val folders: List<FolderItem>,
-    val reminders: List<DocumentReminder>
+    val reminders: List<DocumentReminder>,
+    /**
+     * Persistent PDF artifact refs keyed by document id. This carries opaque stable identities into
+     * a current-format archive; absent entries deliberately fall back to legacy archive-local refs.
+     */
+    val documentArtifactRefs: Map<Long, String> = emptyMap()
 )
 
 /**

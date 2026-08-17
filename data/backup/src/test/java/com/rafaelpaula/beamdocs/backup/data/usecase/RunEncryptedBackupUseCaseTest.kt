@@ -106,6 +106,35 @@ class RunEncryptedBackupUseCaseTest {
         )
     }
 
+    @Test
+    fun migratedDocument_preservesItsArtifactRefInTheArchive() = runTest {
+        val root = Files.createTempDirectory("bdbak-usecase-artifact-ref").toFile()
+        val tree = InMemoryDocumentTree()
+        val artifactRef = "dpdf:00000000-0000-4000-8000-000000000007"
+        val useCase = RunEncryptedBackupUseCase(
+            context = mock<Context> { on { cacheDir }.thenReturn(root) },
+            backupSnapshotRepository = object : BackupSnapshotRepository {
+                override suspend fun snapshot() = BackupWorkspaceSnapshot(
+                    documents = listOf(document(7L, "secure/7.bdpdf")),
+                    folders = emptyList(),
+                    reminders = emptyList(),
+                    documentArtifactRefs = mapOf(7L to artifactRef)
+                )
+            },
+            destinationWriter = BdbakDestinationWriter(tree),
+            documentStore = FakeSecureDocumentStore(root, availableByDefault = true)
+        )
+
+        val result = useCase(
+            treeUri = OperationalUri.from(tree.treeUri),
+            password = WipeablePassword.from("password123".toCharArray())
+        )
+
+        assertEquals(null, result.error)
+        val parsed = BdbakArchiveCodec.parse(tree.archiveBytes) as BdbakParseResult.Success
+        assertTrue(parsed.manifest.entries.any { it.ref == artifactRef })
+    }
+
     private class StaticSnapshotRepository(
         private val documents: List<DocumentItem> = emptyList(),
         documentCount: Int = documents.size

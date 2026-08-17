@@ -638,6 +638,17 @@ ADR-4 in code: dual-format read, ref minting on restore, no resurrection of
 
 **Protected:** backup/restore. Needs its own approval and its own QA pass.
 
+**Outcome (landed).** Pre-migration `.bdbak` files retain their archive-local document handles;
+new backups preserve an encoded PDF artifact ref when the source document has one. Both are opaque
+archive entry keys during restore, so a dual-read rollback accepts either spelling. Each restored
+PDF and thumbnail receives a newly minted `MIGRATION_PENDING` registry row in the same Room
+transaction as its restored document row, so 4E receives every restored artifact for
+materialisation. A terminal `DELETED` registry ID is never revived: restore always mints a new
+identity and retries an insert-time collision. Unit coverage writes a current ref-shaped archive,
+restores that shape through the commit path, keeps the legacy archive shape, and checks the terminal
+row stays terminal, both restored artifact rows are pending, and a later transaction failure leaves
+no pending registry row behind.
+
 ## Slice 4E — `ArtifactMaterializer`
 
 The step that makes 4F possible. An asynchronous pass, running after the

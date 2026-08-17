@@ -57,7 +57,11 @@ class RunEncryptedBackupUseCase @Inject constructor(
         try {
             val snapshot = backupSnapshotRepository.snapshot()
             val folderRefById = BdbakWorkspacePayloadBuilder.folderRefsById(snapshot.folders)
-            val prePass = planEntries(snapshot.documents, folderRefById)
+            val prePass = planEntries(
+                documents = snapshot.documents,
+                folderRefById = folderRefById,
+                artifactRefByDocumentId = snapshot.documentArtifactRefs
+            )
             prePass.error?.let { error ->
                 return@withContext EncryptedBackupResult(
                     exported = 0,
@@ -129,7 +133,8 @@ class RunEncryptedBackupUseCase @Inject constructor(
      */
     private fun planEntries(
         documents: List<DocumentItem>,
-        folderRefById: Map<Long, String>
+        folderRefById: Map<Long, String>,
+        artifactRefByDocumentId: Map<Long, String>
     ): PrePassResult {
         val plan = mutableListOf<BdbakEntryPlan>()
         val sourceByRef = mutableMapOf<String, String>()
@@ -153,7 +158,10 @@ class RunEncryptedBackupUseCase @Inject constructor(
                     error = EncryptedBackupError.DOCUMENT_TOO_LARGE
                 )
             }
-            val ref = "document_${document.id}_pdf"
+            // New archives retain the persistent artifact ref when one exists. Pre-migration rows
+            // have no such ref and deliberately keep their old archive-local spelling, so readers
+            // on either side of the migration boundary accept the same archive format.
+            val ref = artifactRefByDocumentId[document.id] ?: "document_${document.id}_pdf"
             plan += BdbakEntryPlan(
                 ref = ref,
                 kind = ENTRY_KIND_DOCUMENT_PDF,

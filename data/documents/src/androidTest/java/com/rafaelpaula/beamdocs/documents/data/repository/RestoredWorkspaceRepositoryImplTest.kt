@@ -3,9 +3,18 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactIdFactory
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
+import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.FolderEntity
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEntity
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RestoredArtifactRegistryWriter
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
@@ -16,6 +25,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -81,7 +91,9 @@ class RestoredWorkspaceRepositoryImplTest {
             database = database,
             documentsRepository = documentsRepository,
             foldersRepository = foldersRepository,
-            remindersRepository = remindersRepository
+            remindersRepository = remindersRepository,
+            restoredArtifactRegistryWriter = restoredArtifactRegistryWriter(),
+            dispatchers = testDispatchers()
         )
     }
 
@@ -165,12 +177,62 @@ class RestoredWorkspaceRepositoryImplTest {
     }
 
     @Test
+    fun restoreMintsPendingRefsAndNeverRevivesDeletedIdentity() = runBlocking {
+        val deletedId = "00000000-0000-4000-8000-000000000001"
+        val restoredPdfId = "00000000-0000-4000-8000-000000000002"
+        val restoredThumbnailId = "00000000-0000-4000-8000-000000000003"
+        database.artifactRegistryDao().insert(
+            ArtifactRegistryEntity(
+                artifactId = deletedId,
+                kind = ArtifactKind.DOCUMENT_PDF.token,
+                state = ArtifactState.DELETED.name,
+                updatedAt = 1L
+            )
+        )
+        val repository = repositoryWithArtifactIds(deletedId, restoredPdfId, restoredThumbnailId)
+
+        val result = repository.saveRestoredWorkspaceAtomically(
+            folders = emptyList(),
+            documents = listOf(
+                RestoredDocumentWrite(
+                    archiveRef = "document-1",
+                    fileName = "invoice.pdf",
+                    fileUri = "secure/invoice.bdpdf",
+                    thumbnailUri = "secure/invoice.bdthumb",
+                    pageCount = 1,
+                    sourceType = "restore"
+                )
+            ),
+            reminders = emptyList()
+        )
+
+        val documentId = result.documentIds.single()
+        val pdfRef = database.artifactRegistryDao().getByOwner(
+            ArtifactOwnerType.DOCUMENT_PDF.name,
+            documentId.toString()
+        )
+        val thumbnailRef = database.artifactRegistryDao().getByOwner(
+            ArtifactOwnerType.DOCUMENT_THUMBNAIL.name,
+            documentId.toString()
+        )
+        val deleted = database.artifactRegistryDao().getById(deletedId)
+
+        assertEquals(ArtifactState.DELETED.name, deleted?.state)
+        assertEquals(restoredPdfId, pdfRef?.artifactId)
+        assertEquals(ArtifactState.MIGRATION_PENDING.name, pdfRef?.state)
+        assertEquals(restoredThumbnailId, thumbnailRef?.artifactId)
+        assertEquals(ArtifactState.MIGRATION_PENDING.name, thumbnailRef?.state)
+    }
+
+    @Test
     fun reminderFailureRollsBackFoldersAndDocuments() = runBlocking {
         val failingRepository = RestoredWorkspaceRepositoryImpl(
             database = database,
             documentsRepository = documentsRepository,
             foldersRepository = foldersRepository,
-            remindersRepository = FailingRemindersRepository()
+            remindersRepository = FailingRemindersRepository(),
+            restoredArtifactRegistryWriter = restoredArtifactRegistryWriter(),
+            dispatchers = testDispatchers()
         )
 
         var failure: Throwable? = null
@@ -208,7 +270,42 @@ class RestoredWorkspaceRepositoryImplTest {
         assertTrue(database.folderDao().getAllFoldersSnapshot().isEmpty())
         assertTrue(database.documentsDao().getAllSnapshot().isEmpty())
         assertTrue(database.documentReminderDao().getCommittedSnapshot().isEmpty())
+        assertTrue(database.artifactRegistryDao().inState(
+            state = ArtifactState.MIGRATION_PENDING.name,
+            kind = null,
+            limit = 10
+        ).isEmpty())
     }
+
+    private fun repositoryWithArtifactIds(vararg ids: String): RestoredWorkspaceRepositoryImpl {
+        val iterator = ids.iterator()
+        return RestoredWorkspaceRepositoryImpl(
+            database = database,
+            documentsRepository = documentsRepository,
+            foldersRepository = foldersRepository,
+            remindersRepository = remindersRepository,
+            restoredArtifactRegistryWriter = restoredArtifactRegistryWriter(
+                artifactIdFactory = ArtifactIdFactory { ArtifactId(iterator.next()) },
+                nowMillis = { 10L }
+            ),
+            dispatchers = testDispatchers()
+        )
+    }
+
+    private fun restoredArtifactRegistryWriter(
+        artifactIdFactory: ArtifactIdFactory = RandomArtifactIdFactory,
+        nowMillis: () -> Long = System::currentTimeMillis
+    ) = RestoredArtifactRegistryWriter(
+        artifactRegistryDao = database.artifactRegistryDao(),
+        artifactIdFactory = artifactIdFactory,
+        nowMillis = nowMillis
+    )
+
+    private fun testDispatchers() = CoroutineDispatchers(
+        main = Dispatchers.Unconfined,
+        io = Dispatchers.Unconfined,
+        default = Dispatchers.Unconfined
+    )
 
     private class FailingRemindersRepository : DocumentRemindersRepository {
         override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = emptyFlow()

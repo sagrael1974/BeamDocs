@@ -223,13 +223,14 @@ class CommitBdbakRestoreUseCaseTest {
     fun invoke_restoresWorkspaceTitleFavoriteAndFolderMetadata() = runTest {
         val repository = FakeDocumentsRepository()
         val workspaceRepository = FakeRestoredWorkspaceRepository(repository)
+        val artifactRef = "dpdf:00000000-0000-4000-8000-000000000007"
         val staged = stagedRestore(
             workspaceEntry(
                 BdbakWorkspacePayload(
                     folders = listOf(BdbakWorkspaceFolder("folder_0", "Faktury", true, 10L)),
                     documents = listOf(
                         BdbakWorkspaceDocument(
-                            ref = "doc_7_pdf",
+                            ref = artifactRef,
                             title = "Invoice April.pdf",
                             createdAt = 20L,
                             pageCount = 1,
@@ -240,7 +241,7 @@ class CommitBdbakRestoreUseCaseTest {
                     )
                 )
             ),
-            stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3))
+            stagedEntry(artifactRef, byteArrayOf(1, 2, 3))
         )
 
         val result = restoreUseCase(
