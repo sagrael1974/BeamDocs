@@ -66,6 +66,8 @@ enum class ArtifactOwnerType(val kind: ArtifactKind) {
 data class ArtifactRecord(
     val ref: ArtifactRef,
     val state: ArtifactState,
+    /** Opaque on-disk key. It is persisted by the registry and never derived on read. */
+    val storageKey: String? = null,
     val legacyOwner: ArtifactOwner? = null,
     val updatedAtMillis: Long
 ) {
@@ -87,8 +89,9 @@ data class ArtifactRecord(
      * The record after materialisation (slice 4E): state flips to
      * [ArtifactState.REGISTERED] and the back-reference is dropped in the same step.
      */
-    fun materialized(atMillis: Long): ArtifactRecord = copy(
+    fun materialized(storageKey: String, atMillis: Long): ArtifactRecord = copy(
         state = ArtifactState.REGISTERED,
+        storageKey = storageKey,
         legacyOwner = null,
         updatedAtMillis = atMillis
     )

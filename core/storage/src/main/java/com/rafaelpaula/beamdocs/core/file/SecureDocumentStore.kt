@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import java.io.Closeable
 import java.io.File
 
@@ -39,6 +40,9 @@ interface SecureDocumentStore {
     fun isSecurePath(path: String): Boolean
 
     fun exists(path: String): Boolean
+
+    /** Internal storage lookup for an opaque registry key; callers never derive a path from a ref. */
+    fun artifactPath(storageKey: String, kind: ArtifactKind): String? = null
 
     /**
      * Plaintext size of the artifact at [path], without materializing a readable copy. Callers that

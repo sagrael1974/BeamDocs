@@ -40,9 +40,11 @@ class RoomArtifactRegistry internal constructor(
     )
 
     override suspend fun mint(kind: ArtifactKind): ArtifactRef = withContext(dispatchers.io) {
+        val id = idFactory.newId()
         val record = ArtifactRecord(
-            ref = kind.refOf(idFactory.newId()),
+            ref = kind.refOf(id),
             state = ArtifactState.REGISTERED,
+            storageKey = storageKeyOf(kind, id),
             updatedAtMillis = clock()
         )
         dao.insert(record.toEntity())
@@ -89,14 +91,15 @@ class RoomArtifactRegistry internal constructor(
         }
     }
 
-    override suspend fun markMaterialized(ref: ArtifactRef): ArtifactTransitionResult =
+    override suspend fun markMaterialized(ref: ArtifactRef, storageKey: String): ArtifactTransitionResult =
         withContext(dispatchers.io) {
             applyTransition(ref, ArtifactState.REGISTERED) { record, target, now ->
                 dao.markMaterialized(
-                    artifactId = ref.id.value,
-                    fromState = record.state.name,
-                    toState = target.name,
-                    updatedAt = now
+                artifactId = ref.id.value,
+                fromState = record.state.name,
+                toState = target.name,
+                storageKey = storageKey,
+                updatedAt = now
                 )
             }
         }
@@ -146,6 +149,9 @@ class RoomArtifactRegistry internal constructor(
     }
 
     private companion object {
+        fun storageKeyOf(kind: ArtifactKind, id: com.rafaelpaula.beamdocs.core.artifact.ArtifactId): String =
+            "${kind.token}-${id.value}"
+
         val RETIRED_STATES = listOf(ArtifactState.DELETED.name, ArtifactState.EXPIRED.name)
     }
 }

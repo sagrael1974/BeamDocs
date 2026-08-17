@@ -85,10 +85,11 @@ class ArtifactRecordTest {
             updatedAtMillis = 1_000L
         )
 
-        val materialised = pending.materialized(atMillis = 2_000L)
+        val materialised = pending.materialized(storageKey = "dpdf-test", atMillis = 2_000L)
 
         assertEquals(ArtifactState.REGISTERED, materialised.state)
         assertNull(materialised.legacyOwner)
+        assertEquals("dpdf-test", materialised.storageKey)
         assertFalse(materialised.isPendingMigration)
         assertEquals(pending.ref, materialised.ref)
         assertEquals(2_000L, materialised.updatedAtMillis)

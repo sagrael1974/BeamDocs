@@ -32,6 +32,7 @@ internal fun ArtifactRegistryEntity.toRecordOrNull(): ArtifactRecord? {
         ArtifactRecord(
             ref = artifactKind.refOf(id),
             state = artifactState,
+            storageKey = storageKey,
             legacyOwner = owner,
             updatedAtMillis = updatedAt
         )
@@ -42,6 +43,7 @@ internal fun ArtifactRecord.toEntity(): ArtifactRegistryEntity = ArtifactRegistr
     artifactId = ref.id.value,
     kind = ref.kind.token,
     state = state.name,
+    storageKey = storageKey,
     ownerType = legacyOwner?.type?.name,
     ownerId = legacyOwner?.id,
     updatedAt = updatedAtMillis

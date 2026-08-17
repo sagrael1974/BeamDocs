@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
 import android.os.Trace
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -365,6 +366,21 @@ class EncryptedSecureDocumentStore @Inject constructor(
 
     override fun exists(path: String): Boolean =
         File(path).exists()
+
+    override fun artifactPath(storageKey: String, kind: ArtifactKind): String? {
+        if (!STORAGE_KEY_PATTERN.matches(storageKey)) return null
+        val directory = when (kind) {
+            ArtifactKind.DOCUMENT_PDF, ArtifactKind.STAGED_PDF -> secureDocumentsDir
+            ArtifactKind.DOCUMENT_THUMBNAIL -> File(context.filesDir, SECURE_THUMBNAILS_DIR)
+            ArtifactKind.DOCUMENT_TEXT_ARTIFACT -> File(context.filesDir, SECURE_TEXT_ARTIFACTS_DIR)
+        }
+        val extension = when (kind) {
+            ArtifactKind.DOCUMENT_PDF, ArtifactKind.STAGED_PDF -> SECURE_DOCUMENT_EXTENSION
+            ArtifactKind.DOCUMENT_THUMBNAIL -> SECURE_THUMBNAIL_EXTENSION
+            ArtifactKind.DOCUMENT_TEXT_ARTIFACT -> SECURE_TEXT_ARTIFACT_EXTENSION
+        }
+        return File(directory, "$storageKey.$extension").absolutePath
+    }
 
     override fun plaintextSizeOf(path: String): Long? =
         cipher.plaintextLengthOf(File(path))
@@ -884,6 +900,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         const val READABLE_CACHE_COPY_BUFFER_BYTES = 256 * 1024
         const val MIGRATION_JOURNAL_DIR = "StorageMigrationJournal"
         const val MIGRATION_JOURNAL_FILE = "prepared.tsv"
+        val STORAGE_KEY_PATTERN = Regex("[a-z0-9-]{1,96}")
     }
 }
 

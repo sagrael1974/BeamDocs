@@ -18,7 +18,9 @@ import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
+import com.rafaelpaula.beamdocs.core.artifact.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
@@ -122,7 +124,8 @@ object DatabaseModule {
             AppDatabase.MIGRATION_20_21,
             AppDatabase.MIGRATION_21_22,
             AppDatabase.MIGRATION_22_23,
-            AppDatabase.MIGRATION_23_24
+            AppDatabase.MIGRATION_23_24,
+            AppDatabase.MIGRATION_24_25
         ).build()
 
     @Provides
@@ -229,6 +232,12 @@ abstract class RepositoryModule {
     abstract fun bindArtifactRegistry(
         impl: RoomArtifactRegistry
     ): ArtifactRegistry
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentArtifactStore(
+        impl: RoomDocumentArtifactStore
+    ): DocumentArtifactStore
 
     @Binds
     @Singleton

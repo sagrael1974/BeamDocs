@@ -50,13 +50,14 @@ interface ArtifactRegistryDao {
      */
     @Query(
         "UPDATE artifact_registry " +
-            "SET state = :toState, ownerType = NULL, ownerId = NULL, updatedAt = :updatedAt " +
+            "SET state = :toState, storageKey = :storageKey, ownerType = NULL, ownerId = NULL, updatedAt = :updatedAt " +
             "WHERE artifactId = :artifactId AND state = :fromState"
     )
     suspend fun markMaterialized(
         artifactId: String,
         fromState: String,
         toState: String,
+        storageKey: String,
         updatedAt: Long
     ): Int
 

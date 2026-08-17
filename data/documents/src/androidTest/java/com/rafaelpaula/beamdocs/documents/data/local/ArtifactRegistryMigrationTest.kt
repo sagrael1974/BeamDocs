@@ -28,6 +28,31 @@ class ArtifactRegistryMigrationTest {
     )
 
     @Test
+    fun migrate24To25AddsNullableStorageKeyWithoutChangingPendingRows() {
+        helper.createDatabase(TEST_DB_24_25, 24).apply {
+            execSQL(
+                "INSERT INTO artifact_registry (artifactId, kind, state, ownerType, ownerId, updatedAt) " +
+                    "VALUES ('$SURVIVING_ID', 'dpdf', 'MIGRATION_PENDING', 'DOCUMENT_PDF', '1', 5)"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB_24_25,
+            25,
+            true,
+            AppDatabase.MIGRATION_24_25
+        )
+
+        db.query("SELECT storageKey, state, ownerId FROM artifact_registry WHERE artifactId = '$SURVIVING_ID'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertTrue(cursor.isNull(0))
+            assertEquals("MIGRATION_PENDING", cursor.getString(1))
+            assertEquals("1", cursor.getString(2))
+        }
+    }
+
+    @Test
     fun migrate23To24MintsOnePendingRefPerLegacyLocator() {
         helper.createDatabase(TEST_DB, 23).apply {
             seedVersion23Rows()
@@ -225,6 +250,7 @@ class ArtifactRegistryMigrationTest {
 
     private companion object {
         const val TEST_DB = "beamdocs-artifact-registry-migration-test"
+        const val TEST_DB_24_25 = "beamdocs-artifact-storage-key-migration-test"
         const val FIXED_NOW = 1_700_000_000_000L
         const val SURVIVING_ID = "11111111-1111-4111-8111-111111111111"
 

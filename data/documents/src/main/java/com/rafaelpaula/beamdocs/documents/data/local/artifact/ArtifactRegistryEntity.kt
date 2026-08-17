@@ -30,6 +30,7 @@ data class ArtifactRegistryEntity(
     @PrimaryKey val artifactId: String,
     val kind: String,
     val state: String,
+    val storageKey: String? = null,
     val ownerType: String? = null,
     val ownerId: String? = null,
     val updatedAt: Long

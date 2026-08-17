@@ -25,7 +25,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLoca
         PendingScanSessionEntity::class,
         ArtifactRegistryEntity::class
     ],
-    version = 24,
+    version = 25,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -396,6 +396,12 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 step.createRegistryTable(db)
                 step.mintPendingRefs(db)
+            }
+        }
+
+        val MIGRATION_24_25 = object : Migration(24, 25) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE artifact_registry ADD COLUMN storageKey TEXT")
             }
         }
 

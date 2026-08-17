@@ -50,6 +50,7 @@ class RoomArtifactRegistryTest {
                 artifactId = id.value,
                 kind = "dpdf",
                 state = "REGISTERED",
+                storageKey = "dpdf-${id.value}",
                 updatedAt = NOW
             )
         )
@@ -138,10 +139,10 @@ class RoomArtifactRegistryTest {
     @Test
     fun `materialising flips the state and drops the back reference in one statement`() = runTest {
         whenever(dao.getById(id.value)).thenReturn(pendingEntity())
-        whenever(dao.markMaterialized(id.value, "MIGRATION_PENDING", "REGISTERED", NOW))
+        whenever(dao.markMaterialized(id.value, "MIGRATION_PENDING", "REGISTERED", "dpdf-test", NOW))
             .thenReturn(1)
 
-        val result = registry(testScheduler).markMaterialized(pdfRef)
+        val result = registry(testScheduler).markMaterialized(pdfRef, "dpdf-test")
 
         assertEquals(ArtifactTransitionResult.Applied(ArtifactState.REGISTERED), result)
         verify(dao, never()).updateState(any(), any(), any(), any())

@@ -43,7 +43,7 @@ interface ArtifactRegistry {
      * therefore leaves a mix of materialised and pending rows, both of which resolve under
      * dual-read.
      */
-    suspend fun markMaterialized(ref: ArtifactRef): ArtifactTransitionResult
+    suspend fun markMaterialized(ref: ArtifactRef, storageKey: String): ArtifactTransitionResult
 
     suspend fun refsIn(state: ArtifactState, kind: ArtifactKind? = null, limit: Int): List<ArtifactRef>
 

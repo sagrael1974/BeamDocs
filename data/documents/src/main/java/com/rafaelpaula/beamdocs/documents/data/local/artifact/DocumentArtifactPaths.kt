@@ -27,7 +27,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class DocumentArtifactPaths @Inject constructor(
-    private val locators: LegacyArtifactLocatorResolver
+    private val locators: LegacyArtifactLocatorResolver,
+    private val materializedPaths: ArtifactStoragePathResolver
 ) {
 
     /** The path `documents.fileUri` currently resolves to, or `null` when there is none. */
@@ -70,7 +71,7 @@ class DocumentArtifactPaths @Inject constructor(
     private suspend fun pathOf(stored: String?, kind: ArtifactKind): String? =
         when (val locator = locators.classify(stored, kind)) {
             is ArtifactLocator.Legacy -> locator.value
-            is ArtifactLocator.Ref -> locators.legacyValueOf(locator.ref)
+            is ArtifactLocator.Ref -> locators.legacyValueOf(locator.ref) ?: materializedPaths.pathOf(locator.ref)
             ArtifactLocator.Absent -> null
         }
 }

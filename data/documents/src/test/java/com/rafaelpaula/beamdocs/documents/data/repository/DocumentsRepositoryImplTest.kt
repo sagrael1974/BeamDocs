@@ -21,6 +21,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
@@ -71,7 +72,8 @@ class DocumentsRepositoryImplTest {
                 registry = registry,
                 locatorDao = locatorDao,
                 dispatchers = testDispatchers()
-            )
+            ),
+            ArtifactStoragePathResolver(registry, documentStore)
         )
         autoBackupScheduler = mock()
         whenever(documentStore.exists(any())).thenAnswer { invocation ->

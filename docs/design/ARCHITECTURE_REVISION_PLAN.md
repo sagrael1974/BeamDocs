@@ -670,6 +670,19 @@ Tests: interrupted mid-pass, restart, idempotent re-run, a row whose legacy file
 is already gone (→ `MISSING`, document untouched), and concurrent access to an
 artifact being materialised.
 
+**Decision (4E-1, landed).** `artifact_registry.storageKey` is a persisted opaque
+key, never a key derived on read. New refs seed it from their UUID-shaped identity,
+but the registry remains the source of truth so storage naming can evolve without
+orphaning existing artifacts. The 24 → 25 migration adds the nullable column
+without changing pending rows. `DocumentArtifactStore` is implemented behind the
+existing 4A contract and the data-layer resolver now prefers the pending legacy
+locator, then the stored key for a materialised ref. Staging remains pending until
+Slice 5 moves its path-shaped consumers.
+
+**Decision (4E-2).** Materialisation is a deduplicated WorkManager pass without
+a user-visible progress surface. It must coordinate with the existing unique
+backup work rather than a new global in-memory flag.
+
 ## Slice 4F — Legacy removal
 
 Drop legacy columns and the dual-read adapter.
@@ -1222,12 +1235,7 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
 6. `document_ocr_derived_caches` was left out of the 4B locator list (see that
    slice). Either 4F confirms a derived cache is regenerable rather than
    migratable, or the three columns get refs before legacy removal.
-2. ADR-1: do on-disk artifact names become UUID-shaped? Recommended yes, via the
-   4E materialiser — never during migration, never by lazy rename.
 3. ADR-2: on restore, re-verify an existing `MISSING` ref, or mint a new one?
    Recommended: mint new on restore, re-verify everywhere else.
 4. Slice 11 versus `SETTINGS_IA_PLAN.md` — confirm the IA work lands first;
    until then slice 11 stays blocked.
-5. 4E scheduling: opportunistic background pass, or a WorkManager job with an
-   explicit progress surface? Fleet-wide completion is 4F's entry condition, so
-   this decides how that condition is observed.
