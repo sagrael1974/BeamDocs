@@ -770,6 +770,16 @@ later detail/OCR splits.
 Retry, statuses and privacy-safe logging unchanged. Clears the second-worst
 constructor baseline entry.
 
+**Outcome (landed).** `OcrDocumentExtraction` owns the readable-PDF scope and
+ML Kit/native extraction handoff; `OcrDocumentAnalysis` owns canonical-layout
+preparation, local language detection and intelligence analysis; and
+`OcrArtifactPersistence` owns the atomic ready-artifact/derived-cache success
+write. `OcrWorkProcessor` retains only workflow status transitions, retry
+policy and privacy-safe telemetry. Its injected constructor drops from 12 to 6
+dependencies, so its size-gate baseline entry is removed. No WorkManager,
+retry, OCR-status, Room schema, artifact payload, data retention or logging
+semantics changed.
+
 ## Slice 8 — PDF viewer
 
 Preview width policy and warm-up move behind the storage contract. Route-scoped

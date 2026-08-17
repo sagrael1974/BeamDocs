@@ -556,15 +556,17 @@ class OcrWorkProcessorTest {
         settingsRepository: SettingsRepository = FakeSettingsRepository(),
         languageDetector: DocumentLanguageDetector = FakeLanguageDetector()
     ) = OcrWorkProcessor(
-        repository,
-        extractor,
-        FakeSecureDocumentStore,
-        analyzer,
-        settingsRepository,
-        TextCleaner(),
-        repository.flowObserver,
-        PrivacyLogger(),
-        languageDetector = languageDetector
+        repository = repository,
+        extraction = OcrDocumentExtraction(FakeSecureDocumentStore, extractor),
+        analysis = OcrDocumentAnalysis(
+            analyzer = analyzer,
+            settingsRepository = settingsRepository,
+            textCleaner = TextCleaner(),
+            languageDetector = languageDetector
+        ),
+        artifactPersistence = OcrArtifactPersistence(repository),
+        flowObserver = repository.flowObserver,
+        privacyLogger = PrivacyLogger()
     )
 
     private fun analysisResult(

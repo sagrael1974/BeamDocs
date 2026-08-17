@@ -1151,14 +1151,6 @@ class ModuleDependencyDirectionTest {
             ),
             SizeGateBaseline(
                 gate = SizeGate.InjectConstructor,
-                sourceKey = "data/ocr/src/main/java/com/rafaelpaula/beamdocs/ocr/data/worker/OcrWorkProcessor.kt",
-                subject = "OcrWorkProcessor",
-                owner = "OCR worker orchestration",
-                reason = "the existing processor coordinates the current OCR worker dependencies",
-                removalPlan = "extract cohesive OCR worker collaborators until the constructor is within the limit",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.InjectConstructor,
                 sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
                 subject = "DocumentDetailViewModel",
                 owner = "Document detail state split",
