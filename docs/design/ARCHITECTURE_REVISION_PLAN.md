@@ -824,6 +824,53 @@ baseline.
 
 **Protected:** signature repository, onboarding and placement behaviour.
 
+**Landed.** `renderPage` and `createSignedCopy` take a document id; the signing
+repository resolves it through `DocumentItem.pdfPath`, so nothing in signatures
+reads `documents.fileUri` any more. Bitmap decoding sits behind
+`PngBitmapDecoder` in core UI, which clears four platform-boundary baselines.
+
+The signed-copy commit moved out of the feature use case into
+`SignedCopyRegistrar`, and that move is the point of the slice rather than a
+tidy-up: this is the destructive half of signing. The stamped file exists on
+disk before the row that owns it, so every exit that never commits a row has to
+delete the file and its thumbnail, and only a committed copy may clear
+`requiresSignature` on the original. Six tests cover those exits — a
+`PdfRenderer` cannot run in a unit test, so the stamping half stays uncovered
+and the persisting half no longer has to be.
+
+Stamping and persisting are also separated in time. The readable scope holds a
+decrypted copy of the source document, and it used to stay open through
+thumbnailing, encryption and the database write; it now closes as soon as the
+signed file exists.
+
+The screen split is a file split, not a redesign: `SignDocumentScreen.kt` went
+from 1764 lines to 254, with `InPlaceSigningSession`, `SignContent`,
+`SignatureActionsPanel`, `SigningPlacementControls`, `SigningPageContent`,
+`SigningPage` and `SignatureOverlay` as siblings in the same package, and the
+ViewModel's placement geometry extracted as `SigningPlacementReducer` (451 → 363
+lines). Both file baselines are gone. What remains on the baseline is the part a
+move cannot fix: `SignContent` (18 parameters), `SigningPage` (10),
+`SigningPagerPreview` (9) and `SignDocumentBody` still need parameter objects,
+and `SignContent`, `SigningPage` and `SignatureOverlay` are still over 120
+lines. Those entries now point at the files they live in.
+
+**Cost accepted:** `renderPage(documentId)` reads the document row on every page
+render, where the old signature took a path from state. A primary-key read is
+noise next to rasterising a page, and the alternative is handing a path back
+across the contract, which is what this slice removed.
+
+**Still open:** the capacity check now runs inside the signing data layer
+(`SignedCopyRegistrar.capacity()`). Pro gating is a protected area, so that
+placement needs Rafael's explicit confirmation even though it is a move rather
+than a second implementation site.
+
+Verified: `:data:signatures` 10 unit tests / 0 failures (six new),
+`:feature:signatures` 63 / 0, `:app` 189 / 0 with the architecture guards green,
+`:app:kspDebugKotlin --rerun` and `:app:compileDebugKotlin` clean. Not run:
+device QA — signing is a protected flow and the screen split is untested by
+anything but the compiler, so placement, the page pager, the source sheet and a
+full save need one pass on a device.
+
 ## Slice 11 — Settings
 
 Route-scoped ViewModels for general, privacy, signatures, backup and debug/pro.

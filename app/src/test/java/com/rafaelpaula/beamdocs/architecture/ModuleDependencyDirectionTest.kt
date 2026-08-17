@@ -1044,14 +1044,6 @@ class ModuleDependencyDirectionTest {
                 removalPlan = "extract cohesive Settings sections before extending the screen",
             ),
             SizeGateBaseline(
-                gate = SizeGate.ComposeScreenFile,
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
-                subject = "file",
-                owner = "Signing screen structure",
-                reason = "the existing signing screen is the remaining unplanned oversized Compose surface",
-                removalPlan = "write and execute a dedicated signing-screen split before extending the screen",
-            ),
-            SizeGateBaseline(
                 gate = SizeGate.ViewModelFile,
                 sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
                 subject = "file",
@@ -1357,7 +1349,7 @@ class ModuleDependencyDirectionTest {
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableFunction,
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignContent.kt",
                 subject = "SignContent",
                 owner = "Signing screen split",
                 reason = "pre-existing composable predates the 120-line limit",
@@ -1365,7 +1357,7 @@ class ModuleDependencyDirectionTest {
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableFunction,
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignatureOverlay.kt",
                 subject = "SignatureOverlay",
                 owner = "Signing screen split",
                 reason = "pre-existing composable predates the 120-line limit",
@@ -1373,7 +1365,7 @@ class ModuleDependencyDirectionTest {
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableFunction,
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SigningPage.kt",
                 subject = "SigningPage",
                 owner = "Signing screen split",
                 reason = "pre-existing composable predates the 120-line limit",
@@ -1621,7 +1613,7 @@ class ModuleDependencyDirectionTest {
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableParameters,
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignContent.kt",
                 subject = "SignContent",
                 owner = "Signing screen split",
                 reason = "pre-existing composable predates the 8-parameter limit",
@@ -1637,7 +1629,7 @@ class ModuleDependencyDirectionTest {
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableParameters,
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SigningPage.kt",
                 subject = "SigningPage",
                 owner = "Signing screen split",
                 reason = "pre-existing composable predates the 8-parameter limit",
@@ -1645,7 +1637,7 @@ class ModuleDependencyDirectionTest {
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableParameters,
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt",
+                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SigningPageContent.kt",
                 subject = "SigningPagerPreview",
                 owner = "Signing screen split",
                 reason = "pre-existing composable predates the 8-parameter limit",
