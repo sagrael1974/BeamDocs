@@ -806,6 +806,15 @@ discard, retry, artifact transfer and error mapping are preserved.
 
 **Protected:** scan/save semantics. Depends on 5.
 
+**Outcome (landed).** `PostScanPreviewViewModel` owns the injected
+`StagedPdfPreviewLoader` for the route. The review composable no longer resolves
+`PdfPageRepository` through an Android `Context`; it renders the already
+resolved staged PDF through the storage-owned session adapter and retains the
+existing retry schedule and fallback state. Save, discard, retry, session
+finalization and the staged-artifact handoff are untouched. Slice 5 is landed,
+so the loader contract and its secure staged-PDF access are available before
+this replacement.
+
 ## Slice 10 — Signatures
 
 Signature contracts take opaque refs; bitmap decode lives in core UI/data.

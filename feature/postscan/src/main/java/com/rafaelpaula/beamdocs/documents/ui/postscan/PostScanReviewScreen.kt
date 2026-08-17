@@ -44,7 +44,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -57,12 +56,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
-import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
-import com.rafaelpaula.beamdocs.core.file.PdfPageRepositoryEntryPoints
-import com.rafaelpaula.beamdocs.core.file.PdfPageResult
-import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
@@ -134,7 +129,8 @@ fun PostScanReviewRoute(
     onReviewExitCancelled: () -> Unit = {},
     onReviewFinished: (sourceType: String?) -> Unit = {},
     preSaveHeaderSeed: PreSaveHeaderRecognitionSeed? = null,
-    controller: DocumentDetailController
+    controller: DocumentDetailController,
+    previewViewModel: PostScanPreviewViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by controller.uiState.collectAsStateWithLifecycle()
@@ -343,7 +339,8 @@ fun PostScanReviewRoute(
         showDiscardDialog = showExitDiscardDialog,
         onRequestDiscardConfirmation = { showExitDiscardDialog = true },
         onDismissDiscardConfirmation = { showExitDiscardDialog = false },
-        onReady = onReady
+        onReady = onReady,
+        previewViewModel = previewViewModel
     )
 }
 
@@ -379,7 +376,8 @@ private fun PostScanReviewScreen(
     showDiscardDialog: Boolean,
     onRequestDiscardConfirmation: () -> Unit,
     onDismissDiscardConfirmation: () -> Unit,
-    onReady: () -> Unit
+    onReady: () -> Unit,
+    previewViewModel: PostScanPreviewViewModel
 ) {
     val palette = postScanPalette()
     var showReminderSheet by remember { mutableStateOf(false) }
@@ -490,7 +488,8 @@ private fun PostScanReviewScreen(
                     showDiscardDialog = showDiscardDialog,
                     onRequestDiscardConfirmation = onRequestDiscardConfirmation,
                     onDismissDiscardConfirmation = onDismissDiscardConfirmation,
-                    onReady = onReady
+                    onReady = onReady,
+                    previewViewModel = previewViewModel
                 )
             }
         }
@@ -535,7 +534,8 @@ private fun PostScanReviewContent(
     showDiscardDialog: Boolean,
     onRequestDiscardConfirmation: () -> Unit,
     onDismissDiscardConfirmation: () -> Unit,
-    onReady: () -> Unit
+    onReady: () -> Unit,
+    previewViewModel: PostScanPreviewViewModel
 ) {
     var name by remember(document.id, document.displayName) { mutableStateOf(document.displayName) }
     var selectedFolderId by remember(document.id, document.folderId) { mutableStateOf(document.folderId) }
@@ -573,12 +573,6 @@ private fun PostScanReviewContent(
     // open/render (file still landing after import) is retried a few times with a
     // short backoff instead of leaving a placeholder for the whole session.
     var previewAttempt by remember(document.id, previewPdfPath) { mutableStateOf(0) }
-    val context = LocalContext.current
-    val applicationContext = context.applicationContext
-    val pdfPageRepository = remember(applicationContext) {
-        PdfPageRepositoryEntryPoints.from(applicationContext)
-    }
-    val coroutineScope = rememberCoroutineScope()
 
     val proposedFolderName = document.preferredFolderName
         ?: folderSuggestionName(
@@ -648,31 +642,15 @@ private fun PostScanReviewContent(
         previewAttemptFinished = false
         isPreviewLoading = true
         val result = try {
-            val openResult = previewPdfPath?.let { path ->
-                pdfPageRepository.openDocument(
-                    documentId = document.id,
-                    pdfPath = path,
-                    purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW
-                )
-            }
-            if (openResult !is PdfPageOpenResult.Success) {
-                PostScanPreviewAttemptResult.OPEN_FAILED
-            } else {
-                when (
-                    val renderResult = pdfPageRepository.renderPage(
-                        documentId = document.id,
-                        pageIndex = PostScanPreviewPageIndex,
-                        targetWidthPx = POST_SCAN_PREVIEW_RENDER_WIDTH,
-                        priority = PdfPageRenderPriority.VISIBLE
-                    )
-                ) {
-                    is PdfPageResult.Ready -> {
-                        previewBitmap = renderResult.bitmap
-                        PostScanPreviewAttemptResult.SUCCESS
-                    }
-                    is PdfPageResult.Error,
-                    is PdfPageResult.SessionError -> PostScanPreviewAttemptResult.RENDER_FAILED
+            when (val renderResult = previewPdfPath?.let { path ->
+                previewViewModel.renderFirstPage(path)
+            }) {
+                is StagedPdfPreviewResult.Ready -> {
+                    previewBitmap = renderResult.bitmap
+                    PostScanPreviewAttemptResult.SUCCESS
                 }
+                is StagedPdfPreviewResult.Error -> PostScanPreviewAttemptResult.RENDER_FAILED
+                null -> PostScanPreviewAttemptResult.OPEN_FAILED
             }
         } finally {
             isPreviewLoading = false
@@ -704,16 +682,6 @@ private fun PostScanReviewContent(
             "targetWidthPx" to POST_SCAN_PREVIEW_RENDER_WIDTH
         )
         onReady()
-    }
-
-    DisposableEffect(document.id, previewPdfPath) {
-        val closeDocumentId = document.id
-        val closePdfPath = previewPdfPath
-        onDispose {
-            coroutineScope.launch {
-                pdfPageRepository.closeDocument(closeDocumentId, closePdfPath)
-            }
-        }
     }
 
     val rawSuggestedFolderName = suggestion.folderName
@@ -1227,4 +1195,3 @@ private fun String.toDisplayDueDate(): String =
     } catch (_: DateTimeParseException) {
         this
     }
-
