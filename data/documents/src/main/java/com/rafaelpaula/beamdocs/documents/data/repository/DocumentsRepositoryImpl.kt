@@ -167,6 +167,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         artifactDao.getByDocumentId(id)
             ?.takeIf { it.status == DocumentOcrArtifactStatus.READY }
             ?.layoutJson
+            ?.let { artifactPaths.ocrTextValue(it) }
             ?.let(documentStore::readTextArtifact)
             ?.takeIf { it.isNotBlank() }
     }
@@ -760,12 +761,18 @@ class DocumentsRepositoryImpl @Inject constructor(
         deleteStoredOcrDerivedCacheRefs(dao.getOcrDerivedCacheByDocumentId(documentId))
     }
 
-    private fun deleteStoredOcrArtifactRefs(entity: DocumentOcrArtifactEntity?) {
-        documentStore.deleteTextArtifact(entity?.qualitySummaryJson)
-        documentStore.deleteTextArtifact(entity?.layoutJson)
-        documentStore.deleteTextArtifact(entity?.extractedTextSnapshot)
+    /**
+     * Deletes the stored OCR text artifacts of [entity], whichever shape their columns hold. A
+     * column that resolves to nothing — a materialised ref, whose file the registry owns — is left
+     * alone rather than deleted through a value this repository can no longer locate.
+     */
+    private suspend fun deleteStoredOcrArtifactRefs(entity: DocumentOcrArtifactEntity?) {
+        documentStore.deleteTextArtifact(artifactPaths.ocrTextValue(entity?.qualitySummaryJson))
+        documentStore.deleteTextArtifact(artifactPaths.ocrTextValue(entity?.layoutJson))
+        documentStore.deleteTextArtifact(artifactPaths.ocrTextValue(entity?.extractedTextSnapshot))
     }
 
+    /** Derived caches carry no refs (slice 4B left them out), so their columns need no resolution. */
     private fun deleteStoredOcrDerivedCacheRefs(entity: DocumentOcrDerivedCacheEntity?) {
         documentStore.deleteTextArtifact(entity?.entitiesJson)
         documentStore.deleteTextArtifact(entity?.segmentsJson)

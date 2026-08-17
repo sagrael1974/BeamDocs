@@ -589,6 +589,48 @@ passes again since the ratchet was lowered to the measured 119.
 QA — nothing on disk changes, but share, open-with and print from the list, the
 detail screen, the viewer and the signed-copy snackbar are worth one pass.
 
+**4C-5 OCR artifacts (landed).** The last consumer is two different things wearing
+one name. The OCR worker reads `documents.fileUri` to open the PDF it extracts
+from, exactly like the four consumers before it — that one is now
+`DocumentItem.pdfPath`, and a document the data layer cannot resolve produces no
+extraction, which is the outcome an unreadable file already had: `FAILED`, one
+`EXTRACTION_FAILED` event, no new branch. The same move covers the final
+pre-save header recognition in document detail, whose parameter stops being
+called `pdfRef` because it never was one.
+
+The other thing is the OCR text columns, and it is the reason this slice waited
+until last. `document_ocr_artifacts.layoutJson` and its two siblings hold
+*either* a path to a stored artifact *or* the text inline, and
+`readTextArtifact` tells them apart by asking the filesystem: a value that is not
+an encrypted file on disk is returned as the text itself. Slice 4B minted refs
+for these columns, so the first ref 4E writes into one would come back out of the
+store as if a user's OCR layout read `dtext:…`. Nothing would throw; the layout
+would simply fail to parse and the extracted-text snapshot would show the ref.
+
+`DocumentArtifactPaths.ocrTextValue` closes that: a ref resolves through its
+`MIGRATION_PENDING` back-reference, and a legacy value — path *or* inline text —
+passes through untouched, because the store's existing distinction between the
+two is still the right one. Both the read (`getReadyOcrLayoutJson`) and the
+delete of superseded artifacts go through it; a column that resolves to nothing
+is left alone rather than deleted through a value the repository can no longer
+locate. `document_ocr_derived_caches` is deliberately not routed through the
+seam — 4B minted no refs for it, so its columns can only hold legacy values, and
+open decision 6 still owns that question.
+
+Verified: `:data:documents` 127 unit tests / 0 failures (two new: a layout ref
+and its legacy twin yielding the same JSON, and a materialised ref yielding
+nothing without the ref ever reaching the store); `:data:ocr` 50 / 0 (two new:
+extraction taking the resolved path whichever shape the column holds, and no
+resolved path producing `FAILED` without calling the extractor);
+`:feature:document` 274 / 0 (one new: recognition skipped without a path);
+`:app` 189 / 0 with the architecture guards green. `:app:kspDebugKotlin --rerun`
+and `:app:compileDebugKotlin` clean. Not run: device QA — nothing on disk
+changes; an OCR run and the pre-save header suggestion are worth one pass.
+
+With this, slice 4C is complete: no consumer above the data layer reads a raw
+artifact column any more except the three slices 8, 10 and 5 still own
+(signing, A4 copy, staged scan artifacts), all of which must land before 4E.
+
 ## Slice 4D — Backup and restore compatibility
 
 ADR-4 in code: dual-format read, ref minting on restore, no resurrection of

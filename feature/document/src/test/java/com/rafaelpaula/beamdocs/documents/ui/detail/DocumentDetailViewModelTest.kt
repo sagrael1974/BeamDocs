@@ -173,6 +173,7 @@ class DocumentDetailViewModelTest {
             id = 7L,
             fileName = "Scan.pdf",
             fileUri = "secure/scan.bdpdf",
+            pdfPath = "secure/scan.bdpdf",
             thumbnailUri = "secure/scan.bdthumb",
             createdAt = 1L,
             pageCount = 1,
@@ -245,11 +246,41 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `pre save header recognition is skipped without a resolved pdf path`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "pdf:11111111-1111-4111-8111-111111111111",
+            pdfPath = null,
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            sourceType = SOURCE_TYPE_SCAN,
+            isPending = true
+        )
+        val recognitionUseCase = FakeFinalPreSaveHeaderRecognitionUseCase()
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            finalPreSaveHeaderRecognition = recognitionUseCase
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.StartPreSaveHeaderRecognition)
+        runCurrent()
+
+        assertEquals(emptyList<String>(), recognitionUseCase.calls)
+        assertEquals(PreSaveHeaderRecognitionStatus.IDLE, viewModel.preSaveHeaderRecognition.value.status)
+    }
+
+    @Test
     fun `staged pre save header seed applies without opening final pdf`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
             fileName = "Scan.pdf",
             fileUri = "secure/scan.bdpdf",
+            pdfPath = "secure/scan.bdpdf",
             thumbnailUri = "secure/scan.bdthumb",
             createdAt = 1L,
             pageCount = 1,
@@ -1565,8 +1596,8 @@ private class FakeFinalPreSaveHeaderRecognitionUseCase(
 ) : FinalPreSaveHeaderRecognitionUseCase {
     val calls = mutableListOf<String>()
 
-    override suspend fun invoke(pdfRef: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
-        calls += pdfRef
+    override suspend fun invoke(pdfPath: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
+        calls += pdfPath
         return result
     }
 }
@@ -1575,7 +1606,7 @@ private class BlockingFinalPreSaveHeaderRecognitionUseCase : FinalPreSaveHeaderR
     var calls = 0
         private set
 
-    override suspend fun invoke(pdfRef: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
+    override suspend fun invoke(pdfPath: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
         calls += 1
         awaitCancellation()
     }

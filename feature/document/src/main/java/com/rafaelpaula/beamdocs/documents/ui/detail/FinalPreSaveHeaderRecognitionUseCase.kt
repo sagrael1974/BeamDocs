@@ -13,7 +13,7 @@ import javax.inject.Inject
 
 interface FinalPreSaveHeaderRecognitionUseCase {
     suspend operator fun invoke(
-        pdfRef: String,
+        pdfPath: String,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult
 }
@@ -23,10 +23,10 @@ class DefaultFinalPreSaveHeaderRecognitionUseCase @Inject constructor(
     private val recognizer: PreSaveHeaderRecognizer
 ) : FinalPreSaveHeaderRecognitionUseCase {
     override suspend operator fun invoke(
-        pdfRef: String,
+        pdfPath: String,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult =
-        documentStore.withReadablePdfSuspending(pdfRef, ReadablePdfPurpose.OCR) { readablePdf ->
+        documentStore.withReadablePdfSuspending(pdfPath, ReadablePdfPurpose.OCR) { readablePdf ->
             recognizer.recognize(
                 readablePdfPath = readablePdf.absolutePath,
                 createdAtMillis = createdAtMillis

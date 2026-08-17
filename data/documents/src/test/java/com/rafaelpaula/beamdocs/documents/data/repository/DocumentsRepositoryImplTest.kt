@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -1380,6 +1381,52 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
         verify(documentStore).readTextArtifact("secure-layout-ref")
     }
+
+    @Test
+    fun `getReadyOcrLayoutJson reads the same layout through a ref column as through a path`() = runTest {
+        val layoutRef = DocumentTextArtifactRef(ArtifactId("88888888-8888-4888-8888-888888888888"))
+        whenever(artifactDao.getByDocumentId(7L)).thenReturn(
+            readyArtifact(layoutJson = "secure-layout-ref")
+        )
+        val throughLegacyColumn = repository.getReadyOcrLayoutJson(7L)
+
+        whenever(artifactDao.getByDocumentId(7L)).thenReturn(
+            readyArtifact(layoutJson = ArtifactRefCodec.encode(layoutRef))
+        )
+        whenever(registry.recordOf(layoutRef))
+            .thenReturn(pendingRecord(layoutRef, ArtifactOwnerType.DOCUMENT_OCR_LAYOUT, "7"))
+        whenever(locatorDao.ocrLayout(7L)).thenReturn("secure-layout-ref")
+
+        org.junit.Assert.assertEquals("secure-layout-ref", throughLegacyColumn)
+        org.junit.Assert.assertEquals(throughLegacyColumn, repository.getReadyOcrLayoutJson(7L))
+    }
+
+    @Test
+    fun `getReadyOcrLayoutJson reads nothing for a materialised layout ref`() = runTest {
+        val layoutRef = DocumentTextArtifactRef(ArtifactId("99999999-9999-4999-8999-999999999999"))
+        whenever(artifactDao.getByDocumentId(7L)).thenReturn(
+            readyArtifact(layoutJson = ArtifactRefCodec.encode(layoutRef))
+        )
+        whenever(registry.recordOf(layoutRef)).thenReturn(
+            ArtifactRecord(ref = layoutRef, state = ArtifactState.REGISTERED, updatedAtMillis = 1L)
+        )
+
+        org.junit.Assert.assertNull(repository.getReadyOcrLayoutJson(7L))
+        // The ref itself must never reach the store: it would come back as if it were inline text.
+        verify(documentStore, never()).readTextArtifact(anyOrNull())
+    }
+
+    private fun readyArtifact(layoutJson: String) = DocumentOcrArtifactEntity(
+        documentId = 7L,
+        status = DocumentOcrArtifactStatus.READY,
+        artifactVersion = 1,
+        layoutVersion = 1,
+        readingOrderVersion = 1,
+        derivedTextVersion = 1,
+        layoutJson = layoutJson,
+        createdAt = 1L,
+        updatedAt = 1L
+    )
 
     private fun recognizedEntity() = DocumentEntity(
         id = 7L,

@@ -210,6 +210,46 @@ class OcrWorkProcessorTest {
     }
 
     @Test
+    fun `process extracts from the resolved path whatever the stored column holds`() = runTest {
+        val legacy = FakeDocumentsRepository()
+        val registered = FakeDocumentsRepository(
+            storedFileUri = "pdf:11111111-1111-4111-8111-111111111111",
+            pdfPath = "path/to/scan.pdf"
+        )
+        val legacyExtractor = FakeOcrTextExtractor()
+        val registeredExtractor = FakeOcrTextExtractor()
+
+        processor(legacy, legacyExtractor).process(DOCUMENT_ID, runAttemptCount = 0)
+        processor(registered, registeredExtractor).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(File("path/to/scan.pdf").absolutePath, legacyExtractor.receivedPdfPath)
+        assertEquals(legacyExtractor.receivedPdfPath, registeredExtractor.receivedPdfPath)
+        assertEquals(legacy.statusUpdates, registered.statusUpdates)
+    }
+
+    @Test
+    fun `process marks failed when the document has no resolved path`() = runTest {
+        val repository = FakeDocumentsRepository(
+            storedFileUri = "pdf:11111111-1111-4111-8111-111111111111",
+            pdfPath = null
+        )
+        val extractor = FakeOcrTextExtractor()
+
+        val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertNull(extractor.receivedPdfPath)
+        assertEquals(
+            listOf(
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.FAILED)
+            ),
+            repository.statusUpdates
+        )
+        assertEquals(OcrFlowEvent.EXTRACTION_FAILED, repository.flowObserver.events.last().event)
+    }
+
+    @Test
     fun `process marks failed when extraction returns null`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(result = null)
@@ -759,7 +799,10 @@ class OcrWorkProcessorTest {
         override suspend fun setScreenshotsAllowed(enabled: Boolean) = Unit
     }
 
-    private class FakeDocumentsRepository : DocumentsRepository {
+    private class FakeDocumentsRepository(
+        private val storedFileUri: String = "path/to/scan.pdf",
+        private val pdfPath: String? = "path/to/scan.pdf"
+    ) : DocumentsRepository {
         val statusUpdates = mutableListOf<StatusUpdate>()
         val flowObserver = FakeOcrFlowObserver()
         var successUpdate: SuccessUpdate? = null
@@ -769,7 +812,8 @@ class OcrWorkProcessorTest {
         override suspend fun getDocument(id: Long): DocumentItem? = DocumentItem(
             id = id,
             fileName = "scan.pdf",
-            fileUri = "path/to/scan.pdf",
+            fileUri = storedFileUri,
+            pdfPath = pdfPath,
             thumbnailUri = null,
             createdAt = 123L,
             pageCount = 1

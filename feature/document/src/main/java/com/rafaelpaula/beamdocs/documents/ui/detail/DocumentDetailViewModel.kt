@@ -585,6 +585,9 @@ class DocumentDetailViewModel @Inject constructor(
     private fun startPreSaveHeaderRecognition() {
         val doc = currentDoc() ?: return
         if (!doc.isPending) return
+        // Without a resolved path there is no PDF to recognise a header from; the detail route
+        // already routes such a document to FileNotFound instead of this workspace.
+        val pdfPath = doc.pdfPath ?: return
         if (_preSaveHeaderRecognition.value.shouldKeepStagedSeed()) return
         if (preSaveHeaderRecognitionDocumentId == doc.id && preSaveHeaderRecognitionJob?.isActive == true) return
 
@@ -600,7 +603,7 @@ class DocumentDetailViewModel @Inject constructor(
         preSaveHeaderRecognitionJob = viewModelScope.launch {
             val result = runCatching {
                 finalPreSaveHeaderRecognition(
-                    pdfRef = doc.fileUri,
+                    pdfPath = pdfPath,
                     createdAtMillis = System.currentTimeMillis()
                 )
             }.getOrElse { error ->

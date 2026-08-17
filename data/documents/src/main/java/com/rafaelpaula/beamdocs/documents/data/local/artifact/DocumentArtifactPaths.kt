@@ -7,8 +7,9 @@ import javax.inject.Singleton
 /**
  * The document call sites' entry into dual-read (slice 4C).
  *
- * `SecureDocumentStore` still speaks paths, so a consumer that reads `documents.fileUri` or
- * `documents.thumbnailUri` has to turn whatever the column holds into one. That translation is the
+ * `SecureDocumentStore` still speaks paths, so a consumer that reads `documents.fileUri`,
+ * `documents.thumbnailUri` or an OCR text-artifact column has to turn whatever the column holds into
+ * a value that store understands. That translation is the
  * only thing that knows both shapes, and it belongs here rather than in the repository: no consumer
  * above the data layer classifies a column value, and slice 4F deletes this class together with the
  * columns instead of unpicking it from a repository.
@@ -42,6 +43,22 @@ class DocumentArtifactPaths @Inject constructor(
      */
     fun isThumbnailRegistered(stored: String?): Boolean =
         isRegistered(stored, ArtifactKind.DOCUMENT_THUMBNAIL)
+
+    /**
+     * What an OCR text-artifact column — `document_ocr_artifacts.layoutJson` and its two siblings —
+     * currently resolves to.
+     *
+     * These columns hold *either* a path to a stored artifact *or* the text inline, and
+     * `SecureDocumentStore.readTextArtifact` tells the two apart by asking the filesystem. Both are
+     * legacy values here and pass through untouched; only the ref shape is resolved, through the
+     * same `MIGRATION_PENDING` back-reference as [pdfPath]. Without this the store would take a ref
+     * for inline text and hand the ref string back as if it were the OCR layout.
+     *
+     * `document_ocr_derived_caches` holds three columns of the same kind and is deliberately *not*
+     * covered: slice 4B minted no refs for it, so its columns can only ever hold legacy values.
+     */
+    suspend fun ocrTextValue(stored: String?): String? =
+        pathOf(stored, ArtifactKind.DOCUMENT_TEXT_ARTIFACT)
 
     /** The same guard as [isThumbnailRegistered], for `documents.fileUri`. */
     fun isPdfRegistered(stored: String?): Boolean =

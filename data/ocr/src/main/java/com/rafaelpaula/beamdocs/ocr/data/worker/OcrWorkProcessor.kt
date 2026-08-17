@@ -70,11 +70,15 @@ class OcrWorkProcessor @Inject constructor(
             flowObserver.record(documentId, OcrFlowEvent.STATUS_PROCESSING_WRITTEN)
 
             flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_STARTED)
-            val extraction = documentStore.withReadablePdfSuspending(document.fileUri, ReadablePdfPurpose.OCR) { readablePdf ->
-                ocrTextExtractor.extract(
-                    pdfPath = readablePdf.absolutePath,
-                    observer = OcrFlowExtractionObserver(documentId, flowObserver)
-                )
+            // No resolved path means the data layer could not locate the PDF; there is nothing to
+            // extract, which is the same outcome as an extraction that produced nothing.
+            val extraction = document.pdfPath?.let { pdfPath ->
+                documentStore.withReadablePdfSuspending(pdfPath, ReadablePdfPurpose.OCR) { readablePdf ->
+                    ocrTextExtractor.extract(
+                        pdfPath = readablePdf.absolutePath,
+                        observer = OcrFlowExtractionObserver(documentId, flowObserver)
+                    )
+                }
             }
             val text = extraction?.text
 
