@@ -17,12 +17,12 @@ class ArtifactRecordTest {
         val record = ArtifactRecord(
             ref = pdfRef,
             state = ArtifactState.MIGRATION_PENDING,
-            legacyOwner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, id = 42L),
+            legacyOwner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, rowId = 42L),
             updatedAtMillis = 1_000L
         )
 
         assertTrue(record.isPendingMigration)
-        assertEquals(42L, record.legacyOwner?.id)
+        assertEquals("42", record.legacyOwner?.id)
     }
 
     @Test
@@ -38,7 +38,7 @@ class ArtifactRecordTest {
             ArtifactRecord(
                 ref = pdfRef,
                 state = ArtifactState.REGISTERED,
-                legacyOwner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, id = 42L),
+                legacyOwner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, rowId = 42L),
                 updatedAtMillis = 1L
             )
         }
@@ -50,7 +50,7 @@ class ArtifactRecordTest {
             ArtifactRecord(
                 ref = pdfRef,
                 state = ArtifactState.MIGRATION_PENDING,
-                legacyOwner = ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_SESSION, id = 7L),
+                legacyOwner = ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_PDF, rowId = 7L),
                 updatedAtMillis = 1L
             )
         }
@@ -64,8 +64,8 @@ class ArtifactRecordTest {
         )
         assertEquals(ArtifactKind.DOCUMENT_PDF, ArtifactOwnerType.DOCUMENT_PDF.kind)
         assertEquals(ArtifactKind.DOCUMENT_THUMBNAIL, ArtifactOwnerType.DOCUMENT_THUMBNAIL.kind)
-        assertEquals(ArtifactKind.STAGED_PDF, ArtifactOwnerType.PENDING_SCAN_SESSION.kind)
-        assertEquals(ArtifactKind.DOCUMENT_TEXT_ARTIFACT, ArtifactOwnerType.DOCUMENT_OCR_ARTIFACT.kind)
+        assertEquals(ArtifactKind.STAGED_PDF, ArtifactOwnerType.PENDING_SCAN_PDF.kind)
+        assertEquals(ArtifactKind.DOCUMENT_TEXT_ARTIFACT, ArtifactOwnerType.DOCUMENT_OCR_LAYOUT.kind)
     }
 
     @Test
@@ -81,7 +81,7 @@ class ArtifactRecordTest {
         val pending = ArtifactRecord(
             ref = pdfRef,
             state = ArtifactState.MIGRATION_PENDING,
-            legacyOwner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, id = 42L),
+            legacyOwner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, rowId = 42L),
             updatedAtMillis = 1_000L
         )
 
@@ -97,8 +97,28 @@ class ArtifactRecordTest {
     @Test
     fun `an owner id must be a persisted row`() {
         assertThrows(IllegalArgumentException::class.java) {
-            ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, id = 0L)
+            ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, rowId = 0L)
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_PDF, id = "  ")
+        }
+    }
+
+    @Test
+    fun `an owner id can be a string key`() {
+        val owner = ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_PDF, id = "session-1")
+
+        assertEquals("session-1", owner.id)
+        assertEquals(ArtifactKind.STAGED_PDF, owner.type.kind)
+    }
+
+    @Test
+    fun `owner types are looked up by their persisted name`() {
+        ArtifactOwnerType.entries.forEach { type ->
+            assertEquals(type, ArtifactOwnerType.fromNameOrNull(type.name))
+        }
+        assertNull(ArtifactOwnerType.fromNameOrNull("PENDING_SCAN_SESSION"))
+        assertNull(ArtifactOwnerType.fromNameOrNull(null))
     }
 
     @Test

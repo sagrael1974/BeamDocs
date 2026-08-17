@@ -5,6 +5,12 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactIdFactory
+import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEntity
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryMigration
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 
 @Database(
     entities = [
@@ -16,9 +22,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FolderPreferenceEntity::class,
         DocumentCorrectionPreferenceEntity::class,
         DocumentCorrectionMemoryRuleEntity::class,
-        PendingScanSessionEntity::class
+        PendingScanSessionEntity::class,
+        ArtifactRegistryEntity::class
     ],
-    version = 23,
+    version = 24,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -30,6 +37,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun folderPreferenceDao(): FolderPreferenceDao
     abstract fun documentCorrectionPreferenceDao(): DocumentCorrectionPreferenceDao
     abstract fun pendingScanSessionDao(): PendingScanSessionDao
+    abstract fun artifactRegistryDao(): ArtifactRegistryDao
+    abstract fun legacyArtifactLocatorDao(): LegacyArtifactLocatorDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -368,6 +377,25 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE documents ADD COLUMN fileSizeBytes INTEGER DEFAULT NULL")
                 db.execSQL("ALTER TABLE pending_scan_sessions ADD COLUMN fileSizeBytes INTEGER DEFAULT NULL")
+            }
+        }
+
+        /**
+         * Slice 4B. One-way for the user: no build ships that downgrades back to 23, which is why
+         * [artifactRegistryMigration] has to be restart-safe and idempotent rather than merely
+         * correct on the happy path.
+         */
+        val MIGRATION_23_24: Migration = artifactRegistryMigration()
+
+        internal fun artifactRegistryMigration(
+            idFactory: ArtifactIdFactory = RandomArtifactIdFactory,
+            nowMillis: () -> Long = System::currentTimeMillis
+        ): Migration = object : Migration(23, 24) {
+            private val step = ArtifactRegistryMigration(idFactory, nowMillis)
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+                step.createRegistryTable(db)
+                step.mintPendingRefs(db)
             }
         }
 

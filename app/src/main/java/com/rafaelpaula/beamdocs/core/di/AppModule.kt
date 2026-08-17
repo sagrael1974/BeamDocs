@@ -15,6 +15,10 @@ import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
@@ -115,7 +119,8 @@ object DatabaseModule {
             AppDatabase.MIGRATION_19_20,
             AppDatabase.MIGRATION_20_21,
             AppDatabase.MIGRATION_21_22,
-            AppDatabase.MIGRATION_22_23
+            AppDatabase.MIGRATION_22_23,
+            AppDatabase.MIGRATION_23_24
         ).build()
 
     @Provides
@@ -142,6 +147,13 @@ object DatabaseModule {
     @Provides
     fun providePendingScanSessionDao(db: AppDatabase): PendingScanSessionDao =
         db.pendingScanSessionDao()
+
+    @Provides
+    fun provideArtifactRegistryDao(db: AppDatabase): ArtifactRegistryDao = db.artifactRegistryDao()
+
+    @Provides
+    fun provideLegacyArtifactLocatorDao(db: AppDatabase): LegacyArtifactLocatorDao =
+        db.legacyArtifactLocatorDao()
 
     @Provides
     @Singleton
@@ -209,6 +221,12 @@ abstract class RepositoryModule {
     abstract fun bindDocumentsRepository(
         impl: DocumentsRepositoryImpl
     ): DocumentsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindArtifactRegistry(
+        impl: RoomArtifactRegistry
+    ): ArtifactRegistry
 
     @Binds
     @Singleton

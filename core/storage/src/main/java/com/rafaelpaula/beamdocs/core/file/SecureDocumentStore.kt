@@ -104,3 +104,17 @@ enum class SecureTextArtifactKind {
     OCR_DERIVED_SEGMENTS,
     OCR_DERIVED_SMART_SUMMARY
 }
+
+/**
+ * On-disk shape of a stored text artifact.
+ *
+ * The columns that hold these values — `document_ocr_artifacts.layoutJson` and its siblings — hold
+ * *either* a path to a stored artifact *or* the text inline, and [readTextArtifact] tells them apart
+ * by asking the filesystem. The database migration of slice 4B cannot ask (ADR-3), so it matches on
+ * this shape instead. Both readings therefore have to agree on one owner for it, which is this
+ * object.
+ */
+object SecureTextArtifactNaming {
+    const val DIRECTORY = "SecureTextArtifacts"
+    const val EXTENSION = "bdtxt"
+}

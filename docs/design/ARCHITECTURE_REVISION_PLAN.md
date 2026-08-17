@@ -353,9 +353,80 @@ around — see ADR-1 (fourth kind) and ADR-2 (inbound edges).
 
 ## Slice 4B — Database migration, dual-read
 
+**Protected:** data model and migrations.
+
+**Approved 2026-08-17.** Rafael approved this scope: `AppDatabase` 23 → 24, the
+registry table, the data-layer dual-read adapter and the three migration tests.
+No filesystem work, no backup format change, no call-site moves — after 4B the
+app behaves exactly as before.
+
+Approved together with the intent to carry the chain through to 4F. That
+condition is part of the decision, not a hope: the transitional state is the most
+complex of the three (legacy columns *and* registry *and* dual-read), so stopping
+after 4B or 4C leaves more complexity than today with none of the benefit.
+
 Legacy columns → UUID registry in `MIGRATION_PENDING`. No filesystem access
 (ADR-3). Dual-read so a rollback still resolves artifacts. Tests: upgrade from
 23, restart mid-migration, idempotent re-run.
+
+The migration is one-way for the user — no downgrade to 23 after the update
+ships — so the restart-safety and idempotence tests are entry conditions for the
+commit, and QA runs on a device with real documents and a backup taken first.
+
+Open decisions 2 and 3 do **not** block this slice: UUID-shaped on-disk names are
+a 4E question and the restore re-verify/mint choice is a 4D question.
+
+**Outcome (landed).** `AppDatabase` is at 24 with `artifact_registry`
+(`ArtifactRegistryEntity`, `ArtifactRegistryDao`), and `MIGRATION_23_24` mints one
+`MIGRATION_PENDING` row per legacy locator. No filesystem call anywhere on the
+path; nothing writes through the registry yet, so the app behaves exactly as
+before.
+
+Two gaps in the 4A contract had to be closed first, because the migration could
+not otherwise represent what ADR-3 tells it to mint:
+
+- **`ArtifactOwnerType` is a `(table, column)` pair, not a table.** The
+  back-reference is `ownerType + ownerId` and nothing else, so a row owning two
+  locators needs two owner types. `pending_scan_sessions` owns `stagedPdfRef`
+  *and* `thumbnailRef`; `document_ocr_artifacts` owns three text-artifact
+  columns. Seven entries now, and the enum names are part of the storage format.
+- **`ArtifactOwner.id` is text.** `pending_scan_sessions` is keyed by a `String`
+  session id, so a `Long` owner id could not address it. The `Long` constructor
+  survives for the row-id tables and still rejects unpersisted rows.
+
+**What the migration deliberately skips.** `document_ocr_artifacts.layoutJson`
+and its two siblings hold *either* a path to a stored artifact *or* the text
+inline. `readTextArtifact` tells them apart by asking the filesystem, which ADR-3
+forbids here, so the migration matches the on-disk shape instead —
+`%/SecureTextArtifacts/%.bdtxt`, now owned by `SecureTextArtifactNaming` so both
+readings agree on one definition. Inline text gets no ref, because there is no
+artifact behind it.
+
+`document_ocr_derived_caches` holds three more columns of the same kind and is
+**not** covered: ADR-3 does not name it, and a derived cache is regenerable
+rather than migratable. 4F has to either confirm that reading or extend 4B's
+locator list before it drops anything.
+
+The dual-read adapter is `LegacyArtifactLocatorResolver` over
+`LegacyArtifactLocatorDao`, both in `:data:documents`. `classify` splits a column
+value into `Ref` / `Legacy` / `Absent` — a well-formed ref of the *wrong* kind is
+`Absent`, never a fallback to the legacy branch, because a decodable ref is never
+a file name. `legacyValueOf` dereferences the back-reference and returns nothing
+once the column has been rewritten to a ref. `RoomArtifactRegistry` owns the IO
+dispatcher and applies every transition as a compare-and-set on the previous
+state, so a row another writer moved is reported rejected rather than
+overwritten.
+
+Idempotence is structural, not incidental: the unique index on
+`(ownerType, ownerId)` constrains pending rows only — SQLite treats NULLs as
+distinct, so materialised rows, whose back-reference is dropped, are unaffected —
+and every locator's `SELECT` excludes owners the registry already covers.
+
+27 JVM unit tests (mapper, resolver, registry) and four instrumented migration
+tests: full mint, inline OCR text left alone, restart with refs already present,
+and an idempotent re-run. **The instrumented tests were not executed** — no
+device or emulator was attached — so device QA is still an entry condition, on
+real documents with a backup taken first.
 
 ## Slice 4C — Call-site migration
 
@@ -694,7 +765,7 @@ build.
 | 2 FolderCommands | medium | Smart Org | — |
 | 3 Chrome / Folder Hub seam | low | — | — |
 | 4A Contracts | low | — | 1A |
-| 4B DB migration | **high** | **data model** | 4A |
+| 4B DB migration | **high** | **data model** — landed 2026-08-17 | 4A |
 | 4C Call sites | medium | — | 4B |
 | 4D Backup compatibility | **high** | **backup/restore** | 4C |
 | 4E `ArtifactMaterializer` | medium | data model | 4D |
@@ -797,7 +868,13 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
 
 # Open decisions for Rafael
 
-1. Scope approval for the protected slices: 2, 4B, 4D, 4E, 4F, 5, 8, 9, 10, 12B.
+1. Scope approval for the protected slices. **4B landed (2026-08-17)** under its
+   own approval, along with the direction through to 4F; 2 landed the same way.
+   Still open: 4D, 4E, 4F, 5, 8, 9, 10, 12B — each needs its own approval at the
+   time it starts, because an approved direction is not an approved slice.
+6. `document_ocr_derived_caches` was left out of the 4B locator list (see that
+   slice). Either 4F confirms a derived cache is regenerable rather than
+   migratable, or the three columns get refs before legacy removal.
 2. ADR-1: do on-disk artifact names become UUID-shaped? Recommended yes, via the
    4E materialiser — never during migration, never by lazy rename.
 3. ADR-2: on restore, re-verify an existing `MISSING` ref, or mint a new one?

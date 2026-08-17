@@ -9,29 +9,51 @@ package com.rafaelpaula.beamdocs.core.artifact
  */
 data class ArtifactOwner(
     val type: ArtifactOwnerType,
-    val id: Long
+    val id: String
 ) {
     init {
-        require(id > 0L) { "ArtifactOwner id must be a persisted row id." }
+        require(id.isNotBlank()) { "ArtifactOwner id must be a persisted row key." }
+    }
+
+    constructor(type: ArtifactOwnerType, rowId: Long) : this(type, rowId.toString()) {
+        require(rowId > 0L) { "ArtifactOwner id must be a persisted row id." }
     }
 }
 
 /**
- * The legacy locator columns ADR-3 mints refs for. Each owner type resolves exactly one artifact
- * [kind]; a record pairing the two differently is a programming error, not a data condition.
+ * The legacy locator columns ADR-3 mints refs for. One entry per `(table, column)` pair, because the
+ * back-reference is `ownerType + ownerId` and nothing else: a row that owns two locators needs two
+ * owner types to stay unambiguous. Each owner type resolves exactly one artifact [kind]; a record
+ * pairing the two differently is a programming error, not a data condition.
+ *
+ * The [name] of each entry is persisted by the registry and is therefore part of the storage format.
  */
 enum class ArtifactOwnerType(val kind: ArtifactKind) {
-    /** `DocumentEntity.fileUri`. */
+    /** `documents.fileUri`. */
     DOCUMENT_PDF(ArtifactKind.DOCUMENT_PDF),
 
-    /** `DocumentEntity.thumbnailUri`. */
+    /** `documents.thumbnailUri`. */
     DOCUMENT_THUMBNAIL(ArtifactKind.DOCUMENT_THUMBNAIL),
 
-    /** `PendingScanSessionEntity`. */
-    PENDING_SCAN_SESSION(ArtifactKind.STAGED_PDF),
+    /** `pending_scan_sessions.stagedPdfRef`. */
+    PENDING_SCAN_PDF(ArtifactKind.STAGED_PDF),
 
-    /** `DocumentOcrArtifactEntity`. */
-    DOCUMENT_OCR_ARTIFACT(ArtifactKind.DOCUMENT_TEXT_ARTIFACT)
+    /** `pending_scan_sessions.thumbnailRef`. */
+    PENDING_SCAN_THUMBNAIL(ArtifactKind.DOCUMENT_THUMBNAIL),
+
+    /** `document_ocr_artifacts.layoutJson`, when it holds a stored artifact rather than inline text. */
+    DOCUMENT_OCR_LAYOUT(ArtifactKind.DOCUMENT_TEXT_ARTIFACT),
+
+    /** `document_ocr_artifacts.extractedTextSnapshot`, same condition. */
+    DOCUMENT_OCR_TEXT_SNAPSHOT(ArtifactKind.DOCUMENT_TEXT_ARTIFACT),
+
+    /** `document_ocr_artifacts.qualitySummaryJson`, same condition. */
+    DOCUMENT_OCR_QUALITY_SUMMARY(ArtifactKind.DOCUMENT_TEXT_ARTIFACT);
+
+    companion object {
+        fun fromNameOrNull(value: String?): ArtifactOwnerType? =
+            entries.firstOrNull { it.name == value }
+    }
 }
 
 /**

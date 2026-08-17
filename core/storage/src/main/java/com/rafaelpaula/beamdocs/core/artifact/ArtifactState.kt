@@ -22,7 +22,15 @@ enum class ArtifactState {
     EXPIRED,
 
     /** Deliberately removed. Terminal; the ref is never reused. */
-    DELETED
+    DELETED;
+
+    companion object {
+        /**
+         * The [name] of each entry is persisted by the registry and is part of the storage format.
+         * An unknown value is a corrupt row, which the data adapter drops rather than guesses at.
+         */
+        fun fromNameOrNull(value: String?): ArtifactState? = entries.firstOrNull { it.name == value }
+    }
 }
 
 /**

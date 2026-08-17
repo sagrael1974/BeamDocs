@@ -873,12 +873,12 @@ class EncryptedSecureDocumentStore @Inject constructor(
     private companion object {
         const val SECURE_DOCUMENTS_DIR = "SecureDocuments"
         const val SECURE_THUMBNAILS_DIR = "SecureThumbnails"
-        const val SECURE_TEXT_ARTIFACTS_DIR = "SecureTextArtifacts"
+        val SECURE_TEXT_ARTIFACTS_DIR = SecureTextArtifactNaming.DIRECTORY
         const val READABLE_CACHE_DIR = "SecureDocumentRead"
         const val READABLE_THUMBNAIL_CACHE_DIR = "SecureThumbnailRead"
         const val SECURE_DOCUMENT_EXTENSION = "bdpdf"
         const val SECURE_THUMBNAIL_EXTENSION = "bdthumb"
-        const val SECURE_TEXT_ARTIFACT_EXTENSION = "bdtxt"
+        val SECURE_TEXT_ARTIFACT_EXTENSION = SecureTextArtifactNaming.EXTENSION
         const val READABLE_CACHE_TTL_MILLIS = 10 * 60 * 1000L
         const val READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS = 30 * 1000L
         const val READABLE_CACHE_COPY_BUFFER_BYTES = 256 * 1024
