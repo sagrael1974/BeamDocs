@@ -1,0 +1,175 @@
+package com.rafaelpaula.beamdocs.documents.data.local.artifact
+
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactFailure
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactWriteResult
+import com.rafaelpaula.beamdocs.core.artifact.DocumentArtifactStore
+import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+/**
+ * The staged half of dual-read: registration, promotion into a saved document, and the removal
+ * paths a discarded or expired session runs. Every failure exit here deletes a file or retires a
+ * row, so each one is pinned.
+ */
+class RegistryPendingScanArtifactAccessTest {
+
+    private val stagedId = ArtifactId("3f1a6b2c-9d4e-4a7b-8c1d-0e2f3a4b5c6d")
+    private val documentId = ArtifactId("8b2c1d0e-2f3a-4b5c-6d7e-8f9a0b1c2d3e")
+    private val stagedRef = StagedPdfRef(stagedId)
+    private val stagedLocator = "spdf:${stagedId.value}"
+    private val storageKey = "spdf-${stagedId.value}"
+
+    private val registry: ArtifactRegistry = mock()
+    private val locatorDao: LegacyArtifactLocatorDao = mock()
+    private val artifactStore: DocumentArtifactStore = mock()
+    private val documentStore: SecureDocumentStore = mock()
+
+    private fun access(scheduler: TestCoroutineScheduler): RegistryPendingScanArtifactAccess {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
+        val locators = LegacyArtifactLocatorResolver(registry, locatorDao, dispatchers)
+        return RegistryPendingScanArtifactAccess(
+            registry = registry,
+            locators = locators,
+            artifactPaths = DocumentArtifactPaths(
+                locators = locators,
+                materializedPaths = ArtifactStoragePathResolver(registry, documentStore)
+            ),
+            artifactStore = artifactStore,
+            documentStore = documentStore,
+            dispatchers = dispatchers
+        )
+    }
+
+    private fun registeredStaged() = ArtifactRecord(
+        ref = stagedRef,
+        state = ArtifactState.REGISTERED,
+        storageKey = storageKey,
+        updatedAtMillis = 1L
+    )
+
+    @Test
+    fun `registration returns the ref the copy landed under`() = runTest {
+        whenever(registry.mint(ArtifactKind.STAGED_PDF)).thenReturn(stagedRef)
+        whenever(registry.recordOf(stagedRef)).thenReturn(registeredStaged())
+        whenever(documentStore.copyArtifactToStorageKey("staged.pdf", storageKey, ArtifactKind.STAGED_PDF))
+            .thenReturn(SecureArtifactCopyResult.Created)
+
+        assertEquals(stagedLocator, access(testScheduler).register("staged.pdf"))
+    }
+
+    /** A copy that never landed must retire its row rather than leave a ref pointing at nothing. */
+    @Test
+    fun `a failed copy retires the minted ref`() = runTest {
+        whenever(registry.mint(ArtifactKind.STAGED_PDF)).thenReturn(stagedRef)
+        whenever(registry.recordOf(stagedRef)).thenReturn(registeredStaged())
+        whenever(documentStore.copyArtifactToStorageKey(any(), any(), any()))
+            .thenReturn(SecureArtifactCopyResult.Failed)
+
+        assertNull(access(testScheduler).register("staged.pdf"))
+        verify(registry).updateState(stagedRef, ArtifactState.DELETED)
+    }
+
+    @Test
+    fun `a registered staged pdf is promoted through the artifact store`() = runTest {
+        whenever(registry.recordOf(stagedRef)).thenReturn(registeredStaged())
+        whenever(artifactStore.promoteStaged(stagedRef, ArtifactKind.DOCUMENT_PDF))
+            .thenReturn(ArtifactWriteResult.Written(DocumentPdfRef(documentId)))
+
+        assertEquals(
+            "dpdf:${documentId.value}",
+            access(testScheduler).promoteToDocumentPdf(stagedLocator)
+        )
+        verify(documentStore, never()).securePdf(any())
+    }
+
+    @Test
+    fun `a failed promotion reports no locator`() = runTest {
+        whenever(registry.recordOf(stagedRef)).thenReturn(registeredStaged())
+        whenever(artifactStore.promoteStaged(stagedRef, ArtifactKind.DOCUMENT_PDF))
+            .thenReturn(ArtifactWriteResult.Failed(ArtifactFailure.IO_ERROR))
+
+        assertNull(access(testScheduler).promoteToDocumentPdf(stagedLocator))
+    }
+
+    /** A session created before this slice still holds a path, and keeps the pre-slice behaviour. */
+    @Test
+    fun `a legacy staged path is still encrypted in place`() = runTest {
+        whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.bdpdf")
+
+        assertEquals("secure.bdpdf", access(testScheduler).promoteToDocumentPdf("staged.pdf"))
+        verify(artifactStore, never()).promoteStaged(any(), any())
+    }
+
+    @Test
+    fun `removing a legacy value deletes the file it names`() = runTest {
+        access(testScheduler).remove("staged.pdf", ArtifactKind.STAGED_PDF)
+
+        verify(documentStore).deleteArtifact("staged.pdf")
+        verify(artifactStore, never()).delete(any())
+    }
+
+    /**
+     * A ref that has not materialised yet still points at a legacy file. Flipping the row to
+     * `DELETED` without removing that file would orphan it for good.
+     */
+    @Test
+    fun `removing a pending ref deletes the legacy file it still points at`() = runTest {
+        whenever(registry.recordOf(stagedRef)).thenReturn(
+            ArtifactRecord(
+                ref = stagedRef,
+                state = ArtifactState.MIGRATION_PENDING,
+                legacyOwner = ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_PDF, id = "session-1"),
+                updatedAtMillis = 1L
+            )
+        )
+        whenever(locatorDao.pendingScanPdf("session-1")).thenReturn("staged.pdf")
+
+        access(testScheduler).remove(stagedLocator, ArtifactKind.STAGED_PDF)
+
+        verify(documentStore).deleteArtifact("staged.pdf")
+        verify(artifactStore).delete(stagedRef)
+    }
+
+    @Test
+    fun `removing nothing touches no storage`() = runTest {
+        access(testScheduler).remove(null, ArtifactKind.STAGED_PDF)
+
+        verify(documentStore, never()).deleteArtifact(any())
+        verify(artifactStore, never()).delete(any())
+    }
+
+    @Test
+    fun `a staged path resolves through the registry storage key`() = runTest {
+        whenever(registry.recordOf(stagedRef)).thenReturn(registeredStaged())
+        whenever(documentStore.artifactPath(eq(storageKey), eq(ArtifactKind.STAGED_PDF)))
+            .thenReturn("/data/SecureDocuments/$storageKey.bdpdf")
+
+        assertEquals(
+            "/data/SecureDocuments/$storageKey.bdpdf",
+            access(testScheduler).stagedPdfPath(stagedLocator)
+        )
+    }
+}

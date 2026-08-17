@@ -81,7 +81,8 @@ class RoomArtifactMaterializationStore @Inject constructor(
         ArtifactOwnerType.DOCUMENT_OCR_LAYOUT -> owner.rowId()?.let { locatorDao.ocrLayout(it) }
         ArtifactOwnerType.DOCUMENT_OCR_TEXT_SNAPSHOT -> owner.rowId()?.let { locatorDao.ocrTextSnapshot(it) }
         ArtifactOwnerType.DOCUMENT_OCR_QUALITY_SUMMARY -> owner.rowId()?.let { locatorDao.ocrQualitySummary(it) }
-        ArtifactOwnerType.PENDING_SCAN_PDF, ArtifactOwnerType.PENDING_SCAN_THUMBNAIL -> null
+        ArtifactOwnerType.PENDING_SCAN_PDF -> locatorDao.pendingScanPdf(owner.id)
+        ArtifactOwnerType.PENDING_SCAN_THUMBNAIL -> locatorDao.pendingScanThumbnail(owner.id)
     }?.takeUnless(ArtifactRefCodec::looksLikeRef)
 
     private suspend fun replaceOwner(owner: ArtifactOwner, legacy: String, ref: String): Int = when (owner.type) {
@@ -90,7 +91,8 @@ class RoomArtifactMaterializationStore @Inject constructor(
         ArtifactOwnerType.DOCUMENT_OCR_LAYOUT -> owner.rowId()?.let { locatorDao.replaceOcrLayout(it, legacy, ref) } ?: 0
         ArtifactOwnerType.DOCUMENT_OCR_TEXT_SNAPSHOT -> owner.rowId()?.let { locatorDao.replaceOcrTextSnapshot(it, legacy, ref) } ?: 0
         ArtifactOwnerType.DOCUMENT_OCR_QUALITY_SUMMARY -> owner.rowId()?.let { locatorDao.replaceOcrQualitySummary(it, legacy, ref) } ?: 0
-        ArtifactOwnerType.PENDING_SCAN_PDF, ArtifactOwnerType.PENDING_SCAN_THUMBNAIL -> 0
+        ArtifactOwnerType.PENDING_SCAN_PDF -> locatorDao.replacePendingScanPdf(owner.id, legacy, ref)
+        ArtifactOwnerType.PENDING_SCAN_THUMBNAIL -> locatorDao.replacePendingScanThumbnail(owner.id, legacy, ref)
     }
 
     private fun ArtifactOwner.rowId(): Long? = id.toLongOrNull()?.takeIf { it > 0L }

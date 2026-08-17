@@ -189,7 +189,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
 
     private fun renderPreview(session: PendingScanSession) {
         viewModelScope.launch {
-            val preview = when (val result = stagedPdfPreviewLoader.renderFirstPage(session.stagedPdfRef)) {
+            val preview = when (val result = stagedPdfPreviewLoader.renderFirstPage(session.stagedPdfPath)) {
                 is StagedPdfPreviewResult.Error -> PostScanReviewSessionPreview.Error(result.error)
                 is StagedPdfPreviewResult.Ready -> PostScanReviewSessionPreview.Ready(result.bitmap)
             }
@@ -245,7 +245,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
             val result = try {
                 stagedPreSaveHeaderRecognition(
                     sessionId = session.sessionId,
-                    stagedPdfRef = session.stagedPdfRef,
+                    stagedPdfPath = session.stagedPdfPath,
                     createdAtMillis = session.createdAt
                 )
             } catch (error: CancellationException) {

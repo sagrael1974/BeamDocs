@@ -387,7 +387,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
         storageKey: String,
         kind: ArtifactKind
     ): SecureArtifactCopyResult {
-        if (kind == ArtifactKind.STAGED_PDF) return SecureArtifactCopyResult.Failed
         val source = File(sourcePath)
         if (!source.exists() || !source.isFile || !source.canRead()) {
             return SecureArtifactCopyResult.SourceMissing

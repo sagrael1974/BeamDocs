@@ -3,7 +3,9 @@ package com.rafaelpaula.beamdocs.documents.data.staging
 import android.content.ContentResolver
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationFailureReason
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
 import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
@@ -57,6 +59,7 @@ class DataPendingScanSessionCreatorTest {
     private lateinit var normalizer: PdfA4Normalizer
     private lateinit var inspector: PdfPageFormatInspector
     private lateinit var sessions: RecordingSessions
+    private lateinit var stagedArtifacts: RecordingStagedArtifacts
     private lateinit var documentCount: MutableStateFlow<Int>
     private lateinit var creator: DataPendingScanSessionCreator
 
@@ -69,6 +72,7 @@ class DataPendingScanSessionCreatorTest {
         normalizer = mock()
         inspector = mock()
         sessions = RecordingSessions()
+        stagedArtifacts = RecordingStagedArtifacts()
         documentCount = MutableStateFlow(0)
         whenever(store.createDocumentFile(any())).thenReturn(File("build/test-pending-session/a4-normalized.pdf"))
         whenever(normalizer.normalize(any(), any(), any())).thenReturn(
@@ -101,6 +105,7 @@ class DataPendingScanSessionCreatorTest {
                 }
             ),
             pendingScanSessionRepository = sessions,
+            stagedArtifacts = stagedArtifacts,
             privacyLogger = PrivacyLogger(),
             dispatchers = dispatchers
         )
@@ -116,9 +121,12 @@ class DataPendingScanSessionCreatorTest {
 
         assertTrue(result is PendingScanSessionCreationResult.Success)
         assertEquals(2, (result as PendingScanSessionCreationResult.Success).pageCount)
-        assertEquals("saved.pdf", sessions.sessions.single().stagedPdfRef)
+        assertEquals(listOf("saved.pdf"), stagedArtifacts.registered)
+        assertEquals("ref:saved.pdf", sessions.sessions.single().stagedPdfRef)
         assertEquals(PendingScanSessionStatus.READY_FOR_REVIEW, sessions.sessions.single().status)
-        verify(store, never()).deleteArtifact("saved.pdf")
+        // The session points at the registered copy, so the pipeline's own staged file goes.
+        verify(store).deleteArtifact("saved.pdf")
+        assertTrue(stagedArtifacts.removed.isEmpty())
     }
 
     @Test
@@ -164,6 +172,7 @@ class DataPendingScanSessionCreatorTest {
         verify(store).deleteArtifact("saved.pdf")
         verify(store).deleteArtifact("cleaned.pdf")
         verify(store, times(3)).deleteArtifact(any())
+        assertEquals(stagedArtifacts.registered.map { "ref:$it" }, stagedArtifacts.removed)
     }
 
     @Test
@@ -175,9 +184,9 @@ class DataPendingScanSessionCreatorTest {
         whenever(store.validatePdf("optimized.pdf")).thenReturn(PdfValidationResult.Valid(2, 1_700_000))
 
         assertTrue(creator(scanRequest()) is PendingScanSessionCreationResult.Success)
-        assertEquals("optimized.pdf", sessions.sessions.single().stagedPdfRef)
+        assertEquals("ref:optimized.pdf", sessions.sessions.single().stagedPdfRef)
         verify(store).deleteArtifact("saved.pdf")
-        verify(store, never()).deleteArtifact("optimized.pdf")
+        verify(store).deleteArtifact("optimized.pdf")
     }
 
     private fun scanRequest(
@@ -219,8 +228,28 @@ private class RecordingSessions : PendingScanSessionRepository {
     override suspend fun updateStatus(sessionId: String, status: PendingScanSessionStatus, errorCode: String?, updatedAt: Long) = Unit
     override suspend fun markSessionActive(sessionId: String, lastOpenedAt: Long, activeLeaseUntil: Long) = Unit
     override suspend fun attachFinalizedArtifacts(sessionId: String, documentId: Long, thumbnailRef: String?, updatedAt: Long) = Unit
+    override suspend fun promoteStagedPdf(sessionId: String): String? = null
+    override suspend fun discardPromotedPdf(locator: String?) = Unit
     override suspend fun deleteSession(sessionId: String) = Unit
     override suspend fun cleanupExpiredSessions(nowMillis: Long) = PendingScanSessionCleanupResult(0)
+}
+
+private class RecordingStagedArtifacts : PendingScanArtifactAccess {
+    val registered = mutableListOf<String>()
+    val removed = mutableListOf<String>()
+
+    override suspend fun stagedPdfPath(stored: String?): String? = stored?.removePrefix("ref:")
+
+    override suspend fun register(stagedPath: String): String? {
+        registered += stagedPath
+        return "ref:$stagedPath"
+    }
+
+    override suspend fun promoteToDocumentPdf(stored: String?): String? = null
+
+    override suspend fun remove(stored: String?, kind: ArtifactKind) {
+        stored?.let { removed += it }
+    }
 }
 
 private class RecordingOptimizer : ScanPdfOptimizer {

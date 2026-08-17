@@ -13,15 +13,22 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Inject
 
 interface StagedPdfPreviewLoader {
-    suspend fun renderFirstPage(stagedPdfRef: String): StagedPdfPreviewResult
+    /**
+     * [stagedPdfPath] is the value the data layer resolved onto the session. `null` means there is
+     * no readable staged file, never a reason to fall back to the stored locator.
+     */
+    suspend fun renderFirstPage(stagedPdfPath: String?): StagedPdfPreviewResult
 }
 
 class PdfSessionStagedPdfPreviewLoader @Inject constructor(
     private val sessionManager: PdfViewerSessionManager
 ) : StagedPdfPreviewLoader {
-    override suspend fun renderFirstPage(stagedPdfRef: String): StagedPdfPreviewResult {
+    override suspend fun renderFirstPage(stagedPdfPath: String?): StagedPdfPreviewResult {
+        if (stagedPdfPath == null) {
+            return StagedPdfPreviewResult.Error(StagedPdfPreviewError.SourceUnavailable)
+        }
         return when (val result = sessionManager.openSession(
-            pdfPath = stagedPdfRef,
+            pdfPath = stagedPdfPath,
             purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW
         )) {
             is PdfViewerSessionOpenResult.Error -> StagedPdfPreviewResult.Error(result.error.toPreviewError())

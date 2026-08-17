@@ -52,7 +52,7 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
             status = PendingScanSessionStatus.FINALIZING
         )
 
-        val artifacts = FinalizeArtifacts(documentStore)
+        val artifacts = FinalizeArtifacts(documentStore, pendingScanSessionRepository)
         val documentId = try {
             val thumbnailRef = generateThumbnail(session)
             artifacts.thumbnailRef = thumbnailRef
@@ -143,7 +143,7 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
 
     private fun generateThumbnail(session: PendingScanSession): String? =
         try {
-            documentStore.generateThumbnail(session.stagedPdfRef)
+            session.stagedPdfPath?.let(documentStore::generateThumbnail)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {
@@ -151,9 +151,14 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
             null
         }
 
-    private fun securePdf(session: PendingScanSession): String? =
+    /**
+     * The data layer owns the staged-to-document handoff: a registered staged artifact is copied
+     * under a document ref, a legacy staged path is encrypted in place as before. Either way the
+     * returned locator is what `documents.fileUri` stores.
+     */
+    private suspend fun securePdf(session: PendingScanSession): String? =
         try {
-            documentStore.securePdf(session.stagedPdfRef)
+            pendingScanSessionRepository.promoteStagedPdf(session.sessionId)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {
@@ -207,16 +212,22 @@ sealed interface FinalizePendingScanSessionResult {
     data object Failed : FinalizePendingScanSessionResult
 }
 
+/**
+ * The artifacts a failed finalization has to take back. The thumbnail is a freshly generated file
+ * this use case owns; the promoted PDF is a data-layer locator, so its removal goes back through
+ * the repository that minted it.
+ */
 private class FinalizeArtifacts(
-    private val documentStore: SecureDocumentStore
+    private val documentStore: SecureDocumentStore,
+    private val pendingScanSessionRepository: PendingScanSessionRepository
 ) {
     var thumbnailRef: String? = null
     var securePdfRef: String? = null
     var documentId: Long? = null
 
-    fun cleanupBeforeDocumentRow() {
+    suspend fun cleanupBeforeDocumentRow() {
         if (documentId != null) return
         thumbnailRef?.let(documentStore::deleteArtifact)
-        securePdfRef?.let(documentStore::deleteArtifact)
+        pendingScanSessionRepository.discardPromotedPdf(securePdfRef)
     }
 }

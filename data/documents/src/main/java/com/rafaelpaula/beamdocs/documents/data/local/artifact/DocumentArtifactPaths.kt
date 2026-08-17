@@ -34,6 +34,9 @@ class DocumentArtifactPaths @Inject constructor(
     /** The path `documents.fileUri` currently resolves to, or `null` when there is none. */
     suspend fun pdfPath(stored: String?): String? = pathOf(stored, ArtifactKind.DOCUMENT_PDF)
 
+    /** The path `pending_scan_sessions.stagedPdfRef` currently resolves to, or `null`. */
+    suspend fun stagedPdfPath(stored: String?): String? = pathOf(stored, ArtifactKind.STAGED_PDF)
+
     /** The path `documents.thumbnailUri` currently resolves to, or `null` when there is none. */
     suspend fun thumbnailPath(stored: String?): String? =
         pathOf(stored, ArtifactKind.DOCUMENT_THUMBNAIL)

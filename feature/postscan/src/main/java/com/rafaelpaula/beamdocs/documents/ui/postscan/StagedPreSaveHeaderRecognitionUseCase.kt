@@ -19,9 +19,10 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 
 interface StagedPreSaveHeaderRecognitionUseCase {
+    /** [stagedPdfPath] is the resolved staged file; `null` yields [PreSaveHeaderRecognitionStatus.NO_SIGNAL]. */
     suspend operator fun invoke(
         sessionId: String,
-        stagedPdfRef: String,
+        stagedPdfPath: String?,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult
 }
@@ -33,16 +34,19 @@ class DefaultStagedPreSaveHeaderRecognitionUseCase @Inject constructor(
 ) : StagedPreSaveHeaderRecognitionUseCase {
     override suspend operator fun invoke(
         sessionId: String,
-        stagedPdfRef: String,
+        stagedPdfPath: String?,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult {
+        if (stagedPdfPath == null) {
+            return PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.NO_SIGNAL)
+        }
         val startedAt = System.currentTimeMillis()
         privacyLogger.debug(
             SafeErrorCode.of("presave_header_staged_started"),
             PrivacyMetadata.of("source" to PrivacySafeString.safe(SOURCE_STAGED))
         )
         val result = runCatching {
-            documentStore.withReadablePdfSuspending(stagedPdfRef, ReadablePdfPurpose.OCR) { readablePdf ->
+            documentStore.withReadablePdfSuspending(stagedPdfPath, ReadablePdfPurpose.OCR) { readablePdf ->
                 recognizer.recognize(
                     readablePdfPath = readablePdf.absolutePath,
                     createdAtMillis = createdAtMillis

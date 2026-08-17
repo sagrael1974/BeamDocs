@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
@@ -18,7 +17,6 @@ interface PendingScanSessionDiscarder {
 class DiscardPendingScanSessionUseCase @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val documentsRepository: DocumentsRepository,
-    private val documentStore: SecureDocumentStore,
     private val ocrScheduler: OcrScheduler,
     private val finalizeScheduler: PendingScanSessionFinalizeScheduler
 ) : PendingScanSessionDiscarder {
@@ -39,9 +37,9 @@ class DiscardPendingScanSessionUseCase @Inject constructor(
                 }
                 if (session.documentId == null) {
                     documentsRepository.deletePendingDocumentForSession(session.sessionId)?.let(ocrScheduler::cancel)
-                    session.thumbnailRef?.let(documentStore::deleteArtifact)
                 }
-                documentStore.deleteArtifact(session.stagedPdfRef)
+                // Deleting the session releases the staged PDF, and the pending thumbnail too
+                // whenever no document claimed it.
                 pendingScanSessionRepository.deleteSession(session.sessionId)
                 DiscardPendingScanSessionResult.Discarded
             } catch (cancellation: CancellationException) {

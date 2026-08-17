@@ -114,7 +114,7 @@ class PostScanReviewSessionViewModelTest {
         val firstResult = CompletableDeferred<PreSaveHeaderRecognitionResult>()
         stagedRecognition.pendingResults += firstResult
         repository.emit(readySession("session-1"))
-        repository.emit(readySession("session-2").copy(stagedPdfRef = "staged-2.pdf"))
+        repository.emit(readySession("session-2").copy(stagedPdfRef = "spdf:staged-2", stagedPdfPath = "staged-2.pdf"))
         val viewModel = viewModel()
 
         viewModel.loadSession("session-1")
@@ -391,7 +391,8 @@ class PostScanReviewSessionViewModelTest {
         PendingScanSession(
             sessionId = sessionId,
             sourceType = PendingScanSessionSourceType.SCAN,
-            stagedPdfRef = "staged.pdf",
+            stagedPdfRef = "spdf:staged",
+            stagedPdfPath = "staged.pdf",
             displayName = "Scan.pdf",
             pageCount = 1,
             requiresSignature = false,
@@ -447,10 +448,10 @@ private class RecordingCompleter : PendingScanSessionReviewCompleter {
 }
 
 private class RecordingStagedPdfPreviewLoader : StagedPdfPreviewLoader {
-    val renderedRefs = mutableListOf<String>()
+    val renderedRefs = mutableListOf<String?>()
 
-    override suspend fun renderFirstPage(stagedPdfRef: String): StagedPdfPreviewResult {
-        renderedRefs += stagedPdfRef
+    override suspend fun renderFirstPage(stagedPdfPath: String?): StagedPdfPreviewResult {
+        renderedRefs += stagedPdfPath
         return StagedPdfPreviewResult.Ready(bitmap = null)
     }
 }
@@ -464,7 +465,7 @@ private class RecordingStagedPreSaveHeaderRecognitionUseCase : StagedPreSaveHead
 
     override suspend fun invoke(
         sessionId: String,
-        stagedPdfRef: String,
+        stagedPdfPath: String?,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult {
         sessionIds += sessionId
@@ -492,6 +493,10 @@ private class RecordingPendingScanSessionRepository : PendingScanSessionReposito
     override suspend fun upsertSession(session: PendingScanSession) {
         emit(session)
     }
+
+    override suspend fun promoteStagedPdf(sessionId: String): String? = null
+
+    override suspend fun discardPromotedPdf(locator: String?) = Unit
 
     override suspend fun getSession(sessionId: String): PendingScanSession? =
         sessions.value[sessionId]

@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
@@ -21,13 +20,11 @@ import org.mockito.kotlin.whenever
 class DiscardPendingScanSessionUseCaseTest {
     private val sessionRepository: PendingScanSessionRepository = mock()
     private val documentsRepository: DocumentsRepository = mock()
-    private val documentStore: SecureDocumentStore = mock()
     private val ocrScheduler: OcrScheduler = mock()
     private val finalizeScheduler: PendingScanSessionFinalizeScheduler = mock()
     private val useCase = DiscardPendingScanSessionUseCase(
         pendingScanSessionRepository = sessionRepository,
         documentsRepository = documentsRepository,
-        documentStore = documentStore,
         ocrScheduler = ocrScheduler,
         finalizeScheduler = finalizeScheduler
     )
@@ -40,7 +37,6 @@ class DiscardPendingScanSessionUseCaseTest {
 
         assertEquals(DiscardPendingScanSessionResult.Discarded, result)
         verify(finalizeScheduler).cancel("session-1")
-        verify(documentStore).deleteArtifact("staged.pdf")
         verify(documentsRepository).deletePendingDocumentForSession("session-1")
         verify(documentsRepository, never()).deleteDocument(any())
         verify(ocrScheduler, never()).cancel(any())
@@ -70,8 +66,6 @@ class DiscardPendingScanSessionUseCaseTest {
         verify(ocrScheduler).cancel(42L)
         verify(documentsRepository).deleteDocument(42L)
         verify(documentsRepository, never()).deletePendingDocumentForSession(any())
-        verify(documentStore).deleteArtifact("staged.pdf")
-        verify(documentStore, never()).deleteArtifact("thumb.jpg")
         verify(sessionRepository).deleteSession("session-1")
     }
 

@@ -676,8 +676,8 @@ but the registry remains the source of truth so storage naming can evolve withou
 orphaning existing artifacts. The 24 → 25 migration adds the nullable column
 without changing pending rows. `DocumentArtifactStore` is implemented behind the
 existing 4A contract and the data-layer resolver now prefers the pending legacy
-locator, then the stored key for a materialised ref. Staging remains pending until
-Slice 5 moves its path-shaped consumers.
+locator, then the stored key for a materialised ref. Staging remained pending
+until the Slice 5 staging follow-up moved its path-shaped consumers.
 
 **Decision (4E-2, landed).** Materialisation is a deduplicated WorkManager pass
 without a user-visible progress surface. It yields while WorkManager reports
@@ -685,10 +685,11 @@ tagged backup work as enqueued or running; the manual encrypted backup now also
 uses its one unique work name. Copying happens under the new key first, then a
 single Room transaction records `storageKey`/`REGISTERED` and rewrites the owner
 column; only afterwards is the legacy file deleted. A missing source becomes
-`MISSING` without deleting its document. The worker reports processable and
-staging-pending counts separately: `PENDING_SCAN_PDF` and
-`PENDING_SCAN_THUMBNAIL` remain out of scope until Slice 5 moves PostScan's raw
-path consumers.
+`MISSING` without deleting its document. The worker reported processable and
+staging-pending counts separately because `PENDING_SCAN_PDF` and
+`PENDING_SCAN_THUMBNAIL` were held back; the Slice 5 staging follow-up removed
+that exclusion, so staging is now a subset of the processable queue and the
+separate count survives only as an upgrade-QA signal.
 
 ## Slice 4F — Legacy removal
 
@@ -737,6 +738,38 @@ ready-session, invalid-import, validation-cleanup, failed-session-write and
 optimized-replacement paths. The scan feature's 12 platform-boundary baseline
 entries and its constructor baseline are removed. No scan, import, save,
 review, OCR scheduling or persistent-schema semantics changed.
+
+**Outcome (staging follow-up, landed).** Slice 5 left the staged locator itself
+path-shaped: PostScan, the finalize worker and the retention cleanup all read
+`pending_scan_sessions.stagedPdfRef` as a file path, which is why 4E excluded
+`PENDING_SCAN_PDF` and `PENDING_SCAN_THUMBNAIL` from materialisation. The
+follow-up closes that.
+
+`PendingScanArtifactAccess` in `:data:documents` is now the single owner of a
+staged artifact: it registers a validated staged file under an opaque key,
+resolves a stored locator to a readable path, promotes a staged artifact into
+the document artifact a saved row points at, and removes either shape. The
+domain model carries the resolved `PendingScanSession.stagedPdfPath` beside the
+opaque `stagedPdfRef`, so PostScan takes the resolved value and `null` means "no
+readable file" rather than a fallback to the column. `StagedPdfPreviewLoader`,
+the staged header-OCR use case, the review-completion use case and the discard
+use case no longer inject `SecureDocumentStore`; deleting the session is what
+releases its artifacts, and the pending thumbnail still survives exactly when a
+document claimed it.
+
+The staged-to-saved handoff moved with it. `securePdf` on an already-encrypted
+staged artifact would have returned the staged path itself, making the saved
+document and the staging session share one file — and the next session cleanup
+would then delete the saved document's PDF. `DocumentArtifactStore.promoteStaged`
+replaces that call: it copies the staged artifact under a freshly minted document
+ref and leaves the staged ref alone, so an interrupted finalization loses neither
+the copy nor the source. A legacy staged path keeps the pre-slice `securePdf`
+behaviour for the rest of the dual-read window.
+
+With the consumers on the contract, `ArtifactMaterializer` no longer excludes
+staging: the registry query returns every pending row and the pending-scan
+columns gained their rewrite statements, so staging drains to zero on the same
+pass as documents. That was the last blocker on 4F's second entry condition.
 
 ## Slice 6A — Document detail, non-artifact split
 

@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
@@ -19,7 +20,7 @@ import javax.inject.Singleton
 class PendingScanSessionRepositoryImpl @Inject constructor(
     private val dao: PendingScanSessionDao,
     private val documentsRepository: DocumentsRepository,
-    private val documentStore: SecureDocumentStore
+    private val artifacts: PendingScanArtifactAccess
 ) : PendingScanSessionRepository {
 
     override suspend fun upsertSession(session: PendingScanSession) {
@@ -27,10 +28,10 @@ class PendingScanSessionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getSession(sessionId: String): PendingScanSession? =
-        dao.getById(sessionId)?.toDomain()
+        dao.getById(sessionId)?.toDomain(artifacts)
 
     override fun observeSession(sessionId: String): Flow<PendingScanSession?> =
-        dao.observeById(sessionId).map { it?.toDomain() }
+        dao.observeById(sessionId).map { it?.toDomain(artifacts) }
 
     override suspend fun updateStatus(
         sessionId: String,
@@ -73,8 +74,30 @@ class PendingScanSessionRepositoryImpl @Inject constructor(
         )
     }
 
+    override suspend fun promoteStagedPdf(sessionId: String): String? {
+        val session = dao.getById(sessionId) ?: return null
+        return artifacts.promoteToDocumentPdf(session.stagedPdfRef)
+    }
+
+    override suspend fun discardPromotedPdf(locator: String?) {
+        artifacts.remove(locator, ArtifactKind.DOCUMENT_PDF)
+    }
+
+    /**
+     * The staged PDF always goes with the row. The pending thumbnail only goes when no document
+     * claimed it: a finalized session hands its thumbnail to `documents.thumbnailUri`, and deleting
+     * it here would strip the saved document of its preview.
+     */
     override suspend fun deleteSession(sessionId: String) {
+        dao.getById(sessionId)?.let { releaseArtifacts(it) }
         dao.deleteById(sessionId)
+    }
+
+    private suspend fun releaseArtifacts(session: PendingScanSessionEntity) {
+        artifacts.remove(session.stagedPdfRef, ArtifactKind.STAGED_PDF)
+        if (session.documentId == null) {
+            artifacts.remove(session.thumbnailRef, ArtifactKind.DOCUMENT_THUMBNAIL)
+        }
     }
 
     override suspend fun cleanupExpiredSessions(nowMillis: Long): PendingScanSessionCleanupResult {
@@ -87,10 +110,7 @@ class PendingScanSessionRepositoryImpl @Inject constructor(
                     if (documentsRepository.getDocument(documentId) == null) return@forEach
                 }
 
-                documentStore.deleteArtifact(session.stagedPdfRef)
-                if (session.documentId == null) {
-                    session.thumbnailRef?.let(documentStore::deleteArtifact)
-                }
+                releaseArtifacts(session)
                 dao.deleteById(session.sessionId)
                 deletedCount += 1
             }

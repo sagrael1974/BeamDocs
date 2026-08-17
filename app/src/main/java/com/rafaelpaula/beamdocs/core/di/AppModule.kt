@@ -18,6 +18,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
@@ -242,6 +244,12 @@ abstract class RepositoryModule {
     abstract fun bindDocumentArtifactStore(
         impl: RoomDocumentArtifactStore
     ): DocumentArtifactStore
+
+    @Binds
+    @Singleton
+    abstract fun bindPendingScanArtifactAccess(
+        impl: RegistryPendingScanArtifactAccess
+    ): PendingScanArtifactAccess
 
     @Binds
     @Singleton

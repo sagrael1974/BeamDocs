@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionCreatio
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionCreationRequest
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionCreationResult
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionCreator
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
@@ -28,6 +29,7 @@ class DataPendingScanSessionCreator @Inject constructor(
     private val pipeline: PendingScanArtifactPipeline,
     private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
     private val pendingScanSessionRepository: PendingScanSessionRepository,
+    private val stagedArtifacts: PendingScanArtifactAccess,
     private val privacyLogger: PrivacyLogger,
     private val dispatchers: CoroutineDispatchers
 ) : PendingScanSessionCreator {
@@ -57,10 +59,16 @@ class DataPendingScanSessionCreator @Inject constructor(
         metadata: PendingScanArtifactMetadata
     ): PendingScanSessionCreationResult {
         val now = System.currentTimeMillis()
+        val stagedRef = stagedArtifacts.register(artifact.stagedPdfPath)
+        if (stagedRef == null) {
+            pipeline.discard(artifact)
+            privacyLogger.error(SafeErrorCode.of("pending_session_staged_register_failed"))
+            return failure(PendingScanSessionCreationFailure.SAVE_IO_ERROR)
+        }
         val session = PendingScanSession(
             sessionId = UUID.randomUUID().toString(),
             sourceType = request.sourceType.toDomainSourceType(),
-            stagedPdfRef = artifact.stagedPdfPath,
+            stagedPdfRef = stagedRef,
             displayName = metadata.displayName,
             pageCount = metadata.pageCount,
             fileSizeBytes = metadata.fileSizeBytes,
@@ -72,14 +80,20 @@ class DataPendingScanSessionCreator @Inject constructor(
         try {
             pendingScanSessionRepository.upsertSession(session)
         } catch (cancellation: CancellationException) {
-            withContext(NonCancellable) { pipeline.discard(artifact) }
+            withContext(NonCancellable) {
+                stagedArtifacts.discardRegistered(stagedRef)
+                pipeline.discard(artifact)
+            }
             throw cancellation
         } catch (_: Exception) {
+            stagedArtifacts.discardRegistered(stagedRef)
             pipeline.discard(artifact)
             privacyLogger.error(SafeErrorCode.of("pending_session_db_insert_failed"))
             return failure(PendingScanSessionCreationFailure.SESSION_SAVE_FAILED)
         }
-        pipeline.releaseObsoleteInputs(artifact)
+        // The session now points at the registered copy, so the pipeline's own staged file is an
+        // obsolete input like any other.
+        pipeline.discard(artifact)
         return PendingScanSessionCreationResult.Success(session.sessionId, metadata.pageCount)
     }
 

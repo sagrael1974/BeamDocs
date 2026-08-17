@@ -9,6 +9,6 @@ import javax.inject.Inject
 class PostScanPreviewViewModel @Inject constructor(
     private val stagedPdfPreviewLoader: StagedPdfPreviewLoader
 ) : ViewModel() {
-    suspend fun renderFirstPage(stagedPdfRef: String): StagedPdfPreviewResult =
-        stagedPdfPreviewLoader.renderFirstPage(stagedPdfRef)
+    suspend fun renderFirstPage(stagedPdfPath: String?): StagedPdfPreviewResult =
+        stagedPdfPreviewLoader.renderFirstPage(stagedPdfPath)
 }

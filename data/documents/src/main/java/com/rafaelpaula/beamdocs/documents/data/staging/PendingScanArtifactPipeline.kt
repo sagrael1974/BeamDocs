@@ -64,12 +64,6 @@ class PendingScanArtifactPipeline @Inject constructor(
         }
     }
 
-    suspend fun releaseObsoleteInputs(artifact: PreparedPendingScanArtifact) {
-        withContext(dispatchers.io) {
-            artifact.cleanupObsoleteInputs(documentStore)
-        }
-    }
-
     private suspend fun prepareOnIo(
         request: PendingScanSessionCreationRequest
     ): PendingScanArtifactPipelineResult {
@@ -300,9 +294,6 @@ class PreparedPendingScanArtifact internal constructor(
         (listOf(stagedPdfPath) + obsoletePaths).distinct().forEach(documentStore::deleteArtifact)
     }
 
-    internal fun cleanupObsoleteInputs(documentStore: SecureDocumentStore) {
-        obsoletePaths.distinct().forEach(documentStore::deleteArtifact)
-    }
 }
 
 private class PendingSessionArtifacts {

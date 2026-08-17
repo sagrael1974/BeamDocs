@@ -40,6 +40,12 @@ interface LegacyArtifactLocatorDao {
     @Query("UPDATE documents SET thumbnailUri = :ref WHERE id = :documentId AND thumbnailUri = :legacyValue")
     suspend fun replaceDocumentThumbnail(documentId: Long, legacyValue: String, ref: String): Int
 
+    @Query("UPDATE pending_scan_sessions SET stagedPdfRef = :ref WHERE sessionId = :sessionId AND stagedPdfRef = :legacyValue")
+    suspend fun replacePendingScanPdf(sessionId: String, legacyValue: String, ref: String): Int
+
+    @Query("UPDATE pending_scan_sessions SET thumbnailRef = :ref WHERE sessionId = :sessionId AND thumbnailRef = :legacyValue")
+    suspend fun replacePendingScanThumbnail(sessionId: String, legacyValue: String, ref: String): Int
+
     @Query("UPDATE document_ocr_artifacts SET layoutJson = :ref WHERE documentId = :documentId AND layoutJson = :legacyValue")
     suspend fun replaceOcrLayout(documentId: Long, legacyValue: String, ref: String): Int
 

@@ -21,8 +21,8 @@ class PostScanPreviewViewModelTest {
 private class RecordingPreviewLoader : StagedPdfPreviewLoader {
     var receivedRef: String? = null
 
-    override suspend fun renderFirstPage(stagedPdfRef: String): StagedPdfPreviewResult {
-        receivedRef = stagedPdfRef
+    override suspend fun renderFirstPage(stagedPdfPath: String?): StagedPdfPreviewResult {
+        receivedRef = stagedPdfPath
         return StagedPdfPreviewResult.Ready(bitmap = null)
     }
 }

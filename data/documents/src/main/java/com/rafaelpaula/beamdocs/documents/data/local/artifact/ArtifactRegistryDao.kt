@@ -26,17 +26,17 @@ interface ArtifactRegistryDao {
     )
     suspend fun inState(state: String, kind: String?, limit: Int): List<ArtifactRegistryEntity>
 
+    /**
+     * Every pending row is processable since the staging slice: staged scan artifacts resolve and
+     * rewrite through the same back-reference as the document ones, so nothing is held back.
+     */
     @Query(
         "SELECT * FROM artifact_registry WHERE state = 'MIGRATION_PENDING' " +
-            "AND ownerType NOT IN ('PENDING_SCAN_PDF', 'PENDING_SCAN_THUMBNAIL') " +
             "ORDER BY updatedAt ASC LIMIT :limit"
     )
     suspend fun processablePending(limit: Int): List<ArtifactRegistryEntity>
 
-    @Query(
-        "SELECT COUNT(*) FROM artifact_registry WHERE state = 'MIGRATION_PENDING' " +
-            "AND ownerType NOT IN ('PENDING_SCAN_PDF', 'PENDING_SCAN_THUMBNAIL')"
-    )
+    @Query("SELECT COUNT(*) FROM artifact_registry WHERE state = 'MIGRATION_PENDING'")
     suspend fun processablePendingCount(): Int
 
     @Query(

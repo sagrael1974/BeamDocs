@@ -50,7 +50,7 @@ class FinalizePendingScanSessionUseCaseTest {
         // suggestion fall back to header-only recognition.
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
         whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn("thumb.jpg")
-        whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.pdf")
+        whenever(sessionRepository.promoteStagedPdf("session-1")).thenReturn("secure.pdf")
         whenever(
             documentsRepository.savePendingDocumentForSession(
                 pendingSessionId = "session-1",
@@ -90,7 +90,7 @@ class FinalizePendingScanSessionUseCaseTest {
         // scheduler blowing up here must not cost the user their document.
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
         whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn("thumb.jpg")
-        whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.pdf")
+        whenever(sessionRepository.promoteStagedPdf("session-1")).thenReturn("secure.pdf")
         whenever(
             documentsRepository.savePendingDocumentForSession(
                 pendingSessionId = "session-1",
@@ -118,7 +118,7 @@ class FinalizePendingScanSessionUseCaseTest {
         val result = useCase("session-1")
 
         assertEquals(FinalizePendingScanSessionResult.AlreadyFinalized(42L), result)
-        verify(documentStore, never()).securePdf(any())
+        verify(sessionRepository, never()).promoteStagedPdf(any())
         verify(documentsRepository, never()).savePendingDocumentForSession(
             any(),
             any(),
@@ -144,7 +144,7 @@ class FinalizePendingScanSessionUseCaseTest {
     fun `missing thumbnail remains non fatal`() = runTest {
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
         whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn(null)
-        whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.pdf")
+        whenever(sessionRepository.promoteStagedPdf("session-1")).thenReturn("secure.pdf")
         whenever(
             documentsRepository.savePendingDocumentForSession(
                 pendingSessionId = any(),
@@ -174,7 +174,7 @@ class FinalizePendingScanSessionUseCaseTest {
     fun `secure pdf failure marks session finalize failed and does not create document`() = runTest {
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
         whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn("thumb.jpg")
-        whenever(documentStore.securePdf("staged.pdf")).thenReturn(null)
+        whenever(sessionRepository.promoteStagedPdf("session-1")).thenReturn(null)
 
         val result = useCase("session-1")
 
@@ -215,7 +215,7 @@ class FinalizePendingScanSessionUseCaseTest {
         val result = useCase("session-1")
 
         assertEquals(FinalizePendingScanSessionResult.AlreadyFinalized(42L), result)
-        verify(documentStore, never()).securePdf(any())
+        verify(sessionRepository, never()).promoteStagedPdf(any())
         verify(sessionRepository).attachFinalizedArtifacts(
             sessionId = eq("session-1"),
             documentId = eq(42L),
@@ -233,7 +233,8 @@ class FinalizePendingScanSessionUseCaseTest {
         PendingScanSession(
             sessionId = "session-1",
             sourceType = PendingScanSessionSourceType.SCAN,
-            stagedPdfRef = "staged.pdf",
+            stagedPdfRef = "spdf:staged",
+            stagedPdfPath = "staged.pdf",
             displayName = "Scan.pdf",
             pageCount = 2,
             requiresSignature = true,

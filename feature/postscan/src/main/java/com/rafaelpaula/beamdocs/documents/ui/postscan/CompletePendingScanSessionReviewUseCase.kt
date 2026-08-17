@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -12,8 +11,7 @@ interface PendingScanSessionReviewCompleter {
 }
 
 class CompletePendingScanSessionReviewUseCase @Inject constructor(
-    private val pendingScanSessionRepository: PendingScanSessionRepository,
-    private val documentStore: SecureDocumentStore
+    private val pendingScanSessionRepository: PendingScanSessionRepository
 ) : PendingScanSessionReviewCompleter {
     override suspend operator fun invoke(sessionId: String): CompletePendingScanSessionReviewResult =
         withContext(Dispatchers.IO) {
@@ -21,7 +19,8 @@ class CompletePendingScanSessionReviewUseCase @Inject constructor(
                 ?: return@withContext CompletePendingScanSessionReviewResult.NotFound
 
             try {
-                documentStore.deleteArtifact(session.stagedPdfRef)
+                // Deleting the session releases the staged artifact; the finalized document keeps
+                // its own copy and its thumbnail.
                 pendingScanSessionRepository.deleteSession(session.sessionId)
                 CompletePendingScanSessionReviewResult.Completed
             } catch (cancellation: CancellationException) {

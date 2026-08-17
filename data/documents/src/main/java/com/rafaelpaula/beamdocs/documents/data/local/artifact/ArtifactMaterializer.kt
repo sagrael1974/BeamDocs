@@ -9,11 +9,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Moves only document and OCR artifacts out of the 4B dual-read window.
+ * Moves every legacy artifact — documents, OCR and staged scans — out of the 4B dual-read window.
  *
  * File work runs before the Room transaction. The transaction then records the opaque storage key
  * and rewrites the owner column as one commit; after that point dual-read resolves the new file.
- * Pending Scan rows never enter [ArtifactMaterializationStore.pending].
  */
 @Singleton
 class ArtifactMaterializer @Inject constructor(
@@ -126,7 +125,11 @@ data class ArtifactMaterializationResult(
     val missing: Int,
     val failed: Int,
     val processablePending: Int,
-    /** Deliberately excluded from this slice; Slice 5 migrates PostScan path consumers first. */
+    /**
+     * Staged scan rows still awaiting materialisation. They are a subset of [processablePending]
+     * now that staging migrates too; the separate count stays so upgrade QA can tell the staging
+     * queue draining apart from the document one.
+     */
     val stagingPending: Int
 ) {
     val needsRetry: Boolean get() = failed > 0 || processablePending > 0
