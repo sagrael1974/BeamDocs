@@ -23,11 +23,9 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionRes
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanOcrEnqueuePolicy
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewResult
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanSmartOutcome
-import com.rafaelpaula.beamdocs.documents.domain.usecase.SavePostScanReviewUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
@@ -65,13 +63,12 @@ class DocumentDetailViewModel @Inject constructor(
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
     private val dispatchers: CoroutineDispatchers,
-    private val createA4CopyUseCase: CreateA4CopyUseCase,
+    private val pdfCommands: DocumentPdfCommands,
     private val enrichmentLoader: DocumentDetailEnrichmentLoader,
     private val smartOrganization: DocumentSmartOrganizationCommands,
     private val folderCommands: DocumentDetailFolderCommands,
     private val reminderCommands: DocumentReminderCommands,
-    private val savePostScanReviewUseCase: SavePostScanReviewUseCase,
-    private val finalPreSaveHeaderRecognition: FinalPreSaveHeaderRecognitionUseCase,
+    private val postScanReviewCommands: DocumentPostScanReviewCommands,
     private val privacyLogger: PrivacyLogger
 ) : ViewModel(), DocumentDetailController {
 
@@ -493,7 +490,7 @@ class DocumentDetailViewModel @Inject constructor(
         // nothing — equivalent to a plain manual save.
         viewModelScope.launch {
             try {
-                val result = savePostScanReviewUseCase(
+                val result = postScanReviewCommands.save(
                     PostScanReviewInput(
                         documentId = doc.id,
                         currentName = doc.displayName,
@@ -522,7 +519,6 @@ class DocumentDetailViewModel @Inject constructor(
                 )
                 when (result) {
                     is PostScanReviewResult.Saved -> {
-                        if (doc.isPending) enqueuePostScanOcrBestEffort(doc.id)
                         if (signNow) {
                             _events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
                         } else {
@@ -557,31 +553,6 @@ class DocumentDetailViewModel @Inject constructor(
         SmartOutcome.REJECTED -> PostScanSmartOutcome.REJECTED
     }
 
-    private suspend fun enqueuePostScanOcrBestEffort(documentId: Long) {
-        // Read a fresh snapshot: OCR queued at finalize time may have completed
-        // (or still be running) while the user reviewed. If the read itself
-        // fails we fall through and enqueue — never silently skip OCR.
-        val snapshot = runCatching {
-            repository.getDocumentSnapshot(documentId, resolveReadableThumbnail = false)
-        }.getOrNull()
-
-        val shouldEnqueue = snapshot == null || PostScanOcrEnqueuePolicy.shouldEnqueuePostScanOcr(
-            ocrStatus = snapshot.ocrStatus,
-            hasExtractedText = !snapshot.extractedText.isNullOrBlank()
-        )
-        if (!shouldEnqueue) return
-
-        runCatching {
-            repository.updateOcrStatus(documentId, null, OcrStatus.PENDING)
-            ocrScheduler.enqueue(documentId)
-        }.onFailure { error ->
-            errorTracker.logNonFatal(error, "post_scan_review_ocr_enqueue_failed")
-            runCatching {
-                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
-            }
-        }
-    }
-
     private fun startPreSaveHeaderRecognition() {
         val doc = currentDoc() ?: return
         if (!doc.isPending) return
@@ -602,7 +573,7 @@ class DocumentDetailViewModel @Inject constructor(
         )
         preSaveHeaderRecognitionJob = viewModelScope.launch {
             val result = runCatching {
-                finalPreSaveHeaderRecognition(
+                pdfCommands.recognizePreSaveHeader(
                     pdfPath = pdfPath,
                     createdAtMillis = System.currentTimeMillis()
                 )
@@ -808,7 +779,7 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             setA4CopyProcessing(true)
             val result = try {
-                createA4CopyUseCase(doc.id)
+                pdfCommands.createA4Copy(doc.id)
             } catch (_: Exception) {
                 CreateA4CopyResult.Failure(CreateA4CopyError.SaveFailed)
             } finally {

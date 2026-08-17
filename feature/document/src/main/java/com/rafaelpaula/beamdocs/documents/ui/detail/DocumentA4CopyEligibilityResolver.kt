@@ -15,9 +15,10 @@ class DocumentA4CopyEligibilityResolver @Inject constructor(
 ) {
     suspend fun canCreateA4Copy(document: DocumentItem): Boolean {
         if (!DocumentA4CopyEligibilityPolicy.shouldInspect(document)) return false
+        val pdfPath = document.pdfPath ?: return false
 
         return documentStore.withReadablePdfSuspending(
-            document.fileUri,
+            pdfPath,
             ReadablePdfPurpose.VALIDATION
         ) { readablePdf ->
             val inspection = pdfPageFormatInspector.inspect(readablePdf, PdfLayoutPolicy.A4PortraitFit)

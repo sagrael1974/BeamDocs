@@ -34,12 +34,14 @@ class CreateA4CopyUseCase @Inject constructor(
         if (!eligibilityResolver.canCreateA4Copy(source)) {
             return CreateA4CopyResult.Failure(CreateA4CopyError.NotEligible)
         }
+        val sourcePdfPath = source.pdfPath
+            ?: return CreateA4CopyResult.Failure(CreateA4CopyError.SourceUnavailable)
 
         val copyFileName = a4CopyFileName(source.fileName)
         var normalizedPath: String? = null
         val normalization = try {
             documentStore.withReadablePdfSuspending(
-                source.fileUri,
+                sourcePdfPath,
                 ReadablePdfPurpose.VALIDATION
             ) { readablePdf ->
                 val outputFile = documentStore.createDocumentFile(copyFileName)

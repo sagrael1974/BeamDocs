@@ -1511,6 +1511,11 @@ class DocumentDetailViewModelTest {
         proAccessManager: ProAccessManager = FakeProAccessManager()
     ): DocumentDetailViewModel {
         val resolveTargetFolder = ResolveTargetFolderUseCase(foldersRepository)
+        val errorTracker = ErrorTracker(PrivacyLogger())
+        val a4CopyEligibilityResolver = DocumentA4CopyEligibilityResolver(
+            documentStore = documentStore,
+            pdfPageFormatInspector = PdfPageFormatInspector()
+        )
         val recordFolderLearning = RecordFolderLearningUseCase(
             documentsRepository = documentsRepository,
             foldersRepository = foldersRepository,
@@ -1526,25 +1531,25 @@ class DocumentDetailViewModelTest {
                 proAccessManager = proAccessManager
             ),
             analytics = AnalyticsTracker(),
-            errorTracker = ErrorTracker(PrivacyLogger()),
+            errorTracker = errorTracker,
             dispatchers = CoroutineDispatchers(
                 main = dispatcher,
                 io = dispatcher,
                 default = dispatcher
             ),
-            createA4CopyUseCase = CreateA4CopyUseCase(
-                documentsRepository = documentsRepository,
-                documentStore = documentStore,
-                pdfA4Normalizer = mock<PdfA4Normalizer>(),
-                eligibilityResolver = DocumentA4CopyEligibilityResolver(
-                    documentStore = documentStore,
-                    pdfPageFormatInspector = PdfPageFormatInspector()
-                ),
-                ocrScheduler = mock(),
-                checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
+            pdfCommands = DocumentPdfCommands(
+                createA4Copy = CreateA4CopyUseCase(
                     documentsRepository = documentsRepository,
-                    proAccessManager = proAccessManager
-                )
+                    documentStore = documentStore,
+                    pdfA4Normalizer = mock<PdfA4Normalizer>(),
+                    eligibilityResolver = a4CopyEligibilityResolver,
+                    ocrScheduler = mock(),
+                    checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
+                        documentsRepository = documentsRepository,
+                        proAccessManager = proAccessManager
+                    )
+                ),
+                recognizeFinalHeader = finalPreSaveHeaderRecognition
             ),
             enrichmentLoader = DocumentDetailEnrichmentLoader(
                 documentsRepository = documentsRepository,
@@ -1552,7 +1557,8 @@ class DocumentDetailViewModelTest {
                 correctionMemoryRepository = correctionMemoryRepository,
                 settingsRepository = settingsRepository,
                 resolveTargetFolder = resolveTargetFolder,
-                dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default())
+                dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
+                a4CopyEligibilityResolver = a4CopyEligibilityResolver
             ),
             smartOrganization = DocumentSmartOrganizationCommands(
                 documentsRepository = documentsRepository,
@@ -1574,16 +1580,20 @@ class DocumentDetailViewModelTest {
                     reminderScheduler = reminderScheduler
                 )
             ),
-            savePostScanReviewUseCase = SavePostScanReviewUseCase(
+            postScanReviewCommands = DocumentPostScanReviewCommands(
+                savePostScanReview = SavePostScanReviewUseCase(
+                    documentsRepository = documentsRepository,
+                    remindersRepository = remindersRepository,
+                    settingsRepository = settingsRepository,
+                    reminderScheduler = reminderScheduler,
+                    resolveTargetFolder = resolveTargetFolder,
+                    recordFolderLearning = recordFolderLearning,
+                    smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder
+                ),
                 documentsRepository = documentsRepository,
-                remindersRepository = remindersRepository,
-                settingsRepository = settingsRepository,
-                reminderScheduler = reminderScheduler,
-                resolveTargetFolder = resolveTargetFolder,
-                recordFolderLearning = recordFolderLearning,
-                smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder
+                ocrScheduler = ocrScheduler,
+                errorTracker = errorTracker
             ),
-            finalPreSaveHeaderRecognition = finalPreSaveHeaderRecognition,
             privacyLogger = PrivacyLogger()
         )
     }

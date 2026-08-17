@@ -67,7 +67,8 @@ class CreateA4CopyUseCaseTest {
         sourceDocument = DocumentItem(
             id = 7L,
             fileName = "Invoice.pdf",
-            fileUri = documentStore.sourceFile.absolutePath,
+            fileUri = "dpdf:11111111-1111-4111-8111-111111111111",
+            pdfPath = documentStore.sourceFile.absolutePath,
             thumbnailUri = "original-thumb.jpg",
             createdAt = 0L,
             pageCount = 1,
@@ -107,6 +108,7 @@ class CreateA4CopyUseCaseTest {
         verify(repository).updateOcrStatus(42L, null, OcrStatus.PENDING)
         verify(ocrScheduler).enqueue(42L)
         assertFalse(documentStore.deletedArtifacts.contains(sourceDocument.fileUri))
+        assertEquals(listOf(documentStore.sourceFile.absolutePath), documentStore.readablePdfRequests)
     }
 
     @Test
@@ -200,6 +202,22 @@ class CreateA4CopyUseCaseTest {
     }
 
     @Test
+    fun `missing resolved pdf path fails without treating the stored ref as a path`() = runTest {
+        val unresolvedSource = sourceDocument.copy(pdfPath = null)
+        whenever(repository.getDocument(7L)).thenReturn(unresolvedSource)
+        whenever(eligibilityResolver.canCreateA4Copy(unresolvedSource)).thenReturn(true)
+
+        val result = useCase(7L)
+
+        assertEquals(
+            CreateA4CopyResult.Failure(CreateA4CopyError.SourceUnavailable),
+            result
+        )
+        assertEquals(emptyList<String>(), documentStore.readablePdfRequests)
+        verify(normalizer, never()).normalize(any(), any(), any())
+    }
+
+    @Test
     fun `late capacity rejection cleans copy artifacts and keeps source`() = runTest {
         whenever(repository.getDocument(7L)).thenReturn(sourceDocument)
         whenever(eligibilityResolver.canCreateA4Copy(sourceDocument)).thenReturn(true)
@@ -222,6 +240,7 @@ class CreateA4CopyUseCaseTest {
         val sourceFile = File(root, "source.pdf").also { it.writeText("%PDF") }
         val createdOutput = File(root, "Invoice - A4.pdf")
         val deletedArtifacts = mutableListOf<String>()
+        val readablePdfRequests = mutableListOf<String>()
         var securePdfResult: String? = "secure-a4.pdf"
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
@@ -230,13 +249,19 @@ class CreateA4CopyUseCaseTest {
             pdfPath: String,
             purpose: ReadablePdfPurpose,
             block: (File) -> T
-        ): T? = block(sourceFile)
+        ): T? {
+            readablePdfRequests += pdfPath
+            return block(sourceFile)
+        }
 
         override suspend fun <T> withReadablePdfSuspending(
             pdfPath: String,
             purpose: ReadablePdfPurpose,
             block: suspend (File) -> T
-        ): T? = block(sourceFile)
+        ): T? {
+            readablePdfRequests += pdfPath
+            return block(sourceFile)
+        }
 
         override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = null
         override fun isSecurePath(path: String): Boolean = false

@@ -39,7 +39,8 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
     private val correctionMemoryRepository: CorrectionMemoryRepository,
     private val settingsRepository: DocumentSettingsRepository,
     private val resolveTargetFolder: ResolveTargetFolderUseCase,
-    private val dueDateCandidateDetector: DocumentDueDateCandidateDetector
+    private val dueDateCandidateDetector: DocumentDueDateCandidateDetector,
+    private val a4CopyEligibilityResolver: DocumentA4CopyEligibilityResolver
 ) {
 
     suspend fun load(doc: DocumentItem): DocumentDetailEnrichment {
@@ -85,6 +86,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
         } else {
             null
         }
+        val canCreateA4Copy = a4CopyEligibilityResolver.canCreateA4Copy(doc)
         return DocumentDetailEnrichment(
             preferredFolderName = preferredFolderName,
             preferredFolderId = preferredFolder?.id,
@@ -97,7 +99,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
             folderName = folderName,
             ocrLayoutJson = ocrLayoutJson,
             dueDateCandidate = dueDateCandidate,
-            canCreateA4Copy = false
+            canCreateA4Copy = canCreateA4Copy
         )
     }
 

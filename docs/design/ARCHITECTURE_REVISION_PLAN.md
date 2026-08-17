@@ -743,6 +743,27 @@ removed rather than carried into the new class, along with three unused imports.
 A4 copy and pre-save recognition move to `DocumentPdfRef`. Loader and post-scan
 save are extracted. Depends on 4C.
 
+**Outcome (landed).** Detail PDF actions now consume only the single-document
+`pdfPath` that the 4C dual-read adapter resolved. `CreateA4CopyUseCase` and
+`DocumentA4CopyEligibilityResolver` reject an absent resolved path rather than
+treating `DocumentItem.fileUri` as a filesystem path; their characterisation
+test uses a persistent-shaped `dpdf:` value and proves the readable-PDF scope
+receives the resolved path. This is the correct transitional boundary: 4E is
+still the first slice that can pass a materialised `DocumentPdfRef` directly to
+`DocumentArtifactStore`, so 6B neither writes refs nor materialises files.
+
+`DocumentPdfCommands` groups the detail's A4 and final pre-save header calls.
+`DocumentPostScanReviewCommands` owns the existing save-then-best-effort-OCR
+handoff, including its DONE guard and privacy-safe failure code. The ViewModel
+continues to own screen state, events and user-facing error mapping. The
+enrichment loader now resolves A4 eligibility on its existing IO path, so the
+action is exposed only for an eligible imported document.
+
+No navigation, save semantics, persistent schema or artifact lifecycle changes.
+`DocumentDetailViewModel` shrinks from 894 to 868 lines and from 16 to 15
+constructor dependencies; both remaining baseline entries stay explicit for the
+later detail/OCR splits.
+
 ## Slice 7 — OCR
 
 `OcrWorkProcessor` splits into extraction, analysis and artifact persistence.
