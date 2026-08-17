@@ -54,7 +54,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
-import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 internal enum class DocumentListEmptyStateKind {
@@ -136,21 +138,25 @@ internal fun DocumentsList(
                 val isSelected = selectedIds.contains(doc.id)
                 HomeDocumentCard(
                     document = doc,
-                    isSelected = isSelected,
-                    isSelectionMode = selectedIds.isNotEmpty(),
+                    callbacks = DocumentCardCallbacks(
+                        onClick = {
+                            if (selectedIds.isNotEmpty()) {
+                                onAction(DocumentsAction.ToggleSelection(doc.id))
+                            } else {
+                                onAction(DocumentsAction.DocumentClick(doc))
+                            }
+                        },
+                        onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
+                        onAction = onAction,
+                        onMenuExpandedChange = onDocumentMenuExpandedChange,
+                        onPressStart = { onDocumentPressStart(doc) },
+                        onRequestThumbnail = onRequestThumbnail
+                    ),
+                    selection = DocumentCardSelection(
+                        isSelected = isSelected,
+                        isSelectionMode = selectedIds.isNotEmpty()
+                    ),
                     reminder = remindersByDocumentId[doc.id],
-                    onClick = {
-                        if (selectedIds.isNotEmpty()) {
-                            onAction(DocumentsAction.ToggleSelection(doc.id))
-                        } else {
-                            onAction(DocumentsAction.DocumentClick(doc))
-                        }
-                    },
-                    onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
-                    onPressStart = { onDocumentPressStart(doc) },
-                    onAction = onAction,
-                    onMenuExpandedChange = onDocumentMenuExpandedChange,
-                    onRequestThumbnail = onRequestThumbnail,
                     modifier = Modifier
                         .testTag(DocumentListTestTags.card(doc.id))
                         .animateItem()

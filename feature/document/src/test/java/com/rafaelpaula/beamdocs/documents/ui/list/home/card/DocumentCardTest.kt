@@ -1,37 +1,35 @@
-package com.rafaelpaula.beamdocs.documents.ui.list.home
+package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class HomeDocumentRowTest {
+class DocumentCardTest {
     @Test
     fun `document card keeps shared 76dp thumbnail contract`() {
-        assertEquals(76.dp, stableDocumentThumbnailSize(BeamUi.documentCardThumbnailSize))
-        assertEquals(76.dp, stableDocumentThumbnailSize(96.dp))
+        assertEquals(76.dp, DocumentCardMetrics().stableThumbnailSize)
+        assertEquals(76.dp, DocumentCardMetrics(thumbnailSize = 96.dp).stableThumbnailSize)
     }
 
     @Test
     fun `document card keeps shared 92dp outer rhythm`() {
-        assertEquals(
-            92.dp,
-            documentCardOuterMinHeight(
-                thumbnailSize = BeamUi.documentCardThumbnailSize,
-                verticalPadding = BeamUi.documentCardVerticalPadding
-            )
+        assertEquals(92.dp, DocumentCardMetrics().outerMinHeight)
+        assertEquals(92.dp, DocumentCardMetrics(thumbnailSize = 64.dp).outerMinHeight)
+    }
+
+    @Test
+    fun `taller thumbnail grows the outer height beyond the shared minimum`() {
+        val metrics = DocumentCardMetrics(
+            thumbnailSize = BeamUi.documentThumbnailMaxSize,
+            verticalPadding = 24.dp
         )
-        assertEquals(
-            92.dp,
-            documentCardOuterMinHeight(
-                thumbnailSize = 64.dp,
-                verticalPadding = BeamUi.documentCardVerticalPadding
-            )
-        )
+
+        assertEquals(BeamUi.documentThumbnailMaxSize + 48.dp, metrics.outerMinHeight)
     }
 
     @Test

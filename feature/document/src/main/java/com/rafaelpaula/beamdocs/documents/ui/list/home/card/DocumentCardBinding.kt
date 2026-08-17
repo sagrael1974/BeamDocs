@@ -1,0 +1,46 @@
+package com.rafaelpaula.beamdocs.documents.ui.list.home.card
+
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.unit.Dp
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+
+/**
+ * Sizing of one document card. The thumbnail is clamped to the shared contract, so a caller may ask
+ * for any size without breaking the row rhythm.
+ */
+@Stable
+internal data class DocumentCardMetrics(
+    val thumbnailSize: Dp = BeamUi.documentCardThumbnailSize,
+    val verticalPadding: Dp = BeamUi.documentCardVerticalPadding
+) {
+    val stableThumbnailSize: Dp
+        get() = thumbnailSize.coerceIn(
+            minimumValue = BeamUi.documentThumbnailMinSize,
+            maximumValue = BeamUi.documentThumbnailMaxSize
+        )
+
+    val outerMinHeight: Dp
+        get() = maxOf(
+            BeamUi.documentCardOuterMinHeight,
+            stableThumbnailSize + verticalPadding + verticalPadding
+        )
+}
+
+/** Selection state of one document card. */
+@Stable
+internal data class DocumentCardSelection(
+    val isSelected: Boolean = false,
+    val isSelectionMode: Boolean = false
+)
+
+/** Everything a document card can report back, grouped so the card stays within the limit. */
+@Stable
+internal data class DocumentCardCallbacks(
+    val onClick: () -> Unit,
+    val onLongClick: () -> Unit,
+    val onAction: (DocumentsAction) -> Unit,
+    val onMenuExpandedChange: (Boolean) -> Unit = {},
+    val onPressStart: () -> Unit = {},
+    val onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> }
+)

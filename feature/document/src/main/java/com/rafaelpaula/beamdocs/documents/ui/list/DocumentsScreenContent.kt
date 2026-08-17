@@ -133,7 +133,6 @@ private fun DocumentsEmptyContent(
         else -> HomeRootContent(
             data = HomeRootData(
                 documents = emptyList(),
-                folders = binding.folders,
                 counts = HomeViewCounts(),
                 remindersByDocumentId = emptyMap()
             ),
@@ -162,7 +161,6 @@ private fun DocumentsSuccessContent(
         modes.showHomeDashboard -> HomeRootContent(
             data = HomeRootData(
                 documents = success.documents,
-                folders = binding.folders,
                 counts = success.homeViewCounts,
                 remindersByDocumentId = remindersByDocumentId
             ),

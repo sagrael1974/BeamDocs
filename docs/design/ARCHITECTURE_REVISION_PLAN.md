@@ -554,6 +554,38 @@ keeps document and folder taps inert — now an explicit
 the favorites and home-search surfaces previously omitted it, which is
 unreachable at a top-level root where both are already null.
 
+**Outcome (12A-2 landed).** The eight remaining home baseline entries are
+resolved and removed, so `list/home` carries none.
+
+`HomeDashboardContent` went from 25 parameters to four. Seven of the twenty-five
+were dead — `folders`, `onSettingsClick`, `onUnfiledClick`, `onFolderClick`,
+`onFolderOptionsClick`, `onCreateFolder` and `onQuickFilterSelected` were
+threaded through the route and never read, so `HomeRootContent` was wrapping
+callbacks nothing invoked. `HomeRootData.folders` is dropped with them. The rest
+are grouped as `HomeDashboardData` / `HomeDashboardCallbacks` /
+`HomeDashboardLayout`, and its three mutually exclusive branches became
+`HomeEmptyDashboard`, `HomeSingleDocumentDashboard` and
+`HomePopulatedDashboard` in `HomeDashboardSurfaces.kt`. `recentDocuments(limit)`
+derives the preview slice in one pure, tested place.
+
+The card family moved to `home/card/`: `HomeDocumentCard` and `HomeDocumentRow`
+now take `DocumentCardMetrics` / `DocumentCardSelection` /
+`DocumentCardCallbacks` (12 and 11 parameters → 6 and 5), with the thumbnail and
+its badges, the metadata row and the overflow menu in their own files. The
+thumbnail clamp and the outer-height rhythm became properties of
+`DocumentCardMetrics`, so the sizing contract is stated once. `RecentDocumentsSection`
+went from 19 parameters to five by reusing the same objects, and drops the
+document id from `onDocumentMenuExpandedChange`, which every caller discarded.
+
+The empty state's illustration moved to `home/hero/`: `SmartSnapHero` keeps the
+animation and the badge, while `SmartSnapScene` holds the staged progress values
+and the `DrawScope` drawing as pure code — the staging is now tested without
+rendering a canvas. `HomeEmptyState.kt` is 612 → 163 lines.
+
+Two identical branches were collapsed rather than preserved: the overflow menu
+chose `BeamIcons.Favorite` in both arms of an `if`, and the row wrapped its
+single `Row` in a `fillMaxWidth` `Column` that measured the same either way.
+
 ## Slice 12B — Paywall
 
 **Protected:** billing and Pro gates. Presentation split only; no entitlement

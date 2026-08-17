@@ -13,7 +13,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubSearchEmpty
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubSearchHint
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubSectionHeader
-import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 internal fun LazyListScope.searchResultRows(
@@ -70,16 +71,16 @@ internal fun LazyListScope.searchResultRows(
             ) { document ->
                 HomeDocumentCard(
                     document = document,
-                    isSelected = false,
-                    isSelectionMode = false,
+                    callbacks = DocumentCardCallbacks(
+                        onClick = {
+                            onDocumentAction(DocumentsAction.DocumentClick(document))
+                        },
+                        onLongClick = {},
+                        onAction = onDocumentAction,
+                        onPressStart = { onDocumentPressStart(document) },
+                        onRequestThumbnail = onRequestThumbnail
+                    ),
                     reminder = remindersByDocumentId[document.id],
-                    onClick = {
-                        onDocumentAction(DocumentsAction.DocumentClick(document))
-                    },
-                    onLongClick = {},
-                    onPressStart = { onDocumentPressStart(document) },
-                    onAction = onDocumentAction,
-                    onRequestThumbnail = onRequestThumbnail,
                     modifier = Modifier.animateItem()
                 )
             }

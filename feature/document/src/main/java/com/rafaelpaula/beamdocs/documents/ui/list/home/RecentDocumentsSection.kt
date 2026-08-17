@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -13,90 +14,43 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
-import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 
 @Composable
 internal fun RecentDocumentsSection(
-    modifier: Modifier = Modifier,
-    documents: List<DocumentUiModel>,
-    thumbnailSize: Dp = BeamUi.documentCardThumbnailSize,
-    cardVerticalPadding: Dp = BeamUi.documentCardVerticalPadding,
-    cardSpacing: Dp = BeamUi.space12,
-    listMaxHeight: Dp? = null,
-    fillAvailableHeight: Boolean = false,
-    listBottomPadding: Dp = 0.dp,
-    showViewAll: Boolean = documents.size > 3,
-    remindersByDocumentId: Map<Long, DocumentReminderUiModel> = emptyMap(),
-    onViewAllClick: () -> Unit,
-    selectedIds: Set<Long> = emptySet(),
-    onDocumentClick: (DocumentUiModel) -> Unit,
-    onDocumentPressStart: (DocumentUiModel) -> Unit = {},
-    onDocumentLongClick: (DocumentUiModel) -> Unit,
-    onAction: (DocumentsAction) -> Unit,
-    onDocumentMenuExpandedChange: (Long, Boolean) -> Unit = { _, _ -> },
-    onRequestThumbnail: (Long, String?) -> Unit
+    data: RecentDocumentsData,
+    layout: RecentDocumentsLayout,
+    showViewAll: Boolean,
+    callbacks: HomeDashboardCallbacks,
+    modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
         BeamSectionHeader(
             title = stringResource(R.string.recent_documents),
             actionText = stringResource(R.string.view_all).takeIf { showViewAll },
-            onActionClick = onViewAllClick,
+            onActionClick = callbacks.onViewAllDocumentsClick,
             showActionChevron = true
         )
         Spacer(Modifier.height(BeamUi.space12))
-        if (fillAvailableHeight || listMaxHeight != null) {
-            LazyColumn(
-                modifier = if (fillAvailableHeight) {
-                    Modifier.weight(1f)
-                } else {
-                    Modifier.heightIn(max = requireNotNull(listMaxHeight))
-                },
-                contentPadding = PaddingValues(bottom = listBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(cardSpacing)
-            ) {
-                items(
-                    items = documents,
-                    key = { document -> document.id }
-                ) { document ->
-                    RecentDocumentCard(
-                        document = document,
-                        thumbnailSize = thumbnailSize,
-                        verticalPadding = cardVerticalPadding,
-                        reminder = remindersByDocumentId[document.id],
-                        selectedIds = selectedIds,
-                        onDocumentClick = onDocumentClick,
-                        onDocumentPressStart = onDocumentPressStart,
-                        onDocumentLongClick = onDocumentLongClick,
-                        onAction = onAction,
-                        onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
-                        onRequestThumbnail = onRequestThumbnail
-                    )
-                }
-            }
+        if (layout.fillAvailableHeight || layout.listMaxHeight != null) {
+            RecentDocumentsList(data = data, layout = layout, callbacks = callbacks)
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
-                documents.forEach { document ->
+            Column(verticalArrangement = Arrangement.spacedBy(layout.cardSpacing)) {
+                data.documents.forEach { document ->
                     key(document.id) {
                         RecentDocumentCard(
                             document = document,
-                            thumbnailSize = thumbnailSize,
-                            verticalPadding = cardVerticalPadding,
-                            reminder = remindersByDocumentId[document.id],
-                            selectedIds = selectedIds,
-                            onDocumentClick = onDocumentClick,
-                            onDocumentPressStart = onDocumentPressStart,
-                            onDocumentLongClick = onDocumentLongClick,
-                            onAction = onAction,
-                            onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
-                            onRequestThumbnail = onRequestThumbnail
+                            data = data,
+                            metrics = layout.metrics,
+                            callbacks = callbacks
                         )
                     }
                 }
@@ -106,40 +60,64 @@ internal fun RecentDocumentsSection(
 }
 
 @Composable
+private fun ColumnScope.RecentDocumentsList(
+    data: RecentDocumentsData,
+    layout: RecentDocumentsLayout,
+    callbacks: HomeDashboardCallbacks
+) {
+    LazyColumn(
+        modifier = if (layout.fillAvailableHeight) {
+            Modifier.weight(1f)
+        } else {
+            Modifier.heightIn(max = requireNotNull(layout.listMaxHeight))
+        },
+        contentPadding = PaddingValues(bottom = layout.listBottomPadding),
+        verticalArrangement = Arrangement.spacedBy(layout.cardSpacing)
+    ) {
+        items(
+            items = data.documents,
+            key = { document -> document.id }
+        ) { document ->
+            RecentDocumentCard(
+                document = document,
+                data = data,
+                metrics = layout.metrics,
+                callbacks = callbacks
+            )
+        }
+    }
+}
+
+@Composable
 private fun RecentDocumentCard(
     document: DocumentUiModel,
-    thumbnailSize: Dp,
-    verticalPadding: Dp,
-    reminder: DocumentReminderUiModel?,
-    selectedIds: Set<Long>,
-    onDocumentClick: (DocumentUiModel) -> Unit,
-    onDocumentPressStart: (DocumentUiModel) -> Unit,
-    onDocumentLongClick: (DocumentUiModel) -> Unit,
-    onAction: (DocumentsAction) -> Unit,
-    onDocumentMenuExpandedChange: (Long, Boolean) -> Unit,
-    onRequestThumbnail: (Long, String?) -> Unit
+    data: RecentDocumentsData,
+    metrics: DocumentCardMetrics,
+    callbacks: HomeDashboardCallbacks
 ) {
+    val selectionActive = data.selectedIds.isNotEmpty()
     HomeDocumentCard(
         document = document,
-        thumbnailSize = thumbnailSize,
-        verticalPadding = verticalPadding,
-        isSelected = document.id in selectedIds,
-        isSelectionMode = selectedIds.isNotEmpty(),
-        reminder = reminder,
-        onClick = {
-            if (selectedIds.isNotEmpty()) {
-                onDocumentLongClick(document)
-            } else {
-                onDocumentClick(document)
-            }
-        },
-        onPressStart = { onDocumentPressStart(document) },
-        onLongClick = { onDocumentLongClick(document) },
-        onAction = onAction,
-        onMenuExpandedChange = { expanded ->
-            onDocumentMenuExpandedChange(document.id, expanded)
-        },
-        onRequestThumbnail = onRequestThumbnail,
+        callbacks = DocumentCardCallbacks(
+            onClick = {
+                if (selectionActive) {
+                    callbacks.onDocumentLongClick(document)
+                } else {
+                    callbacks.onDocumentClick(document)
+                }
+            },
+            onLongClick = { callbacks.onDocumentLongClick(document) },
+            onAction = callbacks.onDocumentMenuAction,
+            onMenuExpandedChange = callbacks.onDocumentMenuExpandedChange,
+            onPressStart = { callbacks.onDocumentPressStart(document) },
+            onRequestThumbnail = callbacks.onRequestThumbnail
+        ),
+        metrics = metrics,
+        selection = DocumentCardSelection(
+            isSelected = document.id in data.selectedIds,
+            isSelectionMode = selectionActive
+        ),
+        reminder = data.remindersByDocumentId[document.id],
         modifier = Modifier.testTag(DocumentListTestTags.HomeRecentCard)
     )
 }
