@@ -1001,34 +1001,6 @@ class ModuleDependencyDirectionTest {
                 reason = "the feature use case still decodes the local saved signature bitmap directly",
                 removalPlan = "move bitmap decoding behind the saved-signature platform repository during the signature data-boundary split",
             ),
-            FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/usecase/LoadSigningSessionUseCase.kt",
-                patternIds = setOf("bitmap-factory"),
-                owner = "Signing render boundary",
-                reason = "the signing session loader still decodes a local bitmap directly",
-                removalPlan = "move page bitmap decoding behind the signing platform adapter when signing rendering is split",
-            ),
-            FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/usecase/RenderSigningPageUseCase.kt",
-                patternIds = setOf("bitmap-factory"),
-                owner = "Signing render boundary",
-                reason = "the signing page renderer still decodes a local bitmap directly",
-                removalPlan = "move page bitmap decoding behind the signing platform adapter when signing rendering is split",
-            ),
-            FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/usecase/SaveSignedCopyUseCase.kt",
-                patternIds = setOf("raw-path-api"),
-                owner = "Signed-copy storage boundary",
-                reason = "the signed-copy use case still carries a file-path value while handing off to storage",
-                removalPlan = "replace the file-path value with a privacy-safe storage reference during the signed-copy data-boundary split",
-            ),
-            FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/usecase/SelectSigningSignatureUseCase.kt",
-                patternIds = setOf("bitmap-factory"),
-                owner = "Saved signature storage boundary",
-                reason = "the signature selector still decodes the local saved signature bitmap directly",
-                removalPlan = "move bitmap decoding behind the saved-signature platform repository during the signature data-boundary split",
-            ),
         )
         val sizeGateBaseline = listOf(
             SizeGateBaseline(
@@ -1110,14 +1082,6 @@ class ModuleDependencyDirectionTest {
                 owner = "Settings state split",
                 reason = "the existing ViewModel aggregates general, privacy, backup and signature Settings state",
                 removalPlan = "complete the Settings state split before extending the ViewModel",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ViewModelFile,
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentViewModel.kt",
-                subject = "file",
-                owner = "Signing state split",
-                reason = "the existing ViewModel coordinates signing-session state and placement actions",
-                removalPlan = "extract cohesive signing state responsibilities until the ViewModel is within the limit",
             ),
             SizeGateBaseline(
                 gate = SizeGate.InjectConstructor,

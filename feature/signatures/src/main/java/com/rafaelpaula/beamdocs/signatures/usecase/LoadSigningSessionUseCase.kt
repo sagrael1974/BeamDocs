@@ -1,8 +1,8 @@
 package com.rafaelpaula.beamdocs.signatures.usecase
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.core.ui.image.PngBitmapDecoder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
@@ -44,13 +44,13 @@ class LoadSigningSessionUseCase @Inject constructor(
 
         // Render the default page only to confirm the PDF is readable; the preview
         // itself is drawn per-page in the UI. No OCR on the load path.
-        val pagePreview = pdfSigningRepository.renderPage(document.fileUri, defaultPageIndex)
+        val pagePreview = pdfSigningRepository.renderPage(documentId, defaultPageIndex)
         val signature = signatureRepository.getDefaultSignature()
         val signatureBytes = signature?.ref?.let { signatureRepository.loadSignatureBytes(it) }
 
         return LoadSigningSessionResult.Success(
             document = document,
-            signaturePreview = signatureBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) },
+            signaturePreview = signatureBytes?.let(PngBitmapDecoder::decode),
             signaturePath = signature?.ref,
             hasSavedSignature = signature != null,
             unavailableReason = if (pagePreview == null) SigningUnavailableReason.Unreadable else null,

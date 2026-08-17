@@ -23,7 +23,6 @@ import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
-import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -124,7 +123,7 @@ class SignDocumentViewModel @Inject constructor(
 
                     if (result.unavailableReason == null && !detectionStarted) {
                         detectionStarted = true
-                        detectSignatureField(result.document.fileUri, result.pageCount)
+                        detectSignatureField(result.document.id, result.pageCount)
                     }
                 }
             }
@@ -133,8 +132,8 @@ class SignDocumentViewModel @Inject constructor(
 
     /** Renders a page bitmap on demand for the pager; not held in UI state. */
     suspend fun renderPage(pageIndex: Int): Bitmap? {
-        val path = _uiState.value.document?.fileUri ?: return null
-        return renderSigningPageUseCase(path, pageIndex)
+        val documentId = _uiState.value.document?.id ?: return null
+        return renderSigningPageUseCase(documentId, pageIndex)
     }
 
     fun onPageChanged(pageIndex: Int) {
@@ -173,17 +172,10 @@ class SignDocumentViewModel @Inject constructor(
     }
 
     fun updatePlacement(placement: SignaturePlacement) {
-        val state = _uiState.value
-        // Every user-driven path — drag, pinch, corner handle, nudge, precise resize —
-        // funnels through here, so the safe margin and the height cap are applied once,
-        // centrally, instead of in each gesture's pixel maths.
-        val normalized = state.clampToPage(
-            placement.copy(pageIndex = state.currentPageIndex, isUserPositioned = true)
-        )
-        val updated = state.placementByPage + (state.currentPageIndex to normalized)
-        savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
+        val updated = SigningPlacementReducer.place(_uiState.value, placement)
+        savedStateHandle[KEY_PLACEMENTS] = HashMap(updated.placementByPage)
         savedStateHandle[KEY_USER_MOVED] = true
-        _uiState.value = state.copy(placementByPage = updated, userMovedSignature = true)
+        _uiState.value = updated
     }
 
     /** Records the rendered page's aspect ratio so sheet controls can clamp vertically. */
@@ -195,72 +187,20 @@ class SignDocumentViewModel @Inject constructor(
         applyDefaultSizing()
     }
 
-    /**
-     * Re-sizes the current page's stored placement to the height-aware default. The
-     * default cannot be computed at load time — the page aspect ratio arrives with the
-     * first rendered page and the signature bitmap only when one is chosen — so it runs
-     * whenever either lands. Placements marked [SignaturePlacement.isUserPositioned]
-     * are left alone.
-     */
     private fun applyDefaultSizing() {
-        val state = _uiState.value
-        val signature = state.signaturePreview ?: return
-        val stored = state.placementByPage[state.currentPageIndex] ?: return
-        if (stored.isUserPositioned) return
-
-        val resized = state.clampToPage(
-            stored.copy(
-                widthPercent = SignatureScalePolicy.defaultWidthPercent(
-                    signatureAspectRatio = signature.width.toFloat() / signature.height,
-                    pageAspectRatio = state.currentPageAspectRatio
-                )
-            )
-        )
-        if (resized == stored) return
-
-        val updated = state.placementByPage + (state.currentPageIndex to resized)
-        savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
-        _uiState.value = state.copy(placementByPage = updated)
-    }
-
-    /** Clamp against the page currently shown, using the active signature's aspect ratio. */
-    private fun SignDocumentUiState.clampToPage(placement: SignaturePlacement): SignaturePlacement {
-        val signature = signaturePreview
-            ?: return placement.copy(widthPercent = SignatureScalePolicy.clampWidth(placement.widthPercent))
-        return SignatureScalePolicy.clampPlacement(
-            placement = placement,
-            signatureAspectRatio = signature.width.toFloat() / signature.height,
-            pageAspectRatio = currentPageAspectRatio
-        )
+        val resized = SigningPlacementReducer.applyDefaultSizing(_uiState.value) ?: return
+        savedStateHandle[KEY_PLACEMENTS] = HashMap(resized.placementByPage)
+        _uiState.value = resized
     }
 
     /** Precise 1%-of-page move (accessibility action or visible control). */
     fun moveSignature(direction: SignatureNudgeDirection) {
-        val state = _uiState.value
-        val signature = state.signaturePreview ?: return
-        updatePlacement(
-            SignatureScalePolicy.nudgePlacement(
-                placement = state.currentPlacement,
-                direction = direction,
-                signatureAspectRatio = signature.width.toFloat() / signature.height,
-                pageAspectRatio = state.currentPageAspectRatio,
-                stepPercent = SignatureScalePolicy.MOVE_STEP_PERCENT
-            )
-        )
+        SigningPlacementReducer.nudge(_uiState.value, direction)?.let(::updatePlacement)
     }
 
     /** Precise resize by a page-width fraction (positive grows, negative shrinks). */
     fun resizeSignature(deltaWidthPercent: Float) {
-        val state = _uiState.value
-        val signature = state.signaturePreview ?: return
-        updatePlacement(
-            SignatureScalePolicy.resizePlacement(
-                placement = state.currentPlacement,
-                deltaWidthPercent = deltaWidthPercent,
-                signatureAspectRatio = signature.width.toFloat() / signature.height,
-                pageAspectRatio = state.currentPageAspectRatio
-            )
-        )
+        SigningPlacementReducer.resize(_uiState.value, deltaWidthPercent)?.let(::updatePlacement)
     }
 
     /** User tapped the opt-in action to jump to the detected field. */
@@ -321,9 +261,9 @@ class SignDocumentViewModel @Inject constructor(
         _events.trySend(SignDocumentEvent.NavigateBack)
     }
 
-    private fun detectSignatureField(pdfPath: String, pageCount: Int) {
+    private fun detectSignatureField(documentId: Long, pageCount: Int) {
         viewModelScope.launch {
-            val suggestion = detectSignatureFieldUseCase(pdfPath, pageCount) ?: return@launch
+            val suggestion = detectSignatureFieldUseCase(documentId, pageCount) ?: return@launch
             val state = _uiState.value
             if (state.userMovedSignature) {
                 // Don't steal control — offer it instead.
@@ -335,38 +275,10 @@ class SignDocumentViewModel @Inject constructor(
     }
 
     private fun applyFieldSuggestion(suggestion: SignatureFieldSuggestion) {
-        val state = _uiState.value
-        val signature = state.signaturePreview
-        val placement = SignaturePlacement(
-            pageIndex = suggestion.pageIndex,
-            xPercent = suggestion.xPercent,
-            yPercent = suggestion.yPercent,
-            // Width is bounded (a tall signature must not blow past the height cap even
-            // in a detected field) but the position is taken verbatim: the field is
-            // where the document says to sign, and the safe margin must not nudge the
-            // signature off a line that legitimately sits close to the page edge.
-            widthPercent = if (signature != null) {
-                SignatureScalePolicy.clampWidthForPage(
-                    widthPercent = suggestion.widthPercent,
-                    signatureAspectRatio = signature.width.toFloat() / signature.height,
-                    pageAspectRatio = state.currentPageAspectRatio
-                )
-            } else {
-                SignatureScalePolicy.clampWidth(suggestion.widthPercent)
-            },
-            // Detected geometry is a deliberate placement — the height-aware default
-            // must not size it back to a generic width.
-            isUserPositioned = true
-        )
-        val updated = state.placementByPage + (suggestion.pageIndex to placement)
-        savedStateHandle[KEY_PLACEMENTS] = HashMap(updated)
+        val updated = SigningPlacementReducer.applyFieldSuggestion(_uiState.value, suggestion)
+        savedStateHandle[KEY_PLACEMENTS] = HashMap(updated.placementByPage)
         savedStateHandle[KEY_PAGE_INDEX] = suggestion.pageIndex
-        _uiState.value = state.copy(
-            currentPageIndex = suggestion.pageIndex,
-            placementByPage = updated,
-            foundSignatureField = true,
-            pendingFieldSuggestion = null
-        )
+        _uiState.value = updated
         _scrollToPage.trySend(suggestion.pageIndex)
     }
 

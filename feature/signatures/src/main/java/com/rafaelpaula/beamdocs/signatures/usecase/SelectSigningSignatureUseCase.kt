@@ -1,10 +1,10 @@
 package com.rafaelpaula.beamdocs.signatures.usecase
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.ui.image.PngBitmapDecoder
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import javax.inject.Inject
@@ -36,7 +36,7 @@ class SelectSigningSignatureUseCase @Inject constructor(
 
     private suspend fun SignatureItem.decodePreview(): Bitmap? {
         val bytes = signatureRepository.loadSignatureBytes(ref) ?: return null
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        return PngBitmapDecoder.decode(bytes)
     }
 }
 

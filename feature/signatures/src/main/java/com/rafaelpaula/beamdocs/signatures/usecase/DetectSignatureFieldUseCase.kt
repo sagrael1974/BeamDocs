@@ -13,9 +13,9 @@ import javax.inject.Inject
 class DetectSignatureFieldUseCase @Inject constructor(
     private val pdfSigningRepository: PdfSigningRepository
 ) {
-    suspend operator fun invoke(pdfPath: String, pageCount: Int): SignatureFieldSuggestion? {
+    suspend operator fun invoke(documentId: Long, pageCount: Int): SignatureFieldSuggestion? {
         for (pageIndex in SignatureFieldScanPolicy.pagesToScan(pageCount)) {
-            val preview = pdfSigningRepository.renderPage(pdfPath, pageIndex) ?: continue
+            val preview = pdfSigningRepository.renderPage(documentId, pageIndex) ?: continue
             val suggestion = pdfSigningRepository.findSignatureField(preview) ?: continue
             return suggestion.copy(pageIndex = pageIndex)
         }

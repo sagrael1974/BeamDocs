@@ -84,7 +84,7 @@ class LoadSigningSessionUseCaseTest {
         assertEquals(20, success.pageCount)
         assertEquals(19, success.currentPageIndex)
         assertEquals(19, success.placement.pageIndex)
-        verify(pdfSigningRepository).renderPage(eq("secure/source.pdf"), eq(19), any())
+        verify(pdfSigningRepository).renderPage(eq(1L), eq(19), any())
     }
 
     @Test
@@ -100,7 +100,7 @@ class LoadSigningSessionUseCaseTest {
         val success = result as LoadSigningSessionResult.Success
         assertEquals(0, success.currentPageIndex)
         assertEquals(0, success.placement.pageIndex)
-        verify(pdfSigningRepository).renderPage(eq("secure/source.pdf"), eq(0), any())
+        verify(pdfSigningRepository).renderPage(eq(1L), eq(0), any())
     }
 
     @Test

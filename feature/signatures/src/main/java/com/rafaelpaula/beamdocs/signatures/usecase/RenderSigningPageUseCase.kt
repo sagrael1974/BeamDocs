@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.signatures.usecase
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import com.rafaelpaula.beamdocs.core.ui.image.PngBitmapDecoder
 import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
 import javax.inject.Inject
 
@@ -13,8 +13,8 @@ import javax.inject.Inject
 class RenderSigningPageUseCase @Inject constructor(
     private val pdfSigningRepository: PdfSigningRepository
 ) {
-    suspend operator fun invoke(pdfPath: String, pageIndex: Int): Bitmap? =
-        pdfSigningRepository.renderPage(pdfPath, pageIndex)?.let { preview ->
-            BitmapFactory.decodeByteArray(preview.pngBytes, 0, preview.sizeBytes)
+    suspend operator fun invoke(documentId: Long, pageIndex: Int): Bitmap? =
+        pdfSigningRepository.renderPage(documentId, pageIndex)?.let { preview ->
+            PngBitmapDecoder.decode(preview.pngBytes)
         }
 }
