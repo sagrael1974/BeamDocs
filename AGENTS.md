@@ -21,6 +21,22 @@ product-minded UI/UX developer.
 - Make narrow, reviewable changes. Do not broaden the task because nearby code
   could also be improved.
 
+## Communication Budget
+
+Prioritize doing the work over narrating the work. Keep progress updates sparse,
+short and useful.
+
+- Do not comment on every search, file read, command or obvious implementation
+  step.
+- Send an update only when starting a meaningful phase, making an important
+  technical decision, encountering a blocker, requesting approval, or reporting
+  verification results.
+- For long-running work, batch updates instead of streaming each small action.
+- Avoid repeating the plan after it is clear. If the scope is small, proceed
+  directly and summarize at the end.
+- Final responses should be concise: context used, files changed, verification,
+  skipped checks, risks and next action only when needed.
+
 ## Read Order
 
 For every BeamDocs task, start here and then use progressive disclosure:
@@ -34,7 +50,8 @@ For every BeamDocs task, start here and then use progressive disclosure:
    follow-ups. This is mandatory before product, architecture, UI or code work.
 2. `BeamDocs_Development_Rules.md`
    Kotlin, Compose, Room, WorkManager, OCR, PDF/export/share, backup/restore,
-   billing, privacy and verification rules.
+   billing, privacy and verification rules. Mandatory before any change to
+   Kotlin, Compose or data code, regardless of task size.
 3. `BeamDocs_Security_Privacy_Architecture.md`
    Use when touching storage, OCR, Smart metadata, logging, diagnostics,
    permissions, URI handling, FileProvider, export/share, backup/restore,
@@ -65,6 +82,85 @@ change. Use `BeamDocs_UI_System.md` together with that design context.
 For small mechanical UI fixes, token cleanup, text overflow fixes or narrowly
 scoped accessibility repairs, the existing UI system and local code context are
 enough unless Rafael explicitly asks for design exploration.
+
+## Scoped Code Analysis
+
+Before implementation, inspect the relevant existing application code. Scope the
+analysis to the feature, screen, component, module or flow being modified.
+
+For example, when changing `PdfPreviewScreen`, inspect that screen, its
+ViewModel or state holder, related UI components, navigation entry, theme usage
+and any data or repository calls it depends on.
+
+Do not scan the entire application unless the change affects shared
+architecture, global state, navigation, design system, persistence, networking
+or cross-feature behavior.
+
+Prefer using existing local abstractions before introducing new ones. Extending
+a local pattern means calling or composing it, not copying its decision logic.
+If the same business or policy rule would exist in two places, extract it to the
+owning module instead. When a local pattern conflicts with a rule in this file,
+follow the rule and explain the decision in the final report.
+
+If the relevant scope is unclear, first identify likely affected files with
+search before editing.
+
+## Implementation Constraints
+
+Always-on limits. Detail, accepted exceptions and baselines live in
+`BeamDocs_Development_Rules.md`; do not restate them here.
+
+### Scope and extraction
+
+- Narrow does not mean additive-only. If the correct narrow change requires an
+  extraction, the extraction is part of the task.
+- Before extending an existing screen, ViewModel, use case or service, check its
+  size and responsibility boundaries first.
+- If the target already exceeds a limit below, extract before adding. Do not grow
+  an oversized file or type merely to keep the diff smaller.
+- Limits apply to the code you touch, not only to the code you add.
+- Before adding a helper, grep its name across modules. Shared helpers belong in
+  the owning `core:*` module.
+
+### Size limits
+
+- Compose screen file: 400 lines. Single `@Composable`: 120 lines.
+- `@Composable` parameters: 8. Beyond that, pass a state or parameter object.
+- ViewModel: 400 lines and 8 constructor dependencies.
+- Generated sources, previews and test fixtures are excluded. Exceptions are
+  documented in `BeamDocs_Development_Rules.md`, not decided per task.
+
+### New code
+
+The limits above are entry gates, not cleanup rules. A new file, type, screen,
+`@Composable`, ViewModel, use case, worker, repository or module is born within
+them.
+
+- A new baseline entry needs Rafael's approval. The baseline is a shrinking debt
+  list, not a queue: "write it oversized and baseline it" is not an option.
+- Code above the data layer never reads an artifact column and never accepts a
+  path in a contract. It takes the resolved value the data layer put on the model
+  (`DocumentItem.pdfPath`) or a ref, and `null` means "no readable file" — never
+  a fallback to the stored column. Resolution belongs to `:data:*`.
+- Every new path that deletes a file, cleans up after a failure or rolls a
+  transaction back has a test in the module that owns it. If the path cannot be
+  tested (Android APIs), say so explicitly in the final report.
+
+### Dispatchers
+
+- File access, `SecureDocumentStore`, `ContentResolver`, `PdfRenderer` and Room
+  writes run on the repository-owned IO dispatcher. The caller does not pick it.
+- A ViewModel flow that sorts, maps or formats a full list runs that work on the
+  provided default dispatcher.
+- Never assume `Dispatchers.Main` is acceptable for file, database or full-list
+  work. State the executing dispatcher for every new path of this kind.
+
+### Reporting
+
+- Before finishing, verify no size, dependency or layer boundary was crossed.
+- Report violations you introduced separately from pre-existing ones.
+- When adding an architectural rule, add or update its automated check in the
+  same slice. If it cannot be checked automatically, say so explicitly.
 
 ## Harness Entry Points
 
@@ -148,6 +244,11 @@ of truth update:
 - signature repository, onboarding and placement behavior
 - release/debug entitlement boundaries
 - primary user workflows
+
+Each protected area has exactly one implementation site. Calling a shared
+implementation from several places is correct; copying its decision logic is
+not. If a protected-area rule is needed somewhere new, extract it into the
+owning module and repoint every caller.
 
 Never add cloud OCR, cloud PDF processing, document uploads, required accounts,
 tracking SDKs, broad storage permissions or logs containing raw OCR, document

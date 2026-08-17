@@ -880,6 +880,16 @@ class ModuleDependencyDirectionTest {
                 regex = Regex("""\b(filePath|absolutePath|canonicalPath)\b"""),
                 reason = "feature source directly handles raw file path values",
             ),
+            // `documents.fileUri` is a stored column, not a path: slice 4E rewrites it to a ref,
+            // and a consumer that reads it then hands `pdf:<uuid>` to the store as if it were a
+            // file name. Nothing above the data layer may read it — take `DocumentItem.pdfPath`,
+            // which the repository resolved, or a ref. `thumbnailUri` is deliberately not matched:
+            // on a display model it already carries the resolved readable path.
+            ForbiddenSourcePattern(
+                id = "artifact-column-read",
+                regex = Regex("""\.fileUri\b"""),
+                reason = "feature source reads the stored artifact column instead of a resolved path",
+            ),
         )
         val featurePlatformBoundaryBaseline = listOf(
             FeaturePlatformBoundaryBaseline(
