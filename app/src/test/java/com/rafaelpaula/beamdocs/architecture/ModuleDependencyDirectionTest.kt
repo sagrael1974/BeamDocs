@@ -956,14 +956,6 @@ class ModuleDependencyDirectionTest {
         val sizeGateBaseline = listOf(
             SizeGateBaseline(
                 gate = SizeGate.ComposeScreenFile,
-                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui/PaywallScreen.kt",
-                subject = "file",
-                owner = "Paywall screen structure",
-                reason = "the existing Compose screen bundles the current paywall states and purchase affordances",
-                removalPlan = "split cohesive paywall sections before extending the screen",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposeScreenFile,
                 sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
                 subject = "file",
                 owner = "Post-scan screen structure",

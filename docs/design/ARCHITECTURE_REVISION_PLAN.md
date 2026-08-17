@@ -1037,6 +1037,15 @@ the announcer is Android-free.
 **Protected:** billing and Pro gates. Presentation split only; no entitlement
 decision moves.
 
+**Outcome (12B landed).** The Paywall route and `PaywallViewModel` retain the
+existing `ProAccessManager` request, analytics events, Pro-unlock exit and all
+navigation callbacks. Its 600-line UI file is now a small route/screen host plus
+cohesive header, benefits, plan-comparison, bottom-bar and content-model files;
+all composables remain under the size and parameter gates. The size-gate baseline
+entry is removed. `PaywallContentTest` pins the capacity-upgrade promise and the
+unknown-source fallback, while the color guard now scans the complete extracted
+Paywall UI tree rather than only the former monolithic file.
+
 ## Slice 12C — Welcome
 
 Split separately, not as one "remaining UI" bucket. A single catch-all slice

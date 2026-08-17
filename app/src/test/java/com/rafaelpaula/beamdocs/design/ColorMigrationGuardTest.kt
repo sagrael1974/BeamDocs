@@ -25,11 +25,23 @@ class ColorMigrationGuardTest {
 
     @Test
     fun `migrated slice screens keep their approved semantic color roles`() {
-        val paywall = source("app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui/PaywallScreen.kt")
-        assertDoesNotContain(paywall, "primaryContainer")
-        assertDoesNotContain(paywall, "palette.primary")
-        assertContains(paywall, "palette.secondaryCont")
-        assertContains(paywall, "containerColor = MaterialTheme.colorScheme.primary")
+        val paywallSources = paywallSources()
+        assertTrue(
+            "Paywall sources must be discoverable for the color guard.",
+            paywallSources.size >= 5
+        )
+        paywallSources.forEach { paywallSource ->
+            assertDoesNotContain(paywallSource, "primaryContainer")
+            assertDoesNotContain(paywallSource, "palette.primary")
+        }
+        assertContains(
+            source("app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui/PaywallHeader.kt"),
+            "palette.secondaryCont"
+        )
+        assertContains(
+            source("app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui/PaywallBottomBar.kt"),
+            "containerColor = MaterialTheme.colorScheme.primary"
+        )
 
         val smartSuggestion = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailSmartSuggestionSection.kt"
@@ -191,6 +203,10 @@ class ColorMigrationGuardTest {
 
     private fun folderHubSources(): List<String> = sourcesUnder(
         "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders"
+    )
+
+    private fun paywallSources(): List<String> = sourcesUnder(
+        "app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui"
     )
 
     private fun sourcesUnder(relativePath: String): List<String> {
