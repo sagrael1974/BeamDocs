@@ -31,9 +31,9 @@ class LightModePaletteContractTest {
     @Test
     fun darkModeTokensRemainOnTheApprovedQuietProfessionalPalette() {
         assertEquals(Color(0xFF090D12), BackgroundDark)
-        assertEquals(Color(0xFF111722), SurfaceDark)
-        assertEquals(Color(0xFF192131), SurfaceRaisedDark)
-        assertEquals(Color(0xFF3A4657), BorderSoftDark)
+        assertEquals(Color(0xFF182130), SurfaceDark)
+        assertEquals(Color(0xFF27334A), SurfaceRaisedDark)
+        assertEquals(Color(0xFF44526A), BorderSoftDark)
         assertEquals(Color(0xFFF3F6FA), OnSurfaceDark)
         assertEquals(Color(0xFFB6C1D0), OnSurfaceVariantDark)
         assertEquals(Color(0xFF8FC7B8), PrimaryDark)
@@ -162,6 +162,23 @@ class LightModePaletteContractTest {
                 BeamUi.layoutFor(width = 390.dp, fontScale = 1.7f).adaptivePolicy
             )
         )
+    }
+
+    @Test
+    fun darkSurfaceLadderStaysPerceptibleWithoutBorders() {
+        val ladder = listOf(
+            "background" to BackgroundDark,
+            "surface" to SurfaceDark,
+            "raised" to SurfaceRaisedDark,
+            "highest" to SurfaceHighestDark
+        )
+        ladder.zipWithNext { (lowerName, lower), (higherName, higher) ->
+            assertTrue(
+                "$lowerName -> $higherName must stay separable without a border, " +
+                    "was ${contrastRatio(lower, higher)}",
+                contrastRatio(lower, higher) >= 1.18
+            )
+        }
     }
 
     private fun assertContrastAtLeast(background: Color, foreground: Color, minimum: Double) {
