@@ -1,0 +1,97 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.unit.Dp
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
+
+/**
+ * Everything the documents surfaces need from the route, grouped so the screen internals stay
+ * within the composable parameter limit instead of threading twenty arguments through every level.
+ */
+@Stable
+internal data class DocumentsScreenBinding(
+    val topLevelMode: DocumentsTopLevelMode,
+    val forceDocumentList: Boolean,
+    val sortOrder: SortOrder,
+    val folders: List<FolderItem>,
+    val filters: DocumentsFilterBinding,
+    val importAction: DocumentsImportAction,
+    val folderSearch: FolderHubSearchBinding,
+    val callbacks: DocumentsListCallbacks,
+    val canNavigateBackFromDocumentList: Boolean,
+    val onNavigateBack: () -> Unit,
+    val onFoldersRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit
+)
+
+/** The active view filter, as the document surfaces read it. */
+@Stable
+internal data class DocumentsFilterBinding(
+    val searchQuery: String,
+    val documentListFilter: DocumentListFilter?,
+    val currentFilter: FolderFilter,
+    val categoryFilter: String?,
+    val quickFilter: QuickFilter?
+) {
+    val hasActiveViewFilter: Boolean
+        get() = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null
+}
+
+@Stable
+internal data class DocumentsImportAction(
+    val enabled: Boolean,
+    val onClick: () -> Unit
+)
+
+@Stable
+internal data class DocumentsListCallbacks(
+    val onAction: (DocumentsAction) -> Unit,
+    val onDocumentPressStart: (DocumentUiModel) -> Unit,
+    val onRequestThumbnail: (Long, String?) -> Unit,
+    val onDocumentMenuExpandedChange: (Boolean) -> Unit
+)
+
+/** Scroll state and adaptive paddings shared by every list surface of the screen. */
+@Stable
+internal data class DocumentsListLayout(
+    val listState: LazyListState,
+    val horizontalContentPadding: Dp,
+    val bottomContentPadding: Dp
+)
+
+/** Folder hub search input owned by the route, not by [DocumentsScreenState]. */
+@Stable
+internal data class FolderHubSearchBinding(
+    val query: String,
+    val uiState: FolderHubSearchUiState,
+    val createdFromSearch: FolderHubCreatedFolderEvent?,
+    val tabReselectionVersion: Int,
+    val onQueryChange: (String) -> Unit
+)
+
+/** One inline search field: its query, its expand/focus state and the callbacks driving it. */
+@Stable
+internal data class InlineSearchBinding(
+    val query: String,
+    val state: InlineSearchState,
+    val onOpen: () -> Unit,
+    val onQueryChange: (String) -> Unit,
+    val onFocusChanged: (Boolean) -> Unit
+)
+
+/** Header toolbar above the plain document list. */
+@Stable
+internal data class DocumentsListHeaderBinding(
+    val visible: Boolean,
+    val sortOrder: SortOrder,
+    val counts: HomeViewCounts,
+    val folders: List<FolderItem>,
+    val importAction: DocumentsImportAction,
+    val showOverflowMenu: Boolean,
+    val enabled: Boolean,
+    val onSortClick: () -> Unit
+)

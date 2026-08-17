@@ -509,6 +509,51 @@ the IA work first, exactly as the previous plan sequenced slice 10 ahead of
 
 ## Slice 12A — Documents
 
+The documents list is the largest unsplit UI in the app and carries eleven size
+baseline entries. It is split in three parts, in this order, because they touch
+different files and each one is independently verifiable.
+
+**12A-1 — the screen.** `DocumentsScreen.kt` hosts every documents surface: home
+dashboard, home search, favorites, folder hub, plain list, four overlays, three
+top bars and two dialogs. The screen keeps its route-facing API and gains an
+internal seam: local UI state in one state holder, the mutually exclusive
+surface flags in one pure function, and each surface in its own file. The flags
+decide top bar, content and back behaviour together, so they belong in one
+tested place rather than being re-derived per branch.
+
+Parameter counts are the reason the branches could not be extracted before.
+Grouped bindings — filters, callbacks, layout, import action, inline search —
+replace the long argument lists, so the extracted surfaces are within the
+8-parameter limit instead of inheriting a baseline entry each.
+
+**12A-2 — the home components.** `HomeDocumentRow`, `HomeEmptyState` and
+`HomeDashboardContent` are over the limits and are split against their own
+sections. Row and empty-state carry presentation only; no state moves.
+
+**12A-3 — the route.** `DocumentsRoute` and the remaining parameter baselines of
+`DocumentsScreen`, `DocumentsList`, `DocumentsTopBar` and `DocumentsHeaderToolbar`
+are closed together, because the route's argument list is what forces the
+screen's. This is the part that needs 12A-1 to have landed first.
+
+**Outcome (12A-1 landed).** `DocumentsScreen.kt` is 1279 → 278 lines. The screen
+composable is 662 → under the 120-line limit, so three baseline entries are
+resolved and removed: the file, the composable, and the parameter entries of
+`FavoritesRootContent` and `HomeSearchResultsContent`, which now take grouped
+bindings. `DocumentsScreen`'s own 20 parameters stay on the baseline — they are
+the route's argument list and belong to 12A-3.
+
+New seams: `DocumentsScreenModes` (pure, tested), `DocumentsScreenState` (local
+UI state, folder sort/filter, move request), `DocumentsScreenBinding` (grouped
+route input), plus `content/` for the five surfaces and `components/` for the
+root top bars, the inline search rows and the status overlays.
+
+Two behaviours are pinned by name rather than by accident. The home empty state
+keeps document and folder taps inert — now an explicit
+`documentInteractionsEnabled = false` instead of five no-op lambdas. And
+`hasActiveViewFilter` is now derived in one place including `categoryFilter`;
+the favorites and home-search surfaces previously omitted it, which is
+unreachable at a top-level root where both are already null.
+
 ## Slice 12B — Paywall
 
 **Protected:** billing and Pro gates. Presentation split only; no entitlement
