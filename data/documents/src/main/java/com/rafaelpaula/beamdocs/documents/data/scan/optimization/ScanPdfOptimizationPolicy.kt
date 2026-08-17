@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.scanner.optimization
+package com.rafaelpaula.beamdocs.documents.data.scan.optimization
 
 import java.io.File
 import kotlin.math.roundToInt

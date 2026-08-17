@@ -40,6 +40,7 @@ import com.rafaelpaula.beamdocs.documents.domain.export.PdfDestinationWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionCreator
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentThumbnailRepairScheduler
@@ -70,11 +71,12 @@ import com.rafaelpaula.beamdocs.ocr.data.OcrManager
 import com.rafaelpaula.beamdocs.ocr.data.worker.OcrFlowObserver
 import com.rafaelpaula.beamdocs.ocr.data.worker.TimberOcrFlowObserver
 import com.rafaelpaula.beamdocs.ocr.data.worker.WorkManagerOcrScheduler
-import com.rafaelpaula.beamdocs.scanner.cleanup.AndroidPdfScanEnhancer
-import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
-import com.rafaelpaula.beamdocs.scanner.optimization.AndroidScanPdfOptimizer
-import com.rafaelpaula.beamdocs.scanner.optimization.ScanPdfOptimizationPolicy
-import com.rafaelpaula.beamdocs.scanner.optimization.ScanPdfOptimizer
+import com.rafaelpaula.beamdocs.documents.data.scan.cleanup.AndroidPdfScanEnhancer
+import com.rafaelpaula.beamdocs.documents.data.scan.cleanup.PdfScanEnhancer
+import com.rafaelpaula.beamdocs.documents.data.scan.optimization.AndroidScanPdfOptimizer
+import com.rafaelpaula.beamdocs.documents.data.scan.optimization.ScanPdfOptimizationPolicy
+import com.rafaelpaula.beamdocs.documents.data.scan.optimization.ScanPdfOptimizer
+import com.rafaelpaula.beamdocs.documents.data.staging.DataPendingScanSessionCreator
 import com.rafaelpaula.beamdocs.settings.data.DataStoreSettingsRepository
 import dagger.Binds
 import dagger.Module
@@ -263,6 +265,12 @@ abstract class RepositoryModule {
     abstract fun bindPendingScanSessionRepository(
         impl: PendingScanSessionRepositoryImpl
     ): PendingScanSessionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPendingScanSessionCreator(
+        impl: DataPendingScanSessionCreator
+    ): PendingScanSessionCreator
 
     @Binds
     @Singleton

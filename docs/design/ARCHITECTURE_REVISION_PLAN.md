@@ -426,7 +426,9 @@ and every locator's `SELECT` excludes owners the registry already covers.
 tests: full mint, inline OCR text left alone, restart with refs already present,
 and an idempotent re-run. All four pass on a device (A065, API 36), which closes
 the restart-safety and idempotence entry conditions. QA on real documents, with a
-backup taken first, is still open — the migration is one-way for the user.
+backup taken first, passed on 2026-08-17: backup and restore both work across the
+migration boundary. That was the last open condition on 4B — the migration is
+one-way for the user, so it could not be signed off on instrumented tests alone.
 
 That run surfaced seven pre-existing failures in `:data:documents` androidTest,
 none of them from this slice and none worth folding into it:
@@ -585,9 +587,9 @@ an unresolved artifact producing none, and a list row producing none);
 `:core:storage` 148 / 0; `:feature:document` 273 / 0; `:feature:postscan` 89 / 0;
 `:app` 189 / 0 with the architecture guards green — `RawDimensionRatchetTest`
 passes again since the ratchet was lowered to the measured 119.
-`:app:kspDebugKotlin --rerun` and `:app:compileDebugKotlin` clean. Not run: device
-QA — nothing on disk changes, but share, open-with and print from the list, the
-detail screen, the viewer and the signed-copy snackbar are worth one pass.
+`:app:kspDebugKotlin --rerun` and `:app:compileDebugKotlin` clean. Device QA
+passed (2026-08-17): share, open-with and print from the list — single and bulk —
+from the detail screen and from the viewer.
 
 **4C-5 OCR artifacts (landed).** The last consumer is two different things wearing
 one name. The OCR worker reads `documents.fileUri` to open the PDF it extracts
@@ -624,8 +626,9 @@ extraction taking the resolved path whichever shape the column holds, and no
 resolved path producing `FAILED` without calling the extractor);
 `:feature:document` 274 / 0 (one new: recognition skipped without a path);
 `:app` 189 / 0 with the architecture guards green. `:app:kspDebugKotlin --rerun`
-and `:app:compileDebugKotlin` clean. Not run: device QA — nothing on disk
-changes; an OCR run and the pre-save header suggestion are worth one pass.
+and `:app:compileDebugKotlin` clean. Device QA passed (2026-08-17): an OCR run
+produced normal text with no ref leaking into the extracted content, and the
+pre-save header suggestion still appears.
 
 With this, slice 4C is complete: no consumer above the data layer reads a raw
 artifact column any more except the three slices 8, 10 and 5 still own
@@ -688,6 +691,32 @@ validation and cleanup move to storage/data. `:feature:scan` stops using
 `CreatePendingScanSessionUseCase` from the constructor baseline.
 
 **Protected:** scan/save semantics. Highest behavioural risk after 4D.
+
+**Outcome (landed).** `PendingScanArtifactPipeline` now owns the complete
+scan/import staging path in `:data:documents`: MIME/display-name inspection,
+app-private copy, scan enhancement, debug-only optimization, A4 normalization,
+validation and cleanup. It owns the repository IO dispatcher; the optimizer
+continues to own its bounded renderer dispatcher. `DataPendingScanSessionCreator`
+performs the capacity preflight and persists the ready review session only after
+the pipeline returns a validated artifact. A failed Room write and cancellation
+delete every staged and obsolete artifact; successful persistence deletes only
+superseded inputs.
+
+The Android-shaped creator contract lives in `:core:platform`, not
+`:domain:documents`, because `OperationalUri` cannot cross into the JVM-only
+domain module. `:feature:scan` keeps its presentation error and analytics-key
+mapping in a one-dependency adapter, but no longer owns `Context`,
+`ContentResolver`, `File` or raw staged paths. The legacy pending-session
+column deliberately keeps its compatible locator during the 4B dual-read
+window: promoting newly staged artifacts to registry refs belongs to the
+separately approved 4E materializer, not this behaviour-preserving slice.
+
+The scan cleanup/optimization implementation and its tests moved with the
+pipeline into `:data:documents`. Five staging characterisation tests cover the
+ready-session, invalid-import, validation-cleanup, failed-session-write and
+optimized-replacement paths. The scan feature's 12 platform-boundary baseline
+entries and its constructor baseline are removed. No scan, import, save,
+review, OCR scheduling or persistent-schema semantics changed.
 
 ## Slice 6A — Document detail, non-artifact split
 
@@ -866,10 +895,11 @@ than a second implementation site.
 
 Verified: `:data:signatures` 10 unit tests / 0 failures (six new),
 `:feature:signatures` 63 / 0, `:app` 189 / 0 with the architecture guards green,
-`:app:kspDebugKotlin --rerun` and `:app:compileDebugKotlin` clean. Not run:
-device QA — signing is a protected flow and the screen split is untested by
-anything but the compiler, so placement, the page pager, the source sheet and a
-full save need one pass on a device.
+`:app:kspDebugKotlin --rerun` and `:app:compileDebugKotlin` clean. Device QA
+passed (2026-08-17): page rendering and the pager, placement by drag, pinch,
+corner handles and the precise controls, field detection and its opt-in jump,
+signature selection and promotion, a full save clearing `requiresSignature`, and
+a save cancelled mid-flight leaving neither a copy nor a cleared flag.
 
 ## Slice 11 — Settings
 
@@ -1175,9 +1205,11 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
 # Open decisions for Rafael
 
 1. Scope approval for the protected slices. **4B landed (2026-08-17)** under its
-   own approval, along with the direction through to 4F; 2 landed the same way.
-   Still open: 4D, 4E, 4F, 5, 8, 9, 10, 12B — each needs its own approval at the
-   time it starts, because an approved direction is not an approved slice.
+   own approval, along with the direction through to 4F; 2, 4D, 8, 9 and 10
+   landed the same way. **Slice 5 is approved (2026-08-17) but not started** —
+   the approval covers the scope written in that slice, not an open mandate on
+   scan/save. Still open: 4E, 4F, 12B — each needs its own approval at the time
+   it starts, because an approved direction is not an approved slice.
 6. `document_ocr_derived_caches` was left out of the 4B locator list (see that
    slice). Either 4F confirms a derived cache is regenerable rather than
    migratable, or the three columns get refs before legacy removal.

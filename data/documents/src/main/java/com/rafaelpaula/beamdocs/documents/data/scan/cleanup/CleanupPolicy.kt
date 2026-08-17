@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.scanner.cleanup
+package com.rafaelpaula.beamdocs.documents.data.scan.cleanup
 
 import kotlin.math.max
 import kotlin.math.min

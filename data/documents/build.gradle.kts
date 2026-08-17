@@ -21,6 +21,7 @@ dependencies {
     api(project(":domain:backup"))
 
     implementation(project(":core:privacy"))
+    implementation(project(":core:platform"))
     implementation(project(":core:common"))
     implementation(project(":core:storage"))
 

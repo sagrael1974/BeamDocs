@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.scanner.optimization
+package com.rafaelpaula.beamdocs.documents.data.scan.optimization
 
 sealed interface ScanPdfOptimizationResult {
     data class Optimized(

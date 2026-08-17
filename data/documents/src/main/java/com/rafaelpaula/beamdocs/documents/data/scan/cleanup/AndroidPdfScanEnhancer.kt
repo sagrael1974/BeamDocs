@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.scanner.cleanup
+package com.rafaelpaula.beamdocs.documents.data.scan.cleanup
 
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor

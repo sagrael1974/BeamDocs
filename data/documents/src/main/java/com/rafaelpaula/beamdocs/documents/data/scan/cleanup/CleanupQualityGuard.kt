@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.scanner.cleanup
+package com.rafaelpaula.beamdocs.documents.data.scan.cleanup
 
 internal class CleanupQualityGuard(
     private val policy: CleanupPolicy = CleanupPolicy()
