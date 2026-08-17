@@ -1234,11 +1234,10 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
 # Open decisions for Rafael
 
 1. Scope approval for the protected slices. **4B landed (2026-08-17)** under its
-   own approval, along with the direction through to 4F; 2, 4D, 8, 9 and 10
-   landed the same way. **Slice 5 is approved (2026-08-17) but not started** —
-   the approval covers the scope written in that slice, not an open mandate on
-   scan/save. Still open: 4E, 4F, 12B — each needs its own approval at the time
-   it starts, because an approved direction is not an approved slice.
+   own approval, along with the direction through to 4F; 2, 4D, 4E, 5, 8, 9, 10
+   and 12B landed the same way, each on an approval given when it started. Only
+   **4F** is still unapproved, and its entry conditions are not met yet anyway.
+   An approved direction remains not an approved slice.
 6. `document_ocr_derived_caches` was left out of the 4B locator list (see that
    slice). Either 4F confirms a derived cache is regenerable rather than
    migratable, or the three columns get refs before legacy removal.
