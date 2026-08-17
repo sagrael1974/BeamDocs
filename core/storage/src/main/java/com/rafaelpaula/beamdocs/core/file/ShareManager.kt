@@ -28,26 +28,33 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * A document the share, open-with and print paths can work on.
+ *
+ * [pdfPath] is the file the data layer resolved for this document, never a stored column value:
+ * everything here treats it as a path on disk, so a caller that only holds a column has nothing to
+ * share (slice 4C-4).
+ */
 data class ShareableDocument(
     val id: Long,
     val fileName: String,
-    val fileUri: String
+    val pdfPath: String
 )
 
 class ShareDocumentKey internal constructor(
     internal val documentId: Long,
-    internal val fileUri: String,
+    internal val pdfPath: String,
     internal val fileName: String
 ) {
     override fun equals(other: Any?): Boolean =
         other is ShareDocumentKey &&
             documentId == other.documentId &&
-            fileUri == other.fileUri &&
+            pdfPath == other.pdfPath &&
             fileName == other.fileName
 
     override fun hashCode(): Int {
         var result = documentId.hashCode()
-        result = 31 * result + fileUri.hashCode()
+        result = 31 * result + pdfPath.hashCode()
         result = 31 * result + fileName.hashCode()
         return result
     }
@@ -58,7 +65,7 @@ class ShareDocumentKey internal constructor(
         fun from(document: ShareableDocument): ShareDocumentKey =
             ShareDocumentKey(
                 documentId = document.id,
-                fileUri = document.fileUri,
+                pdfPath = document.pdfPath,
                 fileName = document.fileName
             )
     }
@@ -342,13 +349,13 @@ class ShareManager internal constructor(
     private fun createPreparedShare(document: ShareableDocument, purpose: ReadablePdfPurpose): PreparedShare? {
         val startedAt = clock()
         val key = ShareDocumentKey.from(document)
-        val sourceFingerprint = sourceFingerprint(document.fileUri) ?: return null
-        val sourceFile = File(document.fileUri)
+        val sourceFingerprint = sourceFingerprint(document.pdfPath) ?: return null
+        val sourceFile = File(document.pdfPath)
         val fastPathFile = sourceFile.takeIf {
             !sourceFingerprint.isSecure && isShareablePdfFile(it)
         }
         val materializeStartedAt = clock()
-        val shareFile = fastPathFile ?: documentStore.createShareablePdfCopy(document.fileUri, purpose)
+        val shareFile = fastPathFile ?: documentStore.createShareablePdfCopy(document.pdfPath, purpose)
         logShareMaterializeTiming(
             document = document,
             startedAtMillis = materializeStartedAt,
@@ -393,7 +400,7 @@ class ShareManager internal constructor(
             preparedShares.remove(key)
             return null
         }
-        val currentFingerprint = sourceFingerprint(document.fileUri) ?: run {
+        val currentFingerprint = sourceFingerprint(document.pdfPath) ?: run {
             preparedShares.remove(key)
             return null
         }
@@ -404,13 +411,13 @@ class ShareManager internal constructor(
         return preparedShare
     }
 
-    private fun sourceFingerprint(fileUri: String): SourceFingerprint? {
-        val sourceFile = File(fileUri)
+    private fun sourceFingerprint(pdfPath: String): SourceFingerprint? {
+        val sourceFile = File(pdfPath)
         if (!sourceFile.exists() || !sourceFile.isFile || !sourceFile.canRead()) return null
         return SourceFingerprint(
             length = sourceFile.length(),
             lastModified = sourceFile.lastModified(),
-            isSecure = documentStore.isSecurePath(fileUri)
+            isSecure = documentStore.isSecurePath(pdfPath)
         )
     }
 

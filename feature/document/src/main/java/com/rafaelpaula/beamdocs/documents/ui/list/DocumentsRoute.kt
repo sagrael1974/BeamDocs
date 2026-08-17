@@ -33,8 +33,7 @@ fun DocumentsRoute(
     val onAction = rememberDocumentsRouteActionHandler(
         chrome = chrome,
         navigation = navigation,
-        viewModel = viewModel,
-        share = share
+        viewModel = viewModel
     )
     val folderSearch = rememberFolderHubSearch(
         entry = entry,

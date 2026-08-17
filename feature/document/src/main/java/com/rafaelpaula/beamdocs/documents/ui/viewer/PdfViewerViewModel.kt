@@ -67,7 +67,7 @@ class PdfViewerViewModel @Inject constructor(
                     ?: _uiState.value.visiblePage
                 openDocument(
                     documentId = document.id,
-                    pdfPath = document.fileUri,
+                    pdfPath = document.pdfPath,
                     initialPage = restoredPage,
                     targetWidthPx = targetWidthPx,
                     title = document.displayName,
@@ -98,7 +98,7 @@ class PdfViewerViewModel @Inject constructor(
             id = documentId,
             fileName = fileName,
             displayName = displayName,
-            fileUri = pdfPath,
+            pdfPath = pdfPath,
             thumbnailUri = thumbnailUri,
             pageCount = pageCount
         )
@@ -481,18 +481,28 @@ sealed interface PdfViewerEvent {
     data class ShowError(val messageRes: Int) : PdfViewerEvent
 }
 
+/**
+ * The document the viewer session is showing. [pdfPath] is the artifact the data layer resolved
+ * (slice 4C-3), which is why the viewer never holds the stored column value at all.
+ */
 data class PdfViewerDocument(
     val id: Long,
     val fileName: String,
     val displayName: String,
-    val fileUri: String,
+    val pdfPath: String,
     val thumbnailUri: String?,
     val pageCount: Int
 ) {
+    /**
+     * The share, print and open-with events travel as domain documents. Only [DocumentItem.pdfPath]
+     * is read from there; [DocumentItem.fileUri] carries the same path because the viewer has no
+     * column value to put in it and no consumer of these events reads it.
+     */
     fun toDomainDocument(): DocumentItem = DocumentItem(
         id = id,
         fileName = fileName,
-        fileUri = fileUri,
+        fileUri = pdfPath,
+        pdfPath = pdfPath,
         thumbnailUri = thumbnailUri,
         createdAt = 0L,
         pageCount = pageCount
@@ -571,7 +581,7 @@ class RepositoryPdfViewerDocumentResolver @Inject constructor(
             id = document.id,
             fileName = document.fileName,
             displayName = DisplayNameFormatter.fromPdfFileName(document.fileName),
-            fileUri = pdfPath,
+            pdfPath = pdfPath,
             thumbnailUri = document.thumbnailUri,
             pageCount = document.pageCount
         )

@@ -182,8 +182,9 @@ fun NavGraph(
                     SignedCopyShareEntryPoint::class.java
                 ).documentsRepository()
                 val document = repository.getDocument(documentId) ?: return@collect
+                val shareable = document.toShareableDocument() ?: return@collect
                 val intent = signedCopyShareManager.buildShareIntent(
-                    document.toShareableDocument(),
+                    shareable,
                     awaitPrepared = true
                 ) ?: return@collect
                 try {

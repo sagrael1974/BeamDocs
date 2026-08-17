@@ -550,6 +550,45 @@ green, `:app:kspDebugKotlin --rerun` and `:app:compileDebugKotlin` clean. Not ru
 device QA — nothing on disk changes, though the post-scan and detail previews are
 worth a look in the next QA pass.
 
+**4C-4 share, open-with and print (landed).** The fourth consumer hands a path to
+`FileProvider`: `ShareManager` opens `ShareableDocument.fileUri` as a `File`,
+fingerprints it and copies it into the share cache. That field was filled from
+`DocumentItem.fileUri` — the stored column — on every share, open-with, print and
+prepare call.
+
+The field is now `ShareableDocument.pdfPath` and `toShareableDocument()` returns
+`null` when the document has none, so a document the data layer could not resolve
+simply has nothing to share. That is the outcome each caller already had for a
+missing file: every one of them treats a `null` intent as "no app or file
+missing", so the new branch reuses the existing failure path rather than adding
+one. `ShareDocumentKey` keys on the same resolved path, which keeps a prepared
+share tied to the file it was prepared from.
+
+The viewer's own document lost its column value entirely: `PdfViewerDocument`
+carries `pdfPath`, because since 4C-3 the resolver only ever put the resolved
+path in it. Its `toDomainDocument()` sets `fileUri` to that same path — the
+viewer has no column to put there and nothing downstream of a share, print or
+open-with event reads it.
+
+The list was the one caller with no resolved path to give. Single share used to
+build a synthetic `DocumentItem` out of the list row inside the route; that
+mapping is gone. `DocumentsAction.ShareClick` now falls through to the ViewModel,
+which re-reads the row exactly like bulk share already did and emits
+`DocumentsEvent.ShareDocument`. Both share paths share one `shareDocuments(ids)`
+helper. The cost is one row read per shared document at the moment the user taps
+share — affordable on a bounded selection, unlike resolving every row on every
+list emit, which is why list items still carry no path.
+
+Verified: `:ui:document-contract` 50 unit tests / 0 failures (three new: a
+registry-ref document and its legacy twin producing the same shareable document,
+an unresolved artifact producing none, and a list row producing none);
+`:core:storage` 148 / 0; `:feature:document` 273 / 0; `:feature:postscan` 89 / 0;
+`:app` 189 / 0 with the architecture guards green — `RawDimensionRatchetTest`
+passes again since the ratchet was lowered to the measured 119.
+`:app:kspDebugKotlin --rerun` and `:app:compileDebugKotlin` clean. Not run: device
+QA — nothing on disk changes, but share, open-with and print from the list, the
+detail screen, the viewer and the signed-copy snackbar are worth one pass.
+
 ## Slice 4D — Backup and restore compatibility
 
 ADR-4 in code: dual-format read, ref minting on restore, no resurrection of

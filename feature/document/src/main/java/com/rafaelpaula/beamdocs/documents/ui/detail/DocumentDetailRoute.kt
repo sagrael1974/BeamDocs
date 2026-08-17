@@ -301,7 +301,7 @@ fun DocumentDetailRoute(
         onSharePress = {
             val document = (uiState as? DocumentDetailUiState.Success)?.document ?: return@DocumentDetailScreen
             routeScope.launch {
-                shareManager.prepareShare(document.toDomainForShare().toShareableDocument())
+                document.toDomainForShare().toShareableDocument()?.let { shareManager.prepareShare(it) }
             }
         },
         onSignedCopySaved = onSignedCopySaved,

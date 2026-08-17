@@ -116,7 +116,7 @@ class PdfViewerViewModelTest {
                 id = 10L,
                 fileName = "document.pdf",
                 displayName = "Document",
-                fileUri = "secure-ref",
+                pdfPath = "secure-ref",
                 thumbnailUri = null,
                 pageCount = 5
             )
@@ -175,7 +175,7 @@ class PdfViewerViewModelTest {
                 id = 10L,
                 fileName = "document.pdf",
                 displayName = "Document",
-                fileUri = "secure-ref",
+                pdfPath = "secure-ref",
                 thumbnailUri = null,
                 pageCount = 5
             )
@@ -387,7 +387,7 @@ class PdfViewerViewModelTest {
                 id = 10L,
                 fileName = "document.pdf",
                 displayName = "Document",
-                fileUri = "secure-ref",
+                pdfPath = "secure-ref",
                 thumbnailUri = null,
                 pageCount = 5
             )
@@ -433,7 +433,7 @@ class PdfViewerViewModelTest {
 
         val document = RepositoryPdfViewerDocumentResolver(repository).getDocument(10L)
 
-        assertEquals("secure/document.bdpdf", document?.fileUri)
+        assertEquals("secure/document.bdpdf", document?.pdfPath)
     }
 
     @Test

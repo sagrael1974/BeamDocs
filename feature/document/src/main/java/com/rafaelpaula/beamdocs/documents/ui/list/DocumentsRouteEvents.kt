@@ -66,6 +66,8 @@ private class DocumentsRouteEventAnnouncer(
             }
             is DocumentsEvent.NavigateToSignDocument ->
                 navigation.onNavigateToSignDocument(event.documentId)
+            is DocumentsEvent.ShareDocument ->
+                input.share.shareSingle(event.document, chrome.snackbarHostState)
             is DocumentsEvent.ShareSelectedDocuments -> {
                 acknowledge()
                 if (input.share.shareBulk(event.documents, chrome.snackbarHostState)) {

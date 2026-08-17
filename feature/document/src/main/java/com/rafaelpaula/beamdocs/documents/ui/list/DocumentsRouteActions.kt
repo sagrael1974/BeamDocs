@@ -5,7 +5,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -15,7 +14,6 @@ import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
-import kotlinx.coroutines.launch
 
 /**
  * The two platform capabilities the route needs outside composition: resolving user-facing strings
@@ -62,11 +60,9 @@ internal fun rememberDocumentsRoutePlatform(): DocumentsRoutePlatform {
 internal fun rememberDocumentsRouteActionHandler(
     chrome: DocumentsRouteChrome,
     navigation: DocumentsRouteNavigation,
-    viewModel: DocumentsViewModel,
-    share: DocumentsRouteShare
+    viewModel: DocumentsViewModel
 ): (DocumentsAction) -> Unit {
     val haptic = LocalHapticFeedback.current
-    val routeScope = rememberCoroutineScope()
     return { action ->
         when (action) {
             is DocumentsAction.SortClick -> Unit
@@ -95,9 +91,6 @@ internal fun rememberDocumentsRouteActionHandler(
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.onAction(action)
             }
-            is DocumentsAction.ShareClick -> routeScope.launch {
-                share.shareSingle(action.document, chrome.snackbarHostState)
-            }
             is DocumentsAction.SearchQueryChanged -> viewModel.setSearchQuery(action.query)
             else -> viewModel.onAction(action)
         }
@@ -114,14 +107,13 @@ internal class DocumentsRouteShare(
     private val shareManager: ShareManager
 ) {
     suspend fun shareSingle(
-        document: DocumentUiModel,
+        document: DocumentItem,
         snackbarHostState: SnackbarHostState
     ): Boolean =
         startChooserOrNotify(
-            intent = shareManager.buildShareIntent(
-                document.toShareableItem().toShareableDocument(),
-                awaitPrepared = false
-            ),
+            intent = document.toShareableDocument()?.let { shareable ->
+                shareManager.buildShareIntent(shareable, awaitPrepared = false)
+            },
             snackbarHostState = snackbarHostState
         )
 
@@ -131,7 +123,7 @@ internal class DocumentsRouteShare(
     ): Boolean =
         startChooserOrNotify(
             intent = shareManager.buildBulkShareIntentAsync(
-                documents.map { it.toShareableDocument() }
+                documents.mapNotNull { it.toShareableDocument() }
             ),
             snackbarHostState = snackbarHostState
         )
@@ -155,15 +147,3 @@ internal fun rememberDocumentsRouteShare(
 ): DocumentsRouteShare = remember(platform, shareManager) {
     DocumentsRouteShare(platform = platform, shareManager = shareManager)
 }
-
-/** The share path works on domain documents; the list only holds their presentation model. */
-private fun DocumentUiModel.toShareableItem(): DocumentItem =
-    DocumentItem(
-        id = id,
-        fileName = fileName,
-        fileUri = fileUri,
-        thumbnailUri = thumbnailUri,
-        thumbnailRef = thumbnailRef,
-        createdAt = 0L,
-        pageCount = pageCount
-    )

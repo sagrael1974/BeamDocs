@@ -460,6 +460,7 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.CreateAndMoveDocumentToFolder -> createAndMoveDocumentToFolder(action.documentId, action.name)
             is DocumentsAction.DeleteSelected -> deleteSelected()
             is DocumentsAction.ShareSelected -> shareSelected()
+            is DocumentsAction.ShareClick -> shareDocument(action.document.id)
             is DocumentsAction.ConfirmDelete -> confirmDelete(action.ids)
             is DocumentsAction.ToggleFavorite -> toggleFavorite(action.id, action.isFavorite)
             is DocumentsAction.SetFilter -> setFilter(action.filter)
@@ -571,8 +572,17 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
-    private fun shareSelected() {
-        val ids = _selectedDocumentIds.value.toList()
+    private fun shareSelected() =
+        shareDocuments(_selectedDocumentIds.value.toList(), asSelection = true)
+
+    private fun shareDocument(id: Long) = shareDocuments(listOf(id), asSelection = false)
+
+    /**
+     * Both share paths re-read the rows they are about to share: a list row carries no resolved
+     * artifact path (slice 4C-4), and the share sheet is a user action on a bounded selection, so
+     * one read per shared document is affordable where one per list emit would not be.
+     */
+    private fun shareDocuments(ids: List<Long>, asSelection: Boolean) {
         if (ids.isEmpty()) return
 
         viewModelScope.launch {
@@ -582,7 +592,13 @@ class DocumentsViewModel @Inject constructor(
                     _events.emit(DocumentsEvent.Error(R.string.error_share_no_app))
                     return@launch
                 }
-                _events.emit(DocumentsEvent.ShareSelectedDocuments(documents))
+                _events.emit(
+                    if (asSelection) {
+                        DocumentsEvent.ShareSelectedDocuments(documents)
+                    } else {
+                        DocumentsEvent.ShareDocument(documents.first())
+                    }
+                )
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "share_selected_failed")
                 _events.emit(DocumentsEvent.Error(R.string.error_share_no_app))
@@ -989,6 +1005,9 @@ sealed class DocumentsEvent {
 
     /** Route handles building the actual share intent via ShareManager. */
     data class ShareSelectedDocuments(val documents: List<DocumentItem>) : DocumentsEvent()
+
+    /** The single-document share of a list row, with the row's artifact path already resolved. */
+    data class ShareDocument(val document: DocumentItem) : DocumentsEvent()
     data class FavoriteChanged(val isFavorite: Boolean) : DocumentsEvent()
     data object ReminderDeleted : DocumentsEvent()
 }

@@ -131,7 +131,7 @@ fun PdfViewerRoute(
 
                 is PdfViewerEvent.PrepareShareDocument ->
                     routeScope.launch {
-                        shareManager.prepareShare(event.document.toShareableDocument())
+                        event.document.toShareableDocument()?.let { shareManager.prepareShare(it) }
                     }
 
                 is PdfViewerEvent.ShowError ->
@@ -764,7 +764,9 @@ private suspend fun handleShare(
     snackbarHostState: SnackbarHostState,
     shareManager: ShareManager
 ) {
-    val intent = shareManager.buildShareIntent(document.toShareableDocument(), awaitPrepared = true)
+    val intent = document.toShareableDocument()?.let {
+        shareManager.buildShareIntent(it, awaitPrepared = true)
+    }
     if (intent == null) {
         snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
         return
@@ -784,7 +786,7 @@ private suspend fun handleOpenExternally(
     snackbarHostState: SnackbarHostState,
     shareManager: ShareManager
 ) {
-    val intent = shareManager.buildViewIntentAsync(document.toShareableDocument())
+    val intent = document.toShareableDocument()?.let { shareManager.buildViewIntentAsync(it) }
     if (intent == null) {
         snackbarHostState.showSnackbar(context.getString(R.string.error_open_no_app))
         return
@@ -805,7 +807,9 @@ private suspend fun handlePrint(
     snackbarHostState: SnackbarHostState,
     shareManager: ShareManager
 ) {
-    val adapter = shareManager.buildPrintAdapterAsync(document.toShareableDocument(), jobName)
+    val adapter = document.toShareableDocument()?.let {
+        shareManager.buildPrintAdapterAsync(it, jobName)
+    }
     if (adapter == null) {
         snackbarHostState.showSnackbar(context.getString(R.string.error_print_failed))
         return

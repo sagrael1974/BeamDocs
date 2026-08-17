@@ -24,8 +24,8 @@ suspend fun handleShare(
     shareManager: ShareManager,
     awaitPrepared: Boolean
 ) {
-    val domainDoc = doc.toDomainForShare()
-    val intent = shareManager.buildShareIntent(domainDoc.toShareableDocument(), awaitPrepared = awaitPrepared)
+    val shareable = doc.toDomainForShare().toShareableDocument()
+    val intent = shareable?.let { shareManager.buildShareIntent(it, awaitPrepared = awaitPrepared) }
     if (intent != null) {
         try {
             context.startActivity(Intent.createChooser(intent, null))
@@ -46,8 +46,8 @@ suspend fun handleOpen(
     controller: DocumentDetailController,
     shareManager: ShareManager
 ) {
-    val domainDoc = doc.toDomainForShare()
-    val intent = shareManager.buildViewIntentAsync(domainDoc.toShareableDocument())
+    val shareable = doc.toDomainForShare().toShareableDocument()
+    val intent = shareable?.let { shareManager.buildViewIntentAsync(it) }
     if (intent == null) {
         controller.onOpenFailed("file_missing_or_uri_failed")
         return
@@ -67,8 +67,8 @@ suspend fun handlePrint(
     controller: DocumentDetailController,
     shareManager: ShareManager
 ) {
-    val domainDoc = doc.toDomainForShare()
-    val adapter = shareManager.buildPrintAdapterAsync(domainDoc.toShareableDocument(), doc.displayName)
+    val shareable = doc.toDomainForShare().toShareableDocument()
+    val adapter = shareable?.let { shareManager.buildPrintAdapterAsync(it, doc.displayName) }
     if (adapter == null) {
         controller.onPrintFailed("file_missing_or_uri_failed")
         return
@@ -106,6 +106,7 @@ fun DocumentDetailUiModel.toDomainForShare() = DocumentItem(
     fileName = fileName,
     nameSource = nameSource,
     fileUri = fileUri,
+    pdfPath = pdfPath,
     thumbnailUri = thumbnailUri,
     createdAt = 0L,
     pageCount = pageCount

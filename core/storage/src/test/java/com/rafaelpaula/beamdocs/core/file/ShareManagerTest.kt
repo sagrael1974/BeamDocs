@@ -306,7 +306,7 @@ class ShareManagerTest {
         ShareableDocument(
             id = 42L,
             fileName = file.name,
-            fileUri = file.absolutePath
+            pdfPath = file.absolutePath
         )
 
     private fun newShareManager(
