@@ -856,6 +856,72 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `updateDocumentStorage refuses to write a path over a registered column`() = runTest {
+        val pdfRef = DocumentPdfRef(ArtifactId("66666666-6666-4666-8666-666666666666"))
+        whenever(dao.getById(7L)).thenReturn(
+            DocumentEntity(
+                id = 7L,
+                fileName = "Registered.pdf",
+                fileUri = ArtifactRefCodec.encode(pdfRef),
+                thumbnailUri = null,
+                createdAt = 0L,
+                pageCount = 1
+            )
+        )
+
+        runCatching {
+            repository.updateDocumentStorage(
+                id = 7L,
+                fileUri = "secure/Document.bdpdf",
+                thumbnailUri = "thumbs/Document.jpg"
+            )
+        }
+
+        verify(dao, never()).updateDocumentStorage(any(), any(), anyOrNull())
+    }
+
+    @Test
+    fun `getDocumentStorageLocations resolves a pending ref to its legacy path`() = runTest {
+        val pdfRef = DocumentPdfRef(ArtifactId("77777777-7777-4777-8777-777777777777"))
+        val thumbnailRef = DocumentThumbnailRef(ArtifactId("88888888-8888-4888-8888-888888888888"))
+        whenever(dao.getAllSnapshot()).thenReturn(
+            listOf(
+                DocumentEntity(
+                    id = 1L,
+                    fileName = "Legacy.pdf",
+                    fileUri = "path/to/file.pdf",
+                    thumbnailUri = "path/to/thumb.jpg",
+                    createdAt = 0L,
+                    pageCount = 1
+                ),
+                DocumentEntity(
+                    id = 2L,
+                    fileName = "Registered.pdf",
+                    fileUri = ArtifactRefCodec.encode(pdfRef),
+                    thumbnailUri = ArtifactRefCodec.encode(thumbnailRef),
+                    createdAt = 1L,
+                    pageCount = 1
+                )
+            )
+        )
+        whenever(registry.recordOf(pdfRef))
+            .thenReturn(pendingRecord(pdfRef, ArtifactOwnerType.DOCUMENT_PDF, "2"))
+        whenever(registry.recordOf(thumbnailRef))
+            .thenReturn(pendingRecord(thumbnailRef, ArtifactOwnerType.DOCUMENT_THUMBNAIL, "2"))
+        whenever(locatorDao.documentPdf(2L)).thenReturn("path/to/file.pdf")
+        whenever(locatorDao.documentThumbnail(2L)).thenReturn("path/to/thumb.jpg")
+
+        val locations = repository.getDocumentStorageLocations()
+
+        org.junit.Assert.assertEquals("path/to/file.pdf", locations[0].pdfPath)
+        org.junit.Assert.assertEquals("path/to/thumb.jpg", locations[0].thumbnailPath)
+        org.junit.Assert.assertFalse(locations[0].isRegistryOwned)
+        org.junit.Assert.assertEquals(locations[0].pdfPath, locations[1].pdfPath)
+        org.junit.Assert.assertEquals(locations[0].thumbnailPath, locations[1].thumbnailPath)
+        org.junit.Assert.assertTrue(locations[1].isRegistryOwned)
+    }
+
+    @Test
     fun `updateFavorite delegates favorite flag update to dao`() = runTest {
         repository.updateFavorite(id = 7L, isFavorite = true)
 

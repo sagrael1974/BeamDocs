@@ -473,6 +473,45 @@ thumbnail column alone). `:app:compileDebugKotlin` clean with the Dagger graph
 regenerated, architecture guards 39 / 0. Not run: device QA — this commit changes
 no on-disk behaviour.
 
+**4C-2 thumbnails and the envelope storage migration (landed).** The second
+consumer is the one that reads *both* document columns raw and writes paths back:
+`MigrateExistingDocumentStorageUseCase`, which rewrites plaintext and v1 artifacts
+into v2 envelopes. It sat above the data layer and took `DocumentItem`s from
+`getStoredDocumentsSnapshot()`, whose `fileUri` and `thumbnailUri` are the stored
+column values — which stop being paths the moment 4E rewrites one.
+
+That snapshot is gone from `DocumentsRepository`. In its place is
+`getDocumentStorageLocations()`, returning `DocumentStorageLocation` — a resolved
+`pdfPath` and `thumbnailPath` per document, plus `isRegistryOwned` for a document
+whose column already holds a ref. Removing the generic "hand me the raw columns"
+accessor rather than patching its one caller is the point: it was the last way for
+a consumer above the data layer to obtain an unclassified column value.
+
+Three guards, all unreachable before 4E and all cheaper to write now than to
+retrofit:
+
+- A registry-owned document is **skipped**, not migrated. Its artifact belongs to
+  the materialiser; moving the file here would mean writing a path back over a ref.
+- A prepared-migration journal entry for a registry-owned document is left
+  untouched — neither resumed nor rolled back — because rolling back deletes a
+  "secure copy" this migration can no longer prove it owns.
+- `updateDocumentStorage` refuses a document whose columns hold refs, so a race
+  that slips past the first guard fails the caller's `runCatching` and rolls its
+  prepared copies back instead of deleting a source it never replaced.
+
+Behaviour on legacy columns is unchanged, which is what the new equivalence test
+pins: the same document migrated through a resolved ref path and through its legacy
+column produces the same result, the same storage update and the same plaintext
+deletions.
+
+Verified: `:data:documents` 122 unit tests / 0 failures (two new: a pending ref
+resolving to the same paths as the legacy column and flagged registry-owned, and
+`updateDocumentStorage` rejecting a registered column); `:app` 189 / 1, the one
+failure being `RawDimensionRatchetTest`, which reports raw `.dp` literals *fell* to
+119 — an uncommitted UI change of Rafael's, not this slice. Architecture guards
+green, `:app:kspDebugKotlin --rerun` and `:app:compileDebugKotlin` clean. Not run:
+device QA — nothing on disk changes.
+
 ## Slice 4D — Backup and restore compatibility
 
 ADR-4 in code: dual-format read, ref minting on restore, no resurrection of

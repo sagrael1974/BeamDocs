@@ -27,6 +27,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentStorageLocation
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
@@ -75,8 +76,17 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override fun getDocumentCount(): Flow<Int> = dao.observeCommittedCount()
 
-    override suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> =
-        dao.getAllSnapshot().map { it.toDomain() }
+    override suspend fun getDocumentStorageLocations(): List<DocumentStorageLocation> =
+        withContext(dispatchers.io) {
+            dao.getAllSnapshot().map { entity ->
+                DocumentStorageLocation(
+                    documentId = entity.id,
+                    pdfPath = artifactPaths.pdfPath(entity.fileUri),
+                    thumbnailPath = artifactPaths.thumbnailPath(entity.thumbnailUri),
+                    isRegistryOwned = entity.isRegistryOwned()
+                )
+            }
+        }
 
     override suspend fun getDocument(id: Long): DocumentItem? =
         getDocumentSnapshot(id, resolveReadableThumbnail = true)
@@ -444,8 +454,17 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.updateNameSource(id, nameSource)
     }
 
+    /**
+     * Rewrites the storage columns of [id]. Refuses a document whose columns already hold refs:
+     * writing a path back over a ref drops the artifact's identity, and a registered artifact is
+     * moved by the materializer of slice 4E, not by the envelope migration. The caller sees the
+     * failure and rolls its prepared copies back instead of deleting the source it never replaced.
+     */
     override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) {
-        dao.updateDocumentStorage(id, fileUri, thumbnailUri)
+        withContext(dispatchers.io) {
+            check(dao.getById(id)?.isRegistryOwned() != true) { "document_storage_update_rejected" }
+            dao.updateDocumentStorage(id, fileUri, thumbnailUri)
+        }
     }
 
     override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> {
@@ -666,6 +685,10 @@ class DocumentsRepositoryImpl @Inject constructor(
         if (!documentStore.exists(pdfPath)) return null
         return documentStore.generateThumbnail(pdfPath)
     }
+
+    /** Whether either storage column of this row has already been rewritten to an artifact ref. */
+    private fun DocumentEntity.isRegistryOwned(): Boolean =
+        artifactPaths.isPdfRegistered(fileUri) || artifactPaths.isThumbnailRegistered(thumbnailUri)
 
     private fun DocumentEntity.toDomainForList(): DocumentItem =
         toDomain().copy(

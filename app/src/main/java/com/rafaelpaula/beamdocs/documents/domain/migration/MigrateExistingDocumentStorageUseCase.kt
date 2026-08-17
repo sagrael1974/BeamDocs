@@ -4,7 +4,7 @@ import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeFormat
 import com.rafaelpaula.beamdocs.core.file.PreparedDocumentStorageMigration
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentStorageLocation
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -21,20 +21,37 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
             var failed = 0
             var plaintextLeftovers = 0
 
-            val documents = documentsRepository.getStoredDocumentsSnapshot()
-            plaintextLeftovers += resumePreparedMigrations(documents)
+            val locations = documentsRepository.getDocumentStorageLocations()
+            plaintextLeftovers += resumePreparedMigrations(locations)
 
-            documents.forEach { document ->
+            locations.forEach { location ->
+                // A registered artifact is moved by the materializer, never here: this migration
+                // would have to write a path back into a column that holds a ref.
+                if (location.isRegistryOwned) {
+                    skipped += 1
+                    return@forEach
+                }
+                val pdfPath = location.pdfPath
+                if (pdfPath == null) {
+                    failed += 1
+                    return@forEach
+                }
+
                 // Migrate anything that is not yet v2: plaintext (legacy unencrypted) or a v1
                 // envelope (slow StrongBox bulk crypto). See DOCUMENT_DECRYPTION_ENVELOPE_PLAN §4.1.
-                val pdfNeedsMigration = migrationStore.formatVersion(document.fileUri) != DocumentEnvelopeFormat.V2
-                val thumbnailNeedsMigration = document.thumbnailUri.needsMigration()
+                val pdfNeedsMigration = migrationStore.formatVersion(pdfPath) != DocumentEnvelopeFormat.V2
+                val thumbnailNeedsMigration = location.thumbnailPath.needsMigration()
                 if (!pdfNeedsMigration && !thumbnailNeedsMigration) {
                     skipped += 1
                     return@forEach
                 }
 
-                val prepared = prepareMigration(document, pdfNeedsMigration, thumbnailNeedsMigration)
+                val prepared = prepareMigration(
+                    location = location,
+                    pdfPath = pdfPath,
+                    pdfNeedsMigration = pdfNeedsMigration,
+                    thumbnailNeedsMigration = thumbnailNeedsMigration
+                )
                 if (prepared == null) {
                     failed += 1
                     return@forEach
@@ -44,9 +61,9 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
 
                 val updated = runCatching {
                     documentsRepository.updateDocumentStorage(
-                        id = document.id,
+                        id = location.documentId,
                         fileUri = prepared.securePdfPath,
-                        thumbnailUri = prepared.secureThumbnailPath ?: document.thumbnailUri.takeUnless {
+                        thumbnailUri = prepared.secureThumbnailPath ?: location.thumbnailPath.takeUnless {
                             thumbnailNeedsMigration
                         }
                     )
@@ -58,12 +75,12 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
                     return@forEach
                 }
 
-                migrationStore.markMigrationCommitted(document.id)
+                migrationStore.markMigrationCommitted(location.documentId)
 
                 if (!deleteCommittedPlaintext(prepared)) {
                     plaintextLeftovers += 1
                 } else {
-                    migrationStore.clearPreparedMigration(document.id)
+                    migrationStore.clearPreparedMigration(location.documentId)
                 }
                 migrated += 1
             }
@@ -80,15 +97,16 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
         !isNullOrBlank() && migrationStore.formatVersion(this) != DocumentEnvelopeFormat.V2
 
     private fun prepareMigration(
-        document: DocumentItem,
+        location: DocumentStorageLocation,
+        pdfPath: String,
         pdfNeedsMigration: Boolean,
         thumbnailNeedsMigration: Boolean
     ): PreparedDocumentStorageMigration? {
-        var securePdfPath = document.fileUri
-        var secureThumbnailPath = document.thumbnailUri
+        var securePdfPath = pdfPath
+        var secureThumbnailPath = location.thumbnailPath
 
         if (pdfNeedsMigration) {
-            when (val copy = migrationStore.createSecureMigrationCopy(document.fileUri)) {
+            when (val copy = migrationStore.createSecureMigrationCopy(pdfPath)) {
                 SecureDocumentMigrationCopyResult.AlreadySecure -> Unit
                 SecureDocumentMigrationCopyResult.SourceMissing,
                 SecureDocumentMigrationCopyResult.Failed -> return null
@@ -97,12 +115,12 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
         }
 
         if (thumbnailNeedsMigration) {
-            val plainThumbnailPath = requireNotNull(document.thumbnailUri)
+            val plainThumbnailPath = requireNotNull(location.thumbnailPath)
             when (val copy = migrationStore.createSecureThumbnailMigrationCopy(plainThumbnailPath)) {
                 SecureDocumentMigrationCopyResult.AlreadySecure -> Unit
                 SecureDocumentMigrationCopyResult.SourceMissing -> secureThumbnailPath = null
                 SecureDocumentMigrationCopyResult.Failed -> {
-                    if (pdfNeedsMigration && securePdfPath != document.fileUri) {
+                    if (pdfNeedsMigration && securePdfPath != pdfPath) {
                         migrationStore.deleteSecureMigrationCopy(securePdfPath)
                     }
                     return null
@@ -112,22 +130,26 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
         }
 
         return PreparedDocumentStorageMigration(
-            documentId = document.id,
-            plainPdfPath = document.fileUri,
+            documentId = location.documentId,
+            plainPdfPath = pdfPath,
             securePdfPath = securePdfPath,
-            plainThumbnailPath = document.thumbnailUri?.takeIf { thumbnailNeedsMigration },
+            plainThumbnailPath = location.thumbnailPath?.takeIf { thumbnailNeedsMigration },
             secureThumbnailPath = secureThumbnailPath?.takeIf { thumbnailNeedsMigration },
             committed = false
         )
     }
 
-    private fun resumePreparedMigrations(documents: List<DocumentItem>): Int {
-        val documentsById = documents.associateBy { it.id }
+    private fun resumePreparedMigrations(locations: List<DocumentStorageLocation>): Int {
+        val locationsById = locations.associateBy { it.documentId }
         var plaintextLeftovers = 0
 
         migrationStore.loadPreparedMigrations().forEach { migration ->
-            val currentDocument = documentsById[migration.documentId]
-            if (currentDocument == null) {
+            val current = locationsById[migration.documentId]
+            // A journal entry for a registered document belongs to the materializer's world; neither
+            // resuming nor rolling it back may touch an artifact this migration no longer owns.
+            if (current != null && current.isRegistryOwned) return@forEach
+            val currentPdfPath = current?.pdfPath
+            if (currentPdfPath == null) {
                 if (migration.committed) {
                     if (!deleteCommittedPlaintext(migration)) {
                         plaintextLeftovers += 1
@@ -141,8 +163,8 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
             }
 
             val committed = migration.committed ||
-                currentDocument.fileUri == migration.securePdfPath ||
-                migrationStore.isSecurePath(currentDocument.fileUri)
+                currentPdfPath == migration.securePdfPath ||
+                migrationStore.isSecurePath(currentPdfPath)
 
             if (committed) {
                 if (!deleteCommittedPlaintext(migration)) {

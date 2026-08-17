@@ -5,7 +5,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 interface DocumentsRepository {
@@ -13,7 +12,8 @@ interface DocumentsRepository {
     fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
         getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
     fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
-    suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> = getDocuments().first()
+    /** Resolved on-disk locations of every committed document, for the envelope storage migration. */
+    suspend fun getDocumentStorageLocations(): List<DocumentStorageLocation> = emptyList()
     suspend fun getDocument(id: Long): DocumentItem?
     suspend fun getDocumentSnapshot(
         id: Long,

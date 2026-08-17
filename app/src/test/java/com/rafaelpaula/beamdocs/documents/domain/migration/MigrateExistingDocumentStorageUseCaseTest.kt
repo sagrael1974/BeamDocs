@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentStorageLocation
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
@@ -75,8 +76,8 @@ class MigrateExistingDocumentStorageUseCaseTest {
             documents = listOf(
                 document(id = 1L, fileUri = "secure/one.bdpdf", thumbnailUri = "cache/readable-thumb.jpg")
             ),
-            storedDocuments = listOf(
-                document(id = 1L, fileUri = "secure/one.bdpdf", thumbnailUri = "secure/one.bdthumb")
+            storedLocations = listOf(
+                location(id = 1L, pdfPath = "secure/one.bdpdf", thumbnailPath = "secure/one.bdthumb")
             )
         )
         val store = FakeMigrationStore(
@@ -221,6 +222,76 @@ class MigrateExistingDocumentStorageUseCaseTest {
     }
 
     @Test
+    fun invoke_migratesResolvedRefPathExactlyLikeItsLegacyColumn() = runTest {
+        val legacy = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf", thumbnailUri = "plain/one.jpg"))
+        )
+        val resolvedRef = FakeDocumentsRepository(
+            documents = emptyList(),
+            storedLocations = listOf(location(id = 1L, pdfPath = "plain/one.pdf", thumbnailPath = "plain/one.jpg"))
+        )
+        val legacyStore = migrationStoreForPlainDocument()
+        val resolvedStore = migrationStoreForPlainDocument()
+
+        val legacyResult = MigrateExistingDocumentStorageUseCase(legacy, legacyStore)()
+        val resolvedResult = MigrateExistingDocumentStorageUseCase(resolvedRef, resolvedStore)()
+
+        assertEquals(legacyResult, resolvedResult)
+        assertEquals(legacy.storageUpdates, resolvedRef.storageUpdates)
+        assertEquals(legacyStore.deletedPlaintext, resolvedStore.deletedPlaintext)
+    }
+
+    @Test
+    fun invoke_skipsRegistryOwnedDocumentWithoutTouchingItsArtifacts() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = emptyList(),
+            storedLocations = listOf(
+                location(
+                    id = 1L,
+                    pdfPath = "plain/one.pdf",
+                    thumbnailPath = "plain/one.jpg",
+                    isRegistryOwned = true
+                )
+            )
+        )
+        val store = migrationStoreForPlainDocument()
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(emptyList<StorageUpdate>(), repository.storageUpdates)
+        assertEquals(emptyList<String>(), store.createdCopySources)
+        assertEquals(emptyList<String>(), store.createdThumbnailCopySources)
+        assertEquals(emptyList<String>(), store.deletedPlaintext)
+    }
+
+    @Test
+    fun invoke_leavesPreparedJournalOfRegistryOwnedDocumentAlone() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = emptyList(),
+            storedLocations = listOf(
+                location(id = 1L, pdfPath = "plain/one.pdf", isRegistryOwned = true)
+            )
+        )
+        val prepared = PreparedDocumentStorageMigration(
+            documentId = 1L,
+            plainPdfPath = "plain/one.pdf",
+            securePdfPath = "secure/one.bdpdf",
+            plainThumbnailPath = null,
+            secureThumbnailPath = null,
+            committed = false
+        )
+        val store = FakeMigrationStore(preparedMigrations = mutableListOf(prepared))
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(emptyList<String>(), store.deletedSecureCopies)
+        assertEquals(emptyList<String>(), store.deletedPlaintext)
+        assertEquals(listOf(prepared), store.preparedMigrations)
+    }
+
+    @Test
     fun invoke_countsMissingSourceAsFailureWithoutDatabaseChange() = runTest {
         val repository = FakeDocumentsRepository(
             documents = listOf(document(id = 1L, fileUri = "plain/missing.pdf"))
@@ -234,6 +305,28 @@ class MigrateExistingDocumentStorageUseCaseTest {
         assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 0, failed = 1, plaintextLeftovers = 0), result)
         assertEquals(emptyList<StorageUpdate>(), repository.storageUpdates)
     }
+
+    private fun migrationStoreForPlainDocument(): FakeMigrationStore = FakeMigrationStore(
+        copies = mapOf(
+            "plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/one.bdpdf")
+        ),
+        thumbnailCopies = mapOf(
+            "plain/one.jpg" to SecureDocumentMigrationCopyResult.Created("plain/one.jpg", "secure/one.bdthumb")
+        )
+    )
+
+    private fun location(
+        id: Long,
+        pdfPath: String?,
+        thumbnailPath: String? = null,
+        isRegistryOwned: Boolean = false
+    ): DocumentStorageLocation =
+        DocumentStorageLocation(
+            documentId = id,
+            pdfPath = pdfPath,
+            thumbnailPath = thumbnailPath,
+            isRegistryOwned = isRegistryOwned
+        )
 
     private fun document(id: Long, fileUri: String, thumbnailUri: String? = null): DocumentItem =
         DocumentItem(
@@ -306,13 +399,21 @@ class MigrateExistingDocumentStorageUseCaseTest {
 
     private class FakeDocumentsRepository(
         private val documents: List<DocumentItem>,
-        private val storedDocuments: List<DocumentItem> = documents,
+        private val storedLocations: List<DocumentStorageLocation> = documents.map { item ->
+            DocumentStorageLocation(
+                documentId = item.id,
+                pdfPath = item.fileUri,
+                thumbnailPath = item.thumbnailUri,
+                isRegistryOwned = false
+            )
+        },
         private val failStorageUpdatesForIds: Set<Long> = emptySet()
     ) : DocumentsRepository {
         val storageUpdates = mutableListOf<StorageUpdate>()
 
         override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(documents)
-        override suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> = storedDocuments
+        override suspend fun getDocumentStorageLocations(): List<DocumentStorageLocation> =
+            storedLocations
         override suspend fun getDocument(id: Long): DocumentItem? = null
         override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(null)
         override suspend fun getReadyOcrLayoutJson(id: Long): String? = null

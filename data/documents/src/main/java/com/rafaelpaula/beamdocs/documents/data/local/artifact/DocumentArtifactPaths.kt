@@ -41,7 +41,14 @@ class DocumentArtifactPaths @Inject constructor(
      * that column has to stop here: overwriting a ref with a path drops the artifact's identity.
      */
     fun isThumbnailRegistered(stored: String?): Boolean =
-        locators.classify(stored, ArtifactKind.DOCUMENT_THUMBNAIL) is ArtifactLocator.Ref
+        isRegistered(stored, ArtifactKind.DOCUMENT_THUMBNAIL)
+
+    /** The same guard as [isThumbnailRegistered], for `documents.fileUri`. */
+    fun isPdfRegistered(stored: String?): Boolean =
+        isRegistered(stored, ArtifactKind.DOCUMENT_PDF)
+
+    private fun isRegistered(stored: String?, kind: ArtifactKind): Boolean =
+        locators.classify(stored, kind) is ArtifactLocator.Ref
 
     private suspend fun pathOf(stored: String?, kind: ArtifactKind): String? =
         when (val locator = locators.classify(stored, kind)) {
