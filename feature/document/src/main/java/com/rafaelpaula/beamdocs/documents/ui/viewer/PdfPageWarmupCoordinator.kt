@@ -1,15 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.viewer
 
-import android.content.Context
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
-import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
-import com.rafaelpaula.beamdocs.core.file.PdfPageRepository
+import com.rafaelpaula.beamdocs.core.file.PdfPageWarmup
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -39,7 +32,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class PdfPageWarmupCoordinator @Inject constructor(
-    private val pdfPageRepository: PdfPageRepository,
+    private val pdfPageWarmup: PdfPageWarmup,
     private val documentsRepository: DocumentsRepository,
     private val dispatchers: CoroutineDispatchers
 ) {
@@ -62,19 +55,7 @@ class PdfPageWarmupCoordinator @Inject constructor(
                 // The resolved artifact path, not the stored column value (slice 4C-3). Nothing
                 // to warm up without one.
                 val pdfPath = document.pdfPath ?: return@launch
-                val openResult = traceViewerSection("PdfWorkspace.Warmup.Open.IO") {
-                    pdfPageRepository.openDocument(documentId, pdfPath)
-                }
-                if (openResult is PdfPageOpenResult.Success) {
-                    traceViewerSection("PdfWorkspace.Warmup.Page0.Renderer") {
-                        pdfPageRepository.renderPage(
-                            documentId = documentId,
-                            pageIndex = FIRST_PAGE_INDEX,
-                            targetWidthPx = targetWidthPx,
-                            priority = PdfPageRenderPriority.DELAYED_PRELOAD
-                        )
-                    }
-                }
+                pdfPageWarmup.warmUpFirstPage(documentId, pdfPath, targetWidthPx)
             } finally {
                 if (jobDocumentId == documentId) {
                     jobDocumentId = null
@@ -85,19 +66,5 @@ class PdfPageWarmupCoordinator @Inject constructor(
 
     private companion object {
         const val DEFAULT_TARGET_WIDTH_PX = 1_200
-        const val FIRST_PAGE_INDEX = 0
     }
-}
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface PdfPageWarmupCoordinatorEntryPoint {
-    fun pdfPageWarmupCoordinator(): PdfPageWarmupCoordinator
-}
-
-object PdfPageWarmupCoordinatorEntryPoints {
-    fun from(context: Context): PdfPageWarmupCoordinator =
-        EntryPointAccessors
-            .fromApplication(context.applicationContext, PdfPageWarmupCoordinatorEntryPoint::class.java)
-            .pdfPageWarmupCoordinator()
 }

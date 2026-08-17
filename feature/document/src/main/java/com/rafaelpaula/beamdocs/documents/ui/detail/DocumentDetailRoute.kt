@@ -46,7 +46,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.toDomainForShare
 import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOpeningContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPreviewRenderWidthPolicy
+import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import com.rafaelpaula.beamdocs.documents.ui.viewer.traceViewerSection
 import com.rafaelpaula.beamdocs.paywall.PaywallSource

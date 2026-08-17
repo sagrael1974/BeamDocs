@@ -36,6 +36,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceConfig
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceContent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageSizing
@@ -108,32 +110,29 @@ internal fun DetailPreviewPanel(
                     else -> {
                         PdfWorkspaceContent(
                             uiState = previewPdfState,
-                            onVisiblePageChanged = onVisiblePageChanged,
-                            onPageNeedsRender = onPageNeedsRender,
-                            pageLayout = PdfWorkspacePageLayout.Horizontal,
-                            pageSizing = PdfWorkspacePageSizing.FitHeight,
-                            backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
-                            horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
-                            pageContentPadding = PaddingValues(
-                                start = pageOuterPadding,
-                                top = pageVerticalPadding,
-                                end = pageOuterPadding,
-                                bottom = pageVerticalPadding
-                            ),
-                            pageContentAlignment = Alignment.Center,
-                            pageSpacing = BeamUi.space4,
-                            pageInnerPadding = pageInnerPadding,
-                            onRetryPage = onRetryPage,
-                            zoomEnabled = zoomEnabled,
-                            pageOverlay = pageOverlay,
-                            showLoadingIndicator = false,
-                            showEmptyPageSurface = false,
-                            onPageContentSettled = { pageIndex ->
-                                if (pageIndex == FIRST_PAGE_INDEX) {
-                                    onFirstPageContentSettled()
+                            callbacks = PdfWorkspaceCallbacks(
+                                onVisiblePageChanged = onVisiblePageChanged,
+                                onPageNeedsRender = onPageNeedsRender,
+                                onRetryPage = onRetryPage,
+                                onPageContentSettled = { pageIndex ->
+                                    if (pageIndex == FIRST_PAGE_INDEX) onFirstPageContentSettled()
                                 }
-                            },
-                            sharedPageModifier = sharedPageModifier,
+                            ),
+                            config = PdfWorkspaceConfig(
+                                pageLayout = PdfWorkspacePageLayout.Horizontal,
+                                pageSizing = PdfWorkspacePageSizing.FitHeight,
+                                backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
+                                horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
+                                pageContentPadding = PaddingValues(start = pageOuterPadding, top = pageVerticalPadding, end = pageOuterPadding, bottom = pageVerticalPadding),
+                                pageContentAlignment = Alignment.Center,
+                                pageSpacing = BeamUi.space4,
+                                pageInnerPadding = pageInnerPadding,
+                                zoomEnabled = zoomEnabled,
+                                pageOverlay = pageOverlay,
+                                showLoadingIndicator = false,
+                                showEmptyPageSurface = false,
+                                sharedPageModifier = sharedPageModifier
+                            ),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .documentWorkspaceTelemetry(

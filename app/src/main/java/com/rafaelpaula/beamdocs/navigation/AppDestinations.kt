@@ -49,8 +49,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSessionRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPageWarmupCoordinatorEntryPoints
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPreviewRenderWidthPolicy
+import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerRoute
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
@@ -610,7 +609,8 @@ internal fun BeamDocsAppNavHost(
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
             PdfViewerRoute(
                 documentId = id,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                platform = rememberPdfViewerRoutePlatform()
             )
         }
 

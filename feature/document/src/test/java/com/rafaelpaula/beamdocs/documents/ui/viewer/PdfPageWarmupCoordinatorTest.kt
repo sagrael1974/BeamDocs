@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
 import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
 import com.rafaelpaula.beamdocs.core.file.PdfPageRepository
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
+import com.rafaelpaula.beamdocs.core.file.PdfPageWarmup
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -44,7 +45,7 @@ class PdfPageWarmupCoordinatorTest {
     fun `warming the same document twice while active opens the session once`() = runTest(dispatcher) {
         val repository = pageRepository()
         val documents = documentsRepository(10L)
-        val coordinator = PdfPageWarmupCoordinator(repository, documents, dispatchers)
+        val coordinator = PdfPageWarmupCoordinator(PdfPageWarmup(repository, dispatchers), documents, dispatchers)
 
         // Second call lands while the first job is still active -> guarded out.
         coordinator.warmUpFirstPage(10L, targetWidthPx = 1100)
@@ -60,7 +61,7 @@ class PdfPageWarmupCoordinatorTest {
     fun `warming a different document cancels the previous warm-up`() = runTest(dispatcher) {
         val repository = pageRepository()
         val documents = documentsRepository(10L, 20L)
-        val coordinator = PdfPageWarmupCoordinator(repository, documents, dispatchers)
+        val coordinator = PdfPageWarmupCoordinator(PdfPageWarmup(repository, dispatchers), documents, dispatchers)
 
         coordinator.warmUpFirstPage(10L, targetWidthPx = 1100)
         // Superseded before it ran: A is cancelled, B takes the single session.
@@ -78,7 +79,7 @@ class PdfPageWarmupCoordinatorTest {
         val documents = mock<DocumentsRepository> {
             onBlocking { getDocumentSnapshot(30L, false) } doReturn null
         }
-        val coordinator = PdfPageWarmupCoordinator(repository, documents, dispatchers)
+        val coordinator = PdfPageWarmupCoordinator(PdfPageWarmup(repository, dispatchers), documents, dispatchers)
 
         coordinator.warmUpFirstPage(30L, targetWidthPx = 1100)
         runCurrent()
@@ -106,7 +107,7 @@ class PdfPageWarmupCoordinatorTest {
             onBlocking { getDocumentSnapshot(40L, false) } doReturn
                 documentItem(40L).copy(pdfPath = null, isFileAvailable = false)
         }
-        val coordinator = PdfPageWarmupCoordinator(repository, documents, dispatchers)
+        val coordinator = PdfPageWarmupCoordinator(PdfPageWarmup(repository, dispatchers), documents, dispatchers)
 
         coordinator.warmUpFirstPage(40L, targetWidthPx = 1100)
         runCurrent()

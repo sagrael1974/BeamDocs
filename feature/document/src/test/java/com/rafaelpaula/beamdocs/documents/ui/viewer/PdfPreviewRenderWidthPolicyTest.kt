@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.viewer
 
+import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

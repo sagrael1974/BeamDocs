@@ -782,9 +782,20 @@ semantics changed.
 
 ## Slice 8 — PDF viewer
 
-Preview width policy and warm-up move behind the storage contract. Route-scoped
-`PdfViewerSessionCoordinator` per ADR-5. Viewer UI splits with no change to
-cache, prefetch or App Lock behaviour.
+**Outcome (landed).** `PdfPreviewRenderWidthPolicy` and `PdfPageWarmup` now
+live behind `:core:storage`; the feature coordinator resolves a document on its
+repository-owned IO dispatcher and delegates warming to storage. `:app` owns
+the Hilt entry point and all Android share, open and print integration.
+
+The route-scoped `PdfViewerSessionCoordinator` now owns viewer sessions,
+rendering and prefetch. `PdfViewerViewModel` remains responsible for document
+resolution and route events. The route, screen and workspace were split into
+small composables with grouped state/configuration parameters. Cache, prefetch,
+App Lock cleanup and secure-window behaviour are unchanged.
+
+The old viewer architecture-gate baseline entries are removed: the route is
+174 lines, the ViewModel 234 lines, and all viewer composables satisfy the
+parameter and size gates without exemptions.
 
 **Protected:** App Lock and secure-window behaviour.
 
