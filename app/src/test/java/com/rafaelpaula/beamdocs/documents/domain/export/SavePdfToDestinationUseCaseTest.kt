@@ -73,15 +73,31 @@ class SavePdfToDestinationUseCaseTest {
     }
 
     @Test
+    fun invoke_returnsSourceUnavailableWithoutOpeningStoreWhenArtifactDoesNotResolve() = runTest {
+        val store = FakeSecureDocumentStore(readableFile = null)
+        val useCase = SavePdfToDestinationUseCase(
+            documentsRepository = FakeDocumentsRepository(document = document(path = null)),
+            documentStore = store,
+            destinationWriter = RecordingWriter(SavePdfToDestinationResult.Success)
+        )
+
+        val result = useCase(documentId = 7L, destination = OperationalUri.from(mock()))
+
+        assertEquals(SavePdfToDestinationResult.SourceUnavailable, result)
+        assertEquals(0, store.readableOpenCount)
+    }
+
+    @Test
     fun defaultExportContractMatchesSafPdfCreateDocument() {
         assertEquals("beamdocs-export.pdf", SavePdfToDestinationUseCase.DEFAULT_EXPORT_FILE_NAME)
         assertEquals("application/pdf", SavePdfToDestinationUseCase.PDF_MIME_TYPE)
     }
 
-    private fun document(path: String) = DocumentItem(
+    private fun document(path: String?) = DocumentItem(
         id = 7L,
         fileName = "Document.pdf",
-        fileUri = path,
+        fileUri = "pdf:11111111-1111-4111-8111-111111111111",
+        pdfPath = path,
         thumbnailUri = null,
         createdAt = 100L,
         pageCount = 1
@@ -103,6 +119,9 @@ class SavePdfToDestinationUseCaseTest {
     private class FakeSecureDocumentStore(
         private val readableFile: File?
     ) : SecureDocumentStore {
+        var readableOpenCount: Int = 0
+            private set
+
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
         override fun securePdf(plainPdfPath: String): String? = plainPdfPath
         override fun <T> withReadablePdf(
@@ -114,7 +133,10 @@ class SavePdfToDestinationUseCaseTest {
             pdfPath: String,
             purpose: ReadablePdfPurpose,
             block: suspend (File) -> T
-        ): T? = readableFile?.let { block(it) }
+        ): T? {
+            readableOpenCount += 1
+            return readableFile?.let { block(it) }
+        }
         override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = readableFile
         override fun isSecurePath(path: String): Boolean = path.endsWith(".bdpdf")
         override fun exists(path: String): Boolean = readableFile?.exists() == true

@@ -20,8 +20,13 @@ class SavePdfToDestinationUseCase @Inject constructor(
     ): SavePdfToDestinationResult = withContext(Dispatchers.IO) {
         val document = documentsRepository.getDocument(documentId)
             ?: return@withContext SavePdfToDestinationResult.DocumentMissing
+        // The resolved path, never the stored column: after slice 4E the column holds a ref, and
+        // handing that to the store would export nothing. No path means the same outcome the caller
+        // already handles for a file it cannot read.
+        val pdfPath = document.pdfPath
+            ?: return@withContext SavePdfToDestinationResult.SourceUnavailable
 
-        documentStore.withReadablePdfSuspending(document.fileUri, ReadablePdfPurpose.EXPORT) { readablePdf ->
+        documentStore.withReadablePdfSuspending(pdfPath, ReadablePdfPurpose.EXPORT) { readablePdf ->
             if (!readablePdf.exists() || !readablePdf.isFile || !readablePdf.canRead()) {
                 return@withReadablePdfSuspending SavePdfToDestinationResult.SourceUnavailable
             }
