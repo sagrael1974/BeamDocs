@@ -445,6 +445,34 @@ One consumer per commit, each with an equivalence test against the legacy path.
 Order: documents repository → thumbnails → preview cache → share → OCR
 artifacts.
 
+**4C-1 documents repository (landed).** `DocumentsRepositoryImpl` no longer hands
+a column value to `SecureDocumentStore`. Every read of `documents.fileUri` and
+`documents.thumbnailUri` goes through `DocumentArtifactPaths`, a data-layer seam
+over the 4B dual-read adapter that answers with a path whatever shape the column
+holds: a legacy value passes through unchanged, a ref resolves through its
+`MIGRATION_PENDING` back-reference, and anything else resolves to nothing. That
+covers existence checks, readable thumbnails, rename, delete and pending cleanup.
+
+The seam lives in `:data:documents` rather than in the repository because 4F
+deletes it whole together with the columns, and because no consumer above the
+data layer may classify a column value.
+
+Behaviour is unchanged today: nothing writes refs into document columns yet, so
+every column still classifies as legacy. Two guards keep it that way once 4E
+starts writing them — a ref that no longer has a legacy locator resolves to
+`null` and the document reports its file as unavailable rather than guessing a
+path, and thumbnail repair refuses to write a regenerated path over a column that
+already holds a ref. The `null` case is the hole slice 4E fills with
+`DocumentArtifactStore`; it cannot be reached before 4E exists.
+
+Verified: `:data:documents` 120 unit tests / 0 failures, of which
+`DocumentsRepositoryImplTest` is 46 (four new equivalence tests: a pdf ref
+resolving to the same path as the legacy column, a materialised ref reported
+unavailable, deletion through both ref columns, and repair leaving a registered
+thumbnail column alone). `:app:compileDebugKotlin` clean with the Dagger graph
+regenerated, architecture guards 39 / 0. Not run: device QA — this commit changes
+no on-disk behaviour.
+
 ## Slice 4D — Backup and restore compatibility
 
 ADR-4 in code: dual-format read, ref minting on restore, no resurrection of

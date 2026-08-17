@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
@@ -40,6 +41,7 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val dao: DocumentsDao,
     private val artifactDao: DocumentOcrArtifactDao,
     private val documentStore: SecureDocumentStore,
+    private val artifactPaths: DocumentArtifactPaths,
     private val autoBackupScheduler: AutoBackupScheduler,
     private val dispatchers: CoroutineDispatchers,
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
@@ -142,7 +144,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         val ref = thumbnailRef?.takeIf { it.isNotBlank() } ?: return null
         return withContext(dispatchers.io) {
             try {
-                documentStore.readableThumbnailPath(ref)
+                readableThumbnailPathOf(ref)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -341,7 +343,8 @@ class DocumentsRepositoryImpl @Inject constructor(
         nameSource: DocumentNameSource
     ) = withContext(dispatchers.io) {
         val entity = dao.getById(id) ?: return@withContext
-        val renamedFile = documentStore.renamePdf(entity.fileUri, newName)
+        val renamedFile = artifactPaths.pdfPath(entity.fileUri)
+            ?.let { documentStore.renamePdf(it, newName) }
         val storedFileName = renamedFile?.let { File(it).name }
             ?: if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
         dao.update(
@@ -357,8 +360,7 @@ class DocumentsRepositoryImpl @Inject constructor(
     override suspend fun deleteDocument(id: Long) = withContext(dispatchers.io) {
         val entity = dao.getById(id) ?: return@withContext
         deleteStoredOcrArtifacts(id)
-        documentStore.deleteArtifact(entity.fileUri)
-        entity.thumbnailUri?.let { documentStore.deleteArtifact(it) }
+        deleteStoredArtifacts(entity)
         dao.deleteById(id)
     }
 
@@ -368,8 +370,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             val pendingDrafts = dao.getPendingOlderThan(cutoffMillis)
             pendingDrafts.forEach { entity ->
                 deleteStoredOcrArtifacts(entity.id)
-                documentStore.deleteArtifact(entity.fileUri)
-                entity.thumbnailUri?.let { documentStore.deleteArtifact(it) }
+                deleteStoredArtifacts(entity)
                 dao.deleteById(entity.id)
             }
             pendingDrafts.map { it.id }
@@ -623,15 +624,11 @@ class DocumentsRepositoryImpl @Inject constructor(
         )
 
     private suspend fun repairMissingThumbnail(entity: DocumentEntity): DocumentEntity {
-        val thumbnailPath = entity.thumbnailUri
+        val thumbnailPath = artifactPaths.thumbnailPath(entity.thumbnailUri)
         if (!thumbnailPath.isNullOrBlank() && File(thumbnailPath).exists()) {
             return entity
         }
-        if (!documentStore.exists(entity.fileUri)) {
-            return entity
-        }
-
-        val regeneratedThumbnail = documentStore.generateThumbnail(entity.fileUri) ?: return entity
+        val regeneratedThumbnail = regenerateThumbnail(entity) ?: return entity
         val updated = entity.copy(thumbnailUri = regeneratedThumbnail)
         dao.update(updated)
         return updated
@@ -649,14 +646,25 @@ class DocumentsRepositoryImpl @Inject constructor(
 
         var repairCount = 0
         entities.forEach { entity ->
-            if (entity.thumbnailUri in duplicateThumbnailUris && documentStore.exists(entity.fileUri)) {
-                val refreshedThumbnail = documentStore.generateThumbnail(entity.fileUri)
-                    ?: return@forEach
+            if (entity.thumbnailUri in duplicateThumbnailUris) {
+                val refreshedThumbnail = regenerateThumbnail(entity) ?: return@forEach
                 dao.update(entity.copy(thumbnailUri = refreshedThumbnail))
                 repairCount += 1
             }
         }
         return repairCount
+    }
+
+    /**
+     * Regenerates the thumbnail of [entity] and returns the value its column should hold, or `null`
+     * when nothing may be written. A column that already holds a ref is left alone: the artifact is
+     * the materialiser's (slice 4E), and writing a path back would drop its identity.
+     */
+    private suspend fun regenerateThumbnail(entity: DocumentEntity): String? {
+        if (artifactPaths.isThumbnailRegistered(entity.thumbnailUri)) return null
+        val pdfPath = artifactPaths.pdfPath(entity.fileUri) ?: return null
+        if (!documentStore.exists(pdfPath)) return null
+        return documentStore.generateThumbnail(pdfPath)
     }
 
     private fun DocumentEntity.toDomainForList(): DocumentItem =
@@ -665,11 +673,15 @@ class DocumentsRepositoryImpl @Inject constructor(
             thumbnailUri = null
         )
 
-    private fun DocumentEntity.toDomainForDisplay(): DocumentItem =
+    private fun DocumentEntity.toDomainForDisplay(readableThumbnailPath: String?): DocumentItem =
         toDomain().copy(
             thumbnailRef = thumbnailUri,
-            thumbnailUri = thumbnailUri?.let(documentStore::readableThumbnailPath)
+            thumbnailUri = readableThumbnailPath
         )
+
+    /** The readable copy of a stored thumbnail locator, whichever shape the column holds. */
+    private suspend fun readableThumbnailPathOf(stored: String?): String? =
+        artifactPaths.thumbnailPath(stored)?.let(documentStore::readableThumbnailPath)
 
     private suspend fun mapDocumentsForDisplay(entities: List<DocumentEntity>): List<DocumentItem> =
         withContext(dispatchers.io) {
@@ -681,9 +693,10 @@ class DocumentsRepositoryImpl @Inject constructor(
         resolveReadableThumbnail: Boolean
     ): DocumentItem =
         withContext(dispatchers.io) {
-            val isFileAvailable = documentStore.exists(entity.fileUri)
+            val pdfPath = artifactPaths.pdfPath(entity.fileUri)
+            val isFileAvailable = pdfPath != null && documentStore.exists(pdfPath)
             val document = if (resolveReadableThumbnail && isFileAvailable) {
-                entity.toDomainForDisplay()
+                entity.toDomainForDisplay(readableThumbnailPathOf(entity.thumbnailUri))
             } else {
                 entity.toDomainForList()
             }
@@ -712,6 +725,12 @@ class DocumentsRepositoryImpl @Inject constructor(
             SOURCE_TYPE_SCAN, SOURCE_TYPE_IMPORT -> DocumentNameSource.GENERATED
             else -> DocumentNameSource.USER
         }
+
+    /** Deletes the PDF and thumbnail of [entity], whichever shape their columns hold. */
+    private suspend fun deleteStoredArtifacts(entity: DocumentEntity) {
+        artifactPaths.pdfPath(entity.fileUri)?.let(documentStore::deleteArtifact)
+        artifactPaths.thumbnailPath(entity.thumbnailUri)?.let(documentStore::deleteArtifact)
+    }
 
     private suspend fun deleteStoredOcrArtifacts(documentId: Long) {
         deleteStoredOcrArtifactRefs(artifactDao.getByDocumentId(documentId))

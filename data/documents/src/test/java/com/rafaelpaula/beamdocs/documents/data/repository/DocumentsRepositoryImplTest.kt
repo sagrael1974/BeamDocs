@@ -1,6 +1,16 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
+import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
@@ -10,6 +20,9 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
@@ -39,6 +52,9 @@ class DocumentsRepositoryImplTest {
     private lateinit var dao: DocumentsDao
     private lateinit var artifactDao: DocumentOcrArtifactDao
     private lateinit var documentStore: SecureDocumentStore
+    private lateinit var registry: ArtifactRegistry
+    private lateinit var locatorDao: LegacyArtifactLocatorDao
+    private lateinit var artifactPaths: DocumentArtifactPaths
     private lateinit var autoBackupScheduler: AutoBackupScheduler
     private lateinit var repository: DocumentsRepositoryImpl
 
@@ -47,6 +63,15 @@ class DocumentsRepositoryImplTest {
         dao = mock()
         artifactDao = mock()
         documentStore = mock()
+        registry = mock()
+        locatorDao = mock()
+        artifactPaths = DocumentArtifactPaths(
+            LegacyArtifactLocatorResolver(
+                registry = registry,
+                locatorDao = locatorDao,
+                dispatchers = testDispatchers()
+            )
+        )
         autoBackupScheduler = mock()
         whenever(documentStore.exists(any())).thenAnswer { invocation ->
             File(invocation.arguments[0] as String).exists()
@@ -66,6 +91,7 @@ class DocumentsRepositoryImplTest {
             dao = dao,
             artifactDao = artifactDao,
             documentStore = documentStore,
+            artifactPaths = artifactPaths,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers()
         )
@@ -307,6 +333,7 @@ class DocumentsRepositoryImplTest {
             dao = dao,
             artifactDao = artifactDao,
             documentStore = documentStore,
+            artifactPaths = artifactPaths,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -485,6 +512,7 @@ class DocumentsRepositoryImplTest {
             dao = dao,
             artifactDao = artifactDao,
             documentStore = documentStore,
+            artifactPaths = artifactPaths,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -509,6 +537,114 @@ class DocumentsRepositoryImplTest {
         verify(documentStore).readableThumbnailPath("secure/broken.bdthumb")
         verify(documentStore, never()).generateThumbnail(any())
         verifyNoInteractions(dao)
+    }
+
+    @Test
+    fun `getDocument resolves a pdf ref to the same path as the legacy column`() = runTest {
+        val ref = DocumentPdfRef(ArtifactId("11111111-1111-4111-8111-111111111111"))
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Detail.pdf",
+            fileUri = ArtifactRefCodec.encode(ref),
+            thumbnailUri = "secure/detail.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(registry.recordOf(ref)).thenReturn(pendingRecord(ref, ArtifactOwnerType.DOCUMENT_PDF, "1"))
+        whenever(locatorDao.documentPdf(1L)).thenReturn("secure/detail.bdpdf")
+        whenever(documentStore.exists("secure/detail.bdpdf")).thenReturn(true)
+        whenever(documentStore.readableThumbnailPath("secure/detail.bdthumb")).thenReturn("cache/detail.jpg")
+
+        val result = repository.getDocument(1L)
+
+        org.junit.Assert.assertTrue(result?.isFileAvailable == true)
+        org.junit.Assert.assertEquals("cache/detail.jpg", result?.thumbnailUri)
+        verify(documentStore).exists("secure/detail.bdpdf")
+    }
+
+    @Test
+    fun `getDocument reports a materialised pdf ref as unavailable instead of guessing a path`() = runTest {
+        val ref = DocumentPdfRef(ArtifactId("22222222-2222-4222-8222-222222222222"))
+        val stored = ArtifactRefCodec.encode(ref)
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Detail.pdf",
+            fileUri = stored,
+            thumbnailUri = null,
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(registry.recordOf(ref)).thenReturn(
+            ArtifactRecord(ref = ref, state = ArtifactState.REGISTERED, updatedAtMillis = 1L)
+        )
+
+        val result = repository.getDocument(1L)
+
+        org.junit.Assert.assertFalse(result?.isFileAvailable == true)
+        verify(documentStore, never()).exists(stored)
+        verify(documentStore, never()).readableThumbnailPath(any())
+    }
+
+    @Test
+    fun `deleteDocument deletes the artifacts a ref column points at`() = runTest {
+        val pdfRef = DocumentPdfRef(ArtifactId("33333333-3333-4333-8333-333333333333"))
+        val thumbnailRef = DocumentThumbnailRef(ArtifactId("44444444-4444-4444-8444-444444444444"))
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "test",
+            fileUri = ArtifactRefCodec.encode(pdfRef),
+            thumbnailUri = ArtifactRefCodec.encode(thumbnailRef),
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(registry.recordOf(pdfRef))
+            .thenReturn(pendingRecord(pdfRef, ArtifactOwnerType.DOCUMENT_PDF, "1"))
+        whenever(registry.recordOf(thumbnailRef))
+            .thenReturn(pendingRecord(thumbnailRef, ArtifactOwnerType.DOCUMENT_THUMBNAIL, "1"))
+        whenever(locatorDao.documentPdf(1L)).thenReturn("path/to/file.pdf")
+        whenever(locatorDao.documentThumbnail(1L)).thenReturn("path/to/thumb.jpg")
+
+        repository.deleteDocument(1L)
+
+        verify(documentStore).deleteArtifact("path/to/file.pdf")
+        verify(documentStore).deleteArtifact("path/to/thumb.jpg")
+        verify(dao).deleteById(1L)
+    }
+
+    @Test
+    fun `repairThumbnails leaves a thumbnail column that already holds a ref alone`() = runTest {
+        val pdf = File.createTempFile("beamdocs-registered-thumb", ".pdf")
+        val thumbnailRef = DocumentThumbnailRef(ArtifactId("55555555-5555-4555-8555-555555555555"))
+        val entity = DocumentEntity(
+            id = 3L,
+            fileName = "Registered thumbnail.pdf",
+            fileUri = pdf.absolutePath,
+            thumbnailUri = ArtifactRefCodec.encode(thumbnailRef),
+            createdAt = 2L,
+            pageCount = 1
+        )
+
+        try {
+            whenever(dao.getAllSnapshot()).thenReturn(listOf(entity))
+            whenever(registry.recordOf(thumbnailRef)).thenReturn(
+                ArtifactRecord(
+                    ref = thumbnailRef,
+                    state = ArtifactState.REGISTERED,
+                    updatedAtMillis = 1L
+                )
+            )
+
+            val repairCount = repository.repairThumbnails()
+
+            org.junit.Assert.assertEquals(0, repairCount)
+            verify(dao, never()).update(any())
+            verify(documentStore, never()).generateThumbnail(any())
+        } finally {
+            pdf.delete()
+        }
     }
 
     @Test
@@ -582,6 +718,7 @@ class DocumentsRepositoryImplTest {
             dao = dao,
             artifactDao = artifactDao,
             documentStore = documentStore,
+            artifactPaths = artifactPaths,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -652,6 +789,7 @@ class DocumentsRepositoryImplTest {
             dao = dao,
             artifactDao = artifactDao,
             documentStore = documentStore,
+            artifactPaths = artifactPaths,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -758,6 +896,7 @@ class DocumentsRepositoryImplTest {
             dao = dao,
             artifactDao = artifactDao,
             documentStore = documentStore,
+            artifactPaths = artifactPaths,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -843,6 +982,7 @@ class DocumentsRepositoryImplTest {
             dao = dao,
             artifactDao = artifactDao,
             documentStore = documentStore,
+            artifactPaths = artifactPaths,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -1075,6 +1215,7 @@ class DocumentsRepositoryImplTest {
             dao = dao,
             artifactDao = artifactDao,
             documentStore = documentStore,
+            artifactPaths = artifactPaths,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -1116,6 +1257,17 @@ class DocumentsRepositoryImplTest {
         analysisDate = "2026-05-10",
         analysisConfidence = 0.91f,
         analysisSignalFingerprint = "fingerprint-v1"
+    )
+
+    private fun pendingRecord(
+        ref: ArtifactRef,
+        ownerType: ArtifactOwnerType,
+        ownerId: String
+    ): ArtifactRecord = ArtifactRecord(
+        ref = ref,
+        state = ArtifactState.MIGRATION_PENDING,
+        legacyOwner = ArtifactOwner(ownerType, ownerId),
+        updatedAtMillis = 1L
     )
 
     private fun secureRef(kind: SecureTextArtifactKind, text: String): String =
