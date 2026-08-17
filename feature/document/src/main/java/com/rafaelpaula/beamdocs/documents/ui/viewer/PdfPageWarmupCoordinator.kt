@@ -59,8 +59,11 @@ class PdfPageWarmupCoordinator @Inject constructor(
                         resolveReadableThumbnail = false
                     )
                 } ?: return@launch
+                // The resolved artifact path, not the stored column value (slice 4C-3). Nothing
+                // to warm up without one.
+                val pdfPath = document.pdfPath ?: return@launch
                 val openResult = traceViewerSection("PdfWorkspace.Warmup.Open.IO") {
-                    pdfPageRepository.openDocument(documentId, document.fileUri)
+                    pdfPageRepository.openDocument(documentId, pdfPath)
                 }
                 if (openResult is PdfPageOpenResult.Success) {
                     traceViewerSection("PdfWorkspace.Warmup.Page0.Renderer") {

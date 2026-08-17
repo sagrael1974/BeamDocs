@@ -723,7 +723,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             } else {
                 entity.toDomainForList()
             }
-            document.copy(isFileAvailable = isFileAvailable)
+            document.copy(isFileAvailable = isFileAvailable, pdfPath = pdfPath)
         }
 
     private fun logDocumentsMapTiming(

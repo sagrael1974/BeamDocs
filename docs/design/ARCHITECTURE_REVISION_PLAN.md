@@ -512,6 +512,44 @@ failure being `RawDimensionRatchetTest`, which reports raw `.dp` literals *fell*
 green, `:app:kspDebugKotlin --rerun` and `:app:compileDebugKotlin` clean. Not run:
 device QA — nothing on disk changes.
 
+**4C-3 the viewer and the first-page preview cache (landed).** The third consumer
+is everything that opens a document's PDF to render it: the viewer session, the
+warm-up coordinator, the detail workspace and the post-scan preview — all of them
+feeding `PdfFirstPagePreviewCache`, whose fingerprint is derived from the file the
+path points at. Each of them read `documents.fileUri` from a `DocumentItem` and
+handed it to `PdfPageRepository`.
+
+The resolved path now rides on the model that already carries the row.
+`DocumentItem.pdfPath` is what `DocumentArtifactPaths` resolved, filled in by the
+single-document mappings only — `getDocument`, `getDocumentSnapshot` and
+`getDocumentFlow`. `mapDocumentForDisplay` already resolved that path for its
+`isFileAvailable` check, so exposing it costs nothing; resolving a whole list
+would cost one registry lookup per row once the columns hold refs, so list items
+keep `pdfPath == null` and a test pins that. `fileUri` is untouched and still the
+stored column value for the consumers slices 4C-4, 8 and 10 still own.
+
+`DocumentDetailUiModel` carries the same field, which is what keeps the detail
+open path free of a second row read (F3): the route hands the viewer the path
+detail already resolved. Post-scan keys its preview state on `pdfPath` instead of
+`fileUri`, open and close together, so a session is never opened under one string
+and closed under another.
+
+`null` means "no readable file" everywhere, and never falls back to the column:
+the viewer resolver reports no document, the warm-up ends, post-scan counts an
+open failure and retries into its placeholder. In detail the case cannot arise —
+`isFileAvailable` is false without a path, which routes to `FileNotFound` before
+`Success` — and none of it is reachable before 4E writes the first ref.
+
+Verified: `:data:documents` 125 unit tests / 0 failures (three new: a pending ref
+and its legacy twin producing the same `pdfPath` and the same availability, a
+materialised ref producing none, and the list leaving `pdfPath` unresolved without
+touching the registry); `:feature:document` 273 / 0 (three new, including the two
+resolver cases); `:feature:postscan` 89 / 0; `:app` 189 / 1, the one failure still
+`RawDimensionRatchetTest` against an uncommitted UI change. Architecture guards
+green, `:app:kspDebugKotlin --rerun` and `:app:compileDebugKotlin` clean. Not run:
+device QA — nothing on disk changes, though the post-scan and detail previews are
+worth a look in the next QA pass.
+
 ## Slice 4D — Backup and restore compatibility
 
 ADR-4 in code: dual-format read, ref minting on restore, no resurrection of

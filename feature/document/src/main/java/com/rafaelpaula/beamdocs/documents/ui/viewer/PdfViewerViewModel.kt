@@ -563,11 +563,15 @@ class RepositoryPdfViewerDocumentResolver @Inject constructor(
             id = documentId,
             resolveReadableThumbnail = false
         ) ?: return null
+        // The viewer, and through it the first-page preview cache, opens the artifact the data
+        // layer resolved, never the stored column value (slice 4C-3). No resolved path means no
+        // readable file, which the caller reports as an open failure rather than guessing one.
+        val pdfPath = document.pdfPath ?: return null
         return PdfViewerDocument(
             id = document.id,
             fileName = document.fileName,
             displayName = DisplayNameFormatter.fromPdfFileName(document.fileName),
-            fileUri = document.fileUri,
+            fileUri = pdfPath,
             thumbnailUri = document.thumbnailUri,
             pageCount = document.pageCount
         )

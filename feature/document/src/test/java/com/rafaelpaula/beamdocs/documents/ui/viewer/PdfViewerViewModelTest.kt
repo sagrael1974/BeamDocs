@@ -6,6 +6,8 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.OcrPanelPosition
 import kotlinx.coroutines.Dispatchers
@@ -19,10 +21,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -411,6 +415,43 @@ class PdfViewerViewModelTest {
         assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
         assertEquals(3, viewModel.uiState.value.visiblePage)
         assertEquals(3, viewModel.uiState.value.pageScrollRequest?.pageIndex)
+    }
+
+    @Test
+    fun `resolver hands the viewer the resolved path, not the stored column value`() = runTest(dispatcher) {
+        val repository = mock<DocumentsRepository> {
+            onBlocking { getDocumentSnapshot(10L, false) } doReturn DocumentItem(
+                id = 10L,
+                fileName = "document.pdf",
+                fileUri = "pdf:11111111-1111-4111-8111-111111111111",
+                thumbnailUri = null,
+                createdAt = 0L,
+                pageCount = 5,
+                pdfPath = "secure/document.bdpdf"
+            )
+        }
+
+        val document = RepositoryPdfViewerDocumentResolver(repository).getDocument(10L)
+
+        assertEquals("secure/document.bdpdf", document?.fileUri)
+    }
+
+    @Test
+    fun `resolver reports no document when the artifact has no resolved path`() = runTest(dispatcher) {
+        val repository = mock<DocumentsRepository> {
+            onBlocking { getDocumentSnapshot(10L, false) } doReturn DocumentItem(
+                id = 10L,
+                fileName = "document.pdf",
+                fileUri = "pdf:11111111-1111-4111-8111-111111111111",
+                thumbnailUri = null,
+                createdAt = 0L,
+                pageCount = 5,
+                isFileAvailable = false,
+                pdfPath = null
+            )
+        }
+
+        assertNull(RepositoryPdfViewerDocumentResolver(repository).getDocument(10L))
     }
 }
 

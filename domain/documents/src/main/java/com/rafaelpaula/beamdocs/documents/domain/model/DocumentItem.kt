@@ -33,7 +33,20 @@ data class DocumentItem(
     val isFavorite: Boolean = false,
     val isPending: Boolean = false,
     val isFileAvailable: Boolean = true,
-    val nameSource: DocumentNameSource = DocumentNameSource.USER
+    val nameSource: DocumentNameSource = DocumentNameSource.USER,
+    /**
+     * The file this document's PDF currently lives at, already resolved by the data layer
+     * (slice 4C): a legacy column value passes through, a registry ref resolves through its
+     * pending back-reference, and anything else resolves to `null`.
+     *
+     * Only the single-document reads populate it — [DocumentsRepository.getDocument],
+     * [DocumentsRepository.getDocumentSnapshot] and [DocumentsRepository.getDocumentFlow] — because
+     * resolving a whole list would mean one lookup per row once the columns hold refs. It is `null`
+     * on list items for that reason, and `null` on a single document whose artifact no longer has a
+     * legacy locator; in the latter case [isFileAvailable] is `false` as well, so a consumer that
+     * needs a path must treat `null` as "file unavailable" rather than fall back to [fileUri].
+     */
+    val pdfPath: String? = null
 )
 
 const val SOURCE_TYPE_SCAN = "scan"

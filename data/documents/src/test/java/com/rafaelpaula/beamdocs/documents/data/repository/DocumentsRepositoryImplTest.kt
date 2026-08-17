@@ -588,6 +588,80 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `getDocument exposes the same pdfPath for a ref column and its legacy twin`() = runTest {
+        val ref = DocumentPdfRef(ArtifactId("66666666-6666-4666-8666-666666666666"))
+        val legacyPath = "secure/viewer.bdpdf"
+        val refEntity = DocumentEntity(
+            id = 1L,
+            fileName = "Viewer.pdf",
+            fileUri = ArtifactRefCodec.encode(ref),
+            thumbnailUri = null,
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(refEntity)
+        whenever(registry.recordOf(ref)).thenReturn(pendingRecord(ref, ArtifactOwnerType.DOCUMENT_PDF, "1"))
+        whenever(locatorDao.documentPdf(1L)).thenReturn(legacyPath)
+        whenever(documentStore.exists(legacyPath)).thenReturn(true)
+
+        val throughRef = repository.getDocument(1L)
+
+        whenever(dao.getById(2L)).thenReturn(
+            refEntity.copy(id = 2L, fileUri = legacyPath)
+        )
+
+        val throughLegacyColumn = repository.getDocument(2L)
+
+        org.junit.Assert.assertEquals(legacyPath, throughRef?.pdfPath)
+        org.junit.Assert.assertEquals(throughLegacyColumn?.pdfPath, throughRef?.pdfPath)
+        org.junit.Assert.assertEquals(throughLegacyColumn?.isFileAvailable, throughRef?.isFileAvailable)
+        // The column value itself is untouched — only the resolved path is new.
+        org.junit.Assert.assertEquals(ArtifactRefCodec.encode(ref), throughRef?.fileUri)
+    }
+
+    @Test
+    fun `getDocument exposes no pdfPath for a materialised ref`() = runTest {
+        val ref = DocumentPdfRef(ArtifactId("77777777-7777-4777-8777-777777777777"))
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Viewer.pdf",
+            fileUri = ArtifactRefCodec.encode(ref),
+            thumbnailUri = null,
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(registry.recordOf(ref)).thenReturn(
+            ArtifactRecord(ref = ref, state = ArtifactState.REGISTERED, updatedAtMillis = 1L)
+        )
+
+        val result = repository.getDocument(1L)
+
+        org.junit.Assert.assertNull(result?.pdfPath)
+        org.junit.Assert.assertFalse(result?.isFileAvailable == true)
+    }
+
+    @Test
+    fun `getDocuments leaves pdfPath unresolved for list items`() = runTest {
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "List.pdf",
+            fileUri = "secure/list.bdpdf",
+            thumbnailUri = null,
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getAll()).thenReturn(flowOf(listOf(entity)))
+
+        val documents = repository.getDocuments().first()
+
+        // Resolving a list would mean one registry lookup per row once the columns hold refs,
+        // so only the single-document reads carry a path.
+        org.junit.Assert.assertNull(documents.single().pdfPath)
+        verifyNoInteractions(registry)
+    }
+
+    @Test
     fun `deleteDocument deletes the artifacts a ref column points at`() = runTest {
         val pdfRef = DocumentPdfRef(ArtifactId("33333333-3333-4333-8333-333333333333"))
         val thumbnailRef = DocumentThumbnailRef(ArtifactId("44444444-4444-4444-8444-444444444444"))

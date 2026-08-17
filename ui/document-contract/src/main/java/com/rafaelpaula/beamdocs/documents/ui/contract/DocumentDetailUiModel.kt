@@ -34,6 +34,12 @@ data class DocumentDetailUiModel(
     val formattedFileSize: String? = null,
     val thumbnailUri: String?,
     val fileUri: String,
+    /**
+     * The resolved path of the document's PDF, or `null` when the artifact has no readable file.
+     * Anything that opens or renders the file uses this, never [fileUri] — see
+     * [DocumentItem.pdfPath].
+     */
+    val pdfPath: String? = null,
     val ocrStatus: OcrStatus,
     val extractedText: String?,
     val ocrLayoutJson: String? = null,
@@ -100,6 +106,7 @@ fun DocumentItem.toDetailUiModel(
         formattedFileSize = fileSizeBytes?.takeIf { it >= 0L }?.formatFileSize(),
         thumbnailUri = thumbnailUri,
         fileUri = fileUri,
+        pdfPath = pdfPath,
         ocrStatus = ocrStatus,
         extractedText = extractedText,
         ocrLayoutJson = ocrLayoutJson,

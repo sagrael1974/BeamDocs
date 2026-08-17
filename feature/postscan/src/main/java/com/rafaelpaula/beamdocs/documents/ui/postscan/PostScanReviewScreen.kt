@@ -562,13 +562,17 @@ private fun PostScanReviewContent(
     // Focus returns here when the Smart sheet closes, so TalkBack lands back on the
     // strip it was opened from, not at the top of the screen (§9).
     val smartStripFocusRequester = remember(document.id) { FocusRequester() }
-    var previewBitmap by remember(document.id, document.fileUri) { mutableStateOf<Bitmap?>(null) }
-    var isPreviewLoading by remember(document.id, document.fileUri) { mutableStateOf(false) }
-    var previewAttemptFinished by remember(document.id, document.fileUri) { mutableStateOf(false) }
+    // The preview opens the artifact path the data layer resolved, never the stored column
+    // value (slice 4C-3). It keys every preview state as fileUri used to, so a document whose
+    // file moves still restarts the preview, and `null` means there is nothing to open.
+    val previewPdfPath = document.pdfPath
+    var previewBitmap by remember(document.id, previewPdfPath) { mutableStateOf<Bitmap?>(null) }
+    var isPreviewLoading by remember(document.id, previewPdfPath) { mutableStateOf(false) }
+    var previewAttemptFinished by remember(document.id, previewPdfPath) { mutableStateOf(false) }
     // F11: retry counter (0-based) fed into the render effect's keys, so a failed
     // open/render (file still landing after import) is retried a few times with a
     // short backoff instead of leaving a placeholder for the whole session.
-    var previewAttempt by remember(document.id, document.fileUri) { mutableStateOf(0) }
+    var previewAttempt by remember(document.id, previewPdfPath) { mutableStateOf(0) }
     val context = LocalContext.current
     val applicationContext = context.applicationContext
     val pdfPageRepository = remember(applicationContext) {
@@ -639,16 +643,18 @@ private fun PostScanReviewContent(
         onFolderCreatedConsumed()
     }
 
-    LaunchedEffect(document.id, document.fileUri, isSaving, previewAttempt) {
+    LaunchedEffect(document.id, previewPdfPath, isSaving, previewAttempt) {
         if (isSaving || previewBitmap != null) return@LaunchedEffect
         previewAttemptFinished = false
         isPreviewLoading = true
         val result = try {
-            val openResult = pdfPageRepository.openDocument(
-                documentId = document.id,
-                pdfPath = document.fileUri,
-                purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW
-            )
+            val openResult = previewPdfPath?.let { path ->
+                pdfPageRepository.openDocument(
+                    documentId = document.id,
+                    pdfPath = path,
+                    purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW
+                )
+            }
             if (openResult !is PdfPageOpenResult.Success) {
                 PostScanPreviewAttemptResult.OPEN_FAILED
             } else {
@@ -700,9 +706,9 @@ private fun PostScanReviewContent(
         onReady()
     }
 
-    DisposableEffect(document.id, document.fileUri) {
+    DisposableEffect(document.id, previewPdfPath) {
         val closeDocumentId = document.id
-        val closePdfPath = document.fileUri
+        val closePdfPath = previewPdfPath
         onDispose {
             coroutineScope.launch {
                 pdfPageRepository.closeDocument(closeDocumentId, closePdfPath)

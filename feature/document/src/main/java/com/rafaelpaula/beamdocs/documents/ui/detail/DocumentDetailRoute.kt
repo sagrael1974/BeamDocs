@@ -114,14 +114,18 @@ fun DocumentDetailRoute(
     // solely by restoreAfterBackgroundIfNeeded below.
     var hasOpenedPdfWorkspace by remember(documentId) { mutableStateOf(false) }
     LaunchedEffect(previewDocument?.id, canAttachPdfWorkspace) {
-        if (previewDocument != null && canAttachPdfWorkspace && !hasOpenedPdfWorkspace) {
+        // pdfPath is the artifact path the data layer resolved, not the stored column value
+        // (slice 4C-3). A Success state always carries one — isFileAvailable is false without
+        // it, which routes to FileNotFound — so a null here means there is nothing to open.
+        val previewPdfPath = previewDocument?.pdfPath
+        if (previewDocument != null && previewPdfPath != null && canAttachPdfWorkspace && !hasOpenedPdfWorkspace) {
             hasOpenedPdfWorkspace = true
             // Detail already resolved the row (loadDocumentForPreview), so hand the
             // resolved fields straight to the viewer instead of re-reading the row
             // through documentResolver (F3, plan §5).
             pdfViewerViewModel.openResolvedDocument(
                 documentId = previewDocument.id,
-                pdfPath = previewDocument.fileUri,
+                pdfPath = previewPdfPath,
                 displayName = previewDocument.displayName,
                 fileName = previewDocument.fileName,
                 thumbnailUri = previewDocument.thumbnailUri,

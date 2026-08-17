@@ -99,12 +99,29 @@ class PdfPageWarmupCoordinatorTest {
         }
     }
 
+    @Test
+    fun `document without a resolved path ends the warm-up without opening a session`() = runTest(dispatcher) {
+        val repository = pageRepository()
+        val documents = mock<DocumentsRepository> {
+            onBlocking { getDocumentSnapshot(40L, false) } doReturn
+                documentItem(40L).copy(pdfPath = null, isFileAvailable = false)
+        }
+        val coordinator = PdfPageWarmupCoordinator(repository, documents, dispatchers)
+
+        coordinator.warmUpFirstPage(40L, targetWidthPx = 1100)
+        runCurrent()
+
+        verify(repository, never()).openDocument(any(), any(), any())
+    }
+
     private fun documentItem(id: Long): DocumentItem = DocumentItem(
         id = id,
         fileName = "document-$id.pdf",
-        fileUri = "uri-$id",
+        fileUri = "column-$id",
         thumbnailUri = null,
         createdAt = 0L,
-        pageCount = 1
+        pageCount = 1,
+        // The warm-up opens the path the data layer resolved, never the column value.
+        pdfPath = "uri-$id"
     )
 }
