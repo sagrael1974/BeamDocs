@@ -637,6 +637,34 @@ here is what would keep 1B permanently blocked. Each extract has one
 responsibility, a test that runs without Android, and an API named after its use
 case.
 
+**Outcome (12C landed).** Both welcome baseline entries are resolved and removed:
+`WelcomeValueScreen.kt` as a file and `WelcomeValueScreen` as a composable. The
+file went from 563 to 130 lines and the composable from 123 to 57.
+
+The Free/Pro comparison was the only part of that file that was not
+presentation, so it left first: `welcome/WelcomeValueCatalog.kt` owns
+`welcomeFeatureSections()` with `WelcomeFeatureSection` / `WelcomeFeatureRow`,
+and `WelcomeValueCatalogTest` asserts the promise those rows make — the saved
+document count is the *only* row unavailable on Free, every row is available on
+Pro, and it is also the only row that overrides the short plan labels. That test
+needs no Android because the catalog holds resource ids, not strings.
+
+The presentation split by what each part says, not by size:
+`WelcomeHero`, `WelcomeTrustChips` and `WelcomePrivacyPanel` in
+`welcome/WelcomeValueHeader.kt`, `WelcomeFeatureSectionCard` in
+`welcome/WelcomeFeatureTable.kt`, `WelcomePlanStatusPanel` in
+`welcome/WelcomePlanStatus.kt`, and `WelcomeContinueBar` in
+`welcome/WelcomeContinueBar.kt`. The bar took the `isContinuing` guard with it,
+because the once-only rule belongs to the action, not to the screen that hosts
+it. `WelcomeValueScreen` is `internal`; `WelcomeValueRoute` and
+`WelcomeValueMode` remain the public surface `:app` navigates to.
+
+The hero takes a `titleRes` rather than the mode, so the first-run/Settings
+difference is resolved once, next to the CTA label and the top padding that read
+the same flag. `FeatureRow`'s `isLast` parameter was dead — every call computed
+`index == section.rows.lastIndex` and the body never read it — and is dropped,
+along with the `forEachIndexed` that existed only to compute it.
+
 ---
 
 # Part 5 — Closing the baseline
