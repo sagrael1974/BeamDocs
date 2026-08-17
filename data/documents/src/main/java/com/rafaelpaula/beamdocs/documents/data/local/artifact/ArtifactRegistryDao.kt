@@ -26,6 +26,25 @@ interface ArtifactRegistryDao {
     )
     suspend fun inState(state: String, kind: String?, limit: Int): List<ArtifactRegistryEntity>
 
+    @Query(
+        "SELECT * FROM artifact_registry WHERE state = 'MIGRATION_PENDING' " +
+            "AND ownerType NOT IN ('PENDING_SCAN_PDF', 'PENDING_SCAN_THUMBNAIL') " +
+            "ORDER BY updatedAt ASC LIMIT :limit"
+    )
+    suspend fun processablePending(limit: Int): List<ArtifactRegistryEntity>
+
+    @Query(
+        "SELECT COUNT(*) FROM artifact_registry WHERE state = 'MIGRATION_PENDING' " +
+            "AND ownerType NOT IN ('PENDING_SCAN_PDF', 'PENDING_SCAN_THUMBNAIL')"
+    )
+    suspend fun processablePendingCount(): Int
+
+    @Query(
+        "SELECT COUNT(*) FROM artifact_registry WHERE state = 'MIGRATION_PENDING' " +
+            "AND ownerType IN ('PENDING_SCAN_PDF', 'PENDING_SCAN_THUMBNAIL')"
+    )
+    suspend fun stagingPendingCount(): Int
+
     @Query("SELECT EXISTS(SELECT 1 FROM artifact_registry WHERE state = :state)")
     suspend fun existsInState(state: String): Boolean
 

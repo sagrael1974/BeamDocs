@@ -45,6 +45,16 @@ interface SecureDocumentStore {
     fun artifactPath(storageKey: String, kind: ArtifactKind): String? = null
 
     /**
+     * Makes an encrypted, key-addressed copy without changing the source. The materializer commits
+     * the database pointer only after this succeeds, then removes the old file as its final step.
+     */
+    fun copyArtifactToStorageKey(
+        sourcePath: String,
+        storageKey: String,
+        kind: ArtifactKind
+    ): SecureArtifactCopyResult = SecureArtifactCopyResult.Failed
+
+    /**
      * Plaintext size of the artifact at [path], without materializing a readable copy. Callers that
      * must declare exact sizes before reading (encrypted backup manifests) rely on this; the
      * envelope overhead is owned here, never by the caller. Returns `null` when the artifact is
@@ -70,6 +80,13 @@ interface SecureDocumentStore {
     fun createDocumentFile(fileName: String): File
 
     fun deleteArtifact(path: String)
+}
+
+sealed interface SecureArtifactCopyResult {
+    data object Created : SecureArtifactCopyResult
+    data object AlreadyPresent : SecureArtifactCopyResult
+    data object SourceMissing : SecureArtifactCopyResult
+    data object Failed : SecureArtifactCopyResult
 }
 
 class ReadablePdfScope(

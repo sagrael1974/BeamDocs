@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -16,11 +17,14 @@ import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupWorkContracts
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -61,10 +65,36 @@ class DataBackupRepository @Inject constructor(
         treeUri: OperationalUri,
         password: WipeablePassword,
         onProgress: (completed: Int, total: Int) -> Unit
+    ): EncryptedBackupResult = encryptedBackupMutex.withLock {
+        createEncryptedBackupLocked(treeUri, password, onProgress)
+    }
+
+    private suspend fun createEncryptedBackupLocked(
+        treeUri: OperationalUri,
+        password: WipeablePassword,
+        onProgress: (completed: Int, total: Int) -> Unit
     ): EncryptedBackupResult {
-        val work = OneTimeWorkRequestBuilder<EncryptedBackupWorker>().build()
+        val existing = workManager.getWorkInfosForUniqueWorkFlow(
+            EncryptedBackupWorker.UNIQUE_WORK_NAME
+        ).first()
+        if (existing.any { !it.state.isFinished }) {
+            return EncryptedBackupResult(
+                exported = 0,
+                skipped = 0,
+                error = EncryptedBackupError.CREATE_FAILED
+            )
+        }
+        val work = OneTimeWorkRequestBuilder<EncryptedBackupWorker>()
+            .addTag(BackupWorkContracts.WRITE_TAG)
+            .build()
         requestRegistry.register(work.id, EncryptedBackupRequest(treeUri, password))
-        val enqueued = runCatching { workManager.enqueue(work).result.get() }.isSuccess
+        val enqueued = runCatching {
+            workManager.enqueueUniqueWork(
+                EncryptedBackupWorker.UNIQUE_WORK_NAME,
+                ExistingWorkPolicy.KEEP,
+                work
+            ).result.get()
+        }.isSuccess
         if (!enqueued) {
             requestRegistry.discard(work.id)
             return EncryptedBackupResult(exported = 0, skipped = 0, error = EncryptedBackupError.CREATE_FAILED)
@@ -99,4 +129,8 @@ class DataBackupRepository @Inject constructor(
         password: WipeablePassword
     ): EncryptedRestoreResult =
         runEncryptedRestore.invoke(source = source, password = password)
+
+    private companion object {
+        val encryptedBackupMutex = Mutex()
+    }
 }

@@ -679,9 +679,16 @@ existing 4A contract and the data-layer resolver now prefers the pending legacy
 locator, then the stored key for a materialised ref. Staging remains pending until
 Slice 5 moves its path-shaped consumers.
 
-**Decision (4E-2).** Materialisation is a deduplicated WorkManager pass without
-a user-visible progress surface. It must coordinate with the existing unique
-backup work rather than a new global in-memory flag.
+**Decision (4E-2, landed).** Materialisation is a deduplicated WorkManager pass
+without a user-visible progress surface. It yields while WorkManager reports
+tagged backup work as enqueued or running; the manual encrypted backup now also
+uses its one unique work name. Copying happens under the new key first, then a
+single Room transaction records `storageKey`/`REGISTERED` and rewrites the owner
+column; only afterwards is the legacy file deleted. A missing source becomes
+`MISSING` without deleting its document. The worker reports processable and
+staging-pending counts separately: `PENDING_SCAN_PDF` and
+`PENDING_SCAN_THUMBNAIL` remain out of scope until Slice 5 moves PostScan's raw
+path consumers.
 
 ## Slice 4F — Legacy removal
 

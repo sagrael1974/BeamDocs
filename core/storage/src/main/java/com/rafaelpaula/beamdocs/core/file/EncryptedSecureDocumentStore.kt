@@ -382,6 +382,54 @@ class EncryptedSecureDocumentStore @Inject constructor(
         return File(directory, "$storageKey.$extension").absolutePath
     }
 
+    override fun copyArtifactToStorageKey(
+        sourcePath: String,
+        storageKey: String,
+        kind: ArtifactKind
+    ): SecureArtifactCopyResult {
+        if (kind == ArtifactKind.STAGED_PDF) return SecureArtifactCopyResult.Failed
+        val source = File(sourcePath)
+        if (!source.exists() || !source.isFile || !source.canRead()) {
+            return SecureArtifactCopyResult.SourceMissing
+        }
+        val destination = artifactPath(storageKey, kind)?.let(::File)
+            ?: return SecureArtifactCopyResult.Failed
+        if (destination.exists()) return SecureArtifactCopyResult.AlreadyPresent
+
+        destination.parentFile?.mkdirs()
+        val temporary = File(destination.parentFile, "${destination.name}.${UUID.randomUUID()}.tmp")
+        return runCatching {
+            val copied = when (cipher.formatVersion(source)) {
+                DocumentEnvelopeFormat.V2 -> {
+                    source.copyTo(temporary, overwrite = false)
+                    true
+                }
+                DocumentEnvelopeFormat.PLAINTEXT -> {
+                    cipher.encrypt(source, temporary)
+                    true
+                }
+                DocumentEnvelopeFormat.V1 -> {
+                    reEncryptV1ToV2(source, temporary)
+                    true
+                }
+                DocumentEnvelopeFormat.UNKNOWN -> false
+            }
+            if (!copied) {
+                SecureArtifactCopyResult.Failed
+            } else if (destination.exists()) {
+                SecureArtifactCopyResult.AlreadyPresent
+            } else if (temporary.renameTo(destination)) {
+                SecureArtifactCopyResult.Created
+            } else {
+                SecureArtifactCopyResult.Failed
+            }
+        }.onFailure {
+            privacyLogger.error(SafeErrorCode.of("artifact_materialization_copy_failed"))
+        }.also {
+            temporary.delete()
+        }.getOrDefault(SecureArtifactCopyResult.Failed)
+    }
+
     override fun plaintextSizeOf(path: String): Long? =
         cipher.plaintextLengthOf(File(path))
 

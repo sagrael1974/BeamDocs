@@ -16,8 +16,10 @@ import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.DocumentArtifactStore
@@ -45,6 +47,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRe
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionCreator
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentStorageMigrationScheduler
+import com.rafaelpaula.beamdocs.worker.WorkManagerArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentThumbnailRepairScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerPendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerReminderScheduler
@@ -63,6 +66,7 @@ import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinaliz
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
+import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
@@ -241,6 +245,12 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindArtifactMaterializationStore(
+        impl: RoomArtifactMaterializationStore
+    ): ArtifactMaterializationStore
+
+    @Binds
+    @Singleton
     abstract fun bindFoldersRepository(
         impl: FoldersRepositoryImpl
     ): FoldersRepository
@@ -364,6 +374,12 @@ abstract class RepositoryModule {
     abstract fun bindDocumentStorageMigrationScheduler(
         impl: WorkManagerDocumentStorageMigrationScheduler
     ): DocumentStorageMigrationScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindArtifactMaterializationScheduler(
+        impl: WorkManagerArtifactMaterializationScheduler
+    ): ArtifactMaterializationScheduler
 
     @Binds
     @Singleton

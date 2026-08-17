@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupWorkContracts
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
@@ -75,6 +76,7 @@ class EncryptedBackupWorker @AssistedInject constructor(
         )
 
     companion object {
+        const val UNIQUE_WORK_NAME = BackupWorkContracts.ENCRYPTED_UNIQUE_WORK_NAME
         const val KEY_EXPORTED = "exported"
         const val KEY_SKIPPED = "skipped"
         const val KEY_ERROR = "error"

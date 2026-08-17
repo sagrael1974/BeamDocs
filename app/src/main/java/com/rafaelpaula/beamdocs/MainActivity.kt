@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
+import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.signatures.ui.SignaturesInPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import dagger.hilt.android.AndroidEntryPoint
@@ -35,6 +36,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var documentStorageMigrationScheduler: DocumentStorageMigrationScheduler
+
+    @Inject
+    lateinit var artifactMaterializationScheduler: ArtifactMaterializationScheduler
 
     @Inject
     lateinit var privacyLogger: PrivacyLogger
@@ -52,6 +56,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         val migrationEnqueueStartedAt = System.currentTimeMillis()
         documentStorageMigrationScheduler.enqueue()
+        artifactMaterializationScheduler.enqueue()
         privacyLogger.debug(
             SafeErrorCode.of("storage_migration_enqueue_timing"),
             PrivacyMetadata.of(

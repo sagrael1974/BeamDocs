@@ -33,4 +33,19 @@ interface LegacyArtifactLocatorDao {
 
     @Query("SELECT qualitySummaryJson FROM document_ocr_artifacts WHERE documentId = :documentId")
     suspend fun ocrQualitySummary(documentId: Long): String?
+
+    @Query("UPDATE documents SET fileUri = :ref WHERE id = :documentId AND fileUri = :legacyValue")
+    suspend fun replaceDocumentPdf(documentId: Long, legacyValue: String, ref: String): Int
+
+    @Query("UPDATE documents SET thumbnailUri = :ref WHERE id = :documentId AND thumbnailUri = :legacyValue")
+    suspend fun replaceDocumentThumbnail(documentId: Long, legacyValue: String, ref: String): Int
+
+    @Query("UPDATE document_ocr_artifacts SET layoutJson = :ref WHERE documentId = :documentId AND layoutJson = :legacyValue")
+    suspend fun replaceOcrLayout(documentId: Long, legacyValue: String, ref: String): Int
+
+    @Query("UPDATE document_ocr_artifacts SET extractedTextSnapshot = :ref WHERE documentId = :documentId AND extractedTextSnapshot = :legacyValue")
+    suspend fun replaceOcrTextSnapshot(documentId: Long, legacyValue: String, ref: String): Int
+
+    @Query("UPDATE document_ocr_artifacts SET qualitySummaryJson = :ref WHERE documentId = :documentId AND qualitySummaryJson = :legacyValue")
+    suspend fun replaceOcrQualitySummary(documentId: Long, legacyValue: String, ref: String): Int
 }
