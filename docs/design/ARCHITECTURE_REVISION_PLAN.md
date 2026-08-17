@@ -424,9 +424,20 @@ and every locator's `SELECT` excludes owners the registry already covers.
 
 27 JVM unit tests (mapper, resolver, registry) and four instrumented migration
 tests: full mint, inline OCR text left alone, restart with refs already present,
-and an idempotent re-run. **The instrumented tests were not executed** — no
-device or emulator was attached — so device QA is still an entry condition, on
-real documents with a backup taken first.
+and an idempotent re-run. All four pass on a device (A065, API 36), which closes
+the restart-safety and idempotence entry conditions. QA on real documents, with a
+backup taken first, is still open — the migration is one-way for the user.
+
+That run surfaced seven pre-existing failures in `:data:documents` androidTest,
+none of them from this slice and none worth folding into it:
+
+- Four `AppDatabaseMigrationTest` cases start from schema 15 or 16, and the
+  exported schemas only go back to 17 — those JSONs have never been committed, so
+  those cases have never been able to run.
+- Three `RestoredWorkspaceRepositoryImplTest` cases fail on
+  `Could not initialize plugin: MockMaker`: the module puts `mockito-kotlin` on
+  the androidTest classpath without `dexmaker-mockito`, so Mockito cannot start
+  on a device at all.
 
 ## Slice 4C — Call-site migration
 
