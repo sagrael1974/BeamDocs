@@ -786,6 +786,8 @@ private class FakePendingScanSessionRepository : PendingScanSessionRepository {
         updatedAt: Long
     ) = Unit
 
+    override suspend fun promoteStagedPdf(sessionId: String): String? = null
+    override suspend fun discardPromotedPdf(locator: String?) = Unit
     override suspend fun deleteSession(sessionId: String) = Unit
     override suspend fun cleanupExpiredSessions(nowMillis: Long): PendingScanSessionCleanupResult =
         PendingScanSessionCleanupResult(deletedSessionCount = 0)
