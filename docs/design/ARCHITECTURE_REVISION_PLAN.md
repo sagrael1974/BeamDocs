@@ -937,6 +937,32 @@ and its Smart derivations to five files under `content/`.
 one parameter list), `PostScanReviewSessionViewModel.kt` (file) and the seven
 parameter lists of the sheets and the form column. Baseline 65 -> 57.
 
+**Outcome (9B landed).** The five remaining entries of the session entry are
+resolved. `PostScanReviewSessionRoute.kt` is 523 -> 310 lines and both of its
+composables are inside the limits; `PostScanReviewSessionViewModel.kt` is 443 ->
+322.
+
+The route now takes the same `PostScanReviewNavigation` and
+`PostScanReviewLifecycle` as the review it hands over to - the two entries are
+the same four destinations and the same five host callbacks, so the session
+route stops re-declaring them and simply forwards. Wrapping every destination in
+`completeFinalizedReview` happens once, in `completingSession`, instead of at
+three call sites. `onFinalReviewContentReady` is `lifecycle.onContentReady`.
+
+The view model shrank by moving its state vocabulary out, not by hiding logic:
+`PostScanReviewSessionState.kt` holds the ui state, the preview states, the
+session summary, the modes and the status rules. Those are read by the route and
+its tests without going through the view model, so they were never the view
+model's to own. Nothing about loading, finalization, retry, discard or the
+staged pre-save recognition changed.
+
+The disabled action row, the preview card and the discard dialog moved to
+`components/PostScanSessionSurfaces.kt`. The page indicator stays a `BoxScope`
+extension - its bottom-left alignment only exists inside the card.
+
+**Still open in 9C.** The seven parameter lists of the sheets, the details card
+and the form column. Baseline 57 -> 52.
+
 ## Slice 10 — Signatures
 
 Signature contracts take opaque refs; bitmap decode lives in core UI/data.

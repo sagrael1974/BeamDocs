@@ -702,39 +702,43 @@ internal fun BeamDocsAppNavHost(
             val postScanViewModel: DocumentDetailViewModel = hiltViewModel()
             PostScanReviewSessionRoute(
                 sessionId = sessionId,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToDocuments = {
-                    navController.navigate(Routes.DOCUMENTS) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
+                navigation = PostScanReviewNavigation(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDocuments = {
+                        navController.navigate(Routes.DOCUMENTS) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source)) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    // Same handoff as the non-session post-scan route above.
+                    onNavigateToSignDocument = { documentId ->
+                        beginDocumentDetailFadeNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = documentId,
+                            startSigning = true,
+                            popUpToDocuments = true
+                        )
                     }
-                },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                },
-                // Same handoff as the non-session post-scan route above.
-                onNavigateToSignDocument = { documentId ->
-                    beginDocumentDetailFadeNavigation(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = documentId,
-                        startSigning = true,
-                        popUpToDocuments = true
-                    )
-                },
+                ),
+                lifecycle = PostScanReviewLifecycle(
+                    onContentReady = {
+                        onPostScanReviewSessionFinalContentReady(sessionId)
+                    },
+                    onReady = { onPostScanReviewSessionReady(sessionId) },
+                    onExitStarted = onPostScanReviewExitStarted,
+                    onExitCancelled = onPostScanReviewExitCancelled,
+                    onFinished = onPostScanReviewFinished
+                ),
                 onHandoffPreviewReady = { bitmap, pageCount ->
                     onPostScanReviewSessionHandoffPreviewReady(sessionId, bitmap, pageCount)
                 },
-                onFinalReviewContentReady = {
-                    onPostScanReviewSessionFinalContentReady(sessionId)
-                },
-                onReady = { onPostScanReviewSessionReady(sessionId) },
-                onReviewExitStarted = onPostScanReviewExitStarted,
-                onReviewExitCancelled = onPostScanReviewExitCancelled,
-                onReviewFinished = onPostScanReviewFinished,
                 reviewController = postScanViewModel
             )
         }

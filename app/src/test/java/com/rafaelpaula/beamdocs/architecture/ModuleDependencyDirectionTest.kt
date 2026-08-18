@@ -944,14 +944,6 @@ class ModuleDependencyDirectionTest {
         )
         val sizeGateBaseline = listOf(
             SizeGateBaseline(
-                gate = SizeGate.ComposeScreenFile,
-                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionRoute.kt",
-                subject = "file",
-                owner = "Post-scan route structure",
-                reason = "the existing route coordinates the pending-session review entry states",
-                removalPlan = "extract cohesive route hosts before extending the route",
-            ),
-            SizeGateBaseline(
                 gate = SizeGate.ViewModelFile,
                 sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
                 subject = "file",
@@ -966,14 +958,6 @@ class ModuleDependencyDirectionTest {
                 owner = "Documents list state split",
                 reason = "the existing ViewModel coordinates multiple document-list and folder entry states",
                 removalPlan = "extract cohesive list and folder responsibilities until the ViewModel is within the limit",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ViewModelFile,
-                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionViewModel.kt",
-                subject = "file",
-                owner = "Post-scan state split",
-                reason = "the existing ViewModel still coordinates the pending-session review workflow",
-                removalPlan = "extract cohesive post-scan workflow responsibilities until the ViewModel is within the limit",
             ),
             SizeGateBaseline(
                 gate = SizeGate.InjectConstructor,
@@ -1126,22 +1110,6 @@ class ModuleDependencyDirectionTest {
                 owner = "PDF viewer split",
                 reason = "pre-existing composable predates the 120-line limit",
                 removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 8)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableFunction,
-                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionRoute.kt",
-                subject = "PostScanReviewSessionRoute",
-                owner = "Post-scan review split",
-                reason = "pre-existing composable predates the 120-line limit",
-                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableFunction,
-                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionRoute.kt",
-                subject = "PostScanReviewSessionScreen",
-                owner = "Post-scan review split",
-                reason = "pre-existing composable predates the 120-line limit",
-                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 9)",
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableFunction,
@@ -1318,14 +1286,6 @@ class ModuleDependencyDirectionTest {
                 owner = "Folder Hub seam",
                 reason = "pre-existing composable predates the 8-parameter limit",
                 removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 3)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionRoute.kt",
-                subject = "PostScanReviewSessionRoute",
-                owner = "Post-scan review split",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 9)",
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableParameters,
