@@ -18,6 +18,8 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerActions
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerContent
 import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.contract.sharePlainText
 import com.rafaelpaula.beamdocs.documents.ui.contract.needsRecovery
@@ -37,8 +39,6 @@ internal fun PostScanPreviewOverlays(
     isPreviewLoading: Boolean,
     showFullPreview: Boolean,
     showOcrTextViewer: Boolean,
-    analysisSummaryText: String?,
-    privacyNote: String?,
     onDismissFullPreview: () -> Unit,
     onDismissOcrTextViewer: () -> Unit,
     onShare: () -> Unit,
@@ -73,25 +73,26 @@ internal fun PostScanPreviewOverlays(
             contentColor = BeamColors.current.text
         ) {
             OcrTextViewerSheetContent(
-                modifier = Modifier.fillMaxHeight(),
-                title = stringResource(R.string.ocr_text_title),
-                text = document.extractedText,
-                ocrStatus = document.ocrStatus,
-                layoutJson = document.ocrLayoutJson,
-                smartSummary = analysisSummaryText,
-                suggestedName = document.suggestedName,
-                folderName = document.preferredFolderName ?: document.folderName,
-                privacyNote = privacyNote,
-                canRetryOcr = document.ocrStatus.needsRecovery,
-                onCopyAll = { text ->
-                    clipboardManager.setText(AnnotatedString(text))
-                    Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
-                },
-                onShareText = { text -> sharePlainText(context, text) },
-                onRetryOcr = {
-                    onDismissOcrTextViewer()
-                    onRetryOcr()
-                }
+                content = OcrTextViewerContent(
+                    title = stringResource(R.string.ocr_text_title),
+                    text = document.extractedText,
+                    ocrStatus = document.ocrStatus,
+                    layoutJson = document.ocrLayoutJson
+                ),
+                actions = OcrTextViewerActions(
+                    canShare = true,
+                    canRetryOcr = document.ocrStatus.needsRecovery,
+                    onCopyAll = { text ->
+                        clipboardManager.setText(AnnotatedString(text))
+                        Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
+                    },
+                    onShareText = { text -> sharePlainText(context, text) },
+                    onRetryOcr = {
+                        onDismissOcrTextViewer()
+                        onRetryOcr()
+                    }
+                ),
+                modifier = Modifier.fillMaxHeight()
             )
         }
     }

@@ -750,12 +750,6 @@ private fun PostScanReviewContent(
     val dueDateValue = selectedDueDateIso
         ?.toDisplayDueDate()
         ?: visibleDueDateSuggestion?.dueDate?.toDisplayDueDate()
-    val analysisSummaryText = analysisSummary?.parts?.joinToString(" - ")
-    val privacyNote = when (namePrivacyState) {
-        com.rafaelpaula.beamdocs.documents.ui.contract.SmartNamePrivacyUiState.KeptPrivate ->
-            stringResource(R.string.smart_name_privacy_note)
-        null -> null
-    }
     // Slice 7: the same persisted-suggestion visibility gate as Detail, so a
     // suggestion the user already ignored/accepted (matching fingerprint) does not
     // reappear here. Fed the same fields as Detail's DetailSmartSuggestionRow.
@@ -1010,8 +1004,6 @@ private fun PostScanReviewContent(
         isPreviewLoading = isPreviewLoading,
         showFullPreview = showFullPreview,
         showOcrTextViewer = showOcrTextViewer,
-        analysisSummaryText = analysisSummaryText,
-        privacyNote = privacyNote,
         onDismissFullPreview = { showFullPreview = false },
         onDismissOcrTextViewer = { showOcrTextViewer = false },
         onShare = onShare,

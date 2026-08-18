@@ -21,17 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,8 +47,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
@@ -68,106 +61,94 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.ocr.formatting.CanonicalOcrTextLayoutMapper
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun OcrTextViewerDialog(
-    title: String,
-    text: String,
-    layoutJson: String? = null,
-    ocrStatus: OcrStatus? = null,
-    smartSummary: String? = null,
-    suggestedName: String? = null,
-    folderName: String? = null,
-    privacyNote: String? = null,
-    canRetryOcr: Boolean = false,
-    onDismiss: () -> Unit,
-    onCopyAll: (String) -> Unit,
-    onShareText: ((String) -> Unit)? = null,
-    onRetryOcr: (() -> Unit)? = null
-) {
-    val palette = postScanPalette()
+/**
+ * What the recognized-text viewer shows. Plain data: the caller resolves the
+ * document once and the viewer never reaches back for it.
+ */
+data class OcrTextViewerContent(
+    val title: String,
+    val text: String?,
+    val ocrStatus: OcrStatus?,
+    val layoutJson: String? = null
+)
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = palette.bg
-        ) {
-            Scaffold(
-                containerColor = palette.bg,
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                text = title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        },
-                        navigationIcon = {
-                            IconButton(onClick = onDismiss) {
-                                Icon(
-                                    imageVector = BeamIcons.Back,
-                                    contentDescription = stringResource(R.string.cd_back_button)
-                                )
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = palette.bg,
-                            navigationIconContentColor = palette.text,
-                            titleContentColor = palette.text,
-                            actionIconContentColor = palette.text
-                        )
-                    )
-                }
-            ) { padding ->
-                DocumentTextPanel(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
-                    title = title,
-                    text = text,
-                    ocrStatus = ocrStatus,
-                    layoutJson = layoutJson,
-                    canRetryOcr = canRetryOcr && onRetryOcr != null,
-                    canShareText = onShareText != null,
-                    onCopyAll = onCopyAll,
-                    onShareText = { value -> onShareText?.invoke(value) },
-                    onRetryOcr = { onRetryOcr?.invoke() }
-                )
-            }
-        }
-    }
-}
+/**
+ * What the viewer can do with that text. [canShare] and [canRetryOcr] describe
+ * which of the callbacks the host is willing to serve, so the toolbar decides
+ * what to render from one object instead of from parallel flags.
+ */
+data class OcrTextViewerActions(
+    val canShare: Boolean,
+    val canRetryOcr: Boolean,
+    val onCopyAll: (String) -> Unit,
+    val onShareText: (String) -> Unit,
+    val onRetryOcr: () -> Unit
+)
+
+/**
+ * How the host wants the viewer to sit inside it: the action labels it prefers,
+ * whether the secondary actions collapse into a "more" menu, and the scroll and
+ * inset handling the surrounding sheet needs. Built by
+ * [ocrTextViewerChrome] so the default labels stay in one place.
+ */
+data class OcrTextViewerChrome(
+    val copyLabel: String,
+    val shareLabel: String,
+    val moreLabel: String,
+    val useMoreMenu: Boolean = false,
+    val includeNavigationBarPadding: Boolean = false,
+    val bodyNestedScrollConnection: NestedScrollConnection? = null
+)
 
 @Composable
-fun DocumentTextPanel(
-    modifier: Modifier = Modifier,
-    title: String,
-    text: String?,
-    ocrStatus: OcrStatus?,
-    layoutJson: String? = null,
-    canRetryOcr: Boolean,
-    canShareText: Boolean,
-    onCopyAll: (String) -> Unit,
-    onShareText: (String) -> Unit,
+fun ocrTextViewerChrome(
     copyLabel: String = stringResource(R.string.document_text_panel_copy),
     shareLabel: String = stringResource(R.string.share),
     moreLabel: String = stringResource(R.string.post_scan_action_more),
     useMoreMenu: Boolean = false,
     includeNavigationBarPadding: Boolean = false,
-    bodyNestedScrollConnection: NestedScrollConnection? = null,
-    onRetryOcr: () -> Unit
+    bodyNestedScrollConnection: NestedScrollConnection? = null
+): OcrTextViewerChrome = OcrTextViewerChrome(
+    copyLabel = copyLabel,
+    shareLabel = shareLabel,
+    moreLabel = moreLabel,
+    useMoreMenu = useMoreMenu,
+    includeNavigationBarPadding = includeNavigationBarPadding,
+    bodyNestedScrollConnection = bodyNestedScrollConnection
+)
+
+/**
+ * The recognized-text viewer as a sheet body. The only entry point: both the
+ * Detail dock and the post-scan overlay host it inside their own sheet.
+ */
+@Composable
+fun OcrTextViewerSheetContent(
+    content: OcrTextViewerContent,
+    actions: OcrTextViewerActions,
+    modifier: Modifier = Modifier,
+    chrome: OcrTextViewerChrome = ocrTextViewerChrome()
+) {
+    DocumentTextPanel(
+        content = content,
+        actions = actions,
+        chrome = chrome,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun DocumentTextPanel(
+    content: OcrTextViewerContent,
+    actions: OcrTextViewerActions,
+    chrome: OcrTextViewerChrome,
+    modifier: Modifier = Modifier
 ) {
     val palette = postScanPalette()
-    val safeText = text.orEmpty()
-    val layoutData = rememberOcrLayoutData(safeText, layoutJson)
-    val substatus = ocrViewerSubstatus(ocrStatus, layoutData.wordCountText)
-    val isRefreshing = ocrStatus == OcrStatus.PENDING || ocrStatus == OcrStatus.PROCESSING
+    val safeText = content.text.orEmpty()
+    val layoutData = rememberOcrLayoutData(safeText, content.layoutJson)
+    val substatus = ocrViewerSubstatus(content.ocrStatus, layoutData.wordCountText)
+    val isRefreshing = content.ocrStatus == OcrStatus.PENDING ||
+        content.ocrStatus == OcrStatus.PROCESSING
 
     Column(
         modifier = modifier
@@ -183,9 +164,9 @@ fun DocumentTextPanel(
         ) {
             DocumentTextPanelHeader(
                 modifier = Modifier.padding(horizontal = BeamUi.space20),
-                title = title,
+                title = content.title,
                 substatus = substatus,
-                ocrStatus = ocrStatus,
+                ocrStatus = content.ocrStatus,
                 palette = palette
             )
 
@@ -199,77 +180,28 @@ fun DocumentTextPanel(
                 highlightColor = palette.secondary.copy(alpha = 0.18f),
                 palette = palette,
                 isRefreshing = isRefreshing,
-                ocrStatus = ocrStatus,
-                bodyNestedScrollConnection = bodyNestedScrollConnection
+                ocrStatus = content.ocrStatus,
+                bodyNestedScrollConnection = chrome.bodyNestedScrollConnection
             )
         }
 
         Spacer(modifier = Modifier.height(BeamUi.space20))
 
         DocumentTextActionToolbar(
-            modifier = if (includeNavigationBarPadding) {
+            plainText = layoutData.plainText,
+            isRetrying = isRefreshing,
+            palette = palette,
+            actions = actions,
+            chrome = chrome,
+            modifier = if (chrome.includeNavigationBarPadding) {
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
             } else {
                 Modifier.fillMaxWidth()
-            },
-            plainText = layoutData.plainText,
-            canShare = canShareText,
-            canRetryOcr = canRetryOcr,
-            isRetrying = isRefreshing,
-            palette = palette,
-            copyLabel = copyLabel,
-            shareLabel = shareLabel,
-            moreLabel = moreLabel,
-            useMoreMenu = useMoreMenu,
-            onCopyAll = onCopyAll,
-            onShareText = onShareText,
-            onRetryOcr = onRetryOcr
+            }
         )
     }
-}
-
-@Composable
-fun OcrTextViewerSheetContent(
-    modifier: Modifier = Modifier,
-    title: String,
-    text: String?,
-    ocrStatus: OcrStatus,
-    layoutJson: String? = null,
-    smartSummary: String? = null,
-    suggestedName: String? = null,
-    folderName: String? = null,
-    privacyNote: String? = null,
-    canRetryOcr: Boolean,
-    copyLabel: String = stringResource(R.string.document_text_panel_copy),
-    shareLabel: String = stringResource(R.string.share),
-    moreLabel: String = stringResource(R.string.post_scan_action_more),
-    useMoreMenu: Boolean = false,
-    includeNavigationBarPadding: Boolean = false,
-    bodyNestedScrollConnection: NestedScrollConnection? = null,
-    onCopyAll: (String) -> Unit,
-    onShareText: (String) -> Unit,
-    onRetryOcr: () -> Unit
-) {
-    DocumentTextPanel(
-        modifier = modifier,
-        title = title,
-        text = text,
-        ocrStatus = ocrStatus,
-        layoutJson = layoutJson,
-        canRetryOcr = canRetryOcr,
-        canShareText = true,
-        copyLabel = copyLabel,
-        shareLabel = shareLabel,
-        moreLabel = moreLabel,
-        useMoreMenu = useMoreMenu,
-        includeNavigationBarPadding = includeNavigationBarPadding,
-        bodyNestedScrollConnection = bodyNestedScrollConnection,
-        onCopyAll = onCopyAll,
-        onShareText = onShareText,
-        onRetryOcr = onRetryOcr
-    )
 }
 
 @Composable
@@ -319,19 +251,12 @@ private fun DocumentTextPanelHeader(
 
 @Composable
 private fun DocumentTextActionToolbar(
-    modifier: Modifier = Modifier,
     plainText: String,
-    canShare: Boolean,
-    canRetryOcr: Boolean,
     isRetrying: Boolean,
     palette: PostScanPalette,
-    copyLabel: String,
-    shareLabel: String,
-    moreLabel: String,
-    useMoreMenu: Boolean,
-    onCopyAll: (String) -> Unit,
-    onShareText: (String) -> Unit,
-    onRetryOcr: () -> Unit
+    actions: OcrTextViewerActions,
+    chrome: OcrTextViewerChrome,
+    modifier: Modifier = Modifier
 ) {
     val hasText = plainText.isNotBlank()
     var moreExpanded by remember { mutableStateOf(false) }
@@ -360,25 +285,25 @@ private fun DocumentTextActionToolbar(
                 DocumentTextActionButton(
                     modifier = Modifier.weight(1f),
                     icon = BeamIcons.Copy,
-                    label = copyLabel,
-                    onClick = { onCopyAll(plainText) },
+                    label = chrome.copyLabel,
+                    onClick = { actions.onCopyAll(plainText) },
                     enabled = hasText
                 )
-                if (canShare) {
+                if (actions.canShare) {
                     DocumentTextActionButton(
                         modifier = Modifier.weight(1f),
                         icon = BeamIcons.Share,
-                        label = shareLabel,
-                        onClick = { onShareText(plainText) },
+                        label = chrome.shareLabel,
+                        onClick = { actions.onShareText(plainText) },
                         enabled = hasText
                     )
                 }
-                if (useMoreMenu) {
+                if (chrome.useMoreMenu) {
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         DocumentTextActionButton(
                             modifier = Modifier.fillMaxWidth(),
                             icon = BeamIcons.MoreHorizontal,
-                            label = moreLabel,
+                            label = chrome.moreLabel,
                             onClick = { moreExpanded = true },
                             enabled = true
                         )
@@ -391,9 +316,9 @@ private fun DocumentTextActionToolbar(
                                 label = stringResource(R.string.ocr_retry),
                                 onClick = {
                                     moreExpanded = false
-                                    onRetryOcr()
+                                    actions.onRetryOcr()
                                 },
-                                enabled = canRetryOcr && !isRetrying
+                                enabled = actions.canRetryOcr && !isRetrying
                             )
                             BeamMenuDivider()
                             BeamMenuRow(
@@ -404,12 +329,12 @@ private fun DocumentTextActionToolbar(
                             )
                         }
                     }
-                } else if (canRetryOcr || isRetrying) {
+                } else if (actions.canRetryOcr || isRetrying) {
                     DocumentTextActionButton(
                         modifier = Modifier.weight(1f),
                         icon = BeamIcons.Restore,
                         label = stringResource(R.string.ocr_retry),
-                        onClick = onRetryOcr,
+                        onClick = actions.onRetryOcr,
                         enabled = !isRetrying,
                         loading = isRetrying
                     )

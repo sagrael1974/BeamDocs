@@ -1254,6 +1254,46 @@ the same flag. `FeatureRow`'s `isLast` parameter was dead — every call compute
 `index == section.rows.lastIndex` and the body never read it — and is dropped,
 along with the `forEachIndexed` that existed only to compute it.
 
+## Slice 12D — Recognized-text viewer
+
+The last UI split outside a protected feature. `OcrTextViewerDialog.kt` carried
+four parameter baselines, all of them the same shape: one viewer passing the
+same fifteen arguments down two levels.
+
+**Outcome (12D landed).** All four entries are resolved and removed, and the
+file is `OcrTextViewer.kt` — named after what it still contains.
+
+Two of the four were not refactors at all. `OcrTextViewerDialog`, the public
+full-screen dialog, had no caller anywhere in the app and is deleted;
+`DocumentTextPanel` had no caller outside its own file and is now private. That
+leaves `OcrTextViewerSheetContent` as the single entry point, which is what both
+real hosts — the Detail OCR dock and the post-scan overlay — already used.
+
+Four of its parameters were dead: `smartSummary`, `suggestedName`, `folderName`
+and `privacyNote` were declared, never read and never forwarded. Removing them
+took the dead plumbing with it — `PostScanPreviewOverlays` loses two parameters
+(13 → 11) and `PostScanReviewScreen` loses the two locals that existed only to
+compute them.
+
+The remaining parameters split by what they say, not by count:
+`OcrTextViewerContent` is what is shown (title, text, OCR status, layout JSON),
+`OcrTextViewerActions` is what can be done with it — including the `canShare` /
+`canRetryOcr` flags, because those describe which callbacks the host will serve
+and belong next to them — and `OcrTextViewerChrome` is how the host wants the
+viewer to sit inside it (labels, the "more" menu, navigation-bar inset, nested
+scroll). `ocrTextViewerChrome` keeps the three default labels in one
+place instead of repeating `stringResource` defaults across three signatures.
+
+`OcrTextViewerSheetContent` is 4 parameters, `DocumentTextPanel` 4 and
+`DocumentTextActionToolbar` 6.
+
+**Finding, not fixed here.** `R.string.smart_name_privacy_note` is now rendered
+nowhere. It was only ever passed into the dead `privacyNote` parameter, so the
+note explaining that a suggested name was kept private has never reached the
+user. The privacy *behaviour* is unaffected — `namePrivacyState` still feeds
+`postScanSmartSuggestion` — but whether the note should be surfaced is a UX
+decision, so the string stays and the question is recorded below.
+
 ---
 
 # Part 5 — Closing the baseline
@@ -1297,6 +1337,7 @@ build.
 | 10 Signatures | medium | **signatures** | 4C |
 | 11 Settings | low | — | landed 2026-08-18 |
 | 12A/B/C UI splits | low | billing (12B) | 3 |
+| 12D Text viewer | low | — | 3 |
 | 1B Baseline closure | low | — | all |
 
 Cheap set, no protected behaviour: **1A, 3, 4A, 12A, 12C**. Start here.
@@ -1434,5 +1475,11 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
    those paths, which is as far as it goes without touching a contract; moving
    the resolution itself into `:data:backup` needs a way to express a value-class
    parameter that Mockito can match, and belongs with the artifact-contract work.
+7. **`smart_name_privacy_note` is never shown.** Slice 12D found the string
+   reaching only a dead parameter of the recognized-text viewer, so the note
+   telling the user a suggested name was kept private has never rendered. The
+   gating behaviour is unaffected. Either post-scan surfaces the note where
+   the privacy state is decided, or the string goes — a localization key, so
+   removal needs Rafael's call either way.
 4. ~~Slice 11 versus `SETTINGS_IA_PLAN.md`~~ — **closed 2026-08-18.** The IA
    work landed first, as sequenced. Slice 11 is unblocked.

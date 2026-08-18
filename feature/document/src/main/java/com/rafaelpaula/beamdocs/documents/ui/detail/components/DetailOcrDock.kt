@@ -43,7 +43,10 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerActions
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerContent
 import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerSheetContent
+import com.rafaelpaula.beamdocs.documents.ui.contract.ocrTextViewerChrome
 import com.rafaelpaula.beamdocs.documents.ui.detail.detailOcrPreviewColor
 import com.rafaelpaula.beamdocs.documents.ui.detail.detailOcrPreviewCompactLabel
 
@@ -91,24 +94,31 @@ internal fun DetailOcrBottomPanel(
             color = palette.borderSoft.copy(alpha = if (palette.isDark) 0.74f else 0.84f)
         )
         OcrTextViewerSheetContent(
+            content = OcrTextViewerContent(
+                title = stringResource(R.string.ocr_text_title),
+                text = text,
+                ocrStatus = document.ocrStatus,
+                layoutJson = document.ocrLayoutJson
+            ),
+            actions = OcrTextViewerActions(
+                canShare = true,
+                canRetryOcr = document.ocrStatus != OcrStatus.PENDING &&
+                    document.ocrStatus != OcrStatus.PROCESSING,
+                onCopyAll = onCopyAll,
+                onShareText = onShareText,
+                onRetryOcr = onRetryOcr
+            ),
+            chrome = ocrTextViewerChrome(
+                copyLabel = stringResource(R.string.ocr_text_copy_all),
+                shareLabel = stringResource(R.string.ocr_text_share_text),
+                moreLabel = stringResource(R.string.ocr_text_more_actions),
+                useMoreMenu = true,
+                includeNavigationBarPadding = true,
+                bodyNestedScrollConnection = bodyNestedScrollConnection
+            ),
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
-            title = stringResource(R.string.ocr_text_title),
-            text = text,
-            ocrStatus = document.ocrStatus,
-            layoutJson = document.ocrLayoutJson,
-            canRetryOcr = document.ocrStatus != OcrStatus.PENDING &&
-                document.ocrStatus != OcrStatus.PROCESSING,
-            copyLabel = stringResource(R.string.ocr_text_copy_all),
-            shareLabel = stringResource(R.string.ocr_text_share_text),
-            moreLabel = stringResource(R.string.ocr_text_more_actions),
-            useMoreMenu = true,
-            includeNavigationBarPadding = true,
-            bodyNestedScrollConnection = bodyNestedScrollConnection,
-            onCopyAll = onCopyAll,
-            onShareText = onShareText,
-            onRetryOcr = onRetryOcr
+                .weight(1f)
         )
     }
 }

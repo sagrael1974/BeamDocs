@@ -1487,38 +1487,6 @@ class ModuleDependencyDirectionTest {
                 reason = "pre-existing composable predates the 8-parameter limit",
                 removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 10)",
             ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewerDialog.kt",
-                subject = "DocumentTextActionToolbar",
-                owner = "Document text viewer contract",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewerDialog.kt",
-                subject = "DocumentTextPanel",
-                owner = "Document text viewer contract",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewerDialog.kt",
-                subject = "OcrTextViewerDialog",
-                owner = "Document text viewer contract",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewerDialog.kt",
-                subject = "OcrTextViewerSheetContent",
-                owner = "Document text viewer contract",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 8)",
-            ),
         )
         val architectureExceptions = listOf(
             ArchitectureException(

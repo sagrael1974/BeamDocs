@@ -11,7 +11,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.buildHighlightedBlockText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class OcrTextViewerDialogTextTest {
+class OcrTextViewerTextTest {
 
     @Test
     fun highlightedBlockTextStylesEntityInsideBlock() {
