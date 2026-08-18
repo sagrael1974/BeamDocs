@@ -1066,14 +1066,20 @@ that had been marked lost stayed lost until it was picked again, even once the
 grant worked; the check was the only path back. `BackupSettingsRoute` now calls
 it on `ON_RESUME`, matching the documents route's existing lifecycle observer.
 
-Only the guard case is unit-tested — no remembered folder means nothing is
-checked. The two real outcomes cannot be asserted in `:feature:settings`:
-reading them goes through `PersistedSafPermissionToken.asOperationalUri`, which
-calls `Uri.parse`, and the module deliberately does not return default values for
-unmocked Android APIs. Moving the resolution behind the repository contract would
-fix that, but `PersistedSafPermissionToken` is a value class and Mockito cannot
-match one as a parameter, so the change trades one untestable path for another.
-It belongs with the artifact-contract work, not here.
+Both decisions the method makes moved to `BackupFolderSelectionPolicy`, which
+already owned every other folder decision: `refreshTarget` says what a resume has
+to re-check, and `accessStateFor` maps the answer onto the stored state. They are
+asserted on plain data — a token and a boolean — with no Mockito and no
+`Uri.parse`. The ViewModel keeps only the carry across the Android boundary in
+between, and its own test covers the guard.
+
+The first attempt tried to keep the mapping inline and reach it through the
+repository contract instead. That failed twice, and both failures are worth
+remembering: reading the token calls `Uri.parse`, whose exception is raised
+inside `viewModelScope` and never surfaced — the test failed as a bare Mockito
+"wanted but not invoked" — and taking `PersistedSafPermissionToken` as a contract
+parameter is untestable in its own right, because Mockito cannot match a value
+class. Extracting the decision was the fix; changing the contract was not.
 
 **Not run:** device QA. App Lock in particular needs the three-state pass from
 `SETTINGS_IA_PLAN.md` slice 6 — enabled, disabled, and no device credential,
@@ -1422,5 +1428,11 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
    own decision, and 4F may ship with the table still present.
 3. ADR-2: on restore, re-verify an existing `MISSING` ref, or mint a new one?
    Recommended: mint new on restore, re-verify everywhere else.
+5. **The SAF token/URI boundary in `:feature:settings`.** Four feature-side call
+   sites resolve a stored token with `asOperationalUri()`, so every path through
+   them is unreachable from a JVM test. Slice 11 pushed the decisions out of
+   those paths, which is as far as it goes without touching a contract; moving
+   the resolution itself into `:data:backup` needs a way to express a value-class
+   parameter that Mockito can match, and belongs with the artifact-contract work.
 4. ~~Slice 11 versus `SETTINGS_IA_PLAN.md`~~ — **closed 2026-08-18.** The IA
    work landed first, as sequenced. Slice 11 is unblocked.

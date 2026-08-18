@@ -192,17 +192,17 @@ class BackupSettingsViewModel @Inject constructor(
      *
      * The write paths flip the state to lost when they fail, but only this check can flip it back:
      * a folder whose grant survived a transient failure would otherwise keep asking to be picked
-     * again.
+     * again. Both decisions — what to check, and what the answer means — belong to
+     * [BackupFolderSelectionPolicy]; this method only carries the value across the Android
+     * boundary in between.
      */
     fun refreshBackupFolderAccess() {
-        val uriToken = backupSettings.value.treeUri ?: return
+        val uriToken = BackupFolderSelectionPolicy.refreshTarget(backupSettings.value) ?: return
         viewModelScope.launch {
-            val state = if (backupRepository.validateBackupFolderAccess(uriToken.asOperationalUri())) {
-                BackupFolderAccessState.AVAILABLE
-            } else {
-                BackupFolderAccessState.ACCESS_LOST
-            }
-            repository.updateBackupFolderAccessState(state)
+            val hasAccess = backupRepository.validateBackupFolderAccess(uriToken.asOperationalUri())
+            repository.updateBackupFolderAccessState(
+                BackupFolderSelectionPolicy.accessStateFor(hasAccess)
+            )
         }
     }
 

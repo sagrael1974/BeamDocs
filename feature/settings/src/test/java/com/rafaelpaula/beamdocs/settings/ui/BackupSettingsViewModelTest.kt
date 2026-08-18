@@ -281,10 +281,10 @@ class BackupSettingsViewModelTest {
     /**
      * Resuming with nothing remembered must not touch the stored state.
      *
-     * The two outcomes of an actual check — the folder still works, or the grant is gone — cannot
-     * be asserted here: reading them goes through `PersistedSafPermissionToken.asOperationalUri`,
-     * which calls `Uri.parse`, and this module deliberately does not return default values for
-     * unmocked Android APIs.
+     * Both decisions this method makes live in `BackupFolderSelectionPolicy` and are asserted on
+     * plain data in its own test. What stays uncovered anywhere is the step in between: handing
+     * the token to the repository goes through `asOperationalUri`, which calls `Uri.parse`, and
+     * this module deliberately does not return default values for unmocked Android APIs.
      */
     @Test
     fun `refresh without a remembered folder checks nothing`() = runTestWithDispatcher {

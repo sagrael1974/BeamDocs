@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BackupFolderSelectionPolicyTest {
@@ -89,6 +90,46 @@ class BackupFolderSelectionPolicyTest {
         assertEquals(
             BackupFolderAction.OpenPicker(BackupFolderSelectionIntent.ChangeFolder),
             action
+        )
+    }
+
+    @Test
+    fun `refresh target is the remembered token`() {
+        val settings = availableSettings()
+
+        assertEquals(settings.treeUri, BackupFolderSelectionPolicy.refreshTarget(settings))
+    }
+
+    /** Nothing was ever chosen, so a resume has nothing to validate and must not write a state. */
+    @Test
+    fun `refresh target is absent without a folder`() {
+        assertNull(BackupFolderSelectionPolicy.refreshTarget(BackupSettings()))
+    }
+
+    /** A folder that was marked lost is still the folder to re-check, not one to forget. */
+    @Test
+    fun `refresh target survives a lost access state`() {
+        val settings = availableSettings().copy(
+            folderAccessState = BackupFolderAccessState.ACCESS_LOST
+        )
+
+        assertEquals(settings.treeUri, BackupFolderSelectionPolicy.refreshTarget(settings))
+    }
+
+    /** The only mapping that can move a folder back to available. */
+    @Test
+    fun `a working grant maps back to available`() {
+        assertEquals(
+            BackupFolderAccessState.AVAILABLE,
+            BackupFolderSelectionPolicy.accessStateFor(hasAccess = true)
+        )
+    }
+
+    @Test
+    fun `a revoked grant maps to access lost`() {
+        assertEquals(
+            BackupFolderAccessState.ACCESS_LOST,
+            BackupFolderSelectionPolicy.accessStateFor(hasAccess = false)
         )
     }
 
