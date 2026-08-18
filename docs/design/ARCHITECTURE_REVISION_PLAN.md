@@ -969,9 +969,83 @@ work had to land first, exactly as the previous plan sequenced slice 10 ahead of
 
 **Unblocked 2026-08-18.** `SETTINGS_IA_PLAN.md` is closed and versioned — all
 seven of its slices landed, with only device QA outstanding, which touches no
-code this slice would move. Slice 11 is now startable. It stays low risk and
-unprotected, so it needs no separate scope approval; its device QA should be run
-together with the IA plan's outstanding pass rather than twice.
+code this slice would move.
+
+**Outcome (11-1 and 11-2 landed, 11-3 partial).** Sixteen Settings baseline
+entries went in; seven are resolved and removed, nine remain, all of them in
+`BackupSettingsScreen.kt`, `GroupedSettingsRow`, `SignatureSettingsScreen` and
+the saved-signature use case.
+
+**11-1 — route-scoped ViewModels.** The 800-line `SettingsViewModel` is gone,
+replaced by one ViewModel per route that has state: `SettingsRootViewModel`
+(appearance, naming, the two privacy switches and the QA Pro override, 5
+dependencies), `BackupSettingsViewModel` (3) and `SignatureSettingsViewModel`
+(2). The Privacy route keeps no ViewModel because the IA work made that screen
+informational.
+
+Three, not the five this plan named. Five route-scoped ViewModels is not
+reachable: App Lock, screenshots and the QA toggle all render on the *root*
+list after IA slices 2 and 5, so a separate privacy or debug/pro ViewModel would
+have no route to be scoped to. Splitting by owner area instead of by route would
+have reproduced the aggregate this slice exists to remove.
+
+Backup would still have been a ~480-line ViewModel, so its two flows with their
+own lifecycle left first: `AutoRestoreCoordinator` and
+`EncryptedBackupCoordinator` in `ui/backup/` each own their state and their
+failure branches, and the ViewModel keeps the folder bookkeeping and the manual
+run.
+
+`Dispatchers.IO` left the UI as required, but by moving rather than deleting:
+`signatureSettingsState` no longer wraps itself in `flowOn(Dispatchers.IO)`;
+`LoadSavedSignatureBitmapUseCase` takes `CoroutineDispatchers` and switches for
+the decode, because the caller does not pick where file access runs. That also
+removed a test hack — the signature assertions had to wait on real time,
+since the test scheduler could not drain a flow pinned to `Dispatchers.IO`.
+
+Events split with the ViewModels: `BackupSettingsEvent` carries the picker
+request, `SignatureSettingsEvent` carries only a failed import, and the
+signature route loses the dead `OpenBackupFolderPicker -> Unit` branch it used
+to have to write.
+
+Two dead members were dropped rather than moved: `loadAutoRestorePreview` had no
+caller, and `analyticsEnabled` / `setAnalyticsEnabled` were never read by any
+Settings surface. The repository flow and setter are untouched, so no analytics
+semantics change — only the unused ViewModel accessors are gone.
+
+**11-2 — platform effects.** `SettingsPlatformHost` is the contract: whether a
+device credential exists, launching the system confirmation and reporting its
+outcome, the two external destinations and the activity re-creation, all as
+lambdas `:app` captures in composition (`rememberSettingsPlatformHost`). The
+decisions did not move: `AppLockTogglePolicy` still says what a toggle means and
+what a result code means, and the shell persists nothing. The trusted-external
+report folded into the two destination lambdas that were its only callers, so
+`onTrustedExternalActivityStarted` left the feature's route signature.
+
+Three platform baselines are resolved. `SignatureSettingsScreen.kt` keeps its
+entry with a corrected reason: its leak is the scanner contract taking an
+Activity and the photo picker returning a raw `Uri`, not an Android settings
+destination, and it should move together with the post-scan scanner seam.
+
+**11-3 — screen split, partial.** The four routes moved to `SettingsRoutes.kt`,
+which resolves snackbar text with `stringResource` in composition, so an event
+crosses the boundary as a resource id and no route needs an Android context.
+`SettingsScreen.kt` is 666 → 303 lines, the screen composable is 297 → under
+the limit, and its 25 parameters became four through
+`SettingsScreenBinding`'s five grouped objects; its six sections live in
+`content/SettingsSections.kt` and its four overlays in one
+`SettingsScreenOverlays`. The screenshot toggle consulted its policy twice, in
+the switch and in the row; it is now consulted once. `SettingsRoute`'s
+`onNavigateBack` was dead — the root list is a top-level destination with no
+back affordance — and is dropped along with its `:app` argument.
+
+**Not done:** `BackupSettingsScreen.kt` is still 886 lines and keeps its four
+entries, and `GroupedSettingsRow` keeps its two. They are the remainder of 11-3.
+
+**Not run:** device QA. App Lock in particular needs the three-state pass from
+`SETTINGS_IA_PLAN.md` slice 6 — enabled, disabled, and no device credential,
+including the return-from-credential-dialog case — because this slice moved
+where that dialog is created and where its result is read, even though it did not
+move the rule that interprets it.
 
 ## Slice 12A — Documents
 

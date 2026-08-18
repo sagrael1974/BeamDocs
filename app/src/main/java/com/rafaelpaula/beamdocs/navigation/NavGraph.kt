@@ -97,7 +97,7 @@ import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
 import com.rafaelpaula.beamdocs.scanner.ui.toMessageRes
 import com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource
-import com.rafaelpaula.beamdocs.settings.ui.SettingsViewModel
+import com.rafaelpaula.beamdocs.settings.ui.SettingsRootViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -107,7 +107,7 @@ fun NavGraph(
     scanViewModel: ScanViewModel = hiltViewModel(),
     appLockViewModel: AppLockViewModel = hiltViewModel(),
     startupViewModel: StartupViewModel = hiltViewModel(),
-    settingsViewModel: SettingsViewModel = hiltViewModel()
+    settingsViewModel: SettingsRootViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
     val documentTransitionCoordinator: DocumentTransitionCoordinator = viewModel()

@@ -1,0 +1,288 @@
+package com.rafaelpaula.beamdocs.settings.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
+import com.rafaelpaula.beamdocs.backup.domain.BackupErrorType
+import com.rafaelpaula.beamdocs.backup.domain.BackupResult
+import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
+import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
+import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.settings.ui.backup.AutoRestoreCoordinator
+import com.rafaelpaula.beamdocs.settings.ui.backup.EncryptedBackupCoordinator
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * State for Settings, Data and Backup.
+ *
+ * This ViewModel keeps the backup-folder bookkeeping and the manual PDF backup run; the two flows
+ * that have their own lifecycle, auto-restore and the encrypted archive, are delegated to
+ * coordinators so each one owns its state and its failure branches.
+ *
+ * All file and SAF work goes through [BackupRepository], which owns the dispatcher it runs on.
+ */
+@HiltViewModel
+class BackupSettingsViewModel @Inject constructor(
+    private val repository: SettingsRepository,
+    private val backupRepository: BackupRepository,
+    private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
+) : ViewModel() {
+    private val _events = Channel<BackupSettingsEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
+    private val _isBackupRunning = MutableStateFlow(false)
+
+    private val autoRestore = AutoRestoreCoordinator(
+        scope = viewModelScope,
+        repository = repository,
+        backupRepository = backupRepository,
+        emitEvent = _events::send
+    )
+    private val encryptedBackup = EncryptedBackupCoordinator(
+        scope = viewModelScope,
+        repository = repository,
+        backupRepository = backupRepository,
+        emitEvent = _events::send
+    )
+
+    val backupSettings: StateFlow<BackupSettings> = repository.backupSettingsFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = BackupSettings()
+        )
+
+    val backupSettingsState: StateFlow<BackupSettingsUiState> = combine(
+        backupSettings,
+        _isBackupRunning,
+        autoRestore.state,
+        encryptedBackup.state
+    ) { backupSettings, isBackupRunning, autoRestoreState, encryptedBackupState ->
+        BackupSettingsUiState(
+            backupSettings = backupSettings,
+            isBackupRunning = isBackupRunning,
+            autoRestoreState = autoRestoreState,
+            encryptedBackupState = encryptedBackupState
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = BackupSettingsUiState()
+    )
+
+    /**
+     * Takes the raw folder-picker result. Persisting the SAF grant is the repository's job; this
+     * only routes the outcome.
+     */
+    fun onBackupFolderPicked(
+        uri: OperationalUri,
+        pickerResultFlags: Int,
+        intent: BackupFolderSelectionIntent
+    ) {
+        viewModelScope.launch {
+            when (val grant = backupRepository.persistBackupFolderAccess(uri, pickerResultFlags)) {
+                BackupFolderGrant.Denied -> _events.send(
+                    BackupSettingsEvent.ShowError(
+                        if (intent == BackupFolderSelectionIntent.RestoreAuto) {
+                            R.string.restore_auto_failed
+                        } else {
+                            R.string.backup_failed
+                        }
+                    )
+                )
+                is BackupFolderGrant.Granted -> onBackupFolderSelected(
+                    uri = grant.treeUri,
+                    flags = grant.persistedFlags,
+                    folderDisplayName = grant.folderDisplayName,
+                    intent = intent
+                )
+            }
+        }
+    }
+
+    private suspend fun onBackupFolderSelected(
+        uri: OperationalUri,
+        flags: Int,
+        folderDisplayName: String?,
+        intent: BackupFolderSelectionIntent
+    ) {
+        // A restore picker is also the shared backup-folder picker, but do not replace a
+        // working folder until the selected location actually contains a restorable backup.
+        if (intent == BackupFolderSelectionIntent.RestoreAuto) {
+            autoRestore.previewNow(uri, flags, folderDisplayName)
+            return
+        }
+        val saveSucceeded = runCatching {
+            repository.saveBackupFolder(
+                uri = uri,
+                persistableFlags = flags,
+                folderDisplayName = folderDisplayName,
+                releasePreviousPermission = intent == BackupFolderSelectionIntent.ChangeFolder
+            )
+        }.isSuccess
+        if (!saveSucceeded) {
+            _events.send(
+                BackupSettingsEvent.ShowError(
+                    if (intent == BackupFolderSelectionIntent.ChangeFolder) {
+                        R.string.backup_change_folder_failed
+                    } else {
+                        R.string.backup_failed
+                    }
+                )
+            )
+            return
+        }
+        when (intent) {
+            BackupFolderSelectionIntent.ManualBackup -> {
+                startManualBackup(uri, R.string.backup_folder_saved_backup_started)
+            }
+            BackupFolderSelectionIntent.AutoBackupEnable -> {
+                repository.setAutoBackupEnabled(true)
+                enqueueAutoBackupCatchUp()
+                _events.send(BackupSettingsEvent.ShowMessage(R.string.backup_folder_saved_auto_enabled))
+            }
+            BackupFolderSelectionIntent.ChangeFolder -> {
+                _events.send(BackupSettingsEvent.ShowMessage(R.string.backup_folder_changed))
+            }
+            BackupFolderSelectionIntent.RestoreAuto -> Unit
+            BackupFolderSelectionIntent.Neutral -> {
+                _events.send(BackupSettingsEvent.ShowMessage(R.string.backup_folder_selected))
+            }
+        }
+    }
+
+    fun requestChangeBackupFolder() {
+        viewModelScope.launch {
+            _events.send(BackupSettingsEvent.OpenBackupFolderPicker(BackupFolderSelectionIntent.ChangeFolder))
+        }
+    }
+
+    fun requestManualBackup() {
+        when (val action = BackupFolderSelectionPolicy.manualBackupAction(backupSettings.value)) {
+            is BackupFolderAction.OpenPicker -> openPicker(action.intent)
+            BackupFolderAction.RunManualBackup -> runBackupNow()
+            is BackupFolderAction.SetAutoBackup -> Unit
+        }
+    }
+
+    fun requestAutoBackupToggle(enabled: Boolean) {
+        when (val action = BackupFolderSelectionPolicy.autoBackupToggleAction(backupSettings.value, enabled)) {
+            is BackupFolderAction.OpenPicker -> openPicker(action.intent)
+            is BackupFolderAction.SetAutoBackup -> setAutoBackupEnabled(action.enabled)
+            BackupFolderAction.RunManualBackup -> Unit
+        }
+    }
+
+    fun refreshBackupFolderAccess() {
+        val uriToken = backupSettings.value.treeUri ?: return
+        viewModelScope.launch {
+            val state = if (backupRepository.validateBackupFolderAccess(uriToken.asOperationalUri())) {
+                BackupFolderAccessState.AVAILABLE
+            } else {
+                BackupFolderAccessState.ACCESS_LOST
+            }
+            repository.updateBackupFolderAccessState(state)
+        }
+    }
+
+    fun runBackupNow() {
+        val uriToken = backupSettings.value.treeUri
+        if (uriToken == null) {
+            viewModelScope.launch {
+                _events.send(BackupSettingsEvent.ShowError(R.string.backup_choose_folder_first))
+            }
+            return
+        }
+        if (_isBackupRunning.value) return
+
+        startManualBackup(uriToken.asOperationalUri())
+    }
+
+    fun previewAutoRestoreFromBackupFolder() = autoRestore.previewFromBackupFolder(backupSettings.value)
+
+    fun selectAutoRestorePreview(ref: AutoRestoreSelectedRef) = autoRestore.select(ref)
+
+    fun dismissAutoRestorePreview() = autoRestore.dismiss()
+
+    fun runAutoRestore() = autoRestore.run()
+
+    fun requestEncryptedBackup() = encryptedBackup.requestBackup(backupSettings.value)
+
+    fun dismissEncryptedBackupPassword() = encryptedBackup.dismissPassword()
+
+    fun createEncryptedBackup(passwordChars: CharArray) =
+        encryptedBackup.create(backupSettings.value, passwordChars)
+
+    fun restoreEncryptedBackup(source: OperationalUri, passwordChars: CharArray) =
+        encryptedBackup.restore(source, passwordChars)
+
+    private fun openPicker(intent: BackupFolderSelectionIntent) {
+        viewModelScope.launch {
+            _events.send(BackupSettingsEvent.OpenBackupFolderPicker(intent))
+        }
+    }
+
+    private fun setAutoBackupEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setAutoBackupEnabled(enabled)
+            if (enabled &&
+                backupSettings.value.treeUri != null &&
+                backupSettings.value.folderAccessState == BackupFolderAccessState.AVAILABLE
+            ) {
+                enqueueAutoBackupCatchUp()
+            }
+        }
+    }
+
+    private fun startManualBackup(treeUri: OperationalUri, startedMessageRes: Int? = null) {
+        if (_isBackupRunning.value) return
+        viewModelScope.launch {
+            _isBackupRunning.value = true
+            if (startedMessageRes != null) {
+                _events.send(BackupSettingsEvent.ShowMessage(startedMessageRes))
+            }
+            val result = runCatching { backupRepository.runManualBackup(treeUri) }
+                .getOrElse { BackupResult(0, 0, 0, BackupErrorType.IO_FAILURE) }
+            val outcome = when {
+                result.errorType != null && result.exported == 0 -> BackupLastOutcomeState.FAILED
+                result.hasIssues -> BackupLastOutcomeState.COMPLETED_WITH_ISSUES
+                else -> BackupLastOutcomeState.COMPLETED
+            }
+            if (result.errorType == BackupErrorType.ACCESS_LOST) {
+                repository.updateBackupFolderAccessState(BackupFolderAccessState.ACCESS_LOST)
+            }
+            repository.updateBackupOutcome(
+                outcome = outcome,
+                exportedCount = result.exported,
+                skippedCount = result.skipped,
+                failedCount = result.failed,
+                errorType = result.errorType?.name,
+                initialFullBackupCompleted = outcome != BackupLastOutcomeState.FAILED
+            )
+            _isBackupRunning.value = false
+            _events.send(
+                BackupSettingsEvent.ShowMessage(
+                    if (outcome == BackupLastOutcomeState.FAILED) {
+                        R.string.backup_failed
+                    } else {
+                        R.string.backup_finished
+                    }
+                )
+            )
+        }
+    }
+}

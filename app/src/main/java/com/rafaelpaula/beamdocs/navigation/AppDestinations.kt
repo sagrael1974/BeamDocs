@@ -736,12 +736,6 @@ internal fun BeamDocsAppNavHost(
         composable(Routes.SETTINGS) {
             TopLevelDestination(shellPadding) {
                 SettingsRoute(
-                    onNavigateBack = {
-                        navController.navigate(Routes.DOCUMENTS) {
-                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                            launchSingleTop = true
-                        }
-                    },
                     onNavigateToPrivacy = {
                         navController.navigate(Routes.SETTINGS_PRIVACY) {
                             launchSingleTop = true
@@ -761,7 +755,7 @@ internal fun BeamDocsAppNavHost(
                         navController.navigate(Routes.paywall(source))
                     },
                     onAppLockConfirmed = onAppLockConfirmed,
-                    onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
+                    platform = rememberSettingsPlatformHost(onTrustedExternalActivityStarted),
                 )
             }
         }

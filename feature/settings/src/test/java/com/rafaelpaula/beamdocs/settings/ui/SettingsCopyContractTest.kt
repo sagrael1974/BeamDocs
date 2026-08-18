@@ -38,20 +38,22 @@ class SettingsCopyContractTest {
         }
     }
 
+    /**
+     * The root list is assembled from its section files, so the contract is stated over the whole
+     * Settings tree rather than over the one file that used to hold every row.
+     */
     @Test
     fun rootSettings_usesTheCompactInformationArchitecture() {
-        val screenSource = settingsSources()
-            .first { it.name == "SettingsScreen.kt" }
-            .readText()
+        val settingsUiSource = settingsSources().joinToString(System.lineSeparator()) { it.readText() }
 
-        assertTrue(screenSource.contains("R.string.settings_data_backup"))
-        assertTrue(screenSource.contains("R.string.version"))
-        assertTrue(screenSource.contains("R.string.settings_privacy_protection"))
-        assertTrue(screenSource.contains("R.string.screenshots_allowed_title"))
-        assertFalse(screenSource.contains("qa_screenshots"))
-        assertFalse(screenSource.contains("R.string.settings_data_section"))
-        assertFalse(screenSource.contains("R.string.settings_free_pro_info_"))
-        assertFalse(screenSource.contains("R.string.app_lock_state_"))
+        assertTrue(settingsUiSource.contains("R.string.settings_data_backup"))
+        assertTrue(settingsUiSource.contains("R.string.version"))
+        assertTrue(settingsUiSource.contains("R.string.settings_privacy_protection"))
+        assertTrue(settingsUiSource.contains("R.string.screenshots_allowed_title"))
+        assertFalse(settingsUiSource.contains("qa_screenshots"))
+        assertFalse(settingsUiSource.contains("R.string.settings_data_section"))
+        assertFalse(settingsUiSource.contains("R.string.settings_free_pro_info_"))
+        assertFalse(settingsUiSource.contains("R.string.app_lock_state_"))
     }
 
     @Test

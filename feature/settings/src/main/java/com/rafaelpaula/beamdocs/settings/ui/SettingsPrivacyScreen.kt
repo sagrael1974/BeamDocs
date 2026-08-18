@@ -1,10 +1,5 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
-import android.app.Activity
-import android.app.KeyguardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -21,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -132,15 +126,3 @@ private fun PrivacySection(
         body = body
     )
 }
-
-internal fun Context.isDeviceCredentialAvailableForSettings(): Boolean =
-    keyguardManagerForSettings()?.isDeviceSecure == true
-
-internal fun Context.createAppLockCredentialIntentForSettings(): Intent? =
-    keyguardManagerForSettings()?.createConfirmDeviceCredentialIntent(
-        getString(R.string.app_lock_prompt_title),
-        getString(R.string.app_lock_prompt_body)
-    )
-
-private fun Context.keyguardManagerForSettings(): KeyguardManager? =
-    getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager

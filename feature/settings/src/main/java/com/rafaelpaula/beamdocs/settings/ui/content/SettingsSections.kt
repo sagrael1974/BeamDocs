@@ -1,0 +1,203 @@
+package com.rafaelpaula.beamdocs.settings.ui.content
+
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.settings.ui.GroupedSettingsRow
+import com.rafaelpaula.beamdocs.settings.ui.SettingsAboutBinding
+import com.rafaelpaula.beamdocs.settings.ui.SettingsEntriesBinding
+import com.rafaelpaula.beamdocs.settings.ui.SettingsGeneralBinding
+import com.rafaelpaula.beamdocs.settings.ui.SettingsPlatformHost
+import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyBinding
+import com.rafaelpaula.beamdocs.settings.ui.SettingsProBinding
+import com.rafaelpaula.beamdocs.settings.ui.SettingsSectionCard
+
+/** Smart naming and the saved signature: what a scanned document becomes. */
+@Composable
+internal fun SettingsDocumentsSection(
+    general: SettingsGeneralBinding,
+    entries: SettingsEntriesBinding,
+    onOpenNamingSheet: () -> Unit
+) {
+    SettingsSectionCard {
+        GroupedSettingsRow(
+            icon = BeamIcons.Sparkle,
+            title = stringResource(R.string.smart_naming_mode_title),
+            subtitle = when (general.documentNamingMode) {
+                DocumentNamingMode.PRIVATE -> stringResource(R.string.smart_naming_mode_private)
+                DocumentNamingMode.DETAILED -> stringResource(R.string.smart_naming_mode_detailed)
+            },
+            onClick = onOpenNamingSheet
+        )
+        GroupedSettingsRow(
+            icon = BeamIcons.Signature,
+            title = stringResource(R.string.settings_my_signature),
+            subtitle = if (entries.hasSavedSignature) {
+                stringResource(R.string.settings_my_signature_state_saved)
+            } else {
+                stringResource(R.string.settings_my_signature_state_none)
+            },
+            last = true,
+            onClick = entries.onSignatureClick
+        )
+    }
+}
+
+/**
+ * App Lock, the screenshot permission and the way into the informational privacy screen.
+ *
+ * The screenshot switch and its row lead to the same decision, so the policy is consulted once and
+ * both affordances call the result.
+ */
+@Composable
+internal fun SettingsPrivacySection(
+    privacy: SettingsPrivacyBinding,
+    onScreenshotToggleRequested: (Boolean) -> Unit
+) {
+    SettingsSectionCard {
+        GroupedSettingsRow(
+            icon = if (privacy.appLockEnabled) BeamIcons.Lock else BeamIcons.Unlock,
+            title = stringResource(R.string.app_lock_title),
+            subtitle = stringResource(R.string.app_lock_desc),
+            trailing = {
+                Switch(
+                    checked = privacy.appLockEnabled,
+                    onCheckedChange = privacy.onAppLockChanged
+                )
+            },
+            trailingAtEnd = true,
+            onClick = { privacy.onAppLockChanged(!privacy.appLockEnabled) }
+        )
+        GroupedSettingsRow(
+            icon = BeamIcons.Policy,
+            title = stringResource(R.string.screenshots_allowed_title),
+            subtitle = stringResource(R.string.screenshots_allowed_desc),
+            trailing = {
+                Switch(
+                    checked = privacy.screenshotsAllowed,
+                    onCheckedChange = onScreenshotToggleRequested
+                )
+            },
+            trailingAtEnd = true,
+            onClick = { onScreenshotToggleRequested(!privacy.screenshotsAllowed) }
+        )
+        GroupedSettingsRow(
+            icon = BeamIcons.Policy,
+            title = stringResource(R.string.settings_privacy_protection),
+            last = true,
+            onClick = privacy.onPrivacyClick
+        )
+    }
+}
+
+/** The way into Data and Backup. */
+@Composable
+internal fun SettingsBackupSection(entries: SettingsEntriesBinding) {
+    SettingsSectionCard {
+        GroupedSettingsRow(
+            icon = BeamIcons.Backup,
+            title = stringResource(R.string.settings_data_backup),
+            subtitle = stringResource(R.string.settings_data_backup_desc),
+            last = true,
+            onClick = entries.onBackupClick
+        )
+    }
+}
+
+/** Theme and language: how the app looks and speaks. */
+@Composable
+internal fun SettingsAppearanceSection(
+    general: SettingsGeneralBinding,
+    onOpenThemeSheet: () -> Unit,
+    onOpenLanguageSheet: () -> Unit
+) {
+    SettingsSectionCard {
+        GroupedSettingsRow(
+            icon = BeamIcons.Theme,
+            title = stringResource(R.string.theme),
+            trailingValue = when (general.themeMode) {
+                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                ThemeMode.DARK -> stringResource(R.string.theme_dark)
+            },
+            onClick = onOpenThemeSheet
+        )
+        GroupedSettingsRow(
+            icon = BeamIcons.Language,
+            title = stringResource(R.string.language),
+            trailingValue = stringResource(languageLabelOf(general.currentLanguage)),
+            last = true,
+            onClick = onOpenLanguageSheet
+        )
+    }
+}
+
+/** The build line and the two external destinations. */
+@Composable
+internal fun SettingsAboutSection(
+    about: SettingsAboutBinding,
+    platform: SettingsPlatformHost
+) {
+    SettingsSectionCard {
+        GroupedSettingsRow(
+            icon = null,
+            title = stringResource(R.string.version),
+            trailingValue = stringResource(
+                R.string.version_with_build,
+                about.versionName,
+                about.versionCode
+            )
+        )
+        GroupedSettingsRow(
+            icon = null,
+            title = stringResource(R.string.privacy_policy),
+            trailingIcon = BeamIcons.External,
+            onClick = platform.openPrivacyPolicy
+        )
+        GroupedSettingsRow(
+            icon = null,
+            title = stringResource(R.string.rate_app),
+            trailingIcon = BeamIcons.External,
+            last = true,
+            onClick = platform.openStoreListing
+        )
+    }
+}
+
+/** Only rendered where the Pro override exists, which is debug builds. */
+@Composable
+internal fun SettingsQaSection(pro: SettingsProBinding) {
+    SettingsSectionCard {
+        GroupedSettingsRow(
+            icon = BeamIcons.Favorite,
+            title = stringResource(R.string.qa_pro_access_title),
+            subtitle = stringResource(R.string.qa_pro_access_desc),
+            last = true,
+            trailing = {
+                Switch(
+                    checked = pro.qaOverrideEnabled,
+                    onCheckedChange = pro.onQaOverrideChanged
+                )
+            },
+            trailingAtEnd = true,
+            onClick = { pro.onQaOverrideChanged(!pro.qaOverrideEnabled) }
+        )
+    }
+}
+
+/** The language tag the user picked, mapped to its own name; anything unknown reads as system. */
+internal fun languageLabelOf(languageTag: String): Int = when (languageTag) {
+    "en" -> R.string.language_en
+    "de" -> R.string.language_de
+    "pl" -> R.string.language_pl
+    "fr" -> R.string.language_fr
+    "es" -> R.string.language_es
+    "it" -> R.string.language_it
+    "pt" -> R.string.language_pt
+    "nl" -> R.string.language_nl
+    else -> R.string.language_system
+}
