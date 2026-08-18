@@ -5,6 +5,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# The unit-test steps below invoke the task names unqualified on purpose, so
+# every module that has them is covered. Naming modules explicitly is what let
+# a feature module's test sources stop compiling for a day without any gate
+# noticing: only :app and :core:privacy were ever named here.
+
 function Run-Step {
     param(
         [string]$Name,
@@ -48,6 +53,12 @@ switch ($Mode) {
         Run-Step "compile debug Kotlin" {
             Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
         }
+        Run-Step "unit test sources compile" {
+            Run-Gradle @("compileDebugUnitTestKotlin", "compileTestKotlin", "--console=plain")
+        }
+        Run-Step "unit tests, every module" {
+            Run-Gradle @("testDebugUnitTest", "test", "--console=plain")
+        }
     }
     "ui" {
         Run-Step "compile debug Kotlin" {
@@ -85,6 +96,12 @@ switch ($Mode) {
         }
         Run-Step "compile debug Kotlin" {
             Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
+        }
+        Run-Step "unit test sources compile" {
+            Run-Gradle @("compileDebugUnitTestKotlin", "compileTestKotlin", "--console=plain")
+        }
+        Run-Step "unit tests, every module" {
+            Run-Gradle @("testDebugUnitTest", "test", "--console=plain")
         }
         Run-Step "Android lint debug" {
             Run-Gradle @(":app:lintDebug", "--console=plain")

@@ -98,6 +98,12 @@ Kotlin implementation gate:
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin
 ```
 
+The `kotlin` and `all` modes invoke `compileDebugUnitTestKotlin`, `compileTestKotlin`,
+`testDebugUnitTest` and `test` **unqualified**, so every module that owns those tasks
+runs. Do not narrow them back to a module list: a named list is what let a feature
+module's test sources stop compiling unnoticed, because only `:app` and `:core:privacy`
+were ever named.
+
 UI/layout gate:
 
 ```powershell
