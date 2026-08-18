@@ -963,9 +963,15 @@ launchers; the feature emits effects.
 Two notes. First, after 1A the Settings constructor is *not* a gate violation —
 this slice is architectural value, not measured debt, and should not be
 prioritised by the broken measurement it currently appears in. Second, it
-collides with the in-flight `SETTINGS_IA_PLAN.md` on `codex/settings-ia`; land
-the IA work first, exactly as the previous plan sequenced slice 10 ahead of
+collided with the in-flight `SETTINGS_IA_PLAN.md` on `codex/settings-ia`; the IA
+work had to land first, exactly as the previous plan sequenced slice 10 ahead of
 `UI_STRUCTURE_REFACTOR_PLAN.md` slice 6.
+
+**Unblocked 2026-08-18.** `SETTINGS_IA_PLAN.md` is closed and versioned — all
+seven of its slices landed, with only device QA outstanding, which touches no
+code this slice would move. Slice 11 is now startable. It stays low risk and
+unprotected, so it needs no separate scope approval; its device QA should be run
+together with the IA plan's outstanding pass rather than twice.
 
 ## Slice 12A — Documents
 
@@ -1175,15 +1181,15 @@ build.
 | 8 Viewer | medium | **App Lock** | 4C |
 | 9 Post-scan | high | **scan/save** | 5 |
 | 10 Signatures | medium | **signatures** | 4C |
-| 11 Settings | low | — | **blocked on SETTINGS_IA** |
+| 11 Settings | low | — | SETTINGS_IA (closed 2026-08-18) |
 | 12A/B/C UI splits | low | billing (12B) | 3 |
 | 1B Baseline closure | low | — | all |
 
 Cheap set, no protected behaviour: **1A, 3, 4A, 12A, 12C**. Start here.
 
-Slice 11 is *not* in that set. Its risk is low but it is blocked while
-`SETTINGS_IA_PLAN.md` is in flight on `codex/settings-ia`; treating it as a
-start candidate invites two concurrent rewrites of the same feature.
+Slice 11 joined that set on 2026-08-18, when `SETTINGS_IA_PLAN.md` closed. It
+was held out until then because two concurrent rewrites of the same feature
+would have collided on one branch, not because of its own risk.
 
 `4D` and `9` are the two slices that should never be worked on alongside
 anything else.
@@ -1274,7 +1280,39 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
 6. `document_ocr_derived_caches` was left out of the 4B locator list (see that
    slice). Either 4F confirms a derived cache is regenerable rather than
    migratable, or the three columns get refs before legacy removal.
+
+   **Finding (2026-08-18), decision still open.** The three columns hold the
+   same shape as the `document_ocr_artifacts` ones — `saveTextArtifact` always
+   writes an encrypted file and returns its absolute path, so a row written by
+   the current code holds a path, never inline JSON. But nothing reads them
+   back: `getOcrDerivedCacheByDocumentId` has exactly two call sites, the OCR
+   write (to delete the superseded artifacts) and the document delete, and no
+   domain model, DAO query or UI surfaces `entitiesJson`, `segmentsJson` or
+   `smartSummaryJson`. `smartSummaryJson` is additionally always written `null`
+   by `OcrDerivedEntityCacheBuilder`. The cache is therefore write-only today,
+   which makes "regenerable" the correct reading — but it also means minting
+   refs would buy nothing, and the real question 4F must answer is whether the
+   table earns its disk at all. Whichever way it goes, 4F still owes the files
+   a cleanup path: the rows point at `SecureTextArtifacts/*.bdtxt` that the
+   registry does not know about, so dropping the legacy read without deleting
+   through those columns first orphans them.
+
+   **Decided 2026-08-18 — regenerable, no refs.** 4F does not extend 4B's
+   locator list. A cache that nothing reads cannot be made stale by a missing
+   ref, and minting refs for it would grow the registry with rows that exist
+   only to be deleted later. Two obligations follow, and they are 4F work:
+
+   - 4F keeps `deleteStoredOcrDerivedCacheRefs` alive — or replaces it with a
+     one-off sweep — until the columns are gone, so the encrypted files are
+     deleted through the only values that can still locate them.
+   - `smartSummaryJson` is written `null` by every producer. 4F drops the
+     column rather than carrying it through a migration.
+
+   **Separate follow-up, not a 4F blocker.** The table is write-only in its
+   entirety: whether `document_ocr_derived_caches` should exist at all is a
+   Smart Organization product question, not a storage-migration one. It gets its
+   own decision, and 4F may ship with the table still present.
 3. ADR-2: on restore, re-verify an existing `MISSING` ref, or mint a new one?
    Recommended: mint new on restore, re-verify everywhere else.
-4. Slice 11 versus `SETTINGS_IA_PLAN.md` — confirm the IA work lands first;
-   until then slice 11 stays blocked.
+4. ~~Slice 11 versus `SETTINGS_IA_PLAN.md`~~ — **closed 2026-08-18.** The IA
+   work landed first, as sequenced. Slice 11 is unblocked.
