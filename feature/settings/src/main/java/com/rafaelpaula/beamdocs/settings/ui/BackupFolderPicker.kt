@@ -1,0 +1,72 @@
+package com.rafaelpaula.beamdocs.settings.ui
+
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+
+/**
+ * Opens the system folder picker and reports the raw pick back to the ViewModel.
+ *
+ * The picker can be started by the screen or requested by the ViewModel, and both paths have to
+ * remember which selection the result belongs to, so the pending intent is tracked in one place
+ * instead of at each call site.
+ */
+internal class BackupFolderPickerController(
+    private val launchPicker: () -> Unit,
+    private val setPendingIntent: (BackupFolderSelectionIntent) -> Unit,
+) {
+    fun launch(intent: BackupFolderSelectionIntent) {
+        setPendingIntent(intent)
+        launchPicker()
+    }
+}
+
+@Composable
+internal fun rememberBackupFolderPicker(folder: BackupFolderBinding): BackupFolderPickerController {
+    var activeIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
+    val currentFolder by rememberUpdatedState(folder)
+
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val selectionIntent = activeIntent ?: BackupFolderSelectionIntent.Neutral
+        activeIntent = null
+        val picked = result.data?.data ?: return@rememberLauncherForActivityResult
+        // Raw picker result only: persisting the grant and reading the folder name is a SAF
+        // boundary and lives behind the backup repository.
+        currentFolder.onFolderPicked(
+            OperationalUri.from(picked),
+            result.data?.flags ?: 0,
+            selectionIntent
+        )
+    }
+    val controller = remember(launcher) {
+        BackupFolderPickerController(
+            launchPicker = { launcher.launch(createBackupFolderPickerIntent()) },
+            setPendingIntent = { activeIntent = it }
+        )
+    }
+
+    LaunchedEffect(folder.pendingIntent) {
+        val requested = folder.pendingIntent ?: return@LaunchedEffect
+        folder.onPickerConsumed()
+        controller.launch(requested)
+    }
+    return controller
+}
+
+private fun createBackupFolderPickerIntent(): Intent =
+    Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+    }

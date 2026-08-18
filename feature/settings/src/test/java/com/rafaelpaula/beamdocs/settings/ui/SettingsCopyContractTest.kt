@@ -62,7 +62,7 @@ class SettingsCopyContractTest {
             .first { it.name == "SettingsSharedComponents.kt" }
             .readText()
 
-        assertTrue(sharedComponentsSource.contains("onClick != null && !trailingAtEnd"))
+        assertTrue(sharedComponentsSource.contains("onClick != null && !trailing.atEnd"))
     }
 
     /** The subtitle used to restate its own title; it now says what the screen actually offers. */

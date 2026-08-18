@@ -971,10 +971,11 @@ work had to land first, exactly as the previous plan sequenced slice 10 ahead of
 seven of its slices landed, with only device QA outstanding, which touches no
 code this slice would move.
 
-**Outcome (11-1 and 11-2 landed, 11-3 partial).** Sixteen Settings baseline
-entries went in; seven are resolved and removed, nine remain, all of them in
-`BackupSettingsScreen.kt`, `GroupedSettingsRow`, `SignatureSettingsScreen` and
-the saved-signature use case.
+**Outcome (11-1, 11-2 and 11-3 landed).** Sixteen Settings baseline entries went
+in; thirteen are resolved and removed. The three that remain belong to the
+signature surface — `SignatureSettingsScreen` (composable size, platform) and
+`LoadSavedSignatureBitmapUseCase` (bitmap decode) — and move with the post-scan
+scanner seam, not with this slice.
 
 **11-1 — route-scoped ViewModels.** The 800-line `SettingsViewModel` is gone,
 replaced by one ViewModel per route that has state: `SettingsRootViewModel`
@@ -1038,8 +1039,32 @@ the switch and in the row; it is now consulted once. `SettingsRoute`'s
 `onNavigateBack` was dead — the root list is a top-level destination with no
 back affordance — and is dropped along with its `:app` argument.
 
-**Not done:** `BackupSettingsScreen.kt` is still 886 lines and keeps its four
-entries, and `GroupedSettingsRow` keeps its two. They are the remainder of 11-3.
+**11-3, second half.** `BackupSettingsScreen.kt` is 886 → 205 lines and its
+twenty-three parameters became three, through `BackupSettingsBinding`'s four
+grouped objects. Its two sections live in `content/BackupSections.kt` over the
+shared blocks in `content/BackupSectionComponents.kt`, its subtitles in
+`content/BackupSettingsCopy.kt`, and its two overlays in `components/`. The SAF
+folder picker — the launcher plus the pending-intent bookkeeping both entry
+points needed — is `rememberBackupFolderPicker`. Sixteen imports left with the
+code that had already moved out in the first half.
+
+The screen restated the folder condition that `BackupFolderSelectionPolicy`
+already owns (`treeUri != null && access == AVAILABLE`); the restore entry now
+asks the policy instead, so the rule sits in one place.
+
+`GroupedSettingsRow` went from eleven parameters to seven: `danger` had no caller
+and is gone, and the four trailing-edge parameters became one `GroupedRowTrailing`
+— they are alternatives for the same slot, and whether the row itself stays
+clickable depends on `atEnd`. Its layout decisions moved into a pure
+`groupedRowLayoutFor`, and the leading icon and the label column into their own
+composables, which takes the function from 184 lines to under the limit.
+
+**Found, not fixed:** `BackupSettingsViewModel.refreshBackupFolderAccess` is
+unreachable. The screen took `onRefreshBackupFolderAccess` as a parameter and
+never called it, so a folder whose grant was revoked outside the app is only
+noticed when a flow next tries to use it. The dead parameter is gone; wiring the
+refresh to a lifecycle event would change backup behavior and needs Rafael's
+call.
 
 **Not run:** device QA. App Lock in particular needs the three-state pass from
 `SETTINGS_IA_PLAN.md` slice 6 — enabled, disabled, and no device credential,
@@ -1255,7 +1280,7 @@ build.
 | 8 Viewer | medium | **App Lock** | 4C |
 | 9 Post-scan | high | **scan/save** | 5 |
 | 10 Signatures | medium | **signatures** | 4C |
-| 11 Settings | low | — | SETTINGS_IA (closed 2026-08-18) |
+| 11 Settings | low | — | landed 2026-08-18 |
 | 12A/B/C UI splits | low | billing (12B) | 3 |
 | 1B Baseline closure | low | — | all |
 

@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.settings.ui.GroupedRowTrailing
 import com.rafaelpaula.beamdocs.settings.ui.GroupedSettingsRow
 import com.rafaelpaula.beamdocs.settings.ui.SettingsAboutBinding
 import com.rafaelpaula.beamdocs.settings.ui.SettingsEntriesBinding
@@ -63,26 +64,30 @@ internal fun SettingsPrivacySection(
             icon = if (privacy.appLockEnabled) BeamIcons.Lock else BeamIcons.Unlock,
             title = stringResource(R.string.app_lock_title),
             subtitle = stringResource(R.string.app_lock_desc),
-            trailing = {
-                Switch(
-                    checked = privacy.appLockEnabled,
-                    onCheckedChange = privacy.onAppLockChanged
-                )
-            },
-            trailingAtEnd = true,
+            trailing = GroupedRowTrailing(
+                content = {
+                    Switch(
+                        checked = privacy.appLockEnabled,
+                        onCheckedChange = privacy.onAppLockChanged
+                    )
+                },
+                atEnd = true
+            ),
             onClick = { privacy.onAppLockChanged(!privacy.appLockEnabled) }
         )
         GroupedSettingsRow(
             icon = BeamIcons.Policy,
             title = stringResource(R.string.screenshots_allowed_title),
             subtitle = stringResource(R.string.screenshots_allowed_desc),
-            trailing = {
-                Switch(
-                    checked = privacy.screenshotsAllowed,
-                    onCheckedChange = onScreenshotToggleRequested
-                )
-            },
-            trailingAtEnd = true,
+            trailing = GroupedRowTrailing(
+                content = {
+                    Switch(
+                        checked = privacy.screenshotsAllowed,
+                        onCheckedChange = onScreenshotToggleRequested
+                    )
+                },
+                atEnd = true
+            ),
             onClick = { onScreenshotToggleRequested(!privacy.screenshotsAllowed) }
         )
         GroupedSettingsRow(
@@ -119,17 +124,21 @@ internal fun SettingsAppearanceSection(
         GroupedSettingsRow(
             icon = BeamIcons.Theme,
             title = stringResource(R.string.theme),
-            trailingValue = when (general.themeMode) {
-                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                ThemeMode.DARK -> stringResource(R.string.theme_dark)
-            },
+            trailing = GroupedRowTrailing(
+                value = when (general.themeMode) {
+                    ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+                    ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                    ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                }
+            ),
             onClick = onOpenThemeSheet
         )
         GroupedSettingsRow(
             icon = BeamIcons.Language,
             title = stringResource(R.string.language),
-            trailingValue = stringResource(languageLabelOf(general.currentLanguage)),
+            trailing = GroupedRowTrailing(
+                value = stringResource(languageLabelOf(general.currentLanguage))
+            ),
             last = true,
             onClick = onOpenLanguageSheet
         )
@@ -146,22 +155,24 @@ internal fun SettingsAboutSection(
         GroupedSettingsRow(
             icon = null,
             title = stringResource(R.string.version),
-            trailingValue = stringResource(
-                R.string.version_with_build,
-                about.versionName,
-                about.versionCode
+            trailing = GroupedRowTrailing(
+                value = stringResource(
+                    R.string.version_with_build,
+                    about.versionName,
+                    about.versionCode
+                )
             )
         )
         GroupedSettingsRow(
             icon = null,
             title = stringResource(R.string.privacy_policy),
-            trailingIcon = BeamIcons.External,
+            trailing = GroupedRowTrailing(icon = BeamIcons.External),
             onClick = platform.openPrivacyPolicy
         )
         GroupedSettingsRow(
             icon = null,
             title = stringResource(R.string.rate_app),
-            trailingIcon = BeamIcons.External,
+            trailing = GroupedRowTrailing(icon = BeamIcons.External),
             last = true,
             onClick = platform.openStoreListing
         )
@@ -177,13 +188,15 @@ internal fun SettingsQaSection(pro: SettingsProBinding) {
             title = stringResource(R.string.qa_pro_access_title),
             subtitle = stringResource(R.string.qa_pro_access_desc),
             last = true,
-            trailing = {
-                Switch(
-                    checked = pro.qaOverrideEnabled,
-                    onCheckedChange = pro.onQaOverrideChanged
-                )
-            },
-            trailingAtEnd = true,
+            trailing = GroupedRowTrailing(
+                content = {
+                    Switch(
+                        checked = pro.qaOverrideEnabled,
+                        onCheckedChange = pro.onQaOverrideChanged
+                    )
+                },
+                atEnd = true
+            ),
             onClick = { pro.onQaOverrideChanged(!pro.qaOverrideEnabled) }
         )
     }

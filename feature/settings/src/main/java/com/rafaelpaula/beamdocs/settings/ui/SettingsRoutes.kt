@@ -137,26 +137,35 @@ fun BackupSettingsRoute(
     )
 
     BackupSettingsScreen(
-        backupSettings = backupState.backupSettings,
-        isBackupRunning = backupState.isBackupRunning,
-        autoRestoreState = backupState.autoRestoreState,
-        encryptedBackupState = backupState.encryptedBackupState,
+        binding = BackupSettingsBinding(
+            settings = backupState.backupSettings,
+            folder = BackupFolderBinding(
+                pendingIntent = pendingBackupFolderIntent,
+                onPickerConsumed = { pendingBackupFolderIntent = null },
+                onFolderPicked = viewModel::onBackupFolderPicked,
+                onChangeFolder = viewModel::requestChangeBackupFolder,
+            ),
+            encrypted = BackupEncryptedBinding(
+                state = backupState.encryptedBackupState,
+                onRequestBackup = viewModel::requestEncryptedBackup,
+                onDismissPassword = viewModel::dismissEncryptedBackupPassword,
+                onCreate = viewModel::createEncryptedBackup,
+                onRestore = viewModel::restoreEncryptedBackup,
+            ),
+            pdfCopies = BackupPdfCopiesBinding(
+                isBackupRunning = backupState.isBackupRunning,
+                onAutoBackupToggleRequested = viewModel::requestAutoBackupToggle,
+                onBackupNow = viewModel::requestManualBackup,
+            ),
+            autoRestore = BackupAutoRestoreBinding(
+                state = backupState.autoRestoreState,
+                onRestoreFromBackupFolder = viewModel::previewAutoRestoreFromBackupFolder,
+                onPreviewSelected = viewModel::selectAutoRestorePreview,
+                onRunRestore = viewModel::runAutoRestore,
+                onDismiss = viewModel::dismissAutoRestorePreview,
+            ),
+        ),
         snackbarHostState = snackbarHostState,
-        pendingBackupFolderIntent = pendingBackupFolderIntent,
-        onBackupFolderPickerConsumed = { pendingBackupFolderIntent = null },
-        onBackupFolderPicked = viewModel::onBackupFolderPicked,
-        onAutoBackupToggleRequested = viewModel::requestAutoBackupToggle,
-        onRefreshBackupFolderAccess = viewModel::refreshBackupFolderAccess,
-        onBackupNow = viewModel::requestManualBackup,
-        onChangeBackupFolder = viewModel::requestChangeBackupFolder,
-        onAutoRestoreFromBackupFolder = viewModel::previewAutoRestoreFromBackupFolder,
-        onAutoRestorePreviewSelected = viewModel::selectAutoRestorePreview,
-        onDismissAutoRestore = viewModel::dismissAutoRestorePreview,
-        onRunAutoRestore = viewModel::runAutoRestore,
-        onRequestEncryptedBackup = viewModel::requestEncryptedBackup,
-        onDismissEncryptedBackupPassword = viewModel::dismissEncryptedBackupPassword,
-        onCreateEncryptedBackup = viewModel::createEncryptedBackup,
-        onRestoreEncryptedBackup = viewModel::restoreEncryptedBackup,
         onNavigateBack = onNavigateBack
     )
 }

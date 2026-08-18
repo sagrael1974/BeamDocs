@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
@@ -180,18 +181,28 @@ internal fun SettingsSectionCard(
     }
 }
 
+/**
+ * What a grouped row shows on its trailing edge.
+ *
+ * These used to be four separate parameters. They belong together: they are alternatives for the
+ * same slot, and whether the row itself stays clickable depends on [atEnd].
+ */
+internal data class GroupedRowTrailing(
+    val icon: ImageVector? = null,
+    val value: String? = null,
+    val content: (@Composable () -> Unit)? = null,
+    /** A control placed at the end owns the tap, so the row around it must not also be clickable. */
+    val atEnd: Boolean = false
+)
+
 @Composable
 internal fun GroupedSettingsRow(
     icon: ImageVector?,
     title: String,
     subtitle: String? = null,
-    trailingIcon: ImageVector? = null,
-    trailingValue: String? = null,
-    trailing: (@Composable () -> Unit)? = null,
-    trailingAtEnd: Boolean = false,
+    trailing: GroupedRowTrailing = GroupedRowTrailing(),
     forceExpandedText: Boolean = false,
     last: Boolean = false,
-    danger: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
     val palette = settingsPalette()
@@ -200,43 +211,22 @@ internal fun GroupedSettingsRow(
             width = maxWidth,
             fontScale = LocalDensity.current.fontScale
         )
-        val rowMinHeight = if (adaptivePolicy.useLargeTextRows) {
-            BeamUi.largeTextRowMinHeight
-        } else {
-            BeamUi.settingsRowMinHeight
-        }
-        val compactRow = maxWidth < BeamUi.settingsCompactRowBreakpoint || forceExpandedText
-        val titleMaxLines = if (compactRow || adaptivePolicy.useLargeTextRows) 3 else 2
-        val subtitleMaxLines = when {
-            forceExpandedText -> 5
-            compactRow -> 3
-            adaptivePolicy.isExtremeFontScale -> 3
-            adaptivePolicy.isVeryLargeFontScale -> 3
-            else -> 2
-        }
-        val placeTrailingAtEnd = trailing != null && trailingAtEnd &&
-            !adaptivePolicy.useLargeTextRows && !compactRow
-        val placeDefaultTrailingBelowRow = trailing != null && !trailingAtEnd &&
-            adaptivePolicy.useLargeTextRows
-        val placeTrailingValueAtEnd = trailingValue != null &&
-            !adaptivePolicy.useLargeTextRows && !compactRow
-        val showChevron = trailing == null && (trailingIcon != null || onClick != null) &&
-            !adaptivePolicy.useLargeTextRows &&
-            !compactRow
-        val showLeadingIcon = icon != null && !adaptivePolicy.isVeryLargeFontScale
-        val dividerStart = if (showLeadingIcon) {
-            BeamUi.space20 + BeamUi.settingsRowIconContainer + BeamUi.space12
-        } else {
-            BeamUi.space20
-        }
+        val layout = groupedRowLayoutFor(
+            adaptivePolicy = adaptivePolicy,
+            compactRow = maxWidth < BeamUi.settingsCompactRowBreakpoint || forceExpandedText,
+            forceExpandedText = forceExpandedText,
+            hasIcon = icon != null,
+            trailing = trailing,
+            clickable = onClick != null
+        )
 
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = rowMinHeight)
+                    .heightIn(min = layout.minHeight)
                     .then(
-                        if (onClick != null && !trailingAtEnd) {
+                        if (onClick != null && !trailing.atEnd) {
                             Modifier.clickable(
                                 role = Role.Button,
                                 onClickLabel = title,
@@ -257,75 +247,20 @@ internal fun GroupedSettingsRow(
                 },
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                if (icon != null && !adaptivePolicy.isVeryLargeFontScale) {
-                    val isProIcon = icon == BeamIcons.Sparkle
-                    Surface(
-                        modifier = Modifier.size(BeamUi.settingsRowIconContainer),
-                        shape = RoundedCornerShape(BeamRadius.md),
-                        color = when {
-                            danger -> palette.danger.copy(alpha = 0.12f)
-                            isProIcon -> palette.proCont
-                            else -> palette.surfaceVar
-                        }
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = when {
-                                    danger -> palette.danger
-                                    isProIcon -> palette.pro
-                                    else -> palette.iconSecondary
-                                },
-                                modifier = Modifier.size(BeamUi.iconLg)
-                            )
-                        }
-                    }
+                icon?.takeIf { layout.showLeadingIcon }?.let { leadingIcon ->
+                    GroupedRowLeadingIcon(icon = leadingIcon, palette = palette)
                 }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                ) {
+                GroupedRowLabels(
+                    title = title,
+                    subtitle = subtitle,
+                    trailing = trailing,
+                    layout = layout,
+                    palette = palette,
+                    modifier = Modifier.weight(1f)
+                )
+                if (layout.valueAtEnd) {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = palette.text,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = titleMaxLines,
-                        overflow = TextOverflow.Clip
-                    )
-                    if (subtitle != null) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textMuted,
-                            maxLines = subtitleMaxLines,
-                            overflow = if (compactRow) TextOverflow.Clip else TextOverflow.Ellipsis
-                        )
-                    }
-                    if (trailingValue != null && !placeTrailingValueAtEnd) {
-                        Text(
-                            text = trailingValue,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = palette.textMuted,
-                            maxLines = 2,
-                            overflow = TextOverflow.Clip
-                        )
-                    }
-                    if (trailing != null && !placeTrailingAtEnd && !placeDefaultTrailingBelowRow) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = BeamUi.space8),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            trailing()
-                        }
-                    }
-                }
-                if (placeTrailingValueAtEnd) {
-                    Text(
-                        text = trailingValue.orEmpty(),
+                        text = trailing.value.orEmpty(),
                         modifier = Modifier.widthIn(max = BeamUi.settingsTrailingValueMaxWidth),
                         style = MaterialTheme.typography.labelMedium,
                         color = palette.textMuted,
@@ -334,19 +269,19 @@ internal fun GroupedSettingsRow(
                         overflow = TextOverflow.Clip
                     )
                 }
-                if (placeTrailingAtEnd) {
-                    trailing?.invoke()
+                if (layout.trailingAtEnd) {
+                    trailing.content?.invoke()
                 }
-                if (showChevron) {
+                if (layout.showChevron) {
                     Icon(
-                        imageVector = trailingIcon ?: BeamIcons.ChevronRight,
+                        imageVector = trailing.icon ?: BeamIcons.ChevronRight,
                         contentDescription = null,
                         tint = palette.textTertiary,
                         modifier = Modifier.size(BeamUi.iconMd)
                     )
                 }
             }
-            if (placeDefaultTrailingBelowRow) {
+            if (layout.trailingBelowRow) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -357,14 +292,145 @@ internal fun GroupedSettingsRow(
                         ),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    trailing?.invoke()
+                    trailing.content?.invoke()
                 }
             }
             if (!last) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = dividerStart),
+                    modifier = Modifier.padding(start = layout.dividerStart),
                     color = palette.divider
                 )
+            }
+        }
+    }
+}
+
+/** Where each part of a grouped row goes, once the width and the font scale are known. */
+private data class GroupedRowLayout(
+    val minHeight: Dp,
+    val titleMaxLines: Int,
+    val subtitleMaxLines: Int,
+    val clipSubtitle: Boolean,
+    val showLeadingIcon: Boolean,
+    val trailingAtEnd: Boolean,
+    val trailingBelowRow: Boolean,
+    val trailingInLabels: Boolean,
+    val valueInLabels: Boolean,
+    val valueAtEnd: Boolean,
+    val showChevron: Boolean,
+    val dividerStart: Dp
+)
+
+/**
+ * At large font scales and on narrow widths a row stops being a single line: the trailing control
+ * moves below the labels and the chevron disappears, because neither survives a wrapped title.
+ */
+private fun groupedRowLayoutFor(
+    adaptivePolicy: BeamUi.AdaptivePolicy,
+    compactRow: Boolean,
+    forceExpandedText: Boolean,
+    hasIcon: Boolean,
+    trailing: GroupedRowTrailing,
+    clickable: Boolean
+): GroupedRowLayout {
+    val largeRows = adaptivePolicy.useLargeTextRows
+    val showLeadingIcon = hasIcon && !adaptivePolicy.isVeryLargeFontScale
+    val trailingAtEnd = trailing.content != null && trailing.atEnd && !largeRows && !compactRow
+    val trailingBelowRow = trailing.content != null && !trailing.atEnd && largeRows
+    val valueAtEnd = trailing.value != null && !largeRows && !compactRow
+    return GroupedRowLayout(
+        minHeight = if (largeRows) BeamUi.largeTextRowMinHeight else BeamUi.settingsRowMinHeight,
+        titleMaxLines = if (compactRow || largeRows) 3 else 2,
+        subtitleMaxLines = when {
+            forceExpandedText -> 5
+            compactRow -> 3
+            adaptivePolicy.isExtremeFontScale -> 3
+            adaptivePolicy.isVeryLargeFontScale -> 3
+            else -> 2
+        },
+        clipSubtitle = compactRow,
+        showLeadingIcon = showLeadingIcon,
+        trailingAtEnd = trailingAtEnd,
+        trailingBelowRow = trailingBelowRow,
+        trailingInLabels = trailing.content != null && !trailingAtEnd && !trailingBelowRow,
+        valueInLabels = trailing.value != null && !valueAtEnd,
+        valueAtEnd = valueAtEnd,
+        showChevron = trailing.content == null && (trailing.icon != null || clickable) &&
+            !largeRows && !compactRow,
+        dividerStart = if (showLeadingIcon) {
+            BeamUi.space20 + BeamUi.settingsRowIconContainer + BeamUi.space12
+        } else {
+            BeamUi.space20
+        }
+    )
+}
+
+@Composable
+private fun GroupedRowLeadingIcon(icon: ImageVector, palette: SettingsPalette) {
+    val isProIcon = icon == BeamIcons.Sparkle
+    Surface(
+        modifier = Modifier.size(BeamUi.settingsRowIconContainer),
+        shape = RoundedCornerShape(BeamRadius.md),
+        color = if (isProIcon) palette.proCont else palette.surfaceVar
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (isProIcon) palette.pro else palette.iconSecondary,
+                modifier = Modifier.size(BeamUi.iconLg)
+            )
+        }
+    }
+}
+
+@Composable
+private fun GroupedRowLabels(
+    title: String,
+    subtitle: String?,
+    trailing: GroupedRowTrailing,
+    layout: GroupedRowLayout,
+    palette: SettingsPalette,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = palette.text,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = layout.titleMaxLines,
+            overflow = TextOverflow.Clip
+        )
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textMuted,
+                maxLines = layout.subtitleMaxLines,
+                overflow = if (layout.clipSubtitle) TextOverflow.Clip else TextOverflow.Ellipsis
+            )
+        }
+        if (layout.valueInLabels) {
+            Text(
+                text = trailing.value.orEmpty(),
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.textMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Clip
+            )
+        }
+        if (layout.trailingInLabels) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = BeamUi.space8),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                trailing.content?.invoke()
             }
         }
     }
