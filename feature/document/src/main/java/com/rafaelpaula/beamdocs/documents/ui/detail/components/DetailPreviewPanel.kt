@@ -47,11 +47,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 internal fun DetailPreviewPanel(
     document: DocumentDetailUiModel,
     previewPdfState: PdfViewerUiState,
-    onVisiblePageChanged: (Int, Int) -> Unit,
-    onPageNeedsRender: (Int, Int) -> Unit,
-    onRetryPage: (Int, Int) -> Unit,
-    onFirstPageContentSettled: () -> Unit,
-    onFirstDraw: () -> Unit,
+    callbacks: DetailPreviewCallbacks,
     chromeAlpha: Float,
     modifier: Modifier = Modifier,
     zoomEnabled: Boolean = true,
@@ -111,11 +107,11 @@ internal fun DetailPreviewPanel(
                         PdfWorkspaceContent(
                             uiState = previewPdfState,
                             callbacks = PdfWorkspaceCallbacks(
-                                onVisiblePageChanged = onVisiblePageChanged,
-                                onPageNeedsRender = onPageNeedsRender,
-                                onRetryPage = onRetryPage,
+                                onVisiblePageChanged = callbacks.onVisiblePageChanged,
+                                onPageNeedsRender = callbacks.onPageNeedsRender,
+                                onRetryPage = callbacks.onRetryPage,
                                 onPageContentSettled = { pageIndex ->
-                                    if (pageIndex == FIRST_PAGE_INDEX) onFirstPageContentSettled()
+                                    if (pageIndex == FIRST_PAGE_INDEX) callbacks.onFirstPageContentSettled()
                                 }
                             ),
                             config = PdfWorkspaceConfig(
@@ -137,7 +133,7 @@ internal fun DetailPreviewPanel(
                                 .fillMaxSize()
                                 .documentWorkspaceTelemetry(
                                     onPlaced = {},
-                                    onFirstDraw = onFirstDraw
+                                    onFirstDraw = callbacks.onFirstDraw
                                 )
                         )
                         DetailPageIndicator(

@@ -87,43 +87,10 @@ internal fun AddOrEditReminderSheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { showDatePicker = true },
-                color = BeamColors.current.surfaceMuted,
-                shape = RoundedCornerShape(BeamRadius.md)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = BeamUi.minTouchTarget)
-                        .padding(BeamUi.space12),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.Reminder,
-                        contentDescription = null,
-                        tint = BeamColors.current.primary
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.reminder_due_date_label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = BeamColors.current.text,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = formattedDueDate,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = BeamColors.current.textSub
-                        )
-                    }
-                }
-            }
+            ReminderDueDateRow(
+                formattedDueDate = formattedDueDate,
+                onClick = { showDatePicker = true }
+            )
             Text(
                 text = stringResource(R.string.reminder_offset_title),
                 style = MaterialTheme.typography.labelLarge,
@@ -152,30 +119,17 @@ internal fun AddOrEditReminderSheet(
                     )
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.cancel))
+            ReminderSheetActions(
+                onDismiss = onDismiss,
+                onSave = {
+                    onSave(
+                        existingReminder?.reminderId,
+                        dueDate.toReminderIsoDate(),
+                        reminderOption,
+                        existingReminder?.source ?: DocumentReminderSource.MANUAL
+                    )
                 }
-                Button(
-                    onClick = {
-                        onSave(
-                            existingReminder?.reminderId,
-                            dueDate.toReminderIsoDate(),
-                            reminderOption,
-                            existingReminder?.source ?: DocumentReminderSource.MANUAL
-                        )
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.reminder_save))
-                }
-            }
+            )
         }
     }
 
@@ -189,6 +143,75 @@ internal fun AddOrEditReminderSheet(
                 showDatePicker = false
             }
         )
+    }
+}
+
+/** The due-date row; tapping anywhere on it opens the date picker. */
+@Composable
+private fun ReminderDueDateRow(
+    formattedDueDate: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        color = BeamColors.current.surfaceMuted,
+        shape = RoundedCornerShape(BeamRadius.md)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BeamUi.minTouchTarget)
+                .padding(BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Icon(
+                imageVector = BeamIcons.Reminder,
+                contentDescription = null,
+                tint = BeamColors.current.primary
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                Text(
+                    text = stringResource(R.string.reminder_due_date_label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BeamColors.current.text,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = formattedDueDate,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BeamColors.current.textSub
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReminderSheetActions(
+    onDismiss: () -> Unit,
+    onSave: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        OutlinedButton(
+            onClick = onDismiss,
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(stringResource(R.string.cancel))
+        }
+        Button(
+            onClick = onSave,
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(stringResource(R.string.reminder_save))
+        }
     }
 }
 

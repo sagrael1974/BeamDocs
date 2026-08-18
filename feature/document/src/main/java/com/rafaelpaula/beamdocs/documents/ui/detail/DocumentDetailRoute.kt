@@ -17,9 +17,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -34,12 +36,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
-import com.rafaelpaula.beamdocs.documents.ui.contract.handleOpen
-import com.rafaelpaula.beamdocs.documents.ui.contract.handlePrint
-import com.rafaelpaula.beamdocs.documents.ui.contract.handleShare
+import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.contract.toDomainForShare
@@ -48,45 +48,28 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOpeningCont
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
-import com.rafaelpaula.beamdocs.documents.ui.viewer.traceViewerSection
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 @Composable
 fun DocumentDetailRoute(
-    documentId: Long,
-    openReminderSheet: Boolean,
-    startSigning: Boolean = false,
-    thumbnailHandoff: DocumentThumbnailHandoff? = null,
-    detailChromeVisible: Boolean,
-    routeTelemetryKey: String = "document-$documentId",
-    routeEnteredAtMillis: Long = System.currentTimeMillis(),
-    onNavigateBack: () -> Unit,
-    onNavigateToPaywall: (String) -> Unit,
-    onNavigateToSignDocument: (Long) -> Unit,
-    onSignedCopySaved: (newDocumentId: Long, cameFromPostScan: Boolean) -> Unit = { _, _ -> },
-    onNavigateToDocuments: () -> Unit,
-    onPdfFirstPageRendered: (Long) -> Unit = {},
-    onOpenReminderSheetConsumed: (Long) -> Unit = {},
-    onStartSigningConsumed: (Long) -> Unit = {},
+    args: DocumentDetailRouteArgs,
+    navigation: DocumentDetailRouteNavigation,
+    callbacks: DocumentDetailRouteCallbacks = DocumentDetailRouteCallbacks(),
     viewModel: DocumentDetailViewModel = hiltViewModel(),
     pdfViewerViewModel: PdfViewerViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
+    val documentId = args.documentId
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var hasStableShellDrawn by remember(documentId) { mutableStateOf(false) }
-    var isRouteForeground by remember(lifecycleOwner) {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
-    }
+    val isRouteForeground = rememberRouteForegroundState()
 
     viewModel.workspaceTelemetry.onRouteEntered(
         id = documentId,
-        routeKey = routeTelemetryKey,
-        enteredAtMillis = routeEnteredAtMillis
+        routeKey = args.routeTelemetryKey,
+        enteredAtMillis = args.routeEnteredAtMillis
     )
-    viewModel.workspaceTelemetry.onShellComposed(documentId, routeTelemetryKey)
+    viewModel.workspaceTelemetry.onShellComposed(documentId, args.routeTelemetryKey)
 
     LaunchedEffect(documentId) {
         DebugTimelineLogger.mark("detail.enter", "documentId" to documentId)
@@ -94,7 +77,164 @@ fun DocumentDetailRoute(
     }
 
     val previewDocument = (uiState as? DocumentDetailUiState.Success)?.document
-    val canAttachPdfWorkspace = previewDocument != null && hasStableShellDrawn && isRouteForeground
+    DocumentDetailPdfWorkspaceEntry(
+        document = previewDocument,
+        canAttach = previewDocument != null && hasStableShellDrawn && isRouteForeground.value,
+        pdfViewerViewModel = pdfViewerViewModel
+    )
+
+    if (uiState is DocumentDetailUiState.Loading) {
+        DocumentDetailOpeningShell(
+            thumbnailHandoff = args.thumbnailHandoff,
+            detailChromeVisible = args.detailChromeVisible,
+            onShellPlaced = { viewModel.workspaceTelemetry.onShellPlaced(documentId) },
+            onShellFirstDraw = {
+                hasStableShellDrawn = true
+                viewModel.workspaceTelemetry.onShellFirstDraw(documentId)
+            },
+            onPreviewArtifactShown = { artifact ->
+                viewModel.workspaceTelemetry.onPreviewArtifactShown(documentId, artifact)
+            },
+            onOpeningControlPanelFirstDraw = {
+                viewModel.workspaceTelemetry.onOpeningControlPanelFirstDraw(documentId)
+            },
+            onNavigateBack = {
+                viewModel.workspaceTelemetry.onDetailBackTap(documentId)
+                navigation.onNavigateBack()
+            }
+        )
+        return
+    }
+
+    val context = LocalContext.current
+    val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val routeScope = rememberCoroutineScope()
+    val shareManager = rememberShareManager(context)
+    var isPreparingShare by remember { mutableStateOf(false) }
+
+    DocumentDetailViewerLifecycle(
+        pdfViewerViewModel = pdfViewerViewModel,
+        shareManager = shareManager
+    )
+    DocumentDetailEvents(
+        documentId = documentId,
+        viewModel = viewModel,
+        pdfViewerViewModel = pdfViewerViewModel,
+        navigation = navigation,
+        snackbarHostState = snackbarHostState,
+        shareManager = shareManager,
+        onPreparingShareChanged = { isPreparingShare = it }
+    )
+
+    DocumentDetailScreen(
+        state = DocumentDetailScreenState(
+            documentId = documentId,
+            uiState = uiState,
+            pdfViewerState = pdfViewerState,
+            folders = folders,
+            thumbnailHandoff = args.thumbnailHandoff,
+            isPreparingShare = isPreparingShare,
+            detailChromeVisible = args.detailChromeVisible,
+            openReminderSheet = args.openReminderSheet,
+            startSigning = args.startSigning
+        ),
+        viewerCallbacks = DocumentDetailViewerCallbacks(
+            onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
+            onPageNeedsRender = pdfViewerViewModel::onPageNeedsRender,
+            onRetryPage = pdfViewerViewModel::retryPage,
+            onRequestPageScroll = pdfViewerViewModel::requestPageScroll
+        ),
+        telemetry = detailTelemetryCallbacks(
+            documentId = documentId,
+            viewModel = viewModel,
+            onShellFirstDrawn = { hasStableShellDrawn = true },
+            onPdfFirstPageRendered = callbacks.onPdfFirstPageRendered
+        ),
+        actions = detailScreenActions(
+            documentId = documentId,
+            document = (uiState as? DocumentDetailUiState.Success)?.document,
+            viewModel = viewModel,
+            navigation = navigation,
+            callbacks = callbacks,
+            onPrepareShare = { document ->
+                routeScope.launch {
+                    document.toDomainForShare().toShareableDocument()
+                        ?.let { shareManager.prepareShare(it) }
+                }
+            }
+        ),
+        snackbarHostState = snackbarHostState
+    )
+}
+
+/**
+ * What the detail screen sends back. Sharing is warmed on press-down, before the
+ * action itself, so the share sheet has a prepared file when it opens.
+ */
+private fun detailScreenActions(
+    documentId: Long,
+    document: DocumentDetailUiModel?,
+    viewModel: DocumentDetailViewModel,
+    navigation: DocumentDetailRouteNavigation,
+    callbacks: DocumentDetailRouteCallbacks,
+    onPrepareShare: (DocumentDetailUiModel) -> Unit
+): DocumentDetailScreenActions = DocumentDetailScreenActions(
+    onSharePress = { document?.let(onPrepareShare) },
+    onNavigateBack = navigation.onNavigateBack,
+    onAction = viewModel::onAction,
+    onOpenReminderSheetConsumed = { callbacks.onOpenReminderSheetConsumed(documentId) },
+    onStartSigningConsumed = { callbacks.onStartSigningConsumed(documentId) },
+    onSignedCopySaved = navigation.onSignedCopySaved,
+    onNavigateToSigningCapacityPaywall = {
+        navigation.onNavigateToPaywall(PaywallSource.DOCUMENT_LIMIT)
+    }
+)
+
+/**
+ * Whether the route is in the foreground. The PDF workspace only attaches while
+ * it is, so a backgrounded route never opens a renderer it cannot show.
+ */
+@Composable
+private fun rememberRouteForegroundState(): MutableState<Boolean> {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val isRouteForeground = remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            isRouteForeground.value = when (event) {
+                Lifecycle.Event.ON_START -> true
+                Lifecycle.Event.ON_STOP -> false
+                else -> isRouteForeground.value
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            isRouteForeground.value = false
+        }
+    }
+    return isRouteForeground
+}
+
+/**
+ * Opens the PDF workspace once per document entry.
+ *
+ * Returning from background must NOT re-open here: `canAttach` flips false→true on
+ * resume, so a re-open would race `restoreAfterBackgroundIfNeeded` (the resume owner,
+ * which restores the saved page). Since slice 2 made `openResolvedDocument`
+ * synchronous, that re-open wins the race and resets the viewer to page 0, dropping
+ * the saved page. Resume is handled solely by the lifecycle observer.
+ */
+@Composable
+private fun DocumentDetailPdfWorkspaceEntry(
+    document: DocumentDetailUiModel?,
+    canAttach: Boolean,
+    pdfViewerViewModel: PdfViewerViewModel
+) {
+    val context = LocalContext.current
     // Predict the width PdfWorkspaceContent will measure so the first render and
     // the measurement-driven render target the same value and the second
     // deduplicates (F4). The measured width stays authoritative (§6.2/§6.4).
@@ -106,76 +246,37 @@ fun DocumentDetailRoute(
             density = metrics.density
         )
     }
-    // Open the workspace once per document entry. Returning from background must NOT
-    // re-open here: canAttachPdfWorkspace flips false→true on resume, so a re-open would
-    // race restoreAfterBackgroundIfNeeded (the resume owner, which restores the saved
-    // page). Since Slice 2 made openResolvedDocument synchronous, that re-open wins the
-    // race and resets the viewer to page 0, dropping the saved page. Resume is handled
-    // solely by restoreAfterBackgroundIfNeeded below.
-    var hasOpenedPdfWorkspace by remember(documentId) { mutableStateOf(false) }
-    LaunchedEffect(previewDocument?.id, canAttachPdfWorkspace) {
+    var hasOpenedPdfWorkspace by remember(document?.id) { mutableStateOf(false) }
+    LaunchedEffect(document?.id, canAttach) {
         // pdfPath is the artifact path the data layer resolved, not the stored column value
         // (slice 4C-3). A Success state always carries one — isFileAvailable is false without
         // it, which routes to FileNotFound — so a null here means there is nothing to open.
-        val previewPdfPath = previewDocument?.pdfPath
-        if (previewDocument != null && previewPdfPath != null && canAttachPdfWorkspace && !hasOpenedPdfWorkspace) {
+        val previewPdfPath = document?.pdfPath
+        if (document != null && previewPdfPath != null && canAttach && !hasOpenedPdfWorkspace) {
             hasOpenedPdfWorkspace = true
             // Detail already resolved the row (loadDocumentForPreview), so hand the
             // resolved fields straight to the viewer instead of re-reading the row
             // through documentResolver (F3, plan §5).
             pdfViewerViewModel.openResolvedDocument(
-                documentId = previewDocument.id,
+                documentId = document.id,
                 pdfPath = previewPdfPath,
-                displayName = previewDocument.displayName,
-                fileName = previewDocument.fileName,
-                thumbnailUri = previewDocument.thumbnailUri,
-                pageCount = previewDocument.pageCount,
+                displayName = document.displayName,
+                fileName = document.fileName,
+                thumbnailUri = document.thumbnailUri,
+                pageCount = document.pageCount,
                 targetWidthPx = predictedPreviewWidthPx
             )
         }
     }
+}
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            isRouteForeground = when (event) {
-                Lifecycle.Event.ON_START -> true
-                Lifecycle.Event.ON_STOP -> false
-                else -> isRouteForeground
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            isRouteForeground = false
-        }
-    }
-
-    if (uiState is DocumentDetailUiState.Loading) {
-        DocumentDetailOpeningShell(
-            thumbnailHandoff = thumbnailHandoff,
-            detailChromeVisible = detailChromeVisible,
-            onShellPlaced = { viewModel.workspaceTelemetry.onShellPlaced(documentId) },
-            onShellFirstDraw = {
-                hasStableShellDrawn = true
-                viewModel.workspaceTelemetry.onShellFirstDraw(documentId)
-            },
-            onPreviewArtifactShown = { artifact -> viewModel.workspaceTelemetry.onPreviewArtifactShown(documentId, artifact) },
-            onOpeningControlPanelFirstDraw = { viewModel.workspaceTelemetry.onOpeningControlPanelFirstDraw(documentId) },
-            onNavigateBack = {
-                viewModel.workspaceTelemetry.onDetailBackTap(documentId)
-                onNavigateBack()
-            }
-        )
-        return
-    }
-
-    val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
-    val folders by viewModel.folders.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val routeScope = androidx.compose.runtime.rememberCoroutineScope()
-    val shareManager = rememberShareManager(context)
-    var isPreparingShare by remember { mutableStateOf(false) }
-
+/** Viewer and share resources follow the route's own foreground window. */
+@Composable
+private fun DocumentDetailViewerLifecycle(
+    pdfViewerViewModel: PdfViewerViewModel,
+    shareManager: ShareManager
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -194,189 +295,37 @@ fun DocumentDetailRoute(
             shareManager.clearPreparedShare()
         }
     }
-
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is DocumentDetailEvent.NavigateBack ->
-                    traceViewerSection("DocumentDetail.Exit") {
-                        viewModel.workspaceTelemetry.onDetailBackTap(documentId)
-                        // Release the PDF page bitmap cache before the pop
-                        // animation runs, not after: otherwise it competes
-                        // with Coil for memory during the exact window the
-                        // list needs to redecode its row thumbnails, which
-                        // shows up as a blank thumbnail flash on return.
-                        pdfViewerViewModel.onBackgroundedOrLocked()
-                        onNavigateBack()
-                    }
-
-                is DocumentDetailEvent.ShareDocument ->
-                    try {
-                        isPreparingShare = true
-                        handleShare(context, event.uiModel, viewModel, shareManager, awaitPrepared = true)
-                    } finally {
-                        isPreparingShare = false
-                    }
-
-                is DocumentDetailEvent.OpenDocument ->
-                    handleOpen(context, event.uiModel, viewModel, shareManager)
-
-                is DocumentDetailEvent.PrintDocument ->
-                    handlePrint(context, event.uiModel, viewModel, shareManager)
-
-                is DocumentDetailEvent.NavigateToSignDocument ->
-                    onNavigateToSignDocument(event.documentId)
-
-                is DocumentDetailEvent.NavigateToPaywall ->
-                    onNavigateToPaywall(event.source)
-
-                is DocumentDetailEvent.ShowMessage ->
-                    snackbarHostState.showSnackbar(context.getString(event.messageRes))
-
-                is DocumentDetailEvent.ShowError ->
-                    snackbarHostState.showSnackbar(context.getString(event.messageRes))
-
-                is DocumentDetailEvent.SmartSuggestionApplied ->
-                    Unit
-
-                is DocumentDetailEvent.PostScanReviewSaved ->
-                    onNavigateToDocuments()
-
-                is DocumentDetailEvent.PostScanReviewDiscarded ->
-                    onNavigateToDocuments()
-
-                is DocumentDetailEvent.FolderCreated -> Unit
-                is DocumentDetailEvent.ReminderSaved -> snackbarHostState.showSnackbar(
-                    context.getString(
-                        if (event.notificationsEnabled) {
-                            R.string.reminder_saved
-                        } else {
-                            R.string.reminder_saved_notifications_off
-                        }
-                    )
-                )
-            }
-        }
-    }
-
-    DocumentDetailScreen(
-        documentId = documentId,
-        uiState = uiState,
-        pdfViewerState = pdfViewerState,
-        thumbnailHandoff = thumbnailHandoff,
-        folders = folders,
-        isPreparingShare = isPreparingShare,
-        snackbarHostState = snackbarHostState,
-        openReminderSheet = openReminderSheet,
-        onOpenReminderSheetConsumed = { onOpenReminderSheetConsumed(documentId) },
-        startSigning = startSigning,
-        onStartSigningConsumed = { onStartSigningConsumed(documentId) },
-        detailChromeVisible = detailChromeVisible,
-        onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
-        onRequestPageScroll = pdfViewerViewModel::requestPageScroll,
-        onPageNeedsRender = pdfViewerViewModel::onPageNeedsRender,
-        onRetryPage = pdfViewerViewModel::retryPage,
-        onPdfFirstPageRendered = {
-            DebugTimelineLogger.mark("detail.pdf_first_page_rendered", "documentId" to documentId)
-            viewModel.workspaceTelemetry.onPdfPageZeroShown(documentId)
-            onPdfFirstPageRendered(documentId)
-        },
-        onPdfFirstPageStateReady = { viewModel.workspaceTelemetry.onPdfPageZeroStateReady(documentId) },
-        onDetailSuccessComposed = { viewModel.workspaceTelemetry.onDetailSuccessComposed(documentId) },
-        onPreviewPanelFirstDraw = { artifact -> viewModel.workspaceTelemetry.onPreviewPanelFirstDraw(documentId, artifact) },
-        onOpeningControlPanelFirstDraw = { viewModel.workspaceTelemetry.onOpeningControlPanelFirstDraw(documentId) },
-        onControlPanelFirstDraw = { viewModel.workspaceTelemetry.onControlPanelFirstDraw(documentId) },
-        onNavigateBack = onNavigateBack,
-        onShellPlaced = { viewModel.workspaceTelemetry.onShellPlaced(documentId) },
-        onShellFirstDraw = {
-            hasStableShellDrawn = true
-            viewModel.workspaceTelemetry.onShellFirstDraw(documentId)
-        },
-        onPreviewArtifactShown = { artifact ->
-            viewModel.workspaceTelemetry.onPreviewArtifactShown(
-                documentId,
-                artifact
-            )
-        },
-        onSharePress = {
-            val document = (uiState as? DocumentDetailUiState.Success)?.document ?: return@DocumentDetailScreen
-            routeScope.launch {
-                document.toDomainForShare().toShareableDocument()?.let { shareManager.prepareShare(it) }
-            }
-        },
-        onSignedCopySaved = onSignedCopySaved,
-        onNavigateToSigningCapacityPaywall = { onNavigateToPaywall(PaywallSource.DOCUMENT_LIMIT) },
-        onAction = viewModel::onAction
-    )
 }
 
+/** Workspace telemetry, all of it reported against this route's document id. */
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun DocumentDetailOpeningShell(
-    thumbnailHandoff: DocumentThumbnailHandoff?,
-    detailChromeVisible: Boolean,
-    onShellPlaced: () -> Unit,
-    onShellFirstDraw: () -> Unit,
-    onPreviewArtifactShown: (String) -> Unit,
-    onOpeningControlPanelFirstDraw: () -> Unit,
-    onNavigateBack: () -> Unit
-) {
-    val palette = postScanPalette()
-    val openingThumbnailUri = thumbnailHandoff?.thumbnailUri
-    val detailChromeAlpha by animateFloatAsState(
-        targetValue = if (detailChromeVisible) 1f else 0f,
-        animationSpec = tween(DetailChromeFadeMillis),
-        label = "detailOpeningChromeVisibility"
-    )
-    Scaffold(
-        modifier = Modifier.documentWorkspaceTelemetry(
-            onPlaced = onShellPlaced,
-            onFirstDraw = {
-                onShellFirstDraw()
-                onPreviewArtifactShown(
-                    if (openingThumbnailUri != null) "thumbnail" else "placeholder"
-                )
-            }
-        ),
-        containerColor = palette.bg,
-        topBar = {
-            CenterAlignedTopAppBar(
-                modifier = Modifier.alpha(detailChromeAlpha),
-                title = {
-                    Text(
-                        text = stringResource(R.string.detail_title),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        enabled = detailChromeVisible,
-                        onClick = onNavigateBack
-                    ) {
-                        Icon(
-                            BeamIcons.Back,
-                            contentDescription = stringResource(R.string.cd_back_button)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = palette.bg,
-                    navigationIconContentColor = palette.text,
-                    actionIconContentColor = palette.text
-                )
-            )
+private fun detailTelemetryCallbacks(
+    documentId: Long,
+    viewModel: DocumentDetailViewModel,
+    onShellFirstDrawn: () -> Unit,
+    onPdfFirstPageRendered: (Long) -> Unit
+): DocumentDetailTelemetryCallbacks {
+    val telemetry = viewModel.workspaceTelemetry
+    return DocumentDetailTelemetryCallbacks(
+        onShellPlaced = { telemetry.onShellPlaced(documentId) },
+        onShellFirstDraw = {
+            onShellFirstDrawn()
+            telemetry.onShellFirstDraw(documentId)
         },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
-    ) { padding ->
-        DetailOpeningContent(
-            thumbnailUri = openingThumbnailUri,
-            detailChromeAlpha = detailChromeAlpha,
-            onOpeningControlPanelFirstDraw = onOpeningControlPanelFirstDraw,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        )
-    }
+        onPreviewArtifactShown = { artifact ->
+            telemetry.onPreviewArtifactShown(documentId, artifact)
+        },
+        onPreviewPanelFirstDraw = { artifact ->
+            telemetry.onPreviewPanelFirstDraw(documentId, artifact)
+        },
+        onOpeningControlPanelFirstDraw = { telemetry.onOpeningControlPanelFirstDraw(documentId) },
+        onControlPanelFirstDraw = { telemetry.onControlPanelFirstDraw(documentId) },
+        onPdfFirstPageRendered = {
+            DebugTimelineLogger.mark("detail.pdf_first_page_rendered", "documentId" to documentId)
+            telemetry.onPdfPageZeroShown(documentId)
+            onPdfFirstPageRendered(documentId)
+        },
+        onPdfFirstPageStateReady = { telemetry.onPdfPageZeroStateReady(documentId) },
+        onDetailSuccessComposed = { telemetry.onDetailSuccessComposed(documentId) }
+    )
 }

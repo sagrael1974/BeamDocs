@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -29,8 +28,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -126,26 +123,8 @@ private fun DetailOpeningControlPanelPlaceholder(
     val palette = BeamColors.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     val shellHeight = detailBottomRailShellHeight(density.fontScale)
-    val actionLabels = listOf(
-        stringResource(R.string.post_scan_action_share),
-        stringResource(R.string.sign_document_action_short),
-        stringResource(R.string.post_scan_action_add_reminder),
-        stringResource(R.string.post_scan_action_more)
-    )
-    val actionLabelStyle = MaterialTheme.typography.labelMedium
-    val textMeasurer = rememberTextMeasurer()
-    val actionLabelWidths = remember(actionLabels, density, actionLabelStyle) {
-        actionLabels.map { label ->
-            with(density) {
-                textMeasurer.measure(
-                    text = AnnotatedString(label),
-                    style = actionLabelStyle,
-                    maxLines = 1,
-                    softWrap = false
-                ).size.width.toDp() + BeamUi.space8
-            }
-        }
-    }
+    val actionLabels = detailRailActionLabels()
+    val actionLabelWidths = rememberDetailRailLabelWidths(actionLabels)
     val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
     Box(
         modifier = modifier
@@ -193,39 +172,47 @@ private fun DetailOpeningControlPanelPlaceholder(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DetailRailAction(
-                    icon = BeamIcons.Share,
-                    label = actionLabels[0],
-                    contentDescription = stringResource(R.string.cd_share_document),
-                    showLabel = showLabels,
+                    spec = DetailRailActionSpec(
+                        icon = BeamIcons.Share,
+                        label = actionLabels[0],
+                        contentDescription = stringResource(R.string.cd_share_document),
+                        showLabel = showLabels,
+                        enabled = false
+                    ),
                     onClick = {},
-                    enabled = false,
                     modifier = Modifier.weight(1f)
                 )
                 DetailRailAction(
-                    icon = BeamIcons.Signature,
-                    label = actionLabels[1],
-                    contentDescription = stringResource(R.string.sign_document_action),
-                    showLabel = showLabels,
+                    spec = DetailRailActionSpec(
+                        icon = BeamIcons.Signature,
+                        label = actionLabels[1],
+                        contentDescription = stringResource(R.string.sign_document_action),
+                        showLabel = showLabels,
+                        enabled = false
+                    ),
                     onClick = {},
-                    enabled = false,
                     modifier = Modifier.weight(1f)
                 )
                 DetailRailAction(
-                    icon = BeamIcons.Reminder,
-                    label = actionLabels[2],
-                    contentDescription = actionLabels[2],
-                    showLabel = showLabels,
+                    spec = DetailRailActionSpec(
+                        icon = BeamIcons.Reminder,
+                        label = actionLabels[2],
+                        contentDescription = actionLabels[2],
+                        showLabel = showLabels,
+                        enabled = false
+                    ),
                     onClick = {},
-                    enabled = false,
                     modifier = Modifier.weight(1f)
                 )
                 DetailRailAction(
-                    icon = BeamIcons.MoreHorizontal,
-                    label = actionLabels[3],
-                    contentDescription = stringResource(R.string.post_scan_more_actions),
-                    showLabel = showLabels,
+                    spec = DetailRailActionSpec(
+                        icon = BeamIcons.MoreHorizontal,
+                        label = actionLabels[3],
+                        contentDescription = stringResource(R.string.post_scan_more_actions),
+                        showLabel = showLabels,
+                        enabled = false
+                    ),
                     onClick = {},
-                    enabled = false,
                     modifier = Modifier.weight(1f)
                 )
             }

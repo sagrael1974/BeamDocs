@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailOverlayState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentInfoSheet
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOverflowActions
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOverflowSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentTypePickerDialog
@@ -35,7 +36,6 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
  * They sit outside the Scaffold, each gated on a flag in [overlays], and each
  * closing itself before it dispatches. Nothing here draws unless a flag is set.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DocumentDetailOverlays(
     successState: DocumentDetailUiState.Success?,
@@ -43,22 +43,45 @@ internal fun DocumentDetailOverlays(
     overlays: DocumentDetailOverlayState,
     onAction: (DocumentDetailAction) -> Unit
 ) {
-    val context = LocalContext.current
     val doc = successState?.document
-    val overflowSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    DetailOverflowSheet(successState = successState, overlays = overlays, onAction = onAction)
+    DetailOrganizeOverlays(
+        document = doc,
+        folders = folders,
+        overlays = overlays,
+        onAction = onAction
+    )
+    DetailReminderAndDeleteOverlays(document = doc, overlays = overlays, onAction = onAction)
+    DetailEditOverlays(
+        document = doc,
+        folders = folders,
+        overlays = overlays,
+        onAction = onAction
+    )
+}
 
-    if (overlays.showOverflowSheet && successState != null) {
-        val sheetDocument = successState.document
-        ModalBottomSheet(
-            onDismissRequest = { overlays.showOverflowSheet = false },
-            sheetState = overflowSheetState,
-            dragHandle = { BeamBottomSheetDragHandle() },
-            shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-            containerColor = BeamColors.current.surfaceHigh,
-            contentColor = BeamColors.current.text
-        ) {
-            DetailOverflowSheetContent(
-                document = sheetDocument,
+/** The overflow sheet. Every entry closes the sheet before it acts. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailOverflowSheet(
+    successState: DocumentDetailUiState.Success?,
+    overlays: DocumentDetailOverlayState,
+    onAction: (DocumentDetailAction) -> Unit
+) {
+    val overflowSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    if (!overlays.showOverflowSheet || successState == null) return
+    val sheetDocument = successState.document
+    ModalBottomSheet(
+        onDismissRequest = { overlays.showOverflowSheet = false },
+        sheetState = overflowSheetState,
+        dragHandle = { BeamBottomSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = BeamColors.current.surfaceHigh,
+        contentColor = BeamColors.current.text
+    ) {
+        DetailOverflowSheetContent(
+            document = sheetDocument,
+            actions = DetailOverflowActions(
                 onMoveToFolder = {
                     overlays.showOverflowSheet = false
                     overlays.showMoveFolderDialog = true
@@ -96,13 +119,26 @@ internal fun DocumentDetailOverlays(
                     overlays.showDeleteDialog = true
                 }
             )
-        }
+        )
     }
+}
 
-    if (overlays.showMoveFolderDialog && doc != null) {
+/**
+ * Where the document belongs: folder, type, the issuer correction memory that
+ * feeds those, and the read-only info sheet.
+ */
+@Composable
+private fun DetailOrganizeOverlays(
+    document: DocumentDetailUiModel?,
+    folders: List<FolderItem>,
+    overlays: DocumentDetailOverlayState,
+    onAction: (DocumentDetailAction) -> Unit
+) {
+    if (document == null) return
+    if (overlays.showMoveFolderDialog) {
         MoveToFolderDialog(
             folders = folders,
-            selectedFolderId = doc.folderId,
+            selectedFolderId = document.folderId,
             showSelectedFolderCheck = true,
             onMove = { folderId ->
                 onAction(DocumentDetailAction.MoveToFolder(folderId))
@@ -116,9 +152,9 @@ internal fun DocumentDetailOverlays(
         )
     }
 
-    if (overlays.showDocumentTypeDialog && doc != null) {
+    if (overlays.showDocumentTypeDialog) {
         DocumentTypePickerDialog(
-            selectedType = doc.currentDocumentType(),
+            selectedType = document.currentDocumentType(),
             onTypeSelected = { type ->
                 onAction(DocumentDetailAction.ChangeDocumentType(type))
                 overlays.showDocumentTypeDialog = false
@@ -127,7 +163,7 @@ internal fun DocumentDetailOverlays(
         )
     }
 
-    if (overlays.showForgetCorrectionMemoryDialog && doc != null) {
+    if (overlays.showForgetCorrectionMemoryDialog) {
         BeamDestructiveConfirmDialog(
             title = stringResource(R.string.correction_memory_forget_issuer_title),
             message = stringResource(R.string.correction_memory_forget_issuer_body),
@@ -140,13 +176,25 @@ internal fun DocumentDetailOverlays(
         )
     }
 
-    if (overlays.showDocumentInfoSheet && doc != null) {
+    if (overlays.showDocumentInfoSheet) {
         DetailDocumentInfoSheet(
-            document = doc,
+            document = document,
             onDismiss = { overlays.showDocumentInfoSheet = false }
         )
     }
+}
 
+/**
+ * Deleting the document, and the reminder sheet with its own delete confirm.
+ * The delete dialog is the one overlay that does not need a loaded document —
+ * a deletion already in flight must still be confirmable.
+ */
+@Composable
+private fun DetailReminderAndDeleteOverlays(
+    document: DocumentDetailUiModel?,
+    overlays: DocumentDetailOverlayState,
+    onAction: (DocumentDetailAction) -> Unit
+) {
     if (overlays.showDeleteDialog) {
         BeamDestructiveConfirmDialog(
             title = stringResource(R.string.delete_confirm_title),
@@ -160,33 +208,8 @@ internal fun DocumentDetailOverlays(
         )
     }
 
-    if (overlays.showReminderSheet && doc != null) {
-        AddOrEditReminderSheet(
-            document = doc,
-            onDismiss = { overlays.showReminderSheet = false },
-            onDelete = { reminder ->
-                overlays.reminderToDelete = reminder
-                overlays.showReminderSheet = false
-            },
-            onSave = { reminderId, dueDate, reminderOption, source ->
-                onAction(
-                    DocumentDetailAction.AddDocumentReminder(
-                        existingReminderId = reminderId,
-                        title = doc.displayName,
-                        dueDate = dueDate,
-                        reminderOption = reminderOption,
-                        source = source,
-                        notificationsEnabled = reminderOption == DocumentReminderOption.NONE ||
-                            android.os.Build.VERSION.SDK_INT < 33 ||
-                            androidx.core.content.ContextCompat.checkSelfPermission(
-                                context,
-                                android.Manifest.permission.POST_NOTIFICATIONS
-                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                    )
-                )
-                overlays.showReminderSheet = false
-            }
-        )
+    if (overlays.showReminderSheet && document != null) {
+        DetailReminderSheet(document = document, overlays = overlays, onAction = onAction)
     }
 
     overlays.reminderToDelete?.let { reminder ->
@@ -194,7 +217,7 @@ internal fun DocumentDetailOverlays(
             title = stringResource(R.string.reminder_delete_title),
             message = stringResource(
                 R.string.reminder_delete_body,
-                doc?.displayName ?: reminder.formattedDueDate
+                document?.displayName ?: reminder.formattedDueDate
             ),
             confirmLabel = stringResource(R.string.reminder_delete),
             onConfirm = {
@@ -204,12 +227,61 @@ internal fun DocumentDetailOverlays(
             onDismiss = { overlays.reminderToDelete = null }
         )
     }
+}
 
+/**
+ * The reminder sheet. `notificationsEnabled` is resolved here, at save time, so
+ * the saved reminder records whether it can actually notify — the snackbar the
+ * host shows depends on that answer.
+ */
+@Composable
+private fun DetailReminderSheet(
+    document: DocumentDetailUiModel,
+    overlays: DocumentDetailOverlayState,
+    onAction: (DocumentDetailAction) -> Unit
+) {
+    val context = LocalContext.current
+    AddOrEditReminderSheet(
+        document = document,
+        onDismiss = { overlays.showReminderSheet = false },
+        onDelete = { reminder ->
+            overlays.reminderToDelete = reminder
+            overlays.showReminderSheet = false
+        },
+        onSave = { reminderId, dueDate, reminderOption, source ->
+            onAction(
+                DocumentDetailAction.AddDocumentReminder(
+                    existingReminderId = reminderId,
+                    title = document.displayName,
+                    dueDate = dueDate,
+                    reminderOption = reminderOption,
+                    source = source,
+                    notificationsEnabled = reminderOption == DocumentReminderOption.NONE ||
+                        android.os.Build.VERSION.SDK_INT < 33 ||
+                        androidx.core.content.ContextCompat.checkSelfPermission(
+                            context,
+                            android.Manifest.permission.POST_NOTIFICATIONS
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                )
+            )
+            overlays.showReminderSheet = false
+        }
+    )
+}
+
+/** Renaming, and the smart suggestion the user edits before applying or ignoring. */
+@Composable
+private fun DetailEditOverlays(
+    document: DocumentDetailUiModel?,
+    folders: List<FolderItem>,
+    overlays: DocumentDetailOverlayState,
+    onAction: (DocumentDetailAction) -> Unit
+) {
     if (overlays.showRenameDialog) {
-        val currentName = doc
-            ?.let { document ->
-                document.displayName.ifBlank {
-                    DisplayNameFormatter.fromPdfFileName(document.fileName)
+        val currentName = document
+            ?.let { doc ->
+                doc.displayName.ifBlank {
+                    DisplayNameFormatter.fromPdfFileName(doc.fileName)
                 }
             }
             .orEmpty()
@@ -223,16 +295,21 @@ internal fun DocumentDetailOverlays(
         )
     }
 
-    if (overlays.showSmartEditSheet && doc != null) {
-        val proposedFolderName = doc.preferredFolderName
+    if (overlays.showSmartEditSheet && document != null) {
+        // The visible proposal is passed back on apply and on ignore: the
+        // fingerprint that gets accepted or ignored has to be the one the user
+        // actually saw, not one recomputed later from changed inputs.
+        val proposedFolderName = document.preferredFolderName
             ?: folderSuggestionName(
                 FolderSuggestionPolicy.computeFolderSuggestion(
-                    categoryKey = doc.category,
-                    confidence = FolderSuggestionConfidence.fromAnalysisConfidence(doc.analysisConfidence)
+                    categoryKey = document.category,
+                    confidence = FolderSuggestionConfidence.fromAnalysisConfidence(
+                        document.analysisConfidence
+                    )
                 )
             )
         SmartSuggestionEditSheet(
-            document = doc,
+            document = document,
             folders = folders,
             proposedFolderName = proposedFolderName,
             onApply = { name, category, folderName ->

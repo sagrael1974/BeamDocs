@@ -18,15 +18,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 @Composable
 internal fun DetailOverflowSheetContent(
     document: DocumentDetailUiModel,
-    onMoveToFolder: () -> Unit,
-    onDocumentInfo: () -> Unit,
-    onChangeDocumentType: () -> Unit,
-    onForgetCorrectionMemory: () -> Unit,
-    onRename: () -> Unit,
-    onOpenExternally: () -> Unit,
-    onPrint: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onDelete: () -> Unit
+    actions: DetailOverflowActions
 ) {
     Column(
         modifier = Modifier
@@ -37,39 +29,39 @@ internal fun DetailOverflowSheetContent(
         DetailOverflowAction(
             icon = BeamIcons.Folder,
             label = stringResource(R.string.move_to_folder),
-            onClick = onMoveToFolder
+            onClick = actions.onMoveToFolder
         )
         DetailOverflowAction(
             icon = BeamIcons.Info,
             label = stringResource(R.string.post_scan_action_document_info),
-            onClick = onDocumentInfo
+            onClick = actions.onDocumentInfo
         )
         DetailOverflowAction(
             icon = BeamIcons.Document,
             label = stringResource(R.string.document_type_picker_action),
-            onClick = onChangeDocumentType
+            onClick = actions.onChangeDocumentType
         )
         if (document.hasCorrectionMemoryForIssuer) {
             DetailOverflowAction(
                 icon = BeamIcons.Restore,
                 label = stringResource(R.string.correction_memory_forget_issuer_action),
-                onClick = onForgetCorrectionMemory
+                onClick = actions.onForgetCorrectionMemory
             )
         }
         DetailOverflowAction(
             icon = BeamIcons.Edit,
             label = stringResource(R.string.rename),
-            onClick = onRename
+            onClick = actions.onRename
         )
         DetailOverflowAction(
             icon = BeamIcons.External,
             label = stringResource(R.string.detail_action_open_externally),
-            onClick = onOpenExternally
+            onClick = actions.onOpenExternally
         )
         DetailOverflowAction(
             icon = BeamIcons.Print,
             label = stringResource(R.string.post_scan_action_print),
-            onClick = onPrint
+            onClick = actions.onPrint
         )
         DetailOverflowAction(
             icon = if (document.isFavorite) BeamIcons.Favorite else BeamIcons.Favorite,
@@ -80,7 +72,7 @@ internal fun DetailOverflowSheetContent(
                     R.string.action_add_to_favorites
                 }
             ),
-            onClick = onToggleFavorite
+            onClick = actions.onToggleFavorite
         )
         HorizontalDivider(
             modifier = Modifier.padding(vertical = BeamUi.space8),
@@ -89,7 +81,7 @@ internal fun DetailOverflowSheetContent(
         DetailOverflowAction(
             icon = BeamIcons.Delete,
             label = stringResource(R.string.delete),
-            onClick = onDelete,
+            onClick = actions.onDelete,
             destructive = true
         )
     }

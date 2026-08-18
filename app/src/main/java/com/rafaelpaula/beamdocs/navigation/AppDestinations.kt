@@ -37,6 +37,9 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.LocalDocumentSharedTransit
 import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.documentThumbnailCacheKey
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
+import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteArgs
+import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteNavigation
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
@@ -534,70 +537,77 @@ internal fun BeamDocsAppNavHost(
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             DocumentDetailRoute(
-                documentId = id,
-                openReminderSheet = documentTransitionCoordinator.shouldOpenReminderSheet(id),
-                startSigning = documentTransitionCoordinator.shouldStartSigning(id),
-                thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
-                routeTelemetryKey = backStackEntry.id,
-                routeEnteredAtMillis = routeEnteredAtMillis,
-                // Chrome is visible from the first frame: only the exit fade
-                // (ExitingDetail) hides it. Waiting for a "ready" signal on
-                // entry is what caused the top bar/action rail to visibly
-                // lag behind the rest of the screen.
-                detailChromeVisible = documentTransitionCoordinator.chromeState != DocumentFlowChromeState.ExitingDetail,
-                onNavigateBack = {
-                    navigateBackFromDocumentDetail(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = id
-                    )
-                },
-                onPdfFirstPageRendered = { documentId ->
-                    documentTransitionCoordinator.releaseThumbnailHandoff(documentId)
-                    documentTransitionCoordinator.completeDetailEntry()
-                },
-                onOpenReminderSheetConsumed = { documentId ->
-                    documentTransitionCoordinator.consumeReminderSheetRequest(documentId)
-                },
-                onStartSigningConsumed = { documentId ->
-                    documentTransitionCoordinator.consumeSigningRequest(documentId)
-                },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source)) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToSignDocument = { documentId ->
-                    navController.navigate(Routes.signDocument(documentId)) {
-                        launchSingleTop = true
-                    }
-                },
-                onSignedCopySaved = { signedId, cameFromPostScan ->
-                    // Confirmation is shown on the destination, not on the (torn-down)
-                    // signing surface — carry it across the navigation as a one-shot.
-                    documentTransitionCoordinator.requestSignedCopyToast(signedId)
-                    if (cameFromPostScan) {
-                        // Scan-to-sign: the work is done, land back on the documents list.
+                args = DocumentDetailRouteArgs(
+                    documentId = id,
+                    // Chrome is visible from the first frame: only the exit fade
+                    // (ExitingDetail) hides it. Waiting for a "ready" signal on
+                    // entry is what caused the top bar/action rail to visibly
+                    // lag behind the rest of the screen.
+                    detailChromeVisible =
+                        documentTransitionCoordinator.chromeState != DocumentFlowChromeState.ExitingDetail,
+                    openReminderSheet = documentTransitionCoordinator.shouldOpenReminderSheet(id),
+                    startSigning = documentTransitionCoordinator.shouldStartSigning(id),
+                    thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
+                    routeTelemetryKey = backStackEntry.id,
+                    routeEnteredAtMillis = routeEnteredAtMillis
+                ),
+                navigation = DocumentDetailRouteNavigation(
+                    onNavigateBack = {
+                        navigateBackFromDocumentDetail(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id
+                        )
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToSignDocument = { documentId ->
+                        navController.navigate(Routes.signDocument(documentId)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToDocuments = {
                         navController.navigate(Routes.DOCUMENTS) {
                             popUpTo(Routes.DOCUMENTS) { inclusive = false }
                             launchSingleTop = true
                         }
-                    } else {
-                        // In-detail signing: swap the viewer to the freshly signed copy.
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = signedId,
-                            popUpToDocuments = true
-                        )
+                    },
+                    onSignedCopySaved = { signedId, cameFromPostScan ->
+                        // Confirmation is shown on the destination, not on the (torn-down)
+                        // signing surface — carry it across the navigation as a one-shot.
+                        documentTransitionCoordinator.requestSignedCopyToast(signedId)
+                        if (cameFromPostScan) {
+                            // Scan-to-sign: the work is done, land back on the documents list.
+                            navController.navigate(Routes.DOCUMENTS) {
+                                popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        } else {
+                            // In-detail signing: swap the viewer to the freshly signed copy.
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = signedId,
+                                popUpToDocuments = true
+                            )
+                        }
                     }
-                },
-                onNavigateToDocuments = {
-                    navController.navigate(Routes.DOCUMENTS) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
+                ),
+                callbacks = DocumentDetailRouteCallbacks(
+                    onPdfFirstPageRendered = { documentId ->
+                        documentTransitionCoordinator.releaseThumbnailHandoff(documentId)
+                        documentTransitionCoordinator.completeDetailEntry()
+                    },
+                    onOpenReminderSheetConsumed = { documentId ->
+                        documentTransitionCoordinator.consumeReminderSheetRequest(documentId)
+                    },
+                    onStartSigningConsumed = { documentId ->
+                        documentTransitionCoordinator.consumeSigningRequest(documentId)
                     }
-                }
+                )
             )
             }
         }

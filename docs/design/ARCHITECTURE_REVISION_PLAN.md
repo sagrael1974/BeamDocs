@@ -1449,6 +1449,53 @@ The size-gate baseline goes 44 → 35.
 
 ---
 
+## Slice 13B — Document detail
+
+Fourteen baseline entries across the detail route, the screen, the action rail,
+the preview panel, the overflow sheet, the smart-edit sheet, the reminder sheet
+and the overlay host. The block touches Smart Organization, reminders, the
+destructive flow and the signing entry, so the rule was: move the wiring, never
+the decision.
+
+**Outcome (13B landed).** All fourteen entries are resolved and removed.
+
+`DocumentDetailRoute` went from seventeen parameters to three objects
+(`DocumentDetailRouteArgs`, `DocumentDetailRouteNavigation`,
+`DocumentDetailRouteCallbacks`) plus its two view models. Its body gave up the
+pieces that were never route logic: the workspace open guard, the two lifecycle
+observers, the event collector (`DocumentDetailRouteEvents.kt`) and the opening
+shell (`DocumentDetailOpeningShell.kt`). The comment that explains why resume
+must not re-open the workspace moved with the guard it protects.
+
+`DocumentDetailScreen` went from thirty parameters to four objects and the
+snackbar host: `DocumentDetailScreenState`, `DocumentDetailViewerCallbacks`,
+`DocumentDetailTelemetryCallbacks` and `DocumentDetailScreenActions`. The screen
+file now holds the screen and nothing else; the top bar, the body branch, the
+scaffold content, the retained OCR text, the signing entry and the screen effects
+live in `DocumentDetailScreenParts.kt`.
+
+`DocumentDetailSuccessContent` went from twenty-one parameters to four
+(`DocumentDetailContentState`, `...Holders`, `...Callbacks`, `...Actions`) and
+split into the signing session, the preview area, the bottom slot and the
+signature source sheet. The signing affordances stay a `BoxScope` extension:
+the jump-to-last-page hint is anchored to the viewport, and pulling it out of the
+box would have dropped its alignment silently.
+
+`DocumentDetailOverlays` split into four hosts — overflow, organize, reminder and
+delete, edit — in the order they were emitted, so overlay z-order is unchanged.
+The reminder sheet keeps resolving `notificationsEnabled` at save time: the saved
+reminder has to record whether it can actually notify, because the host's
+confirmation message depends on that answer.
+
+The rail actions became `DetailRailActionSpec`, which also removed the duplicated
+label-measuring block in `DetailOpeningContent` — the opening placeholder now
+shares `detailRailActionLabels` and `rememberDetailRailLabelWidths` with the live
+rail, so the two can no longer drift apart.
+
+The size-gate baseline goes 35 → 21.
+
+---
+
 # Part 5 — Closing the baseline
 
 ## Slice 1B — Zero tolerance
@@ -1494,6 +1541,7 @@ build.
 | 12D Text viewer | low | — | 3 |
 | 12E Core UI primitives | low | — | 3 |
 | 13A Folder hub | low | folders (presentation only) | 3 |
+| 13B Document detail | medium | **Smart Org, reminders, destructive, signing** | 13A |
 | 1B Baseline closure | low | — | all |
 
 Cheap set, no protected behaviour: **1A, 3, 4A, 12A, 12C**. Start here.

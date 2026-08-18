@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -66,17 +67,9 @@ internal fun DetailDocumentControlPanel(
     document: DocumentDetailUiModel,
     isPreparingShare: Boolean,
     enabled: Boolean,
-    onSharePress: () -> Unit,
-    onShare: () -> Unit,
-    onSign: () -> Unit,
-    onReminder: () -> Unit,
-    onMore: () -> Unit,
-    onApplySmartName: (String) -> Unit,
-    onApplySmartFolder: (String) -> Unit,
-    onReviewSmartSuggestion: () -> Unit,
+    actions: DetailControlPanelActions,
     modifier: Modifier = Modifier
 ) {
-    val palette = BeamColors.current
     val categoryLabel = document.categoryLabel
     val proposedFolderName = document.preferredFolderName
         ?: folderSuggestionName(
@@ -118,9 +111,9 @@ internal fun DetailDocumentControlPanel(
             Box(modifier = Modifier.padding(horizontal = BeamUi.space20)) {
                 DetailSmartSuggestionRow(
                     presentation = smartDecision.presentation,
-                    onReview = onReviewSmartSuggestion,
-                    onApplyName = onApplySmartName,
-                    onApplyFolder = onApplySmartFolder
+                    onReview = actions.onReviewSmartSuggestion,
+                    onApplyName = actions.onApplySmartName,
+                    onApplyFolder = actions.onApplySmartFolder
                 )
             }
         }
@@ -129,11 +122,7 @@ internal fun DetailDocumentControlPanel(
             document = document,
             isPreparingShare = isPreparingShare,
             enabled = enabled,
-            onSharePress = onSharePress,
-            onShare = onShare,
-            onSign = onSign,
-            onReminder = onReminder,
-            onMore = onMore
+            actions = actions
         )
     }
 }
@@ -143,35 +132,12 @@ private fun DetailMainActionRow(
     document: DocumentDetailUiModel,
     isPreparingShare: Boolean,
     enabled: Boolean,
-    onSharePress: () -> Unit,
-    onShare: () -> Unit,
-    onSign: () -> Unit,
-    onReminder: () -> Unit,
-    onMore: () -> Unit
+    actions: DetailControlPanelActions
 ) {
     val palette = BeamColors.current
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val shellHeight = detailBottomRailShellHeight(density.fontScale)
-    val actionLabels = listOf(
-        stringResource(R.string.post_scan_action_share),
-        stringResource(R.string.sign_document_action_short),
-        stringResource(R.string.post_scan_action_add_reminder),
-        stringResource(R.string.post_scan_action_more)
-    )
-    val actionLabelStyle = MaterialTheme.typography.labelMedium
-    val textMeasurer = rememberTextMeasurer()
-    val actionLabelWidths = remember(actionLabels, density, actionLabelStyle) {
-        actionLabels.map { label ->
-            with(density) {
-                textMeasurer.measure(
-                    text = AnnotatedString(label),
-                    style = actionLabelStyle,
-                    maxLines = 1,
-                    softWrap = false
-                ).size.width.toDp() + BeamUi.space8
-            }
-        }
-    }
+    val actionLabels = detailRailActionLabels()
+    val actionLabelWidths = rememberDetailRailLabelWidths(actionLabels)
     val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
     Box(
         modifier = Modifier
@@ -192,7 +158,7 @@ private fun DetailMainActionRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = DetailBottomRailMaxWidth)
-                .height(shellHeight)
+                .height(detailBottomRailShellHeight(density.fontScale))
                 .shadow(BeamElevation.raised, shellShape, clip = false)
                 .background(
                     if (palette.isDark) {
@@ -221,47 +187,110 @@ private fun DetailMainActionRow(
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                DetailRailAction(
-                    icon = BeamIcons.Share,
-                    label = actionLabels[0],
-                    contentDescription = stringResource(R.string.cd_share_document),
-                    showLabel = showLabels,
-                    onClick = onShare,
-                    onPress = onSharePress,
-                    isLoading = isPreparingShare,
+                DetailMainRailActions(
+                    document = document,
+                    labels = actionLabels,
+                    showLabels = showLabels,
+                    isPreparingShare = isPreparingShare,
                     enabled = enabled,
-                    modifier = Modifier.weight(1f)
+                    actions = actions
                 )
-                DetailRailAction(
-                    icon = BeamIcons.Signature,
-                    label = actionLabels[1],
-                    contentDescription = stringResource(R.string.sign_document_action),
-                    showLabel = showLabels,
-                    onClick = onSign,
-                    enabled = enabled && !document.isSignedCopy,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
-                    icon = BeamIcons.Reminder,
-                    label = actionLabels[2],
-                    contentDescription = document.reminder?.formattedDueDate
-                        ?.let { dueDate -> "${actionLabels[2]}: $dueDate" }
-                        ?: actionLabels[2],
-                    showLabel = showLabels,
-                    onClick = onReminder,
-                    enabled = enabled,
-                    showAttentionMarker = document.reminder != null,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
-                    icon = BeamIcons.MoreHorizontal,
-                    label = actionLabels[3],
-                    contentDescription = stringResource(R.string.post_scan_more_actions),
-                    showLabel = showLabels,
-                    onClick = onMore,
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f)
-                )
+            }
+        }
+    }
+}
+
+/**
+ * Share, Sign, Remind and More. Sign stays off for a signed copy — signing one
+ * again would stack a second signature onto a document that already carries one.
+ */
+@Composable
+private fun RowScope.DetailMainRailActions(
+    document: DocumentDetailUiModel,
+    labels: List<String>,
+    showLabels: Boolean,
+    isPreparingShare: Boolean,
+    enabled: Boolean,
+    actions: DetailControlPanelActions
+) {
+    DetailRailAction(
+        spec = DetailRailActionSpec(
+            icon = BeamIcons.Share,
+            label = labels[0],
+            contentDescription = stringResource(R.string.cd_share_document),
+            showLabel = showLabels,
+            enabled = enabled,
+            isLoading = isPreparingShare
+        ),
+        onClick = actions.onShare,
+        onPress = actions.onSharePress,
+        modifier = Modifier.weight(1f)
+    )
+    DetailRailAction(
+        spec = DetailRailActionSpec(
+            icon = BeamIcons.Signature,
+            label = labels[1],
+            contentDescription = stringResource(R.string.sign_document_action),
+            showLabel = showLabels,
+            enabled = enabled && !document.isSignedCopy
+        ),
+        onClick = actions.onSign,
+        modifier = Modifier.weight(1f)
+    )
+    DetailRailAction(
+        spec = DetailRailActionSpec(
+            icon = BeamIcons.Reminder,
+            label = labels[2],
+            contentDescription = document.reminder?.formattedDueDate
+                ?.let { dueDate -> "${labels[2]}: $dueDate" }
+                ?: labels[2],
+            showLabel = showLabels,
+            enabled = enabled,
+            showAttentionMarker = document.reminder != null
+        ),
+        onClick = actions.onReminder,
+        modifier = Modifier.weight(1f)
+    )
+    DetailRailAction(
+        spec = DetailRailActionSpec(
+            icon = BeamIcons.MoreHorizontal,
+            label = labels[3],
+            contentDescription = stringResource(R.string.post_scan_more_actions),
+            showLabel = showLabels,
+            enabled = enabled
+        ),
+        onClick = actions.onMore,
+        modifier = Modifier.weight(1f)
+    )
+}
+
+/** The four rail labels, in rail order. */
+@Composable
+internal fun detailRailActionLabels(): List<String> = listOf(
+    stringResource(R.string.post_scan_action_share),
+    stringResource(R.string.sign_document_action_short),
+    stringResource(R.string.post_scan_action_add_reminder),
+    stringResource(R.string.post_scan_action_more)
+)
+
+/**
+ * Measured label widths the fit policy compares against the available width, so
+ * a long translation drops the labels instead of truncating them.
+ */
+@Composable
+internal fun rememberDetailRailLabelWidths(actionLabels: List<String>): List<Dp> {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val actionLabelStyle = MaterialTheme.typography.labelMedium
+    val textMeasurer = rememberTextMeasurer()
+    return remember(actionLabels, density, actionLabelStyle) {
+        actionLabels.map { label ->
+            with(density) {
+                textMeasurer.measure(
+                    text = AnnotatedString(label),
+                    style = actionLabelStyle,
+                    maxLines = 1,
+                    softWrap = false
+                ).size.width.toDp() + BeamUi.space8
             }
         }
     }
@@ -269,24 +298,18 @@ private fun DetailMainActionRow(
 
 @Composable
 internal fun DetailRailAction(
-    icon: ImageVector,
-    label: String,
-    contentDescription: String,
-    showLabel: Boolean,
+    spec: DetailRailActionSpec,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showAttentionMarker: Boolean = false,
-    isLoading: Boolean = false,
-    onPress: (() -> Unit)? = null,
-    enabled: Boolean = true
+    onPress: (() -> Unit)? = null
 ) {
     val palette = BeamColors.current
     val stateLayer = BeamStateLayer.current
-    val actionEnabled = enabled && !isLoading
+    val actionEnabled = spec.enabled && !spec.isLoading
     val containerColor = Color.Transparent
     val iconColor = when {
         !actionEnabled -> stateLayer.disabledContent
-        showAttentionMarker -> palette.warning
+        spec.showAttentionMarker -> palette.warning
         else -> palette.bottomNavContent
     }
     val textColor = when {
@@ -311,7 +334,7 @@ internal fun DetailRailAction(
                 }
             )
             .semantics(mergeDescendants = true) {
-                this.contentDescription = contentDescription
+                this.contentDescription = spec.contentDescription
                 role = Role.Button
                 if (!actionEnabled) {
                     disabled()
@@ -330,7 +353,7 @@ internal fun DetailRailAction(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (isLoading) {
+            if (spec.isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(DetailRailIconSize),
                     strokeWidth = BeamUi.borderThin * 2,
@@ -339,12 +362,12 @@ internal fun DetailRailAction(
             } else {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = icon,
+                        imageVector = spec.icon,
                         contentDescription = null,
                         modifier = Modifier.size(DetailRailIconSize),
                         tint = iconColor
                     )
-                    if (showAttentionMarker && actionEnabled) {
+                    if (spec.showAttentionMarker && actionEnabled) {
                         Surface(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
@@ -357,10 +380,10 @@ internal fun DetailRailAction(
                     }
                 }
             }
-            if (showLabel) {
+            if (spec.showLabel) {
                 Spacer(Modifier.size(BeamUi.space4))
                 Text(
-                    text = label,
+                    text = spec.label,
                     style = MaterialTheme.typography.labelMedium,
                     color = textColor,
                     fontWeight = FontWeight.Medium,

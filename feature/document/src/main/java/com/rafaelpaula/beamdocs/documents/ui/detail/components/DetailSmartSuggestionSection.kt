@@ -270,24 +270,7 @@ internal fun SmartSuggestionEditSheet(
                 .padding(bottom = BeamUi.bottomSheetBottomPadding),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
-                Icon(
-                    imageVector = BeamIcons.Sparkle,
-                    contentDescription = null,
-                    tint = palette.secondary,
-                    modifier = Modifier.size(28.dp)
-                )
-                Text(
-                    text = stringResource(R.string.smart_edit_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(R.string.smart_edit_context),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textSub
-                )
-            }
+            SmartEditHeader()
 
             OutlinedTextField(
                 value = name,
@@ -312,58 +295,103 @@ internal fun SmartSuggestionEditSheet(
                 onSelect = { folderName = it }
             )
 
-            Button(
-                onClick = { closeThen { onApply(name, document.category, folderName) } },
-                enabled = name.isNotBlank(),
-                shape = RoundedCornerShape(BeamRadius.md),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.minTouchTarget)
-            ) {
-                Icon(
-                    imageVector = BeamIcons.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(BeamUi.space8))
-                Text(stringResource(R.string.smart_apply))
-            }
+            SmartEditActions(
+                applyEnabled = name.isNotBlank(),
+                onApply = { closeThen { onApply(name, document.category, folderName) } },
+                onCancel = { closeThen(onDismiss) },
+                onIgnore = { closeThen(onIgnore) }
+            )
+        }
+    }
+}
 
-            HorizontalDivider(color = palette.divider)
+/** Sheet header: the smart mark, the title and the one line of context. */
+@Composable
+private fun SmartEditHeader() {
+    val palette = BeamColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
+        Icon(
+            imageVector = BeamIcons.Sparkle,
+            contentDescription = null,
+            tint = palette.secondary,
+            modifier = Modifier.size(28.dp)
+        )
+        Text(
+            text = stringResource(R.string.smart_edit_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = stringResource(R.string.smart_edit_context),
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.textSub
+        )
+    }
+}
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                TextButton(
-                    onClick = { closeThen(onDismiss) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = BeamUi.minTouchTarget)
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(BeamUi.space8))
-                    Text(stringResource(R.string.cancel), maxLines = 2)
-                }
-                TextButton(
-                    onClick = { closeThen(onIgnore) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = BeamUi.minTouchTarget)
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(BeamUi.space8))
-                    Text(stringResource(R.string.smart_ignore), maxLines = 2)
-                }
-            }
+/**
+ * Apply, cancel and ignore. Cancel and ignore look alike but are not: cancel
+ * leaves the suggestion pending, ignore persists a fingerprint that keeps it
+ * from coming back.
+ */
+@Composable
+private fun SmartEditActions(
+    applyEnabled: Boolean,
+    onApply: () -> Unit,
+    onCancel: () -> Unit,
+    onIgnore: () -> Unit
+) {
+    val palette = BeamColors.current
+    Button(
+        onClick = onApply,
+        enabled = applyEnabled,
+        shape = RoundedCornerShape(BeamRadius.md),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
+    ) {
+        Icon(
+            imageVector = BeamIcons.Check,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(BeamUi.space8))
+        Text(stringResource(R.string.smart_apply))
+    }
+
+    HorizontalDivider(color = palette.divider)
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        TextButton(
+            onClick = onCancel,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = BeamUi.minTouchTarget)
+        ) {
+            Icon(
+                imageVector = BeamIcons.Close,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(BeamUi.space8))
+            Text(stringResource(R.string.cancel), maxLines = 2)
+        }
+        TextButton(
+            onClick = onIgnore,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = BeamUi.minTouchTarget)
+        ) {
+            Icon(
+                imageVector = BeamIcons.Close,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(BeamUi.space8))
+            Text(stringResource(R.string.smart_ignore), maxLines = 2)
         }
     }
 }
