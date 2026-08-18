@@ -897,6 +897,46 @@ finalization and the staged-artifact handoff are untouched. Slice 5 is landed,
 so the loader contract and its secure staged-PDF access are available before
 this replacement.
 
+**Outcome (9A landed).** The eight size-gate entries of `PostScanReviewScreen.kt`
+are resolved: the file is 1189 -> 395 lines, and `PostScanReviewRoute`,
+`PostScanReviewScreen`, `PostScanReviewContent` and `AddReminderSheet` are all
+inside the 120-line and 8-parameter limits. Save, discard, retry, session
+finalization and the staged-artifact handoff are untouched - this slice moves
+code and changes signatures, nothing else.
+
+The nine-argument `onSave` lambda that appeared in three signatures is now
+`PostScanReviewSaveRequest`, and the request is built by the pure
+`postScanSaveRequest`. That is the part of the split worth having: the per-field
+outcomes decide which fingerprints and shadow events the save writes, and they
+were previously derived inline in a composable with no test able to reach them.
+Seven tests now pin them. The same applies to `postScanReviewPresentation`,
+which holds the Slice 7 visibility gate, the strip role and the due-date
+presentation.
+
+The state is held in three `@Stable` holders - `PostScanReviewDraftStates`
+(the draft and its three decision flags), `PostScanReviewOverlayStates` (which
+overlay is open) and `PostScanReviewProgress` (saving / leaving / exit dialog).
+Each holder keeps `MutableState` references rather than plain values, so every
+field keeps the exact `remember` key it had as a separate declaration. That is
+deliberate and not cosmetic: merging the overlay flags under one key would have
+closed the folder picker when a late OCR completion changed the document's OCR
+status, which is a real sequence in a review.
+
+The route's parameters are grouped as `PostScanReviewNavigation` (four
+destinations) and `PostScanReviewLifecycle` (five host callbacks), so both call
+sites - the app nav graph and the session route - name what they hand over. The
+`Context` uses (share/open/print, notification permission) stay in
+`PostScanReviewScreen.kt`, which is the file that already carries the
+`android-context` platform baseline; no new file introduces one.
+
+The chrome moved to `components/PostScanReviewChrome.kt`, the reminder sheet to
+`PostScanAddReminderSheet.kt`, and the review body, its overlays, its preview
+and its Smart derivations to five files under `content/`.
+
+**Still open in 9B/9C.** `PostScanReviewSessionRoute.kt` (file, two composables,
+one parameter list), `PostScanReviewSessionViewModel.kt` (file) and the seven
+parameter lists of the sheets and the form column. Baseline 65 -> 57.
+
 ## Slice 10 — Signatures
 
 Signature contracts take opaque refs; bitmap decode lives in core UI/data.
@@ -1363,7 +1403,8 @@ build.
 | 6B Detail, artifact | medium | — | 4C, 6A |
 | 7 OCR | medium | — | 4C |
 | 8 Viewer | medium | **App Lock** | 4C |
-| 9 Post-scan | high | **scan/save** | 5 |
+| 9A Post-scan screen | high | **scan/save** | 5 |
+| 9B/9C Post-scan rest | high | **scan/save** | 9A |
 | 10 Signatures | medium | **signatures** | 4C |
 | 11 Settings | low | — | landed 2026-08-18 |
 | 12A/B/C UI splits | low | billing (12B) | 3 |

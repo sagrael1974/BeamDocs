@@ -152,28 +152,32 @@ fun PostScanReviewSessionRoute(
     if (finalizedDocumentId != null) {
         PostScanReviewRoute(
             documentId = finalizedDocumentId,
-            onNavigateBack = onNavigateBack,
-            onNavigateToDocuments = {
-                viewModel.completeFinalizedReview(onNavigateToDocuments)
-            },
-            onNavigateToPaywall = { source ->
-                viewModel.completeFinalizedReview {
-                    onNavigateToPaywall(source)
+            navigation = PostScanReviewNavigation(
+                onNavigateBack = onNavigateBack,
+                onNavigateToDocuments = {
+                    viewModel.completeFinalizedReview(onNavigateToDocuments)
+                },
+                onNavigateToPaywall = { source ->
+                    viewModel.completeFinalizedReview {
+                        onNavigateToPaywall(source)
+                    }
+                },
+                onNavigateToSignDocument = { documentId ->
+                    viewModel.completeFinalizedReview {
+                        onNavigateToSignDocument(documentId)
+                    }
                 }
-            },
-            onNavigateToSignDocument = { documentId ->
-                viewModel.completeFinalizedReview {
-                    onNavigateToSignDocument(documentId)
-                }
-            },
-            onContentReady = {
-                DebugTimelineLogger.mark("postscan_session.final_review_content_ready")
-                onFinalReviewContentReady()
-            },
-            onReady = reportReady,
-            onReviewExitStarted = onReviewExitStarted,
-            onReviewExitCancelled = onReviewExitCancelled,
-            onReviewFinished = onReviewFinished,
+            ),
+            lifecycle = PostScanReviewLifecycle(
+                onContentReady = {
+                    DebugTimelineLogger.mark("postscan_session.final_review_content_ready")
+                    onFinalReviewContentReady()
+                },
+                onReady = reportReady,
+                onExitStarted = onReviewExitStarted,
+                onExitCancelled = onReviewExitCancelled,
+                onFinished = onReviewFinished
+            ),
             preSaveHeaderSeed = uiState.preSaveHeaderRecognition.toSeed(finalizedDocumentId),
             controller = reviewController
         )

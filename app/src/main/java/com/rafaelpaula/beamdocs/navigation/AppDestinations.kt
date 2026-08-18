@@ -46,6 +46,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteEntry
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteNavigation
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewLifecycle
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewNavigation
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSessionRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
@@ -650,36 +652,40 @@ internal fun BeamDocsAppNavHost(
             val postScanViewModel: DocumentDetailViewModel = hiltViewModel()
             PostScanReviewRoute(
                 documentId = id,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToDocuments = {
-                    navController.navigate(Routes.DOCUMENTS) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
+                navigation = PostScanReviewNavigation(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDocuments = {
+                        navController.navigate(Routes.DOCUMENTS) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source)) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    // Post-scan "Sign now": the review already saved the document, so hand
+                    // off to Detail with signing armed rather than to the standalone signing
+                    // screen. Signing then happens on the same in-place surface as everywhere
+                    // else, and leaving it drops the user on the document, not on a dead end.
+                    onNavigateToSignDocument = { documentId ->
+                        beginDocumentDetailFadeNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = documentId,
+                            startSigning = true,
+                            popUpToDocuments = true
+                        )
                     }
-                },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                },
-                // Post-scan "Sign now": the review already saved the document, so hand
-                // off to Detail with signing armed rather than to the standalone signing
-                // screen. Signing then happens on the same in-place surface as everywhere
-                // else, and leaving it drops the user on the document, not on a dead end.
-                onNavigateToSignDocument = { documentId ->
-                    beginDocumentDetailFadeNavigation(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = documentId,
-                        startSigning = true,
-                        popUpToDocuments = true
-                    )
-                },
-                onReady = {},
-                onReviewExitStarted = onPostScanReviewExitStarted,
-                onReviewExitCancelled = onPostScanReviewExitCancelled,
-                onReviewFinished = onPostScanReviewFinished,
+                ),
+                lifecycle = PostScanReviewLifecycle(
+                    onReady = {},
+                    onExitStarted = onPostScanReviewExitStarted,
+                    onExitCancelled = onPostScanReviewExitCancelled,
+                    onFinished = onPostScanReviewFinished
+                ),
                 controller = postScanViewModel
             )
         }

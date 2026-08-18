@@ -26,19 +26,30 @@ class PostScanSmartPrefillTest {
 
     @Test
     fun `post scan review separates document info from smart suggestion sheet`() {
-        // The screen owns both flags; the strip that opens the Smart sheet now
-        // lives in the form column, so the wiring spans two files.
+        // The screen owns the document info, the review body owns the Smart sheet
+        // and the strip that opens it lives in the form column, so the wiring
+        // spans four files.
         val source = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
+        )
+        val overlayStatesSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "content/PostScanReviewDraftStates.kt"
+        )
+        val contentSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "content/PostScanReviewContent.kt"
         )
         val formColumnSource = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
                 "content/PostScanReviewFormColumn.kt"
         )
 
-        assertTrue(source.contains("var showSmartSuggestionSheet"))
-        assertTrue(source.contains("onOpenSmartSheet = { showSmartSuggestionSheet = true }"))
-        assertTrue(source.contains("onDocumentInfo = { showDetailsSheet = true }"))
+        assertTrue(overlayStatesSource.contains("var showSmartSuggestionSheet"))
+        assertTrue(
+            contentSource.contains("onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true }")
+        )
+        assertTrue(source.contains("onDocumentInfo = { sheets.showDetailsSheet = true }"))
         // The strip has exactly one destination, and it is the Smart sheet.
         assertTrue(formColumnSource.contains("onOpenSheet = onOpenSmartSheet"))
         assertFalse(formColumnSource.contains("onDocumentInfo"))
@@ -345,13 +356,26 @@ class PostScanSmartPrefillTest {
         val source = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
         )
+        val overlaysSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "content/PostScanReviewOverlays.kt"
+        )
 
         // Rejecting reverts the draft AND ignores the suggestion (both keys) so it
         // does not return in Detail.
         assertTrue(source.contains("DocumentDetailAction.IgnoreSmartSuggestion("))
         assertTrue(source.contains("suggestedName = suggestedName"))
-        assertTrue(source.contains("onIgnoreSmartSuggestion(rawSuggestedFolderName, suggestion.name)"))
-        assertTrue(source.contains("smartSuggestionState = PostScanSmartSuggestionState.Dismissed"))
+        // The raw suggested folder name, not the one the visibility gate filtered.
+        assertTrue(
+            overlaysSource.contains(
+                "actions.onIgnoreSmartSuggestion(suggestion.folderName, suggestion.name)"
+            )
+        )
+        assertTrue(
+            overlaysSource.contains(
+                "draft.smartSuggestionState = PostScanSmartSuggestionState.Dismissed"
+            )
+        )
     }
 
     // --- Slice 4: draft-independent suggestion model -----------------------
