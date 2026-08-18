@@ -1059,12 +1059,21 @@ clickable depends on `atEnd`. Its layout decisions moved into a pure
 `groupedRowLayoutFor`, and the leading icon and the label column into their own
 composables, which takes the function from 184 lines to under the limit.
 
-**Found, not fixed:** `BackupSettingsViewModel.refreshBackupFolderAccess` is
-unreachable. The screen took `onRefreshBackupFolderAccess` as a parameter and
-never called it, so a folder whose grant was revoked outside the app is only
-noticed when a flow next tries to use it. The dead parameter is gone; wiring the
-refresh to a lifecycle event would change backup behavior and needs Rafael's
-call.
+**Follow-up, approved and landed.** `BackupSettingsViewModel.refreshBackupFolderAccess`
+was unreachable: the screen took `onRefreshBackupFolderAccess` as a parameter and
+never called it. `AVAILABLE` is written only by `saveBackupFolder`, so a folder
+that had been marked lost stayed lost until it was picked again, even once the
+grant worked; the check was the only path back. `BackupSettingsRoute` now calls
+it on `ON_RESUME`, matching the documents route's existing lifecycle observer.
+
+Only the guard case is unit-tested — no remembered folder means nothing is
+checked. The two real outcomes cannot be asserted in `:feature:settings`:
+reading them goes through `PersistedSafPermissionToken.asOperationalUri`, which
+calls `Uri.parse`, and the module deliberately does not return default values for
+unmocked Android APIs. Moving the resolution behind the repository contract would
+fix that, but `PersistedSafPermissionToken` is a value class and Mockito cannot
+match one as a parameter, so the change trades one untestable path for another.
+It belongs with the artifact-contract work, not here.
 
 **Not run:** device QA. App Lock in particular needs the three-state pass from
 `SETTINGS_IA_PLAN.md` slice 6 — enabled, disabled, and no device credential,

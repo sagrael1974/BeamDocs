@@ -187,6 +187,13 @@ class BackupSettingsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Re-checks the remembered folder, driven by the route coming back to the foreground.
+     *
+     * The write paths flip the state to lost when they fail, but only this check can flip it back:
+     * a folder whose grant survived a transient failure would otherwise keep asking to be picked
+     * again.
+     */
     fun refreshBackupFolderAccess() {
         val uriToken = backupSettings.value.treeUri ?: return
         viewModelScope.launch {

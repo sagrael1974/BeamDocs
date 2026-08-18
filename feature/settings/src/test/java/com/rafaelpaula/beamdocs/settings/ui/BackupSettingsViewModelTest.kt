@@ -278,6 +278,27 @@ class BackupSettingsViewModelTest {
             verify(backupRepository, never()).createEncryptedBackup(any<OperationalUri>(), any(), any())
         }
 
+    /**
+     * Resuming with nothing remembered must not touch the stored state.
+     *
+     * The two outcomes of an actual check — the folder still works, or the grant is gone — cannot
+     * be asserted here: reading them goes through `PersistedSafPermissionToken.asOperationalUri`,
+     * which calls `Uri.parse`, and this module deliberately does not return default values for
+     * unmocked Android APIs.
+     */
+    @Test
+    fun `refresh without a remembered folder checks nothing`() = runTestWithDispatcher {
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.backupSettings.collect() }
+        advanceUntilIdle()
+
+        viewModel.refreshBackupFolderAccess()
+        advanceUntilIdle()
+
+        verify(backupRepository, never()).validateBackupFolderAccess(any<OperationalUri>())
+        verify(repository, never()).updateBackupFolderAccessState(any())
+    }
+
     /** The SAF grant itself lives in `:data:backup`; here it is a precondition, not the subject. */
     private suspend fun grantFolderAccess(uri: OperationalUri, displayName: String?) {
         whenever(backupRepository.persistBackupFolderAccess(any<OperationalUri>(), any()))

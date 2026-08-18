@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.settings.ui
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
@@ -121,6 +125,8 @@ fun BackupSettingsRoute(
     var pendingBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
     var pendingMessageRes by remember { mutableStateOf<Int?>(null) }
 
+    BackupFolderAccessRefreshEffect(viewModel)
+
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -168,6 +174,27 @@ fun BackupSettingsRoute(
         snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack
     )
+}
+
+/**
+ * Re-validates the remembered folder whenever the screen comes back to the foreground.
+ *
+ * A grant can be revoked outside the app, and the loss is otherwise only noticed when a backup
+ * next tries to write. Re-validating also clears a stale access-lost state, which nothing else
+ * can do without picking the folder again.
+ */
+@Composable
+private fun BackupFolderAccessRefreshEffect(viewModel: BackupSettingsViewModel) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshBackupFolderAccess()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 }
 
 @Composable
