@@ -32,10 +32,16 @@ function Setup-AndroidEnv {
     Write-Host "ANDROID_HOME=$env:ANDROID_HOME"
 }
 
+# The parameter must not be named $Args: PowerShell 5.1 keeps the automatic
+# $Args variable in scope inside a function, the declared one never binds, and
+# every gradle call silently degrades to `gradlew` with no task at all.
 function Run-Gradle {
-    param([string[]]$Args)
+    param([string[]]$GradleArgs)
     Setup-AndroidEnv
-    & ".\gradlew.bat" @Args
+    & ".\gradlew.bat" @GradleArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "gradlew failed: $($GradleArgs -join ' ')"
+    }
 }
 
 Run-Step "git diff whitespace check" {
