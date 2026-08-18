@@ -47,8 +47,6 @@ internal fun FolderHubSelectionBar(
     onOptionsClick: (FolderItem) -> Unit
 ) {
     val palette = BeamColors.current
-    val stateLayer = BeamStateLayer.current
-    var overflowExpanded by remember { mutableStateOf(false) }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -65,34 +63,7 @@ internal fun FolderHubSelectionBar(
                 .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                color = stateLayer.selectedContainer,
-                contentColor = palette.primary,
-                shape = RoundedCornerShape(BeamRadius.pill),
-                border = BorderStroke(
-                    BeamUi.borderHairline,
-                    stateLayer.selectedBorder
-                )
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
-                    Text(
-                        text = stringResource(R.string.selection_count, selectedCount),
-                        style = BeamType.chipLabel,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+            FolderSelectionCountChip(selectedCount = selectedCount)
             Spacer(Modifier.weight(1f))
             TextButton(
                 onClick = onClearSelection,
@@ -115,48 +86,105 @@ internal fun FolderHubSelectionBar(
                     )
                 }
             }
-            Box {
-                IconButton(
-                    onClick = { overflowExpanded = true },
-                    modifier = Modifier.size(BeamUi.minTouchTarget)
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.MoreVertical,
-                        contentDescription = stringResource(R.string.folder_selection_more)
-                    )
+            FolderSelectionOverflowMenu(
+                canSelectAll = selectedCount < totalCount,
+                selectedSingleFolder = selectedSingleFolder,
+                onSelectAll = onSelectAll,
+                onClearSelection = onClearSelection,
+                onOptionsClick = onOptionsClick
+            )
+        }
+    }
+}
+
+/** The leading "n selected" chip; it carries the selection count only. */
+@Composable
+private fun FolderSelectionCountChip(selectedCount: Int) {
+    val palette = BeamColors.current
+    val stateLayer = BeamStateLayer.current
+    Surface(
+        color = stateLayer.selectedContainer,
+        contentColor = palette.primary,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        border = BorderStroke(
+            BeamUi.borderHairline,
+            stateLayer.selectedBorder
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = BeamIcons.Check,
+                contentDescription = null,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+            Text(
+                text = stringResource(R.string.selection_count, selectedCount),
+                style = BeamType.chipLabel,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Overflow of the selection bar. Folder options stay reachable only for a single
+ * selected folder, which is what the disabled row communicates.
+ */
+@Composable
+private fun FolderSelectionOverflowMenu(
+    canSelectAll: Boolean,
+    selectedSingleFolder: FolderItem?,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
+    onOptionsClick: (FolderItem) -> Unit
+) {
+    var overflowExpanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { overflowExpanded = true },
+            modifier = Modifier.size(BeamUi.minTouchTarget)
+        ) {
+            Icon(
+                imageVector = BeamIcons.MoreVertical,
+                contentDescription = stringResource(R.string.folder_selection_more)
+            )
+        }
+        BeamDropdownMenu(
+            expanded = overflowExpanded,
+            onDismissRequest = { overflowExpanded = false }
+        ) {
+            BeamMenuRow(
+                icon = BeamIcons.MoreVertical,
+                label = stringResource(R.string.folder_selection_options),
+                enabled = selectedSingleFolder != null,
+                onClick = {
+                    overflowExpanded = false
+                    selectedSingleFolder?.let(onOptionsClick)
                 }
-                BeamDropdownMenu(
-                    expanded = overflowExpanded,
-                    onDismissRequest = { overflowExpanded = false }
-                ) {
-                    BeamMenuRow(
-                        icon = BeamIcons.MoreVertical,
-                        label = stringResource(R.string.folder_selection_options),
-                        enabled = selectedSingleFolder != null,
-                        onClick = {
-                            overflowExpanded = false
-                            selectedSingleFolder?.let(onOptionsClick)
-                        }
-                    )
-                    BeamMenuRow(
-                        icon = BeamIcons.Selection,
-                        label = stringResource(R.string.folder_selection_select_all),
-                        enabled = selectedCount < totalCount,
-                        onClick = {
-                            overflowExpanded = false
-                            onSelectAll()
-                        }
-                    )
-                    BeamMenuRow(
-                        icon = BeamIcons.Close,
-                        label = stringResource(R.string.folder_selection_clear),
-                        onClick = {
-                            overflowExpanded = false
-                            onClearSelection()
-                        }
-                    )
+            )
+            BeamMenuRow(
+                icon = BeamIcons.Selection,
+                label = stringResource(R.string.folder_selection_select_all),
+                enabled = canSelectAll,
+                onClick = {
+                    overflowExpanded = false
+                    onSelectAll()
                 }
-            }
+            )
+            BeamMenuRow(
+                icon = BeamIcons.Close,
+                label = stringResource(R.string.folder_selection_clear),
+                onClick = {
+                    overflowExpanded = false
+                    onClearSelection()
+                }
+            )
         }
     }
 }

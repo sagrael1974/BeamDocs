@@ -58,7 +58,6 @@ internal fun CreateFolderBottomSheet(
         folderName = folderName,
         revealEmptyError = createAttempted || folderNameLostFocus
     )
-    val isError = validationIssue != null
     val canCreateFolder = canSubmitFolderName(folderName)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -81,90 +80,130 @@ internal fun CreateFolderBottomSheet(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
-            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-                Text(
-                    text = stringResource(R.string.folder_name_label),
-                    style = BeamType.cardMeta,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.textSub
-                )
-                OutlinedTextField(
-                    value = folderName,
-                    onValueChange = { folderName = it },
-                    placeholder = { Text(stringResource(R.string.folder_name_placeholder)) },
-                    singleLine = true,
-                    isError = isError,
-                    supportingText = {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val issue = validationIssue
-                            if (issue != null) {
-                                Text(
-                                    text = stringResource(issue.errorTextRes()),
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(Modifier.width(BeamUi.space8))
-                            } else {
-                                Spacer(Modifier.weight(1f))
-                            }
-                            Text(
-                                text = "${folderName.length}/$MAX_FOLDER_NAME_LENGTH",
-                                textAlign = TextAlign.End
-                            )
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { focusState ->
-                            if (focusState.isFocused) {
-                                folderNameWasFocused = true
-                            } else if (folderNameWasFocused) {
-                                folderNameLostFocus = true
-                            }
-                        }
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = BeamUi.buttonHeight),
-                    shape = RoundedCornerShape(BeamRadius.pill)
-                ) {
-                    Text(text = stringResource(R.string.cancel))
+            CreateFolderNameField(
+                folderName = folderName,
+                validationIssue = validationIssue,
+                onFolderNameChange = { folderName = it },
+                onFocused = { folderNameWasFocused = true },
+                onFocusLost = {
+                    if (folderNameWasFocused) {
+                        folderNameLostFocus = true
+                    }
                 }
-                Button(
-                    onClick = {
-                        createAttempted = true
-                        if (canCreateFolder) {
-                            onConfirm(trimmedName)
-                        }
-                    },
-                    enabled = validationIssue != FolderNameValidationIssue.TOO_LONG,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = BeamUi.buttonHeight),
-                    shape = RoundedCornerShape(BeamRadius.pill),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = palette.primary,
-                        contentColor = palette.onPrimary,
-                        disabledContainerColor = palette.surfaceMuted,
-                        disabledContentColor = palette.textMuted
+            )
+            CreateFolderActions(
+                confirmEnabled = validationIssue != FolderNameValidationIssue.TOO_LONG,
+                onDismiss = onDismiss,
+                onConfirm = {
+                    createAttempted = true
+                    if (canCreateFolder) {
+                        onConfirm(trimmedName)
+                    }
+                }
+            )
+        }
+    }
+}
+
+/**
+ * Name input with its counter. The error text is driven by the caller's issue, so
+ * an empty field stays silent until submit or blur reveals it.
+ */
+@Composable
+private fun CreateFolderNameField(
+    folderName: String,
+    validationIssue: FolderNameValidationIssue?,
+    onFolderNameChange: (String) -> Unit,
+    onFocused: () -> Unit,
+    onFocusLost: () -> Unit
+) {
+    val palette = BeamColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+        Text(
+            text = stringResource(R.string.folder_name_label),
+            style = BeamType.cardMeta,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.textSub
+        )
+        OutlinedTextField(
+            value = folderName,
+            onValueChange = onFolderNameChange,
+            placeholder = { Text(stringResource(R.string.folder_name_placeholder)) },
+            singleLine = true,
+            isError = validationIssue != null,
+            supportingText = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (validationIssue != null) {
+                        Text(
+                            text = stringResource(validationIssue.errorTextRes()),
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.width(BeamUi.space8))
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    Text(
+                        text = "${folderName.length}/$MAX_FOLDER_NAME_LENGTH",
+                        textAlign = TextAlign.End
                     )
-                ) {
-                    Text(text = stringResource(R.string.smart_create_folder))
                 }
-            }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focusState ->
+                    if (focusState.isFocused) {
+                        onFocused()
+                    } else {
+                        onFocusLost()
+                    }
+                }
+        )
+    }
+}
+
+/** Cancel and create, both full-height so the sheet keeps one action grid. */
+@Composable
+private fun CreateFolderActions(
+    confirmEnabled: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val palette = BeamColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TextButton(
+            onClick = onDismiss,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = BeamUi.buttonHeight),
+            shape = RoundedCornerShape(BeamRadius.pill)
+        ) {
+            Text(text = stringResource(R.string.cancel))
+        }
+        Button(
+            onClick = onConfirm,
+            enabled = confirmEnabled,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = BeamUi.buttonHeight),
+            shape = RoundedCornerShape(BeamRadius.pill),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = palette.primary,
+                contentColor = palette.onPrimary,
+                disabledContainerColor = palette.surfaceMuted,
+                disabledContentColor = palette.textMuted
+            )
+        ) {
+            Text(text = stringResource(R.string.smart_create_folder))
         }
     }
 }

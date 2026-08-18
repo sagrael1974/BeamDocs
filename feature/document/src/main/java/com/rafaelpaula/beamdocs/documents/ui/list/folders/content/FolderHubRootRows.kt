@@ -10,6 +10,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRootGroupHeader
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRow
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRowActions
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRowState
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.folderGroupPositionFor
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.splitPinnedFolderSections
 
@@ -109,37 +111,41 @@ internal fun LazyListScope.folderRows(
     ) { index, item ->
         val folderId = item.folder?.id
         FolderHubRow(
-            item = item,
-            groupPosition = folderGroupPositionFor(index = index, count = items.size),
-            selected = folderId != null && folderId in selectedFolderIds,
-            highlighted = folderId != null && folderId == highlightedFolderId,
-            selectionMode = isSelectionMode,
-            swipeOpen = folderId != null && folderId == openSwipeFolderId,
-            showPinnedIndicator = showPinnedIndicator,
-            onSwipeOpenChange = { isOpen ->
-                if (folderId != null) {
-                    onSwipeFolderChange(if (isOpen) folderId else null)
+            state = FolderHubRowState(
+                item = item,
+                groupPosition = folderGroupPositionFor(index = index, count = items.size),
+                selected = folderId != null && folderId in selectedFolderIds,
+                highlighted = folderId != null && folderId == highlightedFolderId,
+                selectionMode = isSelectionMode,
+                swipeOpen = folderId != null && folderId == openSwipeFolderId,
+                showPinnedIndicator = showPinnedIndicator
+            ),
+            actions = FolderHubRowActions(
+                onSwipeOpenChange = { isOpen ->
+                    if (folderId != null) {
+                        onSwipeFolderChange(if (isOpen) folderId else null)
+                    }
+                },
+                onClick = {
+                    handleFolderHubItemClick(
+                        item = item,
+                        isSelectionMode = isSelectionMode,
+                        hasOpenSwipe = openSwipeFolderId != null,
+                        onSwipeFolderChange = onSwipeFolderChange,
+                        onFolderClick = onFolderClick,
+                        onSystemUnfiledClick = onSystemUnfiledClick,
+                        onFolderSelectionChange = onFolderSelectionChange
+                    )
+                },
+                onLongClick = {
+                    onSwipeFolderChange(null)
+                    item.folder?.let { folder -> onFolderSelectionChange(folder.id) }
+                },
+                onOptionsClick = {
+                    onSwipeFolderChange(null)
+                    item.folder?.let(onFolderOptionsClick)
                 }
-            },
-            onClick = {
-                handleFolderHubItemClick(
-                    item = item,
-                    isSelectionMode = isSelectionMode,
-                    hasOpenSwipe = openSwipeFolderId != null,
-                    onSwipeFolderChange = onSwipeFolderChange,
-                    onFolderClick = onFolderClick,
-                    onSystemUnfiledClick = onSystemUnfiledClick,
-                    onFolderSelectionChange = onFolderSelectionChange
-                )
-            },
-            onLongClick = {
-                onSwipeFolderChange(null)
-                item.folder?.let { folder -> onFolderSelectionChange(folder.id) }
-            },
-            onOptionsClick = {
-                onSwipeFolderChange(null)
-                item.folder?.let(onFolderOptionsClick)
-            }
+            )
         )
     }
 }

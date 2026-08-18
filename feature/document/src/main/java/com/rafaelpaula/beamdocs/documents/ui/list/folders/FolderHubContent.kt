@@ -12,257 +12,51 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
-import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
-import com.rafaelpaula.beamdocs.core.ui.R
+import androidx.compose.ui.focus.FocusManager
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.CreateFolderBottomSheet
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.folderLoadingRows
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderEmptySection
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderRootRows
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderSelectionBarSection
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderShortcutSection
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderUtilityHeaderSection
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.searchResultRows
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
-import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.CreateFolderBottomSheet
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderHubSections
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
-fun FolderHubContent(
-    documents: List<DocumentUiModel>,
-    folders: List<FolderItem>,
-    reminders: List<DocumentReminderUiModel>,
-    isLoading: Boolean = false,
-    searchQuery: String = "",
-    searchUiState: FolderHubSearchUiState = FolderHubSearchUiState(rawQuery = searchQuery),
-    folderCreatedFromSearch: FolderHubCreatedFolderEvent? = null,
-    tabReselectionVersion: Int = 0,
-    searchOpenRequestVersion: Int = 0,
-    searchActive: Boolean = false,
-    activeQuickFilter: QuickFilter? = null,
-    folderSort: FolderUiSort = DefaultFolderUiSort,
-    folderShowFilters: Set<FolderHubShowFilter> = emptySet(),
-    onResetFolderFilters: () -> Unit = {},
-    onFilterActionAvailableChanged: (Boolean) -> Unit = {},
-    onSearchQueryChange: (String) -> Unit = {},
-    onQuickFilterSelected: (QuickFilter?) -> Unit,
-    onDocumentListFilterSelected: (DocumentListFilter) -> Unit,
-    onViewAllRemindersClick: () -> Unit = {},
-    onDocumentPressStart: (DocumentUiModel) -> Unit = {},
-    onDocumentAction: (DocumentsAction) -> Unit = {},
-    onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> },
-    onFolderClick: (FolderItem) -> Unit,
-    onFolderOptionsClick: (FolderItem) -> Unit,
-    onCreateFolder: (String) -> Unit,
-    onCreateFolderFromSearch: (String) -> Unit = {},
-    onRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit = {}
+internal fun FolderHubContent(
+    data: FolderHubData,
+    search: FolderHubSearchInput,
+    filters: FolderHubFilterInput,
+    actions: FolderHubActions
 ) {
-    var showCreateFolderSheet by remember { mutableStateOf(false) }
-    val unfiledName = stringResource(R.string.folders_unfiled_title)
-    val hub = remember(documents, folders, reminders, unfiledName) {
-        FolderHubUiMapper.map(
-            documents = documents,
-            folders = folders,
-            reminders = reminders,
-            unfiledName = unfiledName
-        )
-    }
-    val customItems = remember(hub.items) {
-        hub.items.filter { it.kind == FolderHubItemKind.CUSTOM_FOLDER }
-    }
-    val remindersByDocumentId = remember(reminders) {
-        reminders.associateBy { it.documentId }
-    }
-    val savedReminderCount = remember(reminders) { reminders.size }
-    val unfiledDocumentCount = hub.summary.unfiledDocuments
-    val query = searchQuery.trim()
-    val isSearchActive = searchActive || query.isNotBlank()
-    val shortcutItems = remember(unfiledDocumentCount, savedReminderCount, isSearchActive) {
-        folderHubShortcutItems(
-            unfiledDocumentCount = unfiledDocumentCount,
-            reminderCount = savedReminderCount,
-            isSearchActive = isSearchActive
-        )
-    }
-    val hasRootShortcutRow = remember(unfiledDocumentCount, savedReminderCount) {
-        folderHubShortcutItems(
-            unfiledDocumentCount = unfiledDocumentCount,
-            reminderCount = savedReminderCount,
-            isSearchActive = false
-        ).isNotEmpty()
-    }
-    val baseItems = remember(hub.items, customItems, activeQuickFilter, folderShowFilters, isSearchActive) {
-        if (isSearchActive) {
-            customItems
-        } else {
-            when (activeQuickFilter) {
-                QuickFilter.Unfiled -> hub.items.filter { it.kind == FolderHubItemKind.SYSTEM_UNFILED }
-                else -> customFolderItemsForMode(
-                    customItems = customItems,
-                    showFilters = folderShowFilters,
-                    isSearchActive = false
-                )
-            }
-        }
-    }
-    val customItemsById = remember(customItems) {
-        customItems.mapNotNull { item -> item.folder?.id?.let { it to item } }.toMap()
-    }
-    val visibleFolderItems = remember(baseItems, customItemsById, searchUiState.folderResults, query, folderSort, activeQuickFilter, isSearchActive) {
-        if (isSearchActive && query.isNotBlank()) {
-            searchUiState.folderResults.mapNotNull { folder -> customItemsById[folder.id] }
-        } else {
-            val filtered = if (query.isBlank()) {
-                baseItems
-            } else {
-                baseItems.filter { item -> item.name.contains(query, ignoreCase = true) }
-            }
-            if (activeQuickFilter == QuickFilter.Unfiled && query.isBlank()) {
-                filtered
-            } else {
-                sortFolderCards(filtered, folderSort)
-            }
-        }
-    }
-    val visibleDocumentItems = if (isSearchActive) searchUiState.documentResults else emptyList()
-    val showSearchGlobalEmpty = isSearchActive &&
-        searchUiState.documentSearchStatus == DocumentSearchStatus.Completed &&
-        visibleFolderItems.isEmpty() &&
-        visibleDocumentItems.isEmpty()
-    var selectedFolderIds by remember { mutableStateOf(emptySet<Long>()) }
-    var openSwipeFolderId by remember { mutableStateOf<Long?>(null) }
-    var searchExpanded by remember { mutableStateOf(false) }
-    var searchFieldFocused by remember { mutableStateOf(false) }
-    var highlightedFolderId by remember { mutableStateOf<Long?>(null) }
-    val showFolderUtilityHeader = shouldShowFolderRootUtilityHeader(
-        isSearchActive = isSearchActive,
-        searchExpanded = searchExpanded,
-        activeQuickFilter = activeQuickFilter,
-        showFilters = folderShowFilters,
-        customFolderCount = customItems.size,
-        query = query
-    )
-    val isFilterActionAvailable = shouldShowFolderFilterAction(
-        isSearchActive = isSearchActive,
-        searchExpanded = searchExpanded,
-        activeQuickFilter = activeQuickFilter,
-        showFilters = folderShowFilters,
-        customFolderCount = customItems.size,
-        query = query
-    )
-    val isFoldersRootWithoutCustomFoldersVisible = isFoldersRootWithoutCustomFoldersVisible(
-        isLoading = isLoading,
-        isSearchActive = isSearchActive,
-        activeQuickFilter = activeQuickFilter,
-        showFilters = folderShowFilters,
-        customFolderCount = customItems.size
-    )
-    val hasAnyDocuments = hub.summary.totalDocuments > 0
+    val state = rememberFolderHubContentState(data = data, search = search, filters = filters)
+    val interaction = state.interaction
     val searchFocusManager = LocalFocusManager.current
-    BackHandler(enabled = searchFieldFocused) {
+    BackHandler(enabled = interaction.searchFieldFocused.value) {
         searchFocusManager.clearFocus()
     }
-    BackHandler(enabled = !searchFieldFocused && (query.isNotBlank() || searchExpanded)) {
-        onSearchQueryChange("")
-        searchExpanded = false
+    BackHandler(
+        enabled = !interaction.searchFieldFocused.value &&
+            (state.query.isNotBlank() || interaction.searchExpanded.value)
+    ) {
+        actions.onSearchQueryChange("")
+        interaction.searchExpanded.value = false
     }
-    LaunchedEffect(isFoldersRootWithoutCustomFoldersVisible) {
-        onRootWithoutCustomFoldersVisibleChanged(isFoldersRootWithoutCustomFoldersVisible)
-    }
-    LaunchedEffect(isFilterActionAvailable) {
-        onFilterActionAvailableChanged(isFilterActionAvailable)
-    }
-    LaunchedEffect(searchOpenRequestVersion) {
-        if (searchOpenRequestVersion > 0) {
-            searchExpanded = true
-            searchFieldFocused = true
-        }
-    }
-    val selectableFolderIds = remember(visibleFolderItems) {
-        visibleFolderItems.mapNotNull { it.folder?.id }.toSet()
-    }
-    val isFolderSelectionMode = selectedFolderIds.isNotEmpty()
-    LaunchedEffect(isSearchActive, selectableFolderIds) {
-        selectedFolderIds = selectedFolderIds.intersect(selectableFolderIds)
-        if (openSwipeFolderId != null && openSwipeFolderId !in selectableFolderIds) {
-            openSwipeFolderId = null
-        }
-        if (isSearchActive) {
-            selectedFolderIds = emptySet()
-            openSwipeFolderId = null
-        }
-    }
+    FolderHubHostEffects(state = state, search = search, actions = actions)
     BeamAdaptiveContent { layout ->
         val rootListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
         val searchListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-        val listState = if (isSearchActive) searchListState else rootListState
-        val latestVisibleFolderItems by rememberUpdatedState(visibleFolderItems)
-        val latestListState by rememberUpdatedState(listState)
-        val latestHasUtilityHeader by rememberUpdatedState(showFolderUtilityHeader)
-        val latestUsePinnedSections by rememberUpdatedState(
-            shouldUsePinnedFolderSections(
-                isSearchActive = isSearchActive,
-                activeQuickFilter = activeQuickFilter,
-                showFilters = folderShowFilters,
-                items = visibleFolderItems
-            )
+        val listState = if (state.isSearchActive) searchListState else rootListState
+        FolderHubScrollEffects(
+            state = state,
+            search = search,
+            listState = listState,
+            focusManager = searchFocusManager,
+            onSearchQueryChange = actions.onSearchQueryChange
         )
-        LaunchedEffect(listState.isScrollInProgress) {
-            if (listState.isScrollInProgress) {
-                openSwipeFolderId = null
-            }
-        }
-        LaunchedEffect(tabReselectionVersion) {
-            if (tabReselectionVersion > 0) {
-                openSwipeFolderId = null
-                listState.animateScrollToItem(0)
-            }
-        }
-        LaunchedEffect(folderCreatedFromSearch?.version) {
-            val created = folderCreatedFromSearch ?: return@LaunchedEffect
-            searchFocusManager.clearFocus()
-            onSearchQueryChange("")
-            searchExpanded = false
-            withTimeoutOrNull<Unit>(FolderCreateFromSearchTimeoutMillis) {
-                var currentIndex = latestVisibleFolderItems.indexOfFirst { item ->
-                    item.folder?.id == created.folder.id
-                }
-                while (currentIndex < 0) {
-                    delay(FolderCreateFromSearchPollMillis)
-                    currentIndex = latestVisibleFolderItems.indexOfFirst { item ->
-                        item.folder?.id == created.folder.id
-                    }
-                }
-            } ?: return@LaunchedEffect
-            latestListState.animateScrollToItem(
-                index = folderRootListIndexForFolder(
-                    folderId = created.folder.id,
-                    visibleItems = latestVisibleFolderItems,
-                    hasShortcutRow = hasRootShortcutRow,
-                    hasUtilityHeader = latestHasUtilityHeader,
-                    usePinnedSections = latestUsePinnedSections
-                )
-            )
-            highlightedFolderId = created.folder.id
-            delay(FolderCreatedHighlightMillis)
-            if (highlightedFolderId == created.folder.id) {
-                highlightedFolderId = null
-            }
-        }
-        val listBottomPadding = BeamUi.topLevelBottomShellListPadding
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
@@ -278,128 +72,127 @@ fun FolderHubContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(bottom = listBottomPadding)
+                    contentPadding = PaddingValues(bottom = BeamUi.topLevelBottomShellListPadding)
                 ) {
-                    folderShortcutSection(
-                        shortcuts = shortcutItems,
-                        onShortcutClick = { target ->
-                            when (target) {
-                                is FolderHubShortcutTarget.DocumentList ->
-                                    onDocumentListFilterSelected(target.filter)
-                                FolderHubShortcutTarget.Reminders ->
-                                    onViewAllRemindersClick()
-                            }
-                        }
+                    folderHubSections(
+                        state = state,
+                        search = search,
+                        filters = filters,
+                        actions = actions
                     )
-                    folderSelectionBarSection(
-                        visible = isFolderSelectionMode,
-                        selectedCount = selectedFolderIds.size,
-                        totalCount = selectableFolderIds.size,
-                        selectedSingleFolder = selectedFolderIds.singleOrNull()
-                            ?.let { selectedId -> visibleFolderItems.firstOrNull { it.folder?.id == selectedId } }
-                            ?.folder,
-                        onSelectAll = { selectedFolderIds = selectableFolderIds },
-                        onClearSelection = { selectedFolderIds = emptySet() },
-                        onOptionsClick = { folder ->
-                            selectedFolderIds = emptySet()
-                            onFolderOptionsClick(folder)
-                        }
-                    )
-                    if (showFolderUtilityHeader) {
-                        folderUtilityHeaderSection(
-                            isSearchActive = isSearchActive,
-                            activeQuickFilter = activeQuickFilter,
-                            showFilters = folderShowFilters,
-                            searchRowVisible = searchActive || searchExpanded || searchQuery.isNotBlank(),
-                            searchQuery = searchQuery,
-                            searchOpenRequestVersion = searchOpenRequestVersion,
-                            onResetFilters = onResetFolderFilters,
-                            onCreateFolderClick = {
-                                showCreateFolderSheet = true
-                            },
-                            onSearchQueryChange = onSearchQueryChange,
-                            onSearchFieldFocusChanged = { searchFieldFocused = it }
-                        )
-                    }
-                    if (isLoading) {
-                        folderLoadingRows()
-                    } else if (isSearchActive) {
-                        searchResultRows(
-                            folderItems = visibleFolderItems,
-                            documentItems = visibleDocumentItems,
-                            query = searchQuery,
-                            documentSearchStatus = searchUiState.documentSearchStatus,
-                            remindersByDocumentId = remindersByDocumentId,
-                            selectedFolderIds = selectedFolderIds,
-                            isSelectionMode = isFolderSelectionMode,
-                            openSwipeFolderId = openSwipeFolderId,
-                            onSwipeFolderChange = { folderId -> openSwipeFolderId = folderId },
-                            onFolderClick = onFolderClick,
-                            onFolderOptionsClick = onFolderOptionsClick,
-                            onFolderSelectionChange = { folderId ->
-                                selectedFolderIds = if (folderId in selectedFolderIds) {
-                                    selectedFolderIds - folderId
-                                } else {
-                                    selectedFolderIds + folderId
-                                }
-                            },
-                            onDocumentPressStart = onDocumentPressStart,
-                            onDocumentAction = onDocumentAction,
-                            onRequestThumbnail = onRequestThumbnail,
-                            highlightedFolderId = highlightedFolderId,
-                            createFolderName = searchUiState.createFolderName,
-                            onCreateFolderFromSearch = onCreateFolderFromSearch,
-                            showGlobalEmpty = showSearchGlobalEmpty
-                        )
-                    } else if (visibleFolderItems.isEmpty()) {
-                        folderEmptySection(
-                            isQueryBlank = query.isBlank(),
-                            hasAnyDocuments = hasAnyDocuments,
-                            searchQuery = searchQuery,
-                            createFolderName = searchUiState.createFolderName,
-                            onCreateFolderClick = { showCreateFolderSheet = true },
-                            onCreateFolderFromSearch = onCreateFolderFromSearch
-                        )
-                    } else {
-                        val onFolderSelectionChange: (Long) -> Unit = { folderId ->
-                            selectedFolderIds = if (folderId in selectedFolderIds) {
-                                selectedFolderIds - folderId
-                            } else {
-                                selectedFolderIds + folderId
-                            }
-                        }
-                        folderRootRows(
-                            items = visibleFolderItems,
-                            usePinnedSections = shouldUsePinnedFolderSections(
-                                isSearchActive = isSearchActive,
-                                activeQuickFilter = activeQuickFilter,
-                                showFilters = folderShowFilters,
-                                items = visibleFolderItems
-                            ),
-                            selectedFolderIds = selectedFolderIds,
-                            isSelectionMode = isFolderSelectionMode,
-                            openSwipeFolderId = openSwipeFolderId,
-                            onSwipeFolderChange = { folderId -> openSwipeFolderId = folderId },
-                            onFolderClick = onFolderClick,
-                            onSystemUnfiledClick = { onQuickFilterSelected(QuickFilter.Unfiled) },
-                            onFolderOptionsClick = onFolderOptionsClick,
-                            onFolderSelectionChange = onFolderSelectionChange,
-                            highlightedFolderId = highlightedFolderId
-                        )
-                    }
                 }
             }
         }
     }
 
-    if (showCreateFolderSheet) {
+    if (interaction.showCreateFolderSheet.value) {
         CreateFolderBottomSheet(
-            onDismiss = { showCreateFolderSheet = false },
+            onDismiss = { interaction.showCreateFolderSheet.value = false },
             onConfirm = { folderName ->
-                onCreateFolder(folderName)
-                showCreateFolderSheet = false
+                actions.onCreateFolder(folderName)
+                interaction.showCreateFolderSheet.value = false
             }
         )
+    }
+}
+
+/**
+ * What the hub reports to its host, plus the selection it has to give up: a
+ * selected or swiped-open folder that leaves the visible set stops being either.
+ */
+@Composable
+private fun FolderHubHostEffects(
+    state: FolderHubContentState,
+    search: FolderHubSearchInput,
+    actions: FolderHubActions
+) {
+    val interaction = state.interaction
+    LaunchedEffect(state.isRootWithoutCustomFolders) {
+        actions.onRootWithoutCustomFoldersVisibleChanged(state.isRootWithoutCustomFolders)
+    }
+    LaunchedEffect(state.isFilterActionAvailable) {
+        actions.onFilterActionAvailableChanged(state.isFilterActionAvailable)
+    }
+    LaunchedEffect(search.openRequestVersion) {
+        if (search.openRequestVersion > 0) {
+            interaction.searchExpanded.value = true
+            interaction.searchFieldFocused.value = true
+        }
+    }
+    LaunchedEffect(state.isSearchActive, state.selectableFolderIds) {
+        interaction.selectedFolderIds.value =
+            interaction.selectedFolderIds.value.intersect(state.selectableFolderIds)
+        val openSwipeFolderId = interaction.openSwipeFolderId.value
+        if (openSwipeFolderId != null && openSwipeFolderId !in state.selectableFolderIds) {
+            interaction.openSwipeFolderId.value = null
+        }
+        if (state.isSearchActive) {
+            interaction.selectedFolderIds.value = emptySet()
+            interaction.openSwipeFolderId.value = null
+        }
+    }
+}
+
+/**
+ * Scroll behaviour of the hub list. A folder created from search is only scrolled
+ * to once it actually appears in the visible items, which is why the effect polls
+ * the latest list instead of trusting the emission that created it.
+ */
+@Composable
+private fun FolderHubScrollEffects(
+    state: FolderHubContentState,
+    search: FolderHubSearchInput,
+    listState: LazyListState,
+    focusManager: FocusManager,
+    onSearchQueryChange: (String) -> Unit
+) {
+    val interaction = state.interaction
+    val latestVisibleFolderItems by rememberUpdatedState(state.visibleFolderItems)
+    val latestListState by rememberUpdatedState(listState)
+    val latestHasUtilityHeader by rememberUpdatedState(state.showFolderUtilityHeader)
+    val latestUsePinnedSections by rememberUpdatedState(state.usePinnedSections)
+    val hasRootShortcutRow = state.hasRootShortcutRow
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
+            interaction.openSwipeFolderId.value = null
+        }
+    }
+    LaunchedEffect(search.tabReselectionVersion) {
+        if (search.tabReselectionVersion > 0) {
+            interaction.openSwipeFolderId.value = null
+            listState.animateScrollToItem(0)
+        }
+    }
+    LaunchedEffect(search.createdFolder?.version) {
+        val created = search.createdFolder ?: return@LaunchedEffect
+        focusManager.clearFocus()
+        onSearchQueryChange("")
+        interaction.searchExpanded.value = false
+        withTimeoutOrNull<Unit>(FolderCreateFromSearchTimeoutMillis) {
+            var currentIndex = latestVisibleFolderItems.indexOfFirst { item ->
+                item.folder?.id == created.folder.id
+            }
+            while (currentIndex < 0) {
+                delay(FolderCreateFromSearchPollMillis)
+                currentIndex = latestVisibleFolderItems.indexOfFirst { item ->
+                    item.folder?.id == created.folder.id
+                }
+            }
+        } ?: return@LaunchedEffect
+        latestListState.animateScrollToItem(
+            index = folderRootListIndexForFolder(
+                folderId = created.folder.id,
+                visibleItems = latestVisibleFolderItems,
+                hasShortcutRow = hasRootShortcutRow,
+                hasUtilityHeader = latestHasUtilityHeader,
+                usePinnedSections = latestUsePinnedSections
+            )
+        )
+        interaction.highlightedFolderId.value = created.folder.id
+        delay(FolderCreatedHighlightMillis)
+        if (interaction.highlightedFolderId.value == created.folder.id) {
+            interaction.highlightedFolderId.value = null
+        }
     }
 }
 
@@ -415,17 +208,6 @@ internal fun isFoldersRootWithoutCustomFoldersVisible(
         activeQuickFilter == null &&
         showFilters.isEmpty() &&
         customFolderCount == 0
-
-private fun shouldUsePinnedFolderSections(
-    isSearchActive: Boolean,
-    activeQuickFilter: QuickFilter?,
-    showFilters: Set<FolderHubShowFilter>,
-    items: List<FolderHubItemUiModel>
-): Boolean =
-    !isSearchActive &&
-        activeQuickFilter == null &&
-        showFilters.isEmpty() &&
-        splitPinnedFolderSections(items).pinnedItems.isNotEmpty()
 
 internal fun folderRootListIndexForFolder(
     folderId: Long,

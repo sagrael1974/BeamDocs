@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -63,53 +62,42 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderRootMetaKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderRootMetaKind
 
+private const val FolderRowOptionsVisibleAlpha = 0.25f
+
 @Composable
 internal fun FolderHubRow(
-    item: FolderHubItemUiModel,
-    groupPosition: FolderGroupPosition,
-    selected: Boolean,
-    highlighted: Boolean,
-    selectionMode: Boolean,
-    swipeOpen: Boolean,
-    showPinnedIndicator: Boolean,
-    onSwipeOpenChange: (Boolean) -> Unit,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onOptionsClick: () -> Unit
+    state: FolderHubRowState,
+    actions: FolderHubRowActions
 ) {
     val palette = BeamColors.current
-    val isCustomFolder = item.kind == FolderHubItemKind.CUSTOM_FOLDER
-    val isLastInGroup = groupPosition == FolderGroupPosition.LAST ||
-        groupPosition == FolderGroupPosition.SINGLE
+    val isCustomFolder = state.item.kind == FolderHubItemKind.CUSTOM_FOLDER
+    val isLastInGroup = state.groupPosition == FolderGroupPosition.LAST ||
+        state.groupPosition == FolderGroupPosition.SINGLE
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .folderGroupSurface(groupPosition)
+            .folderGroupSurface(state.groupPosition)
     ) {
         FolderHubSwipeRevealRow(
-            enabled = isCustomFolder && !selectionMode,
-            isOpen = swipeOpen,
-            onOpenChange = onSwipeOpenChange,
-            onOptionsClick = onOptionsClick,
+            enabled = isCustomFolder && !state.selectionMode,
+            isOpen = state.swipeOpen,
+            onOpenChange = actions.onSwipeOpenChange,
+            onOptionsClick = actions.onOptionsClick,
             modifier = Modifier.fillMaxWidth()
         ) { revealProgress, closeReveal, revealOpen ->
             FolderHubItemSurface(
-                item = item,
-                minHeight = BeamUi.folderHubRowMinHeight,
-                selected = selected,
-                highlighted = highlighted,
+                state = state,
                 revealProgress = revealProgress,
-                showPinnedIndicator = showPinnedIndicator,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     if (revealOpen) {
                         closeReveal()
                     } else {
-                        onClick()
+                        actions.onClick()
                     }
                 },
-                onLongClick = onLongClick,
-                onOptionsClick = onOptionsClick
+                onLongClick = actions.onLongClick,
+                onOptionsClick = actions.onOptionsClick
             )
         }
         if (!isLastInGroup) {
@@ -210,17 +198,14 @@ private fun rememberFolderRowSurfaceState(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FolderHubItemSurface(
-    item: FolderHubItemUiModel,
-    minHeight: Dp,
-    selected: Boolean,
-    highlighted: Boolean,
+    state: FolderHubRowState,
     revealProgress: Float,
-    showPinnedIndicator: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onOptionsClick: () -> Unit
 ) {
+    val item = state.item
     val isSystemFolder = item.kind == FolderHubItemKind.SYSTEM_UNFILED
     val isPinned = item.isPinned && !isSystemFolder
     val interactionSource = remember { MutableInteractionSource() }
@@ -231,13 +216,12 @@ private fun FolderHubItemSurface(
         isPressed = isPressed,
         isHovered = isHovered,
         isFocused = isFocused,
-        isSelected = selected,
-        isHighlighted = highlighted,
+        isSelected = state.selected,
+        isHighlighted = state.highlighted,
         containerLabel = "folder_hub_row_container",
         borderLabel = "folder_hub_row_border",
         scaleLabel = "folder_hub_row_scale"
     )
-    val optionsAlpha = (1f - revealProgress * 1.8f).coerceIn(0f, 1f)
     val documentCountLabel = pluralStringResource(
         R.plurals.folder_document_count,
         item.documentCount,
@@ -252,7 +236,7 @@ private fun FolderHubItemSurface(
         append(item.name)
         append(". ")
         append(metaLabel)
-        if (selected) {
+        if (state.selected) {
             append(". ")
             append(stringResource(R.string.cd_document_selected))
         }
@@ -285,15 +269,16 @@ private fun FolderHubItemSurface(
             )
     ) {
         FolderHubRowContent(
-            item = item,
-            isSystemFolder = isSystemFolder,
-            isPinned = isPinned,
-            showPinnedIndicator = showPinnedIndicator,
-            metaLabel = metaLabel,
-            minHeight = minHeight,
-            selected = selected,
-            revealProgress = revealProgress,
-            optionsAlpha = optionsAlpha,
+            state = FolderHubRowContentState(
+                item = item,
+                isSystemFolder = isSystemFolder,
+                isPinned = isPinned,
+                showPinnedIndicator = state.showPinnedIndicator,
+                metaLabel = metaLabel,
+                selected = state.selected,
+                revealProgress = revealProgress,
+                optionsAlpha = (1f - revealProgress * 1.8f).coerceIn(0f, 1f)
+            ),
             onOptionsClick = onOptionsClick
         )
     }
@@ -312,28 +297,18 @@ private fun folderMetaLabel(
 
 @Composable
 private fun FolderHubRowContent(
-    item: FolderHubItemUiModel,
-    isSystemFolder: Boolean,
-    isPinned: Boolean,
-    showPinnedIndicator: Boolean,
-    metaLabel: String,
-    minHeight: Dp,
-    selected: Boolean,
-    revealProgress: Float,
-    optionsAlpha: Float,
+    state: FolderHubRowContentState,
     onOptionsClick: () -> Unit
 ) {
-    val palette = BeamColors.current
-    val folderAccentContent = palette.iconSecondary
-    // Opaque token, never alpha over `onSurfaceVariant`: that pushed the meta line
-    // below 4.5:1. Only counted folders reach this colour — see the subtitle below.
-    val folderMetaColor = palette.textSub
-    val folderOptionsLabel = stringResource(R.string.cd_folder_options)
-    val trailingRevealReserve = if (isSystemFolder) 0.dp else BeamUi.folderRevealWidth * revealProgress
+    val trailingRevealReserve = if (state.isSystemFolder) {
+        0.dp
+    } else {
+        BeamUi.folderRevealWidth * state.revealProgress
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = minHeight),
+            .heightIn(min = BeamUi.folderHubRowMinHeight),
         contentAlignment = Alignment.CenterStart
     ) {
         Row(
@@ -348,110 +323,155 @@ private fun FolderHubRowContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             FolderHubFolderIcon(
-                isSystemFolder = isSystemFolder,
+                isSystemFolder = state.isSystemFolder,
                 modifier = Modifier.clearAndSetSemantics {}
             )
             Spacer(Modifier.width(BeamUi.space8))
-            Column(
+            FolderHubRowLabels(
+                state = state,
                 modifier = Modifier.weight(1f)
-            ) {
-                if (isSystemFolder) {
-                    Text(
-                        text = stringResource(R.string.folders_inbox_label),
-                        style = BeamType.caption,
-                        fontWeight = FontWeight.Bold,
-                        color = folderAccentContent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(BeamUi.space4))
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = item.name,
-                        style = BeamType.cardTitle,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isSystemFolder) {
-                            folderAccentContent
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (isPinned && showPinnedIndicator) {
-                        Spacer(Modifier.width(BeamUi.space8))
-                        FolderPinnedIndicator(
-                            modifier = Modifier.clearAndSetSemantics {}
-                        )
-                    }
-                }
-                // An empty folder shows no meta line: `Leer` / `Pusty` repeated down the
-                // list carries no information at list scale. The state stays available
-                // non-visually through the row's content description, which still spells
-                // out `metaLabel`.
-                val subtitle = when {
-                    isSystemFolder -> stringResource(R.string.folders_unfiled_subtitle)
-                    item.documentCount > 0 -> metaLabel
-                    else -> null
-                }
-                if (subtitle != null) {
-                    Spacer(Modifier.height(BeamUi.space8))
-                    Text(
-                        text = subtitle,
-                        style = BeamType.cardMeta,
-                        color = if (isSystemFolder) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            folderMetaColor
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            if (!isSystemFolder) {
+            )
+            if (!state.isSystemFolder) {
                 Spacer(Modifier.width(BeamUi.space4))
-                Box(
-                    modifier = Modifier.width(BeamUi.minTouchTarget),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (selected) {
-                        FolderSelectionIndicator(
-                            selected = true,
-                            modifier = Modifier.clearAndSetSemantics {}
-                        )
-                    } else {
-                        val optionsSemanticsModifier = if (optionsAlpha > 0.25f) {
-                            Modifier.semantics {
-                                role = Role.Button
-                                contentDescription = folderOptionsLabel
-                            }
-                        } else {
-                            Modifier.clearAndSetSemantics {}
-                        }
-                        IconButton(
-                            onClick = onOptionsClick,
-                            enabled = optionsAlpha > 0.25f,
-                            modifier = Modifier
-                                .size(BeamUi.minTouchTarget)
-                                .graphicsLayer { alpha = optionsAlpha }
-                                .then(optionsSemanticsModifier)
-                        ) {
-                            Icon(
-                                imageVector = BeamIcons.MoreVertical,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(BeamUi.iconMd)
-                            )
-                        }
-                    }
-                }
+                FolderHubRowTrailingAction(
+                    selected = state.selected,
+                    optionsAlpha = state.optionsAlpha,
+                    onOptionsClick = onOptionsClick
+                )
             }
         }
     }
 }
+
+/** Name, inbox label and meta line of a folder row. */
+@Composable
+private fun FolderHubRowLabels(
+    state: FolderHubRowContentState,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    val folderAccentContent = palette.iconSecondary
+    // Opaque token, never alpha over `onSurfaceVariant`: that pushed the meta line
+    // below 4.5:1. Only counted folders reach this colour — see the subtitle below.
+    val folderMetaColor = palette.textSub
+    Column(modifier = modifier) {
+        if (state.isSystemFolder) {
+            Text(
+                text = stringResource(R.string.folders_inbox_label),
+                style = BeamType.caption,
+                fontWeight = FontWeight.Bold,
+                color = folderAccentContent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(BeamUi.space4))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = state.item.name,
+                style = BeamType.cardTitle,
+                fontWeight = FontWeight.SemiBold,
+                color = if (state.isSystemFolder) {
+                    folderAccentContent
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (state.isPinned && state.showPinnedIndicator) {
+                Spacer(Modifier.width(BeamUi.space8))
+                FolderPinnedIndicator(
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
+            }
+        }
+        // An empty folder shows no meta line: `Leer` / `Pusty` repeated down the
+        // list carries no information at list scale. The state stays available
+        // non-visually through the row's content description, which still spells
+        // out `metaLabel`.
+        val subtitle = when {
+            state.isSystemFolder -> stringResource(R.string.folders_unfiled_subtitle)
+            state.item.documentCount > 0 -> state.metaLabel
+            else -> null
+        }
+        if (subtitle != null) {
+            Spacer(Modifier.height(BeamUi.space8))
+            Text(
+                text = subtitle,
+                style = BeamType.cardMeta,
+                color = if (state.isSystemFolder) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    folderMetaColor
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Trailing slot of a folder row: the selection tick while selecting, otherwise
+ * the options button, which fades out as the swipe reveal takes its place.
+ */
+@Composable
+private fun FolderHubRowTrailingAction(
+    selected: Boolean,
+    optionsAlpha: Float,
+    onOptionsClick: () -> Unit
+) {
+    val folderOptionsLabel = stringResource(R.string.cd_folder_options)
+    val optionsEnabled = optionsAlpha > FolderRowOptionsVisibleAlpha
+    Box(
+        modifier = Modifier.width(BeamUi.minTouchTarget),
+        contentAlignment = Alignment.Center
+    ) {
+        if (selected) {
+            FolderSelectionIndicator(
+                selected = true,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
+        } else {
+            val optionsSemanticsModifier = if (optionsEnabled) {
+                Modifier.semantics {
+                    role = Role.Button
+                    contentDescription = folderOptionsLabel
+                }
+            } else {
+                Modifier.clearAndSetSemantics {}
+            }
+            IconButton(
+                onClick = onOptionsClick,
+                enabled = optionsEnabled,
+                modifier = Modifier
+                    .size(BeamUi.minTouchTarget)
+                    .graphicsLayer { alpha = optionsAlpha }
+                    .then(optionsSemanticsModifier)
+            ) {
+                Icon(
+                    imageVector = BeamIcons.MoreVertical,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+            }
+        }
+    }
+}
+
+private data class FolderHubRowContentState(
+    val item: FolderHubItemUiModel,
+    val isSystemFolder: Boolean,
+    val isPinned: Boolean,
+    val showPinnedIndicator: Boolean,
+    val metaLabel: String,
+    val selected: Boolean,
+    val revealProgress: Float,
+    val optionsAlpha: Float
+)
 
 private data class FolderRowSurfaceState(
     val containerColor: Color,

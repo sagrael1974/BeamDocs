@@ -1415,6 +1415,40 @@ feature or in the navigation shell.
 
 ---
 
+## Slice 13A — Folder hub
+
+The folder hub carries nine of the twenty-nine `:feature:document` baseline
+entries: `FolderHubContent` on both gates, `FolderHubRow` on three parameter
+entries plus its row content, and the create-folder sheet, the selection bar and
+the swipe-reveal row on the line limit. The block is presentation only — no
+folder rule, no learning signal and no destructive decision moves.
+
+**Outcome (13A landed).** All nine entries are resolved and removed.
+
+`FolderHubContent` went from twenty-four parameters to four: `FolderHubData`,
+`FolderHubSearchInput`, `FolderHubFilterInput` and `FolderHubActions`. Its
+derivation — the mapper call, the shortcut rows, the filtered and sorted folder
+items, the utility-header and filter-action rules — moved into
+`rememberFolderHubContentState`, and its interaction state into
+`FolderHubInteractionState`, which holds the `MutableState` references rather
+than their values so every field keeps the `remember` key it had inside the
+composable. The list body is now `folderHubSections`, a `LazyListScope`
+extension that keeps the section order `folderRootListIndexForFolder` counts on.
+The hub also became `internal`: its only caller is `FoldersRootContent`, and the
+parameter objects carry module-internal types.
+
+`FolderHubRow` takes `FolderHubRowState` and `FolderHubRowActions`; its row
+content splits into labels and the trailing action slot, where the selection tick
+and the options button trade places. The swipe-reveal arithmetic — open
+threshold, drag clamping, settled offset and content alpha — is now pure
+functions in `FolderSwipeReveal.kt` with a test: the 60 % threshold is what
+decides whether a half-finished swipe arms the destructive options surface, and
+it used to live inside a gesture callback where nothing could reach it.
+
+The size-gate baseline goes 44 → 35.
+
+---
+
 # Part 5 — Closing the baseline
 
 ## Slice 1B — Zero tolerance
@@ -1459,6 +1493,7 @@ build.
 | 12A/B/C UI splits | low | billing (12B) | 3 |
 | 12D Text viewer | low | — | 3 |
 | 12E Core UI primitives | low | — | 3 |
+| 13A Folder hub | low | folders (presentation only) | 3 |
 | 1B Baseline closure | low | — | all |
 
 Cheap set, no protected behaviour: **1A, 3, 4A, 12A, 12C**. Start here.

@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -49,8 +50,7 @@ internal fun FolderHubSwipeRevealRow(
     content: @Composable (Float, () -> Unit, Boolean) -> Unit
 ) {
     val revealWidth = BeamUi.folderRevealWidth
-    val revealOverlap = BeamUi.space16
-    val revealSurfaceWidth = revealWidth + revealOverlap
+    val revealSurfaceWidth = revealWidth + BeamUi.space16
     val revealWidthPx = with(LocalDensity.current) { revealWidth.toPx() }
     val updatedIsOpen by rememberUpdatedState(isOpen)
     val updatedOnOpenChange by rememberUpdatedState(onOpenChange)
@@ -63,18 +63,7 @@ internal fun FolderHubSwipeRevealRow(
         animationSpec = BeamMotion.fast(),
         label = "folder_swipe_reveal_offset"
     )
-    val revealProgress = if (revealWidthPx > 0f) {
-        (-animatedOffsetPx / revealWidthPx).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val revealVisibleWidth = if (revealProgress > 0f) {
-        revealSurfaceWidth * revealProgress
-    } else {
-        0.dp
-    }
-    val revealContentAlpha = ((revealProgress - 0.10f) / 0.90f).coerceIn(0f, 1f)
-    val palette = BeamColors.current
+    val revealProgress = folderRevealProgress(animatedOffsetPx, revealWidthPx)
     val closeReveal = {
         offsetPx = 0f
         updatedOnOpenChange(false)
@@ -95,84 +84,107 @@ internal fun FolderHubSwipeRevealRow(
                     },
                     onDragEnd = {
                         isDragging = false
-                        val shouldOpen = offsetPx <= -revealWidthPx * 0.60f
-                        offsetPx = if (shouldOpen) {
-                            -revealWidthPx
-                        } else {
-                            0f
-                        }
+                        val shouldOpen = shouldOpenFolderReveal(offsetPx, revealWidthPx)
+                        offsetPx = folderRevealSettledOffset(shouldOpen, revealWidthPx)
                         updatedOnOpenChange(shouldOpen)
                     },
                     onDragCancel = {
                         isDragging = false
-                        offsetPx = if (dragStartedOpen) -revealWidthPx else 0f
+                        offsetPx = folderRevealSettledOffset(dragStartedOpen, revealWidthPx)
                         updatedOnOpenChange(dragStartedOpen)
                     },
                     onHorizontalDrag = { change, dragAmount ->
                         change.consume()
-                        offsetPx = (offsetPx + dragAmount).coerceIn(-revealWidthPx, 0f)
+                        offsetPx = folderRevealDragOffset(offsetPx, dragAmount, revealWidthPx)
                     }
                 )
             }
     ) {
-        content(revealProgress, closeReveal, isOpen || revealProgress > 0.02f)
-        Surface(
+        content(
+            revealProgress,
+            closeReveal,
+            isOpen || revealProgress > FolderRevealOpenProgressEpsilon
+        )
+        FolderRevealOptionsSurface(
+            revealProgress = revealProgress,
+            revealWidth = revealWidth,
+            revealSurfaceWidth = revealSurfaceWidth,
+            modifier = Modifier.align(Alignment.CenterEnd),
             onClick = {
                 offsetPx = 0f
                 updatedOnOpenChange(false)
                 updatedOnOptionsClick()
-            },
-            enabled = revealProgress > 0.88f,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .width(revealVisibleWidth)
-                .heightIn(min = BeamUi.folderHubRowMinHeight),
-            color = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.86f else 0.72f),
-            contentColor = palette.primary,
-            shape = RoundedCornerShape(
-                topStart = 0.dp,
-                topEnd = BeamRadius.lg,
-                bottomEnd = BeamRadius.lg,
-                bottomStart = 0.dp
-            ),
-            border = null
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(revealSurfaceWidth)
-                    .heightIn(min = BeamUi.folderHubRowMinHeight)
-                    .graphicsLayer { alpha = revealContentAlpha },
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Column(
-                    modifier = Modifier
-                        .width(revealWidth)
-                        .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterVertically)
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.MoreVertical,
-                        contentDescription = null,
-                        modifier = Modifier.size(BeamUi.iconMd)
-                    )
-                    Text(
-                        text = stringResource(R.string.folder_swipe_options),
-                        style = BeamType.caption,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
-        }
+        )
     }
     LaunchedEffect(enabled, isOpen, revealWidthPx) {
         if (!enabled) {
             offsetPx = 0f
         } else if (!isDragging) {
-            offsetPx = if (isOpen) -revealWidthPx else 0f
+            offsetPx = folderRevealSettledOffset(isOpen, revealWidthPx)
+        }
+    }
+}
+
+/** The options affordance the swipe uncovers; it grows with the reveal progress. */
+@Composable
+private fun FolderRevealOptionsSurface(
+    revealProgress: Float,
+    revealWidth: Dp,
+    revealSurfaceWidth: Dp,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val palette = BeamColors.current
+    val revealVisibleWidth = if (revealProgress > 0f) {
+        revealSurfaceWidth * revealProgress
+    } else {
+        0.dp
+    }
+    Surface(
+        onClick = onClick,
+        enabled = revealProgress > FolderRevealActionEnabledProgress,
+        modifier = modifier
+            .width(revealVisibleWidth)
+            .heightIn(min = BeamUi.folderHubRowMinHeight),
+        color = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.86f else 0.72f),
+        contentColor = palette.primary,
+        shape = RoundedCornerShape(
+            topStart = 0.dp,
+            topEnd = BeamRadius.lg,
+            bottomEnd = BeamRadius.lg,
+            bottomStart = 0.dp
+        ),
+        border = null
+    ) {
+        Box(
+            modifier = Modifier
+                .width(revealSurfaceWidth)
+                .heightIn(min = BeamUi.folderHubRowMinHeight)
+                .graphicsLayer { alpha = folderRevealContentAlpha(revealProgress) },
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(revealWidth)
+                    .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterVertically)
+            ) {
+                Icon(
+                    imageVector = BeamIcons.MoreVertical,
+                    contentDescription = null,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+                Text(
+                    text = stringResource(R.string.folder_swipe_options),
+                    style = BeamType.caption,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
