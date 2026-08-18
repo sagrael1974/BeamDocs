@@ -24,6 +24,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.contract.sharePlainText
 import com.rafaelpaula.beamdocs.documents.ui.contract.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.FullDocumentPreviewDialog
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewOverlayActions
 
 /**
  * The two overlays that show the scan itself: the full-page preview dialog and
@@ -39,11 +40,7 @@ internal fun PostScanPreviewOverlays(
     isPreviewLoading: Boolean,
     showFullPreview: Boolean,
     showOcrTextViewer: Boolean,
-    onDismissFullPreview: () -> Unit,
-    onDismissOcrTextViewer: () -> Unit,
-    onShare: () -> Unit,
-    onPrint: () -> Unit,
-    onRetryOcr: () -> Unit
+    actions: PostScanPreviewOverlayActions
 ) {
     if (showFullPreview) {
         FullDocumentPreviewDialog(
@@ -52,9 +49,9 @@ internal fun PostScanPreviewOverlays(
             pageBitmap = previewBitmap,
             thumbnailUri = document.thumbnailUri,
             isLoading = isPreviewLoading,
-            onDismiss = onDismissFullPreview,
-            onShare = onShare,
-            onPrint = onPrint
+            onDismiss = actions.onDismissFullPreview,
+            onShare = actions.onShare,
+            onPrint = actions.onPrint
         )
     }
 
@@ -64,7 +61,7 @@ internal fun PostScanPreviewOverlays(
         val textCopiedMessage = stringResource(R.string.ocr_text_copied)
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
-            onDismissRequest = onDismissOcrTextViewer,
+            onDismissRequest = actions.onDismissOcrTextViewer,
             sheetState = sheetState,
             modifier = Modifier.fillMaxHeight(0.92f),
             dragHandle = { BeamBottomSheetDragHandle() },
@@ -88,8 +85,8 @@ internal fun PostScanPreviewOverlays(
                     },
                     onShareText = { text -> sharePlainText(context, text) },
                     onRetryOcr = {
-                        onDismissOcrTextViewer()
-                        onRetryOcr()
+                        actions.onDismissOcrTextViewer()
+                        actions.onRetryOcr()
                     }
                 ),
                 modifier = Modifier.fillMaxHeight()

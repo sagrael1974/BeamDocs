@@ -20,19 +20,15 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDetailsCard
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfoActions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PostScanDetailsSheet(
-    name: String,
-    onNameChange: (String) -> Unit,
-    selectedFolderName: String?,
-    proposedFolderName: String?,
-    dueDateValue: String?,
-    dueDateIsSuggested: Boolean,
-    onDismiss: () -> Unit,
-    onFolderClick: () -> Unit,
-    onDueDateClick: () -> Unit
+    info: PostScanDocumentInfo,
+    actions: PostScanDocumentInfoActions,
+    onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -58,16 +54,7 @@ internal fun PostScanDetailsSheet(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            PostScanDetailsCard(
-                name = name,
-                onNameChange = onNameChange,
-                selectedFolderName = selectedFolderName,
-                proposedFolderName = proposedFolderName,
-                dueDateValue = dueDateValue,
-                dueDateIsSuggested = dueDateIsSuggested,
-                onFolderClick = onFolderClick,
-                onDueDateClick = onDueDateClick
-            )
+            PostScanDetailsCard(info = info, actions = actions)
         }
     }
 }

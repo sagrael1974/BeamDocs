@@ -6,7 +6,13 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.AddReminderSheet
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewActions
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfoActions
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanFolderOverlayActions
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewOverlayActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestionState
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanDocumentInfoFolderPresentation
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanRejectSuggestionPatch
@@ -37,26 +43,28 @@ internal fun PostScanReviewOverlays(
         showCreateFolderDialog = overlays.showCreateFolderDialog,
         folders = folders,
         selectedFolderId = draft.selectedFolderId,
-        onPickFolder = { folderId ->
-            // Manual folder choice ends the Smart folder flow for this review:
-            // the session state (Dismissed / ExplicitNoFolder) blocks folder
-            // auto-apply, and the save-time outcome reflects the user's pick.
-            draft.selectedFolderId = folderId
-            draft.smartFolderAutoApplied = false
-            draft.smartSuggestionState = if (folderId == null) {
-                PostScanSmartSuggestionState.ExplicitNoFolder
-            } else {
-                PostScanSmartSuggestionState.Dismissed
-            }
-            overlays.showFolderPicker = false
-        },
-        onCreateFolderClick = {
-            overlays.showFolderPicker = false
-            overlays.showCreateFolderDialog = true
-        },
-        onDismissFolderPicker = { overlays.showFolderPicker = false },
-        onCreateFolder = actions.onCreateFolder,
-        onDismissCreateFolderDialog = { overlays.showCreateFolderDialog = false }
+        actions = PostScanFolderOverlayActions(
+            onPickFolder = { folderId ->
+                // Manual folder choice ends the Smart folder flow for this review:
+                // the session state (Dismissed / ExplicitNoFolder) blocks folder
+                // auto-apply, and the save-time outcome reflects the user's pick.
+                draft.selectedFolderId = folderId
+                draft.smartFolderAutoApplied = false
+                draft.smartSuggestionState = if (folderId == null) {
+                    PostScanSmartSuggestionState.ExplicitNoFolder
+                } else {
+                    PostScanSmartSuggestionState.Dismissed
+                }
+                overlays.showFolderPicker = false
+            },
+            onCreateFolderClick = {
+                overlays.showFolderPicker = false
+                overlays.showCreateFolderDialog = true
+            },
+            onDismissFolderPicker = { overlays.showFolderPicker = false },
+            onCreateFolder = actions.onCreateFolder,
+            onDismissCreateFolderDialog = { overlays.showCreateFolderDialog = false }
+        )
     )
 
     PostScanReviewInfoSheets(
@@ -120,33 +128,37 @@ private fun PostScanReviewInfoSheets(
             proposedFolderName = presentation.suggestedFolderName
         )
         PostScanDetailsSheet(
-            name = draft.name,
-            onNameChange = {
-                // Editing outside the sheet is picked up at save time: a
-                // corrected auto-applied name lands as CORRECTED, an untouched
-                // proposal as IGNORED_IMPLICIT (postScanFieldOutcome), so no flag
-                // is needed here. The baseline guard in the auto-apply effect
-                // keeps Smart from overwriting the edit.
-                draft.name = it
-            },
-            selectedFolderName = folderPresentation.selectedFolderName,
-            proposedFolderName = folderPresentation.proposedFolderName,
-            dueDateValue = presentation.dueDateValue,
-            dueDateIsSuggested = presentation.dueDateIsSuggested,
-            onDismiss = { sheets.showDetailsSheet = false },
-            onFolderClick = {
-                sheets.showDetailsSheet = false
-                overlays.showFolderPicker = true
-            },
-            onDueDateClick = {
-                sheets.showDetailsSheet = false
-                sheets.openReminderSheet(
-                    presentation.visibleDueDateSuggestion?.dueDate,
-                    presentation.visibleDueDateSuggestion?.let {
-                        DocumentReminderSource.OCR_SUGGESTED
-                    } ?: DocumentReminderSource.MANUAL
-                )
-            }
+            info = PostScanDocumentInfo(
+                name = draft.name,
+                selectedFolderName = folderPresentation.selectedFolderName,
+                proposedFolderName = folderPresentation.proposedFolderName,
+                dueDateValue = presentation.dueDateValue,
+                dueDateIsSuggested = presentation.dueDateIsSuggested
+            ),
+            actions = PostScanDocumentInfoActions(
+                onNameChange = {
+                    // Editing outside the sheet is picked up at save time: a
+                    // corrected auto-applied name lands as CORRECTED, an untouched
+                    // proposal as IGNORED_IMPLICIT (postScanFieldOutcome), so no
+                    // flag is needed here. The baseline guard in the auto-apply
+                    // effect keeps Smart from overwriting the edit.
+                    draft.name = it
+                },
+                onFolderClick = {
+                    sheets.showDetailsSheet = false
+                    overlays.showFolderPicker = true
+                },
+                onDueDateClick = {
+                    sheets.showDetailsSheet = false
+                    sheets.openReminderSheet(
+                        presentation.visibleDueDateSuggestion?.dueDate,
+                        presentation.visibleDueDateSuggestion?.let {
+                            DocumentReminderSource.OCR_SUGGESTED
+                        } ?: DocumentReminderSource.MANUAL
+                    )
+                }
+            ),
+            onDismiss = { sheets.showDetailsSheet = false }
         )
     }
 }
@@ -164,51 +176,55 @@ private fun PostScanReviewSmartSheet(
     if (!overlays.showSmartSuggestionSheet) return
     val suggestion = presentation.smart.suggestion
     PostScanSmartSuggestionSheet(
-        suggestedName = suggestion.name,
-        proposedFolderName = presentation.stripProposedFolderName,
+        input = PostScanSmartSheetInput(
+            suggestedName = suggestion.name,
+            proposedFolderName = presentation.stripProposedFolderName,
+            currentName = draft.name,
+            selectedFolderId = draft.selectedFolderId,
+            isAnalyzing = suggestion.isAnalyzing
+        ),
         folders = folders,
-        selectedFolderId = draft.selectedFolderId,
-        isAnalyzing = suggestion.isAnalyzing,
-        currentName = draft.name,
-        // Ubernehmen: keep or fix. Corrected when the user edited the name or
-        // folder inside the sheet.
-        onConfirm = { draftName, folderId, explicitNoFolder, corrected ->
-            draft.name = draftName
-            draft.selectedFolderId = folderId
-            draft.smartSheetDecision = if (corrected) {
-                PostScanSheetDecision.Corrected
-            } else {
-                PostScanSheetDecision.Confirmed
+        actions = PostScanSmartSheetActions(
+            // Apply: keep or fix. Corrected when the user edited the name or
+            // folder inside the sheet.
+            onConfirm = { draftName, folderId, explicitNoFolder, corrected ->
+                draft.name = draftName
+                draft.selectedFolderId = folderId
+                draft.smartSheetDecision = if (corrected) {
+                    PostScanSheetDecision.Corrected
+                } else {
+                    PostScanSheetDecision.Confirmed
+                }
+                if (explicitNoFolder) {
+                    draft.smartSuggestionState = PostScanSmartSuggestionState.ExplicitNoFolder
+                }
+                overlays.showSmartSuggestionSheet = false
+                runCatching { overlays.smartStripFocusRequester.requestFocus() }
+            },
+            // Reject: revert the draft to baseline AND persist an ignored
+            // fingerprint (both keys) so the suggestion does not return in Detail.
+            // A permanent effect, distinct from cancel.
+            onReject = {
+                val patch = postScanRejectSuggestionPatch(
+                    baselineName = document.displayName,
+                    baselineFolderId = document.folderId
+                )
+                draft.name = patch.name
+                draft.selectedFolderId = patch.folderId
+                draft.smartNameAutoApplied = false
+                draft.smartFolderAutoApplied = false
+                draft.smartSheetDecision = PostScanSheetDecision.Rejected
+                draft.smartSuggestionState = PostScanSmartSuggestionState.Dismissed
+                actions.onIgnoreSmartSuggestion(suggestion.folderName, suggestion.name)
+                overlays.showSmartSuggestionSheet = false
+                runCatching { overlays.smartStripFocusRequester.requestFocus() }
+            },
+            // Cancel / drag-to-dismiss: no decision, no effect on the outcome.
+            onDismiss = {
+                overlays.showSmartSuggestionSheet = false
+                runCatching { overlays.smartStripFocusRequester.requestFocus() }
             }
-            if (explicitNoFolder) {
-                draft.smartSuggestionState = PostScanSmartSuggestionState.ExplicitNoFolder
-            }
-            overlays.showSmartSuggestionSheet = false
-            runCatching { overlays.smartStripFocusRequester.requestFocus() }
-        },
-        // Vorschlag ablehnen: revert the draft to baseline AND persist an ignored
-        // fingerprint (both keys) so the suggestion does not return in Detail. A
-        // permanent effect, distinct from Abbrechen.
-        onReject = {
-            val patch = postScanRejectSuggestionPatch(
-                baselineName = document.displayName,
-                baselineFolderId = document.folderId
-            )
-            draft.name = patch.name
-            draft.selectedFolderId = patch.folderId
-            draft.smartNameAutoApplied = false
-            draft.smartFolderAutoApplied = false
-            draft.smartSheetDecision = PostScanSheetDecision.Rejected
-            draft.smartSuggestionState = PostScanSmartSuggestionState.Dismissed
-            actions.onIgnoreSmartSuggestion(suggestion.folderName, suggestion.name)
-            overlays.showSmartSuggestionSheet = false
-            runCatching { overlays.smartStripFocusRequester.requestFocus() }
-        },
-        // Abbrechen / drag-to-dismiss: no decision, no effect on the outcome.
-        onDismiss = {
-            overlays.showSmartSuggestionSheet = false
-            runCatching { overlays.smartStripFocusRequester.requestFocus() }
-        }
+        )
     )
 }
 
@@ -228,10 +244,12 @@ internal fun PostScanReviewPreviewOverlays(
         isPreviewLoading = preview.isLoading,
         showFullPreview = overlays.showFullPreview,
         showOcrTextViewer = overlays.showOcrTextViewer,
-        onDismissFullPreview = { overlays.showFullPreview = false },
-        onDismissOcrTextViewer = { overlays.showOcrTextViewer = false },
-        onShare = actions.onShare,
-        onPrint = actions.onPrint,
-        onRetryOcr = actions.onRetryOcr
+        actions = PostScanPreviewOverlayActions(
+            onDismissFullPreview = { overlays.showFullPreview = false },
+            onDismissOcrTextViewer = { overlays.showOcrTextViewer = false },
+            onShare = actions.onShare,
+            onPrint = actions.onPrint,
+            onRetryOcr = actions.onRetryOcr
+        )
     )
 }

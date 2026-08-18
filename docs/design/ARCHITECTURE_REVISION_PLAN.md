@@ -963,6 +963,29 @@ extension - its bottom-left alignment only exists inside the card.
 **Still open in 9C.** The seven parameter lists of the sheets, the details card
 and the form column. Baseline 57 -> 52.
 
+**Outcome (9C landed).** The last eight post-scan entries are resolved, and
+**no entry of the post-scan feature remains on the size-gate baseline**.
+
+Five surfaces took parameter objects rather than longer argument lists:
+`PostScanDocumentInfo` / `PostScanDocumentInfoActions` (the info sheet and the
+card inside it were passing the same eight arguments twice),
+`PostScanFolderOverlayActions`, `PostScanPreviewOverlayActions`,
+`PostScanSmartSheetInput` / `PostScanSmartSheetActions`, and
+`PostScanReviewFormState` / `PostScanReviewFormActions` for the twenty-three
+parameter form column. The Smart sheet keeps confirm, reject and dismiss as
+three separate entries: reject persists an ignored fingerprint and dismiss
+persists nothing, so they must not collapse into one "closed" callback.
+
+Three composables were also over the line limit and were split by what they
+draw. `PostScanDetailsCard` is the clearest win: name, folder and due date were
+three copies of the same row, and they are now one `PostScanDetailsRow` with a
+label, a value and an optional Smart hint. The Smart sheet lost its header, name
+field, folder list and decision buttons to siblings; the form column lost its
+scrolling body, leaving the adaptive height calculation and the sticky Save bar.
+
+Baseline 52 -> 44. What remains is `feature/document` (29), the navigation shell
+(7), `feature/signatures` (7) and `feature/settings` (1).
+
 ## Slice 10 — Signatures
 
 Signature contracts take opaque refs; bitmap decode lives in core UI/data.

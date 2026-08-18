@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.FolderPickerSheet
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanFolderOverlayActions
 
 /**
  * The folder picker and the create-folder dialog, which are always shown as a
@@ -17,29 +18,25 @@ internal fun PostScanFolderOverlays(
     showCreateFolderDialog: Boolean,
     folders: List<FolderItem>,
     selectedFolderId: Long?,
-    onPickFolder: (Long?) -> Unit,
-    onCreateFolderClick: () -> Unit,
-    onDismissFolderPicker: () -> Unit,
-    onCreateFolder: (String) -> Unit,
-    onDismissCreateFolderDialog: () -> Unit
+    actions: PostScanFolderOverlayActions
 ) {
     if (showFolderPicker) {
         FolderPickerSheet(
             folders = folders,
             selectedFolderId = selectedFolderId,
             canCreateFolder = true,
-            onPick = onPickFolder,
-            onCreateFolderClick = onCreateFolderClick,
-            onDismiss = onDismissFolderPicker
+            onPick = actions.onPickFolder,
+            onCreateFolderClick = actions.onCreateFolderClick,
+            onDismiss = actions.onDismissFolderPicker
         )
     }
 
     if (showCreateFolderDialog) {
         CreateFolderDialog(
-            onDismiss = onDismissCreateFolderDialog,
+            onDismiss = actions.onDismissCreateFolderDialog,
             onConfirm = { folderName ->
-                onCreateFolder(folderName)
-                onDismissCreateFolderDialog()
+                actions.onCreateFolder(folderName)
+                actions.onDismissCreateFolderDialog()
             }
         )
     }

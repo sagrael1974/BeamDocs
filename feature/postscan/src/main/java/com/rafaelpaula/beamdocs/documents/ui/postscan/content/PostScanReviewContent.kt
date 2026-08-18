@@ -194,28 +194,32 @@ private fun PostScanReviewForm(
         )
     }
     PostScanReviewFormColumn(
-        document = document,
-        previewBitmap = preview.bitmap,
-        isSaving = state.isSaving,
-        isNameValid = draft.name.isNotBlank(),
-        stripRole = presentation.stripRole,
-        suggestion = presentation.smart.suggestion,
-        smartNameAutoApplied = draft.smartNameAutoApplied,
-        stripProposedFolderName = presentation.stripProposedFolderName,
-        smartStripFocusRequester = overlays.smartStripFocusRequester,
-        showOcrRecovery = overlays.showOcrRecovery,
-        dueDateValue = presentation.dueDateValue,
-        dueDateIsSuggested = presentation.dueDateIsSuggested,
-        onOpenFullPreview = { overlays.showFullPreview = true },
-        onOpenOcrTextViewer = { overlays.showOcrTextViewer = true },
-        onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true },
-        onRetryOcr = actions.onRetryOcr,
-        onContinueOcrManually = { overlays.showOcrRecovery = false },
-        onShare = actions.onShare,
-        onAddReminder = { sheets.openReminderSheet(null, DocumentReminderSource.MANUAL) },
-        onSign = { saveReview(false, true) },
-        onDueDateClick = openReminderForDueDate,
-        onSave = { saveReview(false, false) },
-        onDiscard = actions.onRequestDiscardConfirmation
+        state = PostScanReviewFormState(
+            document = document,
+            previewBitmap = preview.bitmap,
+            isSaving = state.isSaving,
+            isNameValid = draft.name.isNotBlank(),
+            stripRole = presentation.stripRole,
+            suggestion = presentation.smart.suggestion,
+            smartNameAutoApplied = draft.smartNameAutoApplied,
+            stripProposedFolderName = presentation.stripProposedFolderName,
+            showOcrRecovery = overlays.showOcrRecovery,
+            dueDateValue = presentation.dueDateValue,
+            dueDateIsSuggested = presentation.dueDateIsSuggested
+        ),
+        actions = PostScanReviewFormActions(
+            onOpenFullPreview = { overlays.showFullPreview = true },
+            onOpenOcrTextViewer = { overlays.showOcrTextViewer = true },
+            onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true },
+            onRetryOcr = actions.onRetryOcr,
+            onContinueOcrManually = { overlays.showOcrRecovery = false },
+            onShare = actions.onShare,
+            onAddReminder = { sheets.openReminderSheet(null, DocumentReminderSource.MANUAL) },
+            onSign = { saveReview(false, true) },
+            onDueDateClick = openReminderForDueDate,
+            onSave = { saveReview(false, false) },
+            onDiscard = actions.onRequestDiscardConfirmation
+        ),
+        smartStripFocusRequester = overlays.smartStripFocusRequester
     )
 }

@@ -51,34 +51,34 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartFolderOption
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PostScanSmartSuggestionSheet(
-    suggestedName: String?,
-    proposedFolderName: String?,
+    input: PostScanSmartSheetInput,
     folders: List<FolderItem>,
-    selectedFolderId: Long?,
-    isAnalyzing: Boolean,
-    currentName: String,
-    onConfirm: (name: String, folderId: Long?, explicitNoFolder: Boolean, corrected: Boolean) -> Unit,
-    onReject: () -> Unit,
-    onDismiss: () -> Unit
+    actions: PostScanSmartSheetActions
 ) {
+    val suggestedName = input.suggestedName
+    val proposedFolderName = input.proposedFolderName
+    val isAnalyzing = input.isAnalyzing
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val palette = BeamColors.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val initialFolderOption = remember(proposedFolderName, selectedFolderId) {
+    val initialFolderOption = remember(proposedFolderName, input.selectedFolderId) {
         when {
             !proposedFolderName.isNullOrBlank() -> PostScanSmartFolderOption.Proposed
-            selectedFolderId != null -> PostScanSmartFolderOption.Existing(selectedFolderId)
+            input.selectedFolderId != null ->
+                PostScanSmartFolderOption.Existing(input.selectedFolderId)
             else -> PostScanSmartFolderOption.NoFolder
         }
     }
     // Slice 4: the field is never empty when the document has a name. Falls back to
     // the current draft when there is no suggested name.
-    val initialDraftName = remember(suggestedName, currentName) {
-        suggestedName?.trim()?.takeIf { it.isNotBlank() } ?: currentName
+    val initialDraftName = remember(suggestedName, input.currentName) {
+        suggestedName?.trim()?.takeIf { it.isNotBlank() } ?: input.currentName
     }
     var draftName by remember(initialDraftName) { mutableStateOf(initialDraftName) }
     var selectedFolderOption by remember(initialFolderOption) { mutableStateOf(initialFolderOption) }
@@ -97,7 +97,12 @@ internal fun PostScanSmartSuggestionSheet(
         }
         val nameEdited = draftName.trim() != initialDraftName.trim()
         val folderEdited = selectedFolderOption != initialFolderOption
-        onConfirm(draftName.trim(), resolvedFolderId, explicitNoFolder, nameEdited || folderEdited)
+        actions.onConfirm(
+            draftName.trim(),
+            resolvedFolderId,
+            explicitNoFolder,
+            nameEdited || folderEdited
+        )
     }
     val listItemColors = ListItemDefaults.colors(
         containerColor = Color.Transparent,
@@ -107,7 +112,7 @@ internal fun PostScanSmartSuggestionSheet(
         trailingIconColor = palette.secondary
     )
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = actions.onDismiss,
         sheetState = sheetState,
         dragHandle = { BeamBottomSheetDragHandle() },
         shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
@@ -121,59 +126,14 @@ internal fun PostScanSmartSuggestionSheet(
                 .padding(bottom = BeamUi.space24),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                Icon(
-                    imageVector = BeamIcons.Sparkle,
-                    contentDescription = null,
-                    tint = palette.secondary,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-                Text(
-                    text = stringResource(R.string.smart_edit_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = palette.text,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(
-                text = if (isAnalyzing) {
-                    stringResource(R.string.smart_analyzing_body)
-                } else {
-                    stringResource(R.string.smart_postscan_sheet_body)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textSub
-            )
+            SmartSheetHeader(isAnalyzing = isAnalyzing)
 
-            OutlinedTextField(
-                value = draftName,
-                onValueChange = { draftName = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.review_document_name_label)) },
-                singleLine = false,
-                maxLines = 2,
+            SmartSheetNameField(
+                draftName = draftName,
+                onDraftNameChange = { draftName = it },
                 enabled = !isAnalyzing,
-                // Done only dismisses the keyboard — it must never trigger
-                // Übernehmen. Keyboard submit with three differently-consequential
-                // actions is an easy path to an accidental accept (§9).
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
-                supportingText = if (!isAnalyzing && suggestedName.isNullOrBlank()) {
-                    {
-                        Text(
-                            text = stringResource(R.string.smart_no_strong_suggestion),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                } else {
-                    null
-                }
+                showNoSuggestionHint = !isAnalyzing && suggestedName.isNullOrBlank(),
+                onKeyboardDone = { keyboardController?.hide() }
             )
 
             Text(
@@ -184,52 +144,14 @@ internal fun PostScanSmartSuggestionSheet(
                 modifier = Modifier.padding(top = BeamUi.space4)
             )
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = palette.surface,
-                shape = RoundedCornerShape(BeamRadius.lg),
-                border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-            ) {
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)
-                ) {
-                    if (!proposedFolderName.isNullOrBlank()) {
-                        item {
-                            PostScanSmartFolderOptionRow(
-                                label = proposedFolderName,
-                                supportingText = stringResource(R.string.smart_proposed_folder),
-                                icon = BeamIcons.Sparkle,
-                                selected = selectedFolderOption == PostScanSmartFolderOption.Proposed,
-                                colors = listItemColors,
-                                enabled = !isAnalyzing,
-                                onClick = { selectedFolderOption = PostScanSmartFolderOption.Proposed }
-                            )
-                        }
-                    }
-                    item {
-                        PostScanSmartFolderOptionRow(
-                            label = stringResource(R.string.no_folder),
-                            supportingText = stringResource(R.string.smart_no_folder_option_body),
-                            icon = BeamIcons.FolderSelected,
-                            selected = selectedFolderOption == PostScanSmartFolderOption.NoFolder,
-                            colors = listItemColors,
-                            enabled = !isAnalyzing,
-                            onClick = { selectedFolderOption = PostScanSmartFolderOption.NoFolder }
-                        )
-                    }
-                    items(folders, key = { it.id }) { folder ->
-                        PostScanSmartFolderOptionRow(
-                            label = folder.name,
-                            supportingText = null,
-                            icon = BeamIcons.Folder,
-                            selected = selectedFolderOption == PostScanSmartFolderOption.Existing(folder.id),
-                            colors = listItemColors,
-                            enabled = !isAnalyzing,
-                            onClick = { selectedFolderOption = PostScanSmartFolderOption.Existing(folder.id) }
-                        )
-                    }
-                }
-            }
+            SmartSheetFolderOptions(
+                proposedFolderName = proposedFolderName,
+                folders = folders,
+                selectedOption = selectedFolderOption,
+                onSelect = { selectedFolderOption = it },
+                enabled = !isAnalyzing,
+                colors = listItemColors
+            )
 
             if (!isAnalyzing && suggestedName.isNullOrBlank() && proposedFolderName.isNullOrBlank()) {
                 Text(
@@ -239,42 +161,181 @@ internal fun PostScanSmartSuggestionSheet(
                 )
             }
 
-            // Übernehmen (primary) / Vorschlag ablehnen (secondary, highlighted) /
-            // Abbrechen (secondary, neutral). Reject carries a permanent effect
-            // (ignored fingerprint), so it is visually and verbally distinct from
-            // Abbrechen but not destructive-red — nothing is deleted (§9).
-            Button(
-                onClick = confirm,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.buttonHeight),
-                enabled = canConfirm,
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
-            ) {
-                Text(stringResource(R.string.smart_apply))
-            }
-            OutlinedButton(
-                onClick = onReject,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.minTouchTarget),
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
-            ) {
+            SmartSheetDecisionButtons(
+                canConfirm = canConfirm,
+                onConfirm = confirm,
+                onReject = actions.onReject,
+                onDismiss = actions.onDismiss
+            )
+        }
+    }
+}
+
+@Composable
+private fun SmartSheetHeader(isAnalyzing: Boolean) {
+    val palette = BeamColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        Icon(
+            imageVector = BeamIcons.Sparkle,
+            contentDescription = null,
+            tint = palette.secondary,
+            modifier = Modifier.size(BeamUi.iconMd)
+        )
+        Text(
+            text = stringResource(R.string.smart_edit_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = palette.text,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+    Text(
+        text = if (isAnalyzing) {
+            stringResource(R.string.smart_analyzing_body)
+        } else {
+            stringResource(R.string.smart_postscan_sheet_body)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = palette.textSub
+    )
+}
+
+@Composable
+private fun SmartSheetNameField(
+    draftName: String,
+    onDraftNameChange: (String) -> Unit,
+    enabled: Boolean,
+    showNoSuggestionHint: Boolean,
+    onKeyboardDone: () -> Unit
+) {
+    OutlinedTextField(
+        value = draftName,
+        onValueChange = onDraftNameChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.review_document_name_label)) },
+        singleLine = false,
+        maxLines = 2,
+        enabled = enabled,
+        // Done only dismisses the keyboard - it must never trigger the apply
+        // action. Keyboard submit with three differently-consequential actions is
+        // an easy path to an accidental accept.
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onKeyboardDone() }),
+        supportingText = if (showNoSuggestionHint) {
+            {
                 Text(
-                    text = stringResource(R.string.smart_reject_suggestion),
-                    maxLines = 1,
+                    text = stringResource(R.string.smart_no_strong_suggestion),
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.minTouchTarget)
-            ) {
-                Text(stringResource(R.string.cancel))
+        } else {
+            null
+        }
+    )
+}
+
+@Composable
+private fun SmartSheetFolderOptions(
+    proposedFolderName: String?,
+    folders: List<FolderItem>,
+    selectedOption: PostScanSmartFolderOption,
+    onSelect: (PostScanSmartFolderOption) -> Unit,
+    enabled: Boolean,
+    colors: ListItemColors
+) {
+    val palette = BeamColors.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = palette.surface,
+        shape = RoundedCornerShape(BeamRadius.lg),
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
+    ) {
+        LazyColumn(modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)) {
+            if (!proposedFolderName.isNullOrBlank()) {
+                item {
+                    PostScanSmartFolderOptionRow(
+                        label = proposedFolderName,
+                        supportingText = stringResource(R.string.smart_proposed_folder),
+                        icon = BeamIcons.Sparkle,
+                        selected = selectedOption == PostScanSmartFolderOption.Proposed,
+                        colors = colors,
+                        enabled = enabled,
+                        onClick = { onSelect(PostScanSmartFolderOption.Proposed) }
+                    )
+                }
+            }
+            item {
+                PostScanSmartFolderOptionRow(
+                    label = stringResource(R.string.no_folder),
+                    supportingText = stringResource(R.string.smart_no_folder_option_body),
+                    icon = BeamIcons.FolderSelected,
+                    selected = selectedOption == PostScanSmartFolderOption.NoFolder,
+                    colors = colors,
+                    enabled = enabled,
+                    onClick = { onSelect(PostScanSmartFolderOption.NoFolder) }
+                )
+            }
+            items(folders, key = { it.id }) { folder ->
+                PostScanSmartFolderOptionRow(
+                    label = folder.name,
+                    supportingText = null,
+                    icon = BeamIcons.Folder,
+                    selected = selectedOption == PostScanSmartFolderOption.Existing(folder.id),
+                    colors = colors,
+                    enabled = enabled,
+                    onClick = { onSelect(PostScanSmartFolderOption.Existing(folder.id)) }
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun SmartSheetDecisionButtons(
+    canConfirm: Boolean,
+    onConfirm: () -> Unit,
+    onReject: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    // Apply (primary) / reject the suggestion (secondary, highlighted) / cancel
+    // (secondary, neutral). Reject carries a permanent effect - an ignored
+    // fingerprint - so it is visually and verbally distinct from cancel, but not
+    // destructive-red: nothing is deleted.
+    Button(
+        onClick = onConfirm,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.buttonHeight),
+        enabled = canConfirm,
+        shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+    ) {
+        Text(stringResource(R.string.smart_apply))
+    }
+    OutlinedButton(
+        onClick = onReject,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget),
+        shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+    ) {
+        Text(
+            text = stringResource(R.string.smart_reject_suggestion),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+    TextButton(
+        onClick = onDismiss,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
+    ) {
+        Text(stringResource(R.string.cancel))
     }
 }
 

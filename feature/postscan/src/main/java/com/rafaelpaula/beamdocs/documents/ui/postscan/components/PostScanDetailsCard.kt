@@ -20,38 +20,41 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 
+/**
+ * Name, folder and due date as three rows of the same shape: label, value, an
+ * optional Smart hint and a chevron. Only the name row is edited in place; the
+ * other two hand over to their own surface.
+ */
 @Composable
 internal fun PostScanDetailsCard(
-    name: String,
-    onNameChange: (String) -> Unit,
-    selectedFolderName: String?,
-    proposedFolderName: String?,
-    dueDateValue: String?,
-    dueDateIsSuggested: Boolean,
-    onFolderClick: () -> Unit,
-    onDueDateClick: () -> Unit
+    info: PostScanDocumentInfo,
+    actions: PostScanDocumentInfoActions
 ) {
     val palette = postScanPalette()
-    val hasProposedFolder = selectedFolderName == null && proposedFolderName != null
-    val folderValue = selectedFolderName
-        ?: proposedFolderName
-        ?: stringResource(R.string.no_folder)
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val policy = BeamUi.adaptivePolicyFor(
             width = maxWidth,
             fontScale = LocalDensity.current.fontScale
         )
-        val rowMinHeight = if (policy.useLargeTextRows) BeamUi.largeTextRowMinHeight else BeamUi.minTouchTarget
+        val rowMinHeight = if (policy.useLargeTextRows) {
+            BeamUi.largeTextRowMinHeight
+        } else {
+            BeamUi.minTouchTarget
+        }
+        val wrapLabels = policy.allowFunctionalTextWrap
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -60,188 +63,216 @@ internal fun PostScanDetailsCard(
             border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
         ) {
             Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = rowMinHeight)
-                        .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.PdfDocument,
-                        contentDescription = null,
-                        tint = palette.textMuted,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.review_document_name_label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = palette.textMuted,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        BasicTextField(
-                            value = name,
-                            onValueChange = onNameChange,
-                            singleLine = false,
-                            maxLines = 2,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                color = palette.text,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                            decorationBox = { innerTextField ->
-                                Box {
-                                    if (name.isBlank()) {
-                                        Text(
-                                            text = stringResource(R.string.rename_empty_error),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = palette.danger,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    innerTextField()
-                                }
-                            }
-                        )
-                    }
-                    Icon(
-                        imageVector = BeamIcons.Edit,
-                        contentDescription = null,
-                        tint = palette.primary,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
-                }
-
+                PostScanDetailsNameRow(
+                    name = info.name,
+                    onNameChange = actions.onNameChange,
+                    rowMinHeight = rowMinHeight,
+                    wrapLabels = wrapLabels
+                )
                 HorizontalDivider(color = palette.borderSoft)
-
-                Surface(
-                    onClick = onFolderClick,
-                    color = palette.surface
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = rowMinHeight)
-                            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                    ) {
-                        Icon(
-                            imageVector = BeamIcons.Folder,
-                            contentDescription = null,
-                            tint = palette.textMuted,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.review_folder_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.textMuted,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = folderValue,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (selectedFolderName == null && !hasProposedFolder) {
-                                    palette.textMuted
-                                } else {
-                                    palette.text
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (hasProposedFolder) {
-                                Text(
-                                    text = stringResource(R.string.smart_proposed_folder),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = palette.primary,
-                                    maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = BeamIcons.ChevronRight,
-                            contentDescription = null,
-                            tint = palette.textTertiary,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                    }
-                }
-
+                PostScanDetailsFolderRow(
+                    info = info,
+                    onClick = actions.onFolderClick,
+                    rowMinHeight = rowMinHeight,
+                    wrapLabels = wrapLabels
+                )
                 HorizontalDivider(color = palette.borderSoft)
-
-                Surface(
-                    onClick = onDueDateClick,
-                    color = palette.surface
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = rowMinHeight)
-                            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                    ) {
-                        Icon(
-                            imageVector = BeamIcons.Reminder,
-                            contentDescription = null,
-                            tint = palette.textMuted,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.reminder_due_date_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.textMuted,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = dueDateValue ?: stringResource(R.string.post_scan_due_date_add),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (dueDateValue == null) palette.textMuted else palette.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (dueDateIsSuggested) {
-                                Text(
-                                    text = stringResource(R.string.reminder_ocr_suggestion_title),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = palette.primary,
-                                    maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = BeamIcons.ChevronRight,
-                            contentDescription = null,
-                            tint = palette.textTertiary,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                    }
-                }
+                PostScanDetailsDueDateRow(
+                    info = info,
+                    onClick = actions.onDueDateClick,
+                    rowMinHeight = rowMinHeight,
+                    wrapLabels = wrapLabels
+                )
             }
         }
     }
+}
+
+@Composable
+private fun PostScanDetailsNameRow(
+    name: String,
+    onNameChange: (String) -> Unit,
+    rowMinHeight: Dp,
+    wrapLabels: Boolean
+) {
+    val palette = postScanPalette()
+    PostScanDetailsRow(
+        icon = BeamIcons.PdfDocument,
+        rowMinHeight = rowMinHeight,
+        trailingIcon = BeamIcons.Edit,
+        trailingTint = palette.primary
+    ) {
+        PostScanDetailsLabel(
+            text = stringResource(R.string.review_document_name_label),
+            wrapLabels = wrapLabels
+        )
+        BasicTextField(
+            value = name,
+            onValueChange = onNameChange,
+            singleLine = false,
+            maxLines = 2,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                color = palette.text,
+                fontWeight = FontWeight.SemiBold
+            ),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { innerTextField ->
+                Box {
+                    if (name.isBlank()) {
+                        Text(
+                            text = stringResource(R.string.rename_empty_error),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.danger,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    innerTextField()
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun PostScanDetailsFolderRow(
+    info: PostScanDocumentInfo,
+    onClick: () -> Unit,
+    rowMinHeight: Dp,
+    wrapLabels: Boolean
+) {
+    val palette = postScanPalette()
+    val hasProposedFolder = info.selectedFolderName == null && info.proposedFolderName != null
+    Surface(onClick = onClick, color = palette.surface) {
+        PostScanDetailsRow(
+            icon = BeamIcons.Folder,
+            rowMinHeight = rowMinHeight,
+            trailingIcon = BeamIcons.ChevronRight,
+            trailingTint = palette.textTertiary
+        ) {
+            PostScanDetailsLabel(
+                text = stringResource(R.string.review_folder_label),
+                wrapLabels = wrapLabels
+            )
+            PostScanDetailsValue(
+                text = info.selectedFolderName
+                    ?: info.proposedFolderName
+                    ?: stringResource(R.string.no_folder),
+                muted = info.selectedFolderName == null && !hasProposedFolder
+            )
+            if (hasProposedFolder) {
+                PostScanDetailsHint(
+                    text = stringResource(R.string.smart_proposed_folder),
+                    wrapLabels = wrapLabels
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PostScanDetailsDueDateRow(
+    info: PostScanDocumentInfo,
+    onClick: () -> Unit,
+    rowMinHeight: Dp,
+    wrapLabels: Boolean
+) {
+    val palette = postScanPalette()
+    Surface(onClick = onClick, color = palette.surface) {
+        PostScanDetailsRow(
+            icon = BeamIcons.Reminder,
+            rowMinHeight = rowMinHeight,
+            trailingIcon = BeamIcons.ChevronRight,
+            trailingTint = palette.textTertiary
+        ) {
+            PostScanDetailsLabel(
+                text = stringResource(R.string.reminder_due_date_label),
+                wrapLabels = wrapLabels
+            )
+            PostScanDetailsValue(
+                text = info.dueDateValue ?: stringResource(R.string.post_scan_due_date_add),
+                muted = info.dueDateValue == null
+            )
+            if (info.dueDateIsSuggested) {
+                PostScanDetailsHint(
+                    text = stringResource(R.string.reminder_ocr_suggestion_title),
+                    wrapLabels = wrapLabels
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PostScanDetailsRow(
+    icon: ImageVector,
+    rowMinHeight: Dp,
+    trailingIcon: ImageVector,
+    trailingTint: Color,
+    content: @Composable () -> Unit
+) {
+    val palette = postScanPalette()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = rowMinHeight)
+            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = palette.textMuted,
+            modifier = Modifier.size(BeamUi.iconSm)
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        ) {
+            content()
+        }
+        Icon(
+            imageVector = trailingIcon,
+            contentDescription = null,
+            tint = trailingTint,
+            modifier = Modifier.size(BeamUi.iconSm)
+        )
+    }
+}
+
+@Composable
+private fun PostScanDetailsLabel(text: String, wrapLabels: Boolean) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = postScanPalette().textMuted,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = if (wrapLabels) 2 else 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun PostScanDetailsValue(text: String, muted: Boolean) {
+    val palette = postScanPalette()
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = if (muted) palette.textMuted else palette.text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun PostScanDetailsHint(text: String, wrapLabels: Boolean) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = postScanPalette().primary,
+        maxLines = if (wrapLabels) 2 else 1,
+        overflow = TextOverflow.Ellipsis
+    )
 }

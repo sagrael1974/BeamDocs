@@ -47,29 +47,9 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPreview
  */
 @Composable
 internal fun PostScanReviewFormColumn(
-    document: DocumentDetailUiModel,
-    previewBitmap: Bitmap?,
-    isSaving: Boolean,
-    isNameValid: Boolean,
-    stripRole: PostScanSmartStripRole,
-    suggestion: PostScanSmartSuggestion,
-    smartNameAutoApplied: Boolean,
-    stripProposedFolderName: String?,
-    smartStripFocusRequester: FocusRequester,
-    showOcrRecovery: Boolean,
-    dueDateValue: String?,
-    dueDateIsSuggested: Boolean,
-    onOpenFullPreview: () -> Unit,
-    onOpenOcrTextViewer: () -> Unit,
-    onOpenSmartSheet: () -> Unit,
-    onRetryOcr: () -> Unit,
-    onContinueOcrManually: () -> Unit,
-    onShare: () -> Unit,
-    onAddReminder: () -> Unit,
-    onSign: () -> Unit,
-    onDueDateClick: () -> Unit,
-    onSave: () -> Unit,
-    onDiscard: () -> Unit
+    state: PostScanReviewFormState,
+    actions: PostScanReviewFormActions,
+    smartStripFocusRequester: FocusRequester
 ) {
     val palette = postScanPalette()
     BeamAdaptiveContent { metrics ->
@@ -88,89 +68,106 @@ internal fun PostScanReviewFormColumn(
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .background(palette.bg)
-                        .padding(
-                            horizontal = metrics.screenPaddingHorizontal,
-                            vertical = BeamUi.space8
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                ) {
-                    PreviewBox(
-                        document = document,
-                        height = previewHeight,
-                        pageBitmap = previewBitmap,
-                        onClick = onOpenFullPreview,
-                        showTextChip = !document.extractedText.isNullOrBlank(),
-                        onTextClick = onOpenOcrTextViewer
-                    )
-
-                    if (stripRole == PostScanSmartStripRole.Smart) {
-                        // One strip: whether Smart auto-named the document or only
-                        // proposes a value, the whole strip and its single text
-                        // action open the Smart sheet. Never Dokumentinfo (F2),
-                        // never inline folder creation (F14).
-                        SmartReviewStrip(
-                            modifier = Modifier.focusRequester(smartStripFocusRequester),
-                            isAnalyzing = suggestion.isAnalyzing,
-                            autoApplied = smartNameAutoApplied,
-                            suggestedName = suggestion.name,
-                            proposedFolderName = stripProposedFolderName,
-                            keptPrivate = suggestion.namePrivacyKeptPrivate,
-                            onOpenSheet = onOpenSmartSheet
-                        )
-                    }
-
-                    if (document.ocrStatus.needsRecovery && showOcrRecovery) {
-                        InlineOcrRecovery(
-                            status = document.ocrStatus,
-                            hasReadableText = !document.extractedText.isNullOrBlank(),
-                            onRetry = onRetryOcr,
-                            onContinueManually = onContinueOcrManually
-                        )
-                    }
-
-                    PostScanToolRail(
-                        onShare = onShare,
-                        // F6: the bell-icon "Remind" action must open the reminder
-                        // sheet, not Dokumentinfo.
-                        onAdd = onAddReminder,
-                        // "Sign now" saves + opens signing, but no longer flags the
-                        // doc for the removed "to sign" queue (requiresSignature
-                        // stays a dormant, always-false column).
-                        onSign = onSign,
-                        canSign = isNameValid
-                    )
-
-                    if (dueDateValue != null) {
-                        PostScanDueDateRow(
-                            dueDateValue = dueDateValue,
-                            dueDateIsSuggested = dueDateIsSuggested,
-                            onClick = onDueDateClick
-                        )
-                    }
-
-                    if (document.sourceType == SOURCE_TYPE_IMPORT) {
-                        Text(
-                            text = stringResource(R.string.import_original_unchanged),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                PostScanReviewScrollColumn(
+                    state = state,
+                    actions = actions,
+                    smartStripFocusRequester = smartStripFocusRequester,
+                    previewHeight = previewHeight,
+                    horizontalPadding = metrics.screenPaddingHorizontal,
+                    modifier = Modifier.weight(1f)
+                )
 
                 PostScanSaveBar(
-                    isNameValid = isNameValid,
-                    isSaving = isSaving,
+                    isNameValid = state.isNameValid,
+                    isSaving = state.isSaving,
                     horizontalPadding = metrics.screenPaddingHorizontal,
                     bottomPadding = metrics.adaptivePolicy.bottomBarContentPadding,
-                    onSave = onSave,
-                    onDiscard = onDiscard
+                    onSave = actions.onSave,
+                    onDiscard = actions.onDiscard
                 )
             }
+        }
+    }
+}
+
+/** Everything above the sticky Save bar, in the order the reviewer reads it. */
+@Composable
+private fun PostScanReviewScrollColumn(
+    state: PostScanReviewFormState,
+    actions: PostScanReviewFormActions,
+    smartStripFocusRequester: FocusRequester,
+    previewHeight: Dp,
+    horizontalPadding: Dp,
+    modifier: Modifier = Modifier
+) {
+    val palette = postScanPalette()
+    val document = state.document
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .background(palette.bg)
+            .padding(horizontal = horizontalPadding, vertical = BeamUi.space8),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    ) {
+        PreviewBox(
+            document = document,
+            height = previewHeight,
+            pageBitmap = state.previewBitmap,
+            onClick = actions.onOpenFullPreview,
+            showTextChip = !document.extractedText.isNullOrBlank(),
+            onTextClick = actions.onOpenOcrTextViewer
+        )
+
+        if (state.stripRole == PostScanSmartStripRole.Smart) {
+            // One strip: whether Smart auto-named the document or only proposes a
+            // value, the whole strip and its single text action open the Smart
+            // sheet. Never Dokumentinfo (F2), never inline folder creation (F14).
+            SmartReviewStrip(
+                modifier = Modifier.focusRequester(smartStripFocusRequester),
+                isAnalyzing = state.suggestion.isAnalyzing,
+                autoApplied = state.smartNameAutoApplied,
+                suggestedName = state.suggestion.name,
+                proposedFolderName = state.stripProposedFolderName,
+                keptPrivate = state.suggestion.namePrivacyKeptPrivate,
+                onOpenSheet = actions.onOpenSmartSheet
+            )
+        }
+
+        if (document.ocrStatus.needsRecovery && state.showOcrRecovery) {
+            InlineOcrRecovery(
+                status = document.ocrStatus,
+                hasReadableText = !document.extractedText.isNullOrBlank(),
+                onRetry = actions.onRetryOcr,
+                onContinueManually = actions.onContinueOcrManually
+            )
+        }
+
+        PostScanToolRail(
+            onShare = actions.onShare,
+            // F6: the bell-icon "Remind" action must open the reminder sheet, not
+            // Dokumentinfo.
+            onAdd = actions.onAddReminder,
+            // "Sign now" saves + opens signing, but no longer flags the doc for the
+            // removed "to sign" queue (requiresSignature stays a dormant,
+            // always-false column).
+            onSign = actions.onSign,
+            canSign = state.isNameValid
+        )
+
+        if (state.dueDateValue != null) {
+            PostScanDueDateRow(
+                dueDateValue = state.dueDateValue,
+                dueDateIsSuggested = state.dueDateIsSuggested,
+                onClick = actions.onDueDateClick
+            )
+        }
+
+        if (document.sourceType == SOURCE_TYPE_IMPORT) {
+            Text(
+                text = stringResource(R.string.import_original_unchanged),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

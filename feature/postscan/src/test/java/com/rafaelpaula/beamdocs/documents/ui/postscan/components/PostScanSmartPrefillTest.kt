@@ -51,7 +51,7 @@ class PostScanSmartPrefillTest {
         )
         assertTrue(source.contains("onDocumentInfo = { sheets.showDetailsSheet = true }"))
         // The strip has exactly one destination, and it is the Smart sheet.
-        assertTrue(formColumnSource.contains("onOpenSheet = onOpenSmartSheet"))
+        assertTrue(formColumnSource.contains("onOpenSheet = actions.onOpenSmartSheet"))
         assertFalse(formColumnSource.contains("onDocumentInfo"))
     }
 
