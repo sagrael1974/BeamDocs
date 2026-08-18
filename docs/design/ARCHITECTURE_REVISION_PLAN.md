@@ -1296,6 +1296,36 @@ decision, so the string stays and the question is recorded below.
 
 ---
 
+## Slice 12E — Core UI premium primitives
+
+The last three parameter baselines outside a protected feature, all in
+`core/ui/components`: `PremiumRow` and `SearchIconButton` in
+`BeamPremiumSurfaces.kt`, and `BeamSearchBar` in its own file.
+
+**Outcome (12E landed).** All three entries are resolved and removed, and none
+of them was refactored. Grepping the call sites first showed that all three are
+dead: `PremiumRow` appeared only in the four preview rows of its own file,
+`SearchIconButton` and `BeamSearchBar` nowhere at all. They are shared
+design-system API with no consumer, so a parameter object would have been
+structure built around code that should be deleted.
+
+`BeamSearchBar.kt` is deleted whole. It was also never a working search field —
+it rendered a `Text`, and its `onQueryChange` parameter was never called. The
+live search entry points are `TopLevelInlineSearchRow`, `DocumentsTopBar` /
+`DocumentsRootTopBars`, `HomeTopBar` and `FolderHubHeaders`, which build their
+own affordance from `BeamIcons.Search` and `BeamUi` tokens.
+
+`PremiumContentCard` stays: it is the surface behind `HomeDocumentCard` and is
+already inside the 8-parameter limit. The `BeamUi.searchIconButtonVisualSize`
+and `BeamUi.inputHeight` tokens stay too — `FolderHubHeaders`,
+`FolderPickerSheet` and `SettingsSharedComponents` still use them.
+
+Both files are named after what remains, so no rename was needed. The size-gate
+baseline goes 68 → 65, and every remaining entry now sits in a protected
+feature or in the navigation shell.
+
+---
+
 # Part 5 — Closing the baseline
 
 ## Slice 1B — Zero tolerance
@@ -1338,6 +1368,7 @@ build.
 | 11 Settings | low | — | landed 2026-08-18 |
 | 12A/B/C UI splits | low | billing (12B) | 3 |
 | 12D Text viewer | low | — | 3 |
+| 12E Core UI primitives | low | — | 3 |
 | 1B Baseline closure | low | — | all |
 
 Cheap set, no protected behaviour: **1A, 3, 4A, 12A, 12C**. Start here.
