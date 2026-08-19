@@ -1,9 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,9 +18,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rafaelpaula.beamdocs.core.notifications.NotificationPermission
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
@@ -318,7 +314,7 @@ private fun rememberPostScanReviewActions(
                         source = source,
                         notificationsEnabled =
                             reminderOption == DocumentReminderOption.NONE ||
-                                context.canPostNotifications()
+                                NotificationPermission.canPost(context)
                     )
                 )
             },
@@ -328,11 +324,6 @@ private fun rememberPostScanReviewActions(
         )
     }
 }
-
-private fun Context.canPostNotifications(): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
-        PackageManager.PERMISSION_GRANTED
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
+import com.rafaelpaula.beamdocs.core.notifications.NotificationPermission
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
@@ -257,11 +258,7 @@ private fun DetailReminderSheet(
                     reminderOption = reminderOption,
                     source = source,
                     notificationsEnabled = reminderOption == DocumentReminderOption.NONE ||
-                        android.os.Build.VERSION.SDK_INT < 33 ||
-                        androidx.core.content.ContextCompat.checkSelfPermission(
-                            context,
-                            android.Manifest.permission.POST_NOTIFICATIONS
-                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        NotificationPermission.canPost(context)
                 )
             )
             overlays.showReminderSheet = false

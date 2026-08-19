@@ -914,13 +914,6 @@ class ModuleDependencyDirectionTest {
                 removalPlan = "replace the File-backed thumbnail representation with a core:storage presentation contract in the thumbnail follow-up",
             ),
             FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt",
-                patternIds = setOf("android-context"),
-                owner = "Post-scan screen split",
-                reason = "the oversized post-scan screen still uses Context for a presentation-side Android integration",
-                removalPlan = "move the integration into a dedicated post-scan host as part of the planned screen split",
-            ),
-            FeaturePlatformBoundaryBaseline(
                 sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/StagedPreSaveHeaderRecognitionUseCase.kt",
                 patternIds = setOf("raw-path-api"),
                 owner = "Pre-save OCR boundary",

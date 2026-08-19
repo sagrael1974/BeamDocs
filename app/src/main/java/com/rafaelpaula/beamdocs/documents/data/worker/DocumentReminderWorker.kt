@@ -1,19 +1,17 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
-import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.notifications.NotificationPermission
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -30,7 +28,7 @@ class DocumentReminderWorker @AssistedInject constructor(
             ?: return Result.failure()
         val reminder = remindersRepository.getReminder(reminderId) ?: return Result.success()
         if (reminder.isPending) return Result.success()
-        if (!context.canPostNotifications()) return Result.success()
+        if (!NotificationPermission.canPost(context)) return Result.success()
 
         ensureChannel()
         val privateText = context.getString(R.string.reminder_notification_private_body)
@@ -71,11 +69,6 @@ class DocumentReminderWorker @AssistedInject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
-
-    private fun Context.canPostNotifications(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
 
     private fun com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder.notificationId(): Int =
         reminderId.hashCode()
