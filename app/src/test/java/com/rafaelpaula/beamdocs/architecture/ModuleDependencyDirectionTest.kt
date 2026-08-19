@@ -969,22 +969,6 @@ class ModuleDependencyDirectionTest {
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableFunction,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components/MoveToFolderDialog.kt",
-                subject = "MoveToFolderDialog",
-                owner = "Documents list split",
-                reason = "pre-existing composable predates the 120-line limit",
-                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableFunction,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/viewer/DocumentViewer.kt",
-                subject = "DocumentOcrPanel",
-                owner = "PDF viewer split",
-                reason = "pre-existing composable predates the 120-line limit",
-                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 8)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableFunction,
                 sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SignatureSettingsScreen.kt",
                 subject = "SignatureSettingsScreen",
                 owner = "Settings route split",

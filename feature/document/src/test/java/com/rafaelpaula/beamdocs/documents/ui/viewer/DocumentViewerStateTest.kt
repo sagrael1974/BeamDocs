@@ -383,4 +383,42 @@ class DocumentViewerStateTest {
             )
         )
     }
+
+    @Test
+    fun `expansion progress spans the travel between the collapsed anchor and the top`() {
+        assertEquals(
+            0f,
+            ocrPanelExpansionProgress(collapsedOffsetPx = 800f, renderedOffsetPx = 800f),
+            0f
+        )
+        assertEquals(
+            0.5f,
+            ocrPanelExpansionProgress(collapsedOffsetPx = 800f, renderedOffsetPx = 400f),
+            0f
+        )
+        assertEquals(
+            1f,
+            ocrPanelExpansionProgress(collapsedOffsetPx = 800f, renderedOffsetPx = 0f),
+            0f
+        )
+    }
+
+    @Test
+    fun `expansion progress clamps an overshooting offset and a zero-travel anchor`() {
+        assertEquals(
+            1f,
+            ocrPanelExpansionProgress(collapsedOffsetPx = 800f, renderedOffsetPx = -120f),
+            0f
+        )
+        assertEquals(
+            0f,
+            ocrPanelExpansionProgress(collapsedOffsetPx = 800f, renderedOffsetPx = 900f),
+            0f
+        )
+        assertEquals(
+            1f,
+            ocrPanelExpansionProgress(collapsedOffsetPx = 0f, renderedOffsetPx = 0f),
+            0f
+        )
+    }
 }

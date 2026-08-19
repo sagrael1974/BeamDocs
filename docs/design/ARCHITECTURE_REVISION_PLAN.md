@@ -1629,6 +1629,33 @@ either force a fake refactor or push the boundary somewhere worse.
 A review date is a prompt to re-justify, not an expiry that auto-fails the
 build.
 
+The baseline is drained in groups, one module family at a time, before the
+gate is switched to zero tolerance.
+
+**Group C — `:feature:document` (landed).** The two composable-length entries
+the documents slices left behind are resolved, so `:feature:document` carries
+no baseline entry at all (17 → 15).
+
+`DocumentOcrPanel` (200 lines) moved out of `DocumentViewer.kt` into its own
+file together with the panel's pure logic, and split into three parts that
+state what each one owns: `DocumentOcrPanel` computes the anchors,
+`OcrPanelStateEffects` holds the four effects that are the only writers of the
+panel position while a drag, a fling or a predictive back is running, and
+`OcrPanelSheetLayer` renders the moving sheet. The semantics actions and the
+two modifiers became plain functions, and the expansion-progress formula became
+`ocrPanelExpansionProgress`, testable next to the anchor maths.
+
+The one thing that is not a move: the sheet layer returns early when the sheet
+is not mounted instead of computing modifiers it would not use. The panel is
+rendered by `DocumentViewer.kt`, which is 607 → 279 lines.
+
+`MoveToFolderDialog` (147 lines) split against its own structure:
+`MoveToFolderSheetContent`, one `MoveTargetRow` for the “no folder” entry and
+every folder row (they were duplicated), and `CreateFolderDialog`, which now
+states the trim-and-confirm rule once instead of in the enabled flag and the
+click handler separately. The name-length guard stays with the state that
+holds the name.
+
 ---
 
 # Sequencing
