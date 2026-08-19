@@ -945,14 +945,6 @@ class ModuleDependencyDirectionTest {
         val sizeGateBaseline = listOf(
             SizeGateBaseline(
                 gate = SizeGate.ComposableFunction,
-                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/NavGraph.kt",
-                subject = "NavGraph",
-                owner = "Navigation host split",
-                reason = "pre-existing composable predates the 120-line limit",
-                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableFunction,
                 sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SignatureSettingsScreen.kt",
                 subject = "SignatureSettingsScreen",
                 owner = "Settings route split",

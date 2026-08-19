@@ -74,7 +74,13 @@ class ScanBoundaryTest {
 
     @Test
     fun appShellMapsActivityResultThroughCoreScannerBeforeCallingViewModel() {
-        val source = projectFile("app/src/main/java/com/rafaelpaula/beamdocs/navigation/NavGraph.kt").readText()
+        // The shell's scan wiring is split across the launcher holder and its
+        // effects; the boundary is what matters, not which file holds it.
+        val source = listOf(
+            "app/src/main/java/com/rafaelpaula/beamdocs/navigation/NavGraph.kt",
+            "app/src/main/java/com/rafaelpaula/beamdocs/navigation/ScanFlowLaunchers.kt",
+            "app/src/main/java/com/rafaelpaula/beamdocs/navigation/ScanFlowEffects.kt"
+        ).joinToString(separator = System.lineSeparator()) { path -> projectFile(path).readText() }
 
         assertTrue(source.contains("scannerClient.startScan("))
         assertTrue(source.contains("onLaunchRequest = { request ->"))
