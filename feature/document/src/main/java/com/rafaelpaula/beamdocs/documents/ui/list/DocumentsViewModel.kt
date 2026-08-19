@@ -1,80 +1,52 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
-import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommandRejection
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommandResult
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommands
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCountResult
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderMoveRequest
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderMoveResult
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
-import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
-import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
+import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
-import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
-import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
-import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
-import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreateFromQueryPolicy
-import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
-import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.debounce
 import javax.inject.Inject
 
+/**
+ * The documents list workspace: screen state, the event channel and which action runs when.
+ *
+ * The read side lives in [DocumentsListStreams]; the write side is split by responsibility across
+ * [DocumentsDocumentActions], [DocumentsFolderActions] and [DocumentsStartupMaintenance]. Each of
+ * them receives [events] as a call parameter rather than returning its events, because the order
+ * in which an action announces itself is behaviour: a move clears the selection after it has been
+ * announced, a folder delete leaves the filter before it is announced, and a document delete
+ * leaves the selection before its count is announced.
+ */
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(
     private val repository: DocumentsRepository,
-    private val pendingScanSessionRepository: PendingScanSessionRepository,
-    private val remindersRepository: DocumentRemindersRepository,
-    private val folderCommands: FolderCommands,
+    private val listStreams: DocumentsListStreams,
+    private val documentActions: DocumentsDocumentActions,
+    private val folderActions: DocumentsFolderActions,
+    private val startupMaintenance: DocumentsStartupMaintenance,
+    private val telemetry: DocumentsListTelemetry,
     private val settingsRepository: DocumentSettingsRepository,
-    private val analytics: AnalyticsTracker,
-    private val errorTracker: ErrorTracker,
-    private val stringResourceProvider: StringResourceProvider,
-    private val ocrScheduler: OcrScheduler,
-    private val deleteDocumentReminder: DeleteDocumentReminderUseCase,
-    private val thumbnailRepairScheduler: DocumentThumbnailRepairScheduler,
-    private val dispatchers: CoroutineDispatchers,
-    private val privacyLogger: PrivacyLogger
+    private val analytics: AnalyticsTracker
 ) : ViewModel() {
 
     init {
-        scheduleStartupMaintenance()
+        startupMaintenance.schedule(viewModelScope)
     }
+
+    private val emitter = DocumentsListEventEmitter()
+    val events = emitter.events
 
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
@@ -152,266 +124,40 @@ class DocumentsViewModel @Inject constructor(
 
     private var fullLibraryStatePrewarmStarted = false
 
-    val folders: StateFlow<List<FolderItem>> = folderCommands.observeFolders()
+    val folders: StateFlow<List<FolderItem>> = folderActions.observeFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val filterInputs = combine(
-        _topLevelMode,
-        currentFilter,
-        categoryFilter,
-        folders,
-        quickFilter
-    ) { mode: DocumentsTopLevelMode,
-        filter: FolderFilter,
-        category: String?,
-        folderList: List<FolderItem>,
-        activeQuickFilter: QuickFilter? ->
-        FilterInputs(mode, filter, category, folderList, activeQuickFilter)
-    }
-
-    // Kept outside the filter combine on purpose: re-subscribing these sources on every
-    // filter change made the library reload from Room, so the screen rendered one stale
-    // frame (unfiltered documents) before the folder content arrived.
-    private val documentsSource: Flow<DocumentsSourceData> = flow {
-        emitAll(
-            combine(
-                repository.getDocuments(),
-                remindersRepository.observeCommittedReminders(),
-                resolvedThumbnails
-            ) { docs: List<DocumentItem>,
-                reminders: List<DocumentReminder>,
-                thumbnailMap: Map<Long, ResolvedThumbnail> ->
-                DocumentsSourceData(documents = docs, reminders = reminders, thumbnails = thumbnailMap)
-            }
-        )
-    }
-
-    @OptIn(kotlinx.coroutines.FlowPreview::class)
-    val uiState: StateFlow<DocumentsUiState> = combine(
-        searchQuery.debounce(300),
-        sortOrder,
-        filterInputs,
-        documentsSource
-    ) { query: String, order: SortOrder, filters: FilterInputs, source: DocumentsSourceData ->
-        val catFilter = filters.categoryFilter
-        val folderList = filters.folders
-        val folderNamesById = folderList.associate { folder -> folder.id to folder.name }
-        val activeQuickFilter = filters.quickFilter
-        val docs = source.documents
-        val reminders = source.reminders
-        val thumbnailMap = source.thumbnails
-        val startedAt = System.currentTimeMillis()
-        val filter = filters.folderFilter
-        val sortedDocs = when (order) {
-            SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
-            SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
-            SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
-            SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
-            SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
-        }
-
-        val mapped = sortedDocs.map { doc ->
-            val name = doc.folderId?.let(folderNamesById::get)
-            doc.toUiModel()
-                .withResolvedThumbnail(thumbnailMap[doc.id])
-                .copy(folderName = name)
-        }
-        val allReminderUiModels = buildReminderUiModels(
-            reminders = reminders,
-            documents = mapped,
-            includeMissingDocuments = true
-        )
-        val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
-
-        val nowMillis = System.currentTimeMillis()
-        val homeViewCounts = HomeViewCounts(
-            all = mapped.size,
-            unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
-            recent = applyQuickFilter(mapped, QuickFilter.Recent, nowMillis).size,
-            thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
-            receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
-            invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
-        )
-
-        val filteredByView = when (filters.topLevelMode) {
-            DocumentsTopLevelMode.Favorites -> mapped.filter { it.isFavorite }
-            DocumentsTopLevelMode.Home,
-            DocumentsTopLevelMode.Folders -> when (filter) {
-                is FolderFilter.All -> mapped
-                is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
-                is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
-            }
-        }
-
-        val filteredByCat = if (catFilter != null) {
-            filteredByView.filter { it.category == catFilter }
-        } else {
-            filteredByView
-        }
-
-        val quickFilteredDocs = applyQuickFilter(
-            documents = filteredByCat,
-            filter = activeQuickFilter,
-            nowMillis = nowMillis
-        )
-
-        val finalDocs = if (query.isNotBlank()) {
-            quickFilteredDocs.filter { uiModel ->
-                val translatedCategory = uiModel.categoryLabel?.let { stringResourceProvider.getString(it) }
-                DocumentSearchMatcher.matchesSearchQuery(uiModel, query, translatedCategory)
-            }
-        } else {
-            quickFilteredDocs
-        }
-
-        val state = if (
-            finalDocs.isEmpty() &&
-            filters.topLevelMode != DocumentsTopLevelMode.Favorites &&
-            filter is FolderFilter.All &&
-            query.isEmpty() &&
-            mapped.isEmpty() &&
-            folderList.isEmpty() &&
-            activeQuickFilter == null
-        ) {
-            DocumentsUiState.Empty
-        } else {
-            DocumentsUiState.Success(
-                documents = finalDocs,
-                homeViewCounts = homeViewCounts,
-                homeReminders = homeReminderUiModels,
-                allReminders = allReminderUiModels
-            )
-        }
-        logUiStateTiming(
-            startedAt = startedAt,
-            inputCount = docs.size,
-            finalCount = finalDocs.size,
-            folderCount = folderList.size,
-            reminderCount = reminders.size,
-            queryActive = query.isNotBlank(),
-            quickFilterActive = activeQuickFilter != null,
-            state = when (state) {
-                DocumentsUiState.Empty -> "empty"
-                is DocumentsUiState.Success -> "success"
-                is DocumentsUiState.Error -> "error"
-                DocumentsUiState.Loading -> "loading"
-            }
-        )
-        DocumentsUiStateEmission(
-            state = state,
-            documents = docs,
-            isCompleteLibrary = true
-        )
-    }.flowOn(dispatchers.default)
-        .onEach { emission ->
-            thumbnailResolver.updateCurrentThumbnailRefs(
-                documents = emission.documents,
-                isCompleteLibrary = emission.isCompleteLibrary
-            )
-        }
-        .map { emission ->
-            emission.state
-        }
-        .catch { e ->
-            privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))
-            errorTracker.logNonFatal(e, "documents_load_failed")
-            emit(DocumentsUiState.Error(R.string.error_load_failed))
-        }.stateIn(
+    val uiState: StateFlow<DocumentsUiState> = listStreams.library(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = DocumentsUiState.Loading
+        inputs = DocumentsListStreamInputs(
+            searchQuery = searchQuery,
+            sortOrder = sortOrder,
+            topLevelMode = _topLevelMode,
+            folderFilter = currentFilter,
+            categoryFilter = categoryFilter,
+            quickFilter = quickFilter,
+            folders = folders,
+            thumbnails = resolvedThumbnails
+        ),
+        onEmission = ::updateCurrentThumbnailRefs
     )
 
-    private val homeRecentDocuments = combine(
-        repository.getRecentDocuments(HOME_RECENT_PREVIEW_LIMIT),
-        repository.getRecentDocuments(RECENT_LIMIT)
-    ) { previewDocs, recentDocs ->
-        HomeRecentDocuments(previewDocs = previewDocs, recentDocs = recentDocs)
-    }
-
-    val homeUiState: StateFlow<DocumentsUiState> = combine(
-        homeRecentDocuments,
-        repository.getDocumentCount(),
-        remindersRepository.observeCommittedReminders(),
-        resolvedThumbnails,
-        folders
-    ) { homeRecent: HomeRecentDocuments,
-        documentCount: Int,
-        reminders: List<DocumentReminder>,
-        thumbnailMap: Map<Long, ResolvedThumbnail>,
-        folderList: List<FolderItem> ->
-        val startedAt = System.currentTimeMillis()
-        val docs = homeRecent.previewDocs
-        val folderNamesById = folderList.associate { folder -> folder.id to folder.name }
-        val mapped = docs.map { doc ->
-            val name = doc.folderId?.let(folderNamesById::get)
-            doc.toUiModel()
-                .withResolvedThumbnail(thumbnailMap[doc.id])
-                .copy(folderName = name)
-        }
-        val allReminderUiModels = buildReminderUiModels(
-            reminders = reminders,
-            documents = mapped,
-            includeMissingDocuments = true
-        )
-        val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
-        val nowMillis = System.currentTimeMillis()
-        val state = if (documentCount == 0 && folderList.isEmpty() && homeReminderUiModels.isEmpty()) {
-            DocumentsUiState.Empty
-        } else {
-            DocumentsUiState.Success(
-                documents = mapped,
-                homeViewCounts = HomeViewCounts(
-                    all = documentCount,
-                    unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
-                    recent = homeRecent.recentDocs.size,
-                    thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
-                    receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
-                    invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
-                ),
-                homeReminders = homeReminderUiModels,
-                allReminders = allReminderUiModels
-            )
-        }
-        logUiStateTiming(
-            startedAt = startedAt,
-            inputCount = docs.size,
-            finalCount = mapped.size,
-            folderCount = folderList.size,
-            reminderCount = reminders.size,
-            queryActive = false,
-            quickFilterActive = false,
-            state = when (state) {
-                DocumentsUiState.Empty -> "home_empty"
-                is DocumentsUiState.Success -> "home_success"
-                is DocumentsUiState.Error -> "home_error"
-                DocumentsUiState.Loading -> "home_loading"
-            }
-        )
-        DocumentsUiStateEmission(
-            state = state,
-            documents = docs,
-            isCompleteLibrary = false
-        )
-    }.flowOn(dispatchers.default)
-        .onEach { emission ->
-            thumbnailResolver.updateCurrentThumbnailRefs(
-                documents = emission.documents,
-                isCompleteLibrary = emission.isCompleteLibrary
-            )
-        }
-        .map { emission ->
-            emission.state
-        }
-        .catch { e ->
-            privacyLogger.error(SafeErrorCode.of("documents_home_observe_failed"))
-            errorTracker.logNonFatal(e, "documents_home_load_failed")
-            emit(DocumentsUiState.Error(R.string.error_load_failed))
-        }.stateIn(
+    val homeUiState: StateFlow<DocumentsUiState> = listStreams.home(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = DocumentsUiState.Success(documents = emptyList())
+        folders = folders,
+        thumbnails = resolvedThumbnails,
+        onEmission = ::updateCurrentThumbnailRefs
     )
+
+    private fun updateCurrentThumbnailRefs(
+        documents: List<DocumentItem>,
+        isCompleteLibrary: Boolean
+    ) {
+        thumbnailResolver.updateCurrentThumbnailRefs(
+            documents = documents,
+            isCompleteLibrary = isCompleteLibrary
+        )
+    }
 
     fun prewarmFullLibraryState() {
         if (fullLibraryStatePrewarmStarted) return
@@ -422,21 +168,11 @@ class DocumentsViewModel @Inject constructor(
     }
 
     fun onRouteEntered(mode: DocumentsTopLevelMode, filterKey: String?) {
-        logRouteEvent(
-            event = "route_entered",
-            mode = mode,
-            filterKey = filterKey,
-            phase = "navigation"
-        )
+        telemetry.routeEntered(mode, filterKey)
     }
 
     fun onListFirstDraw(mode: DocumentsTopLevelMode, filterKey: String?) {
-        logRouteEvent(
-            event = "list_first_draw",
-            mode = mode,
-            filterKey = filterKey,
-            phase = "draw"
-        )
+        telemetry.listFirstDraw(mode, filterKey)
     }
 
     fun requestThumbnail(documentId: Long, thumbnailRef: String?) {
@@ -449,62 +185,98 @@ class DocumentsViewModel @Inject constructor(
 
     fun onAction(action: DocumentsAction) {
         when (action) {
-            is DocumentsAction.DeleteClick -> deleteDocument(action.id)
+            is DocumentsAction.DeleteClick ->
+                launchAction { documentActions.requestDeleteConfirmation(emitter, listOf(action.id)) }
             is DocumentsAction.ToggleSelection -> toggleSelection(action.id)
             is DocumentsAction.ClearSelection -> clearSelection()
             is DocumentsAction.BulkMoveOpened -> analytics.trackBulkMoveOpened(_selectedDocumentIds.value.size)
             is DocumentsAction.SingleMoveOpened -> analytics.trackSingleMoveOpened()
-            is DocumentsAction.MoveToFolder -> moveSelectedToFolder(action.folderId)
-            is DocumentsAction.CreateAndMoveToFolder -> createAndMoveToFolder(action.name)
-            is DocumentsAction.MoveDocumentToFolder -> moveDocumentToFolder(action.documentId, action.folderId)
-            is DocumentsAction.CreateAndMoveDocumentToFolder -> createAndMoveDocumentToFolder(action.documentId, action.name)
-            is DocumentsAction.DeleteSelected -> deleteSelected()
-            is DocumentsAction.ShareSelected -> shareSelected()
-            is DocumentsAction.ShareClick -> shareDocument(action.document.id)
-            is DocumentsAction.ConfirmDelete -> confirmDelete(action.ids)
-            is DocumentsAction.ToggleFavorite -> toggleFavorite(action.id, action.isFavorite)
-            is DocumentsAction.SetFilter -> setFilter(action.filter)
-            is DocumentsAction.RequestDeleteFolder -> requestDeleteFolder(action.folder)
-            is DocumentsAction.ConfirmDeleteFolder -> confirmDeleteFolder(action.folderId)
-            is DocumentsAction.RenameFolder -> renameFolder(action.folderId, action.newName)
-            is DocumentsAction.SetFolderPinned -> setFolderPinned(action.folderId, action.pinned)
-            is DocumentsAction.CreateFolder -> createFolder(action.name)
-            is DocumentsAction.CreateFolderFromSearch -> createFolderFromSearch(action.query)
-            is DocumentsAction.SetCategoryFilter -> setCategoryFilter(action.category)
-            is DocumentsAction.SetQuickFilter -> setQuickFilter(action.filter)
-            is DocumentsAction.DeleteReminder -> deleteReminder(action.reminderId)
+            is DocumentsAction.MoveToFolder -> withSelection { ids ->
+                folderActions.moveSelection(
+                    events = emitter,
+                    ids = ids,
+                    folderId = action.folderId,
+                    clearSelection = ::clearSelection
+                )
+            }
+            is DocumentsAction.CreateAndMoveToFolder -> withSelection { ids ->
+                folderActions.createAndMoveSelection(
+                    events = emitter,
+                    ids = ids,
+                    name = action.name,
+                    clearSelection = ::clearSelection
+                )
+            }
+            is DocumentsAction.MoveDocumentToFolder ->
+                launchAction { folderActions.moveDocument(emitter, action.documentId, action.folderId) }
+            is DocumentsAction.CreateAndMoveDocumentToFolder ->
+                launchAction { folderActions.createAndMoveDocument(emitter, action.documentId, action.name) }
+            is DocumentsAction.DeleteSelected ->
+                withSelection { ids -> documentActions.requestDeleteConfirmation(emitter, ids) }
+            is DocumentsAction.ShareSelected ->
+                withSelection { ids -> documentActions.share(emitter, ids, asSelection = true) }
+            is DocumentsAction.ShareClick ->
+                launchAction { documentActions.share(emitter, listOf(action.document.id), asSelection = false) }
+            is DocumentsAction.ConfirmDelete -> launchAction {
+                documentActions.confirmDelete(emitter, action.ids) { deleted ->
+                    _selectedDocumentIds.value -= deleted.toSet()
+                }
+            }
+            is DocumentsAction.ToggleFavorite ->
+                launchAction { documentActions.toggleFavorite(emitter, action.id, action.isFavorite) }
+            is DocumentsAction.SetFilter -> _currentFilter.value = action.filter
+            is DocumentsAction.RequestDeleteFolder ->
+                launchAction { folderActions.requestDelete(emitter, action.folder) }
+            is DocumentsAction.ConfirmDeleteFolder -> launchAction {
+                folderActions.confirmDelete(emitter, action.folderId) {
+                    leaveFilterOnDeletedFolder(action.folderId)
+                }
+            }
+            is DocumentsAction.RenameFolder ->
+                launchAction { folderActions.rename(emitter, action.folderId, action.newName) }
+            is DocumentsAction.SetFolderPinned -> launchAction {
+                folderActions.setPinned(
+                    events = emitter,
+                    folderId = action.folderId,
+                    pinned = action.pinned,
+                    currentPinnedCount = folders.value.count { it.isPinned }
+                )
+            }
+            is DocumentsAction.CreateFolder ->
+                launchAction { folderActions.create(emitter, action.name) }
+            is DocumentsAction.CreateFolderFromSearch ->
+                launchAction { folderActions.createFromSearch(emitter, action.query, folders.value) }
+            is DocumentsAction.SetCategoryFilter -> _categoryFilter.value = action.category
+            is DocumentsAction.SetQuickFilter -> _quickFilter.value = action.filter
+            is DocumentsAction.DeleteReminder ->
+                launchAction { documentActions.deleteReminder(emitter, action.reminderId) }
 
-            is DocumentsAction.SignNow -> signDocument(action.id)
+            is DocumentsAction.SignNow -> launchAction { documentActions.sign(emitter, action.id) }
 
             else -> Unit // Handled by Route
         }
     }
 
-    private fun signDocument(id: Long) {
-        viewModelScope.launch {
-            try {
-                _events.emit(DocumentsEvent.NavigateToSignDocument(id))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "sign_document_action_failed")
-                _events.emit(DocumentsEvent.Error(R.string.signature_error_document))
-            }
-        }
+    private fun launchAction(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
     }
 
-    private fun toggleFavorite(id: Long, isFavorite: Boolean) {
-        viewModelScope.launch {
-            try {
-                repository.updateFavorite(id, isFavorite)
-                _events.emit(DocumentsEvent.FavoriteChanged(isFavorite))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "toggle_favorite_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
-            }
-        }
+    /**
+     * The selection is read when the action is dispatched, not when its coroutine starts, so an
+     * action always operates on the rows that were selected when the user triggered it.
+     */
+    private fun withSelection(block: suspend (List<Long>) -> Unit) {
+        val ids = _selectedDocumentIds.value.toList()
+        viewModelScope.launch { block(ids) }
     }
 
-    private val _events = kotlinx.coroutines.flow.MutableSharedFlow<DocumentsEvent>(extraBufferCapacity = 10)
-    val events = _events.asSharedFlow()
+    /** A filter pointing at a folder that no longer exists falls back to the full library. */
+    private fun leaveFilterOnDeletedFolder(folderId: Long) {
+        val current = _currentFilter.value
+        if (current is FolderFilter.Folder && current.id == folderId) {
+            _currentFilter.value = FolderFilter.All
+        }
+    }
 
     private fun toggleSelection(id: Long) {
         val current = _selectedDocumentIds.value
@@ -527,492 +299,7 @@ class DocumentsViewModel @Inject constructor(
             analytics.trackSelectionCleared(currentCount)
         }
     }
-
-    private fun setFilter(filter: FolderFilter) {
-        _currentFilter.value = filter
-    }
-
-    private fun setCategoryFilter(category: String?) {
-        _categoryFilter.value = category
-    }
-
-    private fun setQuickFilter(filter: QuickFilter?) {
-        _quickFilter.value = filter
-    }
-
-    private fun moveSelectedToFolder(folderId: Long?) {
-        val ids = _selectedDocumentIds.value.toList()
-        if (ids.isEmpty()) return
-
-        viewModelScope.launch {
-            moveDocuments(
-                ids = ids,
-                folderId = folderId,
-                clearSelectionAfterMove = true,
-                analyticsSource = MoveAnalyticsSource.Bulk
-            )
-        }
-    }
-
-    private fun createAndMoveToFolder(name: String) {
-        val ids = _selectedDocumentIds.value.toList()
-        if (ids.isEmpty()) return
-
-        viewModelScope.launch {
-            when (val result = folderCommands.createForMove(name)) {
-                is FolderCommandResult.Created -> moveDocuments(
-                    ids = ids,
-                    folderId = result.folderId,
-                    clearSelectionAfterMove = true,
-                    analyticsSource = MoveAnalyticsSource.Bulk,
-                    knownFolderName = name
-                )
-                else -> emitFolderFailure(result, "create_move_failed", R.string.error_folder_create_failed)
-            }
-        }
-    }
-
-    private fun shareSelected() =
-        shareDocuments(_selectedDocumentIds.value.toList(), asSelection = true)
-
-    private fun shareDocument(id: Long) = shareDocuments(listOf(id), asSelection = false)
-
-    /**
-     * Both share paths re-read the rows they are about to share: a list row carries no resolved
-     * artifact path (slice 4C-4), and the share sheet is a user action on a bounded selection, so
-     * one read per shared document is affordable where one per list emit would not be.
-     */
-    private fun shareDocuments(ids: List<Long>, asSelection: Boolean) {
-        if (ids.isEmpty()) return
-
-        viewModelScope.launch {
-            try {
-                val documents = ids.mapNotNull { repository.getDocument(it) }
-                if (documents.isEmpty()) {
-                    _events.emit(DocumentsEvent.Error(R.string.error_share_no_app))
-                    return@launch
-                }
-                _events.emit(
-                    if (asSelection) {
-                        DocumentsEvent.ShareSelectedDocuments(documents)
-                    } else {
-                        DocumentsEvent.ShareDocument(documents.first())
-                    }
-                )
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "share_selected_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_share_no_app))
-            }
-        }
-    }
-
-    private fun deleteSelected() {
-        val ids = _selectedDocumentIds.value.toList()
-        if (ids.isEmpty()) return
-
-        viewModelScope.launch {
-            _events.emit(DocumentsEvent.RequestDeleteConfirmation(ids))
-        }
-    }
-
-    private fun deleteDocument(id: Long) {
-        viewModelScope.launch {
-            _events.emit(DocumentsEvent.RequestDeleteConfirmation(listOf(id)))
-        }
-    }
-
-    private fun confirmDelete(ids: List<Long>) {
-        if (ids.isEmpty()) return
-
-        viewModelScope.launch {
-            try {
-                ids.forEach { id ->
-                    ocrScheduler.cancel(id)
-                    repository.deleteDocument(id)
-                }
-                _selectedDocumentIds.value -= ids.toSet()
-                _events.emit(DocumentsEvent.DocumentsDeleted(ids.size))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "confirm_delete_document_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
-            }
-        }
-    }
-
-    private fun deleteReminder(reminderId: String) {
-        viewModelScope.launch {
-            try {
-                deleteDocumentReminder(reminderId)
-                _events.emit(DocumentsEvent.ReminderDeleted)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "delete_reminder_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
-            }
-        }
-    }
-
-    private fun moveDocumentToFolder(documentId: Long, folderId: Long?) {
-        viewModelScope.launch {
-            moveDocuments(
-                ids = listOf(documentId),
-                folderId = folderId,
-                clearSelectionAfterMove = false,
-                analyticsSource = MoveAnalyticsSource.Single
-            )
-        }
-    }
-
-    private fun createAndMoveDocumentToFolder(documentId: Long, name: String) {
-        viewModelScope.launch {
-            when (val result = folderCommands.createForMove(name)) {
-                is FolderCommandResult.Created -> moveDocuments(
-                    ids = listOf(documentId),
-                    folderId = result.folderId,
-                    clearSelectionAfterMove = false,
-                    analyticsSource = MoveAnalyticsSource.Single,
-                    knownFolderName = name
-                )
-                else -> emitFolderFailure(result, "create_single_move_failed", R.string.error_folder_create_failed)
-            }
-        }
-    }
-
-    private suspend fun moveDocuments(
-        ids: List<Long>,
-        folderId: Long?,
-        clearSelectionAfterMove: Boolean,
-        analyticsSource: MoveAnalyticsSource,
-        knownFolderName: String? = null
-    ) {
-        val result = folderCommands.move(
-            FolderMoveRequest(
-                documentIds = ids,
-                targetFolderId = folderId,
-                knownFolderName = knownFolderName
-            )
-        )
-
-        when (result) {
-            is FolderMoveResult.NothingToMove -> Unit
-            is FolderMoveResult.AlreadyInTarget -> {
-                trackMoveCompleted(analyticsSource, result.documentCount, MOVE_TARGET_SAME_NOOP)
-                if (clearSelectionAfterMove) clearSelection()
-            }
-            is FolderMoveResult.Moved -> {
-                trackMoveCompleted(analyticsSource, result.documentCount, moveTargetType(folderId))
-                _events.emit(
-                    DocumentsEvent.DocumentsMoved(result.documentCount, result.folderName, folderId)
-                )
-                if (clearSelectionAfterMove) clearSelection()
-            }
-            is FolderMoveResult.Failed -> {
-                errorTracker.logNonFatal(result.cause, "move_documents_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_move_failed))
-            }
-        }
-    }
-
-    /** Maps a rejected or failed folder command to the message the list already showed for it. */
-    private suspend fun emitFolderFailure(
-        result: FolderCommandResult,
-        errorCode: String,
-        @StringRes genericMessageRes: Int
-    ) {
-        val messageRes = when (result) {
-            is FolderCommandResult.Rejected -> when (result.reason) {
-                FolderCommandRejection.NAME_ALREADY_EXISTS -> R.string.error_folder_already_exists
-                FolderCommandRejection.NAME_TOO_LONG -> R.string.error_folder_name_too_long
-                FolderCommandRejection.PIN_LIMIT_REACHED -> R.string.folder_pin_limit_reached
-            }
-            is FolderCommandResult.Failed -> {
-                errorTracker.logNonFatal(result.cause, errorCode)
-                genericMessageRes
-            }
-            else -> return
-        }
-        _events.emit(DocumentsEvent.Error(messageRes))
-    }
-
-    private fun trackMoveCompleted(source: MoveAnalyticsSource, count: Int, targetType: String) {
-        when (source) {
-            MoveAnalyticsSource.Bulk -> analytics.trackBulkMoveCompleted(count, targetType)
-            MoveAnalyticsSource.Single -> analytics.trackSingleMoveCompleted(targetType)
-        }
-    }
-
-    private fun moveTargetType(folderId: Long?): String {
-        return if (folderId == null) MOVE_TARGET_UNFILED else MOVE_TARGET_FOLDER
-    }
-
-    private fun requestDeleteFolder(folder: FolderItem) {
-        viewModelScope.launch {
-            when (val result = folderCommands.documentCountIn(folder.id)) {
-                is FolderCountResult.Counted ->
-                    _events.emit(DocumentsEvent.ShowFolderOptions(folder, result.documentCount))
-                is FolderCountResult.Failed -> {
-                    errorTracker.logNonFatal(result.cause, "request_delete_folder_failed")
-                    _events.emit(DocumentsEvent.Error(R.string.error_load_failed))
-                }
-            }
-        }
-    }
-
-    private fun confirmDeleteFolder(folderId: Long) {
-        viewModelScope.launch {
-            when (val result = folderCommands.deleteKeepingDocuments(folderId)) {
-                is FolderCommandResult.Deleted -> {
-                    // If we are currently filtering by this folder, go back to ALL
-                    val current = _currentFilter.value
-                    if (current is FolderFilter.Folder && current.id == folderId) {
-                        _currentFilter.value = FolderFilter.All
-                    }
-
-                    _events.emit(DocumentsEvent.FolderDeleted(result.documentCount))
-                }
-                else -> emitFolderFailure(result, "confirm_delete_folder_failed", R.string.error_delete_failed)
-            }
-        }
-    }
-
-    private fun renameFolder(folderId: Long, newName: String) {
-        viewModelScope.launch {
-            when (val result = folderCommands.rename(folderId, newName)) {
-                is FolderCommandResult.Renamed -> _events.emit(DocumentsEvent.FolderRenamed)
-                else -> emitFolderFailure(result, "rename_folder_failed", R.string.error_folder_rename_failed)
-            }
-        }
-    }
-
-    private fun setFolderPinned(folderId: Long, pinned: Boolean) {
-        viewModelScope.launch {
-            val result = folderCommands.setPinned(
-                folderId = folderId,
-                pinned = pinned,
-                currentPinnedCount = folders.value.count { it.isPinned }
-            )
-            when (result) {
-                is FolderCommandResult.PinChanged ->
-                    _events.emit(DocumentsEvent.FolderPinnedChanged(result.pinned))
-                else -> emitFolderFailure(result, "set_folder_pinned_failed", R.string.error_save_changes_failed)
-            }
-        }
-    }
-
-    private fun createFolder(name: String) {
-        viewModelScope.launch {
-            when (val result = folderCommands.create(name)) {
-                is FolderCommandResult.Created -> {
-                    val folder = result.folder ?: return@launch
-                    _events.emit(DocumentsEvent.FolderCreated(folder))
-                }
-                else -> emitFolderFailure(result, "create_folder_failed", R.string.error_folder_create_failed)
-            }
-        }
-    }
-
-    private fun createFolderFromSearch(query: String) {
-        viewModelScope.launch {
-            val folderName = FolderHubCreateFromQueryPolicy.candidate(query, folders.value)
-            if (folderName == null) {
-                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_from_search_invalid))
-                return@launch
-            }
-            when (val result = folderCommands.create(folderName)) {
-                is FolderCommandResult.Created -> {
-                    val folder = result.folder ?: FolderItem(
-                        id = result.folderId,
-                        name = folderName,
-                        createdAt = System.currentTimeMillis()
-                    )
-                    _events.emit(DocumentsEvent.FolderCreatedFromSearch(folder))
-                }
-                else -> emitFolderFailure(result, "create_folder_from_search_failed", R.string.error_folder_create_failed)
-            }
-        }
-    }
-
-    private fun scheduleStartupMaintenance() {
-        viewModelScope.launch {
-            delay(STARTUP_MAINTENANCE_DELAY_MS)
-            cleanupStalePendingDrafts()
-            enqueueThumbnailRepair()
-        }
-    }
-
-    private suspend fun cleanupStalePendingDrafts() {
-        val startedAt = System.currentTimeMillis()
-        try {
-            val cutoffMillis = System.currentTimeMillis() - PENDING_DRAFT_CLEANUP_AGE_MS
-            val deletedIds = repository.cleanupPendingDocumentsOlderThan(cutoffMillis)
-            val sessionCleanupResult = pendingScanSessionRepository.cleanupExpiredSessions()
-            deletedIds.forEach(ocrScheduler::cancel)
-            if (deletedIds.isNotEmpty()) {
-                privacyLogger.debug(
-                    SafeErrorCode.of("stale_pending_drafts_cleaned"),
-                    PrivacyMetadata.of("count" to PrivacySafeString.count(deletedIds.size))
-                )
-            }
-            if (sessionCleanupResult.deletedSessionCount > 0) {
-                privacyLogger.debug(
-                    SafeErrorCode.of("stale_pending_sessions_cleaned"),
-                    PrivacyMetadata.of("count" to PrivacySafeString.count(sessionCleanupResult.deletedSessionCount))
-                )
-            }
-            logCleanupPendingDraftsTiming(startedAt, status = "ready", deletedCount = deletedIds.size)
-        } catch (e: Exception) {
-            errorTracker.logNonFatal(e, "cleanup_pending_drafts_failed")
-            logCleanupPendingDraftsTiming(startedAt, status = "failed", deletedCount = 0)
-        }
-    }
-
-    private fun enqueueThumbnailRepair() {
-        val startedAt = System.currentTimeMillis()
-        try {
-            thumbnailRepairScheduler.enqueue()
-            privacyLogger.debug(
-                SafeErrorCode.of("thumbnail_repair_enqueue_timing"),
-                PrivacyMetadata.of(
-                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
-                    "status" to PrivacySafeString.safe("enqueued")
-                )
-            )
-        } catch (e: Exception) {
-            errorTracker.logNonFatal(e, "enqueue_thumbnail_repair_failed")
-            privacyLogger.warn(
-                SafeErrorCode.of("thumbnail_repair_enqueue_timing"),
-                PrivacyMetadata.of(
-                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
-                    "status" to PrivacySafeString.safe("failed")
-                )
-            )
-        }
-    }
-
-    private fun logUiStateTiming(
-        startedAt: Long,
-        inputCount: Int,
-        finalCount: Int,
-        folderCount: Int,
-        reminderCount: Int,
-        queryActive: Boolean,
-        quickFilterActive: Boolean,
-        state: String
-    ) {
-        privacyLogger.debug(
-            SafeErrorCode.of("documents_ui_state_timing"),
-            PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
-                "inputCount" to PrivacySafeString.count(inputCount),
-                "finalCount" to PrivacySafeString.count(finalCount),
-                "folderCount" to PrivacySafeString.count(folderCount),
-                "reminderCount" to PrivacySafeString.count(reminderCount),
-                "queryActive" to PrivacySafeString.flag(queryActive),
-                "quickFilterActive" to PrivacySafeString.flag(quickFilterActive),
-                "state" to PrivacySafeString.safe(state)
-            )
-        )
-    }
-
-    private fun logRouteEvent(
-        event: String,
-        mode: DocumentsTopLevelMode,
-        filterKey: String?,
-        phase: String
-    ) {
-        privacyLogger.debug(
-            SafeErrorCode.of("documents_route_event"),
-            PrivacyMetadata.of(
-                "event" to PrivacySafeString.safe(event),
-                "mode" to PrivacySafeString.safe(mode.name.lowercase()),
-                "filter" to PrivacySafeString.safe(filterKey ?: "root"),
-                "phase" to PrivacySafeString.safe(phase),
-                "dispatcher" to PrivacySafeString.safe("ui")
-            )
-        )
-    }
-
-    private fun logCleanupPendingDraftsTiming(
-        startedAt: Long,
-        status: String,
-        deletedCount: Int
-    ) {
-        privacyLogger.debug(
-            SafeErrorCode.of("pending_drafts_cleanup_timing"),
-            PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
-                "status" to PrivacySafeString.safe(status),
-                "deletedCount" to PrivacySafeString.count(deletedCount)
-            )
-        )
-    }
 }
-
-private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
-private const val STARTUP_MAINTENANCE_DELAY_MS = 2_500L
-private const val MOVE_TARGET_FOLDER = "folder"
-private const val MOVE_TARGET_UNFILED = "unfiled"
-private const val MOVE_TARGET_SAME_NOOP = "same_target_noop"
-
-private enum class MoveAnalyticsSource {
-    Bulk,
-    Single
-}
-
-private data class FilterInputs(
-    val topLevelMode: DocumentsTopLevelMode,
-    val folderFilter: FolderFilter,
-    val categoryFilter: String?,
-    val folders: List<FolderItem>,
-    val quickFilter: QuickFilter?
-)
-private data class DocumentsSourceData(
-    val documents: List<DocumentItem>,
-    val reminders: List<DocumentReminder>,
-    val thumbnails: Map<Long, ResolvedThumbnail>
-)
-
-private data class DocumentsUiStateEmission(
-    val state: DocumentsUiState,
-    val documents: List<DocumentItem>,
-    val isCompleteLibrary: Boolean
-)
-
-private data class HomeRecentDocuments(
-    val previewDocs: List<DocumentItem>,
-    val recentDocs: List<DocumentItem>
-)
-
-private fun DocumentUiModel.withResolvedThumbnail(resolvedThumbnail: ResolvedThumbnail?): DocumentUiModel {
-    if (resolvedThumbnail == null || resolvedThumbnail.ref != thumbnailRef) return this
-    return copy(thumbnailUri = resolvedThumbnail.readablePath)
-}
-
-sealed class DocumentsEvent {
-    data class DocumentsDeleted(val count: Int) : DocumentsEvent()
-    data class RequestDeleteConfirmation(val ids: List<Long>) : DocumentsEvent()
-    /** [folderName] is null when documents are moved to unfiled (no folder). UI maps null to [R.string.unfiled_documents]. */
-    data class DocumentsMoved(val count: Int, val folderName: String?, val folderId: Long?) : DocumentsEvent()
-    data class FolderDeleted(val documentCount: Int) : DocumentsEvent()
-    data class ShowFolderOptions(val folder: FolderItem, val count: Int) : DocumentsEvent()
-    object FolderRenamed : DocumentsEvent()
-    data class FolderPinnedChanged(val pinned: Boolean) : DocumentsEvent()
-    data class FolderCreated(val folder: FolderItem) : DocumentsEvent()
-    data class FolderCreatedFromSearch(val folder: FolderItem) : DocumentsEvent()
-    /** [messageRes] is a string resource ID – no hardcoded strings in ViewModel. */
-    data class Error(@StringRes val messageRes: Int) : DocumentsEvent()
-
-    data class NavigateToSignDocument(val documentId: Long) : DocumentsEvent()
-
-    /** Route handles building the actual share intent via ShareManager. */
-    data class ShareSelectedDocuments(val documents: List<DocumentItem>) : DocumentsEvent()
-
-    /** The single-document share of a list row, with the row's artifact path already resolved. */
-    data class ShareDocument(val document: DocumentItem) : DocumentsEvent()
-    data class FavoriteChanged(val isFavorite: Boolean) : DocumentsEvent()
-    data object ReminderDeleted : DocumentsEvent()
-}
-
-
 
 enum class SortOrder {
     DATE_DESC,

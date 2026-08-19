@@ -1553,6 +1553,63 @@ same fakes.
 
 The size-gate baseline goes 21 → 19.
 
+## Slice 14B — Documents ViewModel
+
+`DocumentsViewModel` is 1023 lines and 13 dependencies, on both gates. Unlike 14A it is
+not mostly action mapping: roughly a quarter of the file is two large `combine` blocks
+— the full library `uiState` and the home dashboard `homeUiState` — each with its own
+mapper, filter chain and timing log. The rest is document and folder actions, startup
+maintenance and telemetry.
+
+Rafael split the slice in two so the protected areas move on their own step.
+
+**14B part 1 — streams (landed).** The read side moves to `DocumentsListStreams`, an
+injected collaborator with `library(...)` and `home(...)`. Both keep their pipeline byte
+for byte: the `debounce(300)` on the query, the `flow { emitAll(combine(...)) }` wrapper
+that stops a filter change from re-subscribing Room, `flowOn(dispatchers.default)`, the
+`catch` that maps a failure to `DocumentsUiState.Error`, and the two different `stateIn`
+initial values. `logUiStateTiming` moves with them, since both pipelines are its only
+callers.
+
+The one seam is the thumbnail resolver. The pipelines used to call
+`thumbnailResolver.updateCurrentThumbnailRefs` inside their own `onEach`; the resolver
+stays with the ViewModel, which passes the call in as `onEmission(documents,
+isCompleteLibrary)`. `DocumentsListStreamInputs` carries the eight ViewModel-owned flows
+the library pipeline reads, so the entry point stays inside the parameter budget.
+
+`remindersRepository`, `stringResourceProvider` and `dispatchers` left the ViewModel
+constructor with the pipelines; `listStreams` replaced them. 1023 → 725 lines, 13 → 11
+dependencies. **No baseline entry is resolved yet** — both gates are still exceeded, and
+the entries stay until part 2. `DocumentsViewModelThumbnailTest` passes unchanged; only
+its factory was rewired.
+
+**14B part 2 — actions (landed).** The write side splits by responsibility into four
+injected collaborators: `DocumentsDocumentActions` (sign, favorite, share, the two-step
+delete, reminder deletion), `DocumentsFolderActions` (move, folder CRUD, the folder
+analytics and the rejection-to-message mapping), `DocumentsStartupMaintenance` (the
+delayed draft cleanup and thumbnail-repair enqueue) and `DocumentsListTelemetry` (route
+timing). `DocumentsEvent` moves to its own file.
+
+Ordering is behaviour, so each of them receives the emitter as a call parameter rather
+than returning its events, the same way 14A does it. Three orderings are now stated where
+they happen: a move announces itself and only then clears the selection, a folder delete
+leaves a filter pointing at the folder before the deletion is announced, and a document
+delete leaves the selection before its count is announced. The emitter wraps a
+`MutableSharedFlow(extraBufferCapacity = 10)` rather than a channel, because
+`DocumentsRouteEvents` subscribes to it as a flow.
+
+One thing the split made explicit rather than carried over: the selection is read when
+the action is dispatched, not when its coroutine starts (`withSelection`), which is what
+the old code did by reading `_selectedDocumentIds.value` before `launch`.
+
+Protected behaviour is unchanged. The learning asymmetry stays in `FolderCommands` — a
+list move records preference only — and the cleanup still removes nothing but drafts
+that were never saved and have been abandoned for 24 h.
+
+The ViewModel keeps screen state, the event channel and which action runs when: 725 →
+310 lines, 11 → 8 dependencies. **Both baseline entries resolve. Baseline 19 → 17.**
+`DocumentsViewModelThumbnailTest` passes unchanged; only its factory was rewired.
+
 ---
 
 # Part 5 — Closing the baseline
@@ -1602,7 +1659,7 @@ build.
 | 13A Folder hub | low | folders (presentation only) | 3 |
 | 13B Document detail | medium | **Smart Org, reminders, destructive, signing** | 13A |
 | 14A Detail ViewModel | medium | **Smart Org, reminders, post-scan save, destructive** | 6A, 6B |
-| 14B Documents ViewModel | medium | **scan/save cleanup, folder learning, destructive** | 2, 12A |
+| 14B Documents ViewModel | medium | **scan/save cleanup, folder learning, destructive** | 2, 12A; landed (parts 1 and 2) |
 | 1B Baseline closure | low | — | all |
 
 Cheap set, no protected behaviour: **1A, 3, 4A, 12A, 12C**. Start here.

@@ -542,24 +542,42 @@ class DocumentsViewModelThumbnailTest {
     ): DocumentsViewModel {
         return DocumentsViewModel(
             repository = repository,
-            pendingScanSessionRepository = FakePendingScanSessionRepository(),
-            remindersRepository = remindersRepository,
-            folderCommands = FolderCommands(
-                foldersRepository = FakeFoldersRepository(),
-                documentsRepository = repository
-            ),
-            settingsRepository = FakeDocumentSettingsRepository(),
-            analytics = AnalyticsTracker(),
-            errorTracker = ErrorTracker(PrivacyLogger()),
-            stringResourceProvider = FakeStringResourceProvider(),
-            ocrScheduler = FakeOcrScheduler(),
-            deleteDocumentReminder = DeleteDocumentReminderUseCase(
+            listStreams = DocumentsListStreams(
+                repository = repository,
                 remindersRepository = remindersRepository,
-                reminderScheduler = FakeReminderScheduler()
+                stringResourceProvider = FakeStringResourceProvider(),
+                dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher),
+                privacyLogger = PrivacyLogger(),
+                errorTracker = ErrorTracker(PrivacyLogger())
             ),
-            thumbnailRepairScheduler = thumbnailRepairScheduler,
-            dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher),
-            privacyLogger = PrivacyLogger()
+            documentActions = DocumentsDocumentActions(
+                repository = repository,
+                ocrScheduler = FakeOcrScheduler(),
+                deleteDocumentReminder = DeleteDocumentReminderUseCase(
+                    remindersRepository = remindersRepository,
+                    reminderScheduler = FakeReminderScheduler()
+                ),
+                errorTracker = ErrorTracker(PrivacyLogger())
+            ),
+            folderActions = DocumentsFolderActions(
+                folderCommands = FolderCommands(
+                    foldersRepository = FakeFoldersRepository(),
+                    documentsRepository = repository
+                ),
+                analytics = AnalyticsTracker(),
+                errorTracker = ErrorTracker(PrivacyLogger())
+            ),
+            startupMaintenance = DocumentsStartupMaintenance(
+                repository = repository,
+                pendingScanSessionRepository = FakePendingScanSessionRepository(),
+                ocrScheduler = FakeOcrScheduler(),
+                thumbnailRepairScheduler = thumbnailRepairScheduler,
+                privacyLogger = PrivacyLogger(),
+                errorTracker = ErrorTracker(PrivacyLogger())
+            ),
+            telemetry = DocumentsListTelemetry(PrivacyLogger()),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            analytics = AnalyticsTracker()
         )
     }
 
