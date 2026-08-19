@@ -45,10 +45,11 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 
 /**
- * Source-picker content (draw / saved / gallery / photo) for the in-place signing
- * host — the body of the detail screen's source `ModalBottomSheet`. The host owns
- * the sheet and its "two-close rule" (dismiss = exit signing when no signature yet,
- * else back to placement); this only renders the options.
+ * Source-picker content (draw / saved / gallery / photo) for the body of a source
+ * `ModalBottomSheet` — the detail screen's in-place sheet and the standalone signing
+ * screen's sheet alike. The host owns the sheet and its "two-close rule" (dismiss =
+ * exit signing when no signature yet, else back to placement); this only renders the
+ * options.
  */
 @Composable
 internal fun SignatureSourceSheetContent(

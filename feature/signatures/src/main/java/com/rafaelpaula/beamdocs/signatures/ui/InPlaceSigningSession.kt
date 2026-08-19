@@ -1,9 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
 
-import android.app.Activity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,17 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
-import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
 
@@ -104,22 +92,11 @@ internal fun rememberInPlaceSigningSession(
     onNavigateToCapacityPaywall: () -> Unit,
     viewModel: SignDocumentViewModel = hiltViewModel()
 ): SignDocumentSession {
-    val context = LocalContext.current
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
     var showDrawDialog by remember { mutableStateOf(false) }
-
-    val scanLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
-            is ScannerResult.PdfReady -> viewModel.saveSignatureFromPdf(scanResult.uri)
-            else -> Unit
-        }
-    }
-    val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) viewModel.saveSignatureFromImage(OperationalUri.from(uri))
-    }
+    val session = rememberSignDocumentSession(
+        viewModel = viewModel,
+        onDrawSignature = { showDrawDialog = true }
+    )
 
     // Load once per document. Keyed on documentId ONLY: [currentPageIndex] just seeds
     // the entry page at first run — re-keying on it would reload on every page swipe and
@@ -153,62 +130,5 @@ internal fun rememberInPlaceSigningSession(
         )
     }
 
-    return remember(state) {
-        SignDocumentSession(
-            state = state,
-            onDrawSignature = { showDrawDialog = true },
-            onUseSavedSignature = viewModel::useSavedSignature,
-            onScanSignature = {
-                val activity = context as? Activity ?: return@SignDocumentSession
-                scannerClient.startScan(
-                    activity = activity,
-                    pageLimit = 1,
-                    onLaunchRequest = scanLauncher::launch,
-                    onFailure = { _, _ -> }
-                )
-            },
-            onPickSignature = { imageLauncher.launch("image/*") },
-            onPlacementChange = viewModel::updatePlacement,
-            onMoveSignature = viewModel::moveSignature,
-            onResizeSignature = viewModel::resizeSignature,
-            onPageAspectRatio = viewModel::onPageAspectRatio,
-            pageChanged = viewModel::onPageChanged,
-            onGoToFoundField = viewModel::goToFoundField,
-            onSave = viewModel::saveSignedCopy,
-            onCancelSave = viewModel::cancelSave,
-            onCancel = viewModel::back,
-            onSetPromoteOnSave = viewModel::setPromoteSignatureOnSave
-        )
-    }
+    return session
 }
-
-/**
- * State + callbacks behind the host-facing [InPlaceSigningSession] contract. The
- * detail host sees only the contract; the composables in this module bind the rest
- * to the shared viewer overlay, the source sheet and the bottom bar.
- */
-@Stable
-class SignDocumentSession(
-    val state: SignDocumentUiState,
-    val onDrawSignature: () -> Unit,
-    val onUseSavedSignature: () -> Unit,
-    val onScanSignature: () -> Unit,
-    val onPickSignature: () -> Unit,
-    val onPlacementChange: (SignaturePlacement) -> Unit,
-    val onMoveSignature: (SignatureNudgeDirection) -> Unit,
-    val onResizeSignature: (Float) -> Unit,
-    val onPageAspectRatio: (Float) -> Unit,
-    private val pageChanged: (Int) -> Unit,
-    val onGoToFoundField: () -> Unit,
-    val onSave: () -> Unit,
-    val onCancelSave: () -> Unit,
-    val onCancel: () -> Unit,
-    val onSetPromoteOnSave: (Boolean) -> Unit
-) : InPlaceSigningSession {
-    override val isLoading: Boolean get() = state.isLoading
-
-    override val hasSignature: Boolean get() = state.signaturePreview != null
-
-    override fun onPageChanged(pageIndex: Int) = pageChanged(pageIndex)
-}
-

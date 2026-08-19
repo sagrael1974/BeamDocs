@@ -36,9 +36,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
-import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import kotlinx.coroutines.flow.Flow
 
 @Composable
@@ -103,16 +101,12 @@ internal fun SigningUnavailableContent(
 
 @Composable
 internal fun SigningPagerPreview(
-    state: SignDocumentUiState,
+    session: SignDocumentSession,
     scrollToPage: Flow<Int>,
-    onPlacementChange: (SignaturePlacement) -> Unit,
-    onMoveSignature: (SignatureNudgeDirection) -> Unit,
-    onResizeSignature: (Float) -> Unit,
-    onPageChanged: (Int) -> Unit,
-    onPageAspectRatio: (Float) -> Unit,
     renderPage: suspend (Int) -> Bitmap?,
     modifier: Modifier = Modifier
 ) {
+    val state = session.state
     val pagerState = rememberPagerState(initialPage = state.currentPageIndex) { state.pageCount }
 
     // Drive page changes off settledPage (not currentPage) so the counter does not
@@ -120,7 +114,7 @@ internal fun SigningPagerPreview(
     // initialPage = restored/default page, so no VM->pager scroll sync is needed for
     // restore (unlike the viewer). See memory: viewer-pager-restore-sync.
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect(onPageChanged)
+        snapshotFlow { pagerState.settledPage }.collect(session::onPageChanged)
     }
 
     // Programmatic jumps: the OCR field-detection result (or the "go to found
@@ -136,14 +130,8 @@ internal fun SigningPagerPreview(
             modifier = Modifier.fillMaxSize()
         ) { pageIndex ->
             SigningPage(
+                session = session,
                 pageIndex = pageIndex,
-                isCurrent = pageIndex == state.currentPageIndex,
-                signatureBitmap = state.signaturePreview,
-                placement = state.currentPlacement,
-                onPlacementChange = onPlacementChange,
-                onMoveSignature = onMoveSignature,
-                onResizeSignature = onResizeSignature,
-                onPageAspectRatio = onPageAspectRatio,
                 renderPage = renderPage
             )
         }
