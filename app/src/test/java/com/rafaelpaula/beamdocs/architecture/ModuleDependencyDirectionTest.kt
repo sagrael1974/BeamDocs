@@ -927,20 +927,6 @@ class ModuleDependencyDirectionTest {
                 reason = "the staged header-recognition adapter still carries a file-path value for the local renderer",
                 removalPlan = "move the renderer-facing adapter behind the OCR/storage boundary when staged recognition is split from the feature",
             ),
-            FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SignatureSettingsScreen.kt",
-                patternIds = setOf("android-context", "raw-uri"),
-                owner = "Signature settings platform integration",
-                reason = "the signature import still resolves the hosting Activity and the picked image Uri in Compose, because the scanner contract takes an Activity",
-                removalPlan = "hand the scan and photo-picker results to the route as app-shell capabilities, together with the post-scan scanner seam",
-            ),
-            FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/usecase/LoadSavedSignatureBitmapUseCase.kt",
-                patternIds = setOf("bitmap-factory"),
-                owner = "Saved signature storage boundary",
-                reason = "the feature use case still decodes the local saved signature bitmap directly",
-                removalPlan = "move bitmap decoding behind the saved-signature platform repository during the signature data-boundary split",
-            ),
         )
         // Empty by design: every screen and composable in the repository now fits the
         // size gates. A new entry needs Rafael's approval — the baseline is a shrinking
