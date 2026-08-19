@@ -766,70 +766,77 @@ fun NavGraph(
                                 Routes.DOCUMENTS
                             },
                             documentTransitionCoordinator = documentTransitionCoordinator,
-                            shellPadding = shellPadding,
-                            snackbarHostState = snackbarHostState,
-                            onScanClick = startScan,
-                            onImportPdfClick = startImport,
-                            importPdfEnabled = !documentAcquisitionInProgress,
-                            onHomeEmptyChanged = { isEmptyWelcomeVisible ->
-                                homeEmptyWelcomeVisible = isEmptyWelcomeVisible
-                            },
-                            onFoldersRootWithoutCustomFoldersVisibleChanged = { isVisible ->
-                                foldersRootWithoutCustomFoldersVisible = isVisible
-                            },
-                            onDocumentSelectionChromeChanged = onDocumentSelectionChromeChanged,
-                            onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
-                            onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
-                            foldersTabReselectionVersion = foldersTabReselectionVersion,
-                            onPostScanReviewSessionHandoffPreviewReady = { sessionId, bitmap, pageCount ->
-                                if (preparingReviewTransition?.sessionId == sessionId) {
-                                    if (reviewHandoffPreview == null) {
-                                        DebugTimelineLogger.mark("nav.review_handoff.preview_ready")
-                                        reviewHandoffPreview = ReviewHandoffPreview(
-                                            bitmap = bitmap,
-                                            pageCount = pageCount
-                                        )
-                                    } else {
-                                        DebugTimelineLogger.mark("nav.review_handoff.preview_kept")
+                            chrome = AppNavHostChrome(
+                                shellPadding = shellPadding,
+                                snackbarHostState = snackbarHostState,
+                                onScanClick = startScan,
+                                onImportPdfClick = startImport,
+                                importPdfEnabled = !documentAcquisitionInProgress,
+                                onHomeEmptyChanged = { isEmptyWelcomeVisible ->
+                                    homeEmptyWelcomeVisible = isEmptyWelcomeVisible
+                                },
+                                onFoldersRootWithoutCustomFoldersVisibleChanged = { isVisible ->
+                                    foldersRootWithoutCustomFoldersVisible = isVisible
+                                },
+                                onDocumentSelectionChromeChanged = onDocumentSelectionChromeChanged,
+                                foldersTabReselectionVersion = foldersTabReselectionVersion
+                            ),
+                            callbacks = AppNavHostCallbacks(
+                                onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
+                                onTrustedExternalActivityStarted =
+                                    appLockViewModel::onTrustedExternalActivityStarted,
+                                onDocumentsFirstFrame = {
+                                    if (postScanExitCoverVisible) {
+                                        DebugTimelineLogger.mark("nav.postscan_exit.home_first_frame")
+                                        postScanExitCoverVisible = false
+                                        scanFlowStage = ScanFlowStage.Idle
+                                        clearPreparingReview()
                                     }
+                                },
+                                onWelcomeBack = { activity?.moveTaskToBack(true) },
+                                onDocumentMenuExpandedChange = { expanded ->
+                                    documentMenuScrimVisible = expanded
                                 }
-                            },
-                            onPostScanReviewSessionFinalContentReady = { contentReadySessionId ->
-                                if (preparingReviewTransition?.sessionId == contentReadySessionId) {
-                                    DebugTimelineLogger.mark("nav.review_handoff.final_content_ready")
-                                    finalReviewContentReady = true
-                                }
-                            },
-                            onPostScanReviewSessionReady = { readySessionId ->
-                                if (preparingReviewTransition?.sessionId == readySessionId) {
-                                    DebugTimelineLogger.mark("nav.review_handoff.final_ready")
-                                    finalReviewReady = true
-                                }
-                            },
-                            onPostScanReviewExitStarted = {
-                                DebugTimelineLogger.mark("nav.postscan_exit.started")
-                                postScanExitCoverVisible = true
-                            },
-                            onPostScanReviewExitCancelled = {
-                                DebugTimelineLogger.mark("nav.postscan_exit.cancelled")
-                                postScanExitCoverVisible = false
-                            },
-                            onPostScanReviewFinished = {
-                                DebugTimelineLogger.mark("nav.review_handoff.review_finished")
-                                postScanExitCoverVisible = true
-                            },
-                            onDocumentsFirstFrame = {
-                                if (postScanExitCoverVisible) {
-                                    DebugTimelineLogger.mark("nav.postscan_exit.home_first_frame")
+                            ),
+                            postScanReview = PostScanReviewCallbacks(
+                                onSessionHandoffPreviewReady = { sessionId, bitmap, pageCount ->
+                                    if (preparingReviewTransition?.sessionId == sessionId) {
+                                        if (reviewHandoffPreview == null) {
+                                            DebugTimelineLogger.mark("nav.review_handoff.preview_ready")
+                                            reviewHandoffPreview = ReviewHandoffPreview(
+                                                bitmap = bitmap,
+                                                pageCount = pageCount
+                                            )
+                                        } else {
+                                            DebugTimelineLogger.mark("nav.review_handoff.preview_kept")
+                                        }
+                                    }
+                                },
+                                onSessionFinalContentReady = { contentReadySessionId ->
+                                    if (preparingReviewTransition?.sessionId == contentReadySessionId) {
+                                        DebugTimelineLogger.mark("nav.review_handoff.final_content_ready")
+                                        finalReviewContentReady = true
+                                    }
+                                },
+                                onSessionReady = { readySessionId ->
+                                    if (preparingReviewTransition?.sessionId == readySessionId) {
+                                        DebugTimelineLogger.mark("nav.review_handoff.final_ready")
+                                        finalReviewReady = true
+                                    }
+                                },
+                                onExitStarted = {
+                                    DebugTimelineLogger.mark("nav.postscan_exit.started")
+                                    postScanExitCoverVisible = true
+                                },
+                                onExitCancelled = {
+                                    DebugTimelineLogger.mark("nav.postscan_exit.cancelled")
                                     postScanExitCoverVisible = false
-                                    scanFlowStage = ScanFlowStage.Idle
-                                    clearPreparingReview()
+                                },
+                                onFinished = {
+                                    DebugTimelineLogger.mark("nav.review_handoff.review_finished")
+                                    postScanExitCoverVisible = true
                                 }
-                            },
-                            onDocumentMenuExpandedChange = { expanded ->
-                                documentMenuScrimVisible = expanded
-                            },
-                            onWelcomeBack = { activity?.moveTaskToBack(true) }
+                            )
                         )
                     }
                 }

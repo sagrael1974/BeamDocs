@@ -945,14 +945,6 @@ class ModuleDependencyDirectionTest {
         val sizeGateBaseline = listOf(
             SizeGateBaseline(
                 gate = SizeGate.ComposableFunction,
-                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppDestinations.kt",
-                subject = "BeamDocsAppNavHost",
-                owner = "Navigation host split",
-                reason = "pre-existing composable predates the 120-line limit",
-                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 12A)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableFunction,
                 sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/NavGraph.kt",
                 subject = "NavGraph",
                 owner = "Navigation host split",
@@ -990,14 +982,6 @@ class ModuleDependencyDirectionTest {
                 owner = "Signing screen split",
                 reason = "pre-existing composable predates the 120-line limit",
                 removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 10)",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ComposableParameters,
-                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppDestinations.kt",
-                subject = "BeamDocsAppNavHost",
-                owner = "Navigation host split",
-                reason = "pre-existing composable predates the 8-parameter limit",
-                removalPlan = "pass a state or callbacks object instead of individual parameters (revision plan slice 12A)",
             ),
             SizeGateBaseline(
                 gate = SizeGate.ComposableParameters,
