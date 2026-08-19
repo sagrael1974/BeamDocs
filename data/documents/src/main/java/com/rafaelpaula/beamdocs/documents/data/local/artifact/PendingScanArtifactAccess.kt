@@ -4,8 +4,8 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactWriteResult
-import com.rafaelpaula.beamdocs.core.artifact.DocumentArtifactStore
+import com.rafaelpaula.beamdocs.core.file.ArtifactWriteResult
+import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult

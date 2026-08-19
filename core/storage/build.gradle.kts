@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:artifact"))
     api(project(":core:common"))
     api(project(":core:privacy"))
     implementation(project(":core:security"))

@@ -24,7 +24,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegist
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
-import com.rafaelpaula.beamdocs.core.artifact.DocumentArtifactStore
+import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl

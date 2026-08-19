@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.core.artifact
 
 /**
  * Maps an [ArtifactRef] to its lifecycle state. It does not resolve storage locations; that is
- * [DocumentArtifactStore]. No method returns, accepts or logs a path, a file name or a SAF URI.
+ * `DocumentArtifactStore` in :core:storage. No method returns, accepts or logs a path, a file name or a SAF URI.
  *
  * **Dispatcher.** Every member is `suspend` and every implementation switches to the
  * repository-owned IO dispatcher itself. Callers never pick one, and no member may be called in a

@@ -16,10 +16,9 @@ import javax.inject.Singleton
  *
  * **Today every document column still holds a legacy path**, because nothing writes refs into them
  * yet — the 23 → 24 migration mints registry rows and leaves the columns alone. The ref branch is
- * therefore reachable only once the materialiser of slice 4E rewrites a column, and it resolves
- * through the `MIGRATION_PENDING` back-reference for exactly as long as that row is pending. A
- * materialised artifact has no legacy locator left, so it resolves to `null` here until 4E plugs
- * `DocumentArtifactStore` in; that is the hole 4E fills, and it cannot be hit before 4E exists.
+ * therefore reachable only once the materialiser of slice 4E rewrites a column. Either side of that
+ * rewrite resolves through [ArtifactReadPathResolver], which owns the pending-then-materialised
+ * fallback for every ref reader so this class and `RoomDocumentArtifactStore` cannot drift apart.
  *
  * **Dispatcher.** Resolution is `suspend` because the back-reference lookup reads the database;
  * [LegacyArtifactLocatorResolver] owns the IO dispatcher for it. Classification alone is pure string
@@ -28,7 +27,7 @@ import javax.inject.Singleton
 @Singleton
 class DocumentArtifactPaths @Inject constructor(
     private val locators: LegacyArtifactLocatorResolver,
-    private val materializedPaths: ArtifactStoragePathResolver
+    private val readPaths: ArtifactReadPathResolver
 ) {
 
     /** The path `documents.fileUri` currently resolves to, or `null` when there is none. */
@@ -74,7 +73,7 @@ class DocumentArtifactPaths @Inject constructor(
     private suspend fun pathOf(stored: String?, kind: ArtifactKind): String? =
         when (val locator = locators.classify(stored, kind)) {
             is ArtifactLocator.Legacy -> locator.value
-            is ArtifactLocator.Ref -> locators.legacyValueOf(locator.ref) ?: materializedPaths.pathOf(locator.ref)
+            is ArtifactLocator.Ref -> readPaths.readPathOf(locator.ref)
             ArtifactLocator.Absent -> null
         }
 }

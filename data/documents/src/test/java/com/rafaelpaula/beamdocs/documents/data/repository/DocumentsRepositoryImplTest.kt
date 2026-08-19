@@ -21,6 +21,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
+import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
@@ -67,13 +69,19 @@ class DocumentsRepositoryImplTest {
         documentStore = mock()
         registry = mock()
         locatorDao = mock()
+        val materializationScheduler: ArtifactMaterializationScheduler = mock()
+        val locators = LegacyArtifactLocatorResolver(
+            registry = registry,
+            locatorDao = locatorDao,
+            dispatchers = testDispatchers()
+        )
         artifactPaths = DocumentArtifactPaths(
-            LegacyArtifactLocatorResolver(
-                registry = registry,
-                locatorDao = locatorDao,
-                dispatchers = testDispatchers()
-            ),
-            ArtifactStoragePathResolver(registry, documentStore)
+            locators,
+            ArtifactReadPathResolver(
+                locators = locators,
+                materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
+                materialization = materializationScheduler
+            )
         )
         autoBackupScheduler = mock()
         whenever(documentStore.exists(any())).thenAnswer { invocation ->

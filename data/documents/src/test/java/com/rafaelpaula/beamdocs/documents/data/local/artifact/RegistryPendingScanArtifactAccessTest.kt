@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactFailure
+import com.rafaelpaula.beamdocs.core.file.ArtifactFailure
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
@@ -8,8 +8,8 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactWriteResult
-import com.rafaelpaula.beamdocs.core.artifact.DocumentArtifactStore
+import com.rafaelpaula.beamdocs.core.file.ArtifactWriteResult
+import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
@@ -55,7 +55,11 @@ class RegistryPendingScanArtifactAccessTest {
             locators = locators,
             artifactPaths = DocumentArtifactPaths(
                 locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, documentStore)
+                readPaths = ArtifactReadPathResolver(
+                    locators = locators,
+                    materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
+                    materialization = mock()
+                )
             ),
             artifactStore = artifactStore,
             documentStore = documentStore,

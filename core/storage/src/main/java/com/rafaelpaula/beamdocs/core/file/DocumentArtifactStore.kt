@@ -1,6 +1,10 @@
-package com.rafaelpaula.beamdocs.core.artifact
+package com.rafaelpaula.beamdocs.core.file
 
-import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
+import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import java.io.File
 
 /**

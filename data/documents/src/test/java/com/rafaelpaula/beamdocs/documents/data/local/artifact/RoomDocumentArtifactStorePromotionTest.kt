@@ -1,12 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactFailure
+import com.rafaelpaula.beamdocs.core.file.ArtifactFailure
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactWriteResult
+import com.rafaelpaula.beamdocs.core.file.ArtifactWriteResult
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
@@ -42,11 +42,17 @@ class RoomDocumentArtifactStorePromotionTest {
 
     private fun store(scheduler: TestCoroutineScheduler): RoomDocumentArtifactStore {
         val dispatcher = StandardTestDispatcher(scheduler)
+        val dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
         return RoomDocumentArtifactStore(
             registry = registry,
             paths = ArtifactStoragePathResolver(registry, documentStore),
+            readPaths = ArtifactReadPathResolver(
+                locators = LegacyArtifactLocatorResolver(registry, mock(), dispatchers),
+                materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
+                materialization = mock()
+            ),
             documentStore = documentStore,
-            dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
+            dispatchers = dispatchers
         )
     }
 

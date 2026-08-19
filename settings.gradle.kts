@@ -24,6 +24,7 @@ dependencyResolutionManagement {
 rootProject.name = "BeamDocs"
 include(":app")
 include(":benchmark")
+include(":core:artifact")
 include(":core:common")
 include(":core:navigation-contract")
 include(":core:notifications")

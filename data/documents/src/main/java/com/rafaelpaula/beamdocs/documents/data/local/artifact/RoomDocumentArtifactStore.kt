@@ -1,30 +1,31 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactFailure
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactReadResult
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactWriteResult
-import com.rafaelpaula.beamdocs.core.artifact.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.ArtifactFailure
+import com.rafaelpaula.beamdocs.core.file.ArtifactReadResult
+import com.rafaelpaula.beamdocs.core.file.ArtifactWriteResult
+import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.withContext
 
 /** Ref-first storage facade. The materializer is the only writer of legacy records (4E-2). */
 @Singleton
 class RoomDocumentArtifactStore @Inject constructor(
     private val registry: ArtifactRegistry,
     private val paths: ArtifactStoragePathResolver,
+    private val readPaths: ArtifactReadPathResolver,
     private val documentStore: SecureDocumentStore,
     private val dispatchers: CoroutineDispatchers
 ) : DocumentArtifactStore {
@@ -42,7 +43,7 @@ class RoomDocumentArtifactStore @Inject constructor(
     }
 
     override suspend fun plaintextSizeOf(ref: ArtifactRef): Long? = withContext(dispatchers.io) {
-        paths.pathOf(ref)?.let(documentStore::plaintextSizeOf)
+        readPaths.readPathOf(ref)?.let(documentStore::plaintextSizeOf)
     }
 
     override suspend fun <T> withReadableArtifact(
@@ -50,7 +51,7 @@ class RoomDocumentArtifactStore @Inject constructor(
         purpose: ReadablePdfPurpose,
         block: suspend (File) -> T
     ): ArtifactReadResult<T> = withContext(dispatchers.io) {
-        val path = paths.pathOf(ref) ?: return@withContext ArtifactReadResult.Missing
+        val path = readPaths.readPathOf(ref) ?: return@withContext ArtifactReadResult.Missing
         if (!documentStore.exists(path)) return@withContext ArtifactReadResult.Missing
         if (ref !is DocumentPdfRef && ref !is StagedPdfRef) {
             return@withContext ArtifactReadResult.Failed(ArtifactFailure.UNREADABLE)
