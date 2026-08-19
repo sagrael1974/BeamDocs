@@ -697,37 +697,41 @@ fun NavGraph(
                             selectedDestination = bottomShellState.selectedDestination,
                             selectionChrome = documentSelectionChromeHost.chrome,
                             normalShellVisible = bottomShellState.visible,
-                            enabled = bottomShellSlotEnabled,
-                            scanEnabled = shouldEnableEmbeddedScanAction(
-                                shellState = bottomShellState,
-                                documentAcquisitionInProgress = documentAcquisitionInProgress
+                            gating = BottomNavGating(
+                                enabled = bottomShellSlotEnabled,
+                                scanEnabled = shouldEnableEmbeddedScanAction(
+                                    shellState = bottomShellState,
+                                    documentAcquisitionInProgress = documentAcquisitionInProgress
+                                ),
+                                showScanAction = shouldShowEmbeddedScanAction(
+                                    shellState = bottomShellState,
+                                    homeEmptyWelcomeVisible = homeEmptyWelcomeVisible,
+                                    isFoldersRootWithoutCustomFoldersVisible =
+                                        shouldSuppressScanForFoldersRootWithoutCustomFolders(
+                                            route = currentRoute,
+                                            isFoldersRootWithoutCustomFoldersVisible =
+                                                foldersRootWithoutCustomFoldersVisible
+                                        )
+                                )
                             ),
-                            showScanAction = shouldShowEmbeddedScanAction(
-                                shellState = bottomShellState,
-                                homeEmptyWelcomeVisible = homeEmptyWelcomeVisible,
-                                isFoldersRootWithoutCustomFoldersVisible =
-                                    shouldSuppressScanForFoldersRootWithoutCustomFolders(
-                                        route = currentRoute,
-                                        isFoldersRootWithoutCustomFoldersVisible =
-                                            foldersRootWithoutCustomFoldersVisible
-                                    )
-                            ),
-                            onDestinationClick = { route ->
-                                if (route == Routes.FOLDERS && currentRoute == Routes.FOLDERS) {
-                                    foldersTabReselectionVersion += 1
-                                } else {
-                                    navController.navigate(route) {
-                                        popUpTo(Routes.DOCUMENTS) {
-                                            inclusive = false
-                                            saveState = true
+                            actions = BottomNavActions(
+                                onDestinationClick = { route ->
+                                    if (route == Routes.FOLDERS && currentRoute == Routes.FOLDERS) {
+                                        foldersTabReselectionVersion += 1
+                                    } else {
+                                        navController.navigate(route) {
+                                            popUpTo(Routes.DOCUMENTS) {
+                                                inclusive = false
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
                                         }
-                                        launchSingleTop = true
-                                        restoreState = true
                                     }
-                                }
-                            },
-                            onScanClick = startScan,
-                            onImportPdfClick = startImport,
+                                },
+                                onScanClick = startScan,
+                                onImportPdfClick = startImport
+                            ),
                             importMenuDismissKey = currentRoute to documentAcquisitionInProgress,
                             modifier = Modifier
                                 .then(

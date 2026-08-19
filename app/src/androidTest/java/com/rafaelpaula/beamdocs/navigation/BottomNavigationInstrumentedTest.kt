@@ -171,11 +171,12 @@ private fun BottomNavigationTestScene(
     ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
         BeamDocsBottomNavigation(
             selectedDestination = BottomDestination.Start,
-            onDestinationClick = { BottomNavigationTestRecorder.destinationClicks += it },
-            onScanClick = { BottomNavigationTestRecorder.scanClicks.intValue += 1 },
-            onImportPdfClick = { BottomNavigationTestRecorder.importClicks.intValue += 1 },
-            enabled = true,
-            scanEnabled = scanEnabled,
+            actions = BottomNavActions(
+                onDestinationClick = { BottomNavigationTestRecorder.destinationClicks += it },
+                onScanClick = { BottomNavigationTestRecorder.scanClicks.intValue += 1 },
+                onImportPdfClick = { BottomNavigationTestRecorder.importClicks.intValue += 1 }
+            ),
+            gating = BottomNavGating(enabled = true, scanEnabled = scanEnabled),
             importMenuDismissKey = BottomNavigationTestRecorder.dismissKey.intValue
         )
     }
