@@ -942,16 +942,10 @@ class ModuleDependencyDirectionTest {
                 removalPlan = "move bitmap decoding behind the saved-signature platform repository during the signature data-boundary split",
             ),
         )
-        val sizeGateBaseline = listOf(
-            SizeGateBaseline(
-                gate = SizeGate.ComposableFunction,
-                sourceKey = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SignatureSettingsScreen.kt",
-                subject = "SignatureSettingsScreen",
-                owner = "Settings route split",
-                reason = "pre-existing composable predates the 120-line limit",
-                removalPlan = "extract cohesive child composables until the function is within the limit (revision plan slice 11)",
-            ),
-        )
+        // Empty by design: every screen and composable in the repository now fits the
+        // size gates. A new entry needs Rafael's approval — the baseline is a shrinking
+        // debt list, not a queue for oversized new code.
+        val sizeGateBaseline = emptyList<SizeGateBaseline>()
         val architectureExceptions = listOf(
             ArchitectureException(
                 gate = Gate.PackageConvention,

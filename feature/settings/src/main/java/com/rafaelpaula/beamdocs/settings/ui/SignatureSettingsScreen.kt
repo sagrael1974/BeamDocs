@@ -101,45 +101,15 @@ fun SignatureSettingsScreen(
             )
         }
     ) { padding ->
-        BeamAdaptiveContent(
+        SignatureSettingsContent(
+            savedSignature = savedSignature,
+            signatureBitmap = signatureBitmap,
+            onAddOrReplace = requestSignatureSource,
+            onDelete = { showDeleteConfirmation = true },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-        ) { metrics ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
-                contentPadding = PaddingValues(
-                    start = metrics.screenPaddingHorizontal,
-                    end = metrics.screenPaddingHorizontal,
-                    top = BeamUi.space16,
-                    bottom = metrics.adaptivePolicy.bottomBarContentPadding
-                ),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
-            ) {
-                item {
-                    SettingsSectionCard {
-                        MySignatureSection(
-                            savedSignature = savedSignature,
-                            signatureBitmap = signatureBitmap,
-                            onAddClick = requestSignatureSource,
-                            onReplaceClick = requestSignatureSource,
-                            onDeleteClick = { showDeleteConfirmation = true }
-                        )
-                    }
-                }
-                item {
-                    GroupedSettingsRow(
-                        icon = BeamIcons.Lock,
-                        title = stringResource(R.string.settings_signature_private_title),
-                        subtitle = stringResource(R.string.signature_local_private_note),
-                        forceExpandedText = true,
-                        last = true
-                    )
-                }
-            }
-        }
+        )
 
         if (showSignatureSourceSheet) {
             SignatureSourceSelectionSheet(
@@ -165,29 +135,84 @@ fun SignatureSettingsScreen(
         }
 
         if (isImportingSignature) {
-            // Dim scrim + spinner while a picked photo/scan is processed into the saved
-            // signature, so the screen reads as busy rather than frozen. Swallows taps.
-            val importInteraction = remember { MutableInteractionSource() }
-            Box(
+            SignatureImportBusyOverlay(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.72f))
-                    .clickable(interactionSource = importInteraction, indication = null) {},
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                ) {
-                    CircularProgressIndicator()
-                    Text(
-                        text = stringResource(R.string.signature_importing),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+    }
+}
+
+/** The saved signature card plus the "stays on this device" note. */
+@Composable
+private fun SignatureSettingsContent(
+    savedSignature: SignatureItem?,
+    signatureBitmap: android.graphics.Bitmap?,
+    onAddOrReplace: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BeamAdaptiveContent(modifier = modifier) { metrics ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentPadding = PaddingValues(
+                start = metrics.screenPaddingHorizontal,
+                end = metrics.screenPaddingHorizontal,
+                top = BeamUi.space16,
+                bottom = metrics.adaptivePolicy.bottomBarContentPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
+        ) {
+            item {
+                SettingsSectionCard {
+                    MySignatureSection(
+                        savedSignature = savedSignature,
+                        signatureBitmap = signatureBitmap,
+                        onAddClick = onAddOrReplace,
+                        onReplaceClick = onAddOrReplace,
+                        onDeleteClick = onDelete
                     )
                 }
             }
+            item {
+                GroupedSettingsRow(
+                    icon = BeamIcons.Lock,
+                    title = stringResource(R.string.settings_signature_private_title),
+                    subtitle = stringResource(R.string.signature_local_private_note),
+                    forceExpandedText = true,
+                    last = true
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Dim scrim + spinner while a picked photo/scan is processed into the saved
+ * signature, so the screen reads as busy rather than frozen. Swallows taps.
+ */
+@Composable
+private fun SignatureImportBusyOverlay(modifier: Modifier = Modifier) {
+    val importInteraction = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.72f))
+            .clickable(interactionSource = importInteraction, indication = null) {},
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            CircularProgressIndicator()
+            Text(
+                text = stringResource(R.string.signature_importing),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
     }
 }
