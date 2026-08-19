@@ -1496,6 +1496,65 @@ The size-gate baseline goes 35 → 21.
 
 ---
 
+## Slice 14A — Document detail ViewModel
+
+The last four `:feature:document` baseline entries are the two ViewModels, each on both the
+file-length and the constructor gate. 14A takes the detail one, 14B the list one; they
+are separate because they share nothing but the module.
+
+`DocumentDetailViewModel` was 868 lines and 15 injected dependencies — the two 6A/6B
+splits shrank it as far as returning results and mapping them in the ViewModel allows.
+The remaining bulk *was* that mapping, so this slice moves it out.
+
+**Protected:** Smart Organization, folder learning, reminder scheduling, the post-scan
+save and the destructive flow. Every rule stays where 6A/6B put it — in the `*Commands`
+objects. What moves is the mapping from a command result to what the user is told.
+
+**Outcome (14A landed).** Both entries are resolved and removed. The ViewModel is 319
+lines and eight dependencies, and now holds only screen state, the event channel and
+which action runs when.
+
+The decision this slice had to make is where user-facing mapping lives. 6A deliberately
+kept string resources, analytics and every `logNonFatal` code in the ViewModel, with the
+collaborators returning result types. That is what the file could not shed. The mapping
+now sits with the action it belongs to, and the ordering that used to be implicit in one
+method body is explicit instead: `DocumentDetailEventEmitter` is passed to each action, so
+an action that emits several events still emits them in its own order. Three orderings
+depend on it and are stated where they happen — the post-scan save navigates *before* it
+records learning, the A4 copy announces its outcome *after* the progress flag clears, and
+a discard emits its event before the cleanup coroutine starts.
+
+New collaborators, all in `documents/ui/detail`:
+
+- `DocumentDetailStreams` — the read side. `observeDocument` emits a document twice: plain,
+  then enriched. The enrichment used to be a manually cancelled second job guarded by an id
+  comparison; it is now `transformLatest`, so a newer document structurally cancels a stale
+  enrichment instead of racing it and being rejected afterwards.
+- `DocumentDetailDocumentActions` — favorite, rename, document type, OCR retry, A4 copy and
+  deletion, including the orphan delete whose id comes from the flow id.
+- `DocumentDetailSmartActions`, `DocumentDetailFolderActions`,
+  `DocumentDetailReminderActions` — one per protected area, each owning the `emitOutcome`
+  mapping that used to be a private extension on the ViewModel.
+- `DocumentDetailPostScanActions` — the save input, the outcome, the learning that follows a
+  successful save, and the discard cleanup.
+- `PreSaveHeaderRecognitionCoordinator` — the staged/final seed state machine, its job and
+  its staged-session memory, which were six ViewModel fields.
+- `DocumentDetailTelemetry` — analytics and non-fatal reporting, and the owner of the
+  per-workspace `DocumentWorkspaceTelemetry` the route reaches through the ViewModel.
+
+Two things were collapsed rather than carried over: `DeleteClick` and `DeleteOrphanClick`
+had separate branches calling the same method, and the pre-save seed is now applied only
+when a document *arrives*, not on every emission — it used to be re-entered on the
+enrichment emission too and returned early on a status comparison.
+
+`DocumentDetailViewModelTest` is the 1:1 evidence: all 32 tests pass unchanged, only the
+factory that builds the ViewModel was rewired to construct the new collaborators from the
+same fakes.
+
+The size-gate baseline goes 21 → 19.
+
+---
+
 # Part 5 — Closing the baseline
 
 ## Slice 1B — Zero tolerance
@@ -1542,6 +1601,8 @@ build.
 | 12E Core UI primitives | low | — | 3 |
 | 13A Folder hub | low | folders (presentation only) | 3 |
 | 13B Document detail | medium | **Smart Org, reminders, destructive, signing** | 13A |
+| 14A Detail ViewModel | medium | **Smart Org, reminders, post-scan save, destructive** | 6A, 6B |
+| 14B Documents ViewModel | medium | **scan/save cleanup, folder learning, destructive** | 2, 12A |
 | 1B Baseline closure | low | — | all |
 
 Cheap set, no protected behaviour: **1A, 3, 4A, 12A, 12C**. Start here.

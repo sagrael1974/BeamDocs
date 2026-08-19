@@ -945,27 +945,11 @@ class ModuleDependencyDirectionTest {
         val sizeGateBaseline = listOf(
             SizeGateBaseline(
                 gate = SizeGate.ViewModelFile,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
-                subject = "file",
-                owner = "Document detail state split",
-                reason = "the existing ViewModel coordinates document state, enrichment and review actions",
-                removalPlan = "extract cohesive detail responsibilities until the ViewModel is within the limit",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.ViewModelFile,
                 sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsViewModel.kt",
                 subject = "file",
                 owner = "Documents list state split",
                 reason = "the existing ViewModel coordinates multiple document-list and folder entry states",
                 removalPlan = "extract cohesive list and folder responsibilities until the ViewModel is within the limit",
-            ),
-            SizeGateBaseline(
-                gate = SizeGate.InjectConstructor,
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
-                subject = "DocumentDetailViewModel",
-                owner = "Document detail state split",
-                reason = "the existing ViewModel coordinates several pre-existing document-detail responsibilities",
-                removalPlan = "extract cohesive detail responsibilities until the constructor is within the limit",
             ),
             SizeGateBaseline(
                 gate = SizeGate.InjectConstructor,

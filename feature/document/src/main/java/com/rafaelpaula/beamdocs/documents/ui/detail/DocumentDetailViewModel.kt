@@ -2,107 +2,74 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
-import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
-import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
-import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
-import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
-import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
-import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
-import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewInput
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewResult
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanSmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
-import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed
-import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionUiState
-import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
-import com.rafaelpaula.beamdocs.documents.ui.contract.toDetailUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import javax.inject.Inject
 
+/**
+ * State holder of the document detail workspace.
+ *
+ * What lives here is the screen state, the one-shot events and which action runs when. What the
+ * actions actually do lives in the collaborators next to this file, so the rules they protect —
+ * Smart Organization, folder learning, reminder scheduling, the post-scan save and the destructive
+ * flow — each have exactly one home.
+ *
+ * **Dispatcher.** Everything runs in `viewModelScope`; the collaborators and repositories own their
+ * own IO.
+ */
 @HiltViewModel
 class DocumentDetailViewModel @Inject constructor(
-    private val repository: DocumentsRepository,
-    private val remindersRepository: DocumentRemindersRepository,
-    private val ocrScheduler: OcrScheduler,
-    private val settingsRepository: DocumentSettingsRepository,
-    private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
-    private val analytics: AnalyticsTracker,
-    private val errorTracker: ErrorTracker,
-    private val dispatchers: CoroutineDispatchers,
-    private val pdfCommands: DocumentPdfCommands,
-    private val enrichmentLoader: DocumentDetailEnrichmentLoader,
-    private val smartOrganization: DocumentSmartOrganizationCommands,
-    private val folderCommands: DocumentDetailFolderCommands,
-    private val reminderCommands: DocumentReminderCommands,
-    private val postScanReviewCommands: DocumentPostScanReviewCommands,
-    private val privacyLogger: PrivacyLogger
+    private val streams: DocumentDetailStreams,
+    private val documentActions: DocumentDetailDocumentActions,
+    private val smartActions: DocumentDetailSmartActions,
+    private val folderActions: DocumentDetailFolderActions,
+    private val reminderActions: DocumentDetailReminderActions,
+    private val postScanActions: DocumentDetailPostScanActions,
+    private val headerRecognition: PreSaveHeaderRecognitionCoordinator,
+    private val telemetry: DocumentDetailTelemetry
 ) : ViewModel(), DocumentDetailController {
+
+    private val eventEmitter = DocumentDetailEventEmitter()
 
     private val _uiState = MutableStateFlow<DocumentDetailUiState>(DocumentDetailUiState.Loading)
     override val uiState: StateFlow<DocumentDetailUiState> = _uiState.asStateFlow()
 
-    private val _preSaveHeaderRecognition = MutableStateFlow(PreSaveHeaderRecognitionUiState.Idle)
     override val preSaveHeaderRecognition: StateFlow<PreSaveHeaderRecognitionUiState> =
-        _preSaveHeaderRecognition.asStateFlow()
+        headerRecognition.state
 
-    private val _events = Channel<DocumentDetailEvent>(Channel.BUFFERED)
-    override val events = _events.receiveAsFlow()
+    override val events = eventEmitter.events
 
-    override val isPro: StateFlow<Boolean> = checkDocumentCreationCapacity.isProUnlockedFlow
+    override val isPro: StateFlow<Boolean> = streams.isProUnlocked
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    override val folders = folderCommands.observeFolders()
+    override val folders = streams.observeFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
+    val scanCount: StateFlow<Int> = streams.scanCount
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     private var flowId: String = ""
     private var observedDocumentId: Long? = null
     private var observedDocumentResolvesReadableThumbnail: Boolean? = null
     private var documentObserverJob: Job? = null
-    private var documentEnrichmentJob: Job? = null
-    private var preSaveHeaderRecognitionJob: Job? = null
-    private var preSaveHeaderRecognitionDocumentId: Long? = null
-    private var pendingPreSaveHeaderSeed: PreSaveHeaderRecognitionSeed? = null
-    private val appliedPreSaveHeaderSeedSessions = mutableSetOf<String>()
     private var isCreatingA4Copy: Boolean = false
     private var isSavingPostScanReview: Boolean = false
-    internal val workspaceTelemetry = DocumentWorkspaceTelemetry(privacyLogger)
+
+    internal val workspaceTelemetry: DocumentWorkspaceTelemetry
+        get() = telemetry.workspace
 
     override fun loadDocument(id: Long) {
         observeDocument(id, resolveReadableThumbnail = true)
@@ -125,676 +92,172 @@ class DocumentDetailViewModel @Inject constructor(
         observedDocumentId = id
         observedDocumentResolvesReadableThumbnail = resolveReadableThumbnail
         documentObserverJob?.cancel()
-        cancelPreSaveHeaderRecognition(resetState = true)
+        headerRecognition.cancel(resetState = true)
         documentObserverJob = viewModelScope.launch {
-            combine(
-                repository.getDocumentFlow(
-                    id,
-                    resolveReadableThumbnail = resolveReadableThumbnail
-                ),
-                remindersRepository.observeDocumentReminders(id)
-            ) { doc, reminders -> doc to reminders }
-                .collect { (doc, reminders) ->
-                    if (doc == null) {
-                        documentEnrichmentJob?.cancel()
-                        _uiState.value = DocumentDetailUiState.FileNotFound
-                        return@collect
-                    }
-
-                    if (!doc.isFileAvailable) {
-                        documentEnrichmentJob?.cancel()
-                        _uiState.value = DocumentDetailUiState.FileNotFound
-                        return@collect
-                    }
-
-                    val activeReminder = reminders
-                        .filterNot { it.isPending }
-                        .minByOrNull { it.dueDate }
-                    _uiState.value = DocumentDetailUiState.Success(
-                        doc.toDetailUiModel(reminder = activeReminder),
-                        isCreatingA4Copy = isCreatingA4Copy
-                    )
-                    applyPendingPreSaveHeaderSeedIfReady(doc.id)
-                    scheduleDocumentEnrichment(doc, activeReminder)
-                }
+            streams.observeDocument(id, resolveReadableThumbnail)
+                .collect { snapshot -> applySnapshot(snapshot) }
         }
     }
 
-    private fun scheduleDocumentEnrichment(
-        doc: DocumentItem,
-        activeReminder: DocumentReminder?
-    ) {
-        documentEnrichmentJob?.cancel()
-        documentEnrichmentJob = viewModelScope.launch(dispatchers.io) {
-            val enrichment = enrichmentLoader.load(doc)
-            val current = _uiState.value as? DocumentDetailUiState.Success ?: return@launch
-            if (current.document.id != doc.id) return@launch
-            _uiState.value = current.copy(
-                document = doc.toDetailUiModel(
-                    preferredFolderName = enrichment.preferredFolderName,
-                    preferredFolderId = enrichment.preferredFolderId,
-                    preferredFolderMemoryRuleId = enrichment.preferredFolderMemoryRuleId,
-                    learnedTitleProposal = enrichment.learnedTitleProposal,
-                    canAutoPrefillLearnedTitle = enrichment.canAutoPrefillLearnedTitle,
-                    hasCorrectionMemoryForIssuer = enrichment.hasCorrectionMemoryForIssuer,
-                    ignoredSmartFingerprintKeys = enrichment.ignoredSmartFingerprintKeys,
-                    acceptedSmartFingerprintKeys = enrichment.acceptedSmartFingerprintKeys,
-                    folderName = enrichment.folderName,
-                    ocrLayoutJson = enrichment.ocrLayoutJson,
-                    dueDateCandidate = enrichment.dueDateCandidate,
-                    reminder = activeReminder,
-                    canCreateA4Copy = enrichment.canCreateA4Copy
-                ),
-                isCreatingA4Copy = isCreatingA4Copy
-            )
+    /**
+     * A staged recognition seed is applied only when a document *arrives*, not when its enrichment
+     * lands, so a second emission of the same document never re-applies it.
+     */
+    private fun applySnapshot(snapshot: DetailDocumentSnapshot) {
+        when (snapshot) {
+            DetailDocumentSnapshot.Unavailable ->
+                _uiState.value = DocumentDetailUiState.FileNotFound
+
+            is DetailDocumentSnapshot.Loaded -> {
+                _uiState.value = successState(snapshot.document)
+                headerRecognition.applyPendingSeedIfReady(snapshot.document.id)
+            }
+
+            is DetailDocumentSnapshot.Enriched ->
+                _uiState.value = successState(snapshot.document)
         }
     }
 
     override fun onAction(action: DocumentDetailAction) {
         when (action) {
             is DocumentDetailAction.BackClick ->
-                _events.trySend(DocumentDetailEvent.NavigateBack)
+                eventEmitter.trySend(DocumentDetailEvent.NavigateBack)
 
-            is DocumentDetailAction.ShareClick -> {
-                val doc = currentDoc() ?: return
-                analytics.trackShareClicked(flowId, "detail")
-                _events.trySend(DocumentDetailEvent.ShareDocument(doc))
+            is DocumentDetailAction.ShareClick -> currentDoc()?.let { doc ->
+                telemetry.onShareClicked(flowId)
+                eventEmitter.trySend(DocumentDetailEvent.ShareDocument(doc))
             }
 
-            is DocumentDetailAction.OpenPdfClick -> {
-                val doc = currentDoc() ?: return
-                _events.trySend(DocumentDetailEvent.OpenDocument(doc))
+            is DocumentDetailAction.OpenPdfClick -> currentDoc()?.let { doc ->
+                eventEmitter.trySend(DocumentDetailEvent.OpenDocument(doc))
             }
 
-            is DocumentDetailAction.PrintClick -> {
-                val doc = currentDoc() ?: return
-                _events.trySend(DocumentDetailEvent.PrintDocument(doc))
+            is DocumentDetailAction.PrintClick -> currentDoc()?.let { doc ->
+                eventEmitter.trySend(DocumentDetailEvent.PrintDocument(doc))
             }
 
-            is DocumentDetailAction.CreateA4Copy ->
-                createA4Copy()
-
-            is DocumentDetailAction.SignClick -> {
-                val doc = currentDoc() ?: return
-                _events.trySend(DocumentDetailEvent.NavigateToSignDocument(doc.id))
+            is DocumentDetailAction.SignClick -> currentDoc()?.let { doc ->
+                eventEmitter.trySend(DocumentDetailEvent.NavigateToSignDocument(doc.id))
             }
 
-            is DocumentDetailAction.ToggleFavorite ->
-                toggleFavorite(action.isFavorite)
+            is DocumentDetailAction.CreateA4Copy -> createA4Copy()
 
-            is DocumentDetailAction.RenameConfirm ->
-                renameDocument(action.newName)
+            is DocumentDetailAction.ToggleFavorite -> withDoc { doc ->
+                documentActions.toggleFavorite(eventEmitter, doc, action.isFavorite)
+            }
 
-            is DocumentDetailAction.ChangeDocumentType ->
-                changeDocumentType(action.documentType)
+            is DocumentDetailAction.RenameConfirm -> withDoc { doc ->
+                documentActions.rename(eventEmitter, doc, action.newName)
+            }
 
-            is DocumentDetailAction.ForgetCorrectionMemoryForIssuer ->
-                forgetCorrectionMemoryForIssuer()
+            is DocumentDetailAction.ChangeDocumentType -> withDoc { doc ->
+                documentActions.changeDocumentType(eventEmitter, doc, action.documentType)
+            }
 
-            is DocumentDetailAction.DeleteClick ->
-                deleteDocument()
+            is DocumentDetailAction.RetryOcr -> withDoc { doc ->
+                documentActions.retryOcr(eventEmitter, doc)
+            }
 
-            is DocumentDetailAction.DeleteOrphanClick ->
-                deleteDocument()
+            is DocumentDetailAction.DeleteClick,
+            is DocumentDetailAction.DeleteOrphanClick -> deleteDocument()
 
-            is DocumentDetailAction.RetryOcr ->
-                retryOcr()
-
-            is DocumentDetailAction.StartPreSaveHeaderRecognition ->
-                startPreSaveHeaderRecognition()
+            is DocumentDetailAction.StartPreSaveHeaderRecognition -> currentDoc()?.let { doc ->
+                headerRecognition.start(viewModelScope, doc)
+            }
 
             is DocumentDetailAction.CancelPreSaveHeaderRecognition ->
-                cancelPreSaveHeaderRecognition(resetState = true)
+                headerRecognition.cancel(resetState = true)
 
             is DocumentDetailAction.SeedPreSaveHeaderRecognition ->
-                seedPreSaveHeaderRecognition(action.seed)
+                headerRecognition.seed(action.seed, currentDoc()?.id)
 
-            is DocumentDetailAction.ApplySuggestedName ->
-                applySuggestedName(action.name)
+            is DocumentDetailAction.ForgetCorrectionMemoryForIssuer -> withDoc { doc ->
+                smartActions.forgetCorrectionsForIssuer(eventEmitter, doc)
+            }
 
-            is DocumentDetailAction.ApplySmartName ->
-                applySmartName(action.name)
+            is DocumentDetailAction.ApplySuggestedName -> withDoc { doc ->
+                smartActions.applySuggestedName(eventEmitter, doc, action.name)
+            }
 
-            is DocumentDetailAction.ApplySmartFolder ->
-                applySmartFolder(action.folderName, action.category)
+            is DocumentDetailAction.ApplySmartName -> withDoc { doc ->
+                smartActions.applySmartName(eventEmitter, doc, action.name)
+            }
 
-            is DocumentDetailAction.ApplySmartEditedSuggestion ->
-                applySmartEditedSuggestion(
-                    name = action.name,
-                    category = action.category,
-                    folderName = action.folderName,
-                    visibleProposedFolderName = action.visibleProposedFolderName
-                )
+            is DocumentDetailAction.ApplySmartFolder -> withDoc { doc ->
+                smartActions.applySmartFolder(eventEmitter, doc, action.folderName, action.category)
+            }
 
-            is DocumentDetailAction.IgnoreSmartSuggestion ->
-                ignoreSmartSuggestion(action.proposedFolderName, action.suggestedName)
+            is DocumentDetailAction.ApplySmartEditedSuggestion -> withDoc { doc ->
+                smartActions.applyEditedSuggestion(eventEmitter, doc, action)
+            }
 
-            is DocumentDetailAction.IgnoreSmartName ->
-                ignoreSmartSuggestion(proposedFolderName = null, suggestedName = null)
-
-            is DocumentDetailAction.SavePostScanReview ->
-                savePostScanReview(
-                    name = action.name,
-                    folderId = action.folderId,
-                    requiresSignature = action.requiresSignature,
-                    signNow = action.signNow,
+            is DocumentDetailAction.IgnoreSmartSuggestion -> withDoc { doc ->
+                smartActions.ignoreSuggestion(
+                    events = eventEmitter,
+                    doc = doc,
                     proposedFolderName = action.proposedFolderName,
-                    visibleSuggestedName = action.visibleSuggestedName,
-                    folderSuggestionName = action.folderSuggestionName,
-                    nameOutcome = action.nameOutcome,
-                    folderOutcome = action.folderOutcome
+                    suggestedName = action.suggestedName
                 )
+            }
 
-            is DocumentDetailAction.DiscardPostScanReview ->
-                discardPostScanReview()
-
-            is DocumentDetailAction.MoveToFolder ->
-                moveToFolder(action.folderId)
-            is DocumentDetailAction.CreateFolder ->
-                createFolder(action.name)
-            is DocumentDetailAction.CreateAndMoveToFolder ->
-                createAndMoveToFolder(action.name)
-
-            is DocumentDetailAction.AddDocumentReminder ->
-                addDocumentReminder(
-                    existingReminderId = action.existingReminderId,
-                    title = action.title,
-                    dueDate = action.dueDate,
-                    reminderOption = action.reminderOption,
-                    source = action.source,
-                    notificationsEnabled = action.notificationsEnabled
+            is DocumentDetailAction.IgnoreSmartName -> withDoc { doc ->
+                smartActions.ignoreSuggestion(
+                    events = eventEmitter,
+                    doc = doc,
+                    proposedFolderName = null,
+                    suggestedName = null
                 )
+            }
 
-            is DocumentDetailAction.DeleteDocumentReminder ->
-                deleteDocumentReminder(action.reminderId)
+            is DocumentDetailAction.SavePostScanReview -> savePostScanReview(action)
+
+            is DocumentDetailAction.DiscardPostScanReview -> discardPostScanReview()
+
+            is DocumentDetailAction.MoveToFolder -> withDoc { doc ->
+                folderActions.move(eventEmitter, doc, action.folderId)
+            }
+
+            is DocumentDetailAction.CreateFolder -> viewModelScope.launch {
+                folderActions.create(eventEmitter, action.name)
+            }
+
+            is DocumentDetailAction.CreateAndMoveToFolder -> withDoc { doc ->
+                folderActions.createAndMove(eventEmitter, doc, action.name)
+            }
+
+            is DocumentDetailAction.AddDocumentReminder -> withDoc { doc ->
+                reminderActions.upsert(eventEmitter, doc, action)
+            }
+
+            is DocumentDetailAction.DeleteDocumentReminder -> viewModelScope.launch {
+                reminderActions.delete(eventEmitter, action.reminderId)
+            }
         }
     }
 
-    override fun onShareCompleted() = analytics.trackShareCompleted(flowId)
+    override fun onShareCompleted() = telemetry.onShareCompleted(flowId)
 
     override fun onShareFailed(errorType: String) {
-        analytics.trackShareFailed(flowId, errorType)
-        errorTracker.logNonFatalReason("share_failed")
-        _events.trySend(DocumentDetailEvent.ShowError(R.string.error_share_no_app))
+        telemetry.onShareFailed(flowId, errorType)
+        eventEmitter.trySend(DocumentDetailEvent.ShowError(R.string.error_share_no_app))
     }
 
     override fun onOpenFailed(errorType: String) {
-        errorTracker.logNonFatalReason("open_pdf_failed")
-        _events.trySend(DocumentDetailEvent.ShowError(R.string.error_open_no_app))
+        telemetry.onOpenFailed()
+        eventEmitter.trySend(DocumentDetailEvent.ShowError(R.string.error_open_no_app))
     }
 
     override fun onPrintFailed(errorType: String) {
-        errorTracker.logNonFatalReason("print_pdf_failed")
-        _events.trySend(DocumentDetailEvent.ShowError(R.string.error_print_failed))
-    }
-
-    private fun toggleFavorite(isFavorite: Boolean) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            try {
-                repository.updateFavorite(doc.id, isFavorite)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "detail_toggle_favorite_failed")
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
-            }
-        }
-    }
-
-    private fun renameDocument(newName: String) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            try {
-                repository.renameDocument(doc.id, newName)
-                smartOrganization.recordTitleCorrectionIfChanged(doc, newName)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "rename_document_failed")
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_rename_failed))
-            }
-        }
-    }
-
-    private fun changeDocumentType(documentType: DocumentType) {
-        val doc = currentDoc() ?: return
-        if (doc.analysisType == documentType.name && doc.category == documentType.categoryKey) return
-        viewModelScope.launch {
-            try {
-                repository.updateDocumentAnalysis(
-                    id = doc.id,
-                    category = documentType.categoryKey,
-                    suggestedName = doc.suggestedName,
-                    analysisType = documentType.name,
-                    analysisIssuer = doc.analysisIssuer,
-                    analysisDate = doc.analysisDate,
-                    analysisConfidence = doc.analysisConfidence,
-                    analysisSignalFingerprint = doc.analysisSignalFingerprint,
-                    namingFinalPrivacyBand = doc.namingFinalPrivacyBand,
-                    namingSuppressedFieldCount = doc.namingSuppressedFieldCount
-                )
-                smartOrganization.recordDocumentTypeCorrectionIfAvailable(doc, documentType)
-                _events.send(DocumentDetailEvent.ShowMessage(R.string.document_type_picker_saved))
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "change_document_type_failed")
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
-            }
-        }
-    }
-
-    private fun applySmartName(name: String) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            smartOrganization.applySmartName(doc, name)
-                .emitOutcome("apply_smart_name_failed")
-        }
-    }
-
-    private fun applySmartFolder(folderName: String, category: String?) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            smartOrganization.applySmartFolder(doc, folderName, category)
-                .emitOutcome("apply_smart_folder_failed")
-        }
-    }
-
-    private fun applySmartEditedSuggestion(
-        name: String,
-        category: String?,
-        folderName: String?,
-        visibleProposedFolderName: String?
-    ) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            smartOrganization.applyEditedSuggestion(
-                doc = doc,
-                name = name,
-                category = category,
-                folderName = folderName,
-                visibleProposedFolderName = visibleProposedFolderName
-            ).emitOutcome("apply_smart_edited_suggestion_failed")
-        }
-    }
-
-    private fun ignoreSmartSuggestion(proposedFolderName: String?, suggestedName: String?) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            smartOrganization.ignoreSuggestion(doc, proposedFolderName, suggestedName)
-                .emitOutcome(
-                    failureCode = "ignore_smart_suggestion_failed",
-                    failureMessage = null,
-                    appliedEvent = null
-                )
-        }
-    }
-
-    private fun applySuggestedName(name: String) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            smartOrganization.applySuggestedName(doc, name)
-                .emitOutcome(
-                    failureCode = "rename_document_failed",
-                    failureMessage = R.string.error_rename_failed,
-                    appliedEvent = null
-                )
-        }
-    }
-
-    private fun forgetCorrectionMemoryForIssuer() {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            smartOrganization.forgetCorrectionsForIssuer(doc)
-                .emitOutcome(
-                    failureCode = "forget_correction_memory_for_issuer_failed",
-                    failureMessage = R.string.error_save_changes_failed,
-                    appliedEvent = DocumentDetailEvent.ShowMessage(
-                        R.string.correction_memory_forget_issuer_done
-                    )
-                )
-        }
-    }
-
-    /**
-     * Maps a Smart Organization result onto the screen. A no-op emits nothing; a failure is logged
-     * under [failureCode] and shown as [failureMessage], unless the action is silent.
-     */
-    private suspend fun SmartOrganizationResult.emitOutcome(
-        failureCode: String,
-        failureMessage: Int? = R.string.error_apply_suggestion_failed,
-        appliedEvent: DocumentDetailEvent? = DocumentDetailEvent.SmartSuggestionApplied
-    ) {
-        when (this) {
-            SmartOrganizationResult.Applied -> appliedEvent?.let { _events.send(it) }
-            SmartOrganizationResult.NoOp -> Unit
-            is SmartOrganizationResult.Failed -> {
-                errorTracker.logNonFatal(cause, failureCode)
-                failureMessage?.let { _events.send(DocumentDetailEvent.ShowError(it)) }
-            }
-        }
-    }
-
-    private fun savePostScanReview(
-        name: String,
-        folderId: Long?,
-        requiresSignature: Boolean,
-        signNow: Boolean,
-        proposedFolderName: String?,
-        visibleSuggestedName: String? = null,
-        folderSuggestionName: String? = null,
-        nameOutcome: SmartOutcome = SmartOutcome.NONE,
-        folderOutcome: SmartOutcome = SmartOutcome.NONE
-    ) {
-        if (isSavingPostScanReview) return
-        val doc = currentDoc() ?: return
-        isSavingPostScanReview = true
-        cancelPreSaveHeaderRecognition(resetState = false)
-        // Outcome-driven (Slice 3/5): the screen always computes per-field
-        // outcomes. NONE means no visible suggestion for that field, so it records
-        // nothing — equivalent to a plain manual save.
-        viewModelScope.launch {
-            try {
-                val result = postScanReviewCommands.save(
-                    PostScanReviewInput(
-                        documentId = doc.id,
-                        currentName = doc.displayName,
-                        category = doc.category,
-                        analysisConfidence = doc.analysisConfidence,
-                        isPending = doc.isPending,
-                        sourceType = doc.sourceType,
-                        name = name,
-                        folderId = folderId,
-                        requiresSignature = requiresSignature,
-                        proposedFolderName = proposedFolderName,
-                        nameOutcome = nameOutcome.toPostScanSmartOutcome(),
-                        folderOutcome = folderOutcome.toPostScanSmartOutcome(),
-                        nameOutcomeFingerprintKeys = smartOrganization.nameFingerprintKeys(
-                            doc,
-                            visibleSuggestedName,
-                            name
-                        ),
-                        folderOutcomeFingerprintKeys = smartOrganization.folderFingerprintKeys(
-                            doc,
-                            listOfNotNull(folderSuggestionName ?: proposedFolderName)
-                        ),
-                        folderLearning = doc.toFolderLearningInput(doc.category, selectedFolderId = null),
-                        creationLimit = checkDocumentCreationCapacity.resolveLimit()
-                    )
-                )
-                when (result) {
-                    is PostScanReviewResult.Saved -> {
-                        if (signNow) {
-                            _events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
-                        } else {
-                            _events.send(DocumentDetailEvent.PostScanReviewSaved)
-                        }
-                        recordPostScanSaveLearning(
-                            doc = doc,
-                            folderLearning = result.value.folderLearning,
-                            correctedTitle = result.value.correctedTitle,
-                            shouldRecordFolderLearning = result.value.shouldRecordFolderLearning
-                        )
-                    }
-                    PostScanReviewResult.LimitReached ->
-                        _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.DOCUMENT_LIMIT))
-                    is PostScanReviewResult.Failed -> {
-                        errorTracker.logNonFatal(result.error, "post_scan_review_save_failed")
-                        _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
-                    }
-                }
-            } finally {
-                isSavingPostScanReview = false
-            }
-        }
-    }
-
-    private fun SmartOutcome.toPostScanSmartOutcome(): PostScanSmartOutcome = when (this) {
-        SmartOutcome.NONE -> PostScanSmartOutcome.NONE
-        SmartOutcome.AUTO_APPLIED_UNREVIEWED -> PostScanSmartOutcome.AUTO_APPLIED_UNREVIEWED
-        SmartOutcome.IGNORED_IMPLICIT -> PostScanSmartOutcome.IGNORED_IMPLICIT
-        SmartOutcome.CONFIRMED -> PostScanSmartOutcome.CONFIRMED
-        SmartOutcome.CORRECTED -> PostScanSmartOutcome.CORRECTED
-        SmartOutcome.REJECTED -> PostScanSmartOutcome.REJECTED
-    }
-
-    private fun startPreSaveHeaderRecognition() {
-        val doc = currentDoc() ?: return
-        if (!doc.isPending) return
-        // Without a resolved path there is no PDF to recognise a header from; the detail route
-        // already routes such a document to FileNotFound instead of this workspace.
-        val pdfPath = doc.pdfPath ?: return
-        if (_preSaveHeaderRecognition.value.shouldKeepStagedSeed()) return
-        if (preSaveHeaderRecognitionDocumentId == doc.id && preSaveHeaderRecognitionJob?.isActive == true) return
-
-        preSaveHeaderRecognitionJob?.cancel()
-        preSaveHeaderRecognitionDocumentId = doc.id
-        _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState.Running.copy(
-            source = PreSaveHeaderRecognitionSource.FINAL
-        )
-        privacyLogger.debug(
-            SafeErrorCode.of("presave_header_final_fallback_started"),
-            PrivacyMetadata.of("source" to PrivacySafeString.safe(SOURCE_FINAL))
-        )
-        preSaveHeaderRecognitionJob = viewModelScope.launch {
-            val result = runCatching {
-                pdfCommands.recognizePreSaveHeader(
-                    pdfPath = pdfPath,
-                    createdAtMillis = System.currentTimeMillis()
-                )
-            }.getOrElse { error ->
-                if (error is CancellationException) throw error
-                errorTracker.logNonFatal(error, "presave_header_recognition_failed")
-                PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
-            }
-            if (preSaveHeaderRecognitionDocumentId == doc.id) {
-                _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState(
-                    status = result.status,
-                    result = result,
-                    source = PreSaveHeaderRecognitionSource.FINAL
-                )
-            }
-        }
-    }
-
-    private fun seedPreSaveHeaderRecognition(seed: PreSaveHeaderRecognitionSeed) {
-        pendingPreSaveHeaderSeed = seed
-        applyPendingPreSaveHeaderSeedIfReady(currentDoc()?.id)
-    }
-
-    private fun applyPendingPreSaveHeaderSeedIfReady(currentDocumentId: Long?) {
-        val seed = pendingPreSaveHeaderSeed ?: return
-        if (currentDocumentId != seed.documentId) return
-        if (!appliedPreSaveHeaderSeedSessions.add(seed.sessionId) && seed.status == _preSaveHeaderRecognition.value.status) {
-            return
-        }
-        if (seed.source != PreSaveHeaderRecognitionSource.STAGED) return
-        if (seed.status == PreSaveHeaderRecognitionStatus.FAILED) {
-            if (_preSaveHeaderRecognition.value.source == PreSaveHeaderRecognitionSource.STAGED) {
-                _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState.Idle
-            }
-            return
-        }
-        preSaveHeaderRecognitionJob?.cancel()
-        preSaveHeaderRecognitionJob = null
-        preSaveHeaderRecognitionDocumentId = seed.documentId
-        _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState(
-            status = seed.status,
-            result = seed.result,
-            source = seed.source
-        )
-        privacyLogger.debug(
-            SafeErrorCode.of("presave_header_seed_applied"),
-            PrivacyMetadata.of(
-                "status" to PrivacySafeString.safe(seed.status.name.lowercase(java.util.Locale.US)),
-                "confidenceBand" to PrivacySafeString.safe(
-                    (seed.result?.confidenceBand ?: com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderConfidenceBand.NONE)
-                        .name
-                        .lowercase(java.util.Locale.US)
-                ),
-                "source" to PrivacySafeString.safe(SOURCE_STAGED)
-            )
-        )
-    }
-
-    private fun cancelPreSaveHeaderRecognition(resetState: Boolean) {
-        preSaveHeaderRecognitionJob?.cancel()
-        preSaveHeaderRecognitionJob = null
-        preSaveHeaderRecognitionDocumentId = null
-        if (resetState) {
-            _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState.Idle
-        }
-    }
-
-    private fun PreSaveHeaderRecognitionUiState.shouldKeepStagedSeed(): Boolean =
-        source == PreSaveHeaderRecognitionSource.STAGED &&
-            (
-                status == PreSaveHeaderRecognitionStatus.RUNNING ||
-                    status == PreSaveHeaderRecognitionStatus.READY ||
-                    status == PreSaveHeaderRecognitionStatus.NO_SIGNAL
-                )
-
-    private fun recordPostScanSaveLearning(
-        doc: DocumentDetailUiModel,
-        folderLearning: FolderLearningInput,
-        correctedTitle: String?,
-        shouldRecordFolderLearning: Boolean
-    ) {
-        viewModelScope.launch {
-            runCatching {
-                smartOrganization.recordPostScanSaveLearning(
-                    doc = doc,
-                    folderLearning = folderLearning,
-                    correctedTitle = correctedTitle,
-                    shouldRecordFolderLearning = shouldRecordFolderLearning
-                )
-            }.onFailure { error ->
-                errorTracker.logNonFatal(error, "post_scan_review_learning_failed")
-            }
-        }
-    }
-
-    private fun moveToFolder(folderId: Long?) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            folderCommands.move(doc.toFolderLearningInput(doc.category, folderId))
-                .emitOutcome("detail_move_to_folder_failed", R.string.error_move_failed)
-        }
-    }
-
-    private fun createFolder(name: String) {
-        viewModelScope.launch {
-            folderCommands.create(name)
-                .emitOutcome(
-                    failureCode = "post_scan_create_folder_failed",
-                    failureMessage = R.string.error_folder_create_failed
-                ) { folderId ->
-                    _events.send(DocumentDetailEvent.FolderCreated(folderId))
-                }
-        }
-    }
-
-    private fun createAndMoveToFolder(name: String) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            folderCommands.createAndMove(name, doc.toFolderLearningInput(doc.category, null))
-                .emitOutcome("detail_create_and_move_folder_failed", R.string.error_move_failed)
-        }
-    }
-
-    /**
-     * Maps a folder command result onto the screen. A name conflict is the user's to fix and is
-     * never logged; anything unexpected is logged under [failureCode].
-     */
-    private suspend fun DetailFolderCommandResult.emitOutcome(
-        failureCode: String,
-        failureMessage: Int,
-        onCreated: (suspend (Long) -> Unit)? = null
-    ) {
-        when (this) {
-            DetailFolderCommandResult.Moved -> Unit
-            is DetailFolderCommandResult.Created -> onCreated?.invoke(folderId)
-            DetailFolderCommandResult.NameAlreadyExists ->
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_folder_already_exists))
-            DetailFolderCommandResult.NameTooLong ->
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_folder_name_too_long))
-            is DetailFolderCommandResult.Failed -> {
-                errorTracker.logNonFatal(cause, failureCode)
-                _events.send(DocumentDetailEvent.ShowError(failureMessage))
-            }
-        }
-    }
-
-    private fun addDocumentReminder(
-        existingReminderId: String?,
-        title: String,
-        dueDate: String,
-        reminderOption: DocumentReminderOption,
-        source: DocumentReminderSource,
-        notificationsEnabled: Boolean
-    ) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            reminderCommands.upsert(
-                DocumentReminderRequest(
-                    documentId = doc.id,
-                    existingReminderId = existingReminderId,
-                    title = title,
-                    fallbackTitle = doc.displayName,
-                    dueDate = dueDate,
-                    reminderOption = reminderOption,
-                    source = source,
-                    isPending = doc.isPending
-                )
-            ).emitOutcome(
-                failureCode = "add_document_reminder_failed",
-                successEvent = DocumentDetailEvent.ReminderSaved(notificationsEnabled)
-            )
-        }
-    }
-
-    private fun deleteDocumentReminder(reminderId: String) {
-        viewModelScope.launch {
-            reminderCommands.delete(reminderId)
-                .emitOutcome(
-                    failureCode = "delete_document_reminder_failed",
-                    successEvent = DocumentDetailEvent.ShowMessage(R.string.reminder_deleted)
-                )
-        }
-    }
-
-    private suspend fun DocumentReminderCommandResult.emitOutcome(
-        failureCode: String,
-        successEvent: DocumentDetailEvent
-    ) {
-        when (this) {
-            DocumentReminderCommandResult.Saved,
-            DocumentReminderCommandResult.Deleted -> _events.send(successEvent)
-            is DocumentReminderCommandResult.Failed -> {
-                errorTracker.logNonFatal(cause, failureCode)
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
-            }
-        }
+        telemetry.onPrintFailed()
+        eventEmitter.trySend(DocumentDetailEvent.ShowError(R.string.error_print_failed))
     }
 
     private fun createA4Copy() {
         val doc = currentDoc() ?: return
         if (isCreatingA4Copy) return
-
         viewModelScope.launch {
-            setA4CopyProcessing(true)
-            val result = try {
-                pdfCommands.createA4Copy(doc.id)
-            } catch (_: Exception) {
-                CreateA4CopyResult.Failure(CreateA4CopyError.SaveFailed)
-            } finally {
-                setA4CopyProcessing(false)
-            }
-            when (result) {
-                is CreateA4CopyResult.Success ->
-                    _events.send(DocumentDetailEvent.ShowMessage(R.string.detail_a4_copy_success))
-                is CreateA4CopyResult.Failure -> {
-                    if (result.error == CreateA4CopyError.LimitReached) {
-                        _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.DOCUMENT_LIMIT))
-                    } else {
-                        _events.send(DocumentDetailEvent.ShowError(R.string.detail_a4_copy_error))
-                    }
-                }
+            documentActions.createA4Copy(eventEmitter, doc.id) { isProcessing ->
+                setA4CopyProcessing(isProcessing)
             }
         }
     }
@@ -805,64 +268,52 @@ class DocumentDetailViewModel @Inject constructor(
         _uiState.value = current.copy(isCreatingA4Copy = isProcessing)
     }
 
-    private fun deleteDocument() {
-        val doc = currentDoc() ?: run {
-            // FileNotFound state - delete orphan by id stored in flowId
-            viewModelScope.launch {
-                val id = flowId.removePrefix("doc_").toLongOrNull() ?: return@launch
-                runCatching { repository.deleteDocument(id) }
-                _events.send(DocumentDetailEvent.NavigateBack)
-            }
-            return
-        }
+    /** Guarded against a double tap: a second save while one is in flight is dropped. */
+    private fun savePostScanReview(action: DocumentDetailAction.SavePostScanReview) {
+        if (isSavingPostScanReview) return
+        val doc = currentDoc() ?: return
+        isSavingPostScanReview = true
+        headerRecognition.cancel(resetState = false)
         viewModelScope.launch {
             try {
-                repository.deleteDocument(doc.id)
-                _events.send(DocumentDetailEvent.NavigateBack)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "delete_document_failed")
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_delete_failed))
+                postScanActions.save(viewModelScope, eventEmitter, doc, action)
+            } finally {
+                isSavingPostScanReview = false
             }
         }
     }
 
     private fun discardPostScanReview() {
         val doc = currentDoc() ?: return
-        cancelPreSaveHeaderRecognition(resetState = false)
-        if (!doc.isPending) {
-            _events.trySend(DocumentDetailEvent.NavigateBack)
-            return
-        }
-        _events.trySend(DocumentDetailEvent.PostScanReviewDiscarded)
-        viewModelScope.launch(dispatchers.io + NonCancellable) {
-            try {
-                ocrScheduler.cancel(doc.id)
-                repository.deleteDocument(doc.id)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "discard_post_scan_cleanup_failed")
+        headerRecognition.cancel(resetState = false)
+        postScanActions.discard(viewModelScope, eventEmitter, doc)
+    }
+
+    /**
+     * A document whose file is already gone has no loaded model, so the id is recovered from the
+     * flow id the workspace was opened with.
+     */
+    private fun deleteDocument() {
+        val doc = currentDoc()
+        viewModelScope.launch {
+            if (doc != null) {
+                documentActions.delete(eventEmitter, doc)
+            } else {
+                orphanDocumentId()?.let { documentActions.deleteOrphan(eventEmitter, it) }
             }
         }
     }
 
-    private fun retryOcr() {
+    private fun orphanDocumentId(): Long? = flowId.removePrefix("doc_").toLongOrNull()
+
+    private fun successState(document: DocumentDetailUiModel) =
+        DocumentDetailUiState.Success(document, isCreatingA4Copy = isCreatingA4Copy)
+
+    private fun withDoc(block: suspend (DocumentDetailUiModel) -> Unit) {
         val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            try {
-                repository.updateOcrStatus(doc.id, null, OcrStatus.PENDING)
-                ocrScheduler.enqueue(doc.id)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "detail_ocr_retry_enqueue_failed")
-                repository.updateOcrStatus(doc.id, null, OcrStatus.FAILED)
-                _events.send(DocumentDetailEvent.ShowError(R.string.ocr_status_failed))
-            }
-        }
+        viewModelScope.launch { block(doc) }
     }
 
     private fun currentDoc(): DocumentDetailUiModel? =
         (_uiState.value as? DocumentDetailUiState.Success)?.document
-
-    private companion object {
-        const val SOURCE_STAGED = "staged"
-        const val SOURCE_FINAL = "final"
-    }
 }
