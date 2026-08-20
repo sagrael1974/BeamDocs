@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 
 /** Room transaction adapter for [ArtifactMaterializer]. */
 @Singleton
@@ -34,10 +35,15 @@ class RoomArtifactMaterializationStore @Inject constructor(
             )
         }
 
+    /**
+     * A failed transaction is a business outcome the batch counts and retries. Cancellation is not:
+     * the scope carrying the materialisation is dying, so it propagates and the batch stops instead
+     * of reporting a candidate as failed and then working on the next one under a cancelled job.
+     */
     override suspend fun commit(
         candidate: PendingArtifact,
         target: ArtifactCommitState
-    ): ArtifactCommitResult = runCatching {
+    ): ArtifactCommitResult = try {
         database.withTransaction {
             if (
                 registryDao.markMaterialized(
@@ -69,7 +75,11 @@ class RoomArtifactMaterializationStore @Inject constructor(
             }
             ArtifactCommitResult.APPLIED
         }
-    }.getOrDefault(ArtifactCommitResult.FAILED)
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        ArtifactCommitResult.FAILED
+    }
 
     override suspend fun processablePendingCount(): Int = registryDao.processablePendingCount()
 
