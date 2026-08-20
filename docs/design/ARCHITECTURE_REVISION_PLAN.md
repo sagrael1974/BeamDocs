@@ -695,10 +695,54 @@ separate count survives only as an upgrade-QA signal.
 
 Drop legacy columns and the dual-read adapter.
 
-**Entry condition — all three:** 4D landed, `ArtifactMaterializer` reports zero
-remaining `MIGRATION_PENDING` rows across the fleet's supported upgrade paths,
-and at least one full release has shipped with dual-read. Elapsed time alone is
-not sufficient; an untouched document is materialised by 4E or not at all.
+### Upgrade safety strategy — revised 2026-08-20
+
+`MIGRATION_PENDING` is not an entry condition a database migration may assume away.
+A user can install the 4F build before WorkManager has drained the queue, and
+Room migrations cannot copy files between schema steps. The 26 → 27 migration
+therefore cannot drop an unresolved locator and hope the worker had already run.
+
+The migration stays SQL-only and makes the bridge explicit and bounded:
+
+1. It first verifies that every non-ref legacy owner value is represented by its
+   matching `MIGRATION_PENDING` registry owner. A mismatch aborts the migration
+   without logging the locator; losing a readable artifact is worse than a safe
+   failed upgrade.
+2. It copies only those pending locators into a private, data-layer-only
+   `pending_artifact_locators` escrow keyed by `artifactId`, then rewrites the
+   owner columns to their encoded refs. The registry keeps the ref identity;
+   the escrow has no public contract and exposes no value above `:data`.
+3. The former broad `(Ref | Legacy | Absent)` resolver is deleted. A narrow
+   pending bridge resolves a locator only while that ref is still
+   `MIGRATION_PENDING`; normal reads resolve by storage key. This preserves a
+   document's readability during the upgrade window without retaining legacy
+   columns or reintroducing generic path-shaped APIs.
+4. `ArtifactMaterializer` consumes the escrow value. Its Room transaction moves
+   a successful ref to `REGISTERED` (or a gone source to `MISSING`) and deletes
+   the escrow row in the same transaction. A failed or cancelled copy retains
+   the escrow, so retry is possible. A later release may remove the narrow
+   bridge only after the last supported pre-27 upgrade path is retired; it must
+   not rely on an elapsed worker run between chained Room migrations.
+
+`smartSummaryJson` follows the same no-orphan rule. It has no product read path,
+but the derived-cache lookup reads it to clean up the prior encrypted blob. The
+26 → 27 migration moves each non-null
+value into a private `pending_smart_summary_cleanup` journal before dropping
+the column. A durable unique cleanup worker deletes the encrypted text artifact
+first and removes its journal row only after deletion succeeds. A process death
+after file deletion is safe because deletion is idempotent; a failure leaves the
+journal row for retry. `document_ocr_derived_caches` remains, along with the
+existing `entitiesJson` / `segmentsJson` cleanup path.
+
+The migration test must cover inline OCR text that is ref-shaped but has no
+matching registry owner: it remains inline and is never classified as an
+artifact ref or moved to escrow.
+
+**Bridge-removal exit condition — all three:** 4D landed,
+`ArtifactMaterializer` reports zero remaining `MIGRATION_PENDING` rows across
+the fleet's supported upgrade paths, and the last supported pre-27 upgrade path
+has retired. This is not an entry condition for 4F: escrow exists specifically
+so a 26 → 27 upgrade with a non-empty queue remains readable and retryable.
 
 ---
 
