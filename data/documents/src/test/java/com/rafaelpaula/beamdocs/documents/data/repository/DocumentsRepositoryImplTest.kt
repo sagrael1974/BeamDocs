@@ -196,8 +196,8 @@ class DocumentsRepositoryImplTest {
     fun `saveRestoredDocumentsAtomically keeps restored names user owned`() = runTest {
         val restored = RestoredDocumentWrite(
             fileName = "Restored.pdf",
-            fileUri = "secure/restored.pdf",
-            thumbnailUri = null,
+            fileRef = "dpdf:00000000-0000-4000-8000-000000000002",
+            thumbnailRef = null,
             pageCount = 1,
             sourceType = SOURCE_TYPE_RESTORE,
             folderId = 7L,

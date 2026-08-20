@@ -5,43 +5,59 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakStagedRestoreEntry
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceDocument
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceReminder
-import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
+import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
 import com.rafaelpaula.beamdocs.core.file.FileNamingUtils
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
-import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
-import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
-import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.documents.data.artifact.BatchArtifactSources
+import com.rafaelpaula.beamdocs.documents.data.artifact.CommittedArtifactRefs
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentCommitResult
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
-import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 import javax.inject.Inject
 
+/**
+ * Commits a staged `.bdbak` archive as one workspace.
+ *
+ * **One intent for the whole restore (S0-c4b).** Every document's PDF and thumbnail are reserved,
+ * copied and closed under a single [DocumentArtifactCommitter.commitBatch] intent, and the folders,
+ * documents and reminders are written inside that intent's committing transaction. So the archive
+ * lands whole or not at all, including after a process death: either the transaction wrote
+ * everything and closed the intent, or recovery takes back the complete set of reserved refs. N
+ * independent intents would add recovery states this restore's semantics cannot produce.
+ *
+ * **The staged payload is the source.** The archive entry is already a plaintext PDF on disk, and a
+ * committed row owns a ref rather than a path, so the file name is metadata and there is nothing to
+ * materialise first. The committer copies straight from the staging file under a fresh storage key.
+ * Peak disk therefore stays what it was when `securePdf` encrypted in place: the staged library plus
+ * one key-addressed copy, never a third plaintext copy per document.
+ *
+ * **Who owns which file.** On success the committer deletes the sources it adopted — the staged PDFs
+ * and the generated thumbnails. On a declined row, a failure or a cancellation it deletes nothing,
+ * and this class cleans up instead: the thumbnails it generated explicitly, the staged payloads
+ * through the `finally` that runs on every path. Both deletions are idempotent, so a source is never
+ * left behind and never deleted twice.
+ *
+ * **ADR-2, restore branch:** restore mints fresh refs and never resurrects a `DELETED` one. An
+ * archive carries files, not registry rows, so there is no ref to re-verify.
+ */
 class CommitBdbakRestoreUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val restoredWorkspaceRepository: RestoredWorkspaceRepository,
     private val documentStore: SecureDocumentStore,
-    private val ocrScheduler: OcrScheduler,
-    private val reminderScheduler: ReminderScheduler,
-    private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
-    private val settingsRepository: SettingsRepository,
-    private val privacyLogger: PrivacyLogger
+    private val committer: DocumentArtifactCommitter,
+    private val followUps: RestoreFollowUpScheduler
 ) {
     internal suspend operator fun invoke(stagedRestore: BdbakRestoreStageResult.Success): BdbakRestoreCommitResult =
         withContext(Dispatchers.IO) {
@@ -74,65 +90,79 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                         workspaceDocument = workspaceDocument
                     )
                     if (result == null) {
-                        prepared.cleanupArtifacts()
+                        prepared.discardGeneratedThumbnails()
                         return@withContext BdbakRestoreCommitResult(restored = 0, failed = documentEntries.size)
                     }
                     prepared += result
                     existingNames += fileName
                 }
 
-                val workspaceIds = restoredWorkspaceRepository.saveRestoredWorkspaceAtomically(
-                    folders = workspacePayload?.folders.orEmpty().map { folder ->
-                        RestoredFolderWrite(
-                            archiveRef = folder.ref,
-                            name = folder.name,
-                            isPinned = folder.isPinned
-                        )
-                    },
-                    documents = prepared.map { it.toWrite() },
-                    reminders = workspacePayload?.reminders.orEmpty().mapNotNull(::toReminderWrite)
-                )
-                enqueueOcrBestEffort(workspaceIds.documentIds)
-                scheduleRestoredReminders(workspaceIds.reminders)
-                enqueueAutoBackupCatchUpIfReady(workspaceIds.documentIds)
+                val commit = committer.commitBatch(prepared.map { it.toSources() }) { refs ->
+                    restoredWorkspaceRepository.saveRestoredWorkspaceAtomically(
+                        folders = workspacePayload?.folders.orEmpty().map { folder ->
+                            RestoredFolderWrite(
+                                archiveRef = folder.ref,
+                                name = folder.name,
+                                isPinned = folder.isPinned
+                            )
+                        },
+                        documents = prepared.mapIndexed { index, entry -> entry.toWrite(refs[index]) },
+                        reminders = workspacePayload?.reminders.orEmpty().mapNotNull(::toReminderWrite)
+                    )
+                }
+                val workspaceIds = when (commit) {
+                    is DocumentCommitResult.Committed -> commit.value
+                    is DocumentCommitResult.Failed -> {
+                        // The committer took back every ref and copy it made; the sources it was
+                        // handed stay this class's to discard.
+                        prepared.discardGeneratedThumbnails()
+                        return@withContext BdbakRestoreCommitResult(restored = 0, failed = documentEntries.size)
+                    }
+                }
+                followUps.afterRestore(workspaceIds)
                 BdbakRestoreCommitResult(restored = workspaceIds.documentIds.size, failed = 0)
+            } catch (cancellation: CancellationException) {
+                // A cancelled restore is not a failed one: drop what this pass produced and let the
+                // caller's scope die instead of reporting an outcome nobody asked for.
+                prepared.discardGeneratedThumbnails()
+                throw cancellation
             } catch (_: Exception) {
-                prepared.cleanupArtifacts()
+                prepared.discardGeneratedThumbnails()
                 BdbakRestoreCommitResult(restored = 0, failed = documentEntries.size)
             } finally {
                 // The staging directory is wiped by the caller as well; dropping each payload as
-                // soon as it is committed keeps peak disk usage at one library, not two.
+                // soon as the commit is over keeps peak disk usage at one library, not two. A
+                // committed payload was already deleted by the committer, so this is idempotent.
                 stagedRestore.entries.forEach { entry -> runCatching { entry.plainFile.delete() } }
             }
         }
 
+    /**
+     * Validates the staged payload and produces its thumbnail. Nothing is copied here: the staged
+     * file itself is handed to the committer, so a failure at this step leaves only the thumbnail
+     * this call may have generated.
+     */
     private fun prepareEntry(
         entry: BdbakStagedRestoreEntry,
         fileName: String,
         createdAt: Long,
         workspaceDocument: BdbakWorkspaceDocument?
     ): PreparedRestoreEntry? {
-        val plainFile = runCatching { documentStore.createDocumentFile(fileName) }
-            .getOrNull()
-            ?: return null
-        var plainPath: String? = plainFile.absolutePath
-        var securePath: String? = null
+        val sourcePath = entry.plainFile.absolutePath
         var thumbnailPath: String? = null
+        var prepared = false
 
         return try {
-            entry.plainFile.copyTo(plainFile, overwrite = true)
-            val validation = documentStore.validatePdf(plainFile.absolutePath)
+            val validation = documentStore.validatePdf(sourcePath)
             if (validation !is PdfValidationResult.Valid) return null
 
-            thumbnailPath = documentStore.generateThumbnail(plainFile.absolutePath)
-            securePath = documentStore.securePdf(plainFile.absolutePath)
-                ?: return null
-            plainPath = null
+            thumbnailPath = documentStore.generateThumbnail(sourcePath)
+            prepared = true
 
             PreparedRestoreEntry(
                 fileName = fileName,
-                fileUri = securePath,
-                thumbnailUri = thumbnailPath,
+                sourcePath = sourcePath,
+                thumbnailSourcePath = thumbnailPath,
                 pageCount = validation.pageCount,
                 fileSizeBytes = validation.sizeBytes,
                 createdAt = createdAt,
@@ -140,29 +170,12 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                 folderRef = workspaceDocument?.folderRef,
                 isFavorite = workspaceDocument?.isFavorite ?: false
             )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (_: Exception) {
             null
         } finally {
-            if (securePath == null) {
-                plainPath?.let(documentStore::deleteArtifact)
-                thumbnailPath?.let(documentStore::deleteArtifact)
-            }
-        }
-    }
-
-    private fun enqueueOcrBestEffort(documentIds: List<Long>) {
-        var failed = 0
-        documentIds.forEach { id ->
-            runCatching { ocrScheduler.enqueue(id) }
-                .onFailure { failed++ }
-        }
-        if (failed > 0) {
-            privacyLogger.warn(
-                code = SafeErrorCode.of("restore_ocr_enqueue_failed"),
-                metadata = PrivacyMetadata.of(
-                    "failedCount" to PrivacySafeString.safe(failed.toString())
-                )
-            )
+            if (!prepared) thumbnailPath?.let(documentStore::deleteArtifact)
         }
     }
 
@@ -184,45 +197,18 @@ class CommitBdbakRestoreUseCase @Inject constructor(
         )
     }
 
-    private fun scheduleRestoredReminders(
-        reminders: List<DocumentReminder>
-    ) {
-        val today = LocalDate.now()
-        reminders.forEach { reminder ->
-            val dueDate = runCatching { LocalDate.parse(reminder.dueDate) }.getOrNull()
-            if (dueDate != null && !dueDate.isBefore(today)) {
-                runCatching { reminderScheduler.schedule(reminder) }
-            }
-        }
-    }
-
-    private suspend fun enqueueAutoBackupCatchUpIfReady(documentIds: List<Long>) {
-        try {
-            val settings = settingsRepository.backupSettingsFlow.first()
-            if (settings.autoBackupEnabled &&
-                settings.treeUri != null &&
-                settings.folderAccessState == BackupFolderAccessState.AVAILABLE
-            ) {
-                enqueueAutoBackupCatchUp.forDocuments(documentIds)
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            // Auto-backup catch-up is best effort after the restore transaction commits.
-        }
-    }
-
-    private fun List<PreparedRestoreEntry>.cleanupArtifacts() {
-        forEach { entry ->
-            entry.thumbnailUri?.let(documentStore::deleteArtifact)
-            documentStore.deleteArtifact(entry.fileUri)
-        }
+    /**
+     * The thumbnails this class generated. The staged PDFs are not touched here: they are the
+     * archive's own payload and the `finally` above removes them on every path.
+     */
+    private fun List<PreparedRestoreEntry>.discardGeneratedThumbnails() {
+        forEach { entry -> entry.thumbnailSourcePath?.let(documentStore::deleteArtifact) }
     }
 
     private data class PreparedRestoreEntry(
         val fileName: String,
-        val fileUri: String,
-        val thumbnailUri: String?,
+        val sourcePath: String,
+        val thumbnailSourcePath: String?,
         val pageCount: Int,
         val fileSizeBytes: Long?,
         val createdAt: Long,
@@ -230,12 +216,17 @@ class CommitBdbakRestoreUseCase @Inject constructor(
         val folderRef: String?,
         val isFavorite: Boolean
     ) {
-        fun toWrite(): RestoredDocumentWrite =
+        fun toSources(): BatchArtifactSources = BatchArtifactSources(
+            pdfSourcePath = sourcePath,
+            thumbnailSourcePath = thumbnailSourcePath
+        )
+
+        fun toWrite(refs: CommittedArtifactRefs): RestoredDocumentWrite =
             RestoredDocumentWrite(
                 archiveRef = archiveRef,
                 fileName = fileName,
-                fileUri = fileUri,
-                thumbnailUri = thumbnailUri,
+                fileRef = refs.pdfRef,
+                thumbnailRef = refs.thumbnailRef,
                 pageCount = pageCount,
                 fileSizeBytes = fileSizeBytes,
                 sourceType = SOURCE_TYPE_RESTORE,
@@ -244,6 +235,8 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                 isPending = false,
                 createdAt = createdAt
             )
+
+        override fun toString(): String = "PreparedRestoreEntry(redacted)"
     }
 }
 

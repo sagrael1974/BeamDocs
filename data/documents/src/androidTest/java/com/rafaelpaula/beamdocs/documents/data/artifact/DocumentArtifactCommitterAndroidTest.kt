@@ -153,6 +153,86 @@ class DocumentArtifactCommitterAndroidTest {
         assertEquals(0, database.artifactCommitJournalDao().openCount())
     }
 
+    @Test
+    fun aBatchCommitsEveryDocumentUnderOneIntentAndEveryCopyStillOpens() = runBlocking {
+        // The `.bdbak` shape (S0-c4b): several documents, one of them without a thumbnail, so the
+        // ref grouping has to stay aligned across an entry that contributes only one artifact.
+        val sources = (1..3).map { index ->
+            File(pdfFileManager.documentsDir, "restored-$index.pdf").also(::writeOnePagePdf)
+        }
+        val thumbnails = sources.mapIndexed { index, source ->
+            if (index == 1) null else documentStore.generateThumbnail(source.absolutePath)
+        }
+        val entries = sources.mapIndexed { index, source ->
+            BatchArtifactSources(source.absolutePath, thumbnails[index])
+        }
+
+        val committed = committer.commitBatch(entries) { refs -> refs }
+
+        assertTrue("expected a commit, was $committed", committed is DocumentCommitResult.Committed)
+        val refs = (committed as DocumentCommitResult.Committed).value
+        assertEquals(3, refs.size)
+        assertEquals(null, refs[1].thumbnailRef)
+        refs.forEachIndexed { index, committedRefs ->
+            assertTrue(
+                "every adopted copy has to decrypt back into a valid pdf",
+                documentStore.validatePdf(
+                    storedPathOf(committedRefs.pdfRef, ArtifactKind.DOCUMENT_PDF)
+                ) is PdfValidationResult.Valid
+            )
+            val thumbnailRef = committedRefs.thumbnailRef
+            if (index == 1) {
+                assertEquals(null, thumbnailRef)
+            } else {
+                assertTrue(
+                    File(
+                        storedPathOf(requireNotNull(thumbnailRef), ArtifactKind.DOCUMENT_THUMBNAIL)
+                    ).isFile
+                )
+            }
+        }
+        val allRefs = refs.flatMap { listOfNotNull(it.pdfRef, it.thumbnailRef) }
+        assertEquals("no ref may be handed to two documents", allRefs.size, allRefs.toSet().size)
+        assertTrue(
+            "the plaintext sources are duplicates once the rows own them",
+            sources.none { it.exists() } && thumbnails.filterNotNull().none { File(it).exists() }
+        )
+        assertEquals(0, database.artifactCommitJournalDao().openCount())
+    }
+
+    @Test
+    fun aDeclinedBatchTakesBackEveryReservedArtifact() = runBlocking {
+        val sources = (1..2).map { index ->
+            File(pdfFileManager.documentsDir, "declined-$index.pdf").also(::writeOnePagePdf)
+        }
+        val thumbnails = sources.map { documentStore.generateThumbnail(it.absolutePath) }
+        val entries = sources.mapIndexed { index, source ->
+            BatchArtifactSources(source.absolutePath, thumbnails[index])
+        }
+
+        val result = committer.commitBatch(entries) { null }
+
+        // The workspace transaction is all-or-nothing, so one declined write retires all four refs.
+        assertEquals(DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN), result)
+        assertFalse(
+            "no ref this commit minted may stay live",
+            database.artifactRegistryDao().existsInState(ArtifactState.REGISTERED.name)
+        )
+        val retired = database.artifactRegistryDao()
+            .inState(ArtifactState.DELETED.name, null, limit = 8)
+        assertEquals(4, retired.size)
+        retired.forEach { record ->
+            val kind = requireNotNull(ArtifactKind.fromToken(record.kind))
+            val takenBack = requireNotNull(
+                documentStore.artifactPath(requireNotNull(record.storageKey), kind)
+            )
+            assertFalse("every reserved copy goes back with its ref", File(takenBack).exists())
+        }
+        assertTrue("the sources stay the caller's", sources.all { it.exists() })
+        assertTrue(thumbnails.filterNotNull().all { File(it).exists() })
+        assertEquals(0, database.artifactCommitJournalDao().openCount())
+    }
+
     private suspend fun storedPathOf(encodedRef: String, kind: ArtifactKind): String {
         val ref = ArtifactRefCodec.decodeOrNull(encodedRef, kind)
         val record = requireNotNull(registry.recordOf(requireNotNull(ref)))

@@ -5,7 +5,6 @@ import com.rafaelpaula.beamdocs.backup.data.BackupManifestDocument
 import com.rafaelpaula.beamdocs.backup.data.DataAutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupReader
 import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
@@ -15,19 +14,13 @@ import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
-import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
-import com.rafaelpaula.beamdocs.documents.data.artifact.ReservedArtifact
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import java.io.File
-import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -320,75 +313,5 @@ private class FakeRestoreDocumentStore : SecureDocumentStore {
 
     private companion object {
         const val STORAGE_PREFIX = "storage/"
-    }
-}
-
-/**
- * The two commit transactions without Room. `reserve` mints and journals together; `commitRow`
- * closes the journal only when the row was written, so a declined or thrown row leaves the intent
- * open exactly as the real transaction rollback would.
- */
-private class FakeArtifactCommitStore : ArtifactCommitStore, ArtifactCommitJournalStore {
-
-    private val open = mutableMapOf<String, MutableList<OpenCommitIntent>>()
-    val retired = mutableListOf<String>()
-
-    override suspend fun reserve(
-        intentId: String,
-        kinds: List<ArtifactKind>
-    ): List<ReservedArtifact> {
-        val reserved = kinds.map { kind ->
-            val id = ArtifactId(UUID.randomUUID().toString())
-            ReservedArtifact(
-                ref = kind.refOf(id),
-                storageKey = "${kind.token}-${id.value}",
-                createdAt = NOW
-            )
-        }
-        open[intentId] = reserved.mapTo(mutableListOf()) { artifact ->
-            OpenCommitIntent(
-                intentId = intentId,
-                artifactId = artifact.ref.id.value,
-                kind = artifact.ref.kind.token,
-                storageKey = artifact.storageKey,
-                createdAt = NOW
-            )
-        }
-        return reserved
-    }
-
-    override suspend fun <T : Any> commitRow(
-        intentId: String,
-        artifacts: Int,
-        writeRow: suspend () -> T?
-    ): T? {
-        val written = writeRow() ?: return null
-        open -= intentId
-        return written
-    }
-
-    override suspend fun due(dueBefore: Long, limit: Int): List<OpenCommitIntent> = emptyList()
-
-    override suspend fun deferredCount(dueBefore: Long): Int = 0
-
-    override suspend fun openCount(): Int = open.values.sumOf { it.size }
-
-    override suspend fun isReferencedByOwner(encodedRef: String): Boolean = false
-
-    override suspend fun retire(artifactId: String, updatedAt: Long): ArtifactRetireOutcome {
-        retired += artifactId
-        return ArtifactRetireOutcome.RETIRED
-    }
-
-    override suspend fun close(intentId: String, artifactId: String) {
-        val artifacts = open[intentId] ?: return
-        artifacts.removeAll { it.artifactId == artifactId }
-        if (artifacts.isEmpty()) open -= intentId
-    }
-
-    fun openIntents(): List<String> = open.keys.toList()
-
-    private companion object {
-        const val NOW = 1_000L
     }
 }

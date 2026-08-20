@@ -112,6 +112,55 @@ class DocumentArtifactCommitter internal constructor(
         return commitSources(sources) { refs -> writeRow(refs.first()) }
     }
 
+    /**
+     * Adopts the artifacts of many documents under **one** intent and calls [writeRows] with their
+     * encoded refs, grouped back per entry, inside the single committing transaction.
+     *
+     * This is what a `.bdbak` restore needs and what [commit] cannot express: the archive's whole
+     * workspace — folders, documents, reminders — is written all-or-nothing, so the refs those rows
+     * own have to be reserved, copied and closed all-or-nothing with them. Splitting the restore
+     * into N independent intents would buy nothing and would leave recovery reasoning about a
+     * partially restored workspace that the transaction makes impossible.
+     *
+     * Ordering, rollback and source ownership are [commitSources]', unchanged: a failing exit
+     * retires every ref this call reserved and every copy it made, and never touches the sources it
+     * was handed. An empty [entries] list reserves nothing and runs [writeRows] on its own — an
+     * archive without documents may still carry folders worth restoring.
+     */
+    suspend fun <T : Any> commitBatch(
+        entries: List<BatchArtifactSources>,
+        writeRows: suspend (refs: List<CommittedArtifactRefs>) -> T?
+    ): DocumentCommitResult<T> {
+        if (entries.isEmpty()) {
+            val written = withContext(dispatchers.io) { writeRows(emptyList()) }
+                ?: return DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
+            return DocumentCommitResult.Committed(written)
+        }
+        val sources = entries.flatMap { entry ->
+            buildList {
+                add(ArtifactKind.DOCUMENT_PDF to entry.pdfSourcePath)
+                entry.thumbnailSourcePath?.let { add(ArtifactKind.DOCUMENT_THUMBNAIL to it) }
+            }
+        }
+        return commitSources(sources) { refs -> writeRows(refs.groupPerEntry(entries)) }
+    }
+
+    /**
+     * Walks the flat ref list back into one pair per entry. It consumes the refs in the same order
+     * [commitBatch] flattened the sources, so an entry without a thumbnail source consumes one ref
+     * and the next entry still starts on its own PDF.
+     */
+    private fun List<String>.groupPerEntry(
+        entries: List<BatchArtifactSources>
+    ): List<CommittedArtifactRefs> {
+        var index = 0
+        return entries.map { entry ->
+            val pdfRef = this[index++]
+            val thumbnailRef = entry.thumbnailSourcePath?.let { this[index++] }
+            CommittedArtifactRefs(pdfRef = pdfRef, thumbnailRef = thumbnailRef)
+        }
+    }
+
     private suspend fun <T : Any> commitSources(
         sources: List<Pair<ArtifactKind, String>>,
         writeRow: suspend (refs: List<String>) -> T?
@@ -239,6 +288,25 @@ interface ArtifactCommitStore {
         artifacts: Int,
         writeRow: suspend () -> T?
     ): T?
+}
+
+/**
+ * The artifacts one document contributes to a batch commit. Both paths are sources the caller
+ * produced and still owns until the commit succeeds.
+ */
+class BatchArtifactSources(
+    val pdfSourcePath: String,
+    val thumbnailSourcePath: String?
+) {
+    override fun toString(): String = "BatchArtifactSources(redacted)"
+}
+
+/** The encoded refs one document owns after a batch commit, in the order it was handed in. */
+class CommittedArtifactRefs(
+    val pdfRef: String,
+    val thumbnailRef: String?
+) {
+    override fun toString(): String = "CommittedArtifactRefs(redacted)"
 }
 
 /** A minted, journalled ref whose bytes do not exist yet. The storage key is opaque, never a path. */

@@ -124,11 +124,15 @@ interface DocumentsRepository {
     )
 }
 
+/**
+ * A restored document row. [fileRef] and [thumbnailRef] are encoded artifact refs the caller already
+ * committed - never a path: the contract that names a restored artifact must not leak where it sits.
+ */
 data class RestoredDocumentWrite(
     val archiveRef: String? = null,
     val fileName: String,
-    val fileUri: String,
-    val thumbnailUri: String?,
+    val fileRef: String,
+    val thumbnailRef: String?,
     val pageCount: Int,
     val fileSizeBytes: Long? = null,
     val sourceType: String,

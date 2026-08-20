@@ -14,10 +14,15 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayload
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceReminder
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
+import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
@@ -25,6 +30,8 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
@@ -45,6 +52,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -58,6 +67,7 @@ import java.nio.file.Files
 class CommitBdbakRestoreUseCaseTest {
     private val tempDir = Files.createTempDirectory("beamdocs-bdbak-restore").toFile()
     private val stagingDir = Files.createTempDirectory("beamdocs-bdbak-staging").toFile()
+    private val commitStore = FakeArtifactCommitStore()
 
     @After
     fun tearDown() {
@@ -81,26 +91,31 @@ class CommitBdbakRestoreUseCaseTest {
 
         assertEquals(BdbakRestoreCommitResult(restored = 2, failed = 0), result)
         assertEquals(
-            listOf(
-                SavedDocument(
-                    fileName = "Restored doc_7_pdf (1).pdf",
-                    fileUri = "secure/Restored doc_7_pdf (1).bdpdf",
-                    thumbnailUri = "thumb/Restored doc_7_pdf (1).jpg",
-                    pageCount = 1,
-                    sourceType = SOURCE_TYPE_RESTORE,
-                    isPending = false
-                ),
-                SavedDocument(
-                    fileName = "Restored doc_8_pdf.pdf",
-                    fileUri = "secure/Restored doc_8_pdf.bdpdf",
-                    thumbnailUri = "thumb/Restored doc_8_pdf.jpg",
-                    pageCount = 1,
-                    sourceType = SOURCE_TYPE_RESTORE,
-                    isPending = false
-                )
-            ),
-            repository.savedDocuments
+            listOf("Restored doc_7_pdf (1).pdf", "Restored doc_8_pdf.pdf"),
+            repository.savedDocuments.map { it.fileName }
         )
+        assertTrue(
+            repository.savedDocuments.all { document ->
+                document.pageCount == 1 &&
+                    document.sourceType == SOURCE_TYPE_RESTORE &&
+                    !document.isPending
+            }
+        )
+        val writtenColumns = repository.savedDocuments.flatMap { document ->
+            listOfNotNull(document.fileUri, document.thumbnailUri)
+        }
+        assertEquals(4, writtenColumns.size)
+        assertTrue(
+            "every restored row must own an encoded ref, never a path",
+            writtenColumns.all { ArtifactRefCodec.looksLikeRef(it) }
+        )
+        assertEquals(
+            "each entry is minted its own fresh refs",
+            writtenColumns.size,
+            writtenColumns.toSet().size
+        )
+        assertEquals(4, store.storedArtifacts().size)
+        assertEquals(emptyList<String>(), commitStore.openIntents())
         assertEquals(listOf(100L, 101L), scheduler.enqueuedIds)
         assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
     }
@@ -129,8 +144,98 @@ class CommitBdbakRestoreUseCaseTest {
     @Test
     fun invoke_abortsAllEntriesWhenAnyPreparedPdfIsInvalid() = runTest {
         val repository = FakeDocumentsRepository()
+        // The staged payload is the source now, so validation sees the staging file, not a copy.
+        val invalidEntry = stagedEntry("doc_8_pdf", byteArrayOf(4, 5, 6))
         val store = FakeSecureDocumentStore(tempDir).apply {
-            invalidFileNames += "Restored doc_8_pdf.pdf"
+            invalidFileNames += invalidEntry.plainFile.name
+        }
+        val scheduler = FakeOcrScheduler()
+        val staged = stagedRestore(
+            stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)),
+            invalidEntry
+        )
+
+        val result = restoreUseCase(repository, store, scheduler)(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 2), result)
+        assertEquals(emptyList<SavedDocument>(), repository.savedDocuments)
+        assertEquals(emptyList<Long>(), scheduler.enqueuedIds)
+        assertEquals(
+            "the thumbnail produced for the valid entry is taken back too",
+            emptySet<String>(),
+            store.generatedThumbnails()
+        )
+        assertEquals(
+            "nothing was reserved: the abort happens before the commit",
+            emptyList<String>(),
+            commitStore.retired
+        )
+        assertEquals(emptySet<String>(), store.storedArtifacts())
+        assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
+    }
+
+    @Test
+    fun invoke_keepsRefsAlignedWhenOneEntryHasNoThumbnail() = runTest {
+        val repository = FakeDocumentsRepository()
+        val withoutThumbnail = stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3))
+        val store = FakeSecureDocumentStore(tempDir).apply {
+            unthumbnailableFileNames += withoutThumbnail.plainFile.name
+        }
+        val staged = stagedRestore(withoutThumbnail, stagedEntry("doc_8_pdf", byteArrayOf(4, 5, 6)))
+
+        val result = restoreUseCase(repository, store, FakeOcrScheduler())(staged)
+
+        // The flat ref list holds 3 refs for 2 documents; a mis-grouping would hand the second
+        // document the first one's thumbnail ref as its PDF.
+        assertEquals(BdbakRestoreCommitResult(restored = 2, failed = 0), result)
+        assertEquals(2, repository.savedDocuments.size)
+        assertTrue(
+            "a document without a thumbnail must not consume the next document's ref",
+            repository.savedDocuments.all { document ->
+                ArtifactRefCodec.decodeOrNull(document.fileUri, ArtifactKind.DOCUMENT_PDF) != null
+            }
+        )
+        assertEquals(null, repository.savedDocuments.first().thumbnailUri)
+        assertTrue(
+            ArtifactRefCodec.decodeOrNull(
+                repository.savedDocuments[1].thumbnailUri,
+                ArtifactKind.DOCUMENT_THUMBNAIL
+            ) != null
+        )
+        assertEquals(3, store.storedArtifacts().size)
+        assertEquals(emptyList<String>(), commitStore.openIntents())
+    }
+
+    @Test
+    fun invoke_restoresAFolderOnlyArchiveWithoutReservingAnything() = runTest {
+        val repository = FakeDocumentsRepository()
+        val workspaceRepository = FakeRestoredWorkspaceRepository(repository)
+        val staged = stagedRestore(
+            workspaceEntry(
+                BdbakWorkspacePayload(
+                    folders = listOf(BdbakWorkspaceFolder("folder_0", "Faktury", true, 10L))
+                )
+            )
+        )
+
+        val result = restoreUseCase(
+            repository = repository,
+            store = FakeSecureDocumentStore(tempDir),
+            scheduler = FakeOcrScheduler(),
+            workspaceRepository = workspaceRepository
+        )(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 0), result)
+        assertEquals("Faktury", workspaceRepository.folders.single().name)
+        assertEquals(emptyList<String>(), commitStore.openIntents())
+        assertEquals(emptyList<String>(), commitStore.retired)
+    }
+
+    @Test
+    fun invoke_failsTheWholeArchiveWhenAnArtifactCopyCannotBeMade() = runTest {
+        val repository = FakeDocumentsRepository()
+        val store = FakeSecureDocumentStore(tempDir).apply {
+            copyResult = SecureArtifactCopyResult.Failed
         }
         val scheduler = FakeOcrScheduler()
         val staged = stagedRestore(
@@ -140,17 +245,13 @@ class CommitBdbakRestoreUseCaseTest {
 
         val result = restoreUseCase(repository, store, scheduler)(staged)
 
+        // One intent covers the archive, so a single failed copy takes the whole set back.
         assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 2), result)
         assertEquals(emptyList<SavedDocument>(), repository.savedDocuments)
-        assertEquals(emptyList<Long>(), scheduler.enqueuedIds)
-        assertEquals(
-            listOf(
-                "Restored doc_8_pdf.pdf",
-                "Restored doc_7_pdf.jpg",
-                "Restored doc_7_pdf.bdpdf"
-            ),
-            store.deletedFileNames
-        )
+        assertEquals(4, commitStore.retired.size)
+        assertEquals(emptyList<String>(), commitStore.openIntents())
+        assertEquals(emptySet<String>(), store.storedArtifacts())
+        assertEquals(emptySet<String>(), store.generatedThumbnails())
         assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
     }
 
@@ -166,12 +267,13 @@ class CommitBdbakRestoreUseCaseTest {
         assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 1), result)
         assertEquals(emptyList<Long>(), scheduler.enqueuedIds)
         assertEquals(
-            listOf(
-                "thumb/Restored doc_7_pdf.jpg",
-                "secure/Restored doc_7_pdf.bdpdf"
-            ),
-            store.deletedPaths
+            "both reserved refs are taken back, not just the one copied first",
+            2,
+            commitStore.retired.size
         )
+        assertEquals(emptyList<String>(), commitStore.openIntents())
+        assertEquals(emptySet<String>(), store.storedArtifacts())
+        assertEquals(emptySet<String>(), store.generatedThumbnails())
         assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
     }
 
@@ -185,20 +287,14 @@ class CommitBdbakRestoreUseCaseTest {
         val result = restoreUseCase(repository, store, scheduler)(staged)
 
         assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
+        assertEquals(listOf("Restored doc_7_pdf.pdf"), repository.savedDocuments.map { it.fileName })
         assertEquals(
-            listOf(
-                SavedDocument(
-                    fileName = "Restored doc_7_pdf.pdf",
-                    fileUri = "secure/Restored doc_7_pdf.bdpdf",
-                    thumbnailUri = "thumb/Restored doc_7_pdf.jpg",
-                    pageCount = 1,
-                    sourceType = SOURCE_TYPE_RESTORE,
-                    isPending = false
-                )
-            ),
-            repository.savedDocuments
+            "a failed OCR enqueue must never take a committed artifact with it",
+            2,
+            store.storedArtifacts().size
         )
-        assertEquals(emptyList<String>(), store.deletedPaths)
+        assertEquals(emptyList<String>(), commitStore.openIntents())
+        assertEquals(emptyList<String>(), commitStore.retired)
         assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
     }
 
@@ -253,6 +349,9 @@ class CommitBdbakRestoreUseCaseTest {
 
         assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
         assertEquals("Invoice April.pdf", workspaceRepository.documents.single().fileName)
+        assertTrue(
+            ArtifactRefCodec.looksLikeRef(workspaceRepository.documents.single().fileRef)
+        )
         assertEquals(true, workspaceRepository.documents.single().isFavorite)
         assertEquals("folder_0", workspaceRepository.documents.single().folderRef)
         assertEquals("Faktury", workspaceRepository.folders.single().name)
@@ -403,21 +502,40 @@ class CommitBdbakRestoreUseCaseTest {
         workspaceRepository: RestoredWorkspaceRepository = FakeRestoredWorkspaceRepository(repository),
         reminderScheduler: ReminderScheduler = NoOpReminderScheduler,
         settingsRepository: SettingsRepository = disabledSettingsRepository(),
-        autoBackupScheduler: AutoBackupScheduler = NoOpAutoBackupScheduler
+        autoBackupScheduler: AutoBackupScheduler = NoOpAutoBackupScheduler,
+        commitStore: FakeArtifactCommitStore = this.commitStore
     ): CommitBdbakRestoreUseCase =
         CommitBdbakRestoreUseCase(
             documentsRepository = repository,
             restoredWorkspaceRepository = workspaceRepository,
             documentStore = store,
-            ocrScheduler = scheduler,
-            reminderScheduler = reminderScheduler,
-            enqueueAutoBackupCatchUp = EnqueueAutoBackupCatchUpUseCase(
-                documentsRepository = repository,
-                autoBackupScheduler = autoBackupScheduler
+            committer = DocumentArtifactCommitter(
+                store = commitStore,
+                recovery = ArtifactCommitJournalRecovery(
+                    journal = commitStore,
+                    documentStore = store,
+                    dispatchers = testDispatchers()
+                ),
+                documentStore = store,
+                dispatchers = testDispatchers()
             ),
-            settingsRepository = settingsRepository,
-            privacyLogger = PrivacyLogger()
+            followUps = RestoreFollowUpScheduler(
+                ocrScheduler = scheduler,
+                reminderScheduler = reminderScheduler,
+                enqueueAutoBackupCatchUp = EnqueueAutoBackupCatchUpUseCase(
+                    documentsRepository = repository,
+                    autoBackupScheduler = autoBackupScheduler
+                ),
+                settingsRepository = settingsRepository,
+                privacyLogger = PrivacyLogger()
+            )
         )
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun testDispatchers(): CoroutineDispatchers {
+        val dispatcher = UnconfinedTestDispatcher()
+        return CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
+    }
 
     private fun disabledSettingsRepository(): SettingsRepository = mock<SettingsRepository>().also { repository ->
         whenever(repository.backupSettingsFlow).thenReturn(flowOf(BackupSettings()))
@@ -486,8 +604,8 @@ class CommitBdbakRestoreUseCaseTest {
             documents.forEach { document ->
                 savedDocuments += SavedDocument(
                     fileName = document.fileName,
-                    fileUri = document.fileUri,
-                    thumbnailUri = document.thumbnailUri,
+                    fileUri = document.fileRef,
+                    thumbnailUri = document.thumbnailRef,
                     pageCount = document.pageCount,
                     sourceType = document.sourceType,
                     isPending = document.isPending
@@ -626,21 +744,24 @@ class CommitBdbakRestoreUseCaseTest {
         }
     }
 
+    /**
+     * Files as real files on disk, so "what survived the commit" is an observation, not a claim.
+     * `securePdf` is deliberately fatal: S0-c4b must never encrypt in place again.
+     */
     private class FakeSecureDocumentStore(
         private val tempDir: File
     ) : SecureDocumentStore {
         val invalidFileNames = mutableSetOf<String>()
+        val unthumbnailableFileNames = mutableSetOf<String>()
         val deletedPaths = mutableListOf<String>()
+        var copyResult: SecureArtifactCopyResult = SecureArtifactCopyResult.Created
         val deletedFileNames: List<String>
             get() = deletedPaths.map { it.substringAfterLast(File.separator).substringAfterLast('/') }
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
 
-        override fun securePdf(plainPdfPath: String): String? {
-            val file = File(plainPdfPath)
-            file.delete()
-            return "secure/${file.nameWithoutExtension}.bdpdf"
-        }
+        override fun securePdf(plainPdfPath: String): String? =
+            error("restore must not encrypt in place any more")
 
         override fun <T> withReadablePdf(
             pdfPath: String,
@@ -655,8 +776,24 @@ class CommitBdbakRestoreUseCaseTest {
         ): T? = null
 
         override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = null
-        override fun isSecurePath(path: String): Boolean = path.startsWith("secure/")
-        override fun exists(path: String): Boolean = true
+        override fun isSecurePath(path: String): Boolean = path.startsWith(storageDir.path)
+        override fun exists(path: String): Boolean = File(path).exists()
+
+        override fun artifactPath(storageKey: String, kind: ArtifactKind): String =
+            File(storageDir, storageKey).path
+
+        override fun copyArtifactToStorageKey(
+            sourcePath: String,
+            storageKey: String,
+            kind: ArtifactKind
+        ): SecureArtifactCopyResult {
+            val source = File(sourcePath)
+            if (!source.exists()) return SecureArtifactCopyResult.SourceMissing
+            if (copyResult != SecureArtifactCopyResult.Created) return copyResult
+            storageDir.mkdirs()
+            source.copyTo(File(storageDir, storageKey), overwrite = true)
+            return SecureArtifactCopyResult.Created
+        }
 
         override fun validatePdf(pdfPath: String): PdfValidationResult {
             val file = File(pdfPath)
@@ -667,19 +804,33 @@ class CommitBdbakRestoreUseCaseTest {
         }
 
         override fun generateThumbnail(pdfPath: String): String? {
-            val file = File(pdfPath)
-            return "thumb/${file.nameWithoutExtension}.jpg"
+            val source = File(pdfPath)
+            if (source.name in unthumbnailableFileNames) return null
+            thumbnailDir.mkdirs()
+            return File(thumbnailDir, "${source.nameWithoutExtension}.jpg")
+                .also { it.writeBytes(byteArrayOf(9)) }
+                .path
         }
 
         override fun renamePdf(currentPath: String, newName: String): String? = null
 
         override fun createDocumentFile(fileName: String): File =
-            File(tempDir, fileName)
+            error("restore must not materialise a plaintext document copy any more")
 
         override fun deleteArtifact(path: String) {
             deletedPaths += path
             File(path).takeIf { it.exists() }?.delete()
         }
+
+        /** Everything the store holds under a storage key, i.e. what a committed row can still read. */
+        fun storedArtifacts(): Set<String> =
+            storageDir.listFiles().orEmpty().mapTo(mutableSetOf()) { it.name }
+
+        fun generatedThumbnails(): Set<String> =
+            thumbnailDir.listFiles().orEmpty().mapTo(mutableSetOf()) { it.name }
+
+        private val storageDir: File get() = File(tempDir, "storage")
+        private val thumbnailDir: File get() = File(tempDir, "thumbnails")
     }
 
     private class FakeOcrScheduler(

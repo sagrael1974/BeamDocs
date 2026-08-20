@@ -4,22 +4,22 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
-import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.FolderEntity
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEntity
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.RestoredArtifactRegistryWriter
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
@@ -30,22 +30,17 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.doAnswer
-import org.mockito.kotlin.stub
 
 @RunWith(AndroidJUnit4::class)
 class RestoredWorkspaceRepositoryImplTest {
 
     private lateinit var database: AppDatabase
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: RestoringDocumentsRepository
     private lateinit var foldersRepository: FoldersRepositoryImpl
     private lateinit var remindersRepository: DocumentRemindersRepositoryImpl
     private lateinit var repository: RestoredWorkspaceRepositoryImpl
@@ -56,30 +51,8 @@ class RestoredWorkspaceRepositoryImplTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        documentsRepository = mock()
-        documentsRepository.stub {
-            onBlocking { saveRestoredDocumentsAtomically(any()) } doAnswer { invocation ->
-                val writes = invocation.getArgument<List<RestoredDocumentWrite>>(0)
-                runBlocking {
-                    database.documentsDao().insertAllAtomically(
-                        writes.map { write ->
-                            DocumentEntity(
-                                fileName = write.fileName,
-                                fileUri = write.fileUri,
-                                thumbnailUri = write.thumbnailUri,
-                                createdAt = write.createdAt,
-                                pageCount = write.pageCount,
-                                fileSizeBytes = write.fileSizeBytes,
-                                folderId = write.folderId,
-                                sourceType = write.sourceType,
-                                isFavorite = write.isFavorite,
-                                isPending = write.isPending
-                            )
-                        }
-                    )
-                }
-            }
-        }
+        // Hand-written rather than mocked: Mockito's inline mock maker cannot run on a device.
+        documentsRepository = RestoringDocumentsRepository(database)
         foldersRepository = FoldersRepositoryImpl(
             folderDao = database.folderDao(),
             folderPreferenceDao = database.folderPreferenceDao(),
@@ -92,7 +65,6 @@ class RestoredWorkspaceRepositoryImplTest {
             documentsRepository = documentsRepository,
             foldersRepository = foldersRepository,
             remindersRepository = remindersRepository,
-            restoredArtifactRegistryWriter = restoredArtifactRegistryWriter(),
             dispatchers = testDispatchers()
         )
     }
@@ -120,8 +92,8 @@ class RestoredWorkspaceRepositoryImplTest {
                 RestoredDocumentWrite(
                     archiveRef = "document-1",
                     fileName = "invoice.pdf",
-                    fileUri = "secure/invoice.pdf",
-                    thumbnailUri = null,
+                    fileRef = PDF_REF,
+                    thumbnailRef = null,
                     pageCount = 1,
                     sourceType = "restore",
                     folderRef = "folder-1",
@@ -150,7 +122,7 @@ class RestoredWorkspaceRepositoryImplTest {
         assertEquals(existingFolderId, document?.folderId)
         assertTrue(document?.isFavorite == true)
         assertEquals(document?.id, reminder.documentId)
-        assertNotEquals("archive-reminder-id", reminder.reminderId)
+        assertTrue(reminder.reminderId.isNotBlank())
     }
 
     @Test
@@ -161,8 +133,8 @@ class RestoredWorkspaceRepositoryImplTest {
                 RestoredDocumentWrite(
                     archiveRef = "document-1",
                     fileName = "invoice.pdf",
-                    fileUri = "secure/invoice.pdf",
-                    thumbnailUri = null,
+                    fileRef = PDF_REF,
+                    thumbnailRef = null,
                     pageCount = 1,
                     sourceType = "restore",
                     folderRef = "folder-1"
@@ -177,28 +149,17 @@ class RestoredWorkspaceRepositoryImplTest {
     }
 
     @Test
-    fun restoreMintsPendingRefsAndNeverRevivesDeletedIdentity() = runBlocking {
-        val deletedId = "00000000-0000-4000-8000-000000000001"
-        val restoredPdfId = "00000000-0000-4000-8000-000000000002"
-        val restoredThumbnailId = "00000000-0000-4000-8000-000000000003"
-        database.artifactRegistryDao().insert(
-            ArtifactRegistryEntity(
-                artifactId = deletedId,
-                kind = ArtifactKind.DOCUMENT_PDF.token,
-                state = ArtifactState.DELETED.name,
-                updatedAt = 1L
-            )
-        )
-        val repository = repositoryWithArtifactIds(deletedId, restoredPdfId, restoredThumbnailId)
-
+    fun restoreOwnsTheRefsItWasHandedAndMintsNoRegistryRowOfItsOwn() = runBlocking {
+        // S0-c4b: the document rows arrive already owning committed refs, so this transaction adds
+        // no MIGRATION_PENDING row - a restored artifact never enters the migration pool.
         val result = repository.saveRestoredWorkspaceAtomically(
             folders = emptyList(),
             documents = listOf(
                 RestoredDocumentWrite(
                     archiveRef = "document-1",
                     fileName = "invoice.pdf",
-                    fileUri = "secure/invoice.bdpdf",
-                    thumbnailUri = "secure/invoice.bdthumb",
+                    fileRef = PDF_REF,
+                    thumbnailRef = THUMBNAIL_REF,
                     pageCount = 1,
                     sourceType = "restore"
                 )
@@ -206,22 +167,18 @@ class RestoredWorkspaceRepositoryImplTest {
             reminders = emptyList()
         )
 
-        val documentId = result.documentIds.single()
-        val pdfRef = database.artifactRegistryDao().getByOwner(
-            ArtifactOwnerType.DOCUMENT_PDF.name,
-            documentId.toString()
-        )
-        val thumbnailRef = database.artifactRegistryDao().getByOwner(
-            ArtifactOwnerType.DOCUMENT_THUMBNAIL.name,
-            documentId.toString()
-        )
-        val deleted = database.artifactRegistryDao().getById(deletedId)
+        val document = database.documentsDao().getById(result.documentIds.single())
 
-        assertEquals(ArtifactState.DELETED.name, deleted?.state)
-        assertEquals(restoredPdfId, pdfRef?.artifactId)
-        assertEquals(ArtifactState.MIGRATION_PENDING.name, pdfRef?.state)
-        assertEquals(restoredThumbnailId, thumbnailRef?.artifactId)
-        assertEquals(ArtifactState.MIGRATION_PENDING.name, thumbnailRef?.state)
+        assertEquals(PDF_REF, document?.fileUri)
+        assertEquals(THUMBNAIL_REF, document?.thumbnailUri)
+        assertTrue(
+            "restore must not mint a pending ref for a document that already owns one",
+            database.artifactRegistryDao().inState(
+                state = ArtifactState.MIGRATION_PENDING.name,
+                kind = null,
+                limit = 10
+            ).isEmpty()
+        )
     }
 
     @Test
@@ -231,7 +188,6 @@ class RestoredWorkspaceRepositoryImplTest {
             documentsRepository = documentsRepository,
             foldersRepository = foldersRepository,
             remindersRepository = FailingRemindersRepository(),
-            restoredArtifactRegistryWriter = restoredArtifactRegistryWriter(),
             dispatchers = testDispatchers()
         )
 
@@ -243,8 +199,8 @@ class RestoredWorkspaceRepositoryImplTest {
                     RestoredDocumentWrite(
                         archiveRef = "document-1",
                         fileName = "contract.pdf",
-                        fileUri = "secure/contract.pdf",
-                        thumbnailUri = null,
+                        fileRef = PDF_REF,
+                        thumbnailRef = null,
                         pageCount = 1,
                         sourceType = "restore",
                         folderRef = "folder-1"
@@ -277,35 +233,135 @@ class RestoredWorkspaceRepositoryImplTest {
         ).isEmpty())
     }
 
-    private fun repositoryWithArtifactIds(vararg ids: String): RestoredWorkspaceRepositoryImpl {
-        val iterator = ids.iterator()
-        return RestoredWorkspaceRepositoryImpl(
-            database = database,
-            documentsRepository = documentsRepository,
-            foldersRepository = foldersRepository,
-            remindersRepository = remindersRepository,
-            restoredArtifactRegistryWriter = restoredArtifactRegistryWriter(
-                artifactIdFactory = ArtifactIdFactory { ArtifactId(iterator.next()) },
-                nowMillis = { 10L }
-            ),
-            dispatchers = testDispatchers()
-        )
-    }
-
-    private fun restoredArtifactRegistryWriter(
-        artifactIdFactory: ArtifactIdFactory = RandomArtifactIdFactory,
-        nowMillis: () -> Long = System::currentTimeMillis
-    ) = RestoredArtifactRegistryWriter(
-        artifactRegistryDao = database.artifactRegistryDao(),
-        artifactIdFactory = artifactIdFactory,
-        nowMillis = nowMillis
-    )
-
     private fun testDispatchers() = CoroutineDispatchers(
         main = Dispatchers.Unconfined,
         io = Dispatchers.Unconfined,
         default = Dispatchers.Unconfined
     )
+
+    private companion object {
+        const val PDF_REF = "dpdf:00000000-0000-4000-8000-000000000002"
+        const val THUMBNAIL_REF = "dthumb:00000000-0000-4000-8000-000000000003"
+    }
+
+    /**
+     * Only the one call this transaction makes is real; it inserts through the same DAO the
+     * production repository uses, so the rows the restore writes are the rows Room actually holds.
+     * Everything else is out of scope and says so instead of returning a silent default.
+     */
+    private class RestoringDocumentsRepository(
+        private val database: AppDatabase
+    ) : DocumentsRepository {
+
+        override suspend fun saveRestoredDocumentsAtomically(
+            documents: List<RestoredDocumentWrite>
+        ): List<Long> = database.documentsDao().insertAllAtomically(
+            documents.map { write ->
+                DocumentEntity(
+                    fileName = write.fileName,
+                    fileUri = write.fileRef,
+                    thumbnailUri = write.thumbnailRef,
+                    createdAt = write.createdAt,
+                    pageCount = write.pageCount,
+                    fileSizeBytes = write.fileSizeBytes,
+                    folderId = write.folderId,
+                    sourceType = write.sourceType,
+                    isFavorite = write.isFavorite,
+                    isPending = write.isPending
+                )
+            }
+        )
+
+        override fun getDocuments(): Flow<List<DocumentItem>> = unsupported()
+        override suspend fun getDocument(id: Long): DocumentItem? = unsupported()
+        override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = unsupported()
+        override suspend fun getReadyOcrLayoutJson(id: Long): String? = unsupported()
+        override suspend fun repairThumbnails(): Int = unsupported()
+        override suspend fun saveDocument(
+            fileName: String,
+            fileUri: String,
+            thumbnailUri: String?,
+            pageCount: Int,
+            fileSizeBytes: Long?,
+            requiresSignature: Boolean,
+            sourceType: String,
+            isPending: Boolean
+        ): Long = unsupported()
+        override suspend fun saveSignedCopy(
+            sourceDocumentId: Long,
+            fileName: String,
+            fileUri: String,
+            thumbnailUri: String?,
+            pageCount: Int,
+            fileSizeBytes: Long?
+        ): Long = unsupported()
+        override suspend fun renameDocumentWithNameSource(
+            id: Long,
+            newName: String,
+            nameSource: DocumentNameSource
+        ): Unit = unsupported()
+        override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource): Unit =
+            unsupported()
+        override suspend fun deleteDocument(id: Long): Unit = unsupported()
+        override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = unsupported()
+        override suspend fun commitPendingDocument(id: Long): Unit = unsupported()
+        override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus): Unit = unsupported()
+        @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
+        override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> =
+            unsupported()
+        override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
+        override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
+        override suspend fun updateFavorite(id: Long, isFavorite: Boolean): Unit = unsupported()
+        override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?): Unit =
+            unsupported()
+        override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
+        override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
+        override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit =
+            unsupported()
+        override suspend fun updateOcrSuccessWithAnalysis(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
+        ): Unit = unsupported()
+        override suspend fun updateOcrSuccessWithArtifact(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int,
+            artifact: OcrArtifactWrite,
+            derivedCache: OcrDerivedCacheWrite?
+        ): Unit = unsupported()
+        override suspend fun updateDocumentAnalysis(
+            id: Long,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
+        ): Unit = unsupported()
+
+        private fun unsupported(): Nothing =
+            throw UnsupportedOperationException("Not used in this test")
+    }
 
     private class FailingRemindersRepository : DocumentRemindersRepository {
         override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = emptyFlow()

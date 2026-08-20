@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 import androidx.room.withTransaction
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.RestoredArtifactRegistryWriter
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
@@ -27,10 +26,15 @@ class RestoredWorkspaceRepositoryImpl @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val foldersRepository: FoldersRepository,
     private val remindersRepository: DocumentRemindersRepository,
-    private val restoredArtifactRegistryWriter: RestoredArtifactRegistryWriter,
     private val dispatchers: CoroutineDispatchers
 ) : RestoredWorkspaceRepository {
 
+    /**
+     * The document rows arrive owning committed refs (S0-c4b), so this transaction mints nothing of
+     * its own. It used to add a `MIGRATION_PENDING` registry row per restored locator, because the
+     * columns held paths the later materialiser still had to convert; a restored artifact no longer
+     * enters that pool at all.
+     */
     override suspend fun saveRestoredWorkspaceAtomically(
         folders: List<RestoredFolderWrite>,
         documents: List<RestoredDocumentWrite>,
@@ -45,12 +49,6 @@ class RestoredWorkspaceRepositoryImpl @Inject constructor(
             }
             val documentIds = documentsRepository.saveRestoredDocumentsAtomically(writes)
             check(documentIds.size == writes.size) { "Restored document ids must match their writes." }
-            documentIds.zip(writes).forEach { (documentId, write) ->
-                restoredArtifactRegistryWriter.mintPendingForRestoredDocument(
-                    documentId = documentId,
-                    hasThumbnail = !write.thumbnailUri.isNullOrBlank()
-                )
-            }
             val documentIdsByArchiveRef = documents.mapIndexedNotNull { index, document ->
                 document.archiveRef?.let { it to documentIds[index] }
             }.toMap()

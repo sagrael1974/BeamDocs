@@ -244,8 +244,8 @@ class DocumentsRepositoryImpl @Inject constructor(
             DocumentEntity(
                 fileName = document.fileName,
                 nameSource = DocumentNameSource.USER,
-                fileUri = document.fileUri,
-                thumbnailUri = document.thumbnailUri,
+                fileUri = document.fileRef,
+                thumbnailUri = document.thumbnailRef,
                 createdAt = document.createdAt,
                 pageCount = document.pageCount,
                 fileSizeBytes = document.fileSizeBytes,
