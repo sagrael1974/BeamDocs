@@ -16,12 +16,16 @@ import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerReferenceDao
 import com.rafaelpaula.beamdocs.documents.data.artifact.A4CopyRegistrar
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
@@ -133,7 +137,8 @@ object DatabaseModule {
             AppDatabase.MIGRATION_21_22,
             AppDatabase.MIGRATION_22_23,
             AppDatabase.MIGRATION_23_24,
-            AppDatabase.MIGRATION_24_25
+            AppDatabase.MIGRATION_24_25,
+            AppDatabase.MIGRATION_25_26
         ).build()
 
     @Provides
@@ -167,6 +172,14 @@ object DatabaseModule {
     @Provides
     fun provideLegacyArtifactLocatorDao(db: AppDatabase): LegacyArtifactLocatorDao =
         db.legacyArtifactLocatorDao()
+
+    @Provides
+    fun provideArtifactCommitJournalDao(db: AppDatabase): ArtifactCommitJournalDao =
+        db.artifactCommitJournalDao()
+
+    @Provides
+    fun provideArtifactOwnerReferenceDao(db: AppDatabase): ArtifactOwnerReferenceDao =
+        db.artifactOwnerReferenceDao()
 
     @Provides
     @Singleton
@@ -264,6 +277,12 @@ abstract class RepositoryModule {
     abstract fun bindArtifactMaterializationStore(
         impl: RoomArtifactMaterializationStore
     ): ArtifactMaterializationStore
+
+    @Binds
+    @Singleton
+    abstract fun bindArtifactCommitJournalStore(
+        impl: RoomArtifactCommitJournalStore
+    ): ArtifactCommitJournalStore
 
     @Binds
     @Singleton

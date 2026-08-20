@@ -13,6 +13,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupWorkContracts
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitRecoveryResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializer
 import dagger.assisted.Assisted
@@ -25,6 +27,7 @@ import java.util.concurrent.TimeUnit
 class ArtifactMaterializationWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
+    private val commitRecovery: ArtifactCommitJournalRecovery,
     private val materializer: ArtifactMaterializer,
     private val workManager: WorkManager
 ) : CoroutineWorker(context, params) {
@@ -34,7 +37,13 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
             .first()
             .any { info -> info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED }
         if (backupInProgress) return Result.retry()
-        return ArtifactMaterializationWorkerResultPolicy.toWorkResult(materializer.materializeBatch())
+        // Recovery runs first: an unfinished commit owns bytes that materialisation would otherwise
+        // walk past, and its journal must drain even in a library with nothing left to materialise.
+        val recovery = commitRecovery.recover()
+        return ArtifactMaterializationWorkerResultPolicy.toWorkResult(
+            recovery = recovery,
+            materialization = materializer.materializeBatch()
+        )
     }
 
     companion object {
@@ -44,6 +53,8 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
         const val KEY_FAILED = "failed"
         const val KEY_PROCESSABLE_PENDING = "processable_pending"
         const val KEY_STAGING_PENDING = "staging_pending"
+        const val KEY_COMMITS_RECOVERED = "commits_recovered"
+        const val KEY_COMMIT_JOURNAL_OPEN = "commit_journal_open"
         private const val BACKOFF_SECONDS = 30L
 
         fun createRequest(): OneTimeWorkRequest =
@@ -54,14 +65,25 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
 }
 
 internal object ArtifactMaterializationWorkerResultPolicy {
-    fun toWorkResult(result: ArtifactMaterializationResult): ListenableWorker.Result {
+    fun toWorkResult(
+        recovery: ArtifactCommitRecoveryResult,
+        materialization: ArtifactMaterializationResult
+    ): ListenableWorker.Result {
         val output: Data = workDataOf(
-            ArtifactMaterializationWorker.KEY_MATERIALIZED to result.materialized,
-            ArtifactMaterializationWorker.KEY_MISSING to result.missing,
-            ArtifactMaterializationWorker.KEY_FAILED to result.failed,
-            ArtifactMaterializationWorker.KEY_PROCESSABLE_PENDING to result.processablePending,
-            ArtifactMaterializationWorker.KEY_STAGING_PENDING to result.stagingPending
+            ArtifactMaterializationWorker.KEY_MATERIALIZED to materialization.materialized,
+            ArtifactMaterializationWorker.KEY_MISSING to materialization.missing,
+            ArtifactMaterializationWorker.KEY_FAILED to materialization.failed,
+            ArtifactMaterializationWorker.KEY_PROCESSABLE_PENDING to materialization.processablePending,
+            ArtifactMaterializationWorker.KEY_STAGING_PENDING to materialization.stagingPending,
+            ArtifactMaterializationWorker.KEY_COMMITS_RECOVERED to recovery.recovered,
+            ArtifactMaterializationWorker.KEY_COMMIT_JOURNAL_OPEN to recovery.remaining
         )
-        return if (result.needsRetry) ListenableWorker.Result.retry() else ListenableWorker.Result.success(output)
+        // An open journal retries on its own account. A library with no MIGRATION_PENDING rows must
+        // not report success while an interrupted commit is still waiting out its grace window.
+        return if (recovery.needsRetry || materialization.needsRetry) {
+            ListenableWorker.Result.retry()
+        } else {
+            ListenableWorker.Result.success(output)
+        }
     }
 }

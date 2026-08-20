@@ -52,6 +52,63 @@ class ArtifactRegistryMigrationTest {
         }
     }
 
+    /**
+     * Slice S0-c0. The journal is the durable signal an interrupted ref-first commit leaves; an
+     * upgrade that silently skipped the table would make recovery a no-op forever.
+     */
+    @Test
+    fun migrate25To26CreatesAnEmptyCommitJournalAndKeepsRegistryRows() {
+        helper.createDatabase(TEST_DB_25_26, 25).apply {
+            execSQL(
+                "INSERT INTO artifact_registry (artifactId, kind, state, storageKey, updatedAt) " +
+                    "VALUES ('$SURVIVING_ID', 'dpdf', 'REGISTERED', 'dpdf-$SURVIVING_ID', 5)"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB_25_26,
+            26,
+            true,
+            AppDatabase.MIGRATION_25_26
+        )
+
+        db.query("SELECT COUNT(*) FROM artifact_commit_journal").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.query("SELECT state, storageKey FROM artifact_registry WHERE artifactId = '$SURVIVING_ID'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("REGISTERED", cursor.getString(0))
+            assertEquals("dpdf-$SURVIVING_ID", cursor.getString(1))
+        }
+    }
+
+    /** The upgrade path is re-entered after an interrupted restart, so the step must be restart-safe. */
+    @Test
+    fun migrate25To26IsIdempotentWhenTheStepRunsAgain() {
+        helper.createDatabase(TEST_DB_25_26_REPEAT, 25).apply { close() }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB_25_26_REPEAT,
+            26,
+            true,
+            AppDatabase.MIGRATION_25_26
+        )
+        db.execSQL(
+            "INSERT INTO artifact_commit_journal (intentId, artifactId, kind, storageKey, createdAt) " +
+                "VALUES ('intent-1', '$SURVIVING_ID', 'dpdf', 'dpdf-$SURVIVING_ID', 7)"
+        )
+
+        AppDatabase.MIGRATION_25_26.migrate(db)
+
+        db.query("SELECT intentId FROM artifact_commit_journal").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("intent-1", cursor.getString(0))
+            assertFalse(cursor.moveToNext())
+        }
+    }
+
     @Test
     fun migrate23To24MintsOnePendingRefPerLegacyLocator() {
         helper.createDatabase(TEST_DB, 23).apply {
@@ -251,6 +308,8 @@ class ArtifactRegistryMigrationTest {
     private companion object {
         const val TEST_DB = "beamdocs-artifact-registry-migration-test"
         const val TEST_DB_24_25 = "beamdocs-artifact-storage-key-migration-test"
+        const val TEST_DB_25_26 = "beamdocs-artifact-commit-journal-migration-test"
+        const val TEST_DB_25_26_REPEAT = "beamdocs-artifact-commit-journal-restart-test"
         const val FIXED_NOW = 1_700_000_000_000L
         const val SURVIVING_ID = "11111111-1111-4111-8111-111111111111"
 

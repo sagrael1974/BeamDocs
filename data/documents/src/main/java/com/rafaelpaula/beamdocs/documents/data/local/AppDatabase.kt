@@ -7,6 +7,9 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalEntity
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerReferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryMigration
@@ -23,9 +26,10 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLoca
         DocumentCorrectionPreferenceEntity::class,
         DocumentCorrectionMemoryRuleEntity::class,
         PendingScanSessionEntity::class,
-        ArtifactRegistryEntity::class
+        ArtifactRegistryEntity::class,
+        ArtifactCommitJournalEntity::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -39,6 +43,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun pendingScanSessionDao(): PendingScanSessionDao
     abstract fun artifactRegistryDao(): ArtifactRegistryDao
     abstract fun legacyArtifactLocatorDao(): LegacyArtifactLocatorDao
+    abstract fun artifactCommitJournalDao(): ArtifactCommitJournalDao
+    abstract fun artifactOwnerReferenceDao(): ArtifactOwnerReferenceDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -402,6 +408,28 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_24_25 = object : Migration(24, 25) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE artifact_registry ADD COLUMN storageKey TEXT")
+            }
+        }
+
+        /**
+         * Slice S0-c0. The commit journal is the durable "this ref belongs to an unfinished commit"
+         * signal that in-process rollback cannot provide. It carries the artifact identity and its
+         * opaque storage key only — no path, no file name, no title.
+         */
+        val MIGRATION_25_26 = object : Migration(25, 26) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `artifact_commit_journal` (
+                        `intentId` TEXT NOT NULL,
+                        `artifactId` TEXT NOT NULL,
+                        `kind` TEXT NOT NULL,
+                        `storageKey` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`intentId`, `artifactId`)
+                    )
+                    """.trimIndent()
+                )
             }
         }
 
