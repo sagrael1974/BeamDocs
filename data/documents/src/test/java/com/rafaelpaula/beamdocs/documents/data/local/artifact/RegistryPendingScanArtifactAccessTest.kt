@@ -44,13 +44,14 @@ class RegistryPendingScanArtifactAccessTest {
 
     private val registry: ArtifactRegistry = mock()
     private val locatorDao: LegacyArtifactLocatorDao = mock()
+    private val escrowDao: ArtifactEscrowDao = mock()
     private val artifactStore: DocumentArtifactStore = mock()
     private val documentStore: SecureDocumentStore = mock()
 
     private fun access(scheduler: TestCoroutineScheduler): RegistryPendingScanArtifactAccess {
         val dispatcher = StandardTestDispatcher(scheduler)
         val dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
-        val locators = LegacyArtifactLocatorResolver(registry, locatorDao, dispatchers)
+        val locators = LegacyArtifactLocatorResolver(registry, locatorDao, dispatchers, escrowDao)
         return RegistryPendingScanArtifactAccess(
             registry = registry,
             locators = locators,
@@ -195,7 +196,7 @@ class RegistryPendingScanArtifactAccessTest {
                 updatedAtMillis = 1L
             )
         )
-        whenever(locatorDao.pendingScanPdf("session-1")).thenReturn("staged.pdf")
+        whenever(escrowDao.pendingLocator(stagedId.value)).thenReturn("staged.pdf")
 
         access(testScheduler).remove(stagedLocator, ArtifactKind.STAGED_PDF)
 

@@ -1,13 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,18 +33,16 @@ sealed interface ArtifactLocator {
  * Two directions, both confined to the data layer:
  * - [classify] tells a ref column value apart from a legacy path on read, which is what lets a build
  *   with refs and a build rolled back to legacy paths read the same database.
- * - [legacyValueOf] dereferences the `ownerType + ownerId` back-reference of a
- *   `MIGRATION_PENDING` row (ADR-2), which is the only way to locate an artifact the materialiser of
- *   slice 4E has not moved yet.
+ * - [legacyValueOf] reads the private 26 → 27 escrow entry of a `MIGRATION_PENDING` row.
  *
- * **Dispatcher.** [legacyValueOf] switches to the repository-owned IO dispatcher itself; [classify]
- * is pure string work and does no IO.
+ * **Dispatcher.** [classify] is pure string work and does no IO.
  */
 @Singleton
 class LegacyArtifactLocatorResolver @Inject constructor(
     private val registry: ArtifactRegistry,
-    private val locatorDao: LegacyArtifactLocatorDao,
-    private val dispatchers: CoroutineDispatchers
+    @Suppress("unused") private val locatorDao: LegacyArtifactLocatorDao,
+    @Suppress("unused") private val dispatchers: CoroutineDispatchers,
+    private val escrowDao: ArtifactEscrowDao? = null
 ) {
 
     /**
@@ -62,28 +57,12 @@ class LegacyArtifactLocatorResolver @Inject constructor(
     }
 
     /**
-     * The legacy value [ref] still points at, or `null` when the ref has materialised, when its
-     * owner row is gone, or when the column has already been rewritten to a ref by slice 4C.
+     * The pending escrow locator of [ref], or `null` after it has materialised or when the upgrade
+     * did not create an escrow entry. It deliberately never reads an owner column.
      */
     suspend fun legacyValueOf(ref: ArtifactRef): String? {
-        val owner = registry.recordOf(ref)?.takeIf { it.isPendingMigration }?.legacyOwner ?: return null
-        return withContext(dispatchers.io) {
-            readLegacyValue(owner)?.takeIf { it.isNotBlank() && !ArtifactRefCodec.looksLikeRef(it) }
-        }
+        if (registry.recordOf(ref)?.isPendingMigration != true) return null
+        return escrowDao?.pendingLocator(ref.id.value)
+            ?.takeIf { it.isNotBlank() && !ArtifactRefCodec.looksLikeRef(it) }
     }
-
-    private suspend fun readLegacyValue(owner: ArtifactOwner): String? = when (owner.type) {
-        ArtifactOwnerType.DOCUMENT_PDF -> owner.rowId()?.let { locatorDao.documentPdf(it) }
-        ArtifactOwnerType.DOCUMENT_THUMBNAIL -> owner.rowId()?.let { locatorDao.documentThumbnail(it) }
-        ArtifactOwnerType.PENDING_SCAN_PDF -> locatorDao.pendingScanPdf(owner.id)
-        ArtifactOwnerType.PENDING_SCAN_THUMBNAIL -> locatorDao.pendingScanThumbnail(owner.id)
-        ArtifactOwnerType.DOCUMENT_OCR_LAYOUT -> owner.rowId()?.let { locatorDao.ocrLayout(it) }
-        ArtifactOwnerType.DOCUMENT_OCR_TEXT_SNAPSHOT ->
-            owner.rowId()?.let { locatorDao.ocrTextSnapshot(it) }
-        ArtifactOwnerType.DOCUMENT_OCR_QUALITY_SUMMARY ->
-            owner.rowId()?.let { locatorDao.ocrQualitySummary(it) }
-    }
-
-    /** Owner keys are opaque text; only the session-keyed tables use a non-numeric one. */
-    private fun ArtifactOwner.rowId(): Long? = id.toLongOrNull()?.takeIf { it > 0L }
 }

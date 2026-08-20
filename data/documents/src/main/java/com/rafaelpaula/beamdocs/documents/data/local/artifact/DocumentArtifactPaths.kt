@@ -63,7 +63,7 @@ class DocumentArtifactPaths @Inject constructor(
     suspend fun ocrTextValue(stored: String?): String? = when (
         val locator = locators.classify(stored, ArtifactKind.DOCUMENT_TEXT_ARTIFACT)
     ) {
-        is ArtifactLocator.Legacy -> locator.value
+        is ArtifactLocator.Legacy -> stored
         is ArtifactLocator.Ref -> if (readPaths.hasRecord(locator.ref)) {
             readPaths.readPathOf(locator.ref)
         } else {
@@ -81,7 +81,7 @@ class DocumentArtifactPaths @Inject constructor(
 
     private suspend fun pathOf(stored: String?, kind: ArtifactKind): String? =
         when (val locator = locators.classify(stored, kind)) {
-            is ArtifactLocator.Legacy -> locator.value
+            is ArtifactLocator.Legacy -> stored.takeIf { kind == ArtifactKind.STAGED_PDF }
             is ArtifactLocator.Ref -> readPaths.readPathOf(locator.ref)
             ArtifactLocator.Absent -> null
         }

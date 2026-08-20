@@ -39,6 +39,7 @@ class ArtifactReadPathResolverTest {
 
     private val registry: ArtifactRegistry = mock()
     private val locatorDao: LegacyArtifactLocatorDao = mock()
+    private val escrowDao: ArtifactEscrowDao = mock()
     private val documentStore: SecureDocumentStore = mock()
     private val materialization: ArtifactMaterializationScheduler = mock()
 
@@ -48,7 +49,8 @@ class ArtifactReadPathResolverTest {
             locators = LegacyArtifactLocatorResolver(
                 registry = registry,
                 locatorDao = locatorDao,
-                dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
+                dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher),
+                escrowDao = escrowDao
             ),
             materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
             materialization = materialization
@@ -72,7 +74,7 @@ class ArtifactReadPathResolverTest {
     @Test
     fun `a pending ref reads through its legacy locator`() = runTest {
         whenever(registry.recordOf(ref)).thenReturn(pendingRecord())
-        whenever(locatorDao.documentPdf(7L)).thenReturn(legacyPath)
+        whenever(escrowDao.pendingLocator(id.value)).thenReturn(legacyPath)
 
         assertEquals(legacyPath, resolver(testScheduler).readPathOf(ref))
     }
@@ -81,7 +83,7 @@ class ArtifactReadPathResolverTest {
     @Test
     fun `a pending ref no longer resolves to nothing just because it has no storage key`() = runTest {
         whenever(registry.recordOf(ref)).thenReturn(pendingRecord())
-        whenever(locatorDao.documentPdf(7L)).thenReturn(legacyPath)
+        whenever(escrowDao.pendingLocator(id.value)).thenReturn(legacyPath)
 
         resolver(testScheduler).readPathOf(ref)
 
@@ -95,7 +97,7 @@ class ArtifactReadPathResolverTest {
     @Test
     fun `serving a legacy read writes no registry state`() = runTest {
         whenever(registry.recordOf(ref)).thenReturn(pendingRecord())
-        whenever(locatorDao.documentPdf(7L)).thenReturn(legacyPath)
+        whenever(escrowDao.pendingLocator(id.value)).thenReturn(legacyPath)
 
         resolver(testScheduler).readPathOf(ref)
 
@@ -109,7 +111,7 @@ class ArtifactReadPathResolverTest {
     @Test
     fun `a legacy hit asks the materialiser to run`() = runTest {
         whenever(registry.recordOf(ref)).thenReturn(pendingRecord())
-        whenever(locatorDao.documentPdf(7L)).thenReturn(legacyPath)
+        whenever(escrowDao.pendingLocator(id.value)).thenReturn(legacyPath)
 
         resolver(testScheduler).readPathOf(ref)
 
@@ -124,7 +126,7 @@ class ArtifactReadPathResolverTest {
     @Test
     fun `a throwing scheduler does not fail the read`() = runTest {
         whenever(registry.recordOf(ref)).thenReturn(pendingRecord())
-        whenever(locatorDao.documentPdf(7L)).thenReturn(legacyPath)
+        whenever(escrowDao.pendingLocator(id.value)).thenReturn(legacyPath)
         whenever(materialization.enqueue()).thenThrow(IllegalStateException("scheduler unavailable"))
 
         assertEquals(legacyPath, resolver(testScheduler).readPathOf(ref))
@@ -142,7 +144,7 @@ class ArtifactReadPathResolverTest {
     @Test
     fun `a pending ref without a legacy value stays pending`() = runTest {
         whenever(registry.recordOf(ref)).thenReturn(pendingRecord())
-        whenever(locatorDao.documentPdf(7L)).thenReturn(null)
+        whenever(escrowDao.pendingLocator(id.value)).thenReturn(null)
 
         assertNull(resolver(testScheduler).readPathOf(ref))
 

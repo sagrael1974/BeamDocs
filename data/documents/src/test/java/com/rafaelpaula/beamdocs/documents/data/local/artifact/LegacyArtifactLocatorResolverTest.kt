@@ -25,6 +25,7 @@ class LegacyArtifactLocatorResolverTest {
     private val pdfRef = DocumentPdfRef(id)
     private val registry: ArtifactRegistry = mock()
     private val locatorDao: LegacyArtifactLocatorDao = mock()
+    private val escrowDao: ArtifactEscrowDao = mock()
 
     private fun resolver(scheduler: kotlinx.coroutines.test.TestCoroutineScheduler) =
         LegacyArtifactLocatorResolver(
@@ -32,7 +33,8 @@ class LegacyArtifactLocatorResolverTest {
             locatorDao = locatorDao,
             dispatchers = StandardTestDispatcher(scheduler).let {
                 CoroutineDispatchers(main = it, io = it, default = it)
-            }
+            },
+            escrowDao = escrowDao
         )
 
     @Test
@@ -75,7 +77,7 @@ class LegacyArtifactLocatorResolverTest {
     }
 
     @Test
-    fun `a pending ref dereferences its owner column`() = runTest {
+    fun `a pending ref reads its escrow locator`() = runTest {
         whenever(registry.recordOf(pdfRef)).thenReturn(
             ArtifactRecord(
                 ref = pdfRef,
@@ -84,7 +86,7 @@ class LegacyArtifactLocatorResolverTest {
                 updatedAtMillis = 1L
             )
         )
-        whenever(locatorDao.documentPdf(42L)).thenReturn("/data/SecureDocuments/invoice.bdpdf")
+        whenever(escrowDao.pendingLocator(id.value)).thenReturn("/data/SecureDocuments/invoice.bdpdf")
 
         assertEquals(
             "/data/SecureDocuments/invoice.bdpdf",
@@ -93,7 +95,7 @@ class LegacyArtifactLocatorResolverTest {
     }
 
     @Test
-    fun `a session keyed owner is dereferenced by its string key`() = runTest {
+    fun `a session keyed pending ref reads its escrow locator`() = runTest {
         val stagedRef = StagedPdfRef(id)
         whenever(registry.recordOf(stagedRef)).thenReturn(
             ArtifactRecord(
@@ -103,7 +105,7 @@ class LegacyArtifactLocatorResolverTest {
                 updatedAtMillis = 1L
             )
         )
-        whenever(locatorDao.pendingScanPdf("session-1")).thenReturn("/data/Staging/import.pdf")
+        whenever(escrowDao.pendingLocator(id.value)).thenReturn("/data/Staging/import.pdf")
 
         assertEquals("/data/Staging/import.pdf", resolver(testScheduler).legacyValueOf(stagedRef))
     }
@@ -140,7 +142,7 @@ class LegacyArtifactLocatorResolverTest {
                 updatedAtMillis = 1L
             )
         )
-        whenever(locatorDao.documentThumbnail(42L)).thenReturn("dthumb:${id.value}")
+        whenever(escrowDao.pendingLocator(id.value)).thenReturn("dthumb:${id.value}")
 
         assertNull(resolver(testScheduler).legacyValueOf(thumbnailRef))
     }
