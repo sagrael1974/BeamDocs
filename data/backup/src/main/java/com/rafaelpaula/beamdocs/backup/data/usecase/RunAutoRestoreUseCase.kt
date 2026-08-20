@@ -11,19 +11,42 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentCommitResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
+/**
+ * Restores the PDFs of an external backup folder, one document at a time.
+ *
+ * Each entry is committed ref-first through [DocumentArtifactCommitter]: the validated plaintext
+ * copy and its thumbnail are adopted under fresh refs, and the row that owns them is written inside
+ * the committing transaction. A restored artifact therefore never enters the pool of legacy
+ * locators the migration still has to convert, and a kill between the bytes and the row leaves a
+ * journal entry the recovery pass can take back instead of an orphan file.
+ *
+ * **ADR-2, restore branch:** restore always mints new refs and never resurrects a `DELETED` one. It
+ * has no ref to re-verify — the archive carries files, not registry rows — so there is nothing to
+ * match against and matching would be wrong: a ref that was deliberately deleted names an artifact
+ * the user removed, not this one. `MISSING -> AVAILABLE` re-verification stays the rule for every
+ * other path that makes an artifact come back.
+ *
+ * The counters are unchanged by the commit path: an unreadable or invalid PDF is `skipped`, a
+ * failure to produce or commit it is `failed`, and every failing branch deletes exactly the sources
+ * this class produced.
+ */
 class RunAutoRestoreUseCase @Inject constructor(
     private val reader: ExternalPdfBackupReader,
     private val documentsRepository: DocumentsRepository,
     private val foldersRepository: FoldersRepository,
     private val documentStore: SecureDocumentStore,
+    private val committer: DocumentArtifactCommitter,
     private val ocrScheduler: OcrScheduler
 ) {
     suspend operator fun invoke(selectedRef: AutoRestoreSelectedRef): AutoRestoreResult =
@@ -69,29 +92,41 @@ class RunAutoRestoreUseCase @Inject constructor(
                 }
 
                 val thumbnail = documentStore.generateThumbnail(savedPath)
-                val securePath = documentStore.securePdf(savedPath)
-                if (securePath == null) {
-                    documentStore.deleteArtifact(savedPath)
-                    thumbnail?.let(documentStore::deleteArtifact)
+                val commit = try {
+                    committer.commit(
+                        pdfSourcePath = savedPath,
+                        thumbnailSourcePath = thumbnail
+                    ) { pdfRef, thumbnailRef ->
+                        documentsRepository.saveDocument(
+                            fileName = document.backupFileName,
+                            fileUri = pdfRef,
+                            thumbnailUri = thumbnailRef,
+                            pageCount = validation.pageCount,
+                            fileSizeBytes = validation.sizeBytes,
+                            requiresSignature = false,
+                            sourceType = SOURCE_TYPE_RESTORE,
+                            isPending = false
+                        )
+                    }
+                } catch (cancellation: CancellationException) {
+                    // A cancelled restore is not a failed entry: drop what this pass produced and
+                    // let the caller's scope die instead of reporting an outcome nobody asked for.
+                    discardSources(savedPath, thumbnail)
+                    throw cancellation
+                } catch (_: Exception) {
+                    discardSources(savedPath, thumbnail)
                     failed += 1
                     return@forEach
                 }
-                val documentId = runCatching {
-                    documentsRepository.saveDocument(
-                        fileName = document.backupFileName,
-                        fileUri = securePath,
-                        thumbnailUri = thumbnail,
-                        pageCount = validation.pageCount,
-                        fileSizeBytes = validation.sizeBytes,
-                        requiresSignature = false,
-                        sourceType = SOURCE_TYPE_RESTORE,
-                        isPending = false
-                    )
-                }.getOrElse {
-                    documentStore.deleteArtifact(securePath)
-                    thumbnail?.let(documentStore::deleteArtifact)
-                    failed += 1
-                    return@forEach
+                val documentId = when (commit) {
+                    is DocumentCommitResult.Committed -> commit.value
+                    is DocumentCommitResult.Failed -> {
+                        // The committer took back the refs and the copies it made; the sources it
+                        // was handed stay this class's to delete.
+                        discardSources(savedPath, thumbnail)
+                        failed += 1
+                        return@forEach
+                    }
                 }
 
                 val folderId = document.folderName
@@ -115,6 +150,15 @@ class RunAutoRestoreUseCase @Inject constructor(
 
             AutoRestoreResult(restored = restored, skipped = skipped, failed = failed)
         }
+
+    /**
+     * The plaintext sources this class produced. A committed entry has already had them deleted by
+     * the committer, so this runs on the failing branches alone.
+     */
+    private fun discardSources(pdfPath: String, thumbnailPath: String?) {
+        documentStore.deleteArtifact(pdfPath)
+        thumbnailPath?.let(documentStore::deleteArtifact)
+    }
 
     private suspend fun resolveRestoreFolderId(
         existingFolders: List<FolderItem>,
