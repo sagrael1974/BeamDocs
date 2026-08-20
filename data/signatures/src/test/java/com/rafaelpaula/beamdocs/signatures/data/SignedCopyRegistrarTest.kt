@@ -1,8 +1,9 @@
 package com.rafaelpaula.beamdocs.signatures.data
 
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
-import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
@@ -25,13 +26,14 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /**
- * The destructive half of signing: the stamped file exists on disk before the row that owns it, so
- * every exit that does not commit a row has to take the file — and its thumbnail — back down.
+ * The signed PDF and thumbnail remain registrar-owned until the ref-first commit succeeds. The
+ * committer then owns source deletion; every declined or failed exit remains registrar-owned.
  */
 class SignedCopyRegistrarTest {
 
     private lateinit var documentStore: SecureDocumentStore
     private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var artifactCommitter: FakeSignedCopyArtifactCommitter
     private lateinit var registrar: SignedCopyRegistrar
 
     private val capacity = DocumentCreationCapacity(
@@ -43,12 +45,17 @@ class SignedCopyRegistrarTest {
     fun setUp() {
         documentStore = mock()
         documentsRepository = mock()
+        artifactCommitter = FakeSignedCopyArtifactCommitter()
+        whenever(documentStore.validatePdf(STAMPED_PATH))
+            .thenReturn(PdfValidationResult.Valid(pageCount = 2, sizeBytes = 1_024L))
+        whenever(documentStore.generateThumbnail(STAMPED_PATH)).thenReturn(THUMBNAIL_PATH)
         val proAccessManager = mock<ProAccessManager>()
         whenever(proAccessManager.isProUnlockedFlow).thenReturn(flowOf(false))
         whenever(documentsRepository.getDocumentCount()).thenReturn(flowOf(0))
         registrar = SignedCopyRegistrar(
             documentStore = documentStore,
             documentsRepository = documentsRepository,
+            artifactCommitter = artifactCommitter,
             checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
                 documentsRepository = documentsRepository,
                 proAccessManager = proAccessManager
@@ -58,32 +65,31 @@ class SignedCopyRegistrarTest {
     }
 
     @Test
-    fun `committed copy keeps its artifacts and clears the original signature flag`() = runTest {
-        stampedArtifacts()
-        whenever(
-            documentsRepository.saveSignedCopyWithinLimit(
-                sourceDocumentId = eq(SOURCE_ID),
-                fileName = any(),
-                fileUri = any(),
-                thumbnailUri = anyOrNull(),
-                pageCount = any(),
-                fileSizeBytes = anyOrNull(),
-                limit = any()
-            )
-        ).thenReturn(DocumentCreationResult.Created(SIGNED_ID))
+    fun `committed copy owns fresh refs and clears the original flag in the committing callback`() = runTest {
+        createdRow()
         whenever(documentsRepository.getDocument(SIGNED_ID)).thenReturn(signedDocument)
 
         val outcome = register()
 
         assertEquals(SignedPdfOutcome.Success::class, outcome::class)
         assertEquals(signedDocument, (outcome as SignedPdfOutcome.Success).result.document)
+        verify(documentsRepository).saveSignedCopyWithinLimit(
+            sourceDocumentId = eq(SOURCE_ID),
+            fileName = any(),
+            fileUri = eq(PDF_REF),
+            thumbnailUri = eq(THUMBNAIL_REF),
+            pageCount = any(),
+            fileSizeBytes = anyOrNull(),
+            limit = any()
+        )
         verify(documentsRepository).updateRequiresSignature(SOURCE_ID, false)
+        assertEquals(listOf(STAMPED_PATH to THUMBNAIL_PATH), artifactCommitter.sources)
         verify(documentStore, never()).deleteArtifact(any())
     }
 
     @Test
-    fun `securing the copy failing deletes the stamped pdf and its thumbnail`() = runTest {
-        stampedArtifacts(securePdf = null)
+    fun `artifact commit failure deletes the stamped pdf and its thumbnail`() = runTest {
+        artifactCommitter.behavior = FakeSignedCopyArtifactCommitter.Behavior.ArtifactWriteFailed
 
         assertEquals(SignedPdfOutcome.SaveFailed, register())
 
@@ -93,78 +99,78 @@ class SignedCopyRegistrarTest {
     }
 
     @Test
-    fun `a full library discards the secured copy and reports the limit`() = runTest {
-        stampedArtifacts()
-        whenever(
-            documentsRepository.saveSignedCopyWithinLimit(
-                sourceDocumentId = any(),
-                fileName = any(),
-                fileUri = any(),
-                thumbnailUri = anyOrNull(),
-                pageCount = any(),
-                fileSizeBytes = anyOrNull(),
-                limit = any()
-            )
-        ).thenReturn(DocumentCreationResult.LimitReached)
+    fun `an invalid stamped pdf is deleted before any ref can be reserved`() = runTest {
+        whenever(documentStore.validatePdf(STAMPED_PATH))
+            .thenReturn(PdfValidationResult.Invalid(PdfValidationError.Unreadable))
+
+        assertEquals(SignedPdfOutcome.SaveFailed, register())
+
+        verify(documentStore).deleteArtifact(STAMPED_PATH)
+        verify(documentStore, never()).generateThumbnail(any())
+        assertEquals(emptyList<Pair<String, String?>>(), artifactCommitter.sources)
+    }
+
+    @Test
+    fun `a thumbnail failure deletes the stamped pdf before any ref can be reserved`() = runTest {
+        whenever(documentStore.generateThumbnail(STAMPED_PATH))
+            .thenAnswer { throw IllegalStateException("thumbnail unavailable") }
+
+        assertEquals(SignedPdfOutcome.SaveFailed, register())
+
+        verify(documentStore).deleteArtifact(STAMPED_PATH)
+        assertEquals(emptyList<Pair<String, String?>>(), artifactCommitter.sources)
+    }
+
+    @Test
+    fun `a full library declines the row and keeps the original marked for signing`() = runTest {
+        whenever(documentsRepository.saveSignedCopyWithinLimit(any(), any(), any(), anyOrNull(), any(), anyOrNull(), any()))
+            .thenReturn(DocumentCreationResult.LimitReached)
 
         assertEquals(SignedPdfOutcome.LimitReached, register())
 
-        verify(documentStore).deleteArtifact(SECURE_PATH)
+        verify(documentStore).deleteArtifact(STAMPED_PATH)
         verify(documentStore).deleteArtifact(THUMBNAIL_PATH)
         verify(documentsRepository, never()).updateRequiresSignature(any(), any())
     }
 
     @Test
-    fun `a throwing repository discards the secured copy and leaves the original unsigned`() = runTest {
-        stampedArtifacts()
-        whenever(
-            documentsRepository.saveSignedCopyWithinLimit(
-                sourceDocumentId = any(),
-                fileName = any(),
-                fileUri = any(),
-                thumbnailUri = anyOrNull(),
-                pageCount = any(),
-                fileSizeBytes = anyOrNull(),
-                limit = any()
-            )
-        ).thenAnswer { throw IllegalStateException("database is gone") }
+    fun `a throwing row write discards sources and leaves the original marked for signing`() = runTest {
+        whenever(documentsRepository.saveSignedCopyWithinLimit(any(), any(), any(), anyOrNull(), any(), anyOrNull(), any()))
+            .thenAnswer { throw IllegalStateException("database is gone") }
 
         assertEquals(SignedPdfOutcome.SaveFailed, register())
 
-        verify(documentStore).deleteArtifact(SECURE_PATH)
+        verify(documentStore).deleteArtifact(STAMPED_PATH)
         verify(documentStore).deleteArtifact(THUMBNAIL_PATH)
         verify(documentsRepository, never()).updateRequiresSignature(any(), any())
     }
 
     @Test
-    fun `an unexpected creation result discards the secured copy`() = runTest {
-        stampedArtifacts()
-        whenever(
-            documentsRepository.saveSignedCopyWithinLimit(
-                sourceDocumentId = any(),
-                fileName = any(),
-                fileUri = any(),
-                thumbnailUri = anyOrNull(),
-                pageCount = any(),
-                fileSizeBytes = anyOrNull(),
-                limit = any()
-            )
-        ).thenReturn(DocumentCreationResult.NotFound)
+    fun `an unexpected creation result declines the row and discards sources`() = runTest {
+        whenever(documentsRepository.saveSignedCopyWithinLimit(any(), any(), any(), anyOrNull(), any(), anyOrNull(), any()))
+            .thenReturn(DocumentCreationResult.NotFound)
 
         assertEquals(SignedPdfOutcome.SaveFailed, register())
 
-        verify(documentStore).deleteArtifact(SECURE_PATH)
+        verify(documentStore).deleteArtifact(STAMPED_PATH)
+        verify(documentStore).deleteArtifact(THUMBNAIL_PATH)
         verify(documentsRepository, never()).updateRequiresSignature(any(), any())
     }
 
     @Test
-    fun `a copy without a thumbnail still deletes the pdf it created`() = runTest {
-        stampedArtifacts(thumbnail = null, securePdf = null)
+    fun `a missing thumbnail deletes only the stamped pdf after a failed commit`() = runTest {
+        whenever(documentStore.generateThumbnail(STAMPED_PATH)).thenReturn(null)
+        artifactCommitter.behavior = FakeSignedCopyArtifactCommitter.Behavior.ArtifactWriteFailed
 
         assertEquals(SignedPdfOutcome.SaveFailed, register())
 
         verify(documentStore).deleteArtifact(STAMPED_PATH)
         verify(documentStore, never()).deleteArtifact(THUMBNAIL_PATH)
+    }
+
+    private suspend fun createdRow() {
+        whenever(documentsRepository.saveSignedCopyWithinLimit(any(), any(), any(), anyOrNull(), any(), anyOrNull(), any()))
+            .thenReturn(DocumentCreationResult.Created(SIGNED_ID))
     }
 
     private suspend fun register(): SignedPdfOutcome = registrar.register(
@@ -175,31 +181,43 @@ class SignedCopyRegistrarTest {
         capacity = capacity
     )
 
-    private fun stampedArtifacts(
-        thumbnail: String? = THUMBNAIL_PATH,
-        securePdf: String? = SECURE_PATH
-    ) {
-        whenever(documentStore.validatePdf(STAMPED_PATH))
-            .thenReturn(PdfValidationResult.Valid(pageCount = 2, sizeBytes = 1_024L))
-        whenever(documentStore.generateThumbnail(STAMPED_PATH)).thenReturn(thumbnail)
-        whenever(documentStore.securePdf(STAMPED_PATH)).thenReturn(securePdf)
-    }
-
     private val signedDocument = DocumentItem(
         id = SIGNED_ID,
         fileName = "Contract - signed.pdf",
-        fileUri = SECURE_PATH,
-        thumbnailUri = THUMBNAIL_PATH,
+        fileUri = PDF_REF,
+        thumbnailUri = THUMBNAIL_REF,
         createdAt = 1_000L,
         pageCount = 2,
         signatureSourceDocumentId = SOURCE_ID
     )
 
+    private class FakeSignedCopyArtifactCommitter : SignedCopyArtifactCommitter {
+        val sources = mutableListOf<Pair<String, String?>>()
+        var behavior = Behavior.Commit
+
+        override suspend fun commit(
+            pdfSourcePath: String,
+            thumbnailSourcePath: String?,
+            writeRow: suspend (pdfRef: String, thumbnailRef: String?) -> Long?
+        ): SignedCopyCommitResult {
+            sources += pdfSourcePath to thumbnailSourcePath
+            return when (behavior) {
+                Behavior.Commit -> writeRow(PDF_REF, thumbnailSourcePath?.let { THUMBNAIL_REF })
+                    ?.let(SignedCopyCommitResult::Committed)
+                    ?: SignedCopyCommitResult.RowNotWritten
+                Behavior.ArtifactWriteFailed -> SignedCopyCommitResult.ArtifactWriteFailed
+            }
+        }
+
+        enum class Behavior { Commit, ArtifactWriteFailed }
+    }
+
     private companion object {
         const val SOURCE_ID = 7L
         const val SIGNED_ID = 42L
         const val STAMPED_PATH = "plain/Contract - signed.pdf"
-        const val SECURE_PATH = "secure/Contract - signed.bdpdf"
-        const val THUMBNAIL_PATH = "secure/Contract - signed.bdthumb"
+        const val THUMBNAIL_PATH = "plain/Contract - signed.thumb"
+        const val PDF_REF = "dpdf:00000000-0000-4000-8000-000000000042"
+        const val THUMBNAIL_REF = "dthumb:00000000-0000-4000-8000-000000000042"
     }
 }

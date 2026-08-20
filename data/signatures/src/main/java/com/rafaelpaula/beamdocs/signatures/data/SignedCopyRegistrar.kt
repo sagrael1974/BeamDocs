@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.signatures.data
 
-import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
@@ -29,6 +29,7 @@ import javax.inject.Singleton
 class SignedCopyRegistrar @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val documentsRepository: DocumentsRepository,
+    private val artifactCommitter: SignedCopyArtifactCommitter,
     private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
     private val privacyLogger: PrivacyLogger
 ) {
@@ -42,47 +43,90 @@ class SignedCopyRegistrar @Inject constructor(
         pageCount: Int,
         capacity: DocumentCreationCapacity
     ): SignedPdfOutcome {
-        var pdfPath = stampedPdfPath
-        var thumbnailPath: String? = null
-        var committed = false
-        return runCatching {
-            val sizeBytes = (documentStore.validatePdf(pdfPath) as? PdfValidationResult.Valid)?.sizeBytes
-            thumbnailPath = documentStore.generateThumbnail(pdfPath)
-            val securePdf = documentStore.securePdf(pdfPath)
-                ?: return discard(pdfPath, thumbnailPath)
-            pdfPath = securePdf
-            val creation = documentsRepository.saveSignedCopyWithinLimit(
-                sourceDocumentId = sourceDocumentId,
-                fileName = fileName,
-                fileUri = securePdf,
-                thumbnailUri = thumbnailPath,
-                pageCount = pageCount,
-                fileSizeBytes = sizeBytes,
-                limit = capacity.limit
-            )
-            when (creation) {
-                is DocumentCreationResult.Created -> {
-                    committed = true
-                    // Only a committed copy clears the flag on the original: a discarded attempt
-                    // must leave the document still asking to be signed.
-                    documentsRepository.updateRequiresSignature(sourceDocumentId, false)
-                    SignedPdfOutcome.Success(
-                        SignedPdfResult(documentsRepository.getDocument(creation.documentId))
-                    )
-                }
-                DocumentCreationResult.LimitReached ->
-                    discard(pdfPath, thumbnailPath, SignedPdfOutcome.LimitReached)
-                is DocumentCreationResult.Committed,
-                DocumentCreationResult.NotFound -> discard(pdfPath, thumbnailPath)
-            }
-        }.getOrElse { error ->
-            // A committed row owns its artifacts from here on; only an attempt that never reached
-            // one cleans up after itself.
-            if (!committed) discard(pdfPath, thumbnailPath)
-            if (error is CancellationException) throw error
-            privacyLogger.error(SafeErrorCode.of("signed_copy_persist_failed"))
-            SignedPdfOutcome.SaveFailed
+        val validation = try {
+            documentStore.validatePdf(stampedPdfPath) as? PdfValidationResult.Valid
+        } catch (cancellation: CancellationException) {
+            documentStore.deleteArtifact(stampedPdfPath)
+            throw cancellation
+        } catch (_: Exception) {
+            documentStore.deleteArtifact(stampedPdfPath)
+            privacyLogger.error(SafeErrorCode.of("signed_copy_validation_failed"))
+            return SignedPdfOutcome.SaveFailed
+        } ?: run {
+            documentStore.deleteArtifact(stampedPdfPath)
+            return SignedPdfOutcome.SaveFailed
         }
+        val thumbnailPath = try {
+            documentStore.generateThumbnail(stampedPdfPath)
+        } catch (cancellation: CancellationException) {
+            documentStore.deleteArtifact(stampedPdfPath)
+            throw cancellation
+        } catch (_: Exception) {
+            documentStore.deleteArtifact(stampedPdfPath)
+            privacyLogger.error(SafeErrorCode.of("signed_copy_thumbnail_failed"))
+            return SignedPdfOutcome.SaveFailed
+        }
+        var declined: SignedPdfOutcome = SignedPdfOutcome.SaveFailed
+        val commit = try {
+            artifactCommitter.commit(stampedPdfPath, thumbnailPath) { pdfRef, thumbnailRef ->
+                when (
+                    val creation = documentsRepository.saveSignedCopyWithinLimit(
+                        sourceDocumentId = sourceDocumentId,
+                        fileName = fileName,
+                        fileUri = pdfRef,
+                        thumbnailUri = thumbnailRef,
+                        pageCount = pageCount,
+                        fileSizeBytes = validation.sizeBytes,
+                        limit = capacity.limit
+                    )
+                ) {
+                    is DocumentCreationResult.Created -> {
+                        // The original flag and the copy row share the commit transaction. A copy
+                        // that exists therefore never leaves the original falsely pending signing.
+                        documentsRepository.updateRequiresSignature(sourceDocumentId, false)
+                        creation.documentId
+                    }
+                    DocumentCreationResult.LimitReached -> {
+                        declined = SignedPdfOutcome.LimitReached
+                        null
+                    }
+                    is DocumentCreationResult.Committed,
+                    DocumentCreationResult.NotFound -> null
+                }
+            }
+        } catch (cancellation: CancellationException) {
+            discard(stampedPdfPath, thumbnailPath)
+            throw cancellation
+        } catch (_: Exception) {
+            discard(stampedPdfPath, thumbnailPath)
+            privacyLogger.error(SafeErrorCode.of("signed_copy_persist_failed"))
+            return SignedPdfOutcome.SaveFailed
+        }
+
+        return when (commit) {
+            is SignedCopyCommitResult.Committed -> SignedPdfOutcome.Success(
+                SignedPdfResult(loadCommittedDocument(commit.documentId))
+            )
+            SignedCopyCommitResult.ArtifactWriteFailed -> {
+                discard(stampedPdfPath, thumbnailPath)
+                SignedPdfOutcome.SaveFailed
+            }
+            SignedCopyCommitResult.RowNotWritten -> {
+                discard(stampedPdfPath, thumbnailPath)
+                declined
+            }
+        }
+    }
+
+    private suspend fun loadCommittedDocument(documentId: Long) = try {
+        documentsRepository.getDocument(documentId)
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        // The commit has already closed its intent. Reporting it as a save failure would lie and
+        // invite a second signed copy, while the nullable result lets the host refresh normally.
+        privacyLogger.error(SafeErrorCode.of("signed_copy_read_after_commit_failed"))
+        null
     }
 
     private fun discard(

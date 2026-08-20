@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
@@ -150,6 +151,46 @@ class DocumentArtifactCommitterAndroidTest {
         )
         assertFalse("the reserved copy goes back with its ref", File(takenBack).exists())
         assertTrue("the source stays the caller's", source.exists())
+        assertEquals(0, database.artifactCommitJournalDao().openCount())
+    }
+
+    @Test
+    fun aSignedCopyRollbackKeepsTheOriginalMarkedAndLeavesNoAdoptedPdf() = runBlocking {
+        val originalId = database.documentsDao().insert(
+            DocumentEntity(
+                fileName = "original.pdf",
+                fileUri = "dpdf:00000000-0000-4000-8000-000000000001",
+                thumbnailUri = null,
+                createdAt = 1L,
+                pageCount = 1,
+                requiresSignature = true
+            )
+        )
+        val source = File(pdfFileManager.documentsDir, "signed-copy.pdf")
+        writeOnePagePdf(source)
+
+        val failure = runCatching {
+            committer.commit(source.absolutePath, thumbnailSourcePath = null) { pdfRef, _ ->
+                database.documentsDao().insert(
+                    DocumentEntity(
+                        fileName = "signed-copy.pdf",
+                        fileUri = pdfRef,
+                        thumbnailUri = null,
+                        createdAt = 2L,
+                        pageCount = 1,
+                        signatureSourceDocumentId = originalId
+                    )
+                )
+                database.documentsDao().updateRequiresSignature(originalId, false)
+                throw IllegalStateException("signed-copy write failed")
+            }
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        assertTrue(requireNotNull(database.documentsDao().getById(originalId)).requiresSignature)
+        assertEquals(1, database.documentsDao().getAllSnapshot().size)
+        assertFalse(database.artifactRegistryDao().existsInState(ArtifactState.REGISTERED.name))
+        assertTrue(source.exists())
         assertEquals(0, database.artifactCommitJournalDao().openCount())
     }
 

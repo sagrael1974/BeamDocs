@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":core:platform"))
     implementation(project(":core:privacy"))
     implementation(project(":core:storage"))
+    implementation(project(":data:documents"))
     implementation(project(":domain:documents"))
     implementation(project(":domain:signatures"))
 

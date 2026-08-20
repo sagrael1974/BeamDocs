@@ -20,4 +20,10 @@ abstract class SignaturesBindingModule {
     abstract fun bindPdfSigningRepository(
         impl: PdfSigningRepository
     ): com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSignedCopyArtifactCommitter(
+        impl: DocumentArtifactSignedCopyCommitter
+    ): SignedCopyArtifactCommitter
 }
