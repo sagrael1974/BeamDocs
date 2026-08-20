@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
@@ -78,6 +80,24 @@ class PendingScanSessionRepositoryImplTest {
         assertEquals("staged/session-1.pdf", observed?.stagedPdfRef)
     }
 
+    /**
+     * The session model carries the staged artifact both ways: a path for whoever renders it and a
+     * ref for whoever only has to name it. Both are resolved while mapping, so nothing above the
+     * data layer ever classifies the stored column itself.
+     */
+    @Test
+    fun `mapping resolves the staged artifact as a path and as a ref`() = runTest {
+        val ref = StagedPdfRef(ArtifactId("55555555-5555-4555-8555-555555555555"))
+        whenever(dao.getById("session-1"))
+            .thenReturn(entity(status = PendingScanSessionStatus.READY_FOR_REVIEW))
+        whenever(artifacts.stagedPdfPath("staged/session-1.pdf")).thenReturn("resolved/session-1.pdf")
+        whenever(artifacts.stagedPdfRef("session-1", "staged/session-1.pdf")).thenReturn(ref)
+
+        val loaded = repository.getSession("session-1")
+
+        assertEquals("resolved/session-1.pdf", loaded?.stagedPdfPath)
+        assertEquals(ref, loaded?.stagedPdf)
+    }
     @Test
     fun `missing session maps to null`() = runTest {
         whenever(dao.getById("missing")).thenReturn(null)

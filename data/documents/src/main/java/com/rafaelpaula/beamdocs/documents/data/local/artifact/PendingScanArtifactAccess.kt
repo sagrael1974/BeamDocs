@@ -34,6 +34,13 @@ interface PendingScanArtifactAccess {
     /** The readable staged PDF behind a session column value, or `null` when there is none. */
     suspend fun stagedPdfPath(stored: String?): String?
 
+    /**
+     * The artifact a session column value identifies, or `null` when there is none. A session row
+     * that predates the ref shape has its pending ref minted here, lazily and idempotently, so a
+     * ref-taking contract can serve it before the materialiser has moved the bytes.
+     */
+    suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef?
+
     /** Registers a staged file as an artifact and returns the locator to persist, or `null`. */
     suspend fun register(stagedPath: String): String?
 
@@ -52,12 +59,16 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
     private val registry: ArtifactRegistry,
     private val locators: LegacyArtifactLocatorResolver,
     private val artifactPaths: DocumentArtifactPaths,
+    private val artifactRefs: DocumentArtifactRefs,
     private val artifactStore: DocumentArtifactStore,
     private val documentStore: SecureDocumentStore,
     private val dispatchers: CoroutineDispatchers
 ) : PendingScanArtifactAccess {
 
     override suspend fun stagedPdfPath(stored: String?): String? = artifactPaths.stagedPdfPath(stored)
+
+    override suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? =
+        artifactRefs.stagedPdfRef(sessionId, stored)
 
     /**
      * Registers [stagedPath] as a staged artifact and returns the locator to persist.

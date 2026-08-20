@@ -25,6 +25,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathRe
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
@@ -59,6 +60,7 @@ class DocumentsRepositoryImplTest {
     private lateinit var registry: ArtifactRegistry
     private lateinit var locatorDao: LegacyArtifactLocatorDao
     private lateinit var artifactPaths: DocumentArtifactPaths
+    private lateinit var artifactRefs: DocumentArtifactRefs
     private lateinit var autoBackupScheduler: AutoBackupScheduler
     private lateinit var repository: DocumentsRepositoryImpl
 
@@ -83,6 +85,7 @@ class DocumentsRepositoryImplTest {
                 materialization = materializationScheduler
             )
         )
+        artifactRefs = DocumentArtifactRefs(locators = locators, registry = registry)
         autoBackupScheduler = mock()
         whenever(documentStore.exists(any())).thenAnswer { invocation ->
             File(invocation.arguments[0] as String).exists()
@@ -103,6 +106,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
+            artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers()
         )
@@ -345,6 +349,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
+            artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -524,6 +529,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
+            artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -669,7 +675,77 @@ class DocumentsRepositoryImplTest {
         // Resolving a list would mean one registry lookup per row once the columns hold refs,
         // so only the single-document reads carry a path.
         org.junit.Assert.assertNull(documents.single().pdfPath)
+        org.junit.Assert.assertNull(documents.single().pdfRef)
         verifyNoInteractions(registry)
+    }
+
+    @Test
+    fun `getDocument names the artifact a ref column already identifies`() = runTest {
+        val ref = DocumentPdfRef(ArtifactId("88888888-8888-4888-8888-888888888888"))
+        whenever(dao.getById(1L)).thenReturn(
+            DocumentEntity(
+                id = 1L,
+                fileName = "Viewer.pdf",
+                fileUri = ArtifactRefCodec.encode(ref),
+                thumbnailUri = null,
+                createdAt = 0L,
+                pageCount = 1
+            )
+        )
+        whenever(registry.recordOf(ref)).thenReturn(pendingRecord(ref, ArtifactOwnerType.DOCUMENT_PDF, "1"))
+        whenever(locatorDao.documentPdf(1L)).thenReturn("secure/viewer.bdpdf")
+
+        val result = repository.getDocument(1L)
+
+        org.junit.Assert.assertEquals(ref, result?.pdfRef)
+        verify(registry, never()).mintPendingMigration(any())
+    }
+
+    /**
+     * A document saved after the 23 -> 24 migration has no registry row, so without the lazy mint a
+     * ref-taking contract could never be given this document at all.
+     */
+    @Test
+    fun `getDocument mints the ref a legacy column has none for`() = runTest {
+        val minted = DocumentPdfRef(ArtifactId("99999999-9999-4999-8999-999999999999"))
+        val legacyPath = "secure/fresh.bdpdf"
+        whenever(dao.getById(1L)).thenReturn(
+            DocumentEntity(
+                id = 1L,
+                fileName = "Fresh.pdf",
+                fileUri = legacyPath,
+                thumbnailUri = null,
+                createdAt = 0L,
+                pageCount = 1
+            )
+        )
+        whenever(registry.mintPendingMigration(ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, 1L)))
+            .thenReturn(minted)
+        whenever(documentStore.exists(legacyPath)).thenReturn(true)
+
+        val result = repository.getDocument(1L)
+
+        org.junit.Assert.assertEquals(minted, result?.pdfRef)
+        // The column itself is untouched: rewriting it is the materialiser's job, not a read's.
+        org.junit.Assert.assertEquals(legacyPath, result?.fileUri)
+        org.junit.Assert.assertEquals(legacyPath, result?.pdfPath)
+    }
+
+    @Test
+    fun `getDocument reports no ref for a document whose column is empty`() = runTest {
+        whenever(dao.getById(1L)).thenReturn(
+            DocumentEntity(
+                id = 1L,
+                fileName = "Empty.pdf",
+                fileUri = "",
+                thumbnailUri = null,
+                createdAt = 0L,
+                pageCount = 1
+            )
+        )
+
+        org.junit.Assert.assertNull(repository.getDocument(1L)?.pdfRef)
+        verify(registry, never()).mintPendingMigration(any())
     }
 
     @Test
@@ -804,6 +880,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
+            artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -875,6 +952,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
+            artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -1048,6 +1126,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
+            artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -1134,6 +1213,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
+            artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
@@ -1367,6 +1447,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
+            artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
             dispatchers = testDispatchers(io = ioDispatcher)
         )

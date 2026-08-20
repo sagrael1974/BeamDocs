@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
+import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 
@@ -9,14 +10,21 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
  */
 suspend fun PendingScanSessionEntity.toDomain(
     artifacts: PendingScanArtifactAccess
-): PendingScanSession = toDomain(stagedPdfPath = artifacts.stagedPdfPath(stagedPdfRef))
+): PendingScanSession = toDomain(
+    stagedPdfPath = artifacts.stagedPdfPath(stagedPdfRef),
+    stagedPdf = artifacts.stagedPdfRef(sessionId, stagedPdfRef)
+)
 
-fun PendingScanSessionEntity.toDomain(stagedPdfPath: String?): PendingScanSession =
+fun PendingScanSessionEntity.toDomain(
+    stagedPdfPath: String?,
+    stagedPdf: StagedPdfRef? = null
+): PendingScanSession =
     PendingScanSession(
         sessionId = sessionId,
         sourceType = sourceType,
         stagedPdfRef = stagedPdfRef,
         stagedPdfPath = stagedPdfPath,
+        stagedPdf = stagedPdf,
         displayName = displayName,
         pageCount = pageCount,
         fileSizeBytes = fileSizeBytes,

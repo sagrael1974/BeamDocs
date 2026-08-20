@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
@@ -43,6 +44,7 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val artifactDao: DocumentOcrArtifactDao,
     private val documentStore: SecureDocumentStore,
     private val artifactPaths: DocumentArtifactPaths,
+    private val artifactRefs: DocumentArtifactRefs,
     private val autoBackupScheduler: AutoBackupScheduler,
     private val dispatchers: CoroutineDispatchers,
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
@@ -724,7 +726,11 @@ class DocumentsRepositoryImpl @Inject constructor(
             } else {
                 entity.toDomainForList()
             }
-            document.copy(isFileAvailable = isFileAvailable, pdfPath = pdfPath)
+            document.copy(
+                isFileAvailable = isFileAvailable,
+                pdfPath = pdfPath,
+                pdfRef = artifactRefs.pdfRef(entity.id, entity.fileUri)
+            )
         }
 
     private fun logDocumentsMapTiming(

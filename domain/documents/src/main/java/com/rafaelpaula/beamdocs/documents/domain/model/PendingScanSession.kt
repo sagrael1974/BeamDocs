@@ -1,11 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.domain.model
 
+import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
+
 data class PendingScanSession(
     val sessionId: String,
     val sourceType: PendingScanSessionSourceType,
     /**
      * Opaque stored locator of the staged PDF. Only the data layer reads it; consumers above the
-     * data layer take [stagedPdfPath].
+     * data layer take [stagedPdfPath] or [stagedPdf].
      */
     val stagedPdfRef: String,
     /**
@@ -13,6 +15,12 @@ data class PendingScanSession(
      * file. Never a fallback to the stored locator.
      */
     val stagedPdfPath: String? = null,
+    /**
+     * The artifact the staged PDF is, as opposed to the file it currently lives at. A consumer
+     * that only has to identify the staged PDF takes this; one that renders it takes
+     * [stagedPdfPath]. `null` when the column holds nothing readable — never the stored locator.
+     */
+    val stagedPdf: StagedPdfRef? = null,
     val displayName: String,
     val pageCount: Int,
     val fileSizeBytes: Long? = null,

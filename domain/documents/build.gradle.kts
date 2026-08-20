@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api(project(":domain:ocr"))
+    api(project(":core:artifact"))
 
     implementation(project(":core:common"))
     implementation(libs.coroutines.core)

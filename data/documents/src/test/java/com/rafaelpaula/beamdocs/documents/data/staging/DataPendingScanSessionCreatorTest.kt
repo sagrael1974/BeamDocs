@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationFailureReason
@@ -239,6 +240,8 @@ private class RecordingStagedArtifacts : PendingScanArtifactAccess {
     val removed = mutableListOf<String>()
 
     override suspend fun stagedPdfPath(stored: String?): String? = stored?.removePrefix("ref:")
+
+    override suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? = null
 
     override suspend fun register(stagedPath: String): String? {
         registered += stagedPath

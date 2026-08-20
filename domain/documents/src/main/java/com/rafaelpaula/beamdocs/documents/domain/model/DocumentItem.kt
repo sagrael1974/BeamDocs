@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.model
 
+import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 
 /**
@@ -46,7 +47,19 @@ data class DocumentItem(
      * legacy locator; in the latter case [isFileAvailable] is `false` as well, so a consumer that
      * needs a path must treat `null` as "file unavailable" rather than fall back to [fileUri].
      */
-    val pdfPath: String? = null
+    val pdfPath: String? = null,
+    /**
+     * The artifact this document's PDF is, as opposed to the file it currently lives at.
+     *
+     * A consumer that only has to *identify* the PDF — pre-save header recognition, the A4 copy
+     * writer — takes this and hands it back to a data-layer contract, so it never sees a path at
+     * all. A consumer that genuinely renders the file itself still takes [pdfPath].
+     *
+     * Populated by the same single-document reads as [pdfPath], and for the same reason: resolving
+     * a whole list would mean one lookup per row. It is `null` on list items, and `null` on a
+     * document whose column holds nothing readable — never a fallback to [fileUri].
+     */
+    val pdfRef: DocumentPdfRef? = null
 )
 
 const val SOURCE_TYPE_SCAN = "scan"

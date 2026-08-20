@@ -61,6 +61,7 @@ class RegistryPendingScanArtifactAccessTest {
                     materialization = mock()
                 )
             ),
+            artifactRefs = DocumentArtifactRefs(locators = locators, registry = registry),
             artifactStore = artifactStore,
             documentStore = documentStore,
             dispatchers = dispatchers
