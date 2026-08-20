@@ -56,7 +56,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -475,30 +474,112 @@ class DocumentsViewModelThumbnailTest {
     }
 
     @Test
-    fun `requestThumbnail resolves again when readable cache file was cleared`() = runTest(dispatcher) {
+    fun `failed load resolves the readable copy again and bumps the generation`() = runTest(dispatcher) {
         val repository = FakeDocumentsRepository(
             initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
         )
         val viewModel = createViewModel(repository)
         val collection = keepUiStateActive(viewModel)
         viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
-        val firstReadable = File(System.getProperty("java.io.tmpdir"), "beamdocs-cleared-thumb-${System.nanoTime()}.jpg")
-        val secondReadable = File.createTempFile("beamdocs-thumb-two", ".jpg")
 
         viewModel.requestThumbnail(1L, "secure/one.bdthumb")
         runCurrent()
-        repository.completeResolve("secure/one.bdthumb", firstReadable.absolutePath)
+        repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
         runCurrent()
-        assertEquals(ResolvedThumbnail("secure/one.bdthumb", firstReadable.absolutePath), viewModel.resolvedThumbnails.value[1L])
+        assertEquals(
+            ResolvedThumbnail("secure/one.bdthumb", "cache/one.jpg", generation = 0),
+            viewModel.resolvedThumbnails.value[1L]
+        )
+
+        viewModel.onThumbnailLoadFailed(1L, "secure/one.bdthumb")
+        runCurrent()
+        assertEquals(2, repository.resolveCallCount)
+        // The readable cache name is derived from the source, so the path is the same one again.
+        repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+        runCurrent()
+
+        assertEquals(
+            ResolvedThumbnail("secure/one.bdthumb", "cache/one.jpg", generation = 1),
+            viewModel.resolvedThumbnails.value[1L]
+        )
+        assertEquals(emptySet<ThumbnailRequestKey>(), viewModel.inFlightThumbnails.value)
+        collection.cancel()
+    }
+
+    @Test
+    fun `second failed load for the same ref does not resolve again`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        val collection = keepUiStateActive(viewModel)
+        viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
 
         viewModel.requestThumbnail(1L, "secure/one.bdthumb")
         runCurrent()
-        repository.completeResolve("secure/one.bdthumb", secondReadable.absolutePath)
+        repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+        runCurrent()
+        viewModel.onThumbnailLoadFailed(1L, "secure/one.bdthumb")
+        runCurrent()
+        repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+        runCurrent()
+        assertEquals(2, repository.resolveCallCount)
+
+        viewModel.onThumbnailLoadFailed(1L, "secure/one.bdthumb")
+        viewModel.onThumbnailLoadFailed(1L, "secure/one.bdthumb")
         runCurrent()
 
         assertEquals(2, repository.resolveCallCount)
-        assertEquals(ResolvedThumbnail("secure/one.bdthumb", secondReadable.absolutePath), viewModel.resolvedThumbnails.value[1L])
-        secondReadable.delete()
+        assertEquals(
+            ResolvedThumbnail("secure/one.bdthumb", "cache/one.jpg", generation = 1),
+            viewModel.resolvedThumbnails.value[1L]
+        )
+        collection.cancel()
+    }
+
+    @Test
+    fun `repeated request for an already resolved ref does not restart the load`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        val collection = keepUiStateActive(viewModel)
+        viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+        runCurrent()
+        repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+        runCurrent()
+
+        repeat(5) { viewModel.requestThumbnail(1L, "secure/one.bdthumb") }
+        runCurrent()
+
+        assertEquals(1, repository.resolveCallCount)
+        assertEquals(
+            ResolvedThumbnail("secure/one.bdthumb", "cache/one.jpg", generation = 0),
+            viewModel.resolvedThumbnails.value[1L]
+        )
+        collection.cancel()
+    }
+
+    @Test
+    fun `failed load for a ref the document no longer carries is ignored`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        val collection = keepUiStateActive(viewModel)
+        viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+        runCurrent()
+        repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+        runCurrent()
+
+        viewModel.onThumbnailLoadFailed(1L, "secure/other.bdthumb")
+        runCurrent()
+
+        assertEquals(1, repository.resolveCallCount)
         collection.cancel()
     }
 

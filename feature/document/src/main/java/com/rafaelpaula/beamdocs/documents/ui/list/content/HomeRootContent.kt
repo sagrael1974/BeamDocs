@@ -57,7 +57,7 @@ internal fun HomeRootContent(
             },
             onDocumentMenuAction = callbacks.onAction,
             onDocumentMenuExpandedChange = callbacks.onDocumentMenuExpandedChange,
-            onRequestThumbnail = callbacks.onRequestThumbnail,
+            thumbnails = callbacks.thumbnails,
             onClearSelection = { callbacks.onAction(DocumentsAction.ClearSelection) },
             onViewAllDocumentsClick = {
                 callbacks.onAction(DocumentsAction.ViewAllDocumentsClick)

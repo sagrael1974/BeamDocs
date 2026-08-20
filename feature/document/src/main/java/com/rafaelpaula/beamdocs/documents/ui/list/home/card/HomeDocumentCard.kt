@@ -43,7 +43,7 @@ internal fun HomeDocumentCard(
     modifier: Modifier = Modifier
 ) {
     LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
-        callbacks.onRequestThumbnail(document.id, document.thumbnailRef)
+        callbacks.thumbnails.onRequest(document.id, document.thumbnailRef)
     }
     PremiumContentCard(
         modifier = modifier
@@ -107,7 +107,12 @@ internal fun HomeDocumentRow(
                 document = document,
                 reminder = reminder,
                 isSelected = selection.isSelected,
-                size = metrics.stableThumbnailSize
+                size = metrics.stableThumbnailSize,
+                onThumbnailLoadFailed = {
+                    document.thumbnailRef?.let { ref ->
+                        callbacks.thumbnails.onLoadFailed(document.id, ref)
+                    }
+                }
             )
             Spacer(Modifier.width(BeamUi.space12))
             DocumentCardTextColumn(

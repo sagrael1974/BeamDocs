@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.HOME_RECENT_PREVIEW_LIMIT
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
@@ -30,7 +31,7 @@ internal data class HomeDashboardCallbacks(
     val onDocumentLongClick: (DocumentUiModel) -> Unit,
     val onDocumentMenuAction: (DocumentsAction) -> Unit,
     val onDocumentMenuExpandedChange: (Boolean) -> Unit,
-    val onRequestThumbnail: (Long, String?) -> Unit,
+    val thumbnails: ThumbnailCallbacks,
     val onClearSelection: () -> Unit,
     val onViewAllDocumentsClick: () -> Unit,
     val onScanClick: () -> Unit

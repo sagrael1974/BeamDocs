@@ -39,7 +39,9 @@ data class DocumentUiModel(
     val isSignedCopy: Boolean = false,
     val isFavorite: Boolean = false,
     val sourceType: String = "scan",
-    val thumbnailRef: String? = null
+    val thumbnailRef: String? = null,
+    /** Changes when the readable copy behind [thumbnailUri] was resolved again. See ResolvedThumbnail. */
+    val thumbnailGeneration: Int = 0
 )
 
 private val dateFormatter = SimpleDateFormat("d. MMM yyyy", Locale.getDefault())

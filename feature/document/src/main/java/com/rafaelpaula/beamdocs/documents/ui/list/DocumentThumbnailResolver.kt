@@ -18,6 +18,11 @@ import kotlinx.coroutines.sync.withPermit
  *
  * The resolve itself runs on the repository-owned IO dispatcher; this class only holds state and
  * launches into [scope].
+ *
+ * **Presence is reported, not polled.** [requestThumbnail] never stats the readable copy: the image
+ * loader already reads the file on its own dispatcher and its cache key tracks the file, so a copy
+ * evicted by the cache TTL surfaces as a failed load. [onThumbnailLoadFailed] is that report, and
+ * it buys exactly one re-resolve per ref so a permanently unreadable thumbnail cannot loop.
  */
 class DocumentThumbnailResolver(
     private val scope: CoroutineScope,
@@ -31,16 +36,36 @@ class DocumentThumbnailResolver(
     val inFlightThumbnails: StateFlow<Set<ThumbnailRequestKey>> = _inFlightThumbnails.asStateFlow()
 
     private val currentThumbnailRefs = MutableStateFlow<Map<Long, String?>>(emptyMap())
+    private val spentRetries = MutableStateFlow<Set<ThumbnailRequestKey>>(emptySet())
     private val resolveSemaphore = Semaphore(THUMBNAIL_RESOLVE_CONCURRENCY)
 
     fun requestThumbnail(documentId: Long, thumbnailRef: String?) {
         val ref = thumbnailRef?.takeIf { it.isNotBlank() } ?: return
+        if (_resolvedThumbnails.value[documentId]?.ref == ref) return
+        launchResolve(documentId = documentId, ref = ref, generation = 0)
+    }
+
+    /**
+     * The loader could not read the readable copy behind [thumbnailRef]. Re-resolves once, which
+     * decrypts a fresh copy, and bumps the generation so the list restarts the load. A second
+     * failure for the same ref is left alone: the placeholder is then the honest answer.
+     */
+    fun onThumbnailLoadFailed(documentId: Long, thumbnailRef: String) {
+        val ref = thumbnailRef.takeIf { it.isNotBlank() } ?: return
+        val resolved = _resolvedThumbnails.value[documentId] ?: return
+        if (resolved.ref != ref) return
+        if (currentThumbnailRefs.value[documentId] != ref) return
+
         val key = ThumbnailRequestKey(documentId = documentId, ref = ref)
-        val currentResolved = _resolvedThumbnails.value[documentId]
-        if (currentResolved?.ref == ref && currentResolved.isReadableCachePresent()) return
-        if (currentResolved?.ref == ref) {
-            _resolvedThumbnails.update { current -> current - documentId }
-        }
+        if (key in spentRetries.value) return
+        spentRetries.update { it + key }
+
+        _resolvedThumbnails.update { current -> current - documentId }
+        launchResolve(documentId = documentId, ref = ref, generation = resolved.generation + 1)
+    }
+
+    private fun launchResolve(documentId: Long, ref: String, generation: Int) {
+        val key = ThumbnailRequestKey(documentId = documentId, ref = ref)
         if (key in _inFlightThumbnails.value) return
 
         _inFlightThumbnails.update { it + key }
@@ -51,7 +76,13 @@ class DocumentThumbnailResolver(
                 } ?: return@launch
                 if (currentThumbnailRefs.value[documentId] == ref) {
                     _resolvedThumbnails.update { current ->
-                        current + (documentId to ResolvedThumbnail(ref = ref, readablePath = readablePath))
+                        current + (
+                            documentId to ResolvedThumbnail(
+                                ref = ref,
+                                readablePath = readablePath,
+                                generation = generation
+                            )
+                            )
                     }
                 }
             } finally {
@@ -62,6 +93,7 @@ class DocumentThumbnailResolver(
 
     fun invalidateReadableThumbnailCache() {
         _resolvedThumbnails.value = emptyMap()
+        spentRetries.value = emptySet()
     }
 
     /**
@@ -75,6 +107,11 @@ class DocumentThumbnailResolver(
         isCompleteLibrary: Boolean
     ) {
         val refsById = documents.associate { document -> document.id to document.thumbnailRef }
+        spentRetries.update { spent ->
+            spent.filter { request ->
+                !refsById.containsKey(request.documentId) || refsById[request.documentId] == request.ref
+            }.toSet()
+        }
         if (!isCompleteLibrary) {
             currentThumbnailRefs.update { current -> current + refsById }
             return
@@ -86,6 +123,9 @@ class DocumentThumbnailResolver(
         }
         _inFlightThumbnails.update { inFlight ->
             inFlight.filter { request -> request.documentId in currentIds }.toSet()
+        }
+        spentRetries.update { spent ->
+            spent.filter { request -> request.documentId in currentIds }.toSet()
         }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,15 +42,21 @@ internal fun DocumentCardThumbnail(
     reminder: DocumentReminderUiModel?,
     isSelected: Boolean,
     size: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onThumbnailLoadFailed: () -> Unit = {}
 ) {
     Box(modifier = modifier) {
-        BeamThumbnail(
-            thumbnailUri = document.thumbnailUri,
-            size = size,
-            modifier = documentThumbnailTransitionModifier(document.id),
-            hasSignature = document.isSignedCopy
-        )
+        // A re-resolve returns the same readable path, so only the generation can restart a load
+        // that already failed. It stays here and never reaches the image request.
+        key(document.thumbnailGeneration) {
+            BeamThumbnail(
+                thumbnailUri = document.thumbnailUri,
+                size = size,
+                modifier = documentThumbnailTransitionModifier(document.id),
+                hasSignature = document.isSignedCopy,
+                onLoadFailed = onThumbnailLoadFailed
+            )
+        }
         DocumentThumbnailStatusIndicators(ocrStatus = document.ocrStatus)
         reminder?.let {
             ReminderThumbnailIndicator(

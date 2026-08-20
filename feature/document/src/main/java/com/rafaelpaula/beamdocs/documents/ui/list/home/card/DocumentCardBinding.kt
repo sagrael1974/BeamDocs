@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
 
 /**
  * Sizing of one document card. The thumbnail is clamped to the shared contract, so a caller may ask
@@ -42,5 +43,5 @@ internal data class DocumentCardCallbacks(
     val onAction: (DocumentsAction) -> Unit,
     val onMenuExpandedChange: (Boolean) -> Unit = {},
     val onPressStart: () -> Unit = {},
-    val onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> }
+    val thumbnails: ThumbnailCallbacks = ThumbnailCallbacks()
 )

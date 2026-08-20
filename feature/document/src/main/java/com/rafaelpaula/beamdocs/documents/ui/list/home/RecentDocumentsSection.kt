@@ -110,7 +110,7 @@ private fun RecentDocumentCard(
             onAction = callbacks.onDocumentMenuAction,
             onMenuExpandedChange = callbacks.onDocumentMenuExpandedChange,
             onPressStart = { callbacks.onDocumentPressStart(document) },
-            onRequestThumbnail = callbacks.onRequestThumbnail
+            thumbnails = callbacks.thumbnails
         ),
         metrics = metrics,
         selection = DocumentCardSelection(

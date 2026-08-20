@@ -66,7 +66,10 @@ fun DocumentsRoute(
                 onDocumentPressStart = { document ->
                     navigation.onPrepareDocumentDetail(document.id)
                 },
-                onRequestThumbnail = viewModel::requestThumbnail,
+                thumbnails = ThumbnailCallbacks(
+                    onRequest = viewModel::requestThumbnail,
+                    onLoadFailed = viewModel::onThumbnailLoadFailed
+                ),
                 onDocumentMenuExpandedChange = chrome.onDocumentMenuExpandedChange
             ),
             onNavigateBackFromDocumentList = navigation.onNavigateBackFromDocumentList

@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
@@ -51,7 +52,7 @@ internal data class FolderHubActions(
     val onViewAllRemindersClick: () -> Unit,
     val onDocumentPressStart: (DocumentUiModel) -> Unit,
     val onDocumentAction: (DocumentsAction) -> Unit,
-    val onRequestThumbnail: (Long, String?) -> Unit,
+    val thumbnails: ThumbnailCallbacks,
     val onFolderClick: (FolderItem) -> Unit,
     val onFolderOptionsClick: (FolderItem) -> Unit,
     val onCreateFolder: (String) -> Unit,

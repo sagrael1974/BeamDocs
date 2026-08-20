@@ -101,7 +101,7 @@ private fun LazyListScope.folderHubSearchResultSection(
         onFolderSelectionChange = interaction::toggleFolderSelection,
         onDocumentPressStart = actions.onDocumentPressStart,
         onDocumentAction = actions.onDocumentAction,
-        onRequestThumbnail = actions.onRequestThumbnail,
+        thumbnails = actions.thumbnails,
         highlightedFolderId = interaction.highlightedFolderId.value,
         createFolderName = search.uiState.createFolderName,
         onCreateFolderFromSearch = actions.onCreateFolderFromSearch,

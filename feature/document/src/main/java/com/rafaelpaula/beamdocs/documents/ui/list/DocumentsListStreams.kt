@@ -381,5 +381,8 @@ private data class HomeRecentDocuments(
 
 private fun DocumentUiModel.withResolvedThumbnail(resolvedThumbnail: ResolvedThumbnail?): DocumentUiModel {
     if (resolvedThumbnail == null || resolvedThumbnail.ref != thumbnailRef) return this
-    return copy(thumbnailUri = resolvedThumbnail.readablePath)
+    return copy(
+        thumbnailUri = resolvedThumbnail.readablePath,
+        thumbnailGeneration = resolvedThumbnail.generation
+    )
 }

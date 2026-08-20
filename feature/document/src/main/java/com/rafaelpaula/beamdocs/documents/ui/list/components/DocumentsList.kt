@@ -145,7 +145,7 @@ internal fun DocumentsList(
                         onAction = onAction,
                         onMenuExpandedChange = callbacks.onDocumentMenuExpandedChange,
                         onPressStart = { callbacks.onDocumentPressStart(doc) },
-                        onRequestThumbnail = callbacks.onRequestThumbnail
+                        thumbnails = callbacks.thumbnails
                     ),
                     selection = DocumentCardSelection(
                         isSelected = isSelected,

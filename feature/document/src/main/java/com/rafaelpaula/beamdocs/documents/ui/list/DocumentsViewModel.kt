@@ -175,6 +175,10 @@ class DocumentsViewModel @Inject constructor(
         telemetry.listFirstDraw(mode, filterKey)
     }
 
+    fun onThumbnailLoadFailed(documentId: Long, thumbnailRef: String) {
+        thumbnailResolver.onThumbnailLoadFailed(documentId, thumbnailRef)
+    }
+
     fun requestThumbnail(documentId: Long, thumbnailRef: String?) {
         thumbnailResolver.requestThumbnail(documentId, thumbnailRef)
     }

@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.DocumentSearchStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubSearchEmpty
@@ -32,7 +33,7 @@ internal fun LazyListScope.searchResultRows(
     onFolderSelectionChange: (Long) -> Unit,
     onDocumentPressStart: (DocumentUiModel) -> Unit,
     onDocumentAction: (DocumentsAction) -> Unit,
-    onRequestThumbnail: (Long, String?) -> Unit,
+    thumbnails: ThumbnailCallbacks,
     highlightedFolderId: Long?,
     createFolderName: String?,
     onCreateFolderFromSearch: (String) -> Unit,
@@ -78,7 +79,7 @@ internal fun LazyListScope.searchResultRows(
                         onLongClick = {},
                         onAction = onDocumentAction,
                         onPressStart = { onDocumentPressStart(document) },
-                        onRequestThumbnail = onRequestThumbnail
+                        thumbnails = thumbnails
                     ),
                     reminder = remindersByDocumentId[document.id],
                     modifier = Modifier.animateItem()

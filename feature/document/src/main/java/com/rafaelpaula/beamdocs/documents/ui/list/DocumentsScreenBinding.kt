@@ -62,7 +62,7 @@ internal data class DocumentsListActions(
 internal data class DocumentsListCallbacks(
     val onAction: (DocumentsAction) -> Unit,
     val onDocumentPressStart: (DocumentUiModel) -> Unit,
-    val onRequestThumbnail: (Long, String?) -> Unit,
+    val thumbnails: ThumbnailCallbacks,
     val onDocumentMenuExpandedChange: (Boolean) -> Unit
 )
 

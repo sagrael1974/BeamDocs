@@ -891,15 +891,11 @@ class ModuleDependencyDirectionTest {
                 reason = "feature source reads the stored artifact column instead of a resolved path",
             ),
         )
-        val featurePlatformBoundaryBaseline = listOf(
-            FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/ResolvedThumbnail.kt",
-                patternIds = setOf("java-file"),
-                owner = "Document thumbnail boundary",
-                reason = "the presentation model still exposes a File-backed thumbnail while the storage handoff is being narrowed",
-                removalPlan = "replace the File-backed thumbnail representation with a core:storage presentation contract in the thumbnail follow-up",
-            ),
-        )
+        // Empty by design: no feature source touches a platform file type any more. The last
+        // entry, ResolvedThumbnail, lost its main-thread `File.isFile` check once the image loader
+        // took over reporting whether the readable copy is there. A new entry needs Rafael's
+        // approval — the baseline is a shrinking debt list, not a queue.
+        val featurePlatformBoundaryBaseline = emptyList<FeaturePlatformBoundaryBaseline>()
         // Empty by design: every screen and composable in the repository now fits the
         // size gates. A new entry needs Rafael's approval — the baseline is a shrinking
         // debt list, not a queue for oversized new code.

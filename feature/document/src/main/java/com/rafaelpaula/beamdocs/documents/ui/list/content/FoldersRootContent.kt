@@ -67,7 +67,7 @@ internal fun FoldersRootContent(
             onViewAllRemindersClick = { callbacks.onAction(DocumentsAction.ViewAllRemindersClick) },
             onDocumentPressStart = callbacks.onDocumentPressStart,
             onDocumentAction = callbacks.onAction,
-            onRequestThumbnail = callbacks.onRequestThumbnail,
+            thumbnails = callbacks.thumbnails,
             onFolderClick = {
                 callbacks.onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
             },
