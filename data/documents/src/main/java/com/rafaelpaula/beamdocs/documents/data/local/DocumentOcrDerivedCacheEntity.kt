@@ -28,7 +28,6 @@ data class DocumentOcrDerivedCacheEntity(
     val intelligenceVersion: Int,
     val entitiesJson: String?,
     val segmentsJson: String?,
-    val smartSummaryJson: String?,
     val createdAt: Long,
     val updatedAt: Long
 )

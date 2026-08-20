@@ -1166,7 +1166,6 @@ class DocumentsRepositoryImplTest {
                 intelligenceVersion = 1,
                 entitiesJson = "secure-entities-ref",
                 segmentsJson = "secure-segments-ref",
-                smartSummaryJson = "secure-summary-ref",
                 createdAt = 1L,
                 updatedAt = 1L
             )
@@ -1179,7 +1178,6 @@ class DocumentsRepositoryImplTest {
         verify(documentStore).deleteTextArtifact("secure-text-ref")
         verify(documentStore).deleteTextArtifact("secure-entities-ref")
         verify(documentStore).deleteTextArtifact("secure-segments-ref")
-        verify(documentStore).deleteTextArtifact("secure-summary-ref")
         verify(dao).deleteById(id)
     }
 

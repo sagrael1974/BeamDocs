@@ -70,7 +70,7 @@ class RoomArtifactMaterializationStoreCancellationTest {
     private fun storeThrowing(failure: Throwable) = RoomArtifactMaterializationStore(
         database = database,
         registryDao = ThrowingArtifactRegistryDao(failure),
-        locatorDao = database.legacyArtifactLocatorDao()
+        escrowDao = database.artifactEscrowDao()
     )
 
     private fun candidate() = PendingArtifact(

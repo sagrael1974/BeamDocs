@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -31,8 +32,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Entry proof for 4F: a physical 23 -> 24 upgrade must drain its legacy document artifacts under
- * the real envelope store before legacy columns can be considered removable.
+ * Entry proof for 4F: a physical pre-ref upgrade reaches 27 with its source bytes preserved in
+ * escrow, then drains them under the real envelope store.
  */
 @RunWith(AndroidJUnit4::class)
 class ArtifactMaterializerUpgradeAndroidTest {
@@ -73,11 +74,15 @@ class ArtifactMaterializerUpgradeAndroidTest {
     }
 
     @Test
-    fun upgrade23To24MaterializesRealPdfAndThumbnailAndDrainsPendingRegistry() = runBlocking {
+    fun upgrade23To27MaterializesRealPdfAndThumbnailAndDrainsPendingRegistry() = runBlocking {
         val legacyPdf = createLegacyPdf()
         val legacyThumbnail = requireNotNull(documentStore.generateThumbnail(legacyPdf))
         legacyPdfPath = legacyPdf
         legacyThumbnailPath = legacyThumbnail
+        val smartSummary = requireNotNull(
+            documentStore.saveTextArtifact(1L, SecureTextArtifactKind.OCR_DERIVED_SMART_SUMMARY, "summary")
+        )
+        createdStoragePaths += smartSummary
 
         helper.createDatabase(TEST_DATABASE, 23).apply {
             execSQL(
@@ -92,27 +97,41 @@ class ArtifactMaterializerUpgradeAndroidTest {
                 )
                 """.trimIndent()
             )
+            execSQL(
+                "INSERT INTO document_ocr_derived_caches (documentId, sourceLayoutHash, entityExtractorVersion, segmenterVersion, intelligenceVersion, smartSummaryJson, createdAt, updatedAt) " +
+                    "VALUES (1, 'hash', 1, 1, 1, '$smartSummary', 100, 100)"
+            )
             close()
         }
 
         helper.runMigrationsAndValidate(
             TEST_DATABASE,
-            26,
+            27,
             true,
             AppDatabase.MIGRATION_23_24,
             AppDatabase.MIGRATION_24_25,
-            AppDatabase.MIGRATION_25_26
+            AppDatabase.MIGRATION_25_26,
+            AppDatabase.MIGRATION_26_27
         ).close()
 
         val openedDatabase = Room.databaseBuilder(context, AppDatabase::class.java, TEST_DATABASE)
             .allowMainThreadQueries()
             .build()
         database = openedDatabase
+        assertEquals(1, openedDatabase.artifactEscrowDao().pendingSmartSummaryCleanup(8).size)
+        val smartCleanup = SmartSummaryCleanup(
+            records = RoomSmartSummaryCleanupStore(openedDatabase.artifactEscrowDao()),
+            documentStore = documentStore,
+            dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
+        )
+        assertEquals(1, smartCleanup.runBatch().deleted)
+        assertEquals(0, smartCleanup.runBatch().deleted)
+        assertFalse(File(smartSummary).exists())
         val materializer = ArtifactMaterializer(
             records = RoomArtifactMaterializationStore(
                 database = openedDatabase,
                 registryDao = openedDatabase.artifactRegistryDao(),
-                locatorDao = openedDatabase.legacyArtifactLocatorDao()
+                escrowDao = openedDatabase.artifactEscrowDao()
             ),
             documentStore = documentStore,
             dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)

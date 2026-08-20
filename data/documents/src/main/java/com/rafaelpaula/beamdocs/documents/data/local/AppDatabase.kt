@@ -14,6 +14,9 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDa
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryMigration
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingArtifactLocatorEntity
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingSmartSummaryCleanupEntity
 
 @Database(
     entities = [
@@ -27,9 +30,11 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLoca
         DocumentCorrectionMemoryRuleEntity::class,
         PendingScanSessionEntity::class,
         ArtifactRegistryEntity::class,
-        ArtifactCommitJournalEntity::class
+        ArtifactCommitJournalEntity::class,
+        PendingArtifactLocatorEntity::class,
+        PendingSmartSummaryCleanupEntity::class
     ],
-    version = 26,
+    version = 27,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -45,6 +50,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun legacyArtifactLocatorDao(): LegacyArtifactLocatorDao
     abstract fun artifactCommitJournalDao(): ArtifactCommitJournalDao
     abstract fun artifactOwnerReferenceDao(): ArtifactOwnerReferenceDao
+    abstract fun artifactEscrowDao(): ArtifactEscrowDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -432,6 +438,101 @@ abstract class AppDatabase : RoomDatabase() {
                 )
             }
         }
+
+        /**
+         * 4F: retain only unresolved locators in private escrow before callers stop relying on
+         * owner columns. This migration deliberately performs SQL only; filesystem copying stays
+         * with [ArtifactMaterializer].
+         */
+        val MIGRATION_26_27 = object : Migration(26, 27) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                validateRequiredPendingOwners(db)
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pending_artifact_locators` " +
+                        "(`artifactId` TEXT NOT NULL, `locator` TEXT NOT NULL, PRIMARY KEY(`artifactId`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pending_smart_summary_cleanup` " +
+                        "(`documentId` INTEGER NOT NULL, `locator` TEXT NOT NULL, PRIMARY KEY(`documentId`))"
+                )
+                escrowAndRewritePendingOwners(db)
+                db.execSQL(
+                    "INSERT OR IGNORE INTO pending_smart_summary_cleanup (documentId, locator) " +
+                        "SELECT documentId, smartSummaryJson FROM document_ocr_derived_caches " +
+                        "WHERE smartSummaryJson IS NOT NULL AND smartSummaryJson != ''"
+                )
+                db.execSQL(
+                    "CREATE TABLE `document_ocr_derived_caches_new` (" +
+                        "`documentId` INTEGER NOT NULL, `sourceLayoutHash` TEXT NOT NULL, " +
+                        "`entityExtractorVersion` INTEGER NOT NULL, `segmenterVersion` INTEGER NOT NULL, " +
+                        "`intelligenceVersion` INTEGER NOT NULL, `entitiesJson` TEXT, `segmentsJson` TEXT, " +
+                        "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`documentId`), FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON DELETE CASCADE)"
+                )
+                db.execSQL(
+                    "INSERT INTO document_ocr_derived_caches_new " +
+                        "(documentId, sourceLayoutHash, entityExtractorVersion, segmenterVersion, intelligenceVersion, entitiesJson, segmentsJson, createdAt, updatedAt) " +
+                        "SELECT documentId, sourceLayoutHash, entityExtractorVersion, segmenterVersion, intelligenceVersion, entitiesJson, segmentsJson, createdAt, updatedAt " +
+                        "FROM document_ocr_derived_caches"
+                )
+                db.execSQL("DROP TABLE document_ocr_derived_caches")
+                db.execSQL("ALTER TABLE document_ocr_derived_caches_new RENAME TO document_ocr_derived_caches")
+                db.execSQL("CREATE INDEX `index_document_ocr_derived_caches_documentId` ON `document_ocr_derived_caches` (`documentId`)")
+                db.execSQL("CREATE INDEX `index_document_ocr_derived_caches_sourceLayoutHash` ON `document_ocr_derived_caches` (`sourceLayoutHash`)")
+            }
+
+            private fun validateRequiredPendingOwners(db: SupportSQLiteDatabase) {
+                requiredOwners.forEach { owner ->
+                    val sql = "SELECT COUNT(*) FROM ${owner.table} t WHERE t.${owner.column} IS NOT NULL " +
+                        "AND TRIM(t.${owner.column}) != '' AND t.${owner.column} NOT GLOB '${owner.refPattern}' " +
+                        "AND NOT EXISTS (SELECT 1 FROM artifact_registry r WHERE r.state = 'MIGRATION_PENDING' " +
+                        "AND r.ownerType = '${owner.ownerType}' AND r.ownerId = CAST(t.${owner.idColumn} AS TEXT))"
+                    db.query(sql).use { cursor ->
+                        check(cursor.moveToFirst() && cursor.getLong(0) == 0L) {
+                            "26 to 27 migration found a legacy locator without a pending artifact owner."
+                        }
+                    }
+                }
+            }
+
+            private fun escrowAndRewritePendingOwners(db: SupportSQLiteDatabase) {
+                allOwners.forEach { owner ->
+                    val match = "r.state = 'MIGRATION_PENDING' AND r.ownerType = '${owner.ownerType}' " +
+                        "AND r.ownerId = CAST(t.${owner.idColumn} AS TEXT)"
+                    db.execSQL(
+                        "INSERT OR IGNORE INTO pending_artifact_locators (artifactId, locator) " +
+                            "SELECT r.artifactId, t.${owner.column} FROM ${owner.table} t JOIN artifact_registry r ON $match " +
+                            "WHERE t.${owner.column} IS NOT NULL AND TRIM(t.${owner.column}) != ''"
+                    )
+                    db.execSQL(
+                        "UPDATE ${owner.table} AS t SET ${owner.column} = (SELECT r.kind || ':' || r.artifactId FROM artifact_registry r WHERE $match) " +
+                            "WHERE EXISTS (SELECT 1 FROM artifact_registry r WHERE $match)"
+                    )
+                }
+            }
+
+        }
+
+        private data class PendingOwner(
+            val ownerType: String,
+            val table: String,
+            val idColumn: String,
+            val column: String,
+            val refPattern: String
+        )
+
+        private val requiredOwners = listOf(
+            PendingOwner("DOCUMENT_PDF", "documents", "id", "fileUri", "dpdf:*-*"),
+            PendingOwner("DOCUMENT_THUMBNAIL", "documents", "id", "thumbnailUri", "dthumb:*-*"),
+            PendingOwner("PENDING_SCAN_PDF", "pending_scan_sessions", "sessionId", "stagedPdfRef", "spdf:*-*"),
+            PendingOwner("PENDING_SCAN_THUMBNAIL", "pending_scan_sessions", "sessionId", "thumbnailRef", "dthumb:*-*")
+        )
+
+        private val allOwners = requiredOwners + listOf(
+            PendingOwner("DOCUMENT_OCR_LAYOUT", "document_ocr_artifacts", "documentId", "layoutJson", "dtext:*-*"),
+            PendingOwner("DOCUMENT_OCR_TEXT_SNAPSHOT", "document_ocr_artifacts", "documentId", "extractedTextSnapshot", "dtext:*-*"),
+            PendingOwner("DOCUMENT_OCR_QUALITY_SUMMARY", "document_ocr_artifacts", "documentId", "qualitySummaryJson", "dtext:*-*")
+        )
 
         private fun tableHasColumn(
             db: SupportSQLiteDatabase,

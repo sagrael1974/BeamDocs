@@ -4,9 +4,12 @@ import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /** Durable cleanup policy for the retired derived-cache smart-summary artifact. */
-class SmartSummaryCleanup(
+@Singleton
+class SmartSummaryCleanup @Inject constructor(
     private val records: SmartSummaryCleanupStore,
     private val documentStore: SecureDocumentStore,
     private val dispatchers: CoroutineDispatchers
@@ -38,6 +41,19 @@ class SmartSummaryCleanup(
 interface SmartSummaryCleanupStore {
     suspend fun pending(limit: Int): List<PendingSmartSummaryCleanup>
     suspend fun removeIfUnchanged(record: PendingSmartSummaryCleanup): Boolean
+}
+
+@Singleton
+class RoomSmartSummaryCleanupStore @Inject constructor(
+    private val escrowDao: ArtifactEscrowDao
+) : SmartSummaryCleanupStore {
+    override suspend fun pending(limit: Int): List<PendingSmartSummaryCleanup> =
+        escrowDao.pendingSmartSummaryCleanup(limit).map { entity ->
+            PendingSmartSummaryCleanup(entity.documentId, entity.locator)
+        }
+
+    override suspend fun removeIfUnchanged(record: PendingSmartSummaryCleanup): Boolean =
+        escrowDao.deleteSmartSummaryCleanupIfUnchanged(record.documentId, record.locator) == 1
 }
 
 class PendingSmartSummaryCleanup(

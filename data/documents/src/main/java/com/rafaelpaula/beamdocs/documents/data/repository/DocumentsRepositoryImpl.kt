@@ -613,8 +613,6 @@ class DocumentsRepositoryImpl @Inject constructor(
                 ?.let { secureText(SecureTextArtifactKind.OCR_DERIVED_ENTITIES, it) },
             segmentsJson = segmentsJson?.takeIf { it.isNotBlank() }
                 ?.let { secureText(SecureTextArtifactKind.OCR_DERIVED_SEGMENTS, it) },
-            smartSummaryJson = smartSummaryJson?.takeIf { it.isNotBlank() }
-                ?.let { secureText(SecureTextArtifactKind.OCR_DERIVED_SMART_SUMMARY, it) },
             createdAt = now,
             updatedAt = now
         )
@@ -750,6 +748,5 @@ class DocumentsRepositoryImpl @Inject constructor(
     private fun deleteStoredOcrDerivedCacheRefs(entity: DocumentOcrDerivedCacheEntity?) {
         documentStore.deleteTextArtifact(entity?.entitiesJson)
         documentStore.deleteTextArtifact(entity?.segmentsJson)
-        documentStore.deleteTextArtifact(entity?.smartSummaryJson)
     }
 }

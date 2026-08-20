@@ -17,6 +17,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJour
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitRecoveryResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializer
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanup
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupResult
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -29,6 +31,7 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val commitRecovery: ArtifactCommitJournalRecovery,
     private val materializer: ArtifactMaterializer,
+    private val smartSummaryCleanup: SmartSummaryCleanup,
     private val workManager: WorkManager
 ) : CoroutineWorker(context, params) {
 
@@ -42,7 +45,8 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
         val recovery = commitRecovery.recover()
         return ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery,
-            materialization = materializer.materializeBatch()
+            materialization = materializer.materializeBatch(),
+            smartSummaryCleanup = smartSummaryCleanup.runBatch()
         )
     }
 
@@ -55,6 +59,8 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
         const val KEY_STAGING_PENDING = "staging_pending"
         const val KEY_COMMITS_RECOVERED = "commits_recovered"
         const val KEY_COMMIT_JOURNAL_OPEN = "commit_journal_open"
+        const val KEY_SMART_SUMMARIES_DELETED = "smart_summaries_deleted"
+        const val KEY_SMART_SUMMARIES_FAILED = "smart_summaries_failed"
         private const val BACKOFF_SECONDS = 30L
 
         fun createRequest(): OneTimeWorkRequest =
@@ -67,7 +73,8 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
 internal object ArtifactMaterializationWorkerResultPolicy {
     fun toWorkResult(
         recovery: ArtifactCommitRecoveryResult,
-        materialization: ArtifactMaterializationResult
+        materialization: ArtifactMaterializationResult,
+        smartSummaryCleanup: SmartSummaryCleanupResult = SmartSummaryCleanupResult(deleted = 0, failed = 0)
     ): ListenableWorker.Result {
         val output: Data = workDataOf(
             ArtifactMaterializationWorker.KEY_MATERIALIZED to materialization.materialized,
@@ -76,11 +83,13 @@ internal object ArtifactMaterializationWorkerResultPolicy {
             ArtifactMaterializationWorker.KEY_PROCESSABLE_PENDING to materialization.processablePending,
             ArtifactMaterializationWorker.KEY_STAGING_PENDING to materialization.stagingPending,
             ArtifactMaterializationWorker.KEY_COMMITS_RECOVERED to recovery.recovered,
-            ArtifactMaterializationWorker.KEY_COMMIT_JOURNAL_OPEN to recovery.remaining
+            ArtifactMaterializationWorker.KEY_COMMIT_JOURNAL_OPEN to recovery.remaining,
+            ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_DELETED to smartSummaryCleanup.deleted,
+            ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_FAILED to smartSummaryCleanup.failed
         )
         // An open journal retries on its own account. A library with no MIGRATION_PENDING rows must
         // not report success while an interrupted commit is still waiting out its grace window.
-        return if (recovery.needsRetry || materialization.needsRetry) {
+        return if (recovery.needsRetry || materialization.needsRetry || smartSummaryCleanup.needsRetry) {
             ListenableWorker.Result.retry()
         } else {
             ListenableWorker.Result.success(output)

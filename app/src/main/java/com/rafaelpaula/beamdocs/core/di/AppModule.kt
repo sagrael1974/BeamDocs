@@ -17,8 +17,11 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenc
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomSmartSummaryCleanupStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerReferenceDao
 import com.rafaelpaula.beamdocs.documents.data.artifact.A4CopyRegistrar
 import com.rafaelpaula.beamdocs.documents.data.artifact.PendingScanDocumentRegistrar
@@ -142,7 +145,8 @@ object DatabaseModule {
             AppDatabase.MIGRATION_22_23,
             AppDatabase.MIGRATION_23_24,
             AppDatabase.MIGRATION_24_25,
-            AppDatabase.MIGRATION_25_26
+            AppDatabase.MIGRATION_25_26,
+            AppDatabase.MIGRATION_26_27
         ).build()
 
     @Provides
@@ -184,6 +188,9 @@ object DatabaseModule {
     @Provides
     fun provideArtifactOwnerReferenceDao(db: AppDatabase): ArtifactOwnerReferenceDao =
         db.artifactOwnerReferenceDao()
+
+    @Provides
+    fun provideArtifactEscrowDao(db: AppDatabase): ArtifactEscrowDao = db.artifactEscrowDao()
 
     @Provides
     @Singleton
@@ -287,6 +294,12 @@ abstract class RepositoryModule {
     abstract fun bindArtifactMaterializationStore(
         impl: RoomArtifactMaterializationStore
     ): ArtifactMaterializationStore
+
+    @Binds
+    @Singleton
+    abstract fun bindSmartSummaryCleanupStore(
+        impl: RoomSmartSummaryCleanupStore
+    ): SmartSummaryCleanupStore
 
     @Binds
     @Singleton
