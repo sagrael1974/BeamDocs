@@ -81,12 +81,43 @@ class DocumentArtifactCommitter internal constructor(
         pdfSourcePath: String,
         thumbnailSourcePath: String?,
         writeRow: suspend (pdfRef: String, thumbnailRef: String?) -> T?
+    ): DocumentCommitResult<T> {
+        val sources = buildList {
+            add(ArtifactKind.DOCUMENT_PDF to pdfSourcePath)
+            thumbnailSourcePath?.let { add(ArtifactKind.DOCUMENT_THUMBNAIL to it) }
+        }
+        return commitSources(sources) { refs -> writeRow(refs.first(), refs.getOrNull(1)) }
+    }
+
+    /**
+     * The half of [commit] a caller needs when the PDF is already ref-shaped before the row exists —
+     * a finalized scan session, whose staged PDF was promoted under its own ref by the data layer.
+     * Only the thumbnail still has to be adopted, and it is adopted the same way: reserved and
+     * journalled first, written into the row inside the committing transaction.
+     *
+     * A `null` [thumbnailSourcePath] means there is nothing to adopt, so there is nothing to reserve
+     * and no journal row to close: [writeRow] runs on its own. A missing thumbnail must never turn a
+     * saveable document into a failed one.
+     */
+    suspend fun <T : Any> commitThumbnail(
+        thumbnailSourcePath: String?,
+        writeRow: suspend (thumbnailRef: String?) -> T?
+    ): DocumentCommitResult<T> {
+        if (thumbnailSourcePath == null) {
+            val written = withContext(dispatchers.io) { writeRow(null) }
+                ?: return DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
+            return DocumentCommitResult.Committed(written)
+        }
+        val sources = listOf(ArtifactKind.DOCUMENT_THUMBNAIL to thumbnailSourcePath)
+        return commitSources(sources) { refs -> writeRow(refs.first()) }
+    }
+
+    private suspend fun <T : Any> commitSources(
+        sources: List<Pair<ArtifactKind, String>>,
+        writeRow: suspend (refs: List<String>) -> T?
     ): DocumentCommitResult<T> = withContext(dispatchers.io) {
         val intentId = intentIds()
-        val kinds = buildList {
-            add(ArtifactKind.DOCUMENT_PDF)
-            if (thumbnailSourcePath != null) add(ArtifactKind.DOCUMENT_THUMBNAIL)
-        }
+        val kinds = sources.map { it.first }
 
         val reserved = try {
             store.reserve(intentId, kinds)
@@ -102,19 +133,17 @@ class DocumentArtifactCommitter internal constructor(
             return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.RESERVATION_FAILED)
         }
 
-        val sources = listOfNotNull(pdfSourcePath, thumbnailSourcePath)
         reserved.forEachIndexed { index, artifact ->
-            if (!copyUnderStorageKey(sources[index], artifact)) {
+            if (!copyUnderStorageKey(sources[index].second, artifact)) {
                 rollback(intentId, reserved)
                 return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED)
             }
         }
 
-        val pdfRef = ArtifactRefCodec.encode(reserved.first().ref)
-        val thumbnailRef = reserved.getOrNull(1)?.let { ArtifactRefCodec.encode(it.ref) }
+        val refs = reserved.map { ArtifactRefCodec.encode(it.ref) }
 
         val written = try {
-            store.commitRow(intentId, reserved.size) { writeRow(pdfRef, thumbnailRef) }
+            store.commitRow(intentId, reserved.size) { writeRow(refs) }
         } catch (cancellation: CancellationException) {
             rollback(intentId, reserved)
             throw cancellation
@@ -128,7 +157,7 @@ class DocumentArtifactCommitter internal constructor(
             return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
         }
 
-        deleteCommittedSources(pdfSourcePath, thumbnailSourcePath)
+        deleteCommittedSources(sources.map { it.second })
         DocumentCommitResult.Committed(written)
     }
 
@@ -167,8 +196,8 @@ class DocumentArtifactCommitter internal constructor(
      * delete one leaves a stale file, which is strictly better than reporting a document that exists
      * as failed — the same trade the materialiser makes at the same step.
      */
-    private fun deleteCommittedSources(vararg paths: String?) {
-        paths.filterNotNull().forEach { path ->
+    private fun deleteCommittedSources(paths: List<String>) {
+        paths.forEach { path ->
             try {
                 documentStore.deleteArtifact(path)
             } catch (cancellation: CancellationException) {

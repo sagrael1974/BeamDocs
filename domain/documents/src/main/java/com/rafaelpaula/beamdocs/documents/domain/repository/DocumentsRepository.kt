@@ -41,25 +41,6 @@ interface DocumentsRepository {
         request: DocumentCreationRequest,
         limit: DocumentCreationLimit
     ): DocumentCreationResult = DocumentCreationResult.LimitReached
-    suspend fun savePendingDocumentForSession(
-        pendingSessionId: String,
-        fileName: String,
-        fileUri: String,
-        thumbnailUri: String?,
-        pageCount: Int,
-        fileSizeBytes: Long? = null,
-        requiresSignature: Boolean = false,
-        sourceType: String = "scan"
-    ): Long = saveDocument(
-        fileName = fileName,
-        fileUri = fileUri,
-        thumbnailUri = thumbnailUri,
-        pageCount = pageCount,
-        fileSizeBytes = fileSizeBytes,
-        requiresSignature = requiresSignature,
-        sourceType = sourceType,
-        isPending = true
-    )
     suspend fun deletePendingDocumentForSession(pendingSessionId: String): Long? = null
     suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
     suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long>

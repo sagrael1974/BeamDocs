@@ -1,7 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 
 fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
@@ -105,3 +108,15 @@ fun DocumentReminder.toEntity(): DocumentReminderEntity =
         createdAt = createdAt,
         updatedAt = updatedAt
     )
+
+/**
+ * The name source a freshly created document is born with. Scanned and imported documents get a
+ * generated name; everything else carries a name the user chose. The rule lives here because both
+ * write paths - the repository and [com.rafaelpaula.beamdocs.documents.data.artifact.PendingScanDocumentRegistrar]
+ * - have to agree on it.
+ */
+internal fun String.toInitialNameSource(): DocumentNameSource =
+    when (this) {
+        SOURCE_TYPE_SCAN, SOURCE_TYPE_IMPORT -> DocumentNameSource.GENERATED
+        else -> DocumentNameSource.USER
+    }

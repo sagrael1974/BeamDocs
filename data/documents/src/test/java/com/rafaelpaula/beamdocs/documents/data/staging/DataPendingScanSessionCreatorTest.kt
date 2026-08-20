@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.data.staging
 
 import android.content.ContentResolver
 import android.net.Uri
+import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
@@ -228,9 +229,8 @@ private class RecordingSessions : PendingScanSessionRepository {
     override fun observeSession(sessionId: String): Flow<PendingScanSession?> = emptyFlow()
     override suspend fun updateStatus(sessionId: String, status: PendingScanSessionStatus, errorCode: String?, updatedAt: Long) = Unit
     override suspend fun markSessionActive(sessionId: String, lastOpenedAt: Long, activeLeaseUntil: Long) = Unit
-    override suspend fun attachFinalizedArtifacts(sessionId: String, documentId: Long, thumbnailRef: String?, updatedAt: Long) = Unit
-    override suspend fun promoteStagedPdf(sessionId: String): String? = null
-    override suspend fun discardPromotedPdf(locator: String?) = Unit
+    override suspend fun attachFinalizedArtifacts(sessionId: String, documentId: Long, thumbnail: DocumentThumbnailRef?, updatedAt: Long) = Unit
+    override suspend fun markFinalized(sessionId: String, documentId: Long, updatedAt: Long) = Unit
     override suspend fun deleteSession(sessionId: String) = Unit
     override suspend fun cleanupExpiredSessions(nowMillis: Long) = PendingScanSessionCleanupResult(0)
 }

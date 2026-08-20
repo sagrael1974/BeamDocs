@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
@@ -123,7 +124,7 @@ class PendingScanSessionRepositoryImplTest {
         repository.attachFinalizedArtifacts(
             sessionId = "session-1",
             documentId = 42L,
-            thumbnailRef = "thumb/session-1.bdthumb",
+            thumbnail = DocumentThumbnailRef(ArtifactId(THUMBNAIL_ID)),
             updatedAt = 300L
         )
         repository.deleteSession("session-1")
@@ -143,7 +144,7 @@ class PendingScanSessionRepositoryImplTest {
             sessionId = eq("session-1"),
             status = eq(PendingScanSessionStatus.FINALIZED),
             documentId = eq(42L),
-            thumbnailRef = eq("thumb/session-1.bdthumb"),
+            thumbnailRef = eq("dthumb:$THUMBNAIL_ID"),
             updatedAt = eq(300L)
         )
         verify(dao).deleteById("session-1")
@@ -346,6 +347,7 @@ class PendingScanSessionRepositoryImplTest {
     )
 
     private companion object {
+        const val THUMBNAIL_ID = "22222222-2222-4222-8222-222222222222"
         const val HOUR = 60L * 60L * 1000L
         const val DAY = 24L * HOUR
         const val DAYS_7 = 7L * DAY

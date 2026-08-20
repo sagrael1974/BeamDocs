@@ -65,6 +65,21 @@ interface PendingScanSessionDao {
         updatedAt: Long
     )
 
+    @Query("""
+        UPDATE pending_scan_sessions
+        SET status = :status,
+            documentId = :documentId,
+            errorCode = NULL,
+            updatedAt = :updatedAt
+        WHERE sessionId = :sessionId
+    """)
+    suspend fun markFinalized(
+        sessionId: String,
+        status: PendingScanSessionStatus,
+        documentId: Long,
+        updatedAt: Long
+    )
+
     @Query("DELETE FROM pending_scan_sessions WHERE sessionId = :sessionId")
     suspend fun deleteById(sessionId: String)
 }

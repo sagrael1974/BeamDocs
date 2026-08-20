@@ -81,6 +81,39 @@ class DocumentArtifactCommitterTest {
     }
 
     @Test
+    fun `a thumbnail-only commit adopts the one artifact it was given`() = runTest(dispatcher) {
+        // The pending-scan shape: the PDF is already ref-shaped before the row exists, so only the
+        // thumbnail is adopted here.
+        val result = committer.commitThumbnail(THUMBNAIL_SOURCE) { thumbnailRef ->
+            database.writeOwningRow(requireNotNull(thumbnailRef), null)
+            DOCUMENT_ID
+        }
+
+        assertEquals(DocumentCommitResult.Committed(DOCUMENT_ID), result)
+        assertEquals(listOf(ArtifactState.REGISTERED), database.states())
+        assertEquals(emptyList<String>(), database.openIntents())
+        assertTrue(THUMBNAIL_SOURCE in documentStore.deleted)
+        assertTrue(
+            "the PDF was never this call's to touch",
+            documentStore.exists(PDF_SOURCE)
+        )
+    }
+
+    @Test
+    fun `nothing to adopt reserves nothing and still writes the row`() = runTest(dispatcher) {
+        // A missing thumbnail must not cost the caller its document, and a commit with no artifact
+        // has no journal row to close.
+        val result = committer.commitThumbnail(null) { thumbnailRef ->
+            assertNull(thumbnailRef)
+            DOCUMENT_ID
+        }
+
+        assertEquals(DocumentCommitResult.Committed(DOCUMENT_ID), result)
+        assertEquals(emptyList<ArtifactState>(), database.states())
+        assertEquals(emptyList<String>(), database.openIntents())
+    }
+
+    @Test
     fun `a failed copy retires every reserved ref and leaves nothing behind`() = runTest(dispatcher) {
         documentStore.failCopyOf(ArtifactKind.DOCUMENT_THUMBNAIL)
 
@@ -202,86 +235,5 @@ class DocumentArtifactCommitterTest {
         const val DOCUMENT_ID = 42L
         const val PDF_SOURCE = "/plain/copy.pdf"
         const val THUMBNAIL_SOURCE = "/plain/copy-thumb.jpg"
-    }
-
-    /**
-     * Files addressed either by the caller's plaintext path or by a storage key, so a test can tell
-     * "the copy survived" apart from "the source survived" — the distinction every rollback branch
-     * turns on.
-     */
-    private class FakeSecureDocumentStore : SecureDocumentStore {
-        val copiedKinds = mutableListOf<ArtifactKind>()
-        val deleted = mutableListOf<String>()
-        private val files = mutableSetOf<String>()
-        private val storageKeyPaths = mutableSetOf<String>()
-        private val undeletable = mutableSetOf<String>()
-        private var failingCopyKind: ArtifactKind? = null
-
-        fun produce(path: String) {
-            files += path
-        }
-
-        fun failCopyOf(kind: ArtifactKind) {
-            failingCopyKind = kind
-        }
-
-        fun refuseDeletionOf(path: String) {
-            undeletable += path
-        }
-
-        fun storageKeyPaths(): List<String> = storageKeyPaths.sorted()
-
-        fun existingFiles(): List<String> = files.sorted()
-
-        fun storageKeyFilesLeft(): List<String> = storageKeyPaths.filter { it in files }.sorted()
-
-        override fun artifactPath(storageKey: String, kind: ArtifactKind): String =
-            "/secure/${kind.token}/$storageKey"
-
-        override fun copyArtifactToStorageKey(
-            sourcePath: String,
-            storageKey: String,
-            kind: ArtifactKind
-        ): SecureArtifactCopyResult {
-            if (sourcePath !in files) return SecureArtifactCopyResult.SourceMissing
-            if (kind == failingCopyKind) return SecureArtifactCopyResult.Failed
-            copiedKinds += kind
-            val destination = artifactPath(storageKey, kind)
-            storageKeyPaths += destination
-            files += destination
-            return SecureArtifactCopyResult.Created
-        }
-
-        override fun exists(path: String): Boolean = path in files
-
-        override fun deleteArtifact(path: String) {
-            deleted += path
-            // The real store swallows its own IO failure and reports nothing, which is why recovery
-            // confirms a deletion by looking again rather than by a return value.
-            if (path !in undeletable) files -= path
-        }
-
-        override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-        override fun securePdf(plainPdfPath: String): String? = null
-        override fun <T> withReadablePdf(
-            pdfPath: String,
-            purpose: ReadablePdfPurpose,
-            block: (File) -> T
-        ): T? = null
-
-        override suspend fun <T> withReadablePdfSuspending(
-            pdfPath: String,
-            purpose: ReadablePdfPurpose,
-            block: suspend (File) -> T
-        ): T? = null
-
-        override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = null
-        override fun isSecurePath(path: String): Boolean = false
-        override fun validatePdf(pdfPath: String): PdfValidationResult =
-            PdfValidationResult.Valid(pageCount = 1, sizeBytes = 1L)
-
-        override fun generateThumbnail(pdfPath: String): String? = null
-        override fun renamePdf(currentPath: String, newName: String): String? = null
-        override fun createDocumentFile(fileName: String): File = File(fileName)
     }
 }

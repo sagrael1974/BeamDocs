@@ -18,10 +18,10 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
+import com.rafaelpaula.beamdocs.documents.data.local.toInitialNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -228,32 +228,6 @@ class DocumentsRepositoryImpl @Inject constructor(
         ),
         limit = limit
     )
-
-    override suspend fun savePendingDocumentForSession(
-        pendingSessionId: String,
-        fileName: String,
-        fileUri: String,
-        thumbnailUri: String?,
-        pageCount: Int,
-        fileSizeBytes: Long?,
-        requiresSignature: Boolean,
-        sourceType: String
-    ): Long {
-        val entity = DocumentEntity(
-            fileName = fileName,
-            nameSource = sourceType.toInitialNameSource(),
-            fileUri = fileUri,
-            thumbnailUri = thumbnailUri,
-            createdAt = System.currentTimeMillis(),
-            pageCount = pageCount,
-            fileSizeBytes = fileSizeBytes,
-            requiresSignature = requiresSignature,
-            sourceType = sourceType,
-            isPending = true,
-            pendingSessionId = pendingSessionId
-        )
-        return dao.savePendingSessionDocument(entity)
-    }
 
     override suspend fun deletePendingDocumentForSession(pendingSessionId: String): Long? {
         val entity = dao.getPendingBySessionId(pendingSessionId) ?: return null
@@ -749,12 +723,6 @@ class DocumentsRepositoryImpl @Inject constructor(
             )
         )
     }
-
-    private fun String.toInitialNameSource(): DocumentNameSource =
-        when (this) {
-            SOURCE_TYPE_SCAN, SOURCE_TYPE_IMPORT -> DocumentNameSource.GENERATED
-            else -> DocumentNameSource.USER
-        }
 
     /** Deletes the PDF and thumbnail of [entity], whichever shape their columns hold. */
     private suspend fun deleteStoredArtifacts(entity: DocumentEntity) {

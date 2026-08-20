@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
+import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkMonitor
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkState
@@ -497,9 +498,6 @@ private class RecordingPendingScanSessionRepository : PendingScanSessionReposito
         emit(session)
     }
 
-    override suspend fun promoteStagedPdf(sessionId: String): String? = null
-
-    override suspend fun discardPromotedPdf(locator: String?) = Unit
 
     override suspend fun getSession(sessionId: String): PendingScanSession? =
         sessions.value[sessionId]
@@ -534,7 +532,13 @@ private class RecordingPendingScanSessionRepository : PendingScanSessionReposito
     override suspend fun attachFinalizedArtifacts(
         sessionId: String,
         documentId: Long,
-        thumbnailRef: String?,
+        thumbnail: DocumentThumbnailRef?,
+        updatedAt: Long
+    ) = Unit
+
+    override suspend fun markFinalized(
+        sessionId: String,
+        documentId: Long,
         updatedAt: Long
     ) = Unit
 

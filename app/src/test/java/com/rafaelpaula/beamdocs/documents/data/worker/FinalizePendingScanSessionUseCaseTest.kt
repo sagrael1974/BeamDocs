@@ -1,14 +1,16 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
-import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -27,16 +29,21 @@ import org.mockito.kotlin.whenever
  * byte-identical apart from its package line and was never wired to anything –
  * `PendingScanSessionFinalizeWorker` resolves this one via same-package lookup,
  * so the tested class and the running class had drifted apart.
+ *
+ * Since S0-c1b the artifacts are none of this use case's business: promotion,
+ * render and row happen inside the data layer. What is asserted here is that it
+ * names a session, maps the three outcomes to the right session state, and
+ * passes on a typed ref — no locator of any kind reaches it.
  */
 class FinalizePendingScanSessionUseCaseTest {
     private val sessionRepository: PendingScanSessionRepository = mock()
     private val documentsRepository: DocumentsRepository = mock()
-    private val documentStore: SecureDocumentStore = mock()
+    private val documentWriter: PendingScanDocumentWriter = mock()
     private val ocrScheduler: OcrScheduler = mock()
     private val useCase = FinalizePendingScanSessionUseCase(
         pendingScanSessionRepository = sessionRepository,
         documentsRepository = documentsRepository,
-        documentStore = documentStore,
+        pendingScanDocumentWriter = documentWriter,
         ocrScheduler = ocrScheduler,
         privacyLogger = PrivacyLogger()
     )
@@ -49,19 +56,8 @@ class FinalizePendingScanSessionUseCaseTest {
         // (ocrStatus NONE, all nine analysis columns null) and made the Smart
         // suggestion fall back to header-only recognition.
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
-        whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn("thumb.jpg")
-        whenever(sessionRepository.promoteStagedPdf("session-1")).thenReturn("secure.pdf")
-        whenever(
-            documentsRepository.savePendingDocumentForSession(
-                pendingSessionId = "session-1",
-                fileName = "Scan.pdf",
-                fileUri = "secure.pdf",
-                thumbnailUri = "thumb.jpg",
-                pageCount = 2,
-                requiresSignature = true,
-                sourceType = SOURCE_TYPE_SCAN
-            )
-        ).thenReturn(42L)
+        whenever(documentWriter.savePendingDocument("session-1"))
+            .thenReturn(PendingScanDocumentResult.Saved(42L, THUMBNAIL))
 
         val result = useCase("session-1")
 
@@ -75,7 +71,7 @@ class FinalizePendingScanSessionUseCaseTest {
         verify(sessionRepository).attachFinalizedArtifacts(
             sessionId = eq("session-1"),
             documentId = eq(42L),
-            thumbnailRef = eq("thumb.jpg"),
+            thumbnail = eq(THUMBNAIL),
             updatedAt = any()
         )
         verify(ocrScheduler).enqueue(42L)
@@ -89,19 +85,8 @@ class FinalizePendingScanSessionUseCaseTest {
         // The save-time enqueue still covers a document left at NONE, so a
         // scheduler blowing up here must not cost the user their document.
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
-        whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn("thumb.jpg")
-        whenever(sessionRepository.promoteStagedPdf("session-1")).thenReturn("secure.pdf")
-        whenever(
-            documentsRepository.savePendingDocumentForSession(
-                pendingSessionId = "session-1",
-                fileName = "Scan.pdf",
-                fileUri = "secure.pdf",
-                thumbnailUri = "thumb.jpg",
-                pageCount = 2,
-                requiresSignature = true,
-                sourceType = SOURCE_TYPE_SCAN
-            )
-        ).thenReturn(42L)
+        whenever(documentWriter.savePendingDocument(any()))
+            .thenReturn(PendingScanDocumentResult.Saved(42L, THUMBNAIL))
         whenever(ocrScheduler.enqueue(42L)).thenThrow(IllegalStateException("WorkManager unavailable"))
 
         val result = useCase("session-1")
@@ -118,23 +103,15 @@ class FinalizePendingScanSessionUseCaseTest {
         val result = useCase("session-1")
 
         assertEquals(FinalizePendingScanSessionResult.AlreadyFinalized(42L), result)
-        verify(sessionRepository, never()).promoteStagedPdf(any())
-        verify(documentsRepository, never()).savePendingDocumentForSession(
-            any(),
-            any(),
-            any(),
-            any(),
-            any(),
-            any(),
-            any(),
-            any()
-        )
-        verify(sessionRepository).attachFinalizedArtifacts(
+        verify(documentWriter, never()).savePendingDocument(any())
+        // A repeated finalize knows nothing new about the thumbnail, so the
+        // column that holds it must be left alone rather than rewritten.
+        verify(sessionRepository).markFinalized(
             sessionId = eq("session-1"),
             documentId = eq(42L),
-            thumbnailRef = isNull(),
             updatedAt = any()
         )
+        verify(sessionRepository, never()).attachFinalizedArtifacts(any(), any(), any(), any())
         // A finalize retry must not REPLACE (i.e. restart) an extraction that
         // the first pass already started.
         verify(ocrScheduler, never()).enqueue(any())
@@ -142,22 +119,11 @@ class FinalizePendingScanSessionUseCaseTest {
 
     @Test
     fun `missing thumbnail remains non fatal`() = runTest {
+        // The data layer reports "no thumbnail" as a saved row with a null ref.
+        // Finalization must not treat that as a failure.
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
-        whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn(null)
-        whenever(sessionRepository.promoteStagedPdf("session-1")).thenReturn("secure.pdf")
-        whenever(
-            documentsRepository.savePendingDocumentForSession(
-                pendingSessionId = any(),
-                fileName = any(),
-                fileUri = any(),
-                thumbnailUri = isNull(),
-                pageCount = any(),
-                fileSizeBytes = isNull(),
-                requiresSignature = any(),
-                sourceType = any()
-            )
-        )
-            .thenReturn(42L)
+        whenever(documentWriter.savePendingDocument(any()))
+            .thenReturn(PendingScanDocumentResult.Saved(42L, null))
 
         val result = useCase("session-1")
 
@@ -165,16 +131,36 @@ class FinalizePendingScanSessionUseCaseTest {
         verify(sessionRepository).attachFinalizedArtifacts(
             sessionId = eq("session-1"),
             documentId = eq(42L),
-            thumbnailRef = isNull(),
+            thumbnail = isNull(),
             updatedAt = any()
         )
     }
 
     @Test
+    fun `a declined document row fails the session and leaves nothing to clean up`() = runTest {
+        // Everything the attempt produced was taken back inside the data layer,
+        // so this use case has no artifact of its own to discard.
+        whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
+        whenever(documentWriter.savePendingDocument(any()))
+            .thenReturn(PendingScanDocumentResult.NotWritten)
+
+        val result = useCase("session-1")
+
+        assertEquals(FinalizePendingScanSessionResult.Failed, result)
+        verify(sessionRepository).updateStatus(
+            sessionId = eq("session-1"),
+            status = eq(PendingScanSessionStatus.FINALIZE_FAILED),
+            errorCode = eq("document_row_not_written"),
+            updatedAt = any()
+        )
+        verify(ocrScheduler, never()).enqueue(any())
+    }
+
+    @Test
     fun `secure pdf failure marks session finalize failed and does not create document`() = runTest {
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
-        whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn("thumb.jpg")
-        whenever(sessionRepository.promoteStagedPdf("session-1")).thenReturn(null)
+        whenever(documentWriter.savePendingDocument(any()))
+            .thenReturn(PendingScanDocumentResult.PdfUnavailable)
 
         val result = useCase("session-1")
 
@@ -185,18 +171,7 @@ class FinalizePendingScanSessionUseCaseTest {
             errorCode = eq("secure_pdf_failed"),
             updatedAt = any()
         )
-        verify(documentStore).deleteArtifact("thumb.jpg")
         verify(documentsRepository, never()).saveDocument(any(), any(), any(), any(), any(), any(), any(), any())
-        verify(documentsRepository, never()).savePendingDocumentForSession(
-            any(),
-            any(),
-            any(),
-            any(),
-            any(),
-            any(),
-            any(),
-            any()
-        )
         // No document row means nothing to OCR.
         verify(ocrScheduler, never()).enqueue(any())
     }
@@ -207,7 +182,7 @@ class FinalizePendingScanSessionUseCaseTest {
             readySession(
                 status = PendingScanSessionStatus.FINALIZING,
                 documentId = 42L,
-                thumbnailRef = "thumb.jpg"
+                thumbnailRef = "dthumb:22222222-2222-4222-8222-222222222222"
             )
         )
         whenever(documentsRepository.getDocument(42L)).thenReturn(document(42L))
@@ -215,11 +190,10 @@ class FinalizePendingScanSessionUseCaseTest {
         val result = useCase("session-1")
 
         assertEquals(FinalizePendingScanSessionResult.AlreadyFinalized(42L), result)
-        verify(sessionRepository, never()).promoteStagedPdf(any())
-        verify(sessionRepository).attachFinalizedArtifacts(
+        verify(documentWriter, never()).savePendingDocument(any())
+        verify(sessionRepository).markFinalized(
             sessionId = eq("session-1"),
             documentId = eq(42L),
-            thumbnailRef = eq("thumb.jpg"),
             updatedAt = any()
         )
         verify(ocrScheduler, never()).enqueue(any())
@@ -255,4 +229,9 @@ class FinalizePendingScanSessionUseCaseTest {
             pageCount = 2,
             isPending = true
         )
+
+    private companion object {
+        val THUMBNAIL =
+            DocumentThumbnailRef(ArtifactId("22222222-2222-4222-8222-222222222222"))
+    }
 }

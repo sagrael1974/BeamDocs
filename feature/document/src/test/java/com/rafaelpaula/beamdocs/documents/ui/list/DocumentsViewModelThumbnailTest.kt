@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeResult
@@ -881,12 +882,15 @@ private class FakePendingScanSessionRepository : PendingScanSessionRepository {
     override suspend fun attachFinalizedArtifacts(
         sessionId: String,
         documentId: Long,
-        thumbnailRef: String?,
+        thumbnail: DocumentThumbnailRef?,
         updatedAt: Long
     ) = Unit
 
-    override suspend fun promoteStagedPdf(sessionId: String): String? = null
-    override suspend fun discardPromotedPdf(locator: String?) = Unit
+    override suspend fun markFinalized(
+        sessionId: String,
+        documentId: Long,
+        updatedAt: Long
+    ) = Unit
     override suspend fun deleteSession(sessionId: String) = Unit
     override suspend fun cleanupExpiredSessions(nowMillis: Long): PendingScanSessionCleanupResult =
         PendingScanSessionCleanupResult(deletedSessionCount = 0)

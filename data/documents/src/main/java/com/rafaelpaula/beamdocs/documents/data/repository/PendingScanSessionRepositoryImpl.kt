@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
+import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
@@ -62,25 +64,25 @@ class PendingScanSessionRepositoryImpl @Inject constructor(
     override suspend fun attachFinalizedArtifacts(
         sessionId: String,
         documentId: Long,
-        thumbnailRef: String?,
+        thumbnail: DocumentThumbnailRef?,
         updatedAt: Long
     ) {
         dao.attachFinalizedArtifacts(
             sessionId = sessionId,
             status = PendingScanSessionStatus.FINALIZED,
             documentId = documentId,
-            thumbnailRef = thumbnailRef,
+            thumbnailRef = thumbnail?.let(ArtifactRefCodec::encode),
             updatedAt = updatedAt
         )
     }
 
-    override suspend fun promoteStagedPdf(sessionId: String): String? {
-        val session = dao.getById(sessionId) ?: return null
-        return artifacts.promoteToDocumentPdf(session.stagedPdfRef)
-    }
-
-    override suspend fun discardPromotedPdf(locator: String?) {
-        artifacts.remove(locator, ArtifactKind.DOCUMENT_PDF)
+    override suspend fun markFinalized(sessionId: String, documentId: Long, updatedAt: Long) {
+        dao.markFinalized(
+            sessionId = sessionId,
+            status = PendingScanSessionStatus.FINALIZED,
+            documentId = documentId,
+            updatedAt = updatedAt
+        )
     }
 
     /**
