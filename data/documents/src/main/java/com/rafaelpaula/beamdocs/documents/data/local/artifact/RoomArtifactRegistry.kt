@@ -149,8 +149,10 @@ class RoomArtifactRegistry internal constructor(
     }
 
     private companion object {
-        fun storageKeyOf(kind: ArtifactKind, id: com.rafaelpaula.beamdocs.core.artifact.ArtifactId): String =
-            "${kind.token}-${id.value}"
+        fun storageKeyOf(
+            kind: ArtifactKind,
+            id: com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+        ): String = ArtifactStorageKeys.of(kind, id)
 
         val RETIRED_STATES = listOf(ArtifactState.DELETED.name, ArtifactState.EXPIRED.name)
     }

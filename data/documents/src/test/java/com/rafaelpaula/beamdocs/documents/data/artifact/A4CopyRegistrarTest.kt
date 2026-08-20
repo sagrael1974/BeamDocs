@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.artifact
 
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationFailureReason
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
@@ -7,8 +8,10 @@ import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
 import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
@@ -39,11 +42,17 @@ import org.mockito.kotlin.whenever
  * The cleanup contract of the A4 copy: every branch that does not commit a row deletes exactly what
  * it created, and no branch ever deletes the source. [assertSourceArtifactKept] runs in every case
  * so that assertion cannot be dropped from one of them silently.
+ *
+ * The commit runs through a real [DocumentArtifactCommitter] over a hand-built database rather than
+ * a stubbed one, because the split of responsibility is the thing worth pinning: the committer takes
+ * back the refs and copies *it* created, and this class takes back the two source files *it*
+ * produced. A stub would let either side quietly stop doing its half.
  */
 class A4CopyRegistrarTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: DocumentsRepository
     private lateinit var documentStore: FakeSecureDocumentStore
+    private lateinit var database: FakeArtifactCommitDatabase
     private lateinit var normalizer: PdfA4Normalizer
     private lateinit var registrar: A4CopyRegistrar
     private lateinit var sourceDocument: DocumentItem
@@ -52,7 +61,9 @@ class A4CopyRegistrarTest {
     fun setUp() {
         repository = mock()
         documentStore = FakeSecureDocumentStore()
+        database = FakeArtifactCommitDatabase()
         normalizer = mock()
+        val dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
         registrar = A4CopyRegistrar(
             documentsRepository = repository,
             documentStore = documentStore,
@@ -61,7 +72,20 @@ class A4CopyRegistrarTest {
                 documentStore = documentStore,
                 pdfPageFormatInspector = PdfPageFormatInspector()
             ),
-            dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
+            committer = DocumentArtifactCommitter(
+                store = database,
+                recovery = ArtifactCommitJournalRecovery(
+                    journal = database,
+                    documentStore = documentStore,
+                    dispatchers = dispatchers,
+                    clock = { FakeArtifactCommitDatabase.NOW },
+                    graceWindowMillis = 0L
+                ),
+                documentStore = documentStore,
+                dispatchers = dispatchers,
+                intentIds = { "a4-copy-intent" }
+            ),
+            dispatchers = dispatchers
         )
         sourceDocument = DocumentItem(
             id = 7L,
@@ -76,7 +100,7 @@ class A4CopyRegistrarTest {
     }
 
     @Test
-    fun `success commits the A4 copy and leaves the source untouched`() = runTest(dispatcher) {
+    fun `success commits the copy under fresh refs and leaves the source untouched`() = runTest(dispatcher) {
         whenever(
             normalizer.normalize(
                 eq(documentStore.sourceFile),
@@ -94,15 +118,20 @@ class A4CopyRegistrarTest {
         verify(repository).createDocumentWithinLimit(
             argThat {
                 fileName == "Invoice - A4.pdf" &&
-                    fileUri == "secure-a4.pdf" &&
-                    thumbnailUri == "thumb-a4.jpg" &&
+                    fileUri.startsWith("dpdf:") &&
+                    thumbnailUri?.startsWith("dthumb:") == true &&
                     pageCount == 1 &&
                     !requiresSignature &&
                     sourceType == SOURCE_TYPE_IMPORT
             },
             eq(DocumentCreationLimit.Unlimited)
         )
-        assertEquals(emptyList<String>(), documentStore.deletedArtifacts)
+        assertEquals(emptyList<String>(), database.openIntents())
+        assertEquals(
+            "the plaintext copy and its thumbnail are duplicates once the row owns the refs",
+            listOf(documentStore.createdOutput.absolutePath, THUMBNAIL_PATH),
+            documentStore.deletedArtifacts
+        )
         assertEquals(listOf(documentStore.sourceFile.absolutePath), documentStore.readablePdfRequests)
         assertSourceArtifactKept()
     }
@@ -118,29 +147,27 @@ class A4CopyRegistrarTest {
         assertEquals(A4CopyOutcome.Rejected(A4CopyRejection.NormalizationFailed), outcome)
         verify(repository, never()).createDocumentWithinLimit(any(), any())
         assertEquals(listOf(documentStore.createdOutput.absolutePath), documentStore.deletedArtifacts)
+        assertNothingReserved()
         assertSourceArtifactKept()
     }
 
     @Test
-    fun `secure store failure cleans temp and thumbnail and does not create Room row`() = runTest(dispatcher) {
+    fun `a copy that fails takes back the copy that already landed and both sources`() = runTest(dispatcher) {
         whenever(normalizer.normalize(any(), any(), any())).thenReturn(
             PdfA4NormalizationResult.SuccessRasterizedA4(pageCount = 1)
         )
-        documentStore.securePdfResult = null
+        documentStore.failCopyOf(ArtifactKind.DOCUMENT_THUMBNAIL)
 
         val outcome = registrar.createA4Copy(sourceDocument, DocumentCreationLimit.Unlimited)
 
         assertEquals(A4CopyOutcome.Rejected(A4CopyRejection.SecureStoreFailed), outcome)
         verify(repository, never()).createDocumentWithinLimit(any(), any())
-        assertEquals(
-            listOf(documentStore.createdOutput.absolutePath, "thumb-a4.jpg"),
-            documentStore.deletedArtifacts
-        )
+        assertCommitLeftNothingBehind()
         assertSourceArtifactKept()
     }
 
     @Test
-    fun `repository failure deletes secure pdf and thumbnail but keeps original unchanged`() = runTest(dispatcher) {
+    fun `repository failure deletes the committed copies and keeps the original`() = runTest(dispatcher) {
         whenever(normalizer.normalize(any(), any(), any())).thenReturn(
             PdfA4NormalizationResult.SuccessRasterizedA4(pageCount = 1)
         )
@@ -150,7 +177,7 @@ class A4CopyRegistrarTest {
         val outcome = registrar.createA4Copy(sourceDocument, DocumentCreationLimit.Unlimited)
 
         assertEquals(A4CopyOutcome.Rejected(A4CopyRejection.SaveFailed), outcome)
-        assertEquals(listOf("secure-a4.pdf", "thumb-a4.jpg"), documentStore.deletedArtifacts)
+        assertCommitLeftNothingBehind()
         assertSourceArtifactKept()
     }
 
@@ -166,7 +193,7 @@ class A4CopyRegistrarTest {
         val outcome = registrar.createA4Copy(sourceDocument, DocumentCreationLimit.Free())
 
         assertEquals(A4CopyOutcome.Rejected(A4CopyRejection.LimitReached), outcome)
-        assertEquals(listOf("secure-a4.pdf", "thumb-a4.jpg"), documentStore.deletedArtifacts)
+        assertCommitLeftNothingBehind()
         assertSourceArtifactKept()
     }
 
@@ -179,6 +206,7 @@ class A4CopyRegistrarTest {
         assertEquals(A4CopyOutcome.Rejected(A4CopyRejection.SourceUnavailable), outcome)
         assertEquals(emptyList<String>(), documentStore.readablePdfRequests)
         verify(normalizer, never()).normalize(any(), any(), any())
+        assertNothingReserved()
         assertSourceArtifactKept()
     }
 
@@ -194,11 +222,12 @@ class A4CopyRegistrarTest {
         assertTrue("cancellation must not become a rejection", thrown is CancellationException)
         verify(repository, never()).createDocumentWithinLimit(any(), any())
         assertEquals(listOf(documentStore.createdOutput.absolutePath), documentStore.deletedArtifacts)
+        assertNothingReserved()
         assertSourceArtifactKept()
     }
 
     @Test
-    fun `cancelled commit propagates and still deletes secure pdf and thumbnail`() = runTest(dispatcher) {
+    fun `cancelled commit propagates and still takes back copies and sources`() = runTest(dispatcher) {
         whenever(normalizer.normalize(any(), any(), any())).thenReturn(
             PdfA4NormalizationResult.SuccessRasterizedA4(pageCount = 1)
         )
@@ -210,7 +239,7 @@ class A4CopyRegistrarTest {
         }.exceptionOrNull()
 
         assertTrue("cancellation must not become a rejection", thrown is CancellationException)
-        assertEquals(listOf("secure-a4.pdf", "thumb-a4.jpg"), documentStore.deletedArtifacts)
+        assertCommitLeftNothingBehind()
         assertSourceArtifactKept()
     }
 
@@ -221,7 +250,25 @@ class A4CopyRegistrarTest {
         assertFalse(registrar.isA4CopyEligible(scanned))
 
         assertEquals(emptyList<String>(), documentStore.readablePdfRequests)
+        assertNothingReserved()
         assertSourceArtifactKept()
+    }
+
+    /** Nothing this call created survives it: no artifact under a storage key, no open journal row. */
+    private fun assertCommitLeftNothingBehind() {
+        assertEquals(emptyList<String>(), documentStore.storageKeyFilesLeft())
+        assertEquals(emptyList<String>(), database.openIntents())
+        assertTrue(
+            "the produced copy and thumbnail belong to the registrar and must be discarded",
+            documentStore.deletedArtifacts.containsAll(
+                listOf(documentStore.createdOutput.absolutePath, THUMBNAIL_PATH)
+            )
+        )
+    }
+
+    private fun assertNothingReserved() {
+        assertEquals(emptyList<String>(), database.openIntents())
+        assertEquals(emptyList<String>(), documentStore.storageKeyFilesLeft())
     }
 
     private fun assertSourceArtifactKept() {
@@ -235,16 +282,33 @@ class A4CopyRegistrarTest {
         )
     }
 
+    private companion object {
+        const val THUMBNAIL_PATH = "thumb-a4.jpg"
+    }
+
+    /**
+     * Files addressed either by the path the registrar produced or by the storage key the committer
+     * copied them under, so a test can tell "the copy survived" apart from "the source survived" —
+     * the distinction every rollback branch turns on.
+     */
     private class FakeSecureDocumentStore : SecureDocumentStore {
         private val root = Files.createTempDirectory("beamdocs-a4-copy-test").toFile()
         val sourceFile = File(root, "source.pdf").also { it.writeText("%PDF") }
         val createdOutput = File(root, "Invoice - A4.pdf")
         val deletedArtifacts = mutableListOf<String>()
         val readablePdfRequests = mutableListOf<String>()
-        var securePdfResult: String? = "secure-a4.pdf"
+        private val files = mutableSetOf(sourceFile.absolutePath)
+        private val storageKeyPaths = mutableSetOf<String>()
+        private var failingCopyKind: ArtifactKind? = null
+
+        fun failCopyOf(kind: ArtifactKind) {
+            failingCopyKind = kind
+        }
+
+        fun storageKeyFilesLeft(): List<String> = storageKeyPaths.filter { it in files }.sorted()
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-        override fun securePdf(plainPdfPath: String): String? = securePdfResult
+        override fun securePdf(plainPdfPath: String): String? = null
         override fun <T> withReadablePdf(
             pdfPath: String,
             purpose: ReadablePdfPurpose,
@@ -263,17 +327,44 @@ class A4CopyRegistrarTest {
             return block(sourceFile)
         }
 
+        override fun artifactPath(storageKey: String, kind: ArtifactKind): String =
+            File(root, "secure-$storageKey").absolutePath
+
+        override fun copyArtifactToStorageKey(
+            sourcePath: String,
+            storageKey: String,
+            kind: ArtifactKind
+        ): SecureArtifactCopyResult {
+            if (sourcePath !in files) return SecureArtifactCopyResult.SourceMissing
+            if (kind == failingCopyKind) return SecureArtifactCopyResult.Failed
+            val destination = artifactPath(storageKey, kind)
+            storageKeyPaths += destination
+            files += destination
+            return SecureArtifactCopyResult.Created
+        }
+
         override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = null
         override fun isSecurePath(path: String): Boolean = false
-        override fun exists(path: String): Boolean = true
+        override fun exists(path: String): Boolean = path in files
         override fun validatePdf(pdfPath: String): PdfValidationResult =
             PdfValidationResult.Valid(pageCount = 1, sizeBytes = 100L)
 
-        override fun generateThumbnail(pdfPath: String): String? = "thumb-a4.jpg"
+        override fun generateThumbnail(pdfPath: String): String {
+            files += THUMBNAIL_PATH
+            return THUMBNAIL_PATH
+        }
+
         override fun renamePdf(currentPath: String, newName: String): String? = null
-        override fun createDocumentFile(fileName: String): File = createdOutput
+
+        /** The normalizer is a mock, so registering the output here is what "it wrote the file" means. */
+        override fun createDocumentFile(fileName: String): File {
+            files += createdOutput.absolutePath
+            return createdOutput
+        }
+
         override fun deleteArtifact(path: String) {
             deletedArtifacts += path
+            files -= path
         }
     }
 }

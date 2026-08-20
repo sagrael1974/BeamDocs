@@ -104,6 +104,21 @@ class ArtifactCommitJournalRecovery internal constructor(
             return true
         }
 
+        return retireReserved(intent)
+    }
+
+    /**
+     * Takes one reserved artifact back: the file under its storage key, then the ref, then the
+     * journal row that named both. The order matters — closing the journal first would drop the only
+     * durable signal that the artifact still needs taking back.
+     *
+     * `DocumentArtifactCommitter` calls this directly for its in-process rollback, so a commit that
+     * fails while the process is alive and one that is finished by a later recovery pass retire the
+     * artifact in exactly the same way. The only difference is that the committer already knows no
+     * owner references the ref, because it never wrote the row.
+     */
+    internal suspend fun retireReserved(intent: OpenCommitIntent): Boolean {
+        val kind = ArtifactKind.fromToken(intent.kind) ?: return retireUnusable(intent)
         if (!deleteArtifact(intent.storageKey, kind)) return false
         if (!retire(intent.artifactId)) return false
         journal.close(intent.intentId, intent.artifactId)

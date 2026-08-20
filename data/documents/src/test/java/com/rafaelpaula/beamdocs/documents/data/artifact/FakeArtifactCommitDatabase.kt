@@ -1,0 +1,120 @@
+package com.rafaelpaula.beamdocs.documents.data.artifact
+
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
+
+/**
+ * Registry, commit journal and owner columns as one hand-built database.
+ *
+ * They live together because the commit's whole point is that they move together: a test that could
+ * assert on the registry without the journal would pass on exactly the states recovery cannot read.
+ * It plays both roles for the same reason the production code has two boundaries over one database —
+ * `DocumentArtifactCommitter` writes through [ArtifactCommitStore], and the rollback it delegates to
+ * reads through [ArtifactCommitJournalStore].
+ *
+ * [commitRow] emulates the transaction it stands for: a declined or throwing row leaves the owner
+ * columns and the journal exactly as it found them.
+ */
+internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW }) :
+    ArtifactCommitStore, ArtifactCommitJournalStore {
+
+    val ownerColumns = mutableSetOf<String>()
+    private val registry = linkedMapOf<String, ArtifactState>()
+    private val journal = mutableListOf<OpenCommitIntent>()
+    private var minted = 0
+    var reserveFailure: Exception? = null
+
+    fun states(): List<ArtifactState> = registry.values.toList()
+
+    fun openIntents(): List<String> = journal.map { it.artifactId }
+
+    fun writeOwningRow(pdfRef: String, thumbnailRef: String?) {
+        ownerColumns += pdfRef
+        thumbnailRef?.let { ownerColumns += it }
+    }
+
+    override suspend fun reserve(
+        intentId: String,
+        kinds: List<ArtifactKind>
+    ): List<ReservedArtifact> {
+        reserveFailure?.let { throw it }
+        val reservedAt = clock()
+        return kinds.map { kind ->
+            val id = nextId()
+            val storageKey = "${kind.token}-${id.value}"
+            registry[id.value] = ArtifactState.REGISTERED
+            journal += OpenCommitIntent(
+                intentId = intentId,
+                artifactId = id.value,
+                kind = kind.token,
+                storageKey = storageKey,
+                createdAt = reservedAt
+            )
+            ReservedArtifact(kind.refOf(id), storageKey, reservedAt)
+        }
+    }
+
+    override suspend fun <T : Any> commitRow(
+        intentId: String,
+        artifacts: Int,
+        writeRow: suspend () -> T?
+    ): T? {
+        val ownersBefore = ownerColumns.toSet()
+        val written = try {
+            writeRow()
+        } catch (failure: Throwable) {
+            rollBackTo(ownersBefore)
+            throw failure
+        }
+        if (written == null) {
+            rollBackTo(ownersBefore)
+            return null
+        }
+        check(journal.count { it.intentId == intentId } == artifacts) {
+            "Commit journal was closed before the owning row was written."
+        }
+        journal.removeAll { it.intentId == intentId }
+        return written
+    }
+
+    override suspend fun due(dueBefore: Long, limit: Int): List<OpenCommitIntent> =
+        journal.filter { it.createdAt <= dueBefore }.take(limit)
+
+    override suspend fun deferredCount(dueBefore: Long): Int =
+        journal.count { it.createdAt > dueBefore }
+
+    override suspend fun openCount(): Int = journal.size
+
+    override suspend fun isReferencedByOwner(encodedRef: String): Boolean =
+        encodedRef in ownerColumns
+
+    override suspend fun retire(artifactId: String, updatedAt: Long): ArtifactRetireOutcome =
+        when (registry[artifactId]) {
+            ArtifactState.REGISTERED -> {
+                registry[artifactId] = ArtifactState.DELETED
+                ArtifactRetireOutcome.RETIRED
+            }
+            null, ArtifactState.DELETED -> ArtifactRetireOutcome.ALREADY_RETIRED
+            else -> ArtifactRetireOutcome.STILL_LIVE
+        }
+
+    override suspend fun close(intentId: String, artifactId: String) {
+        journal.removeAll { it.intentId == intentId && it.artifactId == artifactId }
+    }
+
+    private fun rollBackTo(owners: Set<String>) {
+        ownerColumns.clear()
+        ownerColumns += owners
+    }
+
+    private fun nextId(): ArtifactId =
+        ArtifactId("00000000-0000-4000-8000-%012d".format(++minted))
+
+    companion object {
+        const val NOW = 1_000L
+    }
+}

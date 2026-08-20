@@ -25,7 +25,9 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLoca
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
@@ -283,6 +285,12 @@ abstract class RepositoryModule {
     abstract fun bindArtifactCommitJournalStore(
         impl: RoomArtifactCommitJournalStore
     ): ArtifactCommitJournalStore
+
+    @Binds
+    @Singleton
+    abstract fun bindArtifactCommitStore(
+        impl: RoomArtifactCommitStore
+    ): ArtifactCommitStore
 
     @Binds
     @Singleton

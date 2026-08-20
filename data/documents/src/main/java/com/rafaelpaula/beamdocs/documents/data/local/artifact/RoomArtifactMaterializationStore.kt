@@ -28,7 +28,7 @@ class RoomArtifactMaterializationStore @Inject constructor(
             val owner = ArtifactOwner(ownerType, ownerId)
             PendingArtifact(
                 ref = kind.refOf(id),
-                storageKey = "${kind.token}-${id.value}",
+                storageKey = ArtifactStorageKeys.of(kind, id),
                 sourcePath = sourcePathOf(owner),
                 owner = owner
             )

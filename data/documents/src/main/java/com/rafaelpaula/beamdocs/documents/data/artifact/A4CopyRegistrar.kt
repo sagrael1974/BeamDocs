@@ -25,10 +25,15 @@ import kotlinx.coroutines.withContext
 /**
  * Turns a document that is not A4 into a committed A4 copy.
  *
- * It owns the destructive half of the A4 flow: the normalised file, its thumbnail and its secured
- * location all exist on disk before the row that owns them, so every exit that does not commit a
- * row deletes exactly what it created — and none of them ever touches the source artifact, which
- * a caller keeps whether the copy succeeds or not.
+ * It owns the destructive half of the A4 flow: the normalised file and its thumbnail exist on disk
+ * before the row that owns them, so every exit that does not commit a row deletes exactly what it
+ * created — and none of them ever touches the source artifact, which a caller keeps whether the copy
+ * succeeds or not.
+ *
+ * The commit itself is [DocumentArtifactCommitter]'s: the copy is adopted under a fresh
+ * `DOCUMENT_PDF` ref rather than a path, so a new document never adds to the pool of locators the
+ * migration still has to convert. This class produces the two source files and stays responsible for
+ * them; the committer owns everything it creates from them.
  *
  * **Deliberately not generalised with `SignedCopyRegistrar` in `:data:signatures`.** The two share
  * the same shape — a `committed` flag plus one `discard()` helper — but differ in input (a produced
@@ -46,6 +51,7 @@ class A4CopyRegistrar @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val pdfA4Normalizer: PdfA4Normalizer,
     private val eligibilityInspector: A4CopyEligibilityInspector,
+    private val committer: DocumentArtifactCommitter,
     private val dispatchers: CoroutineDispatchers
 ) : DocumentA4CopyWriter {
 
@@ -101,51 +107,75 @@ class A4CopyRegistrar @Inject constructor(
         }
 
         val thumbnailPath = documentStore.generateThumbnail(outputPath)
-        val securePdfPath = documentStore.securePdf(outputPath)
-        if (securePdfPath == null) {
-            documentStore.deleteArtifact(outputPath)
-            thumbnailPath?.let(documentStore::deleteArtifact)
-            return rejected(A4CopyRejection.SecureStoreFailed)
-        }
 
-        val creation = try {
-            documentsRepository.createDocumentWithinLimit(
-                request = DocumentCreationRequest(
-                    fileName = copyFileName,
-                    fileUri = securePdfPath,
-                    thumbnailUri = thumbnailPath,
-                    pageCount = validation.pageCount,
-                    fileSizeBytes = validation.sizeBytes,
-                    requiresSignature = false,
-                    sourceType = source.sourceType
-                ),
-                limit = limit
-            )
+        // Which rejection a declined row deserves is only visible inside the committing transaction:
+        // the committer knows the row was not written, not why the repository refused it.
+        var declined = A4CopyRejection.SaveFailed
+        val commit = try {
+            committer.commit(
+                pdfSourcePath = outputPath,
+                thumbnailSourcePath = thumbnailPath
+            ) { pdfRef, thumbnailRef ->
+                when (
+                    val creation = documentsRepository.createDocumentWithinLimit(
+                        request = DocumentCreationRequest(
+                            fileName = copyFileName,
+                            fileUri = pdfRef,
+                            thumbnailUri = thumbnailRef,
+                            pageCount = validation.pageCount,
+                            fileSizeBytes = validation.sizeBytes,
+                            requiresSignature = false,
+                            sourceType = source.sourceType
+                        ),
+                        limit = limit
+                    )
+                ) {
+                    is DocumentCreationResult.Created -> creation.documentId
+                    DocumentCreationResult.LimitReached -> {
+                        declined = A4CopyRejection.LimitReached
+                        null
+                    }
+                    is DocumentCreationResult.Committed,
+                    DocumentCreationResult.NotFound -> {
+                        declined = A4CopyRejection.SaveFailed
+                        null
+                    }
+                }
+            }
         } catch (cancellation: CancellationException) {
-            discard(securePdfPath, thumbnailPath)
+            discard(outputPath, thumbnailPath)
             throw cancellation
         } catch (_: Exception) {
-            discard(securePdfPath, thumbnailPath)
+            discard(outputPath, thumbnailPath)
             return rejected(A4CopyRejection.SaveFailed)
         }
 
-        return when (creation) {
-            is DocumentCreationResult.Created -> A4CopyOutcome.Created(creation.documentId)
-            DocumentCreationResult.LimitReached -> {
-                discard(securePdfPath, thumbnailPath)
-                rejected(A4CopyRejection.LimitReached)
-            }
-            is DocumentCreationResult.Committed,
-            DocumentCreationResult.NotFound -> {
-                discard(securePdfPath, thumbnailPath)
-                rejected(A4CopyRejection.SaveFailed)
+        return when (commit) {
+            is DocumentCommitResult.Committed -> A4CopyOutcome.Created(commit.value)
+            is DocumentCommitResult.Failed -> {
+                discard(outputPath, thumbnailPath)
+                rejected(rejectionOf(commit.reason, declined))
             }
         }
     }
 
+    /**
+     * The sources this class produced. The committer takes back only what *it* created, so a failed
+     * commit leaves these behind on purpose — deleting them is this class's job, and a successful
+     * commit has already done it.
+     */
     private fun discard(pdfPath: String, thumbnailPath: String?) {
         documentStore.deleteArtifact(pdfPath)
         thumbnailPath?.let(documentStore::deleteArtifact)
+    }
+
+    private fun rejectionOf(
+        failure: DocumentCommitFailure,
+        declined: A4CopyRejection
+    ): A4CopyRejection = when (failure) {
+        DocumentCommitFailure.RESERVATION_FAILED,
+        DocumentCommitFailure.COPY_FAILED -> A4CopyRejection.SecureStoreFailed
+        DocumentCommitFailure.ROW_NOT_WRITTEN -> declined
     }
 
     private fun rejected(reason: A4CopyRejection): A4CopyOutcome = A4CopyOutcome.Rejected(reason)
