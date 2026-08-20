@@ -40,6 +40,7 @@ class RegistryPendingScanArtifactAccessTest {
     private val stagedRef = StagedPdfRef(stagedId)
     private val stagedLocator = "spdf:${stagedId.value}"
     private val storageKey = "spdf-${stagedId.value}"
+    private val stagedOwner = ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_PDF, SESSION_ID)
 
     private val registry: ArtifactRegistry = mock()
     private val locatorDao: LegacyArtifactLocatorDao = mock()
@@ -105,7 +106,7 @@ class RegistryPendingScanArtifactAccessTest {
 
         assertEquals(
             "dpdf:${documentId.value}",
-            access(testScheduler).promoteToDocumentPdf(stagedLocator)
+            access(testScheduler).promoteToDocumentPdf(SESSION_ID, stagedLocator)
         )
         verify(documentStore, never()).securePdf(any())
     }
@@ -116,16 +117,60 @@ class RegistryPendingScanArtifactAccessTest {
         whenever(artifactStore.promoteStaged(stagedRef, ArtifactKind.DOCUMENT_PDF))
             .thenReturn(ArtifactWriteResult.Failed(ArtifactFailure.IO_ERROR))
 
-        assertNull(access(testScheduler).promoteToDocumentPdf(stagedLocator))
+        assertNull(access(testScheduler).promoteToDocumentPdf(SESSION_ID, stagedLocator))
     }
 
     /** A session created before this slice still holds a path, and keeps the pre-slice behaviour. */
     @Test
     fun `a legacy staged path is still encrypted in place`() = runTest {
         whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.bdpdf")
+        whenever(registry.mintPendingMigration(stagedOwner)).thenReturn(stagedRef)
 
-        assertEquals("secure.bdpdf", access(testScheduler).promoteToDocumentPdf("staged.pdf"))
+        assertEquals(
+            "secure.bdpdf",
+            access(testScheduler).promoteToDocumentPdf(SESSION_ID, "staged.pdf")
+        )
         verify(artifactStore, never()).promoteStaged(any(), any())
+    }
+
+    /**
+     * `securePdf` deletes the plaintext it encrypted, so the pending row minted for that path
+     * would otherwise survive as a migration the materialiser can never finish - and
+     * `stagingPendingCount()`, which slice 4F waits on, would never reach zero.
+     */
+    @Test
+    fun `promoting a legacy staged path retires the ref that named it`() = runTest {
+        whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.bdpdf")
+        whenever(registry.mintPendingMigration(stagedOwner)).thenReturn(stagedRef)
+
+        access(testScheduler).promoteToDocumentPdf(SESSION_ID, "staged.pdf")
+
+        verify(registry).updateState(stagedRef, ArtifactState.DELETED)
+    }
+
+    /** A promotion that produced nothing consumed nothing: the staged artifact stays. */
+    @Test
+    fun `a legacy staged path that cannot be secured keeps its ref`() = runTest {
+        whenever(documentStore.securePdf("staged.pdf")).thenReturn(null)
+
+        assertNull(access(testScheduler).promoteToDocumentPdf(SESSION_ID, "staged.pdf"))
+
+        verify(registry, never()).updateState(any(), eq(ArtifactState.DELETED))
+    }
+
+    /**
+     * The discard path of a session that never finalized. Deleting the plaintext is only half
+     * of it: the pending row minted for that path has to go too, or it stays in
+     * `stagingPendingCount()` forever pointing at a file nobody can produce again.
+     */
+    @Test
+    fun `removing the staged pdf of a session retires its pending ref too`() = runTest {
+        whenever(registry.mintPendingMigration(stagedOwner)).thenReturn(stagedRef)
+
+        access(testScheduler).removeStagedPdf(SESSION_ID, "staged.pdf")
+
+        verify(documentStore).deleteArtifact("staged.pdf")
+        verify(registry).updateState(stagedRef, ArtifactState.DELETED)
     }
 
     @Test
@@ -176,5 +221,9 @@ class RegistryPendingScanArtifactAccessTest {
             "/data/SecureDocuments/$storageKey.bdpdf",
             access(testScheduler).stagedPdfPath(stagedLocator)
         )
+    }
+
+    private companion object {
+        const val SESSION_ID = "session-1"
     }
 }

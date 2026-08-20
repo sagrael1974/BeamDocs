@@ -96,7 +96,7 @@ class PendingScanSessionRepositoryImpl @Inject constructor(
     }
 
     private suspend fun releaseArtifacts(session: PendingScanSessionEntity) {
-        artifacts.remove(session.stagedPdfRef, ArtifactKind.STAGED_PDF)
+        artifacts.removeStagedPdf(session.sessionId, session.stagedPdfRef)
         if (session.documentId == null) {
             artifacts.remove(session.thumbnailRef, ArtifactKind.DOCUMENT_THUMBNAIL)
         }

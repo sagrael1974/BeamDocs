@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
+import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
@@ -31,6 +32,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommit
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
@@ -204,6 +207,11 @@ class PendingScanDocumentRegistrarAndroidTest {
         assertEquals(ArtifactRefCodec.encode(thumbnail), row.thumbnailUri)
         assertCommittedBytesExist(thumbnail)
         assertEquals(0, database.artifactCommitJournalDao().openCount())
+        assertEquals(
+            "the ref minted for the consumed staged path must not outlive it",
+            0,
+            database.artifactRegistryDao().stagingPendingCount()
+        )
     }
 
     @Test
@@ -218,6 +226,36 @@ class PendingScanDocumentRegistrarAndroidTest {
         assertEquals(PendingScanDocumentResult.PdfUnavailable, saved)
         assertNull(database.documentsDao().getPendingBySessionId(SESSION_ID))
         assertEquals(0, database.artifactCommitJournalDao().openCount())
+    }
+
+    @Test
+    fun aDiscardedLegacySessionLeavesNoPendingRowBehind() = runBlocking {
+        // The other way a legacy staged file is consumed: the session is thrown away instead
+        // of finalized. Reading the session first is what mints the pending row, exactly as
+        // PostScan does before the user discards.
+        val legacyStaged = File(pdfFileManager.documentsDir, "legacy-discarded.pdf")
+        writeOnePagePdf(legacyStaged)
+        givenSession(stagedLocator = legacyStaged.absolutePath)
+        val sessions = PendingScanSessionRepositoryImpl(
+            dao = database.pendingScanSessionDao(),
+            documentsRepository = documentsRepository(),
+            artifacts = artifacts
+        )
+        assertNotNull(sessions.getSession(SESSION_ID))
+        assertEquals(
+            "reading the session is what mints the row this test is about",
+            1,
+            database.artifactRegistryDao().stagingPendingCount()
+        )
+
+        sessions.deleteSession(SESSION_ID)
+
+        assertFalse("the staged file goes with the session", legacyStaged.exists())
+        assertEquals(
+            "and so does the row that named it",
+            0,
+            database.artifactRegistryDao().stagingPendingCount()
+        )
     }
 
     private suspend fun assertCommittedBytesExist(
@@ -272,6 +310,38 @@ class PendingScanDocumentRegistrarAndroidTest {
                 createdAt = NOW,
                 updatedAt = NOW
             )
+        )
+    }
+
+    /**
+     * The real repository rather than a stand-in: `deleteSession` is the behaviour under test,
+     * and its only use for this collaborator is the finalized-session check of
+     * `cleanupExpiredSessions`, which shares the same artifact release.
+     */
+    private fun documentsRepository(): DocumentsRepositoryImpl {
+        val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
+        val locators = LegacyArtifactLocatorResolver(
+            registry = registry,
+            locatorDao = database.legacyArtifactLocatorDao(),
+            dispatchers = dispatchers
+        )
+        val readPaths = ArtifactReadPathResolver(
+            locators = locators,
+            materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
+            materialization = object : ArtifactMaterializationScheduler {
+                override fun enqueue() = Unit
+            }
+        )
+        return DocumentsRepositoryImpl(
+            dao = database.documentsDao(),
+            artifactDao = database.documentOcrArtifactDao(),
+            documentStore = documentStore,
+            artifactPaths = DocumentArtifactPaths(locators, readPaths),
+            artifactRefs = DocumentArtifactRefs(locators = locators, registry = registry),
+            autoBackupScheduler = object : AutoBackupScheduler {
+                override fun enqueueNewPdf(documentId: Long) = Unit
+            },
+            dispatchers = dispatchers
         )
     }
 

@@ -248,7 +248,8 @@ private class RecordingStagedArtifacts : PendingScanArtifactAccess {
         return "ref:$stagedPath"
     }
 
-    override suspend fun promoteToDocumentPdf(stored: String?): String? = null
+    override suspend fun promoteToDocumentPdf(sessionId: String, stored: String?): String? = null
+    override suspend fun removeStagedPdf(sessionId: String, stored: String?) = Unit
 
     override suspend fun remove(stored: String?, kind: ArtifactKind) {
         stored?.let { removed += it }

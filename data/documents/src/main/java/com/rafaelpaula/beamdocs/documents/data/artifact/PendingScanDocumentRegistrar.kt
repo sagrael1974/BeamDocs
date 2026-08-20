@@ -58,7 +58,7 @@ class PendingScanDocumentRegistrar @Inject constructor(
         val session = sessionDao.getById(pendingSessionId)
             ?: return PendingScanDocumentResult.PdfUnavailable
         val staged = artifacts.stagedPdfRef(session.sessionId, session.stagedPdfRef)
-        val promoted = artifacts.promoteToDocumentPdf(session.stagedPdfRef)
+        val promoted = artifacts.promoteToDocumentPdf(session.sessionId, session.stagedPdfRef)
             ?: return PendingScanDocumentResult.PdfUnavailable
 
         val rendered = thumbnails.render(staged, promoted)

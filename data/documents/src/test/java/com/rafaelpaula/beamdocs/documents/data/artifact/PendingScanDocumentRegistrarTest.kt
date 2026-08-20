@@ -302,13 +302,17 @@ class PendingScanDocumentRegistrarTest {
 
         override suspend fun register(stagedPath: String): String? = null
 
-        override suspend fun promoteToDocumentPdf(stored: String?): String? {
+        override suspend fun promoteToDocumentPdf(sessionId: String, stored: String?): String? {
             promotions += 1
             return promoted
         }
 
         override suspend fun remove(stored: String?, kind: ArtifactKind) {
             removed += stored to kind
+        }
+
+        override suspend fun removeStagedPdf(sessionId: String, stored: String?) {
+            removed += stored to ArtifactKind.STAGED_PDF
         }
     }
 

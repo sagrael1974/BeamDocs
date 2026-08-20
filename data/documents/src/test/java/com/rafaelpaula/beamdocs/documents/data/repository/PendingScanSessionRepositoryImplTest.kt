@@ -110,6 +110,10 @@ class PendingScanSessionRepositoryImplTest {
 
     @Test
     fun `status lease finalized artifacts and delete delegate to dao`() = runTest {
+        whenever(dao.getById("session-1")).thenReturn(
+            entity(status = PendingScanSessionStatus.DISCARDED, documentId = null)
+        )
+
         repository.updateStatus(
             sessionId = "session-1",
             status = PendingScanSessionStatus.FINALIZE_FAILED,
@@ -147,6 +151,7 @@ class PendingScanSessionRepositoryImplTest {
             thumbnailRef = eq("dthumb:$THUMBNAIL_ID"),
             updatedAt = eq(300L)
         )
+        verify(artifacts).removeStagedPdf("session-1", "staged/session-1.pdf")
         verify(dao).deleteById("session-1")
     }
 
@@ -169,7 +174,7 @@ class PendingScanSessionRepositoryImplTest {
         val result = repository.cleanupExpiredSessions(NOW)
 
         assertEquals(1, result.deletedSessionCount)
-        verify(artifacts).remove("staged/discarded.pdf", ArtifactKind.STAGED_PDF)
+        verify(artifacts).removeStagedPdf("discarded", "staged/discarded.pdf")
         verify(artifacts).remove("thumb/discarded.bdthumb", ArtifactKind.DOCUMENT_THUMBNAIL)
         verify(dao).deleteById("discarded")
     }
@@ -213,7 +218,7 @@ class PendingScanSessionRepositoryImplTest {
         val result = repository.cleanupExpiredSessions(NOW)
 
         assertEquals(1, result.deletedSessionCount)
-        verify(artifacts).remove("staged/finalized.pdf", ArtifactKind.STAGED_PDF)
+        verify(artifacts).removeStagedPdf("finalized", "staged/finalized.pdf")
         verify(artifacts, never()).remove("thumb/finalized.bdthumb", ArtifactKind.DOCUMENT_THUMBNAIL)
         verify(dao).deleteById("finalized")
     }
@@ -257,7 +262,7 @@ class PendingScanSessionRepositoryImplTest {
         val result = repository.cleanupExpiredSessions(NOW)
 
         assertEquals(1, result.deletedSessionCount)
-        verify(artifacts).remove("staged/failed.pdf", ArtifactKind.STAGED_PDF)
+        verify(artifacts).removeStagedPdf("failed", "staged/failed.pdf")
         verify(artifacts).remove("thumb/failed.bdthumb", ArtifactKind.DOCUMENT_THUMBNAIL)
         verify(dao).deleteById("failed")
     }
@@ -279,7 +284,7 @@ class PendingScanSessionRepositoryImplTest {
         val result = repository.cleanupExpiredSessions(NOW)
 
         assertEquals(1, result.deletedSessionCount)
-        verify(artifacts).remove("staged/ready.pdf", ArtifactKind.STAGED_PDF)
+        verify(artifacts).removeStagedPdf("ready", "staged/ready.pdf")
         verify(dao).deleteById("ready")
     }
 
