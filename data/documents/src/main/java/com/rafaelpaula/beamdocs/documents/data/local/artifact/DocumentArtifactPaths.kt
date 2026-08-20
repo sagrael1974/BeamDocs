@@ -60,8 +60,17 @@ class DocumentArtifactPaths @Inject constructor(
      * `document_ocr_derived_caches` holds three columns of the same kind and is deliberately *not*
      * covered: slice 4B minted no refs for it, so its columns can only ever hold legacy values.
      */
-    suspend fun ocrTextValue(stored: String?): String? =
-        pathOf(stored, ArtifactKind.DOCUMENT_TEXT_ARTIFACT)
+    suspend fun ocrTextValue(stored: String?): String? = when (
+        val locator = locators.classify(stored, ArtifactKind.DOCUMENT_TEXT_ARTIFACT)
+    ) {
+        is ArtifactLocator.Legacy -> locator.value
+        is ArtifactLocator.Ref -> if (readPaths.hasRecord(locator.ref)) {
+            readPaths.readPathOf(locator.ref)
+        } else {
+            stored
+        }
+        ArtifactLocator.Absent -> null
+    }
 
     /** The same guard as [isThumbnailRegistered], for `documents.fileUri`. */
     fun isPdfRegistered(stored: String?): Boolean =

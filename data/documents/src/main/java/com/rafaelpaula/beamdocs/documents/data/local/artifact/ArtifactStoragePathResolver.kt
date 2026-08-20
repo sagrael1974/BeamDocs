@@ -12,6 +12,8 @@ class ArtifactStoragePathResolver @Inject constructor(
     private val registry: ArtifactRegistry,
     private val documentStore: SecureDocumentStore
 ) {
+    suspend fun hasRecord(ref: ArtifactRef): Boolean = registry.recordOf(ref) != null
+
     suspend fun pathOf(ref: ArtifactRef): String? = registry.recordOf(ref)
         ?.storageKey
         ?.let { key -> documentStore.artifactPath(key, ref.kind) }

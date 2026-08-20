@@ -36,6 +36,9 @@ class ArtifactReadPathResolver @Inject constructor(
     private val materialization: ArtifactMaterializationScheduler
 ) {
 
+    /** A ref-shaped OCR value is content only when no registry row owns it. */
+    suspend fun hasRecord(ref: ArtifactRef): Boolean = materializedPaths.hasRecord(ref)
+
     /** The path [ref] currently reads from, or `null` when neither side can locate it. */
     suspend fun readPathOf(ref: ArtifactRef): String? {
         val legacy = locators.legacyValueOf(ref)
