@@ -893,13 +893,6 @@ class ModuleDependencyDirectionTest {
         )
         val featurePlatformBoundaryBaseline = listOf(
             FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/CreateA4CopyUseCase.kt",
-                patternIds = setOf("raw-path-api"),
-                owner = "Document storage boundary",
-                reason = "the existing A4-copy adapter still names a file-path value while it bridges the document feature to storage",
-                removalPlan = "replace the adapter's file-path input with a core:storage logical document contract during the document storage split",
-            ),
-            FeaturePlatformBoundaryBaseline(
                 sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/ResolvedThumbnail.kt",
                 patternIds = setOf("java-file"),
                 owner = "Document thumbnail boundary",

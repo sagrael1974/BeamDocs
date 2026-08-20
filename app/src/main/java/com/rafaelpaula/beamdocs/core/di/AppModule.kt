@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenc
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.A4CopyRegistrar
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
@@ -25,6 +26,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMateri
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
@@ -232,6 +234,12 @@ abstract class RepositoryModule {
     abstract fun bindDocumentsRepository(
         impl: DocumentsRepositoryImpl
     ): DocumentsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentA4CopyWriter(
+        impl: A4CopyRegistrar
+    ): DocumentA4CopyWriter
 
     @Binds
     @Singleton

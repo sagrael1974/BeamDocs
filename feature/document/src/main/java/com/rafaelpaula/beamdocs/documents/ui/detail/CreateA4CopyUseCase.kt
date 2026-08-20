@@ -1,26 +1,26 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
-import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
-import com.rafaelpaula.beamdocs.core.file.FileNamingUtils
-import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
-import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
-import com.rafaelpaula.beamdocs.core.file.PdfLayoutPolicy
-import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
-import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
+import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyOutcome
+import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyRejection
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import javax.inject.Inject
 
+/**
+ * The detail screen's A4-copy action.
+ *
+ * Everything physical — reading the source, normalising, validating, securing, committing and the
+ * cleanup of every failed branch — belongs to [DocumentA4CopyWriter] in the data layer. What stays
+ * here is what the screen owns: the preflight that refuses a full library before any work starts,
+ * the eligibility question, the mapping to a UI outcome, and the post-commit OCR enqueue, which is
+ * best effort and must not undo a copy that already committed.
+ */
 class CreateA4CopyUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
-    private val documentStore: SecureDocumentStore,
-    private val pdfA4Normalizer: PdfA4Normalizer,
-    private val eligibilityResolver: DocumentA4CopyEligibilityResolver,
+    private val a4CopyWriter: DocumentA4CopyWriter,
     private val ocrScheduler: OcrScheduler,
     private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase
 ) {
@@ -31,85 +31,18 @@ class CreateA4CopyUseCase @Inject constructor(
         if (!creationCapacity.hasCapacity) {
             return CreateA4CopyResult.Failure(CreateA4CopyError.LimitReached)
         }
-        if (!eligibilityResolver.canCreateA4Copy(source)) {
+        if (!a4CopyWriter.isA4CopyEligible(source)) {
             return CreateA4CopyResult.Failure(CreateA4CopyError.NotEligible)
         }
-        val sourcePdfPath = source.pdfPath
-            ?: return CreateA4CopyResult.Failure(CreateA4CopyError.SourceUnavailable)
 
-        val copyFileName = a4CopyFileName(source.fileName)
-        var normalizedPath: String? = null
-        val normalization = try {
-            documentStore.withReadablePdfSuspending(
-                sourcePdfPath,
-                ReadablePdfPurpose.VALIDATION
-            ) { readablePdf ->
-                val outputFile = documentStore.createDocumentFile(copyFileName)
-                normalizedPath = outputFile.absolutePath
-                pdfA4Normalizer.normalize(readablePdf, outputFile, PdfLayoutPolicy.A4PortraitFit)
+        return when (val outcome = a4CopyWriter.createA4Copy(source, creationCapacity.limit)) {
+            is A4CopyOutcome.Created -> {
+                enqueueOcrBestEffort(outcome.documentId)
+                CreateA4CopyResult.Success(outcome.documentId)
             }
-        } catch (_: Exception) {
-            normalizedPath?.let(documentStore::deleteArtifact)
-            return CreateA4CopyResult.Failure(CreateA4CopyError.NormalizationFailed)
-        } ?: return CreateA4CopyResult.Failure(CreateA4CopyError.SourceUnavailable)
-
-        if (normalization is PdfA4NormalizationResult.Failure) {
-            normalizedPath?.let(documentStore::deleteArtifact)
-            return CreateA4CopyResult.Failure(CreateA4CopyError.NormalizationFailed)
+            is A4CopyOutcome.Rejected ->
+                CreateA4CopyResult.Failure(outcome.reason.toError())
         }
-
-        val outputPath = normalizedPath
-            ?: return CreateA4CopyResult.Failure(CreateA4CopyError.OutputMissing)
-        val validation = documentStore.validatePdf(outputPath)
-        if (validation !is PdfValidationResult.Valid) {
-            documentStore.deleteArtifact(outputPath)
-            return CreateA4CopyResult.Failure(CreateA4CopyError.ValidationFailed)
-        }
-
-        val thumbnailPath = documentStore.generateThumbnail(outputPath)
-        val securePdfPath = documentStore.securePdf(outputPath)
-        if (securePdfPath == null) {
-            documentStore.deleteArtifact(outputPath)
-            thumbnailPath?.let(documentStore::deleteArtifact)
-            return CreateA4CopyResult.Failure(CreateA4CopyError.SecureStoreFailed)
-        }
-
-        val creation = try {
-            documentsRepository.createDocumentWithinLimit(
-                request = DocumentCreationRequest(
-                    fileName = copyFileName,
-                    fileUri = securePdfPath,
-                    thumbnailUri = thumbnailPath,
-                    pageCount = validation.pageCount,
-                    fileSizeBytes = validation.sizeBytes,
-                    requiresSignature = false,
-                    sourceType = source.sourceType
-                ),
-                limit = creationCapacity.limit
-            )
-        } catch (_: Exception) {
-            documentStore.deleteArtifact(securePdfPath)
-            thumbnailPath?.let(documentStore::deleteArtifact)
-            return CreateA4CopyResult.Failure(CreateA4CopyError.SaveFailed)
-        }
-
-        val newDocumentId = when (creation) {
-            is DocumentCreationResult.Created -> creation.documentId
-            DocumentCreationResult.LimitReached -> {
-                documentStore.deleteArtifact(securePdfPath)
-                thumbnailPath?.let(documentStore::deleteArtifact)
-                return CreateA4CopyResult.Failure(CreateA4CopyError.LimitReached)
-            }
-            is DocumentCreationResult.Committed,
-            DocumentCreationResult.NotFound -> {
-                documentStore.deleteArtifact(securePdfPath)
-                thumbnailPath?.let(documentStore::deleteArtifact)
-                return CreateA4CopyResult.Failure(CreateA4CopyError.SaveFailed)
-            }
-        }
-
-        enqueueOcrBestEffort(newDocumentId)
-        return CreateA4CopyResult.Success(newDocumentId)
     }
 
     private suspend fun enqueueOcrBestEffort(documentId: Long) {
@@ -123,9 +56,14 @@ class CreateA4CopyUseCase @Inject constructor(
         }
     }
 
-    private fun a4CopyFileName(fileName: String): String {
-        val currentName = DisplayNameFormatter.fromPdfFileName(fileName)
-        return FileNamingUtils.sanitizePdfFileName("$currentName - A4.pdf")
+    private fun A4CopyRejection.toError(): CreateA4CopyError = when (this) {
+        A4CopyRejection.SourceUnavailable -> CreateA4CopyError.SourceUnavailable
+        A4CopyRejection.NormalizationFailed -> CreateA4CopyError.NormalizationFailed
+        A4CopyRejection.OutputMissing -> CreateA4CopyError.OutputMissing
+        A4CopyRejection.ValidationFailed -> CreateA4CopyError.ValidationFailed
+        A4CopyRejection.SecureStoreFailed -> CreateA4CopyError.SecureStoreFailed
+        A4CopyRejection.LimitReached -> CreateA4CopyError.LimitReached
+        A4CopyRejection.SaveFailed -> CreateA4CopyError.SaveFailed
     }
 }
 

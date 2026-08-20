@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
@@ -40,7 +41,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
     private val settingsRepository: DocumentSettingsRepository,
     private val resolveTargetFolder: ResolveTargetFolderUseCase,
     private val dueDateCandidateDetector: DocumentDueDateCandidateDetector,
-    private val a4CopyEligibilityResolver: DocumentA4CopyEligibilityResolver
+    private val a4CopyWriter: DocumentA4CopyWriter
 ) {
 
     suspend fun load(doc: DocumentItem): DocumentDetailEnrichment {
@@ -86,7 +87,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
         } else {
             null
         }
-        val canCreateA4Copy = a4CopyEligibilityResolver.canCreateA4Copy(doc)
+        val canCreateA4Copy = a4CopyWriter.isA4CopyEligible(doc)
         return DocumentDetailEnrichment(
             preferredFolderName = preferredFolderName,
             preferredFolderId = preferredFolder?.id,

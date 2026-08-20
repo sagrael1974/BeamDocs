@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.ui.detail
+package com.rafaelpaula.beamdocs.documents.data.artifact
 
 import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspection
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem

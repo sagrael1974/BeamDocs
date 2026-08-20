@@ -7,8 +7,6 @@ import com.rafaelpaula.beamdocs.core.billing.ProUpgradeResult
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeSource
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
-import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
-import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -41,9 +39,13 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionSta
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyOutcome
+import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyRejection
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitleSignal
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
@@ -1518,10 +1520,7 @@ class DocumentDetailViewModelTest {
     ): DocumentDetailViewModel {
         val resolveTargetFolder = ResolveTargetFolderUseCase(foldersRepository)
         val errorTracker = ErrorTracker(PrivacyLogger())
-        val a4CopyEligibilityResolver = DocumentA4CopyEligibilityResolver(
-            documentStore = documentStore,
-            pdfPageFormatInspector = PdfPageFormatInspector()
-        )
+        val a4CopyWriter = FakeDocumentA4CopyWriter()
         val recordFolderLearning = RecordFolderLearningUseCase(
             documentsRepository = documentsRepository,
             foldersRepository = foldersRepository,
@@ -1539,9 +1538,7 @@ class DocumentDetailViewModelTest {
         val pdfCommands = DocumentPdfCommands(
             createA4Copy = CreateA4CopyUseCase(
                 documentsRepository = documentsRepository,
-                documentStore = documentStore,
-                pdfA4Normalizer = mock<PdfA4Normalizer>(),
-                eligibilityResolver = a4CopyEligibilityResolver,
+                a4CopyWriter = a4CopyWriter,
                 ocrScheduler = mock(),
                 checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
                     documentsRepository = documentsRepository,
@@ -1573,7 +1570,7 @@ class DocumentDetailViewModelTest {
                     settingsRepository = settingsRepository,
                     resolveTargetFolder = resolveTargetFolder,
                     dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
-                    a4CopyEligibilityResolver = a4CopyEligibilityResolver
+                    a4CopyWriter = a4CopyWriter
                 ),
                 settingsRepository = settingsRepository,
                 checkDocumentCreationCapacity = checkDocumentCreationCapacity,
@@ -2060,4 +2057,17 @@ private class FakeSecureDocumentStore : SecureDocumentStore {
     override fun renamePdf(currentPath: String, newName: String): String? = currentPath
     override fun createDocumentFile(fileName: String): File = File(fileName)
     override fun deleteArtifact(path: String) = Unit
+}
+
+/**
+ * The detail screen never reaches an A4 copy in these tests; it only has to ask. The real
+ * choreography is covered by `A4CopyRegistrarTest` in `:data:documents`.
+ */
+private class FakeDocumentA4CopyWriter : DocumentA4CopyWriter {
+    override suspend fun isA4CopyEligible(document: DocumentItem): Boolean = false
+
+    override suspend fun createA4Copy(
+        source: DocumentItem,
+        limit: DocumentCreationLimit
+    ): A4CopyOutcome = A4CopyOutcome.Rejected(A4CopyRejection.SourceUnavailable)
 }
