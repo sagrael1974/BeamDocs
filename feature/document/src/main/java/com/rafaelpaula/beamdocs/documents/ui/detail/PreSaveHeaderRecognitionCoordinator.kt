@@ -51,9 +51,9 @@ class PreSaveHeaderRecognitionCoordinator @Inject constructor(
     /** Runs the final recognition for [doc], unless a staged seed already covers it. */
     fun start(scope: CoroutineScope, doc: DocumentDetailUiModel) {
         if (!doc.isPending) return
-        // Without a resolved path there is no PDF to recognise a header from; the detail route
+        // Without a ref there is no artifact to recognise a header from; the detail route
         // already routes such a document to FileNotFound instead of this workspace.
-        val pdfPath = doc.pdfPath ?: return
+        val pdfRef = doc.pdfRef ?: return
         if (_state.value.shouldKeepStagedSeed()) return
         if (documentId == doc.id && job?.isActive == true) return
 
@@ -69,7 +69,7 @@ class PreSaveHeaderRecognitionCoordinator @Inject constructor(
         job = scope.launch {
             val result = runCatching {
                 pdfCommands.recognizePreSaveHeader(
-                    pdfPath = pdfPath,
+                    pdfRef = pdfRef,
                     createdAtMillis = System.currentTimeMillis()
                 )
             }.getOrElse { error ->

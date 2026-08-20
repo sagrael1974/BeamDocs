@@ -6,6 +6,8 @@ import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinaliz
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
@@ -392,6 +394,7 @@ class PostScanReviewSessionViewModelTest {
             sessionId = sessionId,
             sourceType = PendingScanSessionSourceType.SCAN,
             stagedPdfRef = "spdf:staged",
+            stagedPdf = StagedPdfRef(ArtifactId("22222222-2222-4222-8222-222222222222")),
             stagedPdfPath = "staged.pdf",
             displayName = "Scan.pdf",
             pageCount = 1,
@@ -465,7 +468,7 @@ private class RecordingStagedPreSaveHeaderRecognitionUseCase : StagedPreSaveHead
 
     override suspend fun invoke(
         sessionId: String,
-        stagedPdfPath: String?,
+        stagedPdfRef: StagedPdfRef?,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult {
         sessionIds += sessionId

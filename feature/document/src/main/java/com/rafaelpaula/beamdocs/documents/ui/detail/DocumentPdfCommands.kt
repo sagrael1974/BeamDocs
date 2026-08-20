@@ -1,23 +1,24 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import javax.inject.Inject
 
 /**
  * Detail actions that require the document PDF resolved by the data layer.
  *
- * The caller supplies [pdfPath] only after the dual-read adapter has resolved the stored document
- * artifact. This keeps the transitional column value out of feature code until slice 4E can make
- * [com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef] the direct storage input.
+ * Header recognition takes the document's [DocumentPdfRef]; the recogniser owns the readable copy,
+ * so no path crosses this boundary and no feature-side adapter stands between the two.
  */
 class DocumentPdfCommands @Inject constructor(
     private val createA4Copy: CreateA4CopyUseCase,
-    private val recognizeFinalHeader: FinalPreSaveHeaderRecognitionUseCase
+    private val preSaveHeaderRecognizer: PreSaveHeaderRecognizer
 ) {
     suspend fun createA4Copy(documentId: Long): CreateA4CopyResult = createA4Copy(documentId)
 
     suspend fun recognizePreSaveHeader(
-        pdfPath: String,
+        pdfRef: DocumentPdfRef,
         createdAtMillis: Long
-    ): PreSaveHeaderRecognitionResult = recognizeFinalHeader(pdfPath, createdAtMillis)
+    ): PreSaveHeaderRecognitionResult = preSaveHeaderRecognizer.recognize(pdfRef, createdAtMillis)
 }

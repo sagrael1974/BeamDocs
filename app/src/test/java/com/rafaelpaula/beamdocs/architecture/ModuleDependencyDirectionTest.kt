@@ -900,25 +900,11 @@ class ModuleDependencyDirectionTest {
                 removalPlan = "replace the adapter's file-path input with a core:storage logical document contract during the document storage split",
             ),
             FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/FinalPreSaveHeaderRecognitionUseCase.kt",
-                patternIds = setOf("raw-path-api"),
-                owner = "Pre-save OCR boundary",
-                reason = "the existing final header-recognition adapter still carries a file-path value for the local renderer",
-                removalPlan = "move the renderer-facing adapter behind the OCR/storage boundary when pre-save recognition is split from the feature",
-            ),
-            FeaturePlatformBoundaryBaseline(
                 sourceKey = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/ResolvedThumbnail.kt",
                 patternIds = setOf("java-file"),
                 owner = "Document thumbnail boundary",
                 reason = "the presentation model still exposes a File-backed thumbnail while the storage handoff is being narrowed",
                 removalPlan = "replace the File-backed thumbnail representation with a core:storage presentation contract in the thumbnail follow-up",
-            ),
-            FeaturePlatformBoundaryBaseline(
-                sourceKey = "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/StagedPreSaveHeaderRecognitionUseCase.kt",
-                patternIds = setOf("raw-path-api"),
-                owner = "Pre-save OCR boundary",
-                reason = "the staged header-recognition adapter still carries a file-path value for the local renderer",
-                removalPlan = "move the renderer-facing adapter behind the OCR/storage boundary when staged recognition is split from the feature",
             ),
         )
         // Empty by design: every screen and composable in the repository now fits the

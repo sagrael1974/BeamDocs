@@ -33,8 +33,12 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderConfidenceBand
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
@@ -174,6 +178,7 @@ class DocumentDetailViewModelTest {
             fileName = "Scan.pdf",
             fileUri = "secure/scan.bdpdf",
             pdfPath = "secure/scan.bdpdf",
+            pdfRef = PENDING_PDF_REF,
             thumbnailUri = "secure/scan.bdthumb",
             createdAt = 1L,
             pageCount = 1,
@@ -182,11 +187,11 @@ class DocumentDetailViewModelTest {
         )
         val documentsRepository = FakeDocumentsRepository(document)
         val settingsRepository = FakeDocumentSettingsRepository()
-        val recognitionUseCase = BlockingFinalPreSaveHeaderRecognitionUseCase()
+        val recognitionUseCase = BlockingPreSaveHeaderRecognizer()
         val viewModel = createViewModel(
             documentsRepository = documentsRepository,
             settingsRepository = settingsRepository,
-            finalPreSaveHeaderRecognition = recognitionUseCase
+            preSaveHeaderRecognizer = recognitionUseCase
         )
 
         viewModel.loadDocument(7L)
@@ -246,7 +251,7 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
-    fun `pre save header recognition is skipped without a resolved pdf path`() = runTest(dispatcher) {
+    fun `pre save header recognition is skipped without an artifact ref`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
             fileName = "Scan.pdf",
@@ -258,11 +263,11 @@ class DocumentDetailViewModelTest {
             sourceType = SOURCE_TYPE_SCAN,
             isPending = true
         )
-        val recognitionUseCase = FakeFinalPreSaveHeaderRecognitionUseCase()
+        val recognitionUseCase = FakePreSaveHeaderRecognizer()
         val viewModel = createViewModel(
             documentsRepository = FakeDocumentsRepository(document),
             settingsRepository = FakeDocumentSettingsRepository(),
-            finalPreSaveHeaderRecognition = recognitionUseCase
+            preSaveHeaderRecognizer = recognitionUseCase
         )
 
         viewModel.loadDocument(7L)
@@ -270,7 +275,7 @@ class DocumentDetailViewModelTest {
         viewModel.onAction(DocumentDetailAction.StartPreSaveHeaderRecognition)
         runCurrent()
 
-        assertEquals(emptyList<String>(), recognitionUseCase.calls)
+        assertEquals(emptyList<ArtifactRef>(), recognitionUseCase.calls)
         assertEquals(PreSaveHeaderRecognitionStatus.IDLE, viewModel.preSaveHeaderRecognition.value.status)
     }
 
@@ -281,18 +286,19 @@ class DocumentDetailViewModelTest {
             fileName = "Scan.pdf",
             fileUri = "secure/scan.bdpdf",
             pdfPath = "secure/scan.bdpdf",
+            pdfRef = PENDING_PDF_REF,
             thumbnailUri = "secure/scan.bdthumb",
             createdAt = 1L,
             pageCount = 1,
             sourceType = SOURCE_TYPE_SCAN,
             isPending = true
         )
-        val recognitionUseCase = FakeFinalPreSaveHeaderRecognitionUseCase()
+        val recognitionUseCase = FakePreSaveHeaderRecognizer()
         val documentStore = FakeSecureDocumentStore()
         val viewModel = createViewModel(
             documentsRepository = FakeDocumentsRepository(document),
             settingsRepository = FakeDocumentSettingsRepository(),
-            finalPreSaveHeaderRecognition = recognitionUseCase,
+            preSaveHeaderRecognizer = recognitionUseCase,
             documentStore = documentStore
         )
 
@@ -319,7 +325,7 @@ class DocumentDetailViewModelTest {
 
         assertEquals(PreSaveHeaderRecognitionStatus.READY, viewModel.preSaveHeaderRecognition.value.status)
         assertEquals(PreSaveHeaderRecognitionSource.STAGED, viewModel.preSaveHeaderRecognition.value.source)
-        assertEquals(emptyList<String>(), recognitionUseCase.calls)
+        assertEquals(emptyList<ArtifactRef>(), recognitionUseCase.calls)
     }
 
     @Test
@@ -1501,7 +1507,7 @@ class DocumentDetailViewModelTest {
         documentsRepository: DocumentsRepository,
         settingsRepository: DocumentSettingsRepository,
         ocrScheduler: OcrScheduler = FakeOcrScheduler(),
-        finalPreSaveHeaderRecognition: FinalPreSaveHeaderRecognitionUseCase = FakeFinalPreSaveHeaderRecognitionUseCase(),
+        preSaveHeaderRecognizer: PreSaveHeaderRecognizer = FakePreSaveHeaderRecognizer(),
         documentStore: FakeSecureDocumentStore = FakeSecureDocumentStore(),
         foldersRepository: FoldersRepository = FakeFoldersRepository(),
         correctionMemoryRepository: CorrectionMemoryRepository = FakeCorrectionMemoryRepository(),
@@ -1542,7 +1548,7 @@ class DocumentDetailViewModelTest {
                     proAccessManager = proAccessManager
                 )
             ),
-            recognizeFinalHeader = finalPreSaveHeaderRecognition
+            preSaveHeaderRecognizer = preSaveHeaderRecognizer
         )
         val smartOrganization = DocumentSmartOrganizationCommands(
             documentsRepository = documentsRepository,
@@ -1636,24 +1642,26 @@ class DocumentDetailViewModelTest {
     }
 }
 
-private class FakeFinalPreSaveHeaderRecognitionUseCase(
+private val PENDING_PDF_REF = DocumentPdfRef(ArtifactId("11111111-1111-4111-8111-111111111111"))
+
+private class FakePreSaveHeaderRecognizer(
     private val result: PreSaveHeaderRecognitionResult = PreSaveHeaderRecognitionResult(
         status = PreSaveHeaderRecognitionStatus.NO_SIGNAL
     )
-) : FinalPreSaveHeaderRecognitionUseCase {
-    val calls = mutableListOf<String>()
+) : PreSaveHeaderRecognizer {
+    val calls = mutableListOf<ArtifactRef>()
 
-    override suspend fun invoke(pdfPath: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
-        calls += pdfPath
+    override suspend fun recognize(ref: ArtifactRef, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
+        calls += ref
         return result
     }
 }
 
-private class BlockingFinalPreSaveHeaderRecognitionUseCase : FinalPreSaveHeaderRecognitionUseCase {
+private class BlockingPreSaveHeaderRecognizer : PreSaveHeaderRecognizer {
     var calls = 0
         private set
 
-    override suspend fun invoke(pdfPath: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
+    override suspend fun recognize(ref: ArtifactRef, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
         calls += 1
         awaitCancellation()
     }

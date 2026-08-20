@@ -245,7 +245,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
             val result = try {
                 stagedPreSaveHeaderRecognition(
                     sessionId = session.sessionId,
-                    stagedPdfPath = session.stagedPdfPath,
+                    stagedPdfRef = session.stagedPdf,
                     createdAtMillis = session.createdAt
                 )
             } catch (error: CancellationException) {

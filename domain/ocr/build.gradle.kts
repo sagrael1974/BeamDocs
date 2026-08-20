@@ -3,5 +3,7 @@ plugins {
 }
 
 dependencies {
+    api(project(":core:artifact"))
+
     implementation(libs.kotlinx.serialization.json)
 }

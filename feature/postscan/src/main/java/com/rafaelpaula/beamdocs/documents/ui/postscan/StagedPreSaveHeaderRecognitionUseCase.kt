@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -19,25 +18,30 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 
 interface StagedPreSaveHeaderRecognitionUseCase {
-    /** [stagedPdfPath] is the resolved staged file; `null` yields [PreSaveHeaderRecognitionStatus.NO_SIGNAL]. */
+    /** [stagedPdfRef] is the session's staged artifact; `null` yields [PreSaveHeaderRecognitionStatus.NO_SIGNAL]. */
     suspend operator fun invoke(
         sessionId: String,
-        stagedPdfPath: String?,
+        stagedPdfRef: StagedPdfRef?,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult
 }
 
+/**
+ * Kept in the feature rather than pushed into the recogniser because its four telemetry events are
+ * named `presave_header_staged_*`: one recogniser now serves both the staged and the final path, so
+ * moving these down would emit staged-named events for final runs.
+ */
+
 class DefaultStagedPreSaveHeaderRecognitionUseCase @Inject constructor(
-    private val documentStore: SecureDocumentStore,
     private val recognizer: PreSaveHeaderRecognizer,
     private val privacyLogger: PrivacyLogger
 ) : StagedPreSaveHeaderRecognitionUseCase {
     override suspend operator fun invoke(
         sessionId: String,
-        stagedPdfPath: String?,
+        stagedPdfRef: StagedPdfRef?,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult {
-        if (stagedPdfPath == null) {
+        if (stagedPdfRef == null) {
             return PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.NO_SIGNAL)
         }
         val startedAt = System.currentTimeMillis()
@@ -46,12 +50,7 @@ class DefaultStagedPreSaveHeaderRecognitionUseCase @Inject constructor(
             PrivacyMetadata.of("source" to PrivacySafeString.safe(SOURCE_STAGED))
         )
         val result = runCatching {
-            documentStore.withReadablePdfSuspending(stagedPdfPath, ReadablePdfPurpose.OCR) { readablePdf ->
-                recognizer.recognize(
-                    readablePdfPath = readablePdf.absolutePath,
-                    createdAtMillis = createdAtMillis
-                )
-            } ?: PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.NO_SIGNAL)
+            recognizer.recognize(ref = stagedPdfRef, createdAtMillis = createdAtMillis)
         }.getOrElse { error ->
             if (error is CancellationException) throw error
             PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)

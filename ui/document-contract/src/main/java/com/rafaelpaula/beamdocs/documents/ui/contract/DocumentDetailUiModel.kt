@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
+import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
@@ -40,6 +41,12 @@ data class DocumentDetailUiModel(
      * [DocumentItem.pdfPath].
      */
     val pdfPath: String? = null,
+    /**
+     * The document's artifact reference, or `null` when the document has no registered artifact.
+     * Storage-facing work that must not name a file takes this instead of [pdfPath] — see
+     * [DocumentItem.pdfRef].
+     */
+    val pdfRef: DocumentPdfRef? = null,
     val ocrStatus: OcrStatus,
     val extractedText: String?,
     val ocrLayoutJson: String? = null,
@@ -107,6 +114,7 @@ fun DocumentItem.toDetailUiModel(
         thumbnailUri = thumbnailUri,
         fileUri = fileUri,
         pdfPath = pdfPath,
+        pdfRef = pdfRef,
         ocrStatus = ocrStatus,
         extractedText = extractedText,
         ocrLayoutJson = ocrLayoutJson,

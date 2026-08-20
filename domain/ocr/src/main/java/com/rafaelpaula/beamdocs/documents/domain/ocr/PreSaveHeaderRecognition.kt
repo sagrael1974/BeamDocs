@@ -1,7 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.domain.ocr
 
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+
 interface PreSaveHeaderRecognizer {
-    suspend fun recognize(readablePdfPath: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult
+    /**
+     * Recognises the header of the artifact [ref] points at. The recogniser owns the readable copy,
+     * so no caller passes a path and no caller resolves absence: an unresolvable or unreadable
+     * artifact yields [PreSaveHeaderRecognitionStatus.NO_SIGNAL].
+     */
+    suspend fun recognize(ref: ArtifactRef, createdAtMillis: Long): PreSaveHeaderRecognitionResult
 
     suspend fun prewarm() = Unit
 }

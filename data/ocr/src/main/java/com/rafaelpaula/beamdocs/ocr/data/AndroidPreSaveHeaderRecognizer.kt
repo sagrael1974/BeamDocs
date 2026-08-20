@@ -11,6 +11,9 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.usePage
 import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -38,6 +41,7 @@ import javax.inject.Singleton
 
 @Singleton
 class AndroidPreSaveHeaderRecognizer @Inject constructor(
+    private val artifactStore: DocumentArtifactStore,
     private val analyzer: DocumentIntelligenceAnalyzer,
     private val privacyLogger: PrivacyLogger
 ) : PreSaveHeaderRecognizer {
@@ -66,15 +70,26 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         }
     }
 
+    /**
+     * The readable copy is owned by [artifactStore]: it exists for the duration of the block and is
+     * cleaned up afterwards, so this recogniser never sees a path and never resolves absence itself.
+     * The render and ML Kit work runs on [Dispatchers.IO].
+     */
     override suspend fun recognize(
-        readablePdfPath: String,
+        ref: ArtifactRef,
+        createdAtMillis: Long
+    ): PreSaveHeaderRecognitionResult = PreSaveHeaderReadOutcome.of {
+        artifactStore.withReadableArtifact(ref, ReadablePdfPurpose.OCR) { readablePdf ->
+            recognizeReadablePdf(readablePdf, createdAtMillis)
+        }
+    }
+
+    private suspend fun recognizeReadablePdf(
+        pdfFile: File,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult = withContext(Dispatchers.IO) {
         val startedAt = System.currentTimeMillis()
         runCatching {
-            val pdfFile = File(readablePdfPath)
-            if (!pdfFile.exists()) return@withContext noSignal(startedAt, "missing")
-
             ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                 PdfRenderer(pfd).usePdfRenderer { renderer ->
                     if (renderer.pageCount <= 0) return@withContext noSignal(startedAt, "empty")
