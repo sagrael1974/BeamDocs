@@ -114,7 +114,9 @@ internal fun AddReminderSheet(
                 onDismiss = onDismiss,
                 onSave = {
                     hasTriedSave = true
-                    if (isTitleValid) {
+                    // The refresh must not run before the title check, or a blocked save would
+                    // silently drop an option the user can still see offered.
+                    if (isTitleValid && state.confirmSelection()) {
                         onSave(
                             PostScanReminderDraft(
                                 existingReminderId = existingReminder?.reminderId,

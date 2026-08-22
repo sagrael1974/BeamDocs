@@ -24,19 +24,23 @@ import java.time.ZoneId
  * date or time change re-resolves the selected offset through [ReminderSchedulePolicy], so an
  * option whose moment just became unreachable cannot stay selected.
  *
- * [now] is captured once per sheet. A sheet that stays open past a reminder moment therefore keeps
- * its options - reopening re-reads the clock.
+ * The clock is read when the sheet opens and again in [confirmSelection], so a sheet left open past
+ * the moment it was offering does not save a promise the scheduler immediately cancels.
  */
 @Stable
 class ReminderSheetState internal constructor(
     initialDueDate: LocalDate,
     initialReminderTime: LocalTime,
     initialOption: DocumentReminderOption,
-    private val now: Instant,
-    private val zone: ZoneId
+    initialNow: Instant,
+    private val clock: Clock
 ) {
+    private val zone: ZoneId = clock.zone
+
+    private var now: Instant by mutableStateOf(initialNow)
+
     /** The local date [now] falls on. The earliest date a due-date picker may offer. */
-    val today: LocalDate = now.atZone(zone).toLocalDate()
+    val today: LocalDate get() = now.atZone(zone).toLocalDate()
 
     var dueDate: LocalDate by mutableStateOf(initialDueDate)
         private set
@@ -71,6 +75,23 @@ class ReminderSheetState internal constructor(
         showTimePicker = false
     }
 
+    /**
+     * Re-reads the clock, re-resolves the selection against it and reports whether the option the
+     * user is looking at survived.
+     *
+     * A sheet can outlive the moment it was offering: the option was reachable when the sheet
+     * opened and is not any more by the time Save is tapped. Saving it anyway would store a
+     * reminder the scheduler cancels on the spot, after the UI has already promised it. Refreshing
+     * here turns that into something the user can see - the option renders as passed and the
+     * selection falls back - and the caller declines the save so the choice is made again.
+     */
+    fun confirmSelection(): Boolean {
+        val chosen = reminderOption
+        now = clock.instant()
+        resolveSelection()
+        return reminderOption == chosen
+    }
+
     private fun resolveSelection() {
         reminderOption = ReminderSchedulePolicy.resolveSelection(
             current = reminderOption,
@@ -86,10 +107,11 @@ class ReminderSheetState internal constructor(
  * The holder is rebuilt whenever the reminder being edited changes, so reopening the sheet on a
  * different reminder never shows the previous one's date, time or offset.
  *
- * **The clock is read here and nowhere else.** The sheets used to call `Instant.now()` and
- * `ZoneId.systemDefault()` themselves, which put a non-deterministic platform read in two screen
- * composables. It now happens once, behind an injectable [clock], so a caller that needs a fixed
- * clock - a test, a preview - passes one instead of working around the system default.
+ * **No sheet reads the platform clock itself.** The sheets used to call `Instant.now()` and
+ * `ZoneId.systemDefault()`, which put a non-deterministic platform read in two screen composables.
+ * Both reads - opening the sheet and confirming it - now go through the injectable [clock], so a
+ * caller that needs a fixed clock - a test, a preview - passes one instead of working around the
+ * system default.
  *
  * [initialDueDate] receives today, because each sheet starts from a different date: Detail opens on
  * the stored date or today, the review opens on the OCR candidate or tomorrow.
@@ -101,9 +123,8 @@ fun rememberReminderSheetState(
     clock: Clock = Clock.systemDefaultZone(),
     initialDueDate: (today: LocalDate) -> LocalDate
 ): ReminderSheetState {
-    val zone: ZoneId = clock.zone
     val now: Instant = remember(clock) { clock.instant() }
-    val today: LocalDate = remember(now, zone) { now.atZone(zone).toLocalDate() }
+    val today: LocalDate = remember(now, clock) { now.atZone(clock.zone).toLocalDate() }
     val startDueDate = initialDueDate(today)
     return remember(startDueDate, initialReminderTimeIso, initialOption, now) {
         val reminderTime = ReminderSchedulePolicy.timeForDisplay(initialReminderTimeIso)
@@ -115,10 +136,10 @@ fun rememberReminderSheetState(
                 dueDate = startDueDate.toReminderIsoDate(),
                 reminderTime = reminderTime.toReminderIsoTime(),
                 now = now,
-                zone = zone
+                zone = clock.zone
             ),
-            now = now,
-            zone = zone
+            initialNow = now,
+            clock = clock
         )
     }
 }

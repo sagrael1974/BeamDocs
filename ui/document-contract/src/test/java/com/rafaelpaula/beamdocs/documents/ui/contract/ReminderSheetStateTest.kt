@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderSchedulePolicy
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -78,6 +79,59 @@ class ReminderSheetStateTest {
     }
 
     @Test
+    fun `confirming keeps a selection whose moment is still reachable`() {
+        val state = state(initialReminderTimeIso = null, initialOption = DocumentReminderOption.ONE_DAY)
+
+        assertTrue(state.confirmSelection())
+        assertEquals(DocumentReminderOption.ONE_DAY, state.reminderOption)
+    }
+
+    @Test
+    fun `confirming declines a selection whose moment passed while the sheet was open`() {
+        // The sheet opened at 08:30 offering 09:00 today; the user saves at 09:05.
+        val clock = MovableClock(now, zone)
+        val state = state(
+            initialReminderTimeIso = null,
+            initialOption = DocumentReminderOption.ONE_DAY,
+            clock = clock
+        )
+        assertTrue(state.availabilityOf(DocumentReminderOption.ONE_DAY))
+
+        clock.current = LocalDateTime.parse("2026-06-14T09:05").atZone(zone).toInstant()
+
+        assertFalse(state.confirmSelection())
+        assertFalse(state.availabilityOf(DocumentReminderOption.ONE_DAY))
+        assertFalse(state.reminderOption == DocumentReminderOption.ONE_DAY)
+        assertTrue(state.availabilityOf(state.reminderOption))
+    }
+
+    @Test
+    fun `confirming a second time accepts the fallback the first one left`() {
+        val clock = MovableClock(now, zone)
+        val state = state(
+            initialReminderTimeIso = null,
+            initialOption = DocumentReminderOption.ONE_DAY,
+            clock = clock
+        )
+        clock.current = LocalDateTime.parse("2026-06-14T09:05").atZone(zone).toInstant()
+        assertFalse(state.confirmSelection())
+
+        assertTrue(state.confirmSelection())
+    }
+
+    @Test
+    fun `today follows the refreshed clock across midnight`() {
+        val clock = MovableClock(now, zone)
+        val state = state(initialReminderTimeIso = null, clock = clock)
+        assertEquals(LocalDate.parse("2026-06-14"), state.today)
+
+        clock.current = LocalDateTime.parse("2026-06-15T00:10").atZone(zone).toInstant()
+        state.confirmSelection()
+
+        assertEquals(LocalDate.parse("2026-06-15"), state.today)
+    }
+
+    @Test
     fun `today is derived from now in the sheet's zone`() {
         // 08:30 Warsaw on 2026-06-14; the picker must not offer an earlier day.
         assertEquals(LocalDate.parse("2026-06-14"), state(initialReminderTimeIso = null).today)
@@ -103,12 +157,20 @@ class ReminderSheetStateTest {
     private fun state(
         initialReminderTimeIso: String?,
         initialOption: DocumentReminderOption = DocumentReminderOption.ONE_DAY,
-        initialDueDate: LocalDate = dueDate
+        initialDueDate: LocalDate = dueDate,
+        clock: Clock = Clock.fixed(now, zone)
     ): ReminderSheetState = ReminderSheetState(
         initialDueDate = initialDueDate,
         initialReminderTime = ReminderSchedulePolicy.timeForDisplay(initialReminderTimeIso),
         initialOption = initialOption,
-        now = now,
-        zone = zone
+        initialNow = now,
+        clock = clock
     )
+
+    /** A clock the test moves forward, standing in for a sheet the user leaves open. */
+    private class MovableClock(var current: Instant, private val zone: ZoneId) : Clock() {
+        override fun getZone(): ZoneId = zone
+        override fun withZone(zone: ZoneId): Clock = MovableClock(current, zone)
+        override fun instant(): Instant = current
+    }
 }

@@ -102,15 +102,19 @@ internal fun AddOrEditReminderSheet(
             ReminderSheetActions(
                 onDismiss = onDismiss,
                 onSave = {
-                    onSave(
-                        DetailReminderDraft(
-                            existingReminderId = existingReminder?.reminderId,
-                            dueDate = state.dueDateIso,
-                            reminderTime = state.reminderTimeIso,
-                            reminderOption = state.reminderOption,
-                            source = existingReminder?.source ?: DocumentReminderSource.MANUAL
+                    // A sheet left open can outlive the moment it was offering; the refresh either
+                    // confirms the choice or shows it as passed instead of saving a dead promise.
+                    if (state.confirmSelection()) {
+                        onSave(
+                            DetailReminderDraft(
+                                existingReminderId = existingReminder?.reminderId,
+                                dueDate = state.dueDateIso,
+                                reminderTime = state.reminderTimeIso,
+                                reminderOption = state.reminderOption,
+                                source = existingReminder?.source ?: DocumentReminderSource.MANUAL
+                            )
                         )
-                    )
+                    }
                 }
             )
         }
