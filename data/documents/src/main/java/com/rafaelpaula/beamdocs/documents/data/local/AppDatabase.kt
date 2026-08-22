@@ -34,7 +34,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingSmartSummar
         PendingArtifactLocatorEntity::class,
         PendingSmartSummaryCleanupEntity::class
     ],
-    version = 28,
+    version = 29,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -536,6 +536,17 @@ abstract class AppDatabase : RoomDatabase() {
                     "CREATE UNIQUE INDEX IF NOT EXISTS `index_document_reminders_documentId` " +
                         "ON `document_reminders` (`documentId`)"
                 )
+            }
+        }
+
+        /**
+         * Adds the optional local reminder time. A `NULL` keeps the historical behaviour: the
+         * reminder fires at 09:00 local time, so no row has to be rewritten and the column needs
+         * no default.
+         */
+        val MIGRATION_28_29 = object : Migration(28, 29) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE document_reminders ADD COLUMN reminderTime TEXT")
             }
         }
 

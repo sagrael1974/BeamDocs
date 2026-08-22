@@ -856,6 +856,31 @@ class AppDatabaseMigrationTest {
         )
     }
 
+    @Test
+    fun migrate28To29AddsNullableReminderTimeAndKeepsExistingRows() {
+        helper.createDatabase(TEST_DB, 28).apply {
+            insertReminderMigrationDocument(id = 1, fileName = "Invoice.pdf")
+            insertVersion27Reminder("only", documentId = 1, dueDate = "2026-06-01", createdAt = 10)
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            29,
+            true,
+            AppDatabase.MIGRATION_28_29
+        )
+
+        assertTableHasColumn(db, "document_reminders", "reminderTime")
+        // A migrated row carries no time, which the policy reads as the default 09:00.
+        db.query("SELECT reminderId, reminderTime FROM document_reminders").use { cursor ->
+            assertEquals(1, cursor.count)
+            assertTrue(cursor.moveToFirst())
+            assertEquals("only", cursor.getString(0))
+            assertTrue(cursor.isNull(1))
+        }
+    }
+
     private fun SupportSQLiteDatabase.insertVersion27Reminder(
         reminderId: String,
         documentId: Long,

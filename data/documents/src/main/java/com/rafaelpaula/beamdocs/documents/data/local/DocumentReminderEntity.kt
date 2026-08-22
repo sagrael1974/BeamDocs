@@ -28,6 +28,7 @@ data class DocumentReminderEntity(
     val documentId: Long,
     val title: String,
     val dueDate: String,
+    val reminderTime: String? = null,
     val reminderOption: DocumentReminderOption,
     val source: DocumentReminderSource,
     val isPending: Boolean,

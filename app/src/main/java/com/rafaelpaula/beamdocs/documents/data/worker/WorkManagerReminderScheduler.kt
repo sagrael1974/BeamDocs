@@ -25,6 +25,7 @@ class WorkManagerReminderScheduler(
         val reminderAt = ReminderSchedulePolicy.scheduleAt(
             dueDate = reminder.dueDate,
             option = reminder.reminderOption,
+            reminderTime = reminder.reminderTime,
             now = now,
             zone = clock.zone
         )
