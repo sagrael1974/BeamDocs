@@ -558,6 +558,37 @@ the linked document on tap, and can delete a reminder with best-effort
 cancellation of its scheduled WorkManager reminder. Status is calculated from
 the local device calendar date, not reminder permission or WorkManager state.
 
+#### Reminder scheduling semantics
+
+A reminder is a local due date, an optional local notification time and an
+offset option. Both reminder sheets - Detail and PostScanReview - expose the
+same three rows and follow the same rules:
+
+- A document owns exactly one reminder. Reopening a sheet edits the existing
+  record; it never adds a second one.
+- The notification time is stored as `HH:mm` and defaults to 09:00 when absent.
+  An unusable stored value is shown and scheduled as 09:00 rather than as a
+  reminder that can never fire.
+- Local means local to the device's current time zone, evaluated when the work
+  is scheduled - not a fixed offset captured at save time.
+- Changing either the date or the time re-resolves the offset options. An option
+  whose moment has already passed stays visible but disabled, so the sheet
+  explains the gap instead of hiding it; a selected option that becomes
+  unreachable is replaced, never silently kept.
+- Nothing fires immediately. A moment that is not strictly in the future
+  enqueues no work and cancels work that already exists.
+- Scheduling uses WorkManager only. No exact alarms, no repeating alarms, no
+  snooze and no catch-up for a reminder whose moment passed while the device was
+  off.
+- A reboot, a manual clock change or a time-zone change re-derives every
+  committed reminder's moment in the zone that is current then, and cancels work
+  that is no longer reachable. Pending reminders are excluded - the post-scan
+  save is what schedules those.
+- Tapping a due-date notification opens that document. The request is held, not
+  discarded, while the shell cannot navigate (startup, App Lock, onboarding),
+  and is never consumed while a scan or import is in progress - an in-flight
+  acquisition must not be interrupted by a notification.
+
 ### Document Detail
 
 Detail is the saved-document workspace, not the main post-scan decision screen:
@@ -601,8 +632,8 @@ Primary action rules:
 
 - Share -> BeamDocs share path
 - Sign -> sign document when eligible
-- Reminder -> add/edit/delete one local due date; v1 stores date/reminder option
-  only, without a note field
+- Reminder -> add/edit/delete one local due date; v1 stores date, notification
+  time and reminder option only, without a note field
 - OCR action row -> persistent in-layout OCR panel with collapsed, half and
   expanded states, selectable text, copy/share/retry and accessibility actions
 - overflow Open externally -> external PDF viewer via explicit user choice only
@@ -797,7 +828,9 @@ Background process quality rules:
   staged restore, merge-as-new semantics, cache cleanup and privacy-safe errors.
 - Due-date notifications are part of the privacy surface. They must avoid raw
   OCR text, entity values, paths, SAF URIs, backup details and technical errors;
-  lock-screen preview behavior should be rechecked before release.
+  lock-screen preview behavior should be rechecked before release. The intent
+  that opens a document from a notification addresses the activity explicitly
+  and carries no document title or reminder identifier in its data URI.
 
 ## Stable Keys
 
