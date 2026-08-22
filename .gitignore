@@ -57,3 +57,6 @@ __pycache__/
 # Local IDE/device state and downloaded font source packages.
 /.idea/deviceManager.xml
 /Fonts/
+
+# Session-Zusammenfassungen der /compact-chat-Skill.
+/.claude/compaction/
