@@ -486,6 +486,7 @@
     <string name="reminder_sheet_body">Enregistrez une &#233;ch&#233;ance locale pour ce document. BeamDocs peut vous rappeler environ un jour avant.</string>
     <string name="reminder_title_label">Titre</string>
     <string name="reminder_due_date_label">&#201;ch&#233;ance</string>
+    <string name="reminder_time_label">Heure de la notification</string>
     <string name="reminder_offset_title">Rappel</string>
     <string name="reminder_option_none">Aucun rappel</string>
     <string name="reminder_option_same_day">Le jour de l\'&#233;ch&#233;ance</string>

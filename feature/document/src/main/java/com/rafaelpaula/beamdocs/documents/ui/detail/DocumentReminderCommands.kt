@@ -47,6 +47,7 @@ class DocumentReminderCommands @Inject constructor(
             documentId = request.documentId,
             title = request.title.trim().ifBlank { request.fallbackTitle },
             dueDate = request.dueDate,
+            reminderTime = request.reminderTime,
             reminderOption = request.reminderOption,
             source = request.source,
             isPending = request.isPending,
@@ -80,6 +81,8 @@ data class DocumentReminderRequest(
     /** Used when [title] is blank — the document's display name. */
     val fallbackTitle: String,
     val dueDate: String,
+    /** Local `HH:mm`, or null for the default 09:00. */
+    val reminderTime: String?,
     val reminderOption: DocumentReminderOption,
     val source: DocumentReminderSource,
     val isPending: Boolean

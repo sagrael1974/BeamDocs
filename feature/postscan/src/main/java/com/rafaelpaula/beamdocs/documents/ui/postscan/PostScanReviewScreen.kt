@@ -315,6 +315,7 @@ private fun rememberPostScanReviewActions(
                             existingReminderId = draft.existingReminderId,
                             title = draft.title,
                             dueDate = draft.dueDate,
+                            reminderTime = draft.reminderTime,
                             reminderOption = draft.reminderOption,
                             source = draft.source,
                             notification = notification

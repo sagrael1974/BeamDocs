@@ -105,6 +105,14 @@ object ReminderSchedulePolicy {
             ?: defaultOption(dueDate, reminderTime, now, zone)
     }
 
+    /**
+     * The local time a sheet shows for [reminderTime]. An absent value is the
+     * default 09:00; an unusable one falls back to it too, so a corrupt row is
+     * still editable instead of showing nothing.
+     */
+    fun timeForDisplay(reminderTime: String?): LocalTime =
+        reminderTime.parseTimeOrNull() ?: DEFAULT_TIME
+
     private fun String?.parseDateOrNull(): LocalDate? =
         this?.takeIf { it.isNotBlank() }?.let {
             try {

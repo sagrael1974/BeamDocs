@@ -577,6 +577,7 @@
     <string name="reminder_sheet_body">Save a local due date for this document. BeamDocs can remind you about a day before.</string>
     <string name="reminder_title_label">Title</string>
     <string name="reminder_due_date_label">Due date</string>
+    <string name="reminder_time_label">Notification time</string>
     <string name="reminder_offset_title">Reminder</string>
     <string name="reminder_option_none">No reminder</string>
     <string name="reminder_option_same_day">On due date</string>

@@ -16,7 +16,9 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,6 +32,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -135,6 +138,46 @@ fun ReminderDatePickerDialog(
     }
 }
 
+/**
+ * The notification-time picker. The 12/24-hour presentation is left to
+ * Material 3, which reads the device setting itself - the sheets are feature
+ * sources and must not reach for an Android system service to ask.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReminderTimePickerDialog(
+    selectedTime: LocalTime,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalTime) -> Unit
+) {
+    val timePickerState = rememberTimePickerState(
+        initialHour = selectedTime.hour,
+        initialMinute = selectedTime.minute
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(LocalTime.of(timePickerState.hour, timePickerState.minute)) }
+            ) {
+                Text(stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    ) {
+        TimePicker(
+            state = timePickerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(BeamUi.space16)
+        )
+    }
+}
+
 fun DocumentReminderOption.labelRes(): Int = when (this) {
     DocumentReminderOption.NONE -> R.string.reminder_option_none
     DocumentReminderOption.SAME_DAY -> R.string.reminder_option_same_day
@@ -148,6 +191,13 @@ fun LocalDate.formatLocalizedDate(): String =
 
 fun LocalDate.toReminderIsoDate(): String =
     format(DateTimeFormatter.ISO_LOCAL_DATE)
+
+fun LocalTime.formatLocalizedTime(): String =
+    format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+
+/** The "HH:mm" form the reminder row stores and the schedule policy parses. */
+fun LocalTime.toReminderIsoTime(): String =
+    format(DateTimeFormatter.ofPattern("HH:mm"))
 
 fun LocalDate.toUtcDatePickerMillis(): Long =
     atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()

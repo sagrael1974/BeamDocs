@@ -33,6 +33,7 @@ class DocumentDetailReminderActions @Inject constructor(
             title = action.title,
             fallbackTitle = doc.displayName,
             dueDate = action.dueDate,
+            reminderTime = action.reminderTime,
             reminderOption = action.reminderOption,
             source = action.source,
             isPending = doc.isPending

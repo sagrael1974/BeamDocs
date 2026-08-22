@@ -582,6 +582,7 @@
     <string name="reminder_sheet_body">Zapisz lokalny termin dla tego dokumentu. BeamDocs może przypomnieć około dzień wcześniej.</string>
     <string name="reminder_title_label">Tytuł</string>
     <string name="reminder_due_date_label">Data terminu</string>
+    <string name="reminder_time_label">Godzina powiadomienia</string>
     <string name="reminder_offset_title">Przypomnienie</string>
     <string name="reminder_option_none">Bez przypomnienia</string>
     <string name="reminder_option_same_day">W dniu terminu</string>

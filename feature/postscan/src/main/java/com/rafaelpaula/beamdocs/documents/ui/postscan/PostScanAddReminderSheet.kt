@@ -37,12 +37,13 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderOptionAvailability
-import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderSchedulePolicy
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailReminderUiModel
-import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderDatePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderOptionRow
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetPickers
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetState
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
-import com.rafaelpaula.beamdocs.documents.ui.contract.toReminderIsoDate
+import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedTime
+import com.rafaelpaula.beamdocs.documents.ui.contract.rememberReminderSheetState
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -70,32 +71,16 @@ internal fun AddReminderSheet(
     val zone = remember { ZoneId.systemDefault() }
     val now = remember { Instant.now() }
     val today = remember { LocalDate.now(zone) }
-    val prefillDueDate = existingReminder?.dueDateIso ?: initialDueDate
-    var dueDate by remember(prefillDueDate) {
-        mutableStateOf(reminderInitialDueDate(prefillDueDate, today))
-    }
-    var reminderOption by remember(existingReminder?.reminderOption) {
-        mutableStateOf(
-            ReminderSchedulePolicy.resolveSelection(
-                current = existingReminder?.reminderOption,
-                dueDate = dueDate.toReminderIsoDate(),
-                now = now,
-                zone = zone
-            )
-        )
-    }
-    val reminderOptions = remember(dueDate) {
-        ReminderSchedulePolicy.availability(
-            dueDate = dueDate.toReminderIsoDate(),
-            now = now,
-            zone = zone
-        )
-    }
-    var showDatePicker by remember { mutableStateOf(false) }
+    val state = rememberReminderSheetState(
+        initialDueDate = reminderInitialDueDate(existingReminder?.dueDateIso ?: initialDueDate, today),
+        initialReminderTimeIso = existingReminder?.reminderTimeIso,
+        initialOption = existingReminder?.reminderOption,
+        now = now,
+        zone = zone
+    )
     var hasTriedSave by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isTitleValid = title.isNotBlank()
-    val formattedDueDate = remember(dueDate) { dueDate.formatLocalizedDate() }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -122,14 +107,11 @@ internal fun AddReminderSheet(
                 maxLines = 2,
                 isError = hasTriedSave && !isTitleValid
             )
-            ReminderDueDateRow(
-                formattedDueDate = formattedDueDate,
-                onClick = { showDatePicker = true }
-            )
+            ReminderScheduleRows(state = state)
             ReminderOffsetOptions(
-                options = reminderOptions,
-                selected = reminderOption,
-                onSelect = { reminderOption = it }
+                options = state.options,
+                selected = state.reminderOption,
+                onSelect = { state.reminderOption = it }
             )
             ReminderDeleteAction(
                 reminderId = existingReminder?.reminderId,
@@ -144,8 +126,9 @@ internal fun AddReminderSheet(
                             PostScanReminderDraft(
                                 existingReminderId = existingReminder?.reminderId,
                                 title = title.trim(),
-                                dueDate = dueDate.toReminderIsoDate(),
-                                reminderOption = reminderOption,
+                                dueDate = state.dueDateIso,
+                                reminderTime = state.reminderTimeIso,
+                                reminderOption = state.reminderOption,
                                 source = existingReminder?.source ?: source
                             )
                         )
@@ -155,23 +138,24 @@ internal fun AddReminderSheet(
         }
     }
 
-    if (showDatePicker) {
-        ReminderDatePickerDialog(
-            selectedDate = dueDate,
-            minDate = today,
-            onDismiss = { showDatePicker = false },
-            onConfirm = { selectedDate ->
-                dueDate = selectedDate
-                reminderOption = ReminderSchedulePolicy.resolveSelection(
-                    current = reminderOption,
-                    dueDate = selectedDate.toReminderIsoDate(),
-                    now = now,
-                    zone = zone
-                )
-                showDatePicker = false
-            }
-        )
-    }
+    ReminderSheetPickers(state = state, minDate = today)
+}
+
+/** The due date and the notification time, each opening its own picker. */
+@Composable
+private fun ReminderScheduleRows(state: ReminderSheetState) {
+    val formattedDueDate = remember(state.dueDate) { state.dueDate.formatLocalizedDate() }
+    val formattedTime = remember(state.reminderTime) { state.reminderTime.formatLocalizedTime() }
+    ReminderValueRow(
+        label = stringResource(R.string.reminder_due_date_label),
+        value = formattedDueDate,
+        onClick = { state.showDatePicker = true }
+    )
+    ReminderValueRow(
+        label = stringResource(R.string.reminder_time_label),
+        value = formattedTime,
+        onClick = { state.showTimePicker = true }
+    )
 }
 
 /** Only an existing reminder can be removed, so the row is absent while one is being created. */
@@ -206,9 +190,11 @@ private fun ReminderSheetHeader() {
     )
 }
 
+/** A tappable value row; tapping anywhere on it opens the matching picker. */
 @Composable
-private fun ReminderDueDateRow(
-    formattedDueDate: String,
+private fun ReminderValueRow(
+    label: String,
+    value: String,
     onClick: () -> Unit
 ) {
     Surface(
@@ -231,12 +217,12 @@ private fun ReminderDueDateRow(
             )
             Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
                 Text(
-                    text = stringResource(R.string.reminder_due_date_label),
+                    text = label,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = formattedDueDate,
+                    text = value,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -306,6 +292,8 @@ data class PostScanReminderDraft(
     val existingReminderId: String?,
     val title: String,
     val dueDate: String,
+    /** Local `HH:mm`, or null for the default 09:00. */
+    val reminderTime: String?,
     val reminderOption: DocumentReminderOption,
     val source: DocumentReminderSource
 )

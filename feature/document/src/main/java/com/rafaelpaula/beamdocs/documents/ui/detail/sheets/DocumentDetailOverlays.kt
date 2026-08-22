@@ -260,15 +260,16 @@ private fun DetailReminderSheet(
             overlays.reminderToDelete = reminder
             overlays.showReminderSheet = false
         },
-        onSave = { reminderId, dueDate, reminderOption, source ->
-            reminderNotificationHost.onSaveRequested(reminderOption) { notification ->
+        onSave = { draft ->
+            reminderNotificationHost.onSaveRequested(draft.reminderOption) { notification ->
                 onAction(
                     DocumentDetailAction.AddDocumentReminder(
-                        existingReminderId = reminderId,
+                        existingReminderId = draft.existingReminderId,
                         title = document.displayName,
-                        dueDate = dueDate,
-                        reminderOption = reminderOption,
-                        source = source,
+                        dueDate = draft.dueDate,
+                        reminderTime = draft.reminderTime,
+                        reminderOption = draft.reminderOption,
+                        source = draft.source,
                         notification = notification
                     )
                 )

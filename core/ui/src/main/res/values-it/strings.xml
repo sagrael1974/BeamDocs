@@ -501,6 +501,7 @@
     <string name="reminder_sheet_body">Salva una scadenza locale per questo documento. BeamDocs pu&#242; ricordartela circa un giorno prima.</string>
     <string name="reminder_title_label">Titolo</string>
     <string name="reminder_due_date_label">Scadenza</string>
+    <string name="reminder_time_label">Ora della notifica</string>
     <string name="reminder_offset_title">Promemoria</string>
     <string name="reminder_option_none">Nessun promemoria</string>
     <string name="reminder_option_same_day">Il giorno della scadenza</string>

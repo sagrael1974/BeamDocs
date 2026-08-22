@@ -1405,6 +1405,7 @@ class DocumentDetailViewModelTest {
             DocumentDetailAction.AddDocumentReminder(
                 title = "Invoice",
                 dueDate = "2026-07-05",
+                reminderTime = "18:30",
                 reminderOption = DocumentReminderOption.ONE_DAY,
                 source = DocumentReminderSource.MANUAL,
                 notification = ReminderNotificationState.Available
@@ -1416,6 +1417,7 @@ class DocumentDetailViewModelTest {
         assertEquals(7L, savedReminder.documentId)
         assertEquals("Invoice", savedReminder.title)
         assertEquals("2026-07-05", savedReminder.dueDate)
+        assertEquals("18:30", savedReminder.reminderTime)
         assertEquals(DocumentReminderOption.ONE_DAY, savedReminder.reminderOption)
         assertEquals(listOf(savedReminder.reminderId), reminderScheduler.scheduledReminderIds)
         assertEquals(DocumentDetailEvent.ReminderSaved(ReminderNotificationState.Available), viewModel.events.first())
@@ -1459,6 +1461,7 @@ class DocumentDetailViewModelTest {
                 existingReminderId = "reminder-1",
                 title = "Invoice",
                 dueDate = "2026-07-06",
+                reminderTime = null,
                 reminderOption = DocumentReminderOption.SAME_DAY,
                 source = DocumentReminderSource.MANUAL,
                 notification = ReminderNotificationState.Available

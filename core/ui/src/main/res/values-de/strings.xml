@@ -585,6 +585,7 @@
     <string name="reminder_sheet_body">Speichere einen lokalen Termin für dieses Dokument. BeamDocs kann dich ungefähr einen Tag vorher erinnern.</string>
     <string name="reminder_title_label">Titel</string>
     <string name="reminder_due_date_label">Fälligkeitsdatum</string>
+    <string name="reminder_time_label">Uhrzeit der Erinnerung</string>
     <string name="reminder_offset_title">Erinnerung</string>
     <string name="reminder_option_none">Keine Erinnerung</string>
     <string name="reminder_option_same_day">Am Fälligkeitstag</string>

@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -78,6 +79,20 @@ class DocumentReminderCommandsTest {
         assertEquals("reminder-1", saved.reminderId)
         assertEquals(1_000L, saved.createdAt)
         assertEquals(NOW, saved.updatedAt)
+    }
+
+    @Test
+    fun `the chosen reminder time is persisted, and its absence stays absent`() = runTest {
+        commands.upsert(request(reminderTime = "07:15"), nowMillis = NOW)
+
+        assertEquals("07:15", captureSaved().reminderTime)
+    }
+
+    @Test
+    fun `a reminder without a chosen time is persisted without one`() = runTest {
+        commands.upsert(request(), nowMillis = NOW)
+
+        assertNull(captureSaved().reminderTime)
     }
 
     @Test
@@ -180,13 +195,15 @@ class DocumentReminderCommandsTest {
     private fun request(
         existingReminderId: String? = null,
         title: String = "Pay the invoice",
-        isPending: Boolean = false
+        isPending: Boolean = false,
+        reminderTime: String? = null
     ) = DocumentReminderRequest(
         documentId = DOCUMENT_ID,
         existingReminderId = existingReminderId,
         title = title,
         fallbackTitle = "Invoice",
         dueDate = "2026-03-01",
+        reminderTime = reminderTime,
         reminderOption = DocumentReminderOption.THREE_DAYS,
         source = DocumentReminderSource.MANUAL,
         isPending = isPending
