@@ -1714,7 +1714,7 @@ holds the name.
 | 4C Call sites | medium | — | 4B |
 | 4D Backup compatibility | **high** | **backup/restore** | 4C |
 | 4E `ArtifactMaterializer` | medium | data model | 4D |
-| 4F Legacy removal | medium | **data model** | 4E complete + one release |
+| 4F Legacy removal | medium | **data model** — landed 2026-08-22 | escrow bridge retained until its release exit condition |
 | 5 Scan staging | high | **scan/save** | 4C |
 | 6A Detail, non-artifact | medium | Smart Org, reminders | 2 |
 | 6B Detail, artifact | medium | — | 4C, 6A |
@@ -1731,7 +1731,7 @@ holds the name.
 | 13B Document detail | medium | **Smart Org, reminders, destructive, signing** | 13A |
 | 14A Detail ViewModel | medium | **Smart Org, reminders, post-scan save, destructive** | 6A, 6B |
 | 14B Documents ViewModel | medium | **scan/save cleanup, folder learning, destructive** | 2, 12A; landed (parts 1 and 2) |
-| 1B Baseline closure | low | — | all |
+| 1B Baseline closure | low | — — landed 2026-08-22 | all closure evidence recorded |
 
 Cheap set, no protected behaviour: **1A, 3, 4A, 12A, 12C**. Start here.
 
@@ -1822,9 +1822,9 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
 
 1. Scope approval for the protected slices. **4B landed (2026-08-17)** under its
    own approval, along with the direction through to 4F; 2, 4D, 4E, 5, 8, 9, 10
-   and 12B landed the same way, each on an approval given when it started. Only
-   **4F** is still unapproved, and its entry conditions are not met yet anyway.
-   An approved direction remains not an approved slice.
+   and 12B landed the same way, each on an approval given when it started. **4F
+   landed 2026-08-22** after its migration-safe escrow bridge and closure
+   evidence; its bridge-removal exit condition remains a future release gate.
 6. `document_ocr_derived_caches` was left out of the 4B locator list (see that
    slice). Either 4F confirms a derived cache is regenerable rather than
    migratable, or the three columns get refs before legacy removal.
