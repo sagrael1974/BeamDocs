@@ -87,6 +87,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
     private lateinit var sourceContext: Context
     private lateinit var restoreContext: Context
     private lateinit var destinationTree: ContentResolverBackupDocumentTree
+    private val openDatabases = mutableListOf<AppDatabase>()
 
     @Before
     fun setUp() {
@@ -99,8 +100,10 @@ class EncryptedBackupRestoreDeviceE2eTest {
 
     @After
     fun tearDown() {
-        destinationTree.deleteAll()
-        testRoot.deleteRecursively()
+        openDatabases.forEach { database -> runCatching(database::close) }
+        openDatabases.clear()
+        if (::destinationTree.isInitialized) destinationTree.deleteAll()
+        if (::testRoot.isInitialized) testRoot.deleteRecursively()
     }
 
     @Test
@@ -188,14 +191,13 @@ class EncryptedBackupRestoreDeviceE2eTest {
         assertEquals("workspace row and artifacts commit together", 0, restoreDatabase.artifactCommitJournalDao().openCount())
         assertNull("staging is wiped on successful restore", File(restoreContext.cacheDir, "BdbakRestoreStaging").takeIf(File::exists))
         assertFalse("clean target contains no loose source PDF", File(restoreContext.filesDir, "synthetic.pdf").exists())
-        sourceDatabase.close()
-        restoreDatabase.close()
     }
 
     private fun database(context: Context): AppDatabase =
         Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
+            .also(openDatabases::add)
 
     private fun secureStore(context: Context): EncryptedSecureDocumentStore = EncryptedSecureDocumentStore(
         context = context,

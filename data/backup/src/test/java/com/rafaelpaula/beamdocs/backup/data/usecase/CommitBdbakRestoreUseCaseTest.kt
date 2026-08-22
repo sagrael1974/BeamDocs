@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakManifest
 import com.rafaelpaula.beamdocs.backup.data.BdbakManifestEntry
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStagedRestoreEntry
+import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceDocument
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceFolder
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayload
@@ -134,7 +135,7 @@ class CommitBdbakRestoreUseCaseTest {
             "document_7_pdf", // legacy archive-local locator
             "dpdf:11111111-1111-4111-8111-111111111111" // ref-first archive
         )
-        archiveRefs.forEach { archiveRef ->
+        archiveRefs.forEachIndexed { index, archiveRef ->
             val document = DocumentItem(
                 id = 7L, fileName = "Invoice.pdf", fileUri = "ignored", thumbnailUri = null,
                 createdAt = 1000L, pageCount = 1
@@ -157,12 +158,12 @@ class CommitBdbakRestoreUseCaseTest {
                 ),
                 readPlaintext = { entry -> if (entry.ref == archiveRef) pdf.copyOf() else workspace.copyOf() }
             )
-            assertTrue("archive must be valid for $archiveRef", written is com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult.Success)
-            val stage = BdbakRestoreStager(Files.createTempDirectory("bdbak-bridge").toFile())
+            assertTrue("archive must be valid for $archiveRef", written is BdbakStreamWriteResult.Success)
+            val stage = BdbakRestoreStager(File(stagingDir, "bridge-$index").also(File::mkdirs))
                 .stage(ByteArrayInputStream(archive.toByteArray()), WipeablePassword.from("test-password".toCharArray()))
                 as BdbakRestoreStageResult.Success
             val repository = FakeDocumentsRepository()
-            val store = FakeSecureDocumentStore(Files.createTempDirectory("bdbak-bridge-store").toFile())
+            val store = FakeSecureDocumentStore(File(tempDir, "bridge-store-$index").also(File::mkdirs))
             val result = restoreUseCase(repository, store, FakeOcrScheduler())(stage)
             assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
             val restored = repository.savedDocuments.single()

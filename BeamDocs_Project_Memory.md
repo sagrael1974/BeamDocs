@@ -1796,9 +1796,10 @@ Smart Recognition V1 current baseline:
   must not persist or log raw OCR, entity values, document names, paths or URIs.
 
 ### Smart Recognition implementation baseline
-- Added Android LiteRT Interpreter runtime binding for `document_type_v1.tflite`
-  as a shadow-only signal. DI now uses `LiteRtDocumentTypeModelClassifier`; the
-  NoOp classifier remains available for tests/fallbacks.
+- Debug/benchmark-only implementation: DI uses the Android LiteRT Interpreter runtime binding for
+  `document_type_v1.tflite` as a shadow-only signal. Release DI binds
+  `NoOpDocumentTypeModelClassifier`; LiteRT remains available only for
+  debug/benchmark tests and fallbacks.
 - Runtime is lazy and failure-safe: initialization or inference failure returns
   `null` without blocking document analysis or app startup, and repeated failures
   are suppressed after the runtime is disabled. Logs stay technical and do not
@@ -1877,7 +1878,7 @@ Correction Memory V2 current baseline:
 - `Correction Memory V2 - Learned Title Proposal` is implemented. Learned title
   memory is now surfaced only as an explicit
   proposal to accept in PostScanReview/Detail when the signal is strong
-  (`positiveCount >= 3`, score `>= 80`, score gap `>= 20`, zero negatives and
+  (`positiveCount >= 3`, score `>= 75`, score gap `>= 20`, zero negatives and
   matching safe title pattern). BeamDocs does not automatically overwrite the
   document name.
 - Localized learned-title strings were added for EN/PL/DE/ES/FR/IT/NL/PT.
