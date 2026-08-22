@@ -69,6 +69,14 @@ Rules:
   come back: restore from `.bdbak`, `DocumentThumbnailRepairScheduler`, SAF
   permission regranted. The alternative — restore minting a new ref — is
   acceptable for restore only, and must then be stated per path.
+- **Restore, decided 2026-08-20 (S0-c4).** Restore always mints new refs and
+  never resurrects a `DELETED` one. It has no ref to re-verify: an archive
+  carries files, not registry rows, so there is nothing to match against — and
+  matching would be wrong, because a ref that was deliberately deleted names an
+  artifact the user removed, not the one being restored. Re-verification
+  (`MISSING → AVAILABLE`) stays the rule for every other path that makes an
+  artifact come back. This holds by construction, not by convention: the commit
+  path reserves fresh refs and never reads an existing row.
 - `EXPIRED` applies to staging alone and triggers cleanup.
 - The table lists outbound transitions only, which left two inbound edges
   implicit. Slice 4A made them explicit: `DELETED` is reachable from every
@@ -743,6 +751,339 @@ artifact ref or moved to escrow.
 the fleet's supported upgrade paths, and the last supported pre-27 upgrade path
 has retired. This is not an entry condition for 4F: escrow exists specifically
 so a 26 → 27 upgrade with a non-empty queue remains readable and retryable.
+
+**The supported-upgrade-path half of that exit condition is currently vacuous (2026-08-19).**
+BeamDocs has never been published — `app/build.gradle.kts` is still
+`versionCode = 1` and Rafael is the only user. The shipped-release requirement
+exists so that no user can jump from a pre-migration version straight to one
+without the legacy columns; with nothing in the field, it protects nobody. The
+materialisation half stands as the bridge-removal condition, but its scope shrinks accordingly: prove
+`ArtifactMaterializer` drains a real 23 → 24 upgrade on a device with test data,
+rather than across a fleet's upgrade paths. Re-read this the moment a build
+reaches anyone else — the condition becomes real again with the first install.
+
+**Sequence it early, not just before release.** The obvious reading is to hold
+legacy removal until launch preparation, because that is when it is cheapest in
+release cycles. That reading is wrong here: release is far off and substantial
+work follows this plan, and the transitional state — legacy columns *and*
+registry *and* dual-read — is more complex than either end state. Every slice
+written while it lives pays for two sources of truth, in the code and in every
+review. The recommendation is therefore to close the size baseline (1B) and then
+take 4F, so the work that follows starts with one source of truth and a
+zero-tolerance gate.
+
+---
+
+## S0-c1b outcome — LANDED 2026-08-20
+
+The pending-scan half of the ref-first commit. S0-c1 deliberately covered only the
+A4 copy; this slice takes the other new-document path, the one a finalized scan or
+import produces.
+
+**What landed.** A finalized session now becomes a document inside the data layer,
+in one call: `PendingScanDocumentWriter.savePendingDocument(pendingSessionId)` in
+`:domain:documents`, implemented by `PendingScanDocumentRegistrar` in
+`:data:documents`. It promotes the staged PDF, renders the preview through
+`PendingScanThumbnailRenderer`, and hands the render to
+`DocumentArtifactCommitter.commitThumbnail` — reserved and journalled before the
+bytes are copied, written into `documents.thumbnailUri` in the transaction that
+closes the journal row. `FinalizePendingScanSessionUseCase` keeps status, error
+codes and the OCR enqueue, and owns no artifact at all.
+
+No migration, no schema change; `AppDatabase.version` stays 26.
+
+### Deviations on landing
+
+1. **The PDF half was already ref-first** — `promoteToDocumentPdf` mints the
+   document ref before any row exists — so only the thumbnail needed adopting. Hence
+   `commitThumbnail` beside `commit`, sharing one private core. A `null` source
+   reserves nothing and journals nothing: a missing preview is not a transaction.
+2. **The writer takes a session id, not a payload.** The first shape passed the
+   promoted locator through `:app` as an "opaque locator". It is not opaque: the
+   legacy branch of the promotion returns what `securePdf` produced, a file path.
+   Rafael rejected that as a P1 layer-boundary defect and the promotion moved into
+   the writer, which is the only reason a locator no longer crosses a boundary.
+3. **`promoteStagedPdf` and `discardPromotedPdf` are gone from
+   `PendingScanSessionRepository`.** They were the two doors the path used. The
+   registrar calls `PendingScanArtifactAccess` directly.
+4. **`attachFinalizedArtifacts` takes a typed `DocumentThumbnailRef?`**, and the
+   impl encodes it. A repeated finalize now goes through a new `markFinalized`,
+   which leaves the thumbnail column alone — it learns nothing new about it, and
+   the old code rewrote the raw column value it had just read.
+5. **The render falls back to the promoted copy** when the staged artifact is no
+   longer readable. This is exactly the legacy session of deviation 2: its own
+   promotion consumed its staged plaintext, and without the fallback it would lose
+   its preview. Both locators are resolved inside `:data`.
+6. **The renderer is a separate class.** Folding it into the registrar would have
+   put that type at nine constructor dependencies, over the limit, and it answers a
+   different question anyway (where the pixels come from, not what a row is worth).
+7. **`toInitialNameSource` was extracted** from `DocumentsRepositoryImpl` into
+   `DocumentMappers`, and `toDocumentSourceType` moved from `:app` into
+   `PendingScanSessionMappers`: both write paths have to agree on them.
+8. **New session error code `document_row_not_written`.** A declined row was
+   previously indistinguishable from any other failure.
+9. **`FakeSecureDocumentStore` was lifted out of `DocumentArtifactCommitterTest`**
+   into a shared internal test fake, now used by the registrar test too.
+
+### Verification
+
+- `codex_check.ps1 -Mode kotlin` passed (32 modules, all architecture gates).
+- JVM: `PendingScanDocumentRegistrarTest` 6/6, `DocumentArtifactCommitterTest`
+  10/10, `PendingScanSessionRepositoryImplTest` 12/12,
+  `FinalizePendingScanSessionUseCaseTest` 7/7.
+- Device (A065, API 36): `PendingScanDocumentRegistrarAndroidTest` 3/3 — a
+  registered staged PDF, a legacy one, and a staged ref with no bytes, against a
+  real Room database, the real envelope cipher and the real renderer.
+- **Negative proof:** with the fallback of deviation 5 removed, exactly the legacy
+  device case fails. The ref-shaped case stayed green throughout, which is why the
+  first device test did not reveal the leak of deviation 2.
+
+### Follow-up on landing — registry tightness
+
+Review of the landed slice found a P1 the ref-shaped path could not show: **a consumed
+legacy staged file left its `MIGRATION_PENDING` row behind.**
+
+The mechanism is the dual-read mint. `DocumentArtifactRefs.stagedPdfRef` mints a pending
+row for a legacy staged path — the *first read of the session* does it, before any
+finalization — and `securePdf` then deletes that path when it encrypts it. The row
+survived, naming a file nobody can produce again: unmaterialisable by 4E, uncollected by
+session cleanup (which deleted the file only), and counted forever by
+`stagingPendingCount()`, which is the signal 4F waits on.
+
+The invariant is now explicit: **a legacy staged file that is consumed or deleted takes
+its pending row with it.** Both consumption sites in `RegistryPendingScanArtifactAccess`
+share one private helper:
+
+- `promoteToDocumentPdf(sessionId, stored)` — takes the session because it needs the owner
+  to find the row. Retirement happens only after `securePdf` returns a locator; a promotion
+  that produced nothing consumed nothing.
+- `removeStagedPdf(sessionId, stored)` — a dedicated staged operation used by
+  `releaseArtifacts`, so both `deleteSession` and `cleanupExpiredSessions` get it. The
+  generic `remove` is deliberately untouched: it also serves thumbnails, whose rows belong
+  to a document that outlives the session.
+
+Resolving the ref adopts rather than mints a second one — `mintPendingMigration` matches on
+`(ownerType, ownerId)` regardless of state — so a later read of the same session gets the
+retired ref back instead of a fresh pending one. That matters directly: `isStillFinalizable`
+reads the session again *after* the promotion.
+
+**Verified on device, both directions.** `PendingScanDocumentRegistrarAndroidTest` is 4/4 on
+A065 (API 36) and asserts `stagingPendingCount() == 0` after a legacy finalization and after
+a legacy discard. With either retirement removed, exactly the matching case fails with
+`expected:<0> but was:<1>`. JVM: `RegistryPendingScanArtifactAccessTest` 12/12,
+`PendingScanSessionRepositoryImplTest` 12/12.
+
+### Concurrency closure — LANDED 2026-08-22
+
+Two owner columns can hold the same thumbnail ref (`documents.thumbnailUri` and
+`pending_scan_sessions.thumbnailRef`); `ArtifactOwnerReferenceDao` already treats
+that as one live reference, and `deleteSession` skips the thumbnail once the session
+has a document.
+
+Finalization now atomically claims the unclaimed session row with
+`PendingScanSessionDao.finalizeIfUnclaimed`. The registrar inserts the pending
+document and assigns the document and thumbnail refs only when that conditional
+update succeeds. A losing finalizer rolls back its newly registered artifacts and
+returns the canonical existing document, so it cannot leave an orphaned registry row
+or enqueue OCR again. `FinalizePendingScanSessionUseCase` treats that outcome as
+already finalized.
+
+**Verified.** JVM coverage exercises the created and existing outcomes. On A065
+(API 36), `PendingScanDocumentRegistrarAndroidTest` 6/6 includes concurrent
+finalizers against real Room storage and the envelope cipher: exactly one document is
+created, the session points to it, the artifact journal is empty and every registered
+artifact remains owned.
+
+---
+
+## S0-c3 outcome — LANDED 2026-08-20
+
+Signed Copy commits ref-first. `SignedCopyRegistrar` validates the stamped PDF,
+generates its thumbnail and gives both caller-owned sources to the signing-local
+adapter over `DocumentArtifactCommitter`. The committer reserves fresh refs,
+copies under their storage keys and writes the signed-copy row inside its closing
+transaction; only then does it best-effort delete the sources.
+
+The signed-copy row and `requiresSignature = false` on the original are now one
+transactional outcome. A failure after either write rolls back both changes and
+retires the reserved refs, so the original cannot look pending once a copy exists
+and a failed copy cannot clear its flag.
+
+The registrar deletes its sources on invalid output, thumbnail failure, declined
+row, commit failure and cancellation. A post-commit read failure returns the
+already-successful outcome with a null document payload rather than falsely
+reporting a failed save and inviting a duplicate signed copy.
+
+**Verification.** `SignedCopyRegistrarTest` covers success, invalid output,
+thumbnail/commit/row failures, limit rejection and missing thumbnails. On A065,
+`DocumentArtifactCommitterAndroidTest` proves that an exception after inserting a
+signed-copy row and clearing the original flag rolls back both rows and all
+reserved artifact state.
+
+---
+
+## S0-c4 outcome — LANDED 2026-08-20
+
+Auto-restore commits ref-first. `RunAutoRestoreUseCase` no longer calls
+`securePdf` and no longer hands `saveDocument` a path: the validated plaintext
+copy and its thumbnail go through `DocumentArtifactCommitter.commit`, and the row
+is written inside the committing transaction with the encoded refs.
+
+**Sliced in two, on Rafael's call.** Restore has two write sinks, not the one the
+plan implies. `RunAutoRestoreUseCase` writes per document and reports
+`restored/skipped/failed`; `CommitBdbakRestoreUseCase` writes the whole workspace
+— folders, documents and reminders — in one Room transaction through
+`saveRestoredWorkspaceAtomically`. The committer commits one row per call, so the
+`.bdbak` sink needs a batch entry point (`commitBatch`) that reserves the refs of
+the whole restore under one intent and still writes the workspace in a single
+transaction. **That is S0-c4b, and it must not weaken today's all-or-nothing
+`.bdbak` semantics to fit a one-intent API.**
+
+### What changed
+
+- `RunAutoRestoreUseCase` takes `DocumentArtifactCommitter` (6 constructor
+  dependencies). It is a data-layer class in `:data:backup`, which already
+  depends on `:data:documents` — no new contract, no new module seam.
+- `discardSources` replaces the two inline cleanup blocks. The committer takes
+  back only what it created; the plaintext sources it was handed stay the use
+  case's, which is what keeps every failing branch symmetric.
+- The counters are unchanged by construction: an unreadable or invalid PDF is
+  still `skipped`, a failure to produce or commit is still `failed`.
+- Cancellation now propagates instead of being swallowed. The old
+  `runCatching { saveDocument(...) }` reported a cancelled scope as a failed
+  entry; the commit is wrapped in an explicit `catch (cancellation:
+  CancellationException)` that cleans up and rethrows.
+
+### Known cost, accepted
+
+A copy under a storage key does not seed the readable cache the way in-place
+`securePdf` did (the same trade D2 made for the A4 copy). Each restored document
+decrypts once on first open — for a `.bdbak` library that is N documents, not
+one.
+
+### Verification
+
+- JVM `RunAutoRestoreUseCaseTest` 6/6, rebuilt around a real committer over a
+  file-set `SecureDocumentStore` fake and a fake commit store. Each case asserts
+  what the row was handed, what survived on disk, and whether an intent stayed
+  open. Negative probes: removing `discardSources` from the `Failed` branch fails
+  the copy-failure case alone; removing it from the `catch` fails the declined-row
+  case alone.
+- Device A065 (API 36): new `DocumentArtifactCommitterAndroidTest` 2/2. This is
+  the claim no JVM test can make — that a plaintext PDF adopted under a fresh
+  `DOCUMENT_PDF` ref **decrypts back into a valid PDF**. The existing registrar
+  device test covers the thumbnail half, but its PDF is promoted, not copied; the
+  copy is exactly what restore and the A4 copy now depend on. With the commit
+  rollback disabled, the declined-row case fails alone.
+- `codex_check.ps1 -Mode kotlin` passed, EXIT=0.
+
+### Open
+
+- The A4 copy's own device QA (D2) is still open; the store-level half of it is
+  now covered by `DocumentArtifactCommitterAndroidTest`.
+
+---
+
+## S0-c4b outcome — LANDED 2026-08-20
+
+`.bdbak` restore commits ref-first through `DocumentArtifactCommitter.commitBatch`.
+One intent covers the whole archive: the PDFs and thumbnails of every document are
+reserved, copied and closed together, and `saveRestoredWorkspaceAtomically` runs
+inside that intent's committing transaction. The archive therefore lands whole or
+not at all after a kill too — either the transaction wrote everything and closed
+the intent, or recovery takes back the complete set of reserved refs. There are no
+N independent intents.
+
+### The staged payload is the source
+
+`prepareEntry` no longer calls `createDocumentFile`, no longer copies, and no
+longer calls `securePdf`. `validatePdf` and `generateThumbnail` work on any
+readable path (`EncryptedSecureDocumentStore.prepareReadablePdf` uses a plain file
+in place), and a committed row owns a ref rather than a path — so the document
+name is metadata and there is nothing to materialise first. The committer copies
+straight from the staging file under a fresh storage key.
+
+**Peak disk is unchanged, not worse.** It stays the staged library plus one
+key-addressed copy, exactly what it was when `securePdf` encrypted in place. One
+full plaintext copy per document disappeared from the restore. Rafael's call:
+no hard cap on documents per intent — that would be a new product rule.
+
+### Source ownership per branch
+
+| Branch | Staged PDFs | Generated thumbnails |
+|---|---|---|
+| Commit succeeds | committer deletes (best effort) | committer deletes (best effort) |
+| Row declined / failure / cancellation | `finally` deletes | use case deletes explicitly |
+
+Both deletions are idempotent, so a source is never left behind and never deleted
+twice.
+
+### Ordering, and what a kill leaves
+
+| # | Step | Exists after | A kill leaves | Taken back by |
+|---|---|---|---|---|
+| 1 | validate + thumbnail for N | N thumbnails | thumbnail orphans | nothing durable (unchanged) |
+| 2 | `reserve(intentId, 2N kinds)` | 2N `REGISTERED` rows + 2N journal rows | refs without bytes | `ArtifactCommitJournalRecovery` |
+| 3 | copy 2N sources under storage keys | bytes under 2N keys | bytes nothing owns | same pass (`isReferencedByOwner` false) |
+| 4 | `commitRow`: workspace transaction + `deleteIntent` | folders, N documents, reminders, refs owned; journal empty | all of it or none | SQLite rollback |
+| 5 | delete committed sources | sources gone | stale sources | nothing (committer contract) |
+| 6 | follow-ups (OCR, reminders, catch-up) | scheduled work | unscheduled work | nothing (best effort, unchanged) |
+
+A large intent's recovery may need several passes: `journal.due` returns rows per
+artifact and `DEFAULT_BATCH_SIZE` is 24, so an archive of N documents is
+`ceil(2N / 24)` passes. Idempotent by construction, only spread over time.
+
+### What changed
+
+- `DocumentArtifactCommitter.commitBatch(entries, writeRows)` plus
+  `BatchArtifactSources` / `CommittedArtifactRefs`. It is a grouping over the
+  existing `commitSources`; ordering, rollback and source ownership are unchanged.
+  An empty entry list reserves nothing and still writes the row — a folder-only
+  archive is restorable.
+- `RestoreFollowUpScheduler` extracted into `:data:backup`. The use case was at 8
+  constructor dependencies and the committer would have been the ninth; the
+  post-commit half (OCR, reminders, auto-backup catch-up, settings, privacy
+  logger) is the cohesive part that does not belong to the transaction. The use
+  case is at 5.
+- `RestoredDocumentWrite.fileUri`/`thumbnailUri` became `fileRef`/`thumbnailRef`.
+  The domain contract stopped carrying paths.
+- `RestoredWorkspaceRepositoryImpl` no longer mints a `MIGRATION_PENDING` row per
+  restored locator. A restored artifact never enters the migration pool at all, so
+  `RestoredArtifactRegistryWriter` and its test were deleted as dead code.
+- No migration; `AppDatabase.version` stays 26.
+
+### Verification
+
+- `codex_check.ps1 -Mode kotlin` passed, EXIT=0 (32 modules). Note: deleting a
+  `@Singleton` class leaves `:app:hiltJavaCompile*` reading a stale aggregated
+  dep; `:data:documents:clean :app:clean` is required, `--rerun-tasks` on KSP is
+  not enough.
+- JVM `CommitBdbakRestoreUseCaseTest` 13/13 (was 10), `RunAutoRestoreUseCaseTest`
+  6/6. The fake commit store moved to its own file so both classes share one.
+- Device A065 (API 36): `DocumentArtifactCommitterAndroidTest` 4/4 — the new batch
+  case commits three documents, one of them **without** a thumbnail, and asserts
+  every adopted copy still decrypts into a valid PDF and no ref reached two
+  documents. `RestoredWorkspaceRepositoryImplTest` 4/4.
+- That repository class had **never run on a device**: its `setUp` called Mockito
+  `mock()`, which cannot initialise on Android. Replaced with a hand-written
+  `DocumentsRepository` over the real DAO, so the ref-ownership claim is now
+  proven against Room instead of being unverifiable.
+- Negative probes, each failing exactly one case: consuming a thumbnail ref
+  unconditionally in `groupPerEntry` fails the no-thumbnail case; dropping the
+  thumbnail cleanup from the `Failed` branch fails the copy-failure case; disabling
+  the committer rollback fails both `.bdbak` failure branches; re-adding a
+  `MIGRATION_PENDING` insert to the restore transaction fails the ref-ownership
+  case on device.
+
+### Open
+
+- ADR-4 round-trip QA across the migration boundary (an archive written before vs
+  after) is not run. Restore reads files from the archive and mints its own refs,
+  so the manifest's entry ref is unaffected — but the backup-writing half still
+  needs the two-direction test.
+- The `.bdbak` restore has no device-level end-to-end run; the archive reader is a
+  final class over the ContentResolver, so the device proof was taken at the
+  committer, as in S0-c4.
 
 ---
 
@@ -1860,8 +2201,10 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
    entirety: whether `document_ocr_derived_caches` should exist at all is a
    Smart Organization product question, not a storage-migration one. It gets its
    own decision, and 4F may ship with the table still present.
-3. ADR-2: on restore, re-verify an existing `MISSING` ref, or mint a new one?
-   Recommended: mint new on restore, re-verify everywhere else.
+3. ~~ADR-2: on restore, re-verify an existing `MISSING` ref, or mint a new one?~~
+   **Closed 2026-08-20 with S0-c4** — mint new on restore, re-verify everywhere
+   else. Written into ADR-2 above and pinned by
+   `RunAutoRestoreUseCaseTest`.
 5. **The SAF token/URI boundary in `:feature:settings`.** Four feature-side call
    sites resolve a stored token with `asOperationalUri()`, so every path through
    them is unreachable from a JVM test. Slice 11 pushed the decisions out of
