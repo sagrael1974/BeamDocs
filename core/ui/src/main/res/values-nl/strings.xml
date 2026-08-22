@@ -499,6 +499,7 @@
     <string name="reminder_option_one_day">Een dag eerder</string>
     <string name="reminder_option_three_days">3 dagen eerder</string>
     <string name="reminder_option_seven_days">7 dagen eerder</string>
+    <string name="reminder_option_unavailable">Dit moment is al voorbij</string>
     <string name="reminder_save">Datum opslaan</string>
     <string name="reminder_saved">Datum opgeslagen</string>
     <string name="reminder_saved_notifications_off">Datum opgeslagen. Systeemmeldingen zijn uitgeschakeld voor BeamDocs.</string>

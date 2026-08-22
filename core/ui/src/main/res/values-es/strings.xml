@@ -492,6 +492,7 @@
     <string name="reminder_option_one_day">Un d&#237;a antes</string>
     <string name="reminder_option_three_days">3 d&#237;as antes</string>
     <string name="reminder_option_seven_days">7 d&#237;as antes</string>
+    <string name="reminder_option_unavailable">Este momento ya ha pasado</string>
     <string name="reminder_save">Guardar fecha</string>
     <string name="reminder_saved">Fecha guardada</string>
     <string name="reminder_saved_notifications_off">Fecha guardada. Las notificaciones del sistema est&#225;n desactivadas para BeamDocs.</string>

@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -44,11 +45,13 @@ import java.time.format.FormatStyle
 fun ReminderOptionRow(
     option: DocumentReminderOption,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    enabled: Boolean = true
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
+        enabled = enabled,
         color = if (selected) BeamColors.current.selectedSurface else BeamColors.current.surface,
         shape = RoundedCornerShape(BeamRadius.md)
     ) {
@@ -62,16 +65,30 @@ fun ReminderOptionRow(
         ) {
             RadioButton(
                 selected = selected,
-                onClick = onClick
+                onClick = onClick,
+                enabled = enabled
             )
-            Text(
-                text = stringResource(option.labelRes()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = BeamColors.current.text,
+            Column(
                 modifier = Modifier.weight(1f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                Text(
+                    text = stringResource(option.labelRes()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (enabled) BeamColors.current.text else BeamColors.current.textSub,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!enabled) {
+                    Text(
+                        text = stringResource(R.string.reminder_option_unavailable),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BeamColors.current.textSub,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }

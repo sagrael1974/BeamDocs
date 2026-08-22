@@ -591,6 +591,7 @@
     <string name="reminder_option_one_day">Einen Tag vorher</string>
     <string name="reminder_option_three_days">3 Tage vorher</string>
     <string name="reminder_option_seven_days">7 Tage vorher</string>
+    <string name="reminder_option_unavailable">Dieser Zeitpunkt ist bereits vorbei</string>
     <string name="reminder_save">Termin speichern</string>
     <string name="reminder_saved">Termin gespeichert</string>
     <string name="reminder_saved_notifications_off">Termin gespeichert. Systembenachrichtigungen sind für BeamDocs deaktiviert.</string>

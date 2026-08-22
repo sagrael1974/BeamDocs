@@ -35,11 +35,15 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderOptionAvailability
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderSchedulePolicy
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderDatePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderOptionRow
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
 import com.rafaelpaula.beamdocs.documents.ui.contract.toReminderIsoDate
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeParseException
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,11 +56,29 @@ internal fun AddReminderSheet(
     onSave: (String, String, DocumentReminderOption, DocumentReminderSource) -> Unit
 ) {
     var title by remember(defaultTitle) { mutableStateOf(defaultTitle) }
-    val today = remember { LocalDate.now() }
+    val zone = remember { ZoneId.systemDefault() }
+    val now = remember { Instant.now() }
+    val today = remember { LocalDate.now(zone) }
     var dueDate by remember(initialDueDate) {
         mutableStateOf(reminderInitialDueDate(initialDueDate, today))
     }
-    var reminderOption by remember { mutableStateOf(DocumentReminderOption.ONE_DAY) }
+    var reminderOption by remember {
+        mutableStateOf(
+            ReminderSchedulePolicy.resolveSelection(
+                current = null,
+                dueDate = dueDate.toReminderIsoDate(),
+                now = now,
+                zone = zone
+            )
+        )
+    }
+    val reminderOptions = remember(dueDate) {
+        ReminderSchedulePolicy.availability(
+            dueDate = dueDate.toReminderIsoDate(),
+            now = now,
+            zone = zone
+        )
+    }
     var showDatePicker by remember { mutableStateOf(false) }
     var hasTriedSave by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -93,6 +115,7 @@ internal fun AddReminderSheet(
                 onClick = { showDatePicker = true }
             )
             ReminderOffsetOptions(
+                options = reminderOptions,
                 selected = reminderOption,
                 onSelect = { reminderOption = it }
             )
@@ -115,6 +138,12 @@ internal fun AddReminderSheet(
             onDismiss = { showDatePicker = false },
             onConfirm = { selectedDate ->
                 dueDate = selectedDate
+                reminderOption = ReminderSchedulePolicy.resolveSelection(
+                    current = reminderOption,
+                    dueDate = selectedDate.toReminderIsoDate(),
+                    now = now,
+                    zone = zone
+                )
                 showDatePicker = false
             }
         )
@@ -182,6 +211,7 @@ private fun ReminderDueDateRow(
 
 @Composable
 private fun ReminderOffsetOptions(
+    options: List<ReminderOptionAvailability>,
     selected: DocumentReminderOption,
     onSelect: (DocumentReminderOption) -> Unit
 ) {
@@ -194,11 +224,12 @@ private fun ReminderOffsetOptions(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
     ) {
-        DocumentReminderOption.entries.forEach { option ->
+        options.forEach { entry ->
             ReminderOptionRow(
-                option = option,
-                selected = selected == option,
-                onClick = { onSelect(option) }
+                option = entry.option,
+                selected = selected == entry.option,
+                onClick = { onSelect(entry.option) },
+                enabled = entry.isAvailable
             )
         }
     }

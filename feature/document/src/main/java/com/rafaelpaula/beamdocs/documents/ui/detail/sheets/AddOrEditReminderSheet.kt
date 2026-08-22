@@ -34,13 +34,17 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderOptionAvailability
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderSchedulePolicy
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderDatePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderOptionRow
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
 import com.rafaelpaula.beamdocs.documents.ui.contract.toReminderIsoDate
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,12 +55,28 @@ internal fun AddOrEditReminderSheet(
     onSave: (String?, String, DocumentReminderOption, DocumentReminderSource) -> Unit
 ) {
     val existingReminder = document.reminder
-    val today = remember { LocalDate.now() }
+    val zone = remember { ZoneId.systemDefault() }
+    val now = remember { Instant.now() }
+    val today = remember { LocalDate.now(zone) }
     var dueDate by remember(existingReminder?.dueDateIso) {
         mutableStateOf(reminderInitialDueDate(existingReminder?.dueDateIso, today))
     }
     var reminderOption by remember(existingReminder?.reminderOption) {
-        mutableStateOf(existingReminder?.reminderOption ?: DocumentReminderOption.ONE_DAY)
+        mutableStateOf(
+            ReminderSchedulePolicy.resolveSelection(
+                current = existingReminder?.reminderOption,
+                dueDate = dueDate.toReminderIsoDate(),
+                now = now,
+                zone = zone
+            )
+        )
+    }
+    val reminderOptions = remember(dueDate) {
+        ReminderSchedulePolicy.availability(
+            dueDate = dueDate.toReminderIsoDate(),
+            now = now,
+            zone = zone
+        )
     }
     var showDatePicker by remember { mutableStateOf(false) }
     val formattedDueDate = remember(dueDate) { dueDate.formatLocalizedDate() }
@@ -91,23 +111,11 @@ internal fun AddOrEditReminderSheet(
                 formattedDueDate = formattedDueDate,
                 onClick = { showDatePicker = true }
             )
-            Text(
-                text = stringResource(R.string.reminder_offset_title),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold
+            ReminderOffsetOptions(
+                options = reminderOptions,
+                selected = reminderOption,
+                onSelect = { reminderOption = it }
             )
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                DocumentReminderOption.entries.forEach { option ->
-                    ReminderOptionRow(
-                        option = option,
-                        selected = reminderOption == option,
-                        onClick = { reminderOption = option }
-                    )
-                }
-            }
             if (existingReminder != null) {
                 TextButton(
                     onClick = { onDelete(existingReminder) },
@@ -140,9 +148,45 @@ internal fun AddOrEditReminderSheet(
             onDismiss = { showDatePicker = false },
             onConfirm = { selectedDate ->
                 dueDate = selectedDate
+                reminderOption = ReminderSchedulePolicy.resolveSelection(
+                    current = reminderOption,
+                    dueDate = selectedDate.toReminderIsoDate(),
+                    now = now,
+                    zone = zone
+                )
                 showDatePicker = false
             }
         )
+    }
+}
+
+/**
+ * The offset options. An option whose moment has already passed stays visible
+ * but disabled, so the sheet explains the gap instead of hiding it.
+ */
+@Composable
+private fun ReminderOffsetOptions(
+    options: List<ReminderOptionAvailability>,
+    selected: DocumentReminderOption,
+    onSelect: (DocumentReminderOption) -> Unit
+) {
+    Text(
+        text = stringResource(R.string.reminder_offset_title),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+    ) {
+        options.forEach { entry ->
+            ReminderOptionRow(
+                option = entry.option,
+                selected = selected == entry.option,
+                onClick = { onSelect(entry.option) },
+                enabled = entry.isAvailable
+            )
+        }
     }
 }
 
