@@ -40,9 +40,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetState
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedTime
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberReminderSheetState
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,16 +51,10 @@ internal fun AddOrEditReminderSheet(
     onSave: (DetailReminderDraft) -> Unit
 ) {
     val existingReminder = document.reminder
-    val zone = remember { ZoneId.systemDefault() }
-    val now = remember { Instant.now() }
-    val today = remember { LocalDate.now(zone) }
     val state = rememberReminderSheetState(
-        initialDueDate = reminderInitialDueDate(existingReminder?.dueDateIso, today),
         initialReminderTimeIso = existingReminder?.reminderTimeIso,
-        initialOption = existingReminder?.reminderOption,
-        now = now,
-        zone = zone
-    )
+        initialOption = existingReminder?.reminderOption
+    ) { today -> reminderInitialDueDate(existingReminder?.dueDateIso, today) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -124,7 +116,7 @@ internal fun AddOrEditReminderSheet(
         }
     }
 
-    ReminderSheetPickers(state = state, minDate = today)
+    ReminderSheetPickers(state = state)
 }
 
 /** What the detail sheet hands back; an edit carries [existingReminderId]. */

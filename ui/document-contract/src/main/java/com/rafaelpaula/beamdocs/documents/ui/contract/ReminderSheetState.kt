@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderOptionAvailability
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderSchedulePolicy
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -23,8 +24,8 @@ import java.time.ZoneId
  * date or time change re-resolves the selected offset through [ReminderSchedulePolicy], so an
  * option whose moment just became unreachable cannot stay selected.
  *
- * [now] is captured once per sheet, exactly as the sheets did before this holder existed. A sheet
- * that stays open past a reminder moment therefore keeps its options - reopening re-reads the clock.
+ * [now] is captured once per sheet. A sheet that stays open past a reminder moment therefore keeps
+ * its options - reopening re-reads the clock.
  */
 @Stable
 class ReminderSheetState internal constructor(
@@ -34,6 +35,9 @@ class ReminderSheetState internal constructor(
     private val now: Instant,
     private val zone: ZoneId
 ) {
+    /** The local date [now] falls on. The earliest date a due-date picker may offer. */
+    val today: LocalDate = now.atZone(zone).toLocalDate()
+
     var dueDate: LocalDate by mutableStateOf(initialDueDate)
         private set
     var reminderTime: LocalTime by mutableStateOf(initialReminderTime)
@@ -81,41 +85,51 @@ class ReminderSheetState internal constructor(
 /**
  * The holder is rebuilt whenever the reminder being edited changes, so reopening the sheet on a
  * different reminder never shows the previous one's date, time or offset.
+ *
+ * **The clock is read here and nowhere else.** The sheets used to call `Instant.now()` and
+ * `ZoneId.systemDefault()` themselves, which put a non-deterministic platform read in two screen
+ * composables. It now happens once, behind an injectable [clock], so a caller that needs a fixed
+ * clock - a test, a preview - passes one instead of working around the system default.
+ *
+ * [initialDueDate] receives today, because each sheet starts from a different date: Detail opens on
+ * the stored date or today, the review opens on the OCR candidate or tomorrow.
  */
 @Composable
 fun rememberReminderSheetState(
-    initialDueDate: LocalDate,
     initialReminderTimeIso: String?,
     initialOption: DocumentReminderOption?,
-    now: Instant,
-    zone: ZoneId
-): ReminderSheetState = remember(initialDueDate, initialReminderTimeIso, initialOption) {
-    val reminderTime = ReminderSchedulePolicy.timeForDisplay(initialReminderTimeIso)
-    ReminderSheetState(
-        initialDueDate = initialDueDate,
-        initialReminderTime = reminderTime,
-        initialOption = ReminderSchedulePolicy.resolveSelection(
-            current = initialOption,
-            dueDate = initialDueDate.toReminderIsoDate(),
-            reminderTime = reminderTime.toReminderIsoTime(),
+    clock: Clock = Clock.systemDefaultZone(),
+    initialDueDate: (today: LocalDate) -> LocalDate
+): ReminderSheetState {
+    val zone: ZoneId = clock.zone
+    val now: Instant = remember(clock) { clock.instant() }
+    val today: LocalDate = remember(now, zone) { now.atZone(zone).toLocalDate() }
+    val startDueDate = initialDueDate(today)
+    return remember(startDueDate, initialReminderTimeIso, initialOption, now) {
+        val reminderTime = ReminderSchedulePolicy.timeForDisplay(initialReminderTimeIso)
+        ReminderSheetState(
+            initialDueDate = startDueDate,
+            initialReminderTime = reminderTime,
+            initialOption = ReminderSchedulePolicy.resolveSelection(
+                current = initialOption,
+                dueDate = startDueDate.toReminderIsoDate(),
+                reminderTime = reminderTime.toReminderIsoTime(),
+                now = now,
+                zone = zone
+            ),
             now = now,
             zone = zone
-        ),
-        now = now,
-        zone = zone
-    )
+        )
+    }
 }
 
 /** Both pickers a reminder sheet can open; neither is composed while it is closed. */
 @Composable
-fun ReminderSheetPickers(
-    state: ReminderSheetState,
-    minDate: LocalDate
-) {
+fun ReminderSheetPickers(state: ReminderSheetState) {
     if (state.showDatePicker) {
         ReminderDatePickerDialog(
             selectedDate = state.dueDate,
-            minDate = minDate,
+            minDate = state.today,
             onDismiss = { state.showDatePicker = false },
             onConfirm = state::onDueDatePicked
         )

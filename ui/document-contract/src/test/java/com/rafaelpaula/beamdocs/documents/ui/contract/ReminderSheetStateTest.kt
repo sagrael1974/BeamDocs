@@ -78,6 +78,12 @@ class ReminderSheetStateTest {
     }
 
     @Test
+    fun `today is derived from now in the sheet's zone`() {
+        // 08:30 Warsaw on 2026-06-14; the picker must not offer an earlier day.
+        assertEquals(LocalDate.parse("2026-06-14"), state(initialReminderTimeIso = null).today)
+    }
+
+    @Test
     fun `picking a value closes the picker that produced it`() {
         val state = state(initialReminderTimeIso = null)
         state.showDatePicker = true

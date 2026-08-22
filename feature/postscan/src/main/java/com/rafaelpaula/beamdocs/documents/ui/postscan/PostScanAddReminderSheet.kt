@@ -44,9 +44,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetState
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedTime
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberReminderSheetState
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeParseException
 
 /**
@@ -68,16 +66,11 @@ internal fun AddReminderSheet(
     onSave: (PostScanReminderDraft) -> Unit
 ) {
     var title by remember(defaultTitle) { mutableStateOf(defaultTitle) }
-    val zone = remember { ZoneId.systemDefault() }
-    val now = remember { Instant.now() }
-    val today = remember { LocalDate.now(zone) }
+    val prefillDueDate = existingReminder?.dueDateIso ?: initialDueDate
     val state = rememberReminderSheetState(
-        initialDueDate = reminderInitialDueDate(existingReminder?.dueDateIso ?: initialDueDate, today),
         initialReminderTimeIso = existingReminder?.reminderTimeIso,
-        initialOption = existingReminder?.reminderOption,
-        now = now,
-        zone = zone
-    )
+        initialOption = existingReminder?.reminderOption
+    ) { today -> reminderInitialDueDate(prefillDueDate, today) }
     var hasTriedSave by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isTitleValid = title.isNotBlank()
@@ -138,7 +131,7 @@ internal fun AddReminderSheet(
         }
     }
 
-    ReminderSheetPickers(state = state, minDate = today)
+    ReminderSheetPickers(state = state)
 }
 
 /** The due date and the notification time, each opening its own picker. */
