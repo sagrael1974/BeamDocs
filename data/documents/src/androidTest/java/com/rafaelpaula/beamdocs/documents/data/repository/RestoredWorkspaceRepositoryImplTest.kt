@@ -105,6 +105,7 @@ class RestoredWorkspaceRepositoryImplTest {
                     documentRef = "document-1",
                     title = "Pay invoice",
                     dueDate = "2030-01-01",
+                    reminderTime = "18:45",
                     reminderOption = DocumentReminderOption.SAME_DAY,
                     source = DocumentReminderSource.OCR_SUGGESTED,
                     createdAt = 10L,
@@ -122,6 +123,7 @@ class RestoredWorkspaceRepositoryImplTest {
         assertEquals(existingFolderId, document?.folderId)
         assertTrue(document?.isFavorite == true)
         assertEquals(document?.id, reminder.documentId)
+        assertEquals("18:45", reminder.reminderTime)
         assertTrue(reminder.reminderId.isNotBlank())
     }
 
@@ -174,6 +176,7 @@ class RestoredWorkspaceRepositoryImplTest {
         documentRef = documentRef,
         title = "Due",
         dueDate = dueDate,
+        reminderTime = null,
         reminderOption = DocumentReminderOption.SAME_DAY,
         source = DocumentReminderSource.MANUAL,
         createdAt = createdAt,
@@ -266,6 +269,7 @@ class RestoredWorkspaceRepositoryImplTest {
                         documentRef = "document-1",
                         title = "Renew contract",
                         dueDate = "2030-01-01",
+                        reminderTime = null,
                         reminderOption = DocumentReminderOption.NONE,
                         source = DocumentReminderSource.MANUAL,
                         createdAt = 10L,

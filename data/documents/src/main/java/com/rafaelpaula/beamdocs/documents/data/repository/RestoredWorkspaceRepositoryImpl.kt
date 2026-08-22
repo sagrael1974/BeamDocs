@@ -60,6 +60,7 @@ class RestoredWorkspaceRepositoryImpl @Inject constructor(
                     documentId = documentId,
                     title = reminder.title,
                     dueDate = reminder.dueDate,
+                    reminderTime = reminder.reminderTime,
                     reminderOption = reminder.reminderOption,
                     source = reminder.source,
                     isPending = false,

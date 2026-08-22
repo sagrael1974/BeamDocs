@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.backup.data
 
 import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderSchedulePolicy
 
 /**
  * Turns a library snapshot into the archive's workspace payload.
@@ -51,6 +52,7 @@ internal object BdbakWorkspacePayloadBuilder {
                         documentRef = documentRef,
                         title = reminder.title,
                         dueDate = reminder.dueDate,
+                        reminderTime = ReminderSchedulePolicy.timeForArchive(reminder.reminderTime),
                         reminderOption = reminder.reminderOption.name,
                         source = reminder.source.name,
                         createdAt = reminder.createdAt,

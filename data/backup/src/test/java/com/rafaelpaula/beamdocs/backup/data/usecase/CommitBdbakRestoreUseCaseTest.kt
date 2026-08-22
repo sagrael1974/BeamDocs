@@ -64,6 +64,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -432,11 +433,11 @@ class CommitBdbakRestoreUseCaseTest {
                     reminders = listOf(
                         BdbakWorkspaceReminder(
                             "doc_7_pdf", "Future", today.plusDays(1).toString(),
-                            "ONE_DAY", "MANUAL", 1L, 2L
+                            "18:45", "ONE_DAY", "MANUAL", 1L, 2L
                         ),
                         BdbakWorkspaceReminder(
                             "doc_7_pdf", "Past", today.minusDays(1).toString(),
-                            "SAME_DAY", "MANUAL", 3L, 4L
+                            null, "SAME_DAY", "MANUAL", 3L, 4L
                         )
                     )
                 )
@@ -456,6 +457,9 @@ class CommitBdbakRestoreUseCaseTest {
         assertEquals(2, workspaceRepository.reminders.size)
         assertEquals(1, scheduled.size)
         assertEquals("Future", scheduled.single().title)
+        // The archived local time survives the restore; the reminder without one keeps 09:00.
+        assertEquals("18:45", workspaceRepository.reminders.first { it.title == "Future" }.reminderTime)
+        assertNull(workspaceRepository.reminders.first { it.title == "Past" }.reminderTime)
     }
 
     @Test
@@ -768,6 +772,7 @@ class CommitBdbakRestoreUseCaseTest {
                     documentId = documentId,
                     title = reminder.title,
                     dueDate = reminder.dueDate,
+                    reminderTime = reminder.reminderTime,
                     reminderOption = reminder.reminderOption,
                     source = reminder.source,
                     createdAt = reminder.createdAt,

@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.domain.reminders
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -208,6 +209,27 @@ class ReminderSchedulePolicyTest {
         )
 
         assertEquals(DocumentReminderOption.NONE, result)
+    }
+
+    @Test
+    fun `the archive form drops the default time and anything unusable`() {
+        listOf(null, "", "09:00", "09:00:00", "25:99", "nonsense").forEach { stored ->
+            assertNull("stored $stored", ReminderSchedulePolicy.timeForArchive(stored))
+        }
+    }
+
+    @Test
+    fun `the archive form keeps a time that differs from the default`() {
+        assertEquals("18:45", ReminderSchedulePolicy.timeForArchive("18:45"))
+        assertEquals("07:05", ReminderSchedulePolicy.timeForArchive("07:05:00"))
+    }
+
+    @Test
+    fun `the display form falls back to the default for anything unusable`() {
+        listOf(null, "", "25:99", "nonsense").forEach { stored ->
+            assertEquals("stored $stored", ReminderSchedulePolicy.DEFAULT_TIME, ReminderSchedulePolicy.timeForDisplay(stored))
+        }
+        assertEquals(LocalTime.of(18, 45), ReminderSchedulePolicy.timeForDisplay("18:45"))
     }
 
     private fun warsaw(localDateTime: String): Instant =

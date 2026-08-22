@@ -127,7 +127,68 @@ class BdbakWorkspacePayloadTest {
         assertTrue(manifestText.contains("folder_0"))
     }
 
-    private fun snapshot(): BackupWorkspaceSnapshot =
+    @Test
+    fun build_omitsTheReminderTimeWhenItIsTheDefault() {
+        listOf(null, "09:00", "not-a-time").forEach { storedTime ->
+            val payload = BdbakWorkspacePayloadBuilder.build(
+                snapshot = snapshot(reminderTime = storedTime),
+                folderRefById = folderRefs(),
+                documentRefById = documentRefs()
+            )
+
+            assertNull("stored time $storedTime", payload.reminders.single().reminderTime)
+        }
+    }
+
+    @Test
+    fun build_keepsAReminderTimeThatDiffersFromTheDefault() {
+        val payload = BdbakWorkspacePayloadBuilder.build(
+            snapshot = snapshot(reminderTime = "18:45"),
+            folderRefById = folderRefs(),
+            documentRefById = documentRefs()
+        )
+
+        assertEquals("18:45", payload.reminders.single().reminderTime)
+        assertEquals(payload, BdbakWorkspacePayloadCodec.decode(BdbakWorkspacePayloadCodec.encode(payload)))
+    }
+
+    @Test
+    fun decode_readsAnArchiveWrittenWithoutTheReminderTimeField() {
+        val withoutField = BdbakWorkspacePayloadCodec
+            .encode(
+                BdbakWorkspacePayloadBuilder.build(
+                    snapshot = snapshot(reminderTime = "18:45"),
+                    folderRefById = folderRefs(),
+                    documentRefById = documentRefs()
+                )
+            )
+            .decodeToString()
+            .replace("\"reminderTime\":\"18:45\",", "")
+
+        val decoded = BdbakWorkspacePayloadCodec.decode(withoutField.toByteArray())
+
+        assertNull(decoded?.reminders?.single()?.reminderTime)
+    }
+
+    @Test
+    fun decode_treatsAnUnusableReminderTimeAsTheDefault() {
+        val corrupted = BdbakWorkspacePayloadCodec
+            .encode(
+                BdbakWorkspacePayloadBuilder.build(
+                    snapshot = snapshot(reminderTime = "18:45"),
+                    folderRefById = folderRefs(),
+                    documentRefById = documentRefs()
+                )
+            )
+            .decodeToString()
+            .replace("18:45", "25:99")
+
+        val decoded = BdbakWorkspacePayloadCodec.decode(corrupted.toByteArray())
+
+        assertNull(decoded?.reminders?.single()?.reminderTime)
+    }
+
+    private fun snapshot(reminderTime: String? = null): BackupWorkspaceSnapshot =
         BackupWorkspaceSnapshot(
             documents = listOf(
                 document(id = 7L, name = "Faktura marzec.pdf", folderId = 41L, isFavorite = true),
@@ -143,6 +204,7 @@ class BdbakWorkspacePayloadTest {
                     documentId = 7L,
                     title = "Zapłać fakturę",
                     dueDate = "2026-09-01",
+                    reminderTime = reminderTime,
                     reminderOption = DocumentReminderOption.THREE_DAYS,
                     source = DocumentReminderSource.MANUAL,
                     createdAt = 1000L,

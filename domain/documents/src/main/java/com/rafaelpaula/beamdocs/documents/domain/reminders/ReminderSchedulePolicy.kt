@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
 /** One reminder option together with whether its moment is still reachable. */
@@ -112,6 +113,16 @@ object ReminderSchedulePolicy {
      */
     fun timeForDisplay(reminderTime: String?): LocalTime =
         reminderTime.parseTimeOrNull() ?: DEFAULT_TIME
+
+    /**
+     * The value an archive stores for [reminderTime]: `null` whenever the reminder fires at the
+     * default 09:00, and `null` again for anything unusable. Both directions go through here, so a
+     * restored archive means exactly what the archived reminder meant - an absent field is 09:00.
+     */
+    fun timeForArchive(reminderTime: String?): String? =
+        reminderTime.parseTimeOrNull()
+            ?.takeIf { it != DEFAULT_TIME }
+            ?.format(DateTimeFormatter.ofPattern("HH:mm"))
 
     private fun String?.parseDateOrNull(): LocalDate? =
         this?.takeIf { it.isNotBlank() }?.let {

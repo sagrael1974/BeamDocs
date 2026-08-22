@@ -190,6 +190,7 @@ class CommitBdbakRestoreUseCase @Inject constructor(
             documentRef = reminder.documentRef,
             title = reminder.title,
             dueDate = reminder.dueDate,
+            reminderTime = reminder.reminderTime,
             reminderOption = reminderOption,
             source = source,
             createdAt = reminder.createdAt,

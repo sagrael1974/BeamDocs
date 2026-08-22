@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderSchedulePolicy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -69,6 +70,11 @@ internal data class BdbakWorkspaceReminder(
     val documentRef: String,
     val title: String,
     val dueDate: String,
+    /**
+     * Local `HH:mm`, absent for the default 09:00. Optional on purpose: the archive format stays
+     * at version 1, so an archive written before this field existed still restores.
+     */
+    val reminderTime: String?,
     val reminderOption: String,
     val source: String,
     val createdAt: Long,
@@ -128,6 +134,7 @@ internal object BdbakWorkspacePayloadCodec {
             documentRef = root.stringField("documentRef")?.takeIf { it.isNotBlank() } ?: return null,
             title = root.stringField("title") ?: return null,
             dueDate = root.stringField("dueDate")?.takeIf { it.isNotBlank() } ?: return null,
+            reminderTime = ReminderSchedulePolicy.timeForArchive(root.stringField("reminderTime")),
             reminderOption = root.stringField("reminderOption") ?: return null,
             source = root.stringField("source") ?: return null,
             createdAt = root.longField("createdAt") ?: return null,
@@ -174,6 +181,7 @@ internal object BdbakWorkspacePayloadCodec {
                 "documentRef" to JsonPrimitive(documentRef),
                 "title" to JsonPrimitive(title),
                 "dueDate" to JsonPrimitive(dueDate),
+                "reminderTime" to (reminderTime?.let { JsonPrimitive(it) } ?: JsonNull),
                 "reminderOption" to JsonPrimitive(reminderOption),
                 "source" to JsonPrimitive(source),
                 "createdAt" to JsonPrimitive(createdAt),
