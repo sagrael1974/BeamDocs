@@ -287,7 +287,13 @@ class ExternalPdfBackupWriter internal constructor(
     }
 }
 
-internal interface BackupDocumentTree {
+/**
+ * SAF tree boundary owned by [BdbakDestinationWriter].
+ *
+ * It is public so the app-level device test can supply an isolated destination backed by a real
+ * [android.content.ContentResolver] URI. Production always supplies [AndroidBackupDocumentTree].
+ */
+interface BackupDocumentTree {
     fun hasPersistedWritePermission(treeUri: Uri): Boolean
     fun rootDocumentUri(treeUri: Uri): Uri?
     fun findChild(parentUri: Uri, displayName: String, mimeType: String): Uri?
@@ -300,7 +306,7 @@ internal interface BackupDocumentTree {
     fun deleteDocument(uri: Uri)
 }
 
-internal data class BackupDocumentChild(
+data class BackupDocumentChild(
     val uri: Uri,
     val displayName: String,
     val mimeType: String
