@@ -9,6 +9,8 @@
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A reminder is a local date and time; a reboot must not lose the work that fires it. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Camera used by ML Kit Document Scanner -->
     <uses-feature
@@ -60,6 +62,21 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
+
+        <!--
+            Re-derives reminder work after the wall clock or the time zone moved. Not exported:
+            only the system sends these broadcasts.
+        -->
+        <receiver
+            android:name=".reminders.ReminderRescheduleReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Disable default WorkManager initializer -->
         <provider

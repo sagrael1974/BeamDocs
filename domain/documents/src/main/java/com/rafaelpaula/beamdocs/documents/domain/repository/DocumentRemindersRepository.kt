@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.Flow
 
 interface DocumentRemindersRepository {
     fun observeCommittedReminders(): Flow<List<DocumentReminder>>
+
+    /** Every committed reminder, once. Used by the reschedule sweep, which is not a UI reader. */
+    suspend fun getCommittedReminders(): List<DocumentReminder>
     fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>>
     suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder>
     suspend fun getReminder(reminderId: String): DocumentReminder?

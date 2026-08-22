@@ -841,6 +841,7 @@ private class FakeDocumentRemindersRepository(
 ) : DocumentRemindersRepository {
     private val reminders = MutableStateFlow(initialReminders)
     override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = reminders
+    override suspend fun getCommittedReminders(): List<DocumentReminder> = emptyList()
     override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> = emptyFlow()
     override suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder> = emptyList()
     override suspend fun getReminder(reminderId: String): DocumentReminder? = null
