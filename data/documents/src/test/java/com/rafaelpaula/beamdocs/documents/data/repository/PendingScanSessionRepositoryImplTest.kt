@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
-import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
@@ -109,7 +108,7 @@ class PendingScanSessionRepositoryImplTest {
     }
 
     @Test
-    fun `status lease finalized artifacts and delete delegate to dao`() = runTest {
+    fun `status lease and delete delegate to dao`() = runTest {
         whenever(dao.getById("session-1")).thenReturn(
             entity(status = PendingScanSessionStatus.DISCARDED, documentId = null)
         )
@@ -125,12 +124,6 @@ class PendingScanSessionRepositoryImplTest {
             lastOpenedAt = 220L,
             activeLeaseUntil = 280L
         )
-        repository.attachFinalizedArtifacts(
-            sessionId = "session-1",
-            documentId = 42L,
-            thumbnail = DocumentThumbnailRef(ArtifactId(THUMBNAIL_ID)),
-            updatedAt = 300L
-        )
         repository.deleteSession("session-1")
 
         verify(dao).updateStatus(
@@ -143,13 +136,6 @@ class PendingScanSessionRepositoryImplTest {
             sessionId = eq("session-1"),
             lastOpenedAt = eq(220L),
             activeLeaseUntil = eq(280L)
-        )
-        verify(dao).attachFinalizedArtifacts(
-            sessionId = eq("session-1"),
-            status = eq(PendingScanSessionStatus.FINALIZED),
-            documentId = eq(42L),
-            thumbnailRef = eq("dthumb:$THUMBNAIL_ID"),
-            updatedAt = eq(300L)
         )
         verify(artifacts).removeStagedPdf("session-1", "staged/session-1.pdf")
         verify(dao).deleteById("session-1")
@@ -352,7 +338,6 @@ class PendingScanSessionRepositoryImplTest {
     )
 
     private companion object {
-        const val THUMBNAIL_ID = "22222222-2222-4222-8222-222222222222"
         const val HOUR = 60L * 60L * 1000L
         const val DAY = 24L * HOUR
         const val DAYS_7 = 7L * DAY

@@ -16,6 +16,9 @@ import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyPr
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
+import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -37,8 +40,14 @@ import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepo
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyOutcome
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -72,6 +81,7 @@ class PendingScanDocumentRegistrarAndroidTest {
     private lateinit var registry: RoomArtifactRegistry
     private lateinit var artifacts: RegistryPendingScanArtifactAccess
     private lateinit var registrar: PendingScanDocumentRegistrar
+    private lateinit var committer: DocumentArtifactCommitter
 
     @Before
     fun setUp() {
@@ -117,18 +127,7 @@ class PendingScanDocumentRegistrarAndroidTest {
             documentStore = documentStore,
             dispatchers = dispatchers
         )
-        registrar = PendingScanDocumentRegistrar(
-            dao = database.documentsDao(),
-            sessionDao = database.pendingScanSessionDao(),
-            artifacts = artifacts,
-            thumbnails = PendingScanThumbnailRenderer(
-                artifactStore = artifactStore,
-                artifactPaths = artifactPaths,
-                documentStore = documentStore,
-                dispatchers = dispatchers,
-                privacyLogger = PrivacyLogger()
-            ),
-            committer = DocumentArtifactCommitter(
+        committer = DocumentArtifactCommitter(
                 store = RoomArtifactCommitStore(
                     database = database,
                     registryDao = database.artifactRegistryDao(),
@@ -150,6 +149,18 @@ class PendingScanDocumentRegistrarAndroidTest {
                 documentStore = documentStore,
                 dispatchers = dispatchers
             )
+        registrar = PendingScanDocumentRegistrar(
+            dao = database.documentsDao(),
+            sessionDao = database.pendingScanSessionDao(),
+            artifacts = artifacts,
+            thumbnails = PendingScanThumbnailRenderer(
+                artifactStore = artifactStore,
+                artifactPaths = artifactPaths,
+                documentStore = documentStore,
+                dispatchers = dispatchers,
+                privacyLogger = PrivacyLogger()
+            ),
+            committer = committer
         )
     }
 
@@ -166,11 +177,14 @@ class PendingScanDocumentRegistrarAndroidTest {
 
         val saved = registrar.savePendingDocument(SESSION_ID)
 
-        val result = assertSaved(saved)
-        val thumbnail = requireNotNull(result.thumbnail) {
+        val result = assertCreated(saved)
+        val row = requireNotNull(database.documentsDao().getById(result.documentId))
+        val thumbnail = requireNotNull(
+            ArtifactRefCodec.decodeOrNull(row.thumbnailUri, ArtifactKind.DOCUMENT_THUMBNAIL)
+                as? com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
+        ) {
             "a readable staged pdf must produce a thumbnail on a real renderer"
         }
-        val row = requireNotNull(database.documentsDao().getById(result.documentId))
         assertEquals(ArtifactRefCodec.encode(thumbnail), row.thumbnailUri)
         assertTrue(
             "the promoted pdf reaches the row as a ref too",
@@ -198,12 +212,15 @@ class PendingScanDocumentRegistrarAndroidTest {
 
         val saved = registrar.savePendingDocument(SESSION_ID)
 
-        val result = assertSaved(saved)
-        val thumbnail = requireNotNull(result.thumbnail) {
+        val result = assertCreated(saved)
+        val row = requireNotNull(database.documentsDao().getById(result.documentId))
+        val thumbnail = requireNotNull(
+            ArtifactRefCodec.decodeOrNull(row.thumbnailUri, ArtifactKind.DOCUMENT_THUMBNAIL)
+                as? com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
+        ) {
             "a legacy session must not lose its preview to its own promotion"
         }
         assertFalse("promotion consumes the staged plaintext", legacyStaged.exists())
-        val row = requireNotNull(database.documentsDao().getById(result.documentId))
         assertEquals(ArtifactRefCodec.encode(thumbnail), row.thumbnailUri)
         assertCommittedBytesExist(thumbnail)
         assertEquals(0, database.artifactCommitJournalDao().openCount())
@@ -258,6 +275,99 @@ class PendingScanDocumentRegistrarAndroidTest {
         )
     }
 
+    @Test
+    fun a4CopyKeepsOriginalAndCommitsReadableA4PdfWithThumbnail() = runBlocking {
+        val original = File(pdfFileManager.documentsDir, "a4-original.pdf")
+        writeOnePagePdf(original)
+        val secureOriginal = requireNotNull(documentStore.securePdf(original.absolutePath))
+        val copy = A4CopyRegistrar(
+            documentsRepository = documentsRepository(),
+            documentStore = documentStore,
+            pdfA4Normalizer = PdfA4Normalizer(PdfPageFormatInspector()),
+            eligibilityInspector = A4CopyEligibilityInspector(documentStore, PdfPageFormatInspector()),
+            committer = committer,
+            dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
+        )
+
+        val result = copy.createA4Copy(
+            DocumentItem(
+                id = 1L,
+                fileName = "source.pdf",
+                fileUri = secureOriginal,
+                pdfPath = secureOriginal,
+                thumbnailUri = null,
+                createdAt = NOW,
+                pageCount = 1
+            ),
+            DocumentCreationLimit.Unlimited
+        )
+
+        assertTrue("expected a created A4 copy, was $result", result is A4CopyOutcome.Created)
+        assertTrue("the encrypted original remains available", documentStore.exists(secureOriginal))
+        val row = database.documentsDao().getAllSnapshot().single()
+        assertTrue(ArtifactRefCodec.looksLikeRef(row.fileUri))
+        assertTrue(ArtifactRefCodec.looksLikeRef(row.thumbnailUri))
+        val pdfRef = ArtifactRefCodec.decodeOrNull(row.fileUri, ArtifactKind.DOCUMENT_PDF)
+            ?: error("A4 row must own a document PDF ref")
+        val pdfRecord = requireNotNull(registry.recordOf(pdfRef))
+        val pdfPath = requireNotNull(documentStore.artifactPath(requireNotNull(pdfRecord.storageKey), ArtifactKind.DOCUMENT_PDF))
+        assertTrue(documentStore.validatePdf(pdfPath) is PdfValidationResult.Valid)
+        val inspection = requireNotNull(
+            documentStore.withReadablePdf(
+                pdfPath,
+                com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose.VALIDATION
+            ) { readable -> PdfPageFormatInspector().inspect(readable) }
+        )
+        assertTrue("the committed copy must be portrait A4", inspection.allPagesPortraitA4)
+        val thumbnailRef = ArtifactRefCodec.decodeOrNull(row.thumbnailUri, ArtifactKind.DOCUMENT_THUMBNAIL)
+            ?: error("A4 row must own a thumbnail ref")
+        val thumbnailRecord = requireNotNull(registry.recordOf(thumbnailRef))
+        assertTrue(File(requireNotNull(documentStore.artifactPath(requireNotNull(thumbnailRecord.storageKey), ArtifactKind.DOCUMENT_THUMBNAIL))).isFile)
+        assertEquals(0, database.artifactCommitJournalDao().openCount())
+        Unit
+    }
+
+    @Test
+    fun twoConcurrentFinalizersLeaveOneCanonicalDocumentAndNoLosingArtifacts() = runBlocking {
+        givenSession(stagedLocator = ArtifactRefCodec.encode(registeredStagedPdf()))
+        val start = CountDownLatch(1)
+        val attempts = listOf(
+            async(Dispatchers.Default) {
+                start.await()
+                registrar.savePendingDocument(SESSION_ID)
+            },
+            async(Dispatchers.Default) {
+                start.await()
+                registrar.savePendingDocument(SESSION_ID)
+            }
+        )
+
+        start.countDown()
+        val results = attempts.awaitAll()
+
+        val row = requireNotNull(database.documentsDao().getPendingBySessionId(SESSION_ID))
+        val session = requireNotNull(database.pendingScanSessionDao().getById(SESSION_ID))
+        assertEquals(PendingScanSessionStatus.FINALIZED, session.status)
+        assertEquals(row.id, session.documentId)
+        assertEquals(0, database.artifactCommitJournalDao().openCount())
+        assertTrue(
+            "one invocation must create the canonical document",
+            results.any { it is PendingScanDocumentResult.Created && it.documentId == row.id }
+        )
+        assertTrue(
+            "the concurrent calls must never create a second canonical row",
+            results.count { it is PendingScanDocumentResult.Created } == 1
+        )
+        val owners = RoomArtifactCommitJournalStore(
+            journalDao = database.artifactCommitJournalDao(),
+            registryDao = database.artifactRegistryDao(),
+            ownerReferences = database.artifactOwnerReferenceDao()
+        )
+        assertTrue(owners.isReferencedByOwner(row.fileUri))
+        row.thumbnailUri?.let { thumbnail -> assertTrue(owners.isReferencedByOwner(thumbnail)) }
+        Unit
+    }
+
     private suspend fun assertCommittedBytesExist(
         thumbnail: com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
     ) {
@@ -272,10 +382,10 @@ class PendingScanDocumentRegistrarAndroidTest {
         )
     }
 
-    private fun assertSaved(result: PendingScanDocumentResult): PendingScanDocumentResult.Saved {
+    private fun assertCreated(result: PendingScanDocumentResult): PendingScanDocumentResult.Created {
         assertNotNull(result)
-        assertTrue("expected a saved row, was $result", result is PendingScanDocumentResult.Saved)
-        return result as PendingScanDocumentResult.Saved
+        assertTrue("expected a created row, was $result", result is PendingScanDocumentResult.Created)
+        return result as PendingScanDocumentResult.Created
     }
 
     private suspend fun registeredStagedPdf(): StagedPdfRef {

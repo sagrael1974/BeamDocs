@@ -529,18 +529,6 @@ private class RecordingPendingScanSessionRepository : PendingScanSessionReposito
         this.activeLeaseUntil = activeLeaseUntil
     }
 
-    override suspend fun attachFinalizedArtifacts(
-        sessionId: String,
-        documentId: Long,
-        thumbnail: DocumentThumbnailRef?,
-        updatedAt: Long
-    ) = Unit
-
-    override suspend fun markFinalized(
-        sessionId: String,
-        documentId: Long,
-        updatedAt: Long
-    ) = Unit
 
     override suspend fun deleteSession(sessionId: String) = Unit
 

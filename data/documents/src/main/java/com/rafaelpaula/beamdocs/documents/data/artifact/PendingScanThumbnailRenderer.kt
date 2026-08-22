@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.artifact
 
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.ArtifactReadResult
 import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
@@ -78,7 +79,11 @@ class PendingScanThumbnailRenderer @Inject constructor(
     }
 
     private suspend fun fromPromotedCopy(documentPdfLocator: String): String? {
+        // A pre-ref pending session can still yield the encrypted path returned by `securePdf`.
+        // `DocumentArtifactPaths` intentionally refuses legacy document-PDF columns, so accept a
+        // non-ref locator only in this private compatibility fallback; it never crosses the layer.
         val promoted = artifactPaths.pdfPath(documentPdfLocator)
+            ?: documentPdfLocator.takeUnless(ArtifactRefCodec::looksLikeRef)
             ?: return null.also { warnRenderFailed() }
         return withContext(dispatchers.io) { documentStore.generateThumbnail(promoted) }
             ?: null.also { warnRenderFailed() }

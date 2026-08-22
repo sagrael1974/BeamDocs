@@ -8,7 +8,6 @@ import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
@@ -19,7 +18,6 @@ import kotlinx.coroutines.withContext
 
 class FinalizePendingScanSessionUseCase @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
-    private val documentsRepository: DocumentsRepository,
     private val pendingScanDocumentWriter: PendingScanDocumentWriter,
     private val ocrScheduler: OcrScheduler,
     private val privacyLogger: PrivacyLogger
@@ -33,16 +31,10 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
         val session = pendingScanSessionRepository.getSession(sessionId)
             ?: return FinalizePendingScanSessionResult.NotFound
 
-        session.documentId?.let {
-            existingFinalizedResult(session, it)?.let { result -> return result }
-        }
+        session.documentId?.let { return FinalizePendingScanSessionResult.AlreadyFinalized(it) }
 
         if (session.status !in FinalizableStatuses) {
             return FinalizePendingScanSessionResult.NotFinalizable
-        }
-
-        documentsRepository.getPendingDocumentIdForSession(session.sessionId)?.let { existingDocumentId ->
-            existingFinalizedResult(session, existingDocumentId)?.let { return it }
         }
 
         pendingScanSessionRepository.updateStatus(
@@ -56,9 +48,10 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
             return FinalizePendingScanSessionResult.NotFinalizable
         }
 
-        val saved = try {
+        val outcome = try {
             when (val outcome = pendingScanDocumentWriter.savePendingDocument(session.sessionId)) {
-                is PendingScanDocumentResult.Saved -> outcome
+                is PendingScanDocumentResult.Created,
+                is PendingScanDocumentResult.Existing -> outcome
                 PendingScanDocumentResult.PdfUnavailable ->
                     return markFailed(session.sessionId, "secure_pdf_failed")
                 PendingScanDocumentResult.NotWritten ->
@@ -70,24 +63,20 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
             return markFailed(session.sessionId, "finalize_unexpected_failure")
         }
 
-        if (!isStillFinalizable(session.sessionId)) {
-            // The row and its artifacts go together; deleting the document is what takes back the
-            // PDF and the thumbnail the writer committed.
-            documentsRepository.deletePendingDocumentForSession(session.sessionId)
-            return FinalizePendingScanSessionResult.NotFinalizable
+        return when (outcome) {
+            is PendingScanDocumentResult.Created -> {
+                enqueueOcrBestEffort(outcome.documentId)
+                privacyLogger.debug(
+                    SafeErrorCode.of("pending_session_finalized"),
+                    documentMetadata(outcome.documentId)
+                )
+                FinalizePendingScanSessionResult.Finalized(outcome.documentId)
+            }
+            is PendingScanDocumentResult.Existing ->
+                FinalizePendingScanSessionResult.AlreadyFinalized(outcome.documentId)
+            PendingScanDocumentResult.PdfUnavailable,
+            PendingScanDocumentResult.NotWritten -> error("Handled above")
         }
-
-        pendingScanSessionRepository.attachFinalizedArtifacts(
-            sessionId = session.sessionId,
-            documentId = saved.documentId,
-            thumbnail = saved.thumbnail
-        )
-        enqueueOcrBestEffort(saved.documentId)
-        privacyLogger.debug(
-            SafeErrorCode.of("pending_session_finalized"),
-            documentMetadata(saved.documentId)
-        )
-        return FinalizePendingScanSessionResult.Finalized(saved.documentId)
     }
 
     /**
@@ -107,20 +96,6 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
             )
         }
     }
-
-    private suspend fun existingFinalizedResult(
-        session: PendingScanSession,
-        existingDocumentId: Long
-    ): FinalizePendingScanSessionResult? =
-        if (documentsRepository.getDocument(existingDocumentId) != null) {
-            pendingScanSessionRepository.markFinalized(
-                sessionId = session.sessionId,
-                documentId = existingDocumentId
-            )
-            FinalizePendingScanSessionResult.AlreadyFinalized(existingDocumentId)
-        } else {
-            markFailed(session.sessionId, "document_missing")
-        }
 
     private suspend fun isStillFinalizable(sessionId: String): Boolean {
         val latest = pendingScanSessionRepository.getSession(sessionId) ?: return false

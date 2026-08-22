@@ -1,8 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
-import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
@@ -58,30 +56,6 @@ class PendingScanSessionRepositoryImpl @Inject constructor(
             sessionId = sessionId,
             lastOpenedAt = lastOpenedAt,
             activeLeaseUntil = activeLeaseUntil
-        )
-    }
-
-    override suspend fun attachFinalizedArtifacts(
-        sessionId: String,
-        documentId: Long,
-        thumbnail: DocumentThumbnailRef?,
-        updatedAt: Long
-    ) {
-        dao.attachFinalizedArtifacts(
-            sessionId = sessionId,
-            status = PendingScanSessionStatus.FINALIZED,
-            documentId = documentId,
-            thumbnailRef = thumbnail?.let(ArtifactRefCodec::encode),
-            updatedAt = updatedAt
-        )
-    }
-
-    override suspend fun markFinalized(sessionId: String, documentId: Long, updatedAt: Long) {
-        dao.markFinalized(
-            sessionId = sessionId,
-            status = PendingScanSessionStatus.FINALIZED,
-            documentId = documentId,
-            updatedAt = updatedAt
         )
     }
 

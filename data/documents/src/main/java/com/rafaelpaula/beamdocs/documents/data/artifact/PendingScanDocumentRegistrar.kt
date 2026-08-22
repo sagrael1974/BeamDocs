@@ -52,21 +52,34 @@ class PendingScanDocumentRegistrar @Inject constructor(
             // The row this call would write already exists - a finalization that got that far and
             // is being retried. Promoting and rendering again would produce artifacts no row ever
             // points at, so the existing row answers instead.
-            return PendingScanDocumentResult.Saved(existing.id, thumbnailRefOf(existing.thumbnailUri))
+            return PendingScanDocumentResult.Existing(existing.id)
         }
 
         val session = sessionDao.getById(pendingSessionId)
             ?: return PendingScanDocumentResult.PdfUnavailable
         val staged = artifacts.stagedPdfRef(session.sessionId, session.stagedPdfRef)
         val promoted = artifacts.promoteToDocumentPdf(session.sessionId, session.stagedPdfRef)
-            ?: return PendingScanDocumentResult.PdfUnavailable
+            ?: return dao.getPendingBySessionId(pendingSessionId)
+                ?.let { PendingScanDocumentResult.Existing(it.id) }
+                ?: PendingScanDocumentResult.PdfUnavailable
 
         val rendered = thumbnails.render(staged, promoted)
         val commit = try {
             committer.commitThumbnail(rendered) { thumbnailRef ->
-                dao.savePendingSessionDocument(entityOf(session, promoted, thumbnailRef))
-                    .takeIf { it > 0L }
-                    ?.let { id -> PendingScanDocumentResult.Saved(id, thumbnailRefOf(thumbnailRef)) }
+                val insertedId = dao.insertPendingSessionDocument(entityOf(session, promoted, thumbnailRef))
+                if (insertedId == -1L) {
+                    return@commitThumbnail null
+                }
+                if (sessionDao.finalizeIfUnclaimed(
+                    sessionId = session.sessionId,
+                    documentId = insertedId,
+                    thumbnailRef = thumbnailRef,
+                    updatedAt = System.currentTimeMillis()
+                ) == 1) {
+                    PendingScanDocumentResult.Created(insertedId)
+                } else {
+                    null
+                }
             }
         } catch (failure: Throwable) {
             // Cancellation included: the committer took back what it adopted, the rest is this
@@ -78,7 +91,9 @@ class PendingScanDocumentRegistrar @Inject constructor(
             is DocumentCommitResult.Committed -> commit.value
             is DocumentCommitResult.Failed -> {
                 discardProduced(rendered, promoted)
-                PendingScanDocumentResult.NotWritten
+                dao.getPendingBySessionId(pendingSessionId)
+                    ?.let { PendingScanDocumentResult.Existing(it.id) }
+                    ?: PendingScanDocumentResult.NotWritten
             }
         }
     }
@@ -88,9 +103,6 @@ class PendingScanDocumentRegistrar @Inject constructor(
         thumbnails.discard(rendered)
         artifacts.remove(promotedLocator, ArtifactKind.DOCUMENT_PDF)
     }
-
-    private fun thumbnailRefOf(stored: String?): DocumentThumbnailRef? =
-        ArtifactRefCodec.decodeOrNull(stored, ArtifactKind.DOCUMENT_THUMBNAIL) as? DocumentThumbnailRef
 
     private fun entityOf(
         session: PendingScanSessionEntity,
