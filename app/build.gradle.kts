@@ -4,9 +4,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
-    alias(libs.plugins.google.services)
-    alias(libs.plugins.firebase.crashlytics)
+    alias(libs.plugins.baselineprofile)
 }
+
+val scanPdfOptimizationEnabled = providers.gradleProperty("beamdocs.scanPdfOptimizationEnabled")
+    .map(String::toBoolean)
+    .orElse(false)
 
 android {
     namespace = "com.rafaelpaula.beamdocs"
@@ -22,9 +25,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField(
+                "boolean",
+                "SCAN_PDF_OPTIMIZATION_ENABLED",
+                scanPdfOptimizationEnabled.get().toString()
+            )
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            buildConfigField("boolean", "SCAN_PDF_OPTIMIZATION_ENABLED", "false")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -45,9 +56,53 @@ android {
         compose = true
         buildConfig = true
     }
+
+    testOptions {
+        unitTests.all {
+            it.systemProperty(
+                "beamdocs.exportDocumentTypeModel",
+                System.getProperty("beamdocs.exportDocumentTypeModel") ?: "false"
+            )
+        }
+    }
+
+    androidResources {
+        noCompress += "tflite"
+    }
 }
 
 dependencies {
+    implementation(project(":core:common"))
+    implementation(project(":core:navigation-contract"))
+    implementation(project(":core:notifications"))
+    implementation(project(":core:platform"))
+    implementation(project(":core:privacy"))
+    implementation(project(":core:scanner"))
+    implementation(project(":core:security"))
+    implementation(project(":core:settings"))
+    implementation(project(":core:storage"))
+    implementation(project(":core:ui"))
+    implementation(project(":data:backup"))
+    implementation(project(":data:documents"))
+    implementation(project(":data:ocr"))
+    implementation(project(":data:settings"))
+    implementation(project(":data:signatures"))
+    implementation(project(":domain:backup"))
+    implementation(project(":domain:documents"))
+    implementation(project(":domain:folders"))
+    implementation(project(":domain:ocr"))
+    implementation(project(":domain:signatures"))
+    implementation(project(":feature:document"))
+    implementation(project(":feature:backup"))
+    implementation(project(":feature:folders"))
+    implementation(project(":feature:home"))
+    implementation(project(":feature:postscan"))
+    implementation(project(":feature:scan"))
+    implementation(project(":feature:settings"))
+    implementation(project(":feature:signatures"))
+    implementation(project(":ui:document-contract"))
+    implementation(project(":ui:signing-contract"))
+
     // AndroidX Core
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
@@ -61,7 +116,6 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.material.icons.extended)
 
     // Navigation
     implementation(libs.androidx.navigation.compose)
@@ -71,21 +125,20 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
 
-    // Room
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-
     // Coroutines
     implementation(libs.coroutines.android)
+    implementation(libs.coroutines.play.services)
+
+    // JSON
+    implementation(libs.kotlinx.serialization.json)
+
+    // Room composition root
+    implementation(libs.room.runtime)
 
     // ML Kit Document Scanner
     implementation(libs.mlkit.document.scanner)
     implementation(libs.mlkit.text.recognition)
-
-    // Firebase
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.crashlytics)
+    debugImplementation(libs.litert)
 
     // Coil
     implementation(libs.coil.compose)
@@ -100,16 +153,21 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.hilt.work)
     ksp(libs.hilt.compiler.androidx)
+    implementation(libs.androidx.profileinstaller)
 
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.coroutines.test)
+    // Architecture size gates parse Kotlin sources with PSI instead of regex.
+    testImplementation(libs.kotlin.compiler.embeddable)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.room.testing)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
+    baselineProfile(project(":benchmark"))
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 }

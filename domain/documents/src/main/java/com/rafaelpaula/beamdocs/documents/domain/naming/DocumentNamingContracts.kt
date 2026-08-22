@@ -1,0 +1,120 @@
+package com.rafaelpaula.beamdocs.documents.domain.naming
+
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+
+enum class DocumentNamingMode {
+    PRIVATE,
+    DETAILED
+}
+
+data class DocumentNameDecision(
+    val mode: DocumentNamingMode,
+    val suggestedName: String,
+    val privacySafety: PrivacySafetyScore,
+    val semanticConfidence: SemanticConfidenceScore,
+    val suppression: SuppressionPolicyResult
+)
+
+data class PrivacySafetyScore(
+    val value: Float,
+    val band: PrivacySafetyBand,
+    val reasonCodes: Set<String> = emptySet()
+)
+
+enum class PrivacySafetyBand {
+    HIGH,
+    MEDIUM,
+    LOW
+}
+
+data class SemanticConfidenceScore(
+    val value: Float,
+    val band: SemanticConfidenceBand,
+    val components: Map<SemanticConfidenceComponent, Float> = emptyMap()
+)
+
+enum class SemanticConfidenceBand {
+    HIGH,
+    MEDIUM,
+    LOW
+}
+
+enum class SemanticConfidenceComponent {
+    INPUT_QUALITY,
+    ANCHOR_STRENGTH,
+    FORMAT_VALIDITY,
+    LAYOUT_CONSISTENCY,
+    CROSS_FIELD_CONSISTENCY,
+    OCR_SIGNAL
+}
+
+data class SuppressionPolicyResult(
+    val keptFields: List<FieldCandidate<*>> = emptyList(),
+    val suppressedForPrivacy: List<FieldCandidate<*>> = emptyList(),
+    val suppressedForLowValidity: List<FieldCandidate<*>> = emptyList(),
+    val suppressedForPolicy: List<FieldCandidate<*>> = emptyList(),
+    val finalPrivacyBand: PrivacySafetyBand = PrivacySafetyBand.LOW,
+    val canRenderDetailedFields: Boolean = false
+)
+
+data class NeutralNamePolicy(
+    val canonicalDocumentDate: String? = null,
+    val captureDate: String? = null,
+    val documentType: DocumentType? = null,
+    val fallbackName: String = "Document"
+)
+
+data class FieldCandidate<T>(
+    val value: T,
+    val fieldKey: String,
+    val privacySafety: PrivacySafetyScore,
+    val semanticConfidence: SemanticConfidenceScore,
+    val forbiddenCategories: Set<ForbiddenNameCategory> = emptySet(),
+    val anchor: String? = null,
+    val format: String? = null,
+    val sourcePageIndex: Int? = null,
+    val sourceBlockIndex: Int? = null,
+    val sourceLineIndex: Int? = null
+)
+
+enum class ForbiddenNameCategory {
+    PERSON_NAME,
+    EMAIL,
+    IBAN,
+    ACCOUNT_NUMBER,
+    GOV_ID,
+    LONG_IDENTIFIER,
+    AMOUNT,
+    MEDICAL_IDENTIFIER,
+    REDACTED_TOKEN,
+    TECHNICAL_OCR_FRAGMENT
+}
+
+enum class SmartNamingShadowEvent {
+    SHOWN,
+    APPLIED,
+    EDITED,
+    IGNORED,
+
+    /** Auto-applied without the user reviewing it (Slice 3). */
+    AUTO_APPLIED,
+
+    /** A visible suggestion left unused, silenced without an explicit reject (Slice 3). */
+    AUTO_IGNORED
+}
+
+data class SmartNamingLeakageMetrics(
+    val privacyLeakageRate: Float = 0f,
+    val identifierLeakageCount: Int = 0,
+    val personNameLeakageCount: Int = 0,
+    val forbiddenAmountInNameCount: Int = 0,
+    val safeSuggestionCoverage: Float = 0f,
+    val suppressionRate: Float = 0f
+)
+
+data class SmartNamingShadowStatsSnapshot(
+    val eventCounts: Map<SmartNamingShadowEvent, Int> =
+        SmartNamingShadowEvent.entries.associateWith { 0 },
+    val decisionCount: Int = 0,
+    val leakageMetrics: SmartNamingLeakageMetrics = SmartNamingLeakageMetrics()
+)

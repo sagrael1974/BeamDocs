@@ -1,0 +1,14 @@
+InterRisk TU S.A. Vienna Insurance Group
+Oddzial w Gdansku
+Przegladaj swoje polisy w portalu Klienta
+UBEZPIECZAJACY OSOBA FIZYCZNA
+Imie i nazwisko [REDACTED_PERSON]
+Adres [REDACTED_ADDRESS]
+UBEZPIECZONE MIENIE
+OKRES UBEZPIECZENIA od 2021-08-24 do 2024-08-23
+Wniosek/Polisa seria [REDACTED_POLICY] potwierdzajacy zawarcie umowy ubezpieczenia
+Bezpieczny Dom w InterRisk
+ZAKRES UBEZPIECZENIA
+ogien i inne zdarzenia losowe, wandalizm, akty terroru
+SUMA UBEZPIECZENIA [REDACTED_AMOUNT]
+LACZNA SKLADKA ZA UBEZPIECZENIE MIENIA [REDACTED_AMOUNT]

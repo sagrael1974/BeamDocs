@@ -1,0 +1,7 @@
+INVOICE
+Vendor: North Sample Utilities Ltd
+Invoice number: INV-2026-001
+Issue date: 2026-02-04
+Total amount due: EUR 142.30
+IBAN: DE89370400440532013000
+Payment reference: TEST-INVOICE-001

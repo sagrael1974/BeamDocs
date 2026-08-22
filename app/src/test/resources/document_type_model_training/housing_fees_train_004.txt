@@ -1,0 +1,8 @@
+AVIS DE CHARGES LOGEMENT
+Gestion Immobiliere Exemple
+Appartement TEST-42
+Periode avril 2026
+Loyer EUR 590.00
+Eau EUR 21.00
+Chauffage EUR 66.00
+Reference LOG-2026-04

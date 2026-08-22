@@ -1,0 +1,383 @@
+package com.rafaelpaula.beamdocs.documents.data.repository
+
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
+import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import com.rafaelpaula.beamdocs.documents.data.local.FolderEntity
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RestoredWorkspaceRepositoryImplTest {
+
+    private lateinit var database: AppDatabase
+    private lateinit var documentsRepository: RestoringDocumentsRepository
+    private lateinit var foldersRepository: FoldersRepositoryImpl
+    private lateinit var remindersRepository: DocumentRemindersRepositoryImpl
+    private lateinit var repository: RestoredWorkspaceRepositoryImpl
+
+    @Before
+    fun setUp() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        // Hand-written rather than mocked: Mockito's inline mock maker cannot run on a device.
+        documentsRepository = RestoringDocumentsRepository(database)
+        foldersRepository = FoldersRepositoryImpl(
+            folderDao = database.folderDao(),
+            folderPreferenceDao = database.folderPreferenceDao(),
+            documentsDao = database.documentsDao(),
+            database = database
+        )
+        remindersRepository = DocumentRemindersRepositoryImpl(database.documentReminderDao())
+        repository = RestoredWorkspaceRepositoryImpl(
+            database = database,
+            documentsRepository = documentsRepository,
+            foldersRepository = foldersRepository,
+            remindersRepository = remindersRepository,
+            dispatchers = testDispatchers()
+        )
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun restoreMergesFoldersPreservesExistingPinAndWritesReminderAtomically() = runBlocking {
+        val existingFolderId = database.folderDao().insertFolder(
+            FolderEntity(name = "Faktury", isPinned = false)
+        )
+
+        val result = repository.saveRestoredWorkspaceAtomically(
+            folders = listOf(
+                RestoredFolderWrite(
+                    archiveRef = "folder-1",
+                    name = "  faktury   ",
+                    isPinned = true
+                )
+            ),
+            documents = listOf(
+                RestoredDocumentWrite(
+                    archiveRef = "document-1",
+                    fileName = "invoice.pdf",
+                    fileRef = PDF_REF,
+                    thumbnailRef = null,
+                    pageCount = 1,
+                    sourceType = "restore",
+                    folderRef = "folder-1",
+                    isFavorite = true
+                )
+            ),
+            reminders = listOf(
+                RestoredReminderWrite(
+                    documentRef = "document-1",
+                    title = "Pay invoice",
+                    dueDate = "2030-01-01",
+                    reminderOption = DocumentReminderOption.SAME_DAY,
+                    source = DocumentReminderSource.OCR_SUGGESTED,
+                    createdAt = 10L,
+                    updatedAt = 10L
+                )
+            )
+        )
+
+        val folder = database.folderDao().findFolderById(existingFolderId)
+        val document = database.documentsDao().getById(result.documentIds.single())
+        val reminder = database.documentReminderDao().getCommittedSnapshot().single()
+
+        assertEquals("Faktury", folder?.name)
+        assertFalse(folder?.isPinned == true)
+        assertEquals(existingFolderId, document?.folderId)
+        assertTrue(document?.isFavorite == true)
+        assertEquals(document?.id, reminder.documentId)
+        assertTrue(reminder.reminderId.isNotBlank())
+    }
+
+    @Test
+    fun invalidFolderNameFallsBackToUnfiled() = runBlocking {
+        val result = repository.saveRestoredWorkspaceAtomically(
+            folders = listOf(RestoredFolderWrite("folder-1", "   ", isPinned = true)),
+            documents = listOf(
+                RestoredDocumentWrite(
+                    archiveRef = "document-1",
+                    fileName = "invoice.pdf",
+                    fileRef = PDF_REF,
+                    thumbnailRef = null,
+                    pageCount = 1,
+                    sourceType = "restore",
+                    folderRef = "folder-1"
+                )
+            ),
+            reminders = emptyList()
+        )
+
+        val document = database.documentsDao().getById(result.documentIds.single())
+        assertTrue(database.folderDao().getAllFoldersSnapshot().isEmpty())
+        assertNull(document?.folderId)
+    }
+
+    @Test
+    fun restoreOwnsTheRefsItWasHandedAndMintsNoRegistryRowOfItsOwn() = runBlocking {
+        // S0-c4b: the document rows arrive already owning committed refs, so this transaction adds
+        // no MIGRATION_PENDING row - a restored artifact never enters the migration pool.
+        val result = repository.saveRestoredWorkspaceAtomically(
+            folders = emptyList(),
+            documents = listOf(
+                RestoredDocumentWrite(
+                    archiveRef = "document-1",
+                    fileName = "invoice.pdf",
+                    fileRef = PDF_REF,
+                    thumbnailRef = THUMBNAIL_REF,
+                    pageCount = 1,
+                    sourceType = "restore"
+                )
+            ),
+            reminders = emptyList()
+        )
+
+        val document = database.documentsDao().getById(result.documentIds.single())
+
+        assertEquals(PDF_REF, document?.fileUri)
+        assertEquals(THUMBNAIL_REF, document?.thumbnailUri)
+        assertTrue(
+            "restore must not mint a pending ref for a document that already owns one",
+            database.artifactRegistryDao().inState(
+                state = ArtifactState.MIGRATION_PENDING.name,
+                kind = null,
+                limit = 10
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun reminderFailureRollsBackFoldersAndDocuments() = runBlocking {
+        val failingRepository = RestoredWorkspaceRepositoryImpl(
+            database = database,
+            documentsRepository = documentsRepository,
+            foldersRepository = foldersRepository,
+            remindersRepository = FailingRemindersRepository(),
+            dispatchers = testDispatchers()
+        )
+
+        var failure: Throwable? = null
+        try {
+            failingRepository.saveRestoredWorkspaceAtomically(
+                folders = listOf(RestoredFolderWrite("folder-1", "Contracts", isPinned = true)),
+                documents = listOf(
+                    RestoredDocumentWrite(
+                        archiveRef = "document-1",
+                        fileName = "contract.pdf",
+                        fileRef = PDF_REF,
+                        thumbnailRef = null,
+                        pageCount = 1,
+                        sourceType = "restore",
+                        folderRef = "folder-1"
+                    )
+                ),
+                reminders = listOf(
+                    RestoredReminderWrite(
+                        documentRef = "document-1",
+                        title = "Renew contract",
+                        dueDate = "2030-01-01",
+                        reminderOption = DocumentReminderOption.NONE,
+                        source = DocumentReminderSource.MANUAL,
+                        createdAt = 10L,
+                        updatedAt = 10L
+                    )
+                )
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertTrue(failure is IllegalStateException)
+        assertTrue(database.folderDao().getAllFoldersSnapshot().isEmpty())
+        assertTrue(database.documentsDao().getAllSnapshot().isEmpty())
+        assertTrue(database.documentReminderDao().getCommittedSnapshot().isEmpty())
+        assertTrue(database.artifactRegistryDao().inState(
+            state = ArtifactState.MIGRATION_PENDING.name,
+            kind = null,
+            limit = 10
+        ).isEmpty())
+    }
+
+    private fun testDispatchers() = CoroutineDispatchers(
+        main = Dispatchers.Unconfined,
+        io = Dispatchers.Unconfined,
+        default = Dispatchers.Unconfined
+    )
+
+    private companion object {
+        const val PDF_REF = "dpdf:00000000-0000-4000-8000-000000000002"
+        const val THUMBNAIL_REF = "dthumb:00000000-0000-4000-8000-000000000003"
+    }
+
+    /**
+     * Only the one call this transaction makes is real; it inserts through the same DAO the
+     * production repository uses, so the rows the restore writes are the rows Room actually holds.
+     * Everything else is out of scope and says so instead of returning a silent default.
+     */
+    private class RestoringDocumentsRepository(
+        private val database: AppDatabase
+    ) : DocumentsRepository {
+
+        override suspend fun saveRestoredDocumentsAtomically(
+            documents: List<RestoredDocumentWrite>
+        ): List<Long> = database.documentsDao().insertAllAtomically(
+            documents.map { write ->
+                DocumentEntity(
+                    fileName = write.fileName,
+                    fileUri = write.fileRef,
+                    thumbnailUri = write.thumbnailRef,
+                    createdAt = write.createdAt,
+                    pageCount = write.pageCount,
+                    fileSizeBytes = write.fileSizeBytes,
+                    folderId = write.folderId,
+                    sourceType = write.sourceType,
+                    isFavorite = write.isFavorite,
+                    isPending = write.isPending
+                )
+            }
+        )
+
+        override fun getDocuments(): Flow<List<DocumentItem>> = unsupported()
+        override suspend fun getDocument(id: Long): DocumentItem? = unsupported()
+        override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = unsupported()
+        override suspend fun getReadyOcrLayoutJson(id: Long): String? = unsupported()
+        override suspend fun repairThumbnails(): Int = unsupported()
+        override suspend fun saveDocument(
+            fileName: String,
+            fileUri: String,
+            thumbnailUri: String?,
+            pageCount: Int,
+            fileSizeBytes: Long?,
+            requiresSignature: Boolean,
+            sourceType: String,
+            isPending: Boolean
+        ): Long = unsupported()
+        override suspend fun saveSignedCopy(
+            sourceDocumentId: Long,
+            fileName: String,
+            fileUri: String,
+            thumbnailUri: String?,
+            pageCount: Int,
+            fileSizeBytes: Long?
+        ): Long = unsupported()
+        override suspend fun renameDocumentWithNameSource(
+            id: Long,
+            newName: String,
+            nameSource: DocumentNameSource
+        ): Unit = unsupported()
+        override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource): Unit =
+            unsupported()
+        override suspend fun deleteDocument(id: Long): Unit = unsupported()
+        override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = unsupported()
+        override suspend fun commitPendingDocument(id: Long): Unit = unsupported()
+        override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus): Unit = unsupported()
+        @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
+        override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> =
+            unsupported()
+        override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
+        override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
+        override suspend fun updateFavorite(id: Long, isFavorite: Boolean): Unit = unsupported()
+        override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?): Unit =
+            unsupported()
+        override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
+        override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
+        override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit =
+            unsupported()
+        override suspend fun updateOcrSuccessWithAnalysis(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
+        ): Unit = unsupported()
+        override suspend fun updateOcrSuccessWithArtifact(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int,
+            artifact: OcrArtifactWrite,
+            derivedCache: OcrDerivedCacheWrite?
+        ): Unit = unsupported()
+        override suspend fun updateDocumentAnalysis(
+            id: Long,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
+        ): Unit = unsupported()
+
+        private fun unsupported(): Nothing =
+            throw UnsupportedOperationException("Not used in this test")
+    }
+
+    private class FailingRemindersRepository : DocumentRemindersRepository {
+        override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = emptyFlow()
+
+        override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> = emptyFlow()
+
+        override suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder> = emptyList()
+
+        override suspend fun getReminder(reminderId: String): DocumentReminder? = null
+
+        override suspend fun upsertReminder(reminder: DocumentReminder) {
+            error("Reminder write failed")
+        }
+
+        override suspend fun commitPendingReminders(documentId: Long) = Unit
+
+        override suspend fun deleteReminder(reminderId: String) = Unit
+    }
+}

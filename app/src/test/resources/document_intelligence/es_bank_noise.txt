@@ -1,0 +1,6 @@
+Banco Claro
+Extracto bancario
+Fecha de emision: 13/02/2026
+Cuenta IBAN ES91 2100 0418 4502 0005 1332
+Saldo final 1.402,11 EUR
+Factura domiciliada ref 2026-55

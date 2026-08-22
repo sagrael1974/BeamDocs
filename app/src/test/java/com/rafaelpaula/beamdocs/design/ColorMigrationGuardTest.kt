@@ -1,0 +1,267 @@
+package com.rafaelpaula.beamdocs.design
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ColorMigrationGuardTest {
+
+    @Test
+    fun `legacy accent premium and processing color roles are not production tokens`() {
+        val productionSources = productionKotlinSources()
+
+        val actual = mapOf(
+            "accent" to countMatches(productionSources, LegacyAccentRegex),
+            "premium" to countMatches(productionSources, LegacyPremiumRegex),
+            "processing" to countMatches(productionSources, LegacyProcessingRegex)
+        )
+
+        actual.forEach { (role, count) ->
+            assertEquals("Legacy $role color role must not exist in production token APIs.", 0, count)
+        }
+    }
+
+    @Test
+    fun `migrated slice screens keep their approved semantic color roles`() {
+        val paywallSources = paywallSources()
+        assertTrue(
+            "Paywall sources must be discoverable for the color guard.",
+            paywallSources.size >= 5
+        )
+        paywallSources.forEach { paywallSource ->
+            assertDoesNotContain(paywallSource, "primaryContainer")
+            assertDoesNotContain(paywallSource, "palette.primary")
+        }
+        assertContains(
+            source("app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui/PaywallHeader.kt"),
+            "palette.secondaryCont"
+        )
+        assertContains(
+            source("app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui/PaywallBottomBar.kt"),
+            "containerColor = MaterialTheme.colorScheme.primary"
+        )
+
+        val smartSuggestion = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailSmartSuggestionSection.kt"
+        )
+        assertDoesNotContain(smartSuggestion, "palette.primary")
+        assertDoesNotContain(smartSuggestion, "MaterialTheme.colorScheme.primary")
+        assertContains(smartSuggestion, "palette.secondaryCont")
+        assertContains(smartSuggestion, "palette.secondary")
+
+        // The extracted `DetailOcrSection` is gone; the detail screen renders OCR
+        // status as an inline chip whose mapping now lives in
+        // `DetailOcrStatusPresentation.kt` and is pinned behaviourally by
+        // `DetailOcrStatusPresentationTest`. Only the "no tertiary role" rule
+        // still needs a file guard here — and it covers the whole detail tree,
+        // screen and extracted panels alike, so the next extraction cannot slip a
+        // surface out from under it.
+        val detailSources = detailSources()
+        assertTrue(
+            "Detail sources must be discoverable for the color guard.",
+            detailSources.size >= 10
+        )
+        detailSources.forEach { detailSource ->
+            assertDoesNotContain(detailSource, ".tertiary")
+        }
+
+        val detailHeader = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailHeader.kt"
+        )
+        listOf(detailHeader).forEach { signedSource ->
+            assertDoesNotContain(signedSource, "palette.secondary")
+            assertDoesNotContain(signedSource, "MaterialTheme.colorScheme.secondary")
+            assertContains(signedSource, "palette.success")
+        }
+
+        // The organizer redesign inlined the former attention-panel helpers into the
+        // shortcut pills and folder rows, but the approved semantic roles must survive:
+        // secondary ink for folder/system content, the muted neutral surface for status
+        // containers, and warning as the sole attention/priority signal. The pills now
+        // live in `folders/components/FolderHubShortcutRow.kt`.
+        val folderShortcutRow = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubShortcutRow.kt"
+        )
+        assertMatches(
+            folderShortcutRow,
+            Regex("""tint = palette\.iconSecondary""")
+        )
+        assertMatches(
+            folderShortcutRow,
+            Regex("""color = palette\.surfaceMuted""")
+        )
+        assertMatches(
+            folderShortcutRow,
+            Regex("""\.background\(palette\.warning\)""")
+        )
+
+        // The folder row itself now lives in `folders/components/`; the secondary-ink
+        // rule for folder content moved with it.
+        val folderRow = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubRow.kt"
+        )
+        val folderIcon = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubFolderIcon.kt"
+        )
+        assertMatches(
+            folderRow,
+            Regex("""val folderAccentContent\s*=\s*palette\.iconSecondary""")
+        )
+        assertMatches(
+            folderIcon,
+            Regex("""tint = palette\.iconSecondary""")
+        )
+        assertMatches(
+            folderIcon,
+            Regex("""color = palette\.surfaceMuted""")
+        )
+        // The prohibition covers the whole folder hub, screen and extracted parts alike.
+        val folderHubSources = folderHubSources()
+        assertTrue(
+            "Folder hub sources must be discoverable for the color guard.",
+            folderHubSources.size >= 10
+        )
+        folderHubSources.forEach { folderSource ->
+            assertDoesNotContain(folderSource, ".background(palette.error")
+            assertDoesNotContain(folderSource, ".background(palette.primary")
+        }
+
+        val postScanSmartHint = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/components/SmartReviewStrip.kt"
+        )
+        assertDoesNotContain(postScanSmartHint, "palette.primary")
+        assertDoesNotContain(postScanSmartHint, "palette.primaryCont")
+        assertDoesNotContain(postScanSmartHint, "palette.onPrimary")
+        assertNoMaterialColorRoles(postScanSmartHint, "primary", "primaryContainer", "onPrimary")
+        assertContains(postScanSmartHint, "color = palette.secondaryCont")
+        assertContains(postScanSmartHint, "color = palette.secondary")
+        // The icon chip is a tinted container, not a filled one, so its ink is
+        // `secondary` rather than `onSecondary` - same pairing the detail Smart
+        // section uses. Pin the tint so the ink cannot silently drop to a neutral.
+        assertContains(postScanSmartHint, "tint = palette.secondary,")
+    }
+
+    @Test
+    fun `core palette keeps the final semantic and grayscale contract`() {
+        val colorTokens = source("core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/Color.kt")
+        assertContains(colorTokens, "BadgeProcessingContainerLight = SecondaryContainerLight")
+        assertContains(colorTokens, "BadgeProcessingContentLight = SecondaryLight")
+        assertContains(colorTokens, "BadgeProcessingContainerDark = SecondaryContainerDark")
+        assertContains(colorTokens, "BadgeProcessingContentDark = SecondaryDark")
+
+        // The inline OCR chip carries one icon for every status, so the
+        // non-color channel is its localized label - one string per status.
+        // `DetailOcrStatusPresentationTest` asserts the full table; this only
+        // pins that the mapping still lives in its own file.
+        val detailOcrStatus = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DetailOcrStatusPresentation.kt"
+        )
+        listOf(
+            "OcrStatus.DONE -> R.string.detail_meta_text_detected",
+            "OcrStatus.PROCESSING -> R.string.detail_meta_ocr_running",
+            "OcrStatus.FAILED -> R.string.detail_meta_ocr_failed",
+            "OcrStatus.NONE -> R.string.detail_meta_no_text"
+        ).forEach { mapping ->
+            assertTrue(
+                "OCR statuses need localized text, not color alone: $mapping",
+                detailOcrStatus.contains(mapping)
+            )
+        }
+
+        val ocrViewer = source(
+            "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewer.kt"
+        )
+        assertDoesNotContain(ocrViewer, "highlightColor = palette.primary")
+        assertDoesNotContain(ocrViewer, "contentColor = palette.primary")
+        assertDoesNotContain(ocrViewer, "color = palette.primary")
+        assertNoMaterialColorRoles(ocrViewer, "primary", "primaryContainer", "onPrimary")
+        assertContains(ocrViewer, "highlightColor = palette.secondary")
+        assertContains(ocrViewer, "contentColor = palette.secondary")
+    }
+
+    private fun productionKotlinSources(): List<File> =
+        ProductionRoots.flatMap { rootName ->
+            repositoryRoot.resolve(rootName)
+                .walkTopDown()
+                .filter { file ->
+                    file.isFile &&
+                        file.extension == "kt" &&
+                        file.invariantPath.contains("/src/main/") &&
+                        !file.invariantPath.contains("/build/")
+                }
+                .toList()
+        }
+
+    private fun countMatches(files: List<File>, regex: Regex): Int =
+        files.sumOf { file -> regex.findAll(file.readText()).count() }
+
+    private fun detailSources(): List<String> = sourcesUnder(
+        "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail"
+    )
+
+    private fun folderHubSources(): List<String> = sourcesUnder(
+        "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders"
+    )
+
+    private fun paywallSources(): List<String> = sourcesUnder(
+        "app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui"
+    )
+
+    private fun sourcesUnder(relativePath: String): List<String> {
+        val root = repositoryRoot.resolve(relativePath.replace("/", File.separator))
+        return root.walkTopDown()
+            .filter { file -> file.isFile && file.extension == "kt" }
+            .map { file -> file.readText().replace("\r\n", "\n") }
+            .toList()
+    }
+
+    private fun source(relativePath: String): String =
+        repositoryRoot.resolve(relativePath.replace("/", File.separator)).readText().replace("\r\n", "\n")
+
+    private fun assertContains(source: String, expected: String) {
+        assertTrue("Expected source to contain: $expected", source.contains(expected))
+    }
+
+    private fun assertDoesNotContain(source: String, unexpected: String) {
+        assertFalse("Unexpected source fragment: $unexpected", source.contains(unexpected))
+    }
+
+    private fun assertNoMaterialColorRoles(source: String, vararg roles: String) {
+        roles.forEach { role ->
+            assertDoesNotContain(source, "MaterialTheme.colorScheme.$role")
+        }
+    }
+
+    private fun assertMatches(source: String, expected: Regex) {
+        assertTrue("Expected source to match: ${expected.pattern}", expected.containsMatchIn(source))
+    }
+
+    private val File.invariantPath: String
+        get() = invariantSeparatorsPath
+
+    private val File.invariantSeparatorsPath: String
+        get() = path.replace(File.separatorChar, '/')
+
+    companion object {
+        private val ProductionRoots = listOf("app", "core", "data", "domain", "feature", "ui")
+
+        private val LegacyAccentRegex = Regex(
+            """\.(accent|accentCont)\b|\b(AccentLight|AccentDark|AccentContainerLight|AccentContainerDark)\b"""
+        )
+        private val LegacyPremiumRegex = Regex(
+            """\.(premium|premiumCont|premiumBorder|onPremium)\b|\b(PremiumLight|PremiumDark|PremiumContainerLight|PremiumContainerDark|PremiumTextLight|PremiumTextDark)\b"""
+        )
+        private val LegacyProcessingRegex = Regex(
+            """\.(processing|processingCont)\b|\b(ProcessingLight|ProcessingDark|ProcessingContainerLight|ProcessingContainerDark)\b"""
+        )
+
+        private val repositoryRoot: File = generateSequence(
+            File(checkNotNull(System.getProperty("user.dir"))).absoluteFile
+        ) { parent ->
+            parent.parentFile
+        }.filterNotNull()
+            .first { root -> root.resolve("settings.gradle.kts").isFile }
+    }
+}

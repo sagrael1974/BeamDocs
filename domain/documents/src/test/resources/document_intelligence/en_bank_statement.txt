@@ -1,0 +1,5 @@
+River Bank
+Account statement
+Statement date: 2026-03-31
+IBAN: DE12 0000 0000 0000 0000 00
+Closing balance: 1200.00 EUR

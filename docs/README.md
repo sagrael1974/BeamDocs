@@ -1,0 +1,72 @@
+# BeamDocs Documentation Index
+
+BeamDocs documentation is organized for progressive disclosure. Start with the
+smallest file that can answer the task, then load deeper context only when the
+work requires it.
+
+## Agent And Harness
+
+- `AGENTS.md` - short agent map and repository entry point.
+- `docs/codex/PROJECT_HARNESS.md` - Codex-ready local development harness.
+- `docs/codex/BEAMDOCS_PRODUCT_ARCHITECTURE_BRIEF.md` - product, privacy,
+  Android-only MVP, architecture-risk and review-file briefing.
+- `docs/codex/COMMANDS.md` - install, build, test, lint and QA commands.
+- `docs/codex/TASK_ROUTING.md` - context and verification routing by task type.
+- `docs/codex/ACCEPTANCE_CRITERIA.md` - done criteria by change type.
+- `docs/codex/REVIEW_CHECKLIST.md` - practical code review checklist.
+- `docs/codex/FEEDBACK_LOOPS.md` - reproducible local feedback loops.
+- `docs/codex/ANALYSIS_AND_PLANNING.md` - how to analyze code before changing it
+  and turn a task into a sliced, verifiable plan (the method behind "plan first").
+- `docs/codex/POSTSCAN_SMART_REVIEW_PLAN.md` - implementation plan and record
+  for the PostScan Smart Review rework (Slices 1'-8: OCR-before-PostScan,
+  stable fingerprints, per-field save outcomes, high-confidence auto-apply,
+  single Smart strip, three-decision sheet, shared visibility gate with Detail,
+  preview retry). All slices landed and device-verified; F12 measured and kept
+  at 720. Closed 2026-07-31.
+- `docs/codex/DOCUMENT_OPEN_PERFORMANCE_PLAN.md` - implementation plan for the
+  Home -> Detail -> PDF preview open path (Slices 0-7: measurement baseline,
+  warmup wiring, duplicate DB read, single page-0 render, render queue cleanup,
+  bitmap memory budget, Baseline Profile/macrobenchmark, technical debt).
+  Slice 0 done (baseline measured 2026-08-01, 40 ms threshold set); Slice 3 next.
+  Raw baseline data in `docs/codex/DOCUMENT_OPEN_baseline_results.csv`.
+- `docs/qa/release-qa-matrix.md` - final release QA matrix for light/dark,
+  PL/DE, 360dp-class width, 100/150/200% font scale, core workflows and trust
+  smoke.
+
+## Product And Architecture
+
+- `BeamDocs_Project_Memory.md` - current product baseline and decisions.
+- `ARCHITECTURE.md` - top-level module and dependency map.
+- `BeamDocs_Development_Rules.md` - implementation rules and verification map.
+- `BeamDocs_Security_Privacy_Architecture.md` - privacy/security source of
+  truth.
+- `BeamDocs_App_Flow.md` - navigation and workflow source of truth.
+- `BeamDocs_UI_System.md` - UI system and layout QA expectations.
+- `BeamDocs_Roadmap.md` - sequencing, phases and release priorities.
+
+## Design
+
+- `docs/design/BeamDocs_Color_Migration_Slice_0_Inventory.md` - inventory and
+  semantic migration map for the Obsidian + Mint + Indigo color migration.
+- `docs/design/BeamDocs_Design_Principles.md` - BeamDocs-specific product UI
+  principles mapped from general mobile guidance.
+- `docs/design/BeamDocs_Design_Tokens.json` - design-token contract mapped to
+  `BeamUi`, `BeamColors`, `BeamRadius` and Material 3.
+- `docs/design/BeamDocs_Component_Patterns.md` - component and screen patterns
+  for document, OCR, privacy, folder, viewer and signing workflows.
+- `docs/design/BeamDocs_Foldery_Redesign_V1_Planned_ADR.md` - planned Slice 0
+  contract for the Foldery Redesign V1 implementation series.
+- `docs/design/BeamDocs_Redesign_Screen_Architect_Gate.md` - Slice 0.5
+  screen-architect gate for Home Redesign, Ulubione and Detail preview-first.
+
+## QA
+
+- `docs/qa/release-qa-matrix.md` - repeatable Slice 7 / release QA checklist
+  for top-level screens, search, PostScanReview, Detail/OCR, Paywall, Sign,
+  Settings, backup and App Lock.
+
+## Local Artifacts
+
+Generated build outputs, device screenshots, XML dumps, design exports and
+temporary QA files are scratch artifacts. Keep them out of commits unless Rafael
+explicitly asks to preserve a specific artifact.

@@ -1,0 +1,6 @@
+ARZTBERICHT
+Praxis Beispiel Gesundheit
+Patient Test Person
+Besuchsdatum 2026-03-09
+Diagnose Kontrolluntersuchung
+Naechster Termin in sechs Monaten.

@@ -1,0 +1,5 @@
+Hausverwaltung Erinnerung
+Datum: 2026-05-05
+Bitte den Termin fuer die Treppenhausreinigung beachten.
+Kontakt: service@example.invalid
+Ungefaehre Kosten wurden intern besprochen.

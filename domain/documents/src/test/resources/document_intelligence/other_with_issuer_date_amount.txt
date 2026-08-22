@@ -1,0 +1,6 @@
+Example Services Ltd
+Customer notice
+Date: 2026-05-20
+Reference: ABC-2026
+Amount: 120.00 EUR
+Thank you for keeping your contact details up to date.

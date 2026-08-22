@@ -1,0 +1,6 @@
+PARAGON FISKALNY
+Sklep Testowy Rondo
+Data 2026-04-03
+Towar herbata 8,99 PLN
+Towar zeszyt 4,50 PLN
+Suma 13,49 PLN

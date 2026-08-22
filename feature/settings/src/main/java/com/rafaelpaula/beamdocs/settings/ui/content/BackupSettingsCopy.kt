@@ -1,0 +1,101 @@
+package com.rafaelpaula.beamdocs.settings.ui.content
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
+import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.ui.R
+import java.text.DateFormat
+import java.util.Date
+
+/**
+ * Every subtitle the Backup screen shows for the stored preferences.
+ *
+ * They are localized resources rather than concatenations, so each locale keeps its own word order
+ * and the screen never has to branch on the outcome state itself.
+ */
+@Composable
+internal fun autoBackupSubtitle(settings: BackupSettings): String =
+    when {
+        settings.treeUri == null -> stringResource(R.string.backup_auto_choose_folder_first)
+        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST ->
+            stringResource(R.string.backup_auto_access_lost_desc)
+        settings.autoBackupEnabled && !settings.initialFullBackupCompleted ->
+            stringResource(R.string.backup_auto_initial_full_pending)
+        settings.autoBackupEnabled -> stringResource(
+            R.string.backup_auto_enabled_folder_desc,
+            backupFolderDisplayName(settings)
+        )
+        else -> stringResource(
+            R.string.backup_auto_disabled_folder_desc,
+            backupFolderDisplayName(settings)
+        )
+    }
+
+@Composable
+internal fun backupFolderSubtitle(settings: BackupSettings): String =
+    when {
+        settings.treeUri == null -> stringResource(R.string.backup_choose_folder_first)
+        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST ->
+            stringResource(R.string.backup_folder_access_lost)
+        else -> backupFolderDisplayName(settings)
+    }
+
+@Composable
+internal fun backupChangeFolderLabel(settings: BackupSettings): String =
+    when {
+        settings.treeUri == null -> stringResource(R.string.backup_choose_folder_action)
+        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST ->
+            stringResource(R.string.backup_choose_folder_again)
+        else -> stringResource(R.string.backup_change_folder)
+    }
+
+@Composable
+internal fun backupFolderDisplayName(settings: BackupSettings): String =
+    settings.folderDisplayName?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.backup_folder_display_fallback)
+
+@Composable
+internal fun backupLastOutcomeText(settings: BackupSettings): String =
+    when (settings.lastOutcome) {
+        BackupLastOutcomeState.NEVER_RUN -> stringResource(R.string.backup_last_never)
+        BackupLastOutcomeState.COMPLETED -> stringResource(
+            R.string.backup_last_completed,
+            settings.lastExportedCount
+        )
+        BackupLastOutcomeState.COMPLETED_WITH_ISSUES -> stringResource(
+            R.string.backup_last_completed_with_issues,
+            settings.lastExportedCount,
+            settings.lastSkippedCount,
+            settings.lastFailedCount
+        )
+        BackupLastOutcomeState.FAILED -> stringResource(R.string.backup_last_failed)
+    }
+
+@Composable
+internal fun encryptedBackupLastRunText(settings: BackupSettings): String {
+    val at = settings.encryptedLastOutcomeAt
+    return when {
+        settings.encryptedLastOutcome == BackupLastOutcomeState.NEVER_RUN || at == null ->
+            stringResource(R.string.encrypted_backup_last_never)
+        settings.encryptedLastOutcome == BackupLastOutcomeState.FAILED -> stringResource(
+            R.string.encrypted_backup_last_failed,
+            formatBackupTimestamp(at)
+        )
+        settings.encryptedLastOutcome == BackupLastOutcomeState.COMPLETED_WITH_ISSUES -> stringResource(
+            R.string.encrypted_backup_last_completed_with_issues,
+            formatBackupTimestamp(at),
+            settings.encryptedLastExportedCount,
+            settings.encryptedLastSkippedCount
+        )
+        else -> stringResource(
+            R.string.encrypted_backup_last_completed,
+            formatBackupTimestamp(at),
+            settings.encryptedLastExportedCount
+        )
+    }
+}
+
+internal fun formatBackupTimestamp(timestampMillis: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timestampMillis))

@@ -1,0 +1,157 @@
+package com.rafaelpaula.beamdocs.documents.ui.detail
+
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
+import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+class DocumentReminderCommandsTest {
+
+    private lateinit var remindersRepository: DocumentRemindersRepository
+    private lateinit var reminderScheduler: ReminderScheduler
+    private lateinit var commands: DocumentReminderCommands
+
+    @Before
+    fun setUp() {
+        remindersRepository = mock()
+        reminderScheduler = mock()
+        commands = DocumentReminderCommands(
+            remindersRepository = remindersRepository,
+            reminderScheduler = reminderScheduler,
+            deleteDocumentReminderUseCase = DeleteDocumentReminderUseCase(
+                remindersRepository = remindersRepository,
+                reminderScheduler = reminderScheduler
+            )
+        )
+    }
+
+    @Test
+    fun `new reminder is persisted and scheduled`() = runTest {
+        val result = commands.upsert(request(), nowMillis = NOW)
+
+        assertEquals(DocumentReminderCommandResult.Saved, result)
+        val saved = captureSaved()
+        assertEquals(DOCUMENT_ID, saved.documentId)
+        assertEquals("Pay the invoice", saved.title)
+        assertEquals(NOW, saved.createdAt)
+        assertEquals(NOW, saved.updatedAt)
+        assertTrue(saved.reminderId.isNotBlank())
+        verify(reminderScheduler).schedule(saved)
+    }
+
+    @Test
+    fun `updating an existing reminder keeps its id and creation time`() = runTest {
+        whenever(remindersRepository.getReminder("reminder-1")).thenReturn(
+            DocumentReminder(
+                reminderId = "reminder-1",
+                documentId = DOCUMENT_ID,
+                title = "Old title",
+                dueDate = "2026-01-01",
+                reminderOption = DocumentReminderOption.NONE,
+                source = DocumentReminderSource.MANUAL,
+                createdAt = 1_000L,
+                updatedAt = 1_000L
+            )
+        )
+
+        commands.upsert(request(existingReminderId = "reminder-1"), nowMillis = NOW)
+
+        val saved = captureSaved()
+        assertEquals("reminder-1", saved.reminderId)
+        assertEquals(1_000L, saved.createdAt)
+        assertEquals(NOW, saved.updatedAt)
+    }
+
+    @Test
+    fun `a blank title falls back to the document name`() = runTest {
+        commands.upsert(request(title = "   "), nowMillis = NOW)
+
+        assertEquals("Invoice", captureSaved().title)
+    }
+
+    @Test
+    fun `a pending document is persisted but not scheduled`() = runTest {
+        val result = commands.upsert(request(isPending = true), nowMillis = NOW)
+
+        assertEquals(DocumentReminderCommandResult.Saved, result)
+        verify(remindersRepository).upsertReminder(any())
+        verify(reminderScheduler, never()).schedule(any())
+    }
+
+    @Test
+    fun `a scheduling failure does not fail the write`() = runTest {
+        whenever(reminderScheduler.schedule(any())).thenThrow(IllegalStateException("no alarm slot"))
+
+        val result = commands.upsert(request(), nowMillis = NOW)
+
+        assertEquals(DocumentReminderCommandResult.Saved, result)
+        verify(remindersRepository).upsertReminder(any())
+    }
+
+    @Test
+    fun `a failed write is reported`() = runTest {
+        whenever(remindersRepository.upsertReminder(any()))
+            .thenThrow(IllegalStateException("database closed"))
+
+        val result = commands.upsert(request(), nowMillis = NOW)
+
+        assertTrue(result is DocumentReminderCommandResult.Failed)
+        verify(reminderScheduler, never()).schedule(any())
+    }
+
+    @Test
+    fun `delete removes the reminder and its alarm`() = runTest {
+        val result = commands.delete("reminder-1")
+
+        assertEquals(DocumentReminderCommandResult.Deleted, result)
+        verify(remindersRepository).deleteReminder("reminder-1")
+        verify(reminderScheduler).cancel("reminder-1")
+    }
+
+    @Test
+    fun `a failed delete is reported`() = runTest {
+        whenever(remindersRepository.deleteReminder("reminder-1"))
+            .thenThrow(IllegalStateException("database closed"))
+
+        assertTrue(commands.delete("reminder-1") is DocumentReminderCommandResult.Failed)
+    }
+
+    private suspend fun captureSaved(): DocumentReminder {
+        val captor = argumentCaptor<DocumentReminder>()
+        verify(remindersRepository).upsertReminder(captor.capture())
+        return captor.firstValue
+    }
+
+    private fun request(
+        existingReminderId: String? = null,
+        title: String = "Pay the invoice",
+        isPending: Boolean = false
+    ) = DocumentReminderRequest(
+        documentId = DOCUMENT_ID,
+        existingReminderId = existingReminderId,
+        title = title,
+        fallbackTitle = "Invoice",
+        dueDate = "2026-03-01",
+        reminderOption = DocumentReminderOption.THREE_DAYS,
+        source = DocumentReminderSource.MANUAL,
+        isPending = isPending
+    )
+
+    private companion object {
+        const val DOCUMENT_ID = 42L
+        const val NOW = 5_000L
+    }
+}

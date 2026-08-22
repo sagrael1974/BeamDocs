@@ -1,0 +1,88 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+import androidx.compose.runtime.Composable
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
+
+enum class DocumentsTopLevelMode {
+    Home,
+    Folders,
+    Favorites
+}
+
+/**
+ * Entry point of every documents surface: home, folders, favorites and the filtered document list.
+ *
+ * The route owns what only it can own — the ViewModel, the shell contract and the confirmations the
+ * ViewModel requests through events — and hands the screen one grouped binding.
+ */
+@Composable
+fun DocumentsRoute(
+    entry: DocumentsRouteEntry,
+    chrome: DocumentsRouteChrome,
+    navigation: DocumentsRouteNavigation,
+    viewModel: DocumentsViewModel = hiltViewModel()
+) {
+    val state = rememberDocumentsRouteState()
+    val viewState = rememberDocumentsRouteViewState(entry = entry, viewModel = viewModel)
+    val platform = rememberDocumentsRoutePlatform()
+    val share = rememberDocumentsRouteShare(
+        platform = platform,
+        shareManager = rememberShareManager()
+    )
+    val onAction = rememberDocumentsRouteActionHandler(
+        chrome = chrome,
+        navigation = navigation,
+        viewModel = viewModel
+    )
+    val folderSearch = rememberFolderHubSearch(
+        entry = entry,
+        createdFromSearch = state.folderCreatedFromSearch
+    )
+
+    DocumentsRouteEffects(
+        entry = entry,
+        chrome = chrome,
+        state = state,
+        selectedIds = viewState.selectedIds,
+        viewModel = viewModel
+    )
+    DocumentsRouteEventEffect(
+        chrome = chrome,
+        navigation = navigation,
+        state = state,
+        viewModel = viewModel,
+        announcerInput = DocumentsRouteAnnouncerInput(platform = platform, share = share)
+    )
+
+    DocumentsScreen(
+        binding = documentsScreenBindingOf(
+            entry = entry,
+            chrome = chrome,
+            viewState = viewState,
+            folderSearch = folderSearch,
+            callbacks = DocumentsListCallbacks(
+                onAction = onAction,
+                onDocumentPressStart = { document ->
+                    navigation.onPrepareDocumentDetail(document.id)
+                },
+                thumbnails = ThumbnailCallbacks(
+                    onRequest = viewModel::requestThumbnail,
+                    onLoadFailed = viewModel::onThumbnailLoadFailed
+                ),
+                onDocumentMenuExpandedChange = chrome.onDocumentMenuExpandedChange
+            ),
+            onNavigateBackFromDocumentList = navigation.onNavigateBackFromDocumentList
+        ),
+        uiState = viewState.uiState,
+        selectedIds = viewState.selectedIds,
+        overlays = DocumentsOverlayState(
+            isScanning = chrome.isScanning,
+            isSaving = chrome.isSaving
+        ),
+        bulkMoveRequestVersion = state.bulkMoveRequestVersion,
+        onHomeEmptyChanged = chrome.onHomeEmptyChanged
+    )
+
+    DocumentsRouteDialogs(state = state, onAction = viewModel::onAction)
+}

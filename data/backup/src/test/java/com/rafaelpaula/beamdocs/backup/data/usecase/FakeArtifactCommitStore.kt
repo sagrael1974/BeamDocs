@@ -1,0 +1,80 @@
+package com.rafaelpaula.beamdocs.backup.data.usecase
+
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.ReservedArtifact
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
+import java.util.UUID
+
+/**
+ * The two commit transactions without Room. `reserve` mints and journals together; `commitRow`
+ * closes the journal only when the row was written, so a declined or thrown row leaves the intent
+ * open exactly as the real transaction rollback would.
+ */
+internal class FakeArtifactCommitStore : ArtifactCommitStore, ArtifactCommitJournalStore {
+
+    private val open = mutableMapOf<String, MutableList<OpenCommitIntent>>()
+    val retired = mutableListOf<String>()
+
+    override suspend fun reserve(
+        intentId: String,
+        kinds: List<ArtifactKind>
+    ): List<ReservedArtifact> {
+        val reserved = kinds.map { kind ->
+            val id = ArtifactId(UUID.randomUUID().toString())
+            ReservedArtifact(
+                ref = kind.refOf(id),
+                storageKey = "${kind.token}-${id.value}",
+                createdAt = NOW
+            )
+        }
+        open[intentId] = reserved.mapTo(mutableListOf()) { artifact ->
+            OpenCommitIntent(
+                intentId = intentId,
+                artifactId = artifact.ref.id.value,
+                kind = artifact.ref.kind.token,
+                storageKey = artifact.storageKey,
+                createdAt = NOW
+            )
+        }
+        return reserved
+    }
+
+    override suspend fun <T : Any> commitRow(
+        intentId: String,
+        artifacts: Int,
+        writeRow: suspend () -> T?
+    ): T? {
+        val written = writeRow() ?: return null
+        open -= intentId
+        return written
+    }
+
+    override suspend fun due(dueBefore: Long, limit: Int): List<OpenCommitIntent> = emptyList()
+
+    override suspend fun deferredCount(dueBefore: Long): Int = 0
+
+    override suspend fun openCount(): Int = open.values.sumOf { it.size }
+
+    override suspend fun isReferencedByOwner(encodedRef: String): Boolean = false
+
+    override suspend fun retire(artifactId: String, updatedAt: Long): ArtifactRetireOutcome {
+        retired += artifactId
+        return ArtifactRetireOutcome.RETIRED
+    }
+
+    override suspend fun close(intentId: String, artifactId: String) {
+        val artifacts = open[intentId] ?: return
+        artifacts.removeAll { it.artifactId == artifactId }
+        if (artifacts.isEmpty()) open -= intentId
+    }
+
+    fun openIntents(): List<String> = open.keys.toList()
+
+    private companion object {
+        const val NOW = 1_000L
+    }
+}

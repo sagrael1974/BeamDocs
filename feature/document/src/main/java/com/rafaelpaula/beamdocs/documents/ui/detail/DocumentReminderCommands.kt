@@ -1,0 +1,87 @@
+package com.rafaelpaula.beamdocs.documents.ui.detail
+
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
+import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import java.util.UUID
+import javax.inject.Inject
+
+/**
+ * Reminder writes for the document detail screen, as commands.
+ *
+ * Observation stays with the caller: the detail flow combines
+ * [DocumentRemindersRepository.observeDocumentReminders] with the document itself, so only the
+ * write side lives here.
+ *
+ * **Dispatcher.** The repository and the scheduler own their dispatchers; these commands add none
+ * and must be called from a coroutine.
+ *
+ * **Scheduling semantics.** A pending document is not scheduled — its reminder is persisted and the
+ * post-scan save schedules it once the document is committed. Scheduling failures on a committed
+ * document stay best-effort and never fail the write, exactly as before this type existed.
+ */
+class DocumentReminderCommands @Inject constructor(
+    private val remindersRepository: DocumentRemindersRepository,
+    private val reminderScheduler: ReminderScheduler,
+    private val deleteDocumentReminderUseCase: DeleteDocumentReminderUseCase
+) {
+
+    /**
+     * Creates a reminder, or updates the one named by [DocumentReminderRequest.existingReminderId].
+     * An update keeps the original id and creation time.
+     */
+    suspend fun upsert(
+        request: DocumentReminderRequest,
+        nowMillis: Long = System.currentTimeMillis()
+    ): DocumentReminderCommandResult = try {
+        val existingReminder = request.existingReminderId?.let { remindersRepository.getReminder(it) }
+        val reminder = DocumentReminder(
+            reminderId = existingReminder?.reminderId ?: UUID.randomUUID().toString(),
+            documentId = request.documentId,
+            title = request.title.trim().ifBlank { request.fallbackTitle },
+            dueDate = request.dueDate,
+            reminderOption = request.reminderOption,
+            source = request.source,
+            isPending = request.isPending,
+            createdAt = existingReminder?.createdAt ?: nowMillis,
+            updatedAt = nowMillis
+        )
+        remindersRepository.upsertReminder(reminder)
+        if (!request.isPending) {
+            runCatching { reminderScheduler.schedule(reminder) }
+        }
+        DocumentReminderCommandResult.Saved
+    } catch (e: Exception) {
+        DocumentReminderCommandResult.Failed(e)
+    }
+
+    suspend fun delete(reminderId: String): DocumentReminderCommandResult = try {
+        deleteDocumentReminderUseCase(reminderId)
+        DocumentReminderCommandResult.Deleted
+    } catch (e: Exception) {
+        DocumentReminderCommandResult.Failed(e)
+    }
+}
+
+data class DocumentReminderRequest(
+    val documentId: Long,
+    val existingReminderId: String?,
+    val title: String,
+    /** Used when [title] is blank — the document's display name. */
+    val fallbackTitle: String,
+    val dueDate: String,
+    val reminderOption: DocumentReminderOption,
+    val source: DocumentReminderSource,
+    val isPending: Boolean
+)
+
+sealed interface DocumentReminderCommandResult {
+    data object Saved : DocumentReminderCommandResult
+    data object Deleted : DocumentReminderCommandResult
+
+    /** Unexpected failure. The caller logs [cause] as non-fatal and shows a generic message. */
+    data class Failed(val cause: Throwable) : DocumentReminderCommandResult
+}

@@ -1,0 +1,7 @@
+RAPORT SERWISU AUTA
+Warsztat Test Auto
+Pojazd TEST-789
+Data serwisu 2026-02-22
+Wymiana oleju i filtra
+Kontrola hamulcow
+Przebieg 61000 km

@@ -1,0 +1,7 @@
+{"candidate_id":"BD-SEC-001","raw_candidate_ids":["BD-SEC-001"],"title":".bdbak restore can partially commit after staging success"}
+{"candidate_id":"BD-SEC-002","raw_candidate_ids":["BD-SEC-002"],"title":"Raw file names, paths and exceptions are logged in privacy-sensitive flows"}
+{"candidate_id":"BD-SEC-003","raw_candidate_ids":["BD-SEC-003"],"title":"Encrypted PDFs are materialized into stable plaintext cache files"}
+{"candidate_id":"BD-SEC-004","raw_candidate_ids":["BD-SEC-004"],"title":".bdbak AES-GCM AAD does not authenticate mutable manifest/ref metadata"}
+{"candidate_id":"BD-SEC-005","raw_candidate_ids":["BD-SEC-005"],"title":".bdbak restore can read an oversized unknown-length stream into memory"}
+{"candidate_id":"BD-SEC-006","raw_candidate_ids":["BD-SEC-006"],"title":"App content can render before persisted App Lock state loads"}
+{"candidate_id":"BD-SEC-007","raw_candidate_ids":["BD-SEC-007"],"title":"Top-level document metadata can be captured in recents/background snapshots"}

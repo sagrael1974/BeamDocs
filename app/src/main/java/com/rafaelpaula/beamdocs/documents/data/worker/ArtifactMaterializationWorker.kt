@@ -1,0 +1,98 @@
+package com.rafaelpaula.beamdocs.worker
+
+import android.content.Context
+import androidx.hilt.work.HiltWorker
+import androidx.work.BackoffPolicy
+import androidx.work.CoroutineWorker
+import androidx.work.Data
+import androidx.work.ListenableWorker
+import androidx.work.OneTimeWorkRequest
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupWorkContracts
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitRecoveryResult
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationResult
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializer
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanup
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupResult
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.first
+import java.util.concurrent.TimeUnit
+
+/** Background-only 4E pass. Backup work wins; no in-memory flag or user progress is created. */
+@HiltWorker
+class ArtifactMaterializationWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val commitRecovery: ArtifactCommitJournalRecovery,
+    private val materializer: ArtifactMaterializer,
+    private val smartSummaryCleanup: SmartSummaryCleanup,
+    private val workManager: WorkManager
+) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        val backupInProgress = workManager.getWorkInfosByTagFlow(BackupWorkContracts.WRITE_TAG)
+            .first()
+            .any { info -> info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED }
+        if (backupInProgress) return Result.retry()
+        // Recovery runs first: an unfinished commit owns bytes that materialisation would otherwise
+        // walk past, and its journal must drain even in a library with nothing left to materialise.
+        val recovery = commitRecovery.recover()
+        return ArtifactMaterializationWorkerResultPolicy.toWorkResult(
+            recovery = recovery,
+            materialization = materializer.materializeBatch(),
+            smartSummaryCleanup = smartSummaryCleanup.runBatch()
+        )
+    }
+
+    companion object {
+        const val UNIQUE_WORK_NAME = "artifact_materialization"
+        const val KEY_MATERIALIZED = "materialized"
+        const val KEY_MISSING = "missing"
+        const val KEY_FAILED = "failed"
+        const val KEY_PROCESSABLE_PENDING = "processable_pending"
+        const val KEY_STAGING_PENDING = "staging_pending"
+        const val KEY_COMMITS_RECOVERED = "commits_recovered"
+        const val KEY_COMMIT_JOURNAL_OPEN = "commit_journal_open"
+        const val KEY_SMART_SUMMARIES_DELETED = "smart_summaries_deleted"
+        const val KEY_SMART_SUMMARIES_FAILED = "smart_summaries_failed"
+        private const val BACKOFF_SECONDS = 30L
+
+        fun createRequest(): OneTimeWorkRequest =
+            OneTimeWorkRequestBuilder<ArtifactMaterializationWorker>()
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
+                .build()
+    }
+}
+
+internal object ArtifactMaterializationWorkerResultPolicy {
+    fun toWorkResult(
+        recovery: ArtifactCommitRecoveryResult,
+        materialization: ArtifactMaterializationResult,
+        smartSummaryCleanup: SmartSummaryCleanupResult = SmartSummaryCleanupResult(deleted = 0, failed = 0)
+    ): ListenableWorker.Result {
+        val output: Data = workDataOf(
+            ArtifactMaterializationWorker.KEY_MATERIALIZED to materialization.materialized,
+            ArtifactMaterializationWorker.KEY_MISSING to materialization.missing,
+            ArtifactMaterializationWorker.KEY_FAILED to materialization.failed,
+            ArtifactMaterializationWorker.KEY_PROCESSABLE_PENDING to materialization.processablePending,
+            ArtifactMaterializationWorker.KEY_STAGING_PENDING to materialization.stagingPending,
+            ArtifactMaterializationWorker.KEY_COMMITS_RECOVERED to recovery.recovered,
+            ArtifactMaterializationWorker.KEY_COMMIT_JOURNAL_OPEN to recovery.remaining,
+            ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_DELETED to smartSummaryCleanup.deleted,
+            ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_FAILED to smartSummaryCleanup.failed
+        )
+        // An open journal retries on its own account. A library with no MIGRATION_PENDING rows must
+        // not report success while an interrupted commit is still waiting out its grace window.
+        return if (recovery.needsRetry || materialization.needsRetry || smartSummaryCleanup.needsRetry) {
+            ListenableWorker.Result.retry()
+        } else {
+            ListenableWorker.Result.success(output)
+        }
+    }
+}

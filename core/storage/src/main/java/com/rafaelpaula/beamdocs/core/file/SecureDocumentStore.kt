@@ -1,0 +1,141 @@
+package com.rafaelpaula.beamdocs.core.file
+
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import java.io.Closeable
+import java.io.File
+
+interface SecureDocumentStore {
+    /**
+     * Removes expired readable PDF and thumbnail cache entries.
+     *
+     * Implementations perform blocking file work, so callers must invoke this from their
+     * repository-owned IO dispatcher.
+     */
+    fun cleanupExpiredCaches() = Unit
+
+    fun savePdf(sourceUri: OperationalUri, fileName: String): String?
+
+    fun securePdf(plainPdfPath: String): String?
+
+    fun <T> withReadablePdf(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose,
+        block: (File) -> T
+    ): T?
+
+    suspend fun <T> withReadablePdfSuspending(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose,
+        block: suspend (File) -> T
+    ): T?
+
+    fun openReadablePdfScope(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose
+    ): ReadablePdfScope? = null
+
+    fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File?
+
+    fun isSecurePath(path: String): Boolean
+
+    fun exists(path: String): Boolean
+
+    /** Internal storage lookup for an opaque registry key; callers never derive a path from a ref. */
+    fun artifactPath(storageKey: String, kind: ArtifactKind): String? = null
+
+    /**
+     * Makes an encrypted, key-addressed copy without changing the source. The materializer commits
+     * the database pointer only after this succeeds, then removes the old file as its final step.
+     */
+    fun copyArtifactToStorageKey(
+        sourcePath: String,
+        storageKey: String,
+        kind: ArtifactKind
+    ): SecureArtifactCopyResult = SecureArtifactCopyResult.Failed
+
+    /**
+     * Plaintext size of the artifact at [path], without materializing a readable copy. Callers that
+     * must declare exact sizes before reading (encrypted backup manifests) rely on this; the
+     * envelope overhead is owned here, never by the caller. Returns `null` when the artifact is
+     * missing or its on-disk format is unrecognized.
+     */
+    fun plaintextSizeOf(path: String): Long? =
+        File(path).takeIf { it.exists() && it.isFile }?.length()
+
+    fun validatePdf(pdfPath: String): PdfValidationResult
+
+    fun generateThumbnail(pdfPath: String): String?
+
+    fun readableThumbnailPath(thumbnailPath: String): String = thumbnailPath
+
+    fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? = text
+
+    fun readTextArtifact(ref: String?): String? = ref
+
+    fun deleteTextArtifact(ref: String?) = Unit
+
+    fun renamePdf(currentPath: String, newName: String): String?
+
+    fun createDocumentFile(fileName: String): File
+
+    fun deleteArtifact(path: String)
+}
+
+sealed interface SecureArtifactCopyResult {
+    data object Created : SecureArtifactCopyResult
+    data object AlreadyPresent : SecureArtifactCopyResult
+    data object SourceMissing : SecureArtifactCopyResult
+    data object Failed : SecureArtifactCopyResult
+}
+
+class ReadablePdfScope(
+    val file: File,
+    private val onClose: () -> Unit = {}
+) : Closeable {
+    override fun close() {
+        onClose()
+    }
+}
+
+enum class ReadablePdfPurpose {
+    BACKUP,
+    OCR,
+    POST_SCAN_PREVIEW,
+    @Deprecated(
+        message = "Use VIEWER_SESSION. PREVIEW_RENDER remains as a legacy alias until the next storage cleanup.",
+        replaceWith = ReplaceWith("ReadablePdfPurpose.VIEWER_SESSION")
+    )
+    PREVIEW_RENDER,
+    VIEWER_SESSION,
+    SIGNING,
+    SHARE,
+    EXPORT,
+    VIEW,
+    PRINT,
+    VALIDATION,
+    THUMBNAIL
+}
+
+enum class SecureTextArtifactKind {
+    OCR_LAYOUT,
+    OCR_TEXT_SNAPSHOT,
+    OCR_QUALITY_SUMMARY,
+    OCR_DERIVED_ENTITIES,
+    OCR_DERIVED_SEGMENTS,
+    OCR_DERIVED_SMART_SUMMARY
+}
+
+/**
+ * On-disk shape of a stored text artifact.
+ *
+ * The columns that hold these values — `document_ocr_artifacts.layoutJson` and its siblings — hold
+ * *either* a path to a stored artifact *or* the text inline, and [readTextArtifact] tells them apart
+ * by asking the filesystem. The database migration of slice 4B cannot ask (ADR-3), so it matches on
+ * this shape instead. Both readings therefore have to agree on one owner for it, which is this
+ * object.
+ */
+object SecureTextArtifactNaming {
+    const val DIRECTORY = "SecureTextArtifacts"
+    const val EXTENSION = "bdtxt"
+}

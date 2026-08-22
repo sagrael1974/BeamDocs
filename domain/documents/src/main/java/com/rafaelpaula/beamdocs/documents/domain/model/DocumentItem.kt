@@ -1,0 +1,67 @@
+package com.rafaelpaula.beamdocs.documents.domain.model
+
+import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+
+/**
+ * Domain model for a scanned document.
+ * Decoupled from the Room entity.
+ */
+data class DocumentItem(
+    val id: Long,
+    val fileName: String,
+    val fileUri: String,
+    val thumbnailUri: String?,
+    val createdAt: Long,
+    val pageCount: Int,
+    val fileSizeBytes: Long? = null,
+    val thumbnailRef: String? = null,
+    val extractedText: String? = null,
+    val ocrStatus: OcrStatus = OcrStatus.NONE,
+    val folderId: Long? = null,
+    val category: String? = null,
+    val suggestedName: String? = null,
+    val requiresSignature: Boolean = false,
+    val signatureSourceDocumentId: Long? = null,
+    val sourceType: String = SOURCE_TYPE_SCAN,
+    val analysisType: String? = null,
+    val analysisIssuer: String? = null,
+    val analysisDate: String? = null,
+    val analysisConfidence: Float? = null,
+    val analysisSignalFingerprint: String? = null,
+    val namingFinalPrivacyBand: PrivacySafetyBand? = null,
+    val namingSuppressedFieldCount: Int = 0,
+    val isFavorite: Boolean = false,
+    val isPending: Boolean = false,
+    val isFileAvailable: Boolean = true,
+    val nameSource: DocumentNameSource = DocumentNameSource.USER,
+    /**
+     * The file this document's PDF currently lives at, already resolved by the data layer
+     * (slice 4C): a legacy column value passes through, a registry ref resolves through its
+     * pending back-reference, and anything else resolves to `null`.
+     *
+     * Only the single-document reads populate it — [DocumentsRepository.getDocument],
+     * [DocumentsRepository.getDocumentSnapshot] and [DocumentsRepository.getDocumentFlow] — because
+     * resolving a whole list would mean one lookup per row once the columns hold refs. It is `null`
+     * on list items for that reason, and `null` on a single document whose artifact no longer has a
+     * legacy locator; in the latter case [isFileAvailable] is `false` as well, so a consumer that
+     * needs a path must treat `null` as "file unavailable" rather than fall back to [fileUri].
+     */
+    val pdfPath: String? = null,
+    /**
+     * The artifact this document's PDF is, as opposed to the file it currently lives at.
+     *
+     * A consumer that only has to *identify* the PDF — pre-save header recognition, the A4 copy
+     * writer — takes this and hands it back to a data-layer contract, so it never sees a path at
+     * all. A consumer that genuinely renders the file itself still takes [pdfPath].
+     *
+     * Populated by the same single-document reads as [pdfPath], and for the same reason: resolving
+     * a whole list would mean one lookup per row. It is `null` on list items, and `null` on a
+     * document whose column holds nothing readable — never a fallback to [fileUri].
+     */
+    val pdfRef: DocumentPdfRef? = null
+)
+
+const val SOURCE_TYPE_SCAN = "scan"
+const val SOURCE_TYPE_IMPORT = "import"
+const val SOURCE_TYPE_RESTORE = "restore"

@@ -1,0 +1,6 @@
+Northstar Insurance Ltd
+Insurance Policy
+Policy number: POL-7788
+Issue date: 2026-04-18
+Customer: Jane Doe
+Premium total: 89.90 USD

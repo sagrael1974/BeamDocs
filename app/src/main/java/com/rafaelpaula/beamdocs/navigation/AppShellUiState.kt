@@ -1,0 +1,144 @@
+package com.rafaelpaula.beamdocs.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
+import com.rafaelpaula.beamdocs.core.navigation.Routes
+import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
+
+/**
+ * What the shell knows about its own chrome, as opposed to what a destination
+ * knows: whether the empty-home welcome or the folders-root empty state is
+ * showing, whether a document menu has dimmed the app, how many times the
+ * folders tab was reselected, and which destination currently owns selection.
+ *
+ * Like [ScanFlowUiState] this is a holder over states created with their
+ * original remember keys, not a ViewModel.
+ */
+@Stable
+internal class AppShellUiState(
+    foldersTabReselectionVersionState: MutableState<Int>,
+    homeEmptyWelcomeVisibleState: MutableState<Boolean>,
+    foldersRootWithoutCustomFoldersVisibleState: MutableState<Boolean?>,
+    documentMenuScrimVisibleState: MutableState<Boolean>,
+    private val selectionChromeHost: DocumentSelectionChromeHost
+) {
+    var foldersTabReselectionVersion by foldersTabReselectionVersionState
+    var homeEmptyWelcomeVisible by homeEmptyWelcomeVisibleState
+    var foldersRootWithoutCustomFoldersVisible by foldersRootWithoutCustomFoldersVisibleState
+    var documentMenuScrimVisible by documentMenuScrimVisibleState
+
+    val selectionChrome: DocumentSelectionChrome?
+        get() = selectionChromeHost.chrome
+
+    val selectionModeActive: Boolean
+        get() = selectionChromeHost.chrome != null
+
+    /**
+     * Held as a property rather than a method reference so the destinations keep
+     * receiving one stable callback instance across recompositions.
+     */
+    val onSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit =
+        { ownerId, chrome -> selectionChromeHost.publish(ownerId, chrome) }
+}
+
+@Composable
+internal fun rememberAppShellUiState(currentRoute: String?): AppShellUiState {
+    val foldersTabReselectionVersion = rememberSaveable { mutableStateOf(0) }
+    val homeEmptyWelcomeVisible = rememberSaveable { mutableStateOf(false) }
+    // Re-keyed on the route: leaving folders must forget an unknown empty state
+    // rather than carry it to the next destination.
+    val foldersRootWithoutCustomFoldersVisible = rememberSaveable(currentRoute) {
+        mutableStateOf<Boolean?>(
+            if (currentRoute == Routes.FOLDERS) {
+                null
+            } else {
+                false
+            }
+        )
+    }
+    val documentMenuScrimVisible = remember { mutableStateOf(false) }
+    val selectionChromeHost = remember { DocumentSelectionChromeHost() }
+    return remember(foldersRootWithoutCustomFoldersVisible) {
+        AppShellUiState(
+            foldersTabReselectionVersionState = foldersTabReselectionVersion,
+            homeEmptyWelcomeVisibleState = homeEmptyWelcomeVisible,
+            foldersRootWithoutCustomFoldersVisibleState = foldersRootWithoutCustomFoldersVisible,
+            documentMenuScrimVisibleState = documentMenuScrimVisible,
+            selectionChromeHost = selectionChromeHost
+        )
+    }
+}
+
+/** The shell layout decisions for one frame, derived and never stored. */
+internal data class AppShellLayout(
+    val presentation: ShellPresentation,
+    val bottomShellState: BottomShellState,
+    val renderBottomShellSlot: Boolean,
+    val bottomShellSlotEnabled: Boolean,
+    val renderAppScaffold: Boolean,
+    val hideAppScaffoldForScanFlow: Boolean
+)
+
+internal fun deriveAppShellLayout(
+    currentRoute: String?,
+    documentListOrigin: DocumentListOrigin,
+    startupState: StartupState,
+    shell: AppShellUiState,
+    scanFlow: ScanFlowUiState,
+    documentAcquisitionInProgress: Boolean,
+    listChromeVisible: Boolean
+): AppShellLayout {
+    val presentation = shellPresentationForRoute(currentRoute)
+    val bottomShellState = deriveBottomShellState(
+        presentation = presentation,
+        selectedDestination = selectedBottomDestinationForRoute(
+            route = currentRoute,
+            documentListOrigin = documentListOrigin
+        ),
+        documentAcquisitionInProgress = documentAcquisitionInProgress,
+        appLockInitializing = startupState == StartupState.Loading,
+        appLocked = startupState == StartupState.Locked,
+        selectionModeActive = shell.selectionModeActive,
+        listChromeVisible = listChromeVisible
+    )
+    val onPostScanRoute = currentRoute == Routes.POST_SCAN_REVIEW ||
+        currentRoute == Routes.POST_SCAN_REVIEW_SESSION
+    return AppShellLayout(
+        presentation = presentation,
+        bottomShellState = bottomShellState,
+        renderBottomShellSlot =
+            presentation != ShellPresentation.TaskFullscreen || shell.selectionChrome != null,
+        bottomShellSlotEnabled = presentation != ShellPresentation.TaskFullscreen &&
+            listChromeVisible &&
+            startupState != StartupState.Loading &&
+            startupState != StartupState.Locked,
+        renderAppScaffold = !scanFlow.active || onPostScanRoute,
+        hideAppScaffoldForScanFlow = scanFlow.active && !scanFlow.finalContentReady
+    )
+}
+
+/**
+ * List chrome belongs to the list surfaces only: it is hidden while the detail
+ * workspace owns the screen, even before the route itself has changed.
+ */
+internal fun isListChromeVisible(
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    currentRoute: String?,
+    currentDocumentId: Long?
+): Boolean {
+    val workspaceMode = deriveDocumentWorkspaceMode(
+        currentRoute = currentRoute,
+        documentId = currentDocumentId,
+        transitionOrigin = documentTransitionCoordinator.origin
+    )
+    return documentTransitionCoordinator.chromeState == DocumentFlowChromeState.List &&
+        workspaceMode !is DocumentWorkspaceMode.Document
+}

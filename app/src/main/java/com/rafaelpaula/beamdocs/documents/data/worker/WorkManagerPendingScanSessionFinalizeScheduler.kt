@@ -1,0 +1,68 @@
+package com.rafaelpaula.beamdocs.documents.data.worker
+
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkMonitor
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkState
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+class WorkManagerPendingScanSessionFinalizeScheduler @Inject constructor(
+    private val workManager: WorkManager,
+    private val privacyLogger: PrivacyLogger
+) : PendingScanSessionFinalizeScheduler, PendingScanSessionFinalizeWorkMonitor {
+
+    override fun enqueue(sessionId: String) {
+        val startedAt = System.currentTimeMillis()
+        workManager.enqueueUniqueWork(
+            PendingScanSessionFinalizeScheduler.uniqueWorkName(sessionId),
+            ExistingWorkPolicy.KEEP,
+            PendingScanSessionFinalizeWorker.createRequest(sessionId)
+        )
+        privacyLogger.debug(
+            SafeErrorCode.of("pending_session_finalize_scheduler_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "policy" to PrivacySafeString.safe("keep"),
+                "status" to PrivacySafeString.safe("enqueued")
+            )
+        )
+    }
+
+    override fun cancel(sessionId: String) {
+        workManager.cancelUniqueWork(PendingScanSessionFinalizeScheduler.uniqueWorkName(sessionId))
+    }
+
+    override suspend fun getState(sessionId: String): PendingScanSessionFinalizeWorkState =
+        withContext(Dispatchers.IO) {
+            val workInfos = runCatching {
+                workManager
+                    .getWorkInfosForUniqueWork(PendingScanSessionFinalizeScheduler.uniqueWorkName(sessionId))
+                    .get()
+            }.getOrDefault(emptyList())
+            workInfos
+                .toRecoveryState()
+                ?: PendingScanSessionFinalizeWorkState.Missing
+        }
+
+    private fun List<WorkInfo>.toRecoveryState(): PendingScanSessionFinalizeWorkState? {
+        val states = map { it.state }
+        return when {
+            WorkInfo.State.RUNNING in states -> PendingScanSessionFinalizeWorkState.Running
+            WorkInfo.State.ENQUEUED in states -> PendingScanSessionFinalizeWorkState.Enqueued
+            WorkInfo.State.BLOCKED in states -> PendingScanSessionFinalizeWorkState.Blocked
+            WorkInfo.State.SUCCEEDED in states -> PendingScanSessionFinalizeWorkState.Succeeded
+            WorkInfo.State.FAILED in states -> PendingScanSessionFinalizeWorkState.Failed
+            WorkInfo.State.CANCELLED in states -> PendingScanSessionFinalizeWorkState.Cancelled
+            else -> null
+        }
+    }
+
+}

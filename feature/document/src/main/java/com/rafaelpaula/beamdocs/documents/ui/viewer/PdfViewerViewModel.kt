@@ -1,0 +1,234 @@
+package com.rafaelpaula.beamdocs.documents.ui.viewer
+
+import android.graphics.Bitmap
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
+import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
+import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
+import com.rafaelpaula.beamdocs.core.file.PdfPageRepository
+import com.rafaelpaula.beamdocs.core.file.PdfPageResult
+import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.components.ViewModelComponent
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** Route-facing state: session lifetime and rendering are delegated to [PdfViewerSessionCoordinator]. */
+@HiltViewModel
+class PdfViewerViewModel @Inject constructor(
+    private val documentResolver: PdfViewerDocumentResolver,
+    private val sessionCoordinator: PdfViewerSessionCoordinator
+) : ViewModel() {
+    internal constructor(
+        pageLoader: PdfViewerPageLoader,
+        documentResolver: PdfViewerDocumentResolver
+    ) : this(documentResolver, PdfViewerSessionCoordinator(pageLoader))
+
+    val uiState: StateFlow<PdfViewerUiState> = sessionCoordinator.uiState
+    private val _events = Channel<PdfViewerEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
+
+    private var activeExternalDocument: PdfViewerDocument? = null
+
+    fun loadDocument(
+        documentId: Long,
+        initialPage: Int = 0,
+        targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX
+    ) {
+        val requestGeneration = sessionCoordinator.beginDocumentResolution()
+        viewModelScope.launch {
+            val document = traceViewerSection("DocumentWorkspace.RouteDocumentResolve.IO") {
+                documentResolver.getDocument(documentId)
+            }
+            if (!sessionCoordinator.isCurrentDocumentResolution(requestGeneration)) return@launch
+            if (document == null) {
+                activeExternalDocument = null
+                sessionCoordinator.showOpenFailure()
+                return@launch
+            }
+            activeExternalDocument = document
+            val restoredPage = initialPage.takeUnless {
+                it == 0 && sessionCoordinator.activeDocumentId == documentId
+            } ?: uiState.value.visiblePage
+            sessionCoordinator.openDocument(document, restoredPage, targetWidthPx)
+        }
+    }
+
+    /** Opens Detail's already-resolved document without a second sequential Room read. */
+    fun openResolvedDocument(
+        documentId: Long,
+        pdfPath: String,
+        displayName: String,
+        fileName: String,
+        thumbnailUri: String?,
+        pageCount: Int,
+        initialPage: Int = 0,
+        targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX
+    ) {
+        val document = PdfViewerDocument(
+            id = documentId,
+            fileName = fileName,
+            displayName = displayName,
+            pdfPath = pdfPath,
+            thumbnailUri = thumbnailUri,
+            pageCount = pageCount
+        )
+        activeExternalDocument = document
+        sessionCoordinator.openDocument(document, initialPage, targetWidthPx)
+    }
+
+    fun openDocument(
+        documentId: Long,
+        pdfPath: String,
+        initialPage: Int = 0,
+        targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX
+    ) = sessionCoordinator.openDocument(
+        PdfViewerDocument(documentId, "", "", pdfPath, null, 0),
+        initialPage,
+        targetWidthPx
+    )
+
+    fun onShareClick() = emitExternalAction { PdfViewerEvent.ShareDocument(it.toDomainDocument()) }
+    fun onSharePress() = emitExternalAction { PdfViewerEvent.PrepareShareDocument(it.toDomainDocument()) }
+    fun onPrintClick() = emitExternalAction { PdfViewerEvent.PrintDocument(it.toDomainDocument(), it.displayName) }
+    fun onOpenExternallyClick() = emitExternalAction { PdfViewerEvent.OpenExternally(it.toDomainDocument()) }
+    fun onVisiblePageChanged(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.onVisiblePageChanged(pageIndex, targetWidthPx)
+    fun requestPageScroll(pageIndex: Int) = sessionCoordinator.requestPageScroll(pageIndex)
+    fun onPageNeedsRender(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.onPageNeedsRender(pageIndex, targetWidthPx)
+    fun retryPage(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.retryPage(pageIndex, targetWidthPx)
+    fun startConditionalPreload(documentId: Long, pdfPath: String, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.startConditionalPreload(documentId, pdfPath, targetWidthPx)
+    fun cancelConditionalPreload() = sessionCoordinator.cancelConditionalPreload()
+
+    fun onBackgroundedOrLocked() {
+        activeExternalDocument = null
+        sessionCoordinator.onBackgroundedOrLocked()
+    }
+
+    fun restoreAfterBackgroundIfNeeded() {
+        sessionCoordinator.consumeRestoreRequest()?.let { request ->
+            loadDocument(request.documentId, request.visiblePage, request.targetWidthPx)
+        }
+    }
+
+    override fun onCleared() {
+        sessionCoordinator.close()
+        super.onCleared()
+    }
+
+    private fun emitExternalAction(eventBuilder: (PdfViewerDocument) -> PdfViewerEvent) {
+        val document = activeExternalDocument
+        viewModelScope.launch {
+            _events.send(document?.let(eventBuilder) ?: PdfViewerEvent.ShowError(R.string.error_file_missing))
+        }
+    }
+
+    private companion object {
+        const val DEFAULT_TARGET_WIDTH_PX = 1_200
+    }
+}
+
+data class PdfViewerUiState(
+    val documentTitle: String? = null,
+    val thumbnailUri: String? = null,
+    val pageCount: Int = 0,
+    val visiblePage: Int = 0,
+    val pageScrollRequest: PdfViewerPageScrollRequest? = null,
+    val slots: Map<Int, PdfViewerPageSlot> = emptyMap(),
+    val isSessionOpening: Boolean = false,
+    val viewerError: PdfViewerSessionError? = null
+)
+
+data class PdfViewerPageScrollRequest(val id: Long, val pageIndex: Int)
+
+sealed interface PdfViewerPageSlot {
+    data object Empty : PdfViewerPageSlot
+    data object Loading : PdfViewerPageSlot
+    data class Ready(val bitmap: Bitmap) : PdfViewerPageSlot
+    data class Error(val error: PdfViewerPageRenderError) : PdfViewerPageSlot
+}
+
+sealed interface PdfViewerEvent {
+    data class PrepareShareDocument(val document: DocumentItem) : PdfViewerEvent
+    data class ShareDocument(val document: DocumentItem) : PdfViewerEvent
+    data class PrintDocument(val document: DocumentItem, val jobName: String) : PdfViewerEvent
+    data class OpenExternally(val document: DocumentItem) : PdfViewerEvent
+    data class ShowError(val messageRes: Int) : PdfViewerEvent
+}
+
+data class PdfViewerDocument(
+    val id: Long,
+    val fileName: String,
+    val displayName: String,
+    val pdfPath: String,
+    val thumbnailUri: String?,
+    val pageCount: Int
+) {
+    fun toDomainDocument(): DocumentItem = DocumentItem(
+        id = id,
+        fileName = fileName,
+        fileUri = pdfPath,
+        pdfPath = pdfPath,
+        thumbnailUri = thumbnailUri,
+        createdAt = 0L,
+        pageCount = pageCount
+    )
+}
+
+interface PdfViewerPageLoader {
+    suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult
+    suspend fun renderPage(documentId: Long, pageIndex: Int, targetWidthPx: Int, priority: PdfPageRenderPriority): PdfPageResult
+    suspend fun prefetchAdjacent(documentId: Long, visiblePageIndex: Int, targetWidthPx: Int)
+    suspend fun closeDocument(documentId: Long)
+    suspend fun closeViewerSession(documentId: Long) = closeDocument(documentId)
+    suspend fun purgeSensitiveArtifacts() = Unit
+}
+
+class RepositoryPdfViewerPageLoader @Inject constructor(
+    private val repository: PdfPageRepository
+) : PdfViewerPageLoader {
+    override suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult = repository.openDocument(documentId, pdfPath)
+    override suspend fun renderPage(documentId: Long, pageIndex: Int, targetWidthPx: Int, priority: PdfPageRenderPriority): PdfPageResult = repository.renderPage(documentId, pageIndex, targetWidthPx, priority)
+    override suspend fun prefetchAdjacent(documentId: Long, visiblePageIndex: Int, targetWidthPx: Int) = repository.prefetchAdjacent(documentId, visiblePageIndex, targetWidthPx)
+    override suspend fun closeDocument(documentId: Long) = repository.closeDocument(documentId)
+    override suspend fun closeViewerSession(documentId: Long) = repository.closeViewerSession(documentId)
+    override suspend fun purgeSensitiveArtifacts() = repository.purgeSensitiveArtifacts()
+}
+
+interface PdfViewerDocumentResolver {
+    suspend fun getDocument(documentId: Long): PdfViewerDocument?
+}
+
+class RepositoryPdfViewerDocumentResolver @Inject constructor(
+    private val documentsRepository: DocumentsRepository
+) : PdfViewerDocumentResolver {
+    override suspend fun getDocument(documentId: Long): PdfViewerDocument? {
+        val document = documentsRepository.getDocumentSnapshot(documentId, resolveReadableThumbnail = false) ?: return null
+        val pdfPath = document.pdfPath ?: return null
+        return PdfViewerDocument(
+            id = document.id,
+            fileName = document.fileName,
+            displayName = DisplayNameFormatter.fromPdfFileName(document.fileName),
+            pdfPath = pdfPath,
+            thumbnailUri = document.thumbnailUri,
+            pageCount = document.pageCount
+        )
+    }
+}
+
+@Module
+@InstallIn(ViewModelComponent::class)
+abstract class PdfViewerModule {
+    @Binds abstract fun bindPdfViewerPageLoader(loader: RepositoryPdfViewerPageLoader): PdfViewerPageLoader
+    @Binds abstract fun bindPdfViewerDocumentResolver(resolver: RepositoryPdfViewerDocumentResolver): PdfViewerDocumentResolver
+}

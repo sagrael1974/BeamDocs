@@ -1,0 +1,25 @@
+{
+  "model_version": "document_type_v1",
+  "feature_version": "document_type_v1_features",
+  "feature_length": 60,
+  "signature_key": "serving_default",
+  "input_tensor_name": "keras_tensor",
+  "output_tensor_name": "output_0",
+  "asset_path": "models/document_type_v1.tflite",
+  "runtime": "TFLite/LiteRT CPU",
+  "labels": [
+    "INVOICE",
+    "RECEIPT",
+    "CONTRACT",
+    "TAX",
+    "NOTE",
+    "INSURANCE",
+    "OFFICIAL_LETTER",
+    "MEDICAL",
+    "BANK",
+    "CAR",
+    "WORK",
+    "HOUSING_FEES",
+    "OTHER"
+  ]
+}

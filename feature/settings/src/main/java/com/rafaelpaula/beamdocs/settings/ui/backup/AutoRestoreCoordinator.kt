@@ -1,0 +1,112 @@
+package com.rafaelpaula.beamdocs.settings.ui.backup
+
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreErrorType
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestorePreview
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreResult
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
+import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.settings.ui.AutoRestoreUiState
+import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Owns the auto-restore preview and run for Settings › Data & Backup.
+ *
+ * Restore reads a folder the user just picked, so it is kept apart from the backup-folder
+ * bookkeeping around it: a restore preview may adopt the picked folder, but only once that folder
+ * has proven to hold a restorable backup.
+ *
+ * All file work is delegated to [BackupRepository], which owns its dispatcher; nothing here picks
+ * one.
+ */
+internal class AutoRestoreCoordinator(
+    private val scope: CoroutineScope,
+    private val repository: SettingsRepository,
+    private val backupRepository: BackupRepository,
+    private val emitEvent: suspend (BackupSettingsEvent) -> Unit,
+) {
+    private val _state = MutableStateFlow(AutoRestoreUiState())
+    val state: StateFlow<AutoRestoreUiState> = _state.asStateFlow()
+
+    fun preview(uri: OperationalUri, flags: Int, folderDisplayName: String? = null) {
+        scope.launch { previewNow(uri, flags, folderDisplayName) }
+    }
+
+    /** The folder-selection path is already inside a coroutine and must finish before it returns. */
+    suspend fun previewNow(uri: OperationalUri, flags: Int, folderDisplayName: String?) {
+        _state.value = AutoRestoreUiState(isLoading = true)
+        val previews = runCatching { backupRepository.previewAutoRestore(uri) }.getOrDefault(emptyList())
+        if (previews.isNotEmpty() && flags != 0) {
+            runCatching {
+                repository.saveBackupFolder(
+                    uri = uri,
+                    persistableFlags = flags,
+                    folderDisplayName = folderDisplayName,
+                    releasePreviousPermission = false
+                )
+            }
+        }
+        showPreview(previews)
+    }
+
+    fun previewFromBackupFolder(settings: BackupSettings) {
+        val uriToken = settings.treeUri
+        if (uriToken == null) {
+            scope.launch { emitEvent(BackupSettingsEvent.ShowError(R.string.backup_choose_folder_first)) }
+            return
+        }
+        if (settings.folderAccessState != BackupFolderAccessState.AVAILABLE) {
+            scope.launch { emitEvent(BackupSettingsEvent.ShowError(R.string.backup_folder_access_lost)) }
+            return
+        }
+        preview(uriToken.asOperationalUri(), 0)
+    }
+
+    fun select(ref: AutoRestoreSelectedRef) {
+        _state.value = _state.value.copy(selectedRef = ref)
+    }
+
+    fun dismiss() {
+        _state.value = AutoRestoreUiState()
+    }
+
+    fun run() {
+        val selected = _state.value.selectedRef ?: return
+        if (_state.value.isRunning) return
+        scope.launch {
+            _state.value = _state.value.copy(isRunning = true)
+            val result = runCatching { backupRepository.runAutoRestore(selected) }
+                .getOrElse { AutoRestoreResult(0, selected.entryCount, 0, AutoRestoreErrorType.IO_FAILURE) }
+            _state.value = _state.value.copy(isRunning = false, lastResult = result)
+            emitEvent(BackupSettingsEvent.ShowMessage(result.toMessageRes()))
+        }
+    }
+
+    private suspend fun showPreview(previews: List<AutoRestorePreview>) {
+        _state.value = AutoRestoreUiState(
+            isLoading = false,
+            previews = previews,
+            selectedRef = previews.firstOrNull()?.selectedRef
+        )
+        if (previews.isEmpty()) {
+            emitEvent(BackupSettingsEvent.ShowError(R.string.restore_auto_no_manifest))
+        }
+    }
+}
+
+private fun AutoRestoreResult.toMessageRes(): Int = when (errorType) {
+    AutoRestoreErrorType.MANIFEST_CHANGED -> R.string.restore_auto_refresh_required
+    AutoRestoreErrorType.NO_MANIFEST -> R.string.restore_auto_no_manifest
+    AutoRestoreErrorType.ACCESS_LOST -> R.string.backup_folder_access_lost
+    AutoRestoreErrorType.IO_FAILURE -> R.string.restore_auto_failed
+    null -> if (hasIssues) R.string.restore_auto_finished_with_issues else R.string.restore_auto_finished
+}

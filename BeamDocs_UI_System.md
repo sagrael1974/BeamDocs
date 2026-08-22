@@ -1,0 +1,955 @@
+# BeamDocs UI System
+
+This file is the design-system contract for BeamDocs Android UI work. It defines
+the scale, component discipline, layout behavior and interaction standards that
+agents should follow when creating or refining screens.
+
+Use this file together with:
+
+- `AGENTS.md` for working rules, scope safety and verification discipline.
+- `BeamDocs_Project_Memory.md` for current product decisions and active screen
+  baselines.
+- `BeamDocs_App_Flow.md` when a UI change touches navigation or critical flows.
+- `docs/design.md` for canonical visual token names, token values and migration
+  rules. `docs/design.html` is the dependency-free human-readable mirror of
+  the same foundation.
+
+This file is not a feature roadmap. Do not add screens, tabs, flows, billing
+rules or product scope just because a component or pattern is described here.
+
+`BeamDocs_UI_System.md` remains the Android product and UX guidance layer:
+screen behavior, workflow expectations, accessibility, Compose guidance and QA
+standards live here. Token source-of-truth work should start from
+`docs/design.md` and the current `:core:ui` implementation.
+
+The 2026-07-04 `BeamDocs Redesign Plan - Final Consolidated Implementation
+Slices` remains historical redesign context, but the 2026-07-05 production Home
+decision supersedes its recent-document carousel and global-gradient direction.
+Current Home uses a vertical recent-document list, flat/tonal backgrounds and a
+shared saved-document card contract. Standard user-facing labels for the
+redesign are `Start`, `Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu`
+and `Folder`; use legacy names only when describing existing code/routes. The
+Foldery bottom-nav destination stays noun-based. The German Foldery root header
+also uses `Ordner`; Polish and English may keep `Organizuj` / `Organize`.
+
+---
+
+## Design North Star
+
+BeamDocs should feel like a private, calm and precise document tool: fast enough
+for everyday scanning, trustworthy enough for sensitive paperwork, and polished
+enough that users understand what is happening without reading instructions.
+
+Premium in BeamDocs means:
+
+- calm hierarchy
+- readable density
+- precise spacing
+- resilient large-font layouts
+- local-first trust signals
+- predictable Android-native behavior
+- low visual noise
+
+BeamDocs is a scanner hub and local document workspace, not a marketing app and
+not a heavy PDF office suite.
+
+---
+
+## Design Layers
+
+Every substantial UI element should support at least one of these layers.
+
+| Layer | Purpose | Examples |
+| --- | --- | --- |
+| Trust Layer | Communicates local ownership, privacy, safety and control. | On-device OCR copy, privacy badges, export warnings, backup destination clarity, safe destructive confirmations. |
+| Productivity Layer | Helps users scan, review, save, find, organize, sign and export quickly. | Embedded Scan action, recent documents, folder picker, quick actions, search states, sticky save CTA. |
+| Premium Layer | Creates perceived quality through spacing, type, rhythm, motion and restraint. | Calm cards, balanced empty states, subtle status banners, consistent sheets, smooth transitions. |
+
+Do not add decorative UI that does not strengthen trust, productivity or premium
+clarity.
+
+---
+
+## Icon System
+
+Production UI uses the semantic `BeamIcons` registry from `:core:ui`.
+Individual screens and components own tint, size, state, touch target,
+animation, surfaces and content descriptions. Icon vectors only provide the
+glyph geometry.
+
+Rules:
+
+- Prefer existing `BeamIcons` entries before adding new vectors.
+- Keep call sites semantic: use names such as `Folder`, `FolderPlus`,
+  `MoreVertical`, `Back` or `Filter`, not implementation/path names.
+- Do not import `androidx.compose.material.icons*` in production `src/main`
+  code. A temporary exception needs an explicit documented allowlist and a
+  follow-up to replace it with a BeamDocs-owned vector.
+- Directional horizontal icons mirror at the vector boundary when appropriate;
+  callers should not hand-roll RTL flips for `Back`, `Forward`,
+  `ChevronLeft` or `ChevronRight`.
+- Icons do not encode selected/disabled/error state through their path. Use the
+  component's color, surface, badge, label and state semantics.
+
+Detailed geometry and slice ownership live in
+`docs/design/BeamDocs_Icon_System.md`.
+
+---
+
+## Spacing And Layout Scale
+
+Use the existing `BeamUi` tokens first. When adding or refining tokens, keep the
+scale aligned to a 4dp grid with an 8dp rhythm.
+
+| Size | Meaning | Typical use |
+| ---: | --- | --- |
+| 4dp | Micro gap | Icon/text gap, tiny indicator separation. |
+| 8dp | Small internal gap | Compact rows, chip content, adjacent metadata. |
+| 12dp | Metadata rhythm | Status pills, document metadata, compact section groups. |
+| 16dp | Standard component padding | Cards, rows, compact page sections, button groups. |
+| 20dp | Default phone page margin | Main content inset on normal phones. |
+| 24dp | Large phone / sheet rhythm | Modal sheets, larger cards, comfortable section padding. |
+| 32dp | Spacious state separation | Empty states, onboarding-like blocks, major screen groups. |
+| 48dp | Major separation | Large vertical breaks, hero-to-content distance, rare. |
+
+Rules:
+
+- Prefer `BeamUi` spacing tokens over raw `dp`.
+- Do not introduce random one-off values when a nearby token exists.
+- Keep fixed-format controls stable with explicit min sizes, aspect ratios or
+  layout constraints.
+- Do not solve overflow by shrinking text below the design system. Reflow,
+  stack or regroup first.
+- Main phone content should usually feel compact at 20dp horizontal margins,
+  unless an existing BeamDocs screen baseline says otherwise.
+- Bottom navigation uses its own shell surface token rather than the generic
+  floating surface token, so its contrast can be tuned without changing menus,
+  sheets or bulk action bars.
+- Populated top-level lists that live above the bottom shell should use enough
+  viewport height to reach visually close to the nav shell. Keep safety as
+  scroll content padding for the shell and system insets instead of shortening
+  the list container and leaving dead space. `BeamUi.topLevelScrollableBottomPadding`
+  includes the measured bottom-shell slot plus the adaptive end padding so final
+  list actions, such as `Zobacz wszystkie`, can scroll above the floating shell.
+- Home top-level sections should keep a clear block rhythm. The quick access
+  rail to the next content section uses `BeamUi.space20`; a section title to
+  its direct content, such as the recent document list, stays tighter at
+  `BeamUi.space12`.
+- Document-card action affordances use full touch targets even when the visible
+  icon is compact. Prefer the three-dot menu for secondary per-document actions;
+  long-press on saved-document cards enters selection mode.
+
+---
+
+## Typography Scale
+
+Use the existing Material/BeamDocs typography roles first. The target rhythm is:
+
+| Role | Target size | Weight | Line height | Use |
+| --- | ---: | ---: | ---: | --- |
+| Display small | 32sp | 600 | 40sp | Rare onboarding/paywall hero moments. |
+| Screen title | 27sp | 700 | 34sp | Top-level root titles through `BeamScreenTitleStyle`. |
+| Headline large | 29sp | 700 | 36sp | Rare larger in-flow headings and legacy `BeamType.screenTitle` call sites. |
+| Headline medium | 23sp | 700 | 30sp | Strong main section headings. |
+| Title large / section header | 20sp | 600 | 26sp | Main in-screen sections through `BeamType.sectionHeader`. |
+| Title medium / subsection header | 16sp | 600 | 22sp | Settings, reminder and folder groups through `BeamType.subsectionHeader`. |
+| Title small | 15sp | 700 | 20sp | Dense labels and compact legacy roles; not a main section header. |
+| Body large | 16sp | 400 | 24sp | Primary readable copy. |
+| Body medium | 14sp | 400 | 20sp | Metadata, secondary text, helper text. |
+| Label large | 14sp | 600 | 20sp | Buttons and clear commands. |
+| Label medium | 12sp | 600 | 16sp | Section labels, badges, tags, short captions; use subtle positive tracking for label separation. |
+| OCR mono | 13sp | 400 | 20sp | OCR text preview only when monospace improves scanning. |
+
+Rules:
+
+- Interactive text and important readable content should not go below 14sp.
+- Screen titles should feel decisive and editorial: use the sans-serif
+  `BeamScreenTitleStyle` at 27sp/700/34sp for top-level roots.
+- The stylized serif `BeamBrandTitleStyle` is reserved for the Home/first-start
+  `BeamDocs` brand wordmark. Ordinary top-level screen titles should use the
+  sans-serif screen-title role, currently `BeamScreenTitleStyle`.
+- `BeamSectionHeader` is reserved for main in-screen sections and uses
+  `BeamType.sectionHeader` (20sp/600/26sp) with the semantic `primary` color.
+- `BeamSubsectionHeader` is reserved for quieter groups inside a screen section
+  and uses `BeamType.subsectionHeader` (16sp/600/22sp) with `textSub`/
+  `onSurfaceVariant`. Keep the caller-owned spacing and touch target unchanged.
+- The two header levels are intentional: use `BeamSectionHeader` only for a
+  main in-screen anchor such as `Letzte Dokumente`; use
+  `BeamSubsectionHeader` for grouped-menu and subgroup labels such as Settings,
+  Reminders and Foldery. Do not promote every titled group to the primary
+  section-header treatment.
+- Use `titleLarge` outside these shared headers for app bars, document titles and
+  genuinely important cards.
+- Document names should generally allow two lines before ellipsizing.
+- Long localized labels, especially Polish and German, must remain usable at
+  150% and 200% font scale.
+- Do not use hero-scale text inside compact panels, rows, sheets or toolbars.
+
+---
+
+## Shape And Elevation
+
+Use `BeamRadius` and existing surface tokens first. Shape should communicate
+structure without making every object look identical.
+
+| Radius | Meaning | Typical use |
+| ---: | --- | --- |
+| 8dp | Small detail | Mini chips, small handles, tight indicators. |
+| 12dp | Compact control | Text fields, tags, small option surfaces. |
+| 16dp | Rows and buttons | List rows, action rows, standard controls. |
+| 20dp | Document/content card | Document cards, important grouped surfaces. |
+| 24-28dp | Modal surface | Bottom sheets and larger modal surfaces. |
+
+Rules:
+
+- Document previews may keep a more rectangular geometry than soft controls.
+- Saved-document thumbnails use a visible `10dp` radius. Light mode uses the
+  dedicated subtle thumbnail border token; dark mode relies on its tonal
+  contrast and keeps the default thumbnail frameless.
+- Saved-document cards with title, added-date and metadata rows use a thumbnail
+  around `76dp` so the preview visually balances the three-line text block
+  without increasing the card height; pair it with compact `8dp` vertical card
+  padding rather than roomy row padding. The practical outer card rhythm is
+  about `92dp` (`76dp` thumbnail plus top/bottom padding), while the row content
+  minimum remains `documentRowMinHeight = 76dp`.
+- Avoid heavy shadows. Prefer tonal/elevation surfaces and subtle outlines.
+- Do not nest cards inside cards. Use sections, rows, dividers or full-width
+  surfaces instead.
+- Empty, helper and low-content states placed near document lists must not
+  reuse the exact document-card silhouette. Use a different inset, shape,
+  border style or surface treatment so they do not read as document rows.
+- Keep destructive actions visually separated and unmistakable.
+
+---
+
+## Color And Trust Signals
+
+Use `BeamColors` semantic roles and the current BeamDocs palette. Do not copy
+external palette values into production without reconciling them with the app
+theme.
+
+Rules:
+
+- The active color system is Quiet Professional: Ink + Paper + Sage + Steel.
+  Neutral Obsidian/paper surfaces must dominate the UI. Sage is for Scan,
+  primary actions and selected states. Steel is for OCR, Smart Organization and
+  PRO. Muted Brass is for attention, due-date and recoverable warning states.
+  Clay Red is for destructive and failed states only.
+- Authoritative dark theme tokens:
+
+| Token | Value | Usage |
+| --- | --- | --- |
+| `background` | `#090D12` | Screen canvas. |
+| `surfaceLowest` | `#070A0E` | Lowest depth layer. |
+| `surfaceLow` | `#0D1219` | Secondary sections and muted controls. |
+| `surface` | `#111722` | Cards, fields and search. |
+| `surfaceHigh` | `#192131` | Bottom nav, sheets and modals. |
+| `surfaceHighest` | `#202A3B` | Strongly selected or elevated neutral surfaces. |
+| `surfaceBright` | `#263145` | Emphasized neutral surface. |
+| `textPrimary` | `#F3F6FA` | Titles and primary text. |
+| `textSecondary` | `#B6C1D0` | Body copy, counts and metadata. |
+| `textTertiary` | `#8C99AA` | Low-priority metadata. |
+| `textDisabled` | `#647080` | Disabled content only. |
+| `iconPrimary` | `#D7DEE7` | Standard active icons. |
+| `iconSecondary` | `#8C99AA` | Passive icons. |
+| `outlineStrong` | `#596679` | Inputs, focusable controls and important borders. |
+| `outline` | `#3A4657` | Cards and chips. |
+| `outlineVariant` / `divider` | `#273140` | Separators and decorative lines. |
+| `primary` / `onPrimary` | `#8FC7B8` / `#052016` | Sage actions and Scan. |
+| `primaryPressed` | `#77B7A7` | Pressed fallback when overlay is insufficient. |
+| `primaryContainer` / `onPrimaryContainer` | `#183C33` / `#C7E5DC` | Selected/action containers. |
+| `secondary` / `onSecondary` | `#A8B4D6` / `#0B1238` | Steel OCR/Smart/PRO. |
+| `secondaryContainer` / `onSecondaryContainer` | `#2B344C` / `#DCE2F5` | Smart/PRO containers. |
+| `success` / `successContainer` | `#8FC7B8` / `#183C33` | Small success states. |
+| `warning` / `warningContainer` | `#D2A66D` / `#3B2B18` | Attention and due-date states. |
+| `error` / `errorContainer` | `#E08A8A` / `#462323` | Failed and destructive states. |
+| `tertiary` / `tertiaryContainer` | `#A5B0BE` / `#273140` | Neutral fallback only. |
+| `scrim` | `#000000` | Modal scrim. |
+
+- Authoritative light theme tokens:
+
+| Token | Value | Usage |
+| --- | --- | --- |
+| `background` | `#F5F7FA` | Screen canvas. |
+| `surfaceLowest` | `#FFFFFF` | Lowest light layer. |
+| `surfaceLow` | `#F0F3F7` | Subtle sections and muted controls. |
+| `surface` | `#FFFFFF` | Cards, fields and search. |
+| `surfaceHigh` | `#E8EDF3` | Sheets, nav and elevated surfaces. |
+| `surfaceHighest` | `#DDE3EA` | Strongly selected or elevated neutral surfaces. |
+| `surfaceBright` | `#FFFFFF` | Emphasized light neutral surface. |
+| `textPrimary` | `#17202B` | Primary text. |
+| `textSecondary` | `#536172` | Body copy and metadata. |
+| `textTertiary` | `#647184` | Low-priority metadata. |
+| `textDisabled` | `#8C96A3` | Disabled content only. |
+| `iconPrimary` | `#344050` | Standard active icons. |
+| `iconSecondary` | `#6F7C8D` | Passive icons. |
+| `outlineStrong` | `#7F8B9A` | Inputs and important borders. |
+| `outline` | `#AEB9C6` | Controls, chips and stronger structural borders. |
+| `outlineVariant` / `divider` | `#D2D9E1` | Ordinary card borders, separators and decorative lines. |
+| `primary` / `onPrimary` | `#2F6F5E` / `#FFFFFF` | Sage actions and Scan. |
+| `primaryPressed` | `#275C4F` | Pressed fallback when overlay is insufficient. |
+| `primaryContainer` / `onPrimaryContainer` | `#DDEBE6` / `#153B31` | Selected/action containers. |
+| `secondary` / `onSecondary` | `#53627F` / `#FFFFFF` | Steel OCR/Smart/PRO. |
+| `secondaryContainer` / `onSecondaryContainer` | `#E4E8F2` / `#26324A` | Smart/PRO containers. |
+| `success` / `successContainer` | `#2F6F5E` / `#DDEBE6` | Small success states. |
+| `warning` / `warningContainer` | `#8A5A1F` / `#F3E4CF` | Attention and due-date states. |
+| `error` / `errorContainer` | `#9E3E3E` / `#F2DADA` | Failed and destructive states. |
+| `tertiary` / `tertiaryContainer` | `#6F7C8D` / `#D2D9E1` | Neutral fallback only. |
+| `scrim` | `#000000` | Modal scrim. |
+
+- Material 3 mapping is fixed: `background` maps to `background`; `surface`
+  maps to `surface`; `surfaceContainerLowest`, `surfaceContainerLow`,
+  `surfaceContainer`, `surfaceContainerHigh` and `surfaceContainerHighest`
+  map to the matching BeamDocs surface depth. `primary` is Sage, `secondary`
+  is Steel, `tertiary` is neutral fallback, `error` is Clay Red, `outline` and
+  `outlineVariant` use the BeamDocs outline ladder, `surfaceTint` is always
+  `Color.Transparent`, and inverse roles are explicitly assigned calm values.
+- Dynamic Color must not override BeamDocs semantic colors. BeamDocs uses this
+  static brand palette in both themes.
+- `accent`, `premium` and `processing` are not production color roles. Use
+  `primary`, `secondary`, semantic badge tokens, success/warning/error tokens
+  or feature-local semantic mappings instead.
+- Icon color rules: standard active icons use `iconPrimary`; standard passive
+  icons use `iconSecondary`; selected navigation and Scan use Sage; Smart,
+  OCR and PRO use Steel; warning uses muted Brass; destructive uses Clay Red;
+  disabled uses `textDisabled`. Passive folder icons must not use Sage.
+- `Nieprzypisane` on a fresh saved document is neutral folder metadata. Promote
+  it to muted Brass only after it remains unfiled for several days, or when a
+  separate due-date/reminder state needs attention.
+- State overlays use `BeamStateAlpha`: pressed `0.12f`, focused `0.12f`,
+  selected `0.16f`, disabled content `0.38f`, disabled container `0.12f` and
+  modal scrim `0.60f`. Do not create local surface colors with alpha when a
+  semantic token or state overlay exists.
+- Placeholder and disabled states must be readable and structurally clear.
+  Disabled content uses `textDisabled`; disabled containers use a semantic
+  container plus `BeamStateAlpha.DisabledContainer`, not hand-tuned low alpha
+  text that falls below accessible contrast.
+- Paywall/PRO surfaces stay mostly neutral. Steel marks PRO through badges,
+  icons, borders, selected plan details and highlighted benefits. The primary
+  purchase CTA remains Sage; do not make the default filled purchase button
+  Steel.
+- Favorite, success and processing are separate semantic states. Favorite keeps
+  dedicated favorite tokens using a muted cool olive-gold accent around hue
+  95-100, not orange and not primary Sage, so the star remains a calm visual
+  distinguisher without competing with CTA, FAB or selected navigation states.
+- Success, including `Podpisano`, uses the success/Sage family only for small
+  status markers, chips and labels. Do not use Steel for signed/success and
+  do not create large green success surfaces.
+- `primaryContainer` is reserved for selected, affirming or high-trust states.
+  Ordinary badge-like elements start from a neutral or semantic badge container
+  in both light and dark mode.
+- Badge tokens are semantic, not color-name based. Use purpose tokens such as
+  `badgePdf*`, `badgePending*`, `badgeDeadline*`, `badgeSuccess*` and
+  `badgeError*` instead of choosing a hue locally. New badge pairs must have
+  explicit light and dark values and pass WCAG AA contrast for small text.
+- Overdue reminder UI must use dedicated BeamDocs tokens, not Material
+  `errorContainer` / `error` fallbacks. Use `overdueContainer`,
+  `overdueContent` and `overdueBorder`: light `#FFEDE5` / `#8C2B12` /
+  `#F2B39B`, dark `#3A2118` / `#FFB89C` / `#7A3F2B`. These tokens represent a
+  time-sensitive reminder state, not a destructive action or processing error.
+- Feature-local palettes, such as Settings' `settingsPalette()`, should remain
+  thin mappings over `BeamColors`. Screen, sheet, selected and disabled states
+  in those feature surfaces should use the local palette rather than reaching
+  directly for ad hoc Material theme colors.
+- Selected states must combine foreground and structure. A selected chip, row,
+  tab or bottom-nav item needs selected foreground plus an indicator, border or
+  shaped container; do not rely on a pale container or icon tint alone.
+- Subtle `outlineVariant` borders are the default separation for ordinary light
+  cards, list items and compact surfaces when separation is needed. Use
+  `outlineStrong` only for focused inputs, active controls and important states.
+  Borders are not a requirement to draw a thin line around every element; use
+  spacing, grouping or surface contrast when that communicates structure more
+  calmly.
+- Saved-document cards on Home, Ulubione, Foldery/search lists and equivalent
+  surfaces share a white surface with restrained light-mode lift rather than a
+  default resting border. Folder cards use the same surface-separation
+  contract. Selected and accessibility-focused states retain structural
+  borders.
+- Settings uses the same canvas/card contract: grouped settings sections are
+  white cards on the global canvas, while ordinary leading icons sit in compact
+  neutral canvas-colored containers with `textSub` tint. Keep Pro and danger
+  icon pairs semantic rather than forcing them into the neutral treatment.
+- Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
+  roles from the Quiet Professional palette; do not swap surface roles
+  locally in components to tune one screen in isolation.
+- In dark mode, default saved-document and folder cards are frameless: their
+  surface contrast is the separator. Selected and accessibility-focused states
+  retain their semantic borders.
+- Light surfaces should stay close to white with neutral muted surfaces and
+  green action states. Do not locally reintroduce blue/purple primary tints.
+- Dark mode uses a deliberate depth ladder:
+  app canvas/background, base content surface, muted embedded controls,
+  elevated/featured content, outline and selected state. Components should map
+  to these roles deliberately instead of picking nearby dark tones by eye.
+- The dark app canvas uses the flat `#0B0D10` root background. Feature cards,
+  rows and toolbars should still use `BeamColors`/Material surface tokens
+  instead of local gradients.
+- In dark mode, `surfaceRaised` is only for featured or floating containers
+  such as the `Bez folderu` inbox card, bottom rails and prominent lifted
+  content. It is not the default pressed, selected or focused color.
+- In dark mode, `surfaceMuted` is for embedded controls and subtle utility
+  surfaces such as search, icon containers and neutral metadata pills.
+- In dark mode, `outline`/`outlineStrong` should clarify structure without
+  becoming visible decoration. Use `outlineStrong` for cards, focused controls
+  and floating surfaces that need clear separation from `surface`.
+- `selectedSurface` must never be used as the default background for an
+  inactive component. Selected states need selected foreground plus a shaped
+  container, indicator or border.
+- Pressed and focused states use dedicated state roles: `pressedSurface` for
+  press feedback and `focusedBorder` for keyboard/accessibility focus. Do not
+  reuse a normal elevated container as state feedback.
+- Error/danger color is reserved for destructive or failed states.
+- Warning color is for recoverable risk, missing setup, weak confidence or
+  blocked operations.
+- Do not lower text alpha below accessible contrast.
+- Dark mode should remain calm and readable; avoid opaque screen-level dark
+  surfaces that fight the app root treatment unless intentionally scoped.
+
+---
+
+## Component Vocabulary
+
+Do not create a large component framework upfront. Extract shared components
+only when the pattern repeats, has stable meaning and improves consistency.
+
+### Canonical Document Action Labels
+
+Use one visible label for the same document action across Home, Foldery,
+Ulubione, Detail and PostScanReview. Content descriptions may add context for
+accessibility, but visible copy should stay consistent:
+
+| Action | English | Polish | Notes |
+| --- | --- | --- | --- |
+| Sign a document | `Sign` | `Podpisz` | Use `Sign document` only for full screen titles or explanatory copy. Do not use `Sign now` for ordinary document actions. |
+| Move a document into a folder | `Move to folder` | `Przenieś do folderu` | Use this for single-document menus and bulk move actions; avoid a bare `Move` when the destination is specifically a folder. |
+| Add or edit a reminder/due date | `Remind` | `Przypomnij` | Use this for document action rows/menus. Field placeholders may say `Add due date` / `Dodaj termin` when the user is editing the date value itself. |
+| Favorite state | `Add to favorites` / `Remove from favorites` | `Dodaj do ulubionych` / `Usuń z ulubionych` | Stateful toggle labels may differ because they describe the next action. |
+
+Preferred BeamDocs component vocabulary:
+
+| Component | Purpose |
+| --- | --- |
+| `BeamScanFab` | Global primary scan action, never a bottom-nav tab. |
+| `BeamDocumentCard` | Rich document summary with thumbnail, title, metadata and status. |
+| `BeamDocumentRow` | Compact document list item for dense library/search/folder views. |
+| `BeamFolderCard` / `BeamFolderRow` | Folder entry with count, status and system-folder handling. |
+| `BeamPrivacyBadge` | Short semantic trust signal such as on-device, local OCR or no cloud. |
+| `BeamStatusBanner` | Inline state message for info, success, warning or error. |
+| `BeamProgressCard` | OCR, export, backup or restore work status with retry when relevant. |
+| `BeamEmptyState` | Calm empty/result/error state with one clear next action. |
+| `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. |
+| `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. |
+| `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature and comparable deletion/forget flows. |
+| `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. |
+| `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |
+| Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets, use equal footprints unless a workflow explicitly needs a dominant sticky CTA, and allow labels to wrap before truncating. |
+| Shared document transform helper | Reusable PDF/image preview gestures for document workspaces and full previews: double-tap zoom, pinch zoom, bounded drag and reset-to-fit behavior. |
+
+Rules:
+
+- Use product-named components, not vague wrappers.
+- Repeated semantic components must keep one visual contract across screens. A
+  saved PDF card on Home, Ulubione, Foldery or search should use the same base
+  component, tonal recipe, radius and state behavior. If a true variant is
+  needed, name it explicitly and document why.
+- Shared components belong in `core/ui/components` only after the pattern is
+  proven across features.
+- Feature-only components should stay near the feature and be `internal` when
+  practical.
+- Do not extract during narrow cleanup unless extraction is the actual slice.
+- Kebab, overflow and short action-list menus should share `BeamDropdownMenu`,
+  `BeamMenuRow` and `BeamMenuDivider` so shape, floating surface, row height,
+  icon/text alignment and destructive styling stay consistent across Home,
+  Foldery, Detail and PostScan.
+- Document-workspace page indicators should be compact visual affordances, not
+  navigation controls. Use `1 / N` visually, but provide localized accessibility
+  labels such as `Page 1 of N`.
+- Document preview gesture behavior should be shared where possible: double-tap
+  toggles fit/2x, pinch is bounded, drag is active only while zoomed, and
+  leaving zoom resets the preview to fit. Keep small preview cards as launchers
+  when direct pinch would conflict with screen scrolling.
+
+---
+
+## Screen Layout Patterns
+
+Start / Home:
+
+- Compact scanner hub, not a file-manager landing page.
+- Scan remains the dominant global action.
+- Recent documents are primary content.
+- Import stays secondary but discoverable.
+- Empty state should guide directly to first scan without becoming a marketing
+  page.
+- The current production Home baseline from 2026-07-05 supersedes the carousel
+  redesign experiment: Start uses a clean top surface, vertical recent-document
+  list, flat/tonal app background and no global gradient or decorative card
+  frames. Reminder widgets belong to Foldery, not Start.
+- Start is not a full library, but saved-document cards keep the same management
+  basics as the other list surfaces: tap opens, long-press enters multi-select
+  and the three-dot menu owns per-document actions.
+- The bottom-nav target has four labels: `Start`, `Foldery`, `Ulubione` and
+  `Ustawienia`. Przypomnienia stay available as a full screen opened from the
+  Foldery widget, not as a bottom-nav item. Saved reminders do not add a clock
+  badge to the Foldery bottom-nav item.
+- Scan is an embedded primary action inside the bottom shell, not a navigation
+  tab and not a `Scaffold.floatingActionButton`. The shell layout is a floating
+  pill with four destinations plus a separate right-side `Skanuj` action.
+  Only `Start`, `Foldery`, `Ulubione` and `Ustawienia` receive selected
+  destination/tab treatment.
+- The bottom shell uses a floating nav pill for destinations and a separate
+  right-side circular Scan button, anchored above the bottom inset. Keep the
+  treatment calm and document-tool-like: no notch, heavy shadow, strong glow,
+  pulse or oversized social-style raised center.
+- Bottom shell geometry is fixed-format: `70dp` shell height, `18dp` outer
+  radius, `50dp` destination target height, `64dp x 44dp` selected destination
+  container and `58dp` Scan visual size. Large-font shell height is `88dp`.
+- Right-side `Skanuj` uses a calm Sage treatment: roughly 52-56dp visible/touch
+  container, a 24-26dp icon and no selected/tab label treatment. The icon can
+  stand alone visually; semantics provide the action name.
+- Tapping right-side `Skanuj` starts normal scan. Long-press opens an anchored
+  import menu with `Importuj PDF`; it must not launch import directly. The same
+  menu is opened by the custom accessibility action. The menu is transient UI
+  state and closes on Back, outside tap, route change, scan/import start, shell
+  hide or repeated long-press.
+- The Scan action owns semantics once for the whole control. The scan icon is
+  decorative (`contentDescription = null`), children are merged, the role is
+  `Button`, and the accessible label should resolve to `Skanuj dokument,
+  przycisk` with a custom accessibility action named `Importuj PDF`. Do not
+  expose selected/tab semantics on the scan action.
+- The selected bottom-nav destination uses Sage destination treatment. The
+  right-side Scan action owns the primary action treatment so selected tabs do
+  not compete with Scan.
+- Start, Foldery, Ulubione and Ustawienia share the same bottom-shell geometry
+  when the shell is visible. Nested/task screens such as Detail, PDF Viewer,
+  PostScanReview, signing, Settings subroutes, Paywall, App Lock and selection
+  mode hide the normal shell. During scanner/import handoff the shell may remain
+  visible, but Scan and Import are disabled.
+- Right-side Scan supports a layered discovery model for secondary add-document
+  actions: empty Start exposes `Importuj PDF` as a secondary action, populated
+  Start exposes icon-only `Importuj PDF` beside Search in one borderless tonal
+  top-action pill, contextual overflow may include `Importuj PDF` where a
+  non-Home screen already has natural list actions, long-press/custom
+  accessibility action opens the anchored menu, and a one-time coach mark after
+  the first successful saved scan may teach the shortcut. Settings/help may
+  remain a fallback explanation, but Settings is not the primary import path.
+- Keep the approved bottom-nav labels unless a localization/accessibility pass
+  proves a specific label cannot fit at PL/DE 150-200% font scale.
+- If the floating shell cannot fit labels at narrow widths or large font
+  scales, use an explicitly approved responsive fallback such as icon-priority
+  labels or controlled wrapping. Do not clip labels, overlap text, reduce touch
+  targets below the contract or arbitrarily shrink typography.
+- If a visible import affordance is needed outside the right-side Scan long-press
+  pattern, it must still read as adding/importing a PDF, not downloading or
+  syncing, and it must be reconciled with the empty-state/overflow/coach-mark
+  discoverability system.
+- Use a sliders/tune icon for search filtering. Avoid funnel-like icons that
+  read as an abstract inverted triangle at small mobile sizes.
+- Search on Start is a header action in the redesign target. When search opens a
+  full list/drill-down, that surface can use the shared subtle search field
+  language with a stable 52dp height and 48dp utility targets.
+- Populated Start groups top actions in one borderless tonal pill: left
+  `Importuj PDF` using `BeamIcons.Import`, right Search using `BeamIcons.Search`.
+  Use equal 48dp touch targets, neutral icon color and no visible labels inside
+  the pill. The pill should feel like a utility cluster, not a CTA.
+- Recent document cards need enough surface contrast in both light and dark
+  mode through tonal layers. Avoid decorative frames/borders on default cards;
+  selected, focused, warning and destructive states may add structure when the
+  state needs it.
+- Start recent cards use the same saved-document card visual contract as
+  Ulubione and Foldery/search lists. Do not tune color, border, radius or
+  elevation from individual call sites for the same semantic PDF card.
+- Populated Start recent lists should fill the available content height and use
+  internal bottom padding for bottom-shell clearance. Do not cap the list
+  container so high that it stops well above the bottom shell when more
+  documents are available.
+- A document requiring signature can show a small semantic badge on the PDF
+  thumbnail. Keep it compact and icon-led so it does not crowd title,
+  date/page/folder metadata.
+
+Folders:
+
+- Folders are a top-level organization surface, not a Home dashboard module.
+- Folders root must not show a recent-scans carousel; recent documents belong
+  on Home.
+- The current production direction uses one final root layout: search, a
+  conditional lightweight shortcut-chip row, utility row and full-width custom
+  folder row cards. Folder rows are the primary visual anchor; every layer
+  between search and folder rows must stay lighter than the list.
+- Folder filtering and sorting is owned by the search-adjacent sliders/tune
+  button, which opens the `Sort and filter` / `Sortuj i filtruj` bottom sheet.
+  Do not reintroduce a separate sort dropdown in the utility row. The control
+  stays a secondary outline icon target beside search, hides during search mode
+  and hides in the empty root state.
+- The utility row shows the section title and create-folder affordance. Do not
+  reintroduce a visible `View: List` status badge, root grid/list switch or
+  second sort/filter chip there.
+- Foldery no longer uses a large `Wymaga uwagi` / Action Center panel on the
+  root. Use conditional shortcut chips under search instead. Show `Bez folderu`
+  only when at least one document is unassigned, and open the unassigned
+  document list on tap. Show `Przypomnienia` only when saved reminders exist,
+  and open the reminders list on tap. Do not show counts, a row heading,
+  date/deadline microcopy, or an `Ostatnie` chip; recent documents belong on
+  Start.
+- Shortcut chips are navigation shortcuts, not folder cards. Keep the visible
+  chip slim inside a 48dp touch target. `Bez folderu` stays neutral. The
+  `Przypomnienia` chip uses a neutral bell icon plus a small amber dot when
+  active; do not tint the whole chip amber for normal active reminders. Reserve
+  stronger amber treatment for a separately defined overdue or aged-attention
+  state. Localized shortcut labels may be shorter than the destination title
+  when that improves chip fit, for example German `Unsortiert` and `Fristen`.
+- Custom folder rows should stay minimal: muted folder icon container,
+  user-provided name, calm document-count metadata, optional pinned indicator
+  and stable trailing options area. Do not add synthetic subtitles for ordinary
+  folders or restore count bubbles that compete with the row label. On the
+  root, populated folders use only the document count as metadata, for example
+  `2 dokumenty`; empty folders use the short `Pusty` label and read quieter
+  than populated rows. Do not show created/updated dates in ordinary root
+  folder rows.
+- When pinned folders exist, split the folder list into a small `Przypięte`
+  section followed by the remaining folders. The section label provides the
+  hierarchy; the pin mark can remain a supporting indicator but should not be
+  the only way to understand why a folder is higher in the list.
+- Folder icons must stay clearly visible for all custom folders. Avoid
+  colorful user-folder identities for now. A populated folder may get slightly
+  stronger presence through a very subtle cool blue-neutral shadow or hairline
+  depth treatment, not through a saturated fill, icon recolor or Smart/PRO-style
+  Steel status. Smart-created and manually created folders use the same row
+  treatment.
+- `Bez folderu` remains the existing unfiled filter/state. It should be exposed
+  through the smart/quick organization layer, not as a heavy standalone root
+  section unless a separate product decision changes the Foldery hierarchy.
+- Folder Hub surfaces share one recipe: same radius family, tonal fill,
+  `pressedSurface` feedback, `focusedBorder` focus structure and minimal
+  pressed scale. Light mode uses subtle borders; dark mode relies on tonal
+  contrast except for selected/focused states. Avoid glow, heavy shadows,
+  aggressive color fills and separate one-off card state treatments inside
+  Foldery.
+- Custom folder row cards are the production Foldery library layout. Keep them
+  full-width, stable-height and scannable. Do not reintroduce the two-column
+  custom-folder grid without a separate product decision and responsive QA.
+- Feature-local `FolderDocumentMark` geometry is reserved for smart rail and
+  activity context, not ordinary custom folder rows. Marks should use a pale
+  fill and subtle stroke/detail treatment, stay decorative for accessibility,
+  and never compete with labels or counts. Keep mark size and row/chip height
+  as named feature-local rhythm values so later polish does not introduce
+  arbitrary dimensions.
+- Folder search on the root searches custom folders. Hide quick shortcuts while
+  searching, and keep search no-results visually distinct from the empty
+  custom-folder state.
+- Swipe reveal on custom folder rows exposes one action only: `Options`. The
+  folder row content stays pinned in place while only the right-side action
+  surface reveals. Partially open and snapped-open states must use the same
+  visual language with no tonal jump at snap. Snap-open requires at least 60%
+  reveal; shorter drags close. Tap on `Options` opens the folder options sheet,
+  and tap on row content, reverse swipe, scroll or search closes the reveal.
+  Do not add swipe delete, full-swipe auto-open or multiple revealed actions.
+  The in-row kebab must fade, disable or otherwise stop competing while reveal
+  is open.
+- Keep the same global bottom shell on Folders, including the right-side Scan
+  action when the shell is visible. The Foldery item is selected; Scan remains
+  an action, not a tab. Folders should be judged screen-to-screen against Start
+  and should feel calmer than Start by avoiding extra local scan affordances.
+- Foldery root, custom folder document lists and `Bez folderu` / unfiled lists
+  should follow the same populated-list height contract as Start: the content
+  area reaches close to the bottom shell, while the final scrollable item
+  remains protected by internal shell/inset padding.
+- Use the existing folder model and system-folder concepts such as `Unfiled`;
+  do not imply a separate hierarchy or cloud-like workspace.
+
+Ulubione:
+
+- Ulubione is a saved-document management surface, not a marketing or dashboard
+  page.
+- It inherits the dense document-list behavior from Foldery/search drill-downs:
+  search, multi-select, document opening and bulk action ergonomics should feel
+  familiar.
+- Favorite state is a local document flag. The UI must not imply a separate
+  file copy, cloud collection, folder change, OCR change or signature change.
+- Favorite/star controls need a 48dp tap target even when the visible star icon
+  is smaller. The visible star should stay aligned with other trailing action
+  icons, around 22-24dp, and must not visually dominate the kebab/options
+  action. Filled/unfilled states need color plus structure/content descriptions
+  so state is not color-only.
+- Home, Ulubione and Foldery/search saved-document cards share the same
+  selection/menu split: long-press enters multi-select, while the three-dot menu
+  opens single-document actions.
+- Saved PDF cards keep structural metadata in the row: folder and page count.
+  Exceptional states live on the thumbnail: saved reminder in the top-right
+  corner, OCR pending/processing or failed in the top-left corner. OCR done is
+  the default state and does not render an icon.
+- Folder metadata and page count should remain functionally distinct at a
+  glance: render the folder/category as the neutral folder pill, and render page
+  count as textual metadata rather than a second neighboring icon pill.
+- If a saved PDF card shows the scan/import timestamp below the title, label it
+  as an app-context date such as `Added: <date>`. Smart Naming may put a
+  document date in the title, so an unlabeled second date can look like a data
+  conflict.
+- The saved-reminder thumbnail marker means a saved document deadline/reminder,
+  not OCR processing, recency or a generic time state. Use the same calendar
+  language as Detail (`Event`) with `badgeDeadlineContainer` and
+  `badgeDeadlineContent`; do not use Sage/primary, premium or decorative clock
+  coloring for this marker.
+
+PostScanReview:
+
+- Preview-first check/decide/save screen.
+- Save document is the only sticky primary CTA.
+- Quick actions should be visible or discoverable without competing with Save.
+- OCR status must never block preview, share, print, discard or save.
+
+Document Detail:
+
+- PDF preview is the dominant object.
+- The final preview-first Detail target uses one screen and a persistent
+  in-layout OCR panel owned by `DocumentViewer`, not a full-screen OCR dialog
+  or a separate conditionally-created sheet.
+  The top app bar title is the recognized document name, constrained to one
+  line with ellipsis; when no recognized/stored name is available, fall back to
+  `Scan yyyy-MM-dd`.
+- The implemented Detail target is preview first: app-bar title ellipsis,
+  floating page indicator, one explicit OCR action row under the preview and
+  three equal primary tiles for `Udostępnij`, `Podpisz` and `Przypomnij`.
+  Static folder/type/OCR metadata no longer belongs on the main Detail surface;
+  find a secondary information surface before reintroducing it.
+- The current Detail direction uses a low-chrome workspace: app bar title,
+  centered rendered PDF page, compact page indicator at the preview top-right
+  and a clear OCR action directly below the preview. Avoid extra chrome that
+  competes with the preview.
+- The saved-document workspace should minimize empty chrome around the rendered
+  page; center the page in a large usable frame and keep pinch/double-tap zoom
+  available through the shared transform helper.
+- List-to-Detail motion uses shared element motion only for the tapped
+  thumbnail. Card text, dates, folder/page metadata, badges, favorite/menu
+  actions, app chrome and Detail action rail must never sit inside the shared
+  subtree. If the exact source thumbnail is unavailable on return, use the
+  short fade fallback instead of forcing scroll or scaling a larger container.
+- Main actions should read as an equal compact row for common Detail work:
+  `Udostępnij`, `Podpisz` and `Przypomnij`. Use three equal tiles with the icon
+  above the label, stable 48dp+ touch targets and large-font wrapping before
+  truncation. `Przypomnij` must not ship as a dead tile; its implementation and
+  Przypomnienia integration belong to the release slice that wires the reminder flow.
+- Reminder visual states are: no reminder = neutral bell and `Przypomnij`;
+  scheduled = neutral rail action with a compact muted Brass bell/dot/badge and the
+  date in accessibility/detail copy; overdue = compact attention marker using
+  reminder/overdue tokens. Do not use a large Sage selected container for
+  `Przypomnij` unless the user is actually selecting a reminder-editing mode.
+  Today is not overdue; yesterday is overdue, based on the local device date or
+  an injected test date.
+- Detail bottom rail and page indicator should share the dark depth model:
+  workspace canvas, floating rail, action selected state and page indicator.
+  Emphasized rail actions use `selectedSurface`, not ad hoc primary alpha fills.
+- The legacy `do podpisu` state is not surfaced as a badge, quick filter,
+  Foldery widget item or Detail status. Users should use the explicit `Podpisz`
+  action when they want to sign a PDF.
+- OCR should be compact, honest and resilient. OCR in Detail is a document
+  layer opened from an explicit action row under the preview, not a passive
+  status chip and not a fourth large rail action. Use action copy such as
+  `Pokaż rozpoznany tekst · 481 słów` with a chevron/expand affordance. The
+  preview remains visible while the OCR panel is open, and raw OCR text should
+  not be permanent main-screen content.
+- When the OCR panel is open, hide the preview OCR action and reduce preview
+  inner chrome so the PDF context aligns visually with the recognized-text
+  panel. Do not distort the PDF aspect ratio to fill width.
+- The OCR panel has one physical container with `Collapsed`, `Half` and
+  `Expanded` positions. It keeps a visible drag handle/top edge, top corners in
+  the sheet-radius family, a stable header with title and word/status summary,
+  a scrollable/selectable recognized-text surface and a compact bottom action
+  toolbar. It moves by offset over the PDF workspace; it must not animate PDF
+  height, workspace padding or `Scaffold` insets.
+- With OCR open, the document preview should stay contextual rather than
+  dominant; keep it under roughly half of the first viewport and let the PDF
+  image use the available width inside that shorter frame.
+- The OCR panel content should prioritize the recognized text surface. Keep
+  copy/share/retry as a compact bottom toolbar, with `Udostępnij`, `Kopiuj` and
+  `Ponów OCR` using stable 48dp+ targets, instead of a top action row that
+  competes with the text.
+- OCR states share the same panel container: pending/processing show clear
+  local-processing copy/progress, ready prioritizes selectable text and word
+  count, no-text explains the empty result, and failed offers one retry path.
+  The panel should avoid nested card chrome around the recognized text.
+- Back behavior is part of the Detail design contract: first Back collapses an
+  open OCR panel, second Back returns to the originating list. Predictive Back
+  may drive the panel visually, but a cancelled gesture must not leave Detail
+  or park the panel between anchors.
+- Document metadata such as folder, detected type, OCR status and file details
+  should move to a secondary information surface such as overflow-owned
+  document information. Do not add a static metadata card/strip back to the
+  main Detail screen without a new layout decision.
+- Overflow owns the remaining sheet actions: Move to folder, Document
+  information, Open externally, Print and add/remove favorite. Do not expose A4
+  copy from Detail unless a later product/surface decision reintroduces it
+  explicitly.
+- Destructive actions stay separated and require explicit confirmation.
+
+Settings:
+
+- Compact grouped menu.
+- The root Settings screen is a calm grouped-card menu without visible external
+  section headers: Free users may see one Pro card, followed by Documents,
+  Privacy & Security, Data & Backup, Appearance and About BeamDocs. Group cards
+  use a quiet surface, subtle border and `BeamRadius.lg`, with no resting shadow.
+- Settings row icons use the existing 42dp neutral container with a visible 28dp
+  icon; the version row remains icon-free. Dividers align after that container.
+- Document-specific tools open sub-screens instead of overloading the main
+  Settings page.
+- Privacy/security and backup controls should use plain language and avoid
+  implying BeamDocs cloud.
+- Keep the global bottom shell treatment consistent on Settings: Ustawienia is
+  selected, right-side Scan remains an action rather than a tab, and Settings should
+  not add extra local scan/import affordances.
+
+---
+
+## Bottom Sheets, Dialogs And Full Screens
+
+Use the lightest pattern that fits the decision.
+
+| Pattern | Use when | Avoid when |
+| --- | --- | --- |
+| Inline hint | The user can continue and only needs guidance. | The action is blocked or destructive. |
+| Banner/status card | A recoverable state affects a section or screen. | It requires immediate confirmation. |
+| Snackbar | A short result or undo fits the moment. | The message contains critical detail. |
+| Bottom sheet | The user chooses from a short set of actions, usually 6-8 or fewer. | The task requires deep editing, long forms or nested decisions. |
+| Dialog | A blocking, destructive, permission, billing or data-loss decision needs confirmation. | It is just informational or recoverable inline. |
+| Full screen | The task is complex, multi-step, text-heavy or needs stable navigation/back behavior. | A simple action list would be enough. |
+
+Rules:
+
+- Every sheet needs a clear title, short context and obvious dismissal.
+- Do not put too many levels inside a sheet.
+- Destructive actions should not sit next to safe actions without visual and
+  semantic separation.
+- Sort/filter sheets must use controls that match the data model: sorting is
+  one-of-many and uses radio buttons in both selected and unselected states;
+  filters can be combined and use checkboxes. A selected row may use a subtle
+  selected container, but the control glyph must not change from radio to
+  checkmark.
+- Dialog copy must be privacy-safe and must not expose raw paths, URIs,
+  exception messages or OCR text.
+
+---
+
+## Motion
+
+Motion should support orientation and feedback, never delay scanning.
+
+| Motion | Target duration | Purpose |
+| --- | ---: | --- |
+| Screen transition | ~220ms | Preserve orientation without slowing the workflow. |
+| Document thumbnail hero | ~260-320ms | Move only the tapped thumbnail into the Detail PDF page surface. |
+| Detail OCR panel open/close | ~240-340ms | Move one persistent OCR panel between collapsed, half and expanded anchors. |
+| Scan action to scanner | ~280ms | Reinforce scan as the primary action. |
+| Capture flash | ~120ms | Confirm capture immediately. |
+| Page added / stack feedback | ~240ms | Show that a page joined the set. |
+| Bottom sheet open | ~260ms | Calm, predictable modal entry. |
+| Local field error | ~160ms | Small correction cue only on the affected field. |
+
+Rules:
+
+- Respect system reduced-motion settings where practical.
+- Avoid decorative looping motion in core workflows.
+- OCR/loading motion should be subtle and not imply cloud processing.
+
+---
+
+## Accessibility And Large Font
+
+Accessibility is part of the base design, not a separate polish pass.
+
+Requirements:
+
+- Minimum touch target is 48dp.
+- All important icons need labels or must be explicitly decorative.
+- Focus order should follow: title, content, primary action, secondary actions.
+- Error states use text plus icon/structure, not color alone.
+- Layout must remain usable at 150% and 200% font scale.
+- German and Polish labels need special attention in chips, action bars,
+  sheets, settings rows and bottom bars.
+- Full-screen or workspace-like document surfaces should use Compose traversal
+  groups when the natural TalkBack order would otherwise be ambiguous. For
+  Detail-style workspaces, prefer top bar -> document workspace/page indicator
+  -> bottom rail.
+
+Document items should communicate, when available:
+
+- title
+- page count
+- date/status
+- folder
+- OCR state
+- relevant action
+
+---
+
+## Empty, Loading And Error States
+
+Use this hierarchy before escalating to modals:
+
+```text
+inline hint -> banner/status card -> snackbar -> bottom sheet -> dialog
+```
+
+Common state expectations:
+
+| State | Preferred pattern |
+| --- | --- |
+| No documents | Calm empty state with Scan as the clear next action. |
+| No search results | Suggest a shorter phrase or reset filters. |
+| OCR processing | Progress card that says processing is local/on this device when appropriate. |
+| Import unsupported | Clear error with supported formats and no raw URI/path. |
+| Storage low/full | Warning with storage management or retry path. |
+| Export/share failed | Recoverable message; original document remains unchanged. |
+| Backup/restore failed | Explain the local/user-selected destination issue without blaming the user. |
+| Destructive action | Explicit confirmation and safe cancellation. |
+
+---
+
+## Handoff And QA Expectations
+
+For UI work, the implementation is not complete until the visual behavior is
+checked against the relevant scale and state expectations.
+
+Design decisions should be made in this order:
+
+1. Flow clarity: primary action, secondary actions, destructive exits and back
+   behavior.
+2. Adaptive layout: narrow phones, long PL/DE labels, 150%/200% font scale and
+   system insets.
+3. Component reuse: existing Beam components first, feature-local components
+   when the pattern is not yet shared.
+4. Token alignment: spacing, radius, color, typography and motion.
+5. Final polish: rhythm, density and micro-interactions.
+
+Token cleanup is useful only when the screen flow remains clear and accessible.
+
+Before coding a UI slice:
+
+- Identify the exact screen/component.
+- Identify which design layer it supports.
+- Name any existing `BeamUi`, `BeamRadius`, `BeamColors` or shared component
+  tokens expected to be reused.
+- State whether the v3 mockup pack is relevant.
+
+After coding a UI slice:
+
+- Inspect the scoped diff.
+- Check that no unrelated product behavior changed.
+- Run compile unless documentation-only.
+- Run screenshot/device QA when practical for layout-sensitive work.
+- Mention whether 150%/200% font scale was checked or deferred.
+
+---
+
+## What Not To Do
+
+- Do not copy Sealfolio, competitor or mockup values blindly into BeamDocs.
+- Do not add tags, tabs, onboarding, screens or feature flows from a design
+  document unless the product scope explicitly requires them.
+- Do not use visual polish to hide unclear product behavior.
+- Do not create a full shared component library before repeated production use.
+- Do not make Home a generic file manager or marketing landing page.
+- Do not add hardcoded user-facing strings.
+- Do not add local colors, spacing or typography when existing tokens fit.
+- Do not make one-off responsive branches when `BeamUi.AdaptivePolicy` or a
+  shared layout primitive can own the behavior.

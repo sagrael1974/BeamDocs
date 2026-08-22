@@ -1,0 +1,29 @@
+package com.rafaelpaula.beamdocs.signatures.data
+
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class SignaturesBindingModule {
+    @Binds
+    @Singleton
+    abstract fun bindSignatureRepository(
+        impl: SignatureRepository
+    ): com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPdfSigningRepository(
+        impl: PdfSigningRepository
+    ): com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSignedCopyArtifactCommitter(
+        impl: DocumentArtifactSignedCopyCommitter
+    ): SignedCopyArtifactCommitter
+}

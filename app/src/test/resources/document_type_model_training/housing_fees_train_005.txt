@@ -1,0 +1,8 @@
+WOONKOSTEN OVERZICHT
+Voorbeeld Beheer
+Appartement TEST-52
+Periode april 2026
+Huur EUR 575.00
+Water EUR 19.00
+Verwarming EUR 61.00
+Betaalkenmerk WONEN-2026-04

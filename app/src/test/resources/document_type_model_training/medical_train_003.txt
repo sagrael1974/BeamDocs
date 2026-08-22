@@ -1,0 +1,6 @@
+INFORMACJA MEDYCZNA
+Przychodnia Test Zdrowie
+Pacjent Jan Testowy
+Data wizyty 2026-03-10
+Rozpoznanie kontrola okresowa
+Zalecana kolejna wizyta za szesc miesiecy.

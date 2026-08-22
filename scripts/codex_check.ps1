@@ -1,0 +1,119 @@
+param(
+    [ValidateSet("docs", "kotlin", "ui", "privacy", "release", "all")]
+    [string]$Mode = "kotlin"
+)
+
+$ErrorActionPreference = "Stop"
+
+# The unit-test steps below invoke the task names unqualified on purpose, so
+# every module that has them is covered. Naming modules explicitly is what let
+# a feature module's test sources stop compiling for a day without any gate
+# noticing: only :app and :core:privacy were ever named here.
+
+function Run-Step {
+    param(
+        [string]$Name,
+        [scriptblock]$Command
+    )
+
+    Write-Host ""
+    Write-Host "==> $Name"
+    & $Command
+    if ($LASTEXITCODE -ne $null -and $LASTEXITCODE -ne 0) {
+        throw "Step failed: $Name"
+    }
+}
+
+function Setup-AndroidEnv {
+    if (-not $env:ANDROID_HOME) {
+        $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA "Android\Sdk"
+    }
+    $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+    Write-Host "ANDROID_HOME=$env:ANDROID_HOME"
+}
+
+# The parameter must not be named $Args: PowerShell 5.1 keeps the automatic
+# $Args variable in scope inside a function, the declared one never binds, and
+# every gradle call silently degrades to `gradlew` with no task at all.
+function Run-Gradle {
+    param([string[]]$GradleArgs)
+    Setup-AndroidEnv
+    & ".\gradlew.bat" @GradleArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "gradlew failed: $($GradleArgs -join ' ')"
+    }
+}
+
+Run-Step "git diff whitespace check" {
+    git diff --check
+}
+
+switch ($Mode) {
+    "docs" {
+        Write-Host "Docs mode complete."
+    }
+    "kotlin" {
+        Run-Step "architecture boundary tests" {
+            Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.architecture.*", "--console=plain")
+        }
+        Run-Step "compile debug Kotlin" {
+            Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
+        }
+        Run-Step "unit test sources compile" {
+            Run-Gradle @("compileDebugUnitTestKotlin", "compileTestKotlin", "--console=plain")
+        }
+        Run-Step "unit tests, every module" {
+            Run-Gradle @("testDebugUnitTest", "test", "--console=plain")
+        }
+    }
+    "ui" {
+        Run-Step "compile debug Kotlin" {
+            Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
+        }
+        Run-Step "Android lint debug" {
+            Run-Gradle @(":app:lintDebug", "--console=plain")
+        }
+    }
+    "privacy" {
+        Run-Step "core privacy tests" {
+            Run-Gradle @(":core:privacy:test", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
+        }
+        Run-Step "app privacy tests" {
+            Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
+        }
+        Run-Step "compile debug Kotlin" {
+            Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
+        }
+    }
+    "release" {
+        Run-Step "release billing boundary tests" {
+            Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.billing.*", "--console=plain")
+        }
+        Run-Step "assemble release" {
+            Run-Gradle @(":app:assembleRelease", "--console=plain")
+        }
+    }
+    "all" {
+        Run-Step "architecture boundary tests" {
+            Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.architecture.*", "--console=plain")
+        }
+        Run-Step "core privacy tests" {
+            Run-Gradle @(":core:privacy:test", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
+        }
+        Run-Step "compile debug Kotlin" {
+            Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
+        }
+        Run-Step "unit test sources compile" {
+            Run-Gradle @("compileDebugUnitTestKotlin", "compileTestKotlin", "--console=plain")
+        }
+        Run-Step "unit tests, every module" {
+            Run-Gradle @("testDebugUnitTest", "test", "--console=plain")
+        }
+        Run-Step "Android lint debug" {
+            Run-Gradle @(":app:lintDebug", "--console=plain")
+        }
+    }
+}
+
+Write-Host ""
+Write-Host "Codex check passed: $Mode"

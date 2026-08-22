@@ -1,0 +1,7 @@
+BANKAFSCHRIFT
+Noord Voorbeeld Bank
+Rekeninghouder Test Persoon
+Periode maart 2026
+IBAN NL91ABNA0417164300
+Beginsaldo EUR 650.00
+Eindsaldo EUR 642.10

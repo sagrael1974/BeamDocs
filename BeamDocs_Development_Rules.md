@@ -1,0 +1,533 @@
+# BeamDocs Development Rules
+
+Last updated: 2026-07-11
+
+This file contains daily engineering rules for implementing BeamDocs. It is a
+practical companion to `AGENTS.md`, `BeamDocs_Project_Memory.md`,
+`BeamDocs_UI_System.md` and `BeamDocs_Security_Privacy_Architecture.md`.
+
+Use this file when writing or reviewing Kotlin, Jetpack Compose, Room,
+WorkManager, OCR, PDF, export/share, backup/restore, billing or privacy/security
+code.
+
+---
+
+## Core Principles
+
+- Prefer maintainable production code over quick patches.
+- Preserve existing BeamDocs behavior unless the task explicitly changes it.
+- Keep changes small, scoped and reviewable.
+- Use existing project patterns before introducing new abstractions.
+- Add abstractions only when they reduce real duplication, improve testability
+  or create a necessary privacy/security boundary.
+- Do not mix UI polish, product behavior, data model changes and security work
+  in one slice unless the task explicitly requires it.
+
+---
+
+## Repo Hygiene
+
+- Keep local IDE/device state out of commits. `.idea/deviceManager.xml` is
+  ignored because it reflects a local Android Studio device-table view, not a
+  project setting.
+- Keep downloaded source font packages out of the repository root. Root-level
+  `Fonts/` is ignored; app-shipped font assets belong only in module resources
+  such as `core/ui/src/main/res/font` when they are referenced by `R.font.*`.
+- Before committing broad cleanup, check `git status --short`,
+  `git diff --cached --stat` and `git diff --cached --check` so generated,
+  local or bulky artifacts do not hide real product changes.
+
+---
+
+## Kotlin Style
+
+- Use clear, product/domain-specific names.
+- Prefer immutable data classes for UI/domain state.
+- Prefer sealed types or typed error models over stringly typed errors.
+- Keep functions short enough that failure behavior is visible.
+- Avoid clever generic helpers when explicit code is clearer.
+- Keep comments sparse and useful; explain non-obvious policy, not syntax.
+
+---
+
+## Compose Rules
+
+- Route composables collect state, handle lifecycle-aware side effects and wire
+  events.
+- Screen composables should be stateless where practical.
+- Business logic does not belong in composables.
+- Use stable keys for lazy lists.
+- Use `remember` only for real composition-local state or expensive derived UI
+  values that need it.
+- Use existing `BeamUi`, `BeamRadius`, `BeamColors` and shared components before
+  local styling.
+- Follow `BeamDocs_UI_System.md` for spacing, typography, radius, bottom sheets,
+  motion and large-font behavior.
+- Do not shrink text as the first response to overflow. Reflow, stack, wrap or
+  regroup first.
+- Repeated semantic UI components own their visual contract. Do not make the
+  same saved-document card look different across Home, Ulubione, Foldery or
+  search by passing ad hoc color, radius, border or emphasis flags from call
+  sites. If a true variant is needed, name it explicitly and document it in the
+  UI system.
+- Production Compose UI should use the semantic `BeamIcons` registry instead
+  of `androidx.compose.material.icons*`. New Material Icons imports in
+  `src/main` are treated as regressions unless the task explicitly documents an
+  exception and updates the allowlist/gate.
+- After changing a shared or repeated component, search all usages before
+  finishing and verify the change still fits every screen that renders it.
+
+---
+
+## ViewModel And State Rules
+
+- Expose a single immutable UI state per screen where practical.
+- Represent loading, empty, error and success states explicitly.
+- One-off events such as navigation, snackbars and launchers should be explicit
+  effects/events, not hidden mutable flags.
+- ViewModels call use cases/repositories; they do not directly access Room,
+  files, ML Kit, BillingClient, Keystore or `ContentResolver`.
+- Production feature ViewModels should not own raw platform boundaries such as
+  `Context`, `ContentResolver`, `BitmapFactory`, direct `File`/raw path APIs or
+  raw `Uri` handling. Use feature effects, platform contracts, data adapters or
+  focused use cases instead. Test, tooling or technical-entrypoint exceptions
+  require an explicit architecture allowlist entry with owner, reason and
+  removal plan.
+- Do not put raw URI/path/password/OCR values in `SavedStateHandle`, nav args or
+  debuggable state `toString()`.
+- UI state must be safe to inspect in logs/crash tools.
+
+---
+
+## Repository And Use Case Rules
+
+- Repositories own data coordination and map platform/data failures into typed
+  domain results.
+- Use cases own meaningful product operations, policies and orchestration.
+- Use cases should not exist just to pass one repository call through unless the
+  existing architecture already uses that pattern for the feature.
+- UI-level guards may optimize the flow, but business rules such as quota,
+  eligibility and entitlement must be enforced again at the use-case or
+  application boundary before committing data or granting access.
+- Prefer small use cases with one public `invoke(...)` entrypoint when they own
+  real sequencing, cleanup, validation or error mapping. For signing, prefer
+  separate `LoadSigningSessionUseCase` and `SaveSignedCopyUseCase`, optionally
+  coordinated by a thin orchestration facade, instead of one large coordinator
+  that combines load and save responsibilities.
+- Repository reads should be side-effect free unless they are explicitly named
+  maintenance/repair operations.
+- Document read paths must not regenerate thumbnails or write to Room.
+- Transactional operations should either fully succeed or leave a recoverable
+  state.
+
+---
+
+## Room And Data Rules
+
+- Schema changes require migrations and targeted tests where practical.
+- `:data:documents` exports Room schemas under `data/documents/schemas` for
+  migration tests. AppDatabase version bumps must include the matching schema
+  JSON, migration code and targeted MigrationTestHelper/device coverage where
+  practical.
+- Store stable IDs, metadata, status and logical refs.
+- Do not add new raw public paths, raw SAF URIs, passwords or backup internals
+  to Room.
+- Do not store document binaries or thumbnails as Room BLOBs by default.
+- New PDF, thumbnail and OCR artifact writes must go through
+  `SecureDocumentStore`. Room should keep the returned refs; do not persist
+  canonical OCR layout JSON, OCR text snapshots, OCR quality summaries or
+  derived Smart JSON inline for new writes.
+- Avoid logic based on localized strings. Use stable keys, enums or IDs.
+- Treat OCR text and FTS content as sensitive document content.
+
+---
+
+## WorkManager Rules
+
+- Use WorkManager for durable background work such as OCR, backup, restore,
+  cleanup and migration where appropriate.
+- Workers must be retry-safe and privacy-safe.
+- Worker logs must use safe reason codes, not document content.
+- Local save must not depend on backup success.
+- Interrupted backup/restore/migration work must be resumable, retryable or
+  safely failed without data loss.
+
+---
+
+## Error Handling
+
+- Prefer typed errors and `SafeErrorCode` over raw exception messages.
+- UI errors should describe what happened and what the user can do next.
+- Do not show raw exceptions, paths, URIs, OCR text or parser details to users.
+- Destructive failures should explicitly state whether the original document is
+  unchanged.
+- Recoverable failures should offer retry, cancel or a clear settings/storage
+  action.
+
+---
+
+## Logging And Privacy Rules
+
+- Use privacy-safe logging only.
+- Production code should call `PrivacyLogger`, not `Timber` directly. The only
+  direct `Timber` exceptions are app bootstrap and the logger boundary itself.
+- Use `SafeErrorCode`, `PrivacyMetadata`, `PrivacySafeString` and redacted
+  value types for log metadata.
+- Allowed log values: safe error codes, coarse status, counts, booleans and
+  allowlisted technical reason codes.
+- Forbidden log values: OCR text, document titles, file names, folder names,
+  entity values, SAF URIs, local paths, signatures, password material and raw
+  exception messages.
+- Privacy static tests must scan current production module source roots instead
+  of hard-coded monolith paths, and failures should identify module, relative
+  file and named pattern so boundary regressions are actionable.
+- Debug/QA exports must be redacted and local.
+- Do not add analytics, crash SDKs or telemetry without explicit product
+  approval and documentation updates.
+
+---
+
+## OCR And Smart Rules
+
+- OCR remains on device.
+- OCR status must not block preview, share, print, discard or save in
+  PostScanReview.
+- In the `PendingScanSession` scan/import path, do not enqueue OCR during
+  technical finalization. Queue OCR best-effort only after `Save document`
+  commits the hidden pending row, so first-review rendering and immediate save
+  stay responsive.
+- Pre-save header recognition is allowed only as a lightweight, in-memory
+  PostScan helper. It may render the first-page header ROI for a safe suggestion,
+  but `Save document` must never wait for it, and it must be cancelled on Save,
+  Discard, document change and route disposal.
+- Pre-save header suggestions are provisional. Full OCR may replace auto-filled
+  pre-save name/folder suggestions only while the user has not manually edited
+  or explicitly selected those fields. Explicit no-folder selection suppresses
+  proposed folder creation on save.
+- Smart Organization uses stable domain keys and model values, not localized UI
+  text.
+- Smart Naming V2 uses domain contracts from `:domain:documents`:
+  `DocumentNamingMode`, `DocumentNameDecision`, `PrivacySafetyScore`,
+  `SemanticConfidenceScore`, `SuppressionPolicyResult`, `NeutralNamePolicy`,
+  `FieldCandidate` and `ForbiddenNameCategory`. Decisions must follow the
+  explicit pipeline `extract -> validate -> privacy evaluate -> suppress/keep
+  -> neutral fallback/template render`; do not let UI strings, raw OCR snippets
+  or ad hoc regex-only checks become the decision boundary.
+- `DocumentNamingMode.DETAILED` is a free setting, not a privacy bypass.
+  Detailed v1 may only render a shortened validated document number after
+  anchor/format/privacy checks. Amounts must not be rendered into names.
+- Smart Naming V2 layout-aware extractors live in the domain naming boundary
+  and are candidate producers only. `IssuerFieldExtractor`,
+  `DocumentDateFieldExtractor`, `DocumentNumberFieldExtractor` and
+  `AmountFieldExtractor` may use OCR layout hints, anchors and format checks,
+  but they must return `FieldCandidate` values with privacy evaluation and
+  closed-list semantic confidence components before any later pipeline stage can
+  consider them. Amount candidates remain `LOW` privacy and must not render into
+  document names.
+- Smart Naming V2 shadow stats are local aggregate counters only. They may
+  record `SHOWN`, `APPLIED`, `EDITED` and `IGNORED`, suppression counts,
+  safe-suggestion coverage and leakage counts, but must not persist or expose
+  raw suggested names, OCR text, issuer/title values, entity values, paths or
+  URIs. Shadow stats must not call or train Correction Memory.
+- Smart Naming V2 Language ID is an optional local enhancer. Keep ML Kit
+  Language ID in `:data:ocr`; domain code should consume only
+  `DetectedLanguage(code, confidenceBand)` and continue to fall back to the
+  existing keyword heuristic when detection is unavailable, failed or low
+  confidence. Do not persist or log raw OCR text, language samples, suggested
+  names, issuer/title values, paths, URIs or entity values for language
+  detection.
+- Weak classification must not be rescued into confident suggestions by random
+  entity evidence.
+- Explicit fiscal receipt context such as `PARAGON FISKALNY`, combined with
+  receipt structure/tax/payment markers, is strong receipt evidence and must not
+  lose to `OFFICIAL_LETTER` merely because issuer extraction is noisy. Receipt
+  issuer/store extraction must block repeated fiscal/table tokens such as
+  `RABAT`, `NIP`, `SUMA`, `RAZEM`, `PTU`, `VAT` and `SP OP A` before ranking
+  candidates.
+- Keep raw OCR/entity values out of diagnostics and logs.
+- Fixture and benchmark updates should guard real regressions, not encode one
+  user's document noise as broad product truth.
+
+---
+
+## PDF, Export And Share Rules
+
+- Prefer SAF for user-chosen export destinations.
+- Use FileProvider only for scoped share/open paths with minimal grants.
+- Do not expose thumbnails, broad cache directories or internal storage roots.
+- Generated filenames should be safe and not leak sensitive OCR/entity data.
+- Header-derived names may use only allowlisted generic labels such as
+  `Skierowanie`/`Referral` plus a safe date. Do not include patient/user names,
+  issuer strings, addresses, access codes, barcodes, document IDs, medical
+  details, amounts, IBANs, emails or other raw OCR/entity values.
+- Sharing/exporting creates a copy outside BeamDocs; UI copy should be honest.
+- The original document should remain unchanged unless the user explicitly
+  performs a destructive edit.
+- A4 normalization v1 belongs to `:core:storage` as a render-based PDF policy:
+  output pages are portrait A4 (`595 x 842 pt`), content is fit-centered with
+  the shared margin, any source page failure rejects the whole output, and the
+  rasterized copy does not promise preservation of text layers, vectors,
+  forms or original PDF technical properties.
+
+---
+
+## Backup And Restore Rules
+
+- Current folder backup is compatibility-oriented, not the final secure backup
+  format.
+- Secure archive format is `.bdbak`.
+- Restore defaults to merge-as-new.
+- Restore never overwrites existing committed documents by default.
+- Validate archive/header/manifest/entries before committing.
+- Wrong password, tamper, corruption or interruption must leave existing data
+  unchanged.
+- Backup manifests must not include OCR text, raw entity values, local paths,
+  SAF URIs, signatures, billing state or DataStore dumps unless explicitly
+  approved by a later architecture decision.
+
+---
+
+## App Lock And Screenshot Protection
+
+- App Lock is not encryption.
+- Use Android BiometricPrompt/device credential for v1.
+- Do not implement a custom PIN in v1 unless explicitly approved.
+- Sensitive screens may use `FLAG_SECURE`: document preview, OCR viewer,
+  signatures, backup and restore.
+- Screenshot permission is a release-visible, DataStore-backed privacy setting,
+  disabled by default. Enabling it requires an explicit informed-consent dialog;
+  while enabled, it intentionally overrides `FLAG_SECURE` on every route,
+  including the global App Lock protection. Disabling it restores protection
+  immediately. It must not change encryption or storage policy.
+- Test background/resume, timeout, deep-link and recents behavior when App Lock
+  is touched.
+
+## Billing And Pro Debug Rules
+
+- Production entitlement decisions flow through `ProAccessManager`.
+- Do not add manual Pro mutation APIs, fake purchase managers or hidden release
+  entitlement toggles.
+- Temporary Pro QA overrides must be debuggable-build only, in-memory,
+  non-persistent and reset on app restart. They may wrap `ProAccessManager` for
+  local screenshot/flow QA, but must not write fake Pro state to DataStore or
+  become a purchase source.
+
+---
+
+## Dependency Rules
+
+- Add dependencies only when they solve a real production problem.
+- Check privacy behavior, network behavior, maintenance status, license and APK
+  size impact before adding external SDKs.
+- Release builds must not package debug-only model/runtime assets unless a
+  release decision explicitly approves it.
+- Prefer AndroidX/Google platform libraries already aligned with the project
+  over new frameworks.
+- For Gradle modularization, use the `beamdocs.*` convention plugins from
+  `build-logic` for new modules instead of repeating Android/Kotlin/Compose,
+  Hilt or Room configuration in each module.
+- `:core:privacy` owns privacy value objects and the privacy logger
+  (`OperationalUri`, `RedactedUri`, `PersistedSafPermissionToken`,
+  `DocumentRef`, `PrivacyLogger`, `PrivacyMetadata`, `PrivacySafeString` and
+  `SafeErrorCode`). App/domain/data code should import these from the module
+  instead of reintroducing app-local privacy primitives.
+- `:core:common` owns JVM-neutral helpers only. Do not move `Context`,
+  `Activity`, `ContentResolver`, Compose, Room, Hilt Android implementation or
+  Android resource access into `:core:common`; those belong in later platform,
+  data, app or UI slices.
+- `:core:platform` owns platform-facing contracts with no raw `Context`,
+  `Activity`, `Window` or `ContentResolver` in public domain-facing APIs.
+  Android implementations that need those runtime types stay in `:app` or later
+  data/platform adapter modules. Backup's platform-facing repository contract
+  lives here because its public operations accept `OperationalUri`; UI-facing
+  backup result and restore models remain in `:domain:backup`, while
+  `:data:backup` owns SAF and archive implementation details.
+- `:core:security` owns App Lock policy/state and security contracts. App code
+  may adapt those contracts to Hilt, Compose, credential prompts and
+  `FLAG_SECURE`, but domain-facing security APIs should stay free of Android UI
+  implementation details.
+- `:core:storage` owns document storage boundaries: `SecureDocumentStore`,
+  storage migration copy contracts, document envelope crypto, PDF validation
+  and rendering helpers, and share/open/print FileProvider helpers. It may use
+  Android storage APIs internally, but public storage-facing APIs must not expose
+  raw paths/URIs beyond existing logical refs and operation boundaries. It must
+  not import app/domain document models; app adapters should map to small
+  storage-facing models such as `ShareableDocument`.
+- `:core:settings` owns settings-facing contracts and clean settings models:
+  `SettingsRepository`, `BackupSettings`, backup access/outcome states,
+  `ThemeMode` and the user-facing `DocumentNamingMode` setting contract.
+  DataStore implementation details stay in `:data:settings`; feature modules
+  must consume these contracts instead of depending on data settings.
+- `:core:ui` owns shared Compose UI only: BeamDocs theme, color/type/spacing/
+  radius/motion tokens and proven reusable Beam components. Do not
+  move feature screens, ViewModels, navigation orchestration, DataStore
+  repositories, billing logic or Android activity setup into this module.
+- `:core:navigation-contract` owns lightweight route and entry contracts that
+  can be shared by app and future feature modules. It must not depend on
+  `:app`, `:data:*` or `:feature:*`, and it must not own `NavHost`,
+  NavController orchestration, feature screen implementations, ViewModels,
+  Hilt bindings or Compose UI.
+- Root navigation orchestration belongs to `:app` under the app-level
+  `navigation` package. Do not put `NavHost`, bottom navigation, scan launchers
+  or feature route wiring under `core.*` packages; those are app shell
+  responsibilities.
+- `:core:scanner` owns the small Android/ML Kit scanner wrapper shared by the
+  normal scan flow and signature capture flow. Feature modules may depend on it
+  for scanner launch/result parsing, but feature modules must not depend on
+  `:feature:scan` just to reuse scanner behavior.
+- `:ui:document-contract` owns shared document presentation contracts used by
+  multiple document-facing feature modules: detail/PostScan UI state models,
+  `DocumentDetailController`, shared OCR/status/palette helpers and small
+  reusable document UI helpers. It may depend on document/folder domain models
+  and core UI/storage types needed for presentation, but it must not own
+  navigation orchestration, repositories, Room, WorkManager, Hilt bindings or
+  feature implementation screens.
+- Domain modules are JVM-only boundaries. `:domain:documents` owns document
+  models, repository contracts, classification and pure intelligence logic;
+  `:domain:folders` owns folder models/contracts and folder alias policy;
+  `:domain:ocr` owns OCR status/scheduler/artifact contracts and pure canonical
+  OCR value contracts; `:domain:backup` owns pure backup scheduling contracts,
+  UI-facing backup result, restore preview, selected-ref, encrypted
+  backup/restore result and wipeable password models;
+  `:domain:signatures` owns JVM-safe signature models, PDF signing contracts
+  and signed-PDF outcome models. Domain modules must not import Android
+  framework, Room, Compose or Dagger APIs. Keep Android, storage,
+  privacy-logging and data-adapter implementations in `:app`, `:core:*` or
+  `:data:*` according to the relevant boundary.
+- `:data:documents` owns the documents Room boundary: `AppDatabase`,
+  document/folder/reminder/correction/OCR artifact DAOs, entities, migrations,
+  mappers and repository implementations for the domain repository contracts.
+  It may depend on domain contracts and storage/privacy core modules, but must
+  not depend on `:app` or any feature module. `:app` remains responsible for
+  Hilt binding aggregation, `Room.databaseBuilder`, WorkManager worker wiring,
+  export adapters and OCR platform adapters until their later slices.
+- `:data:backup` owns backup and restore data/platform implementations:
+  `.bdbak` archive format helpers, SAF backup readers/writers, backup/restore
+  staging, auto-backup WorkManager adapter and Android-bound backup use cases.
+  It may depend on data/domain/core modules needed for committed documents, but
+  must not depend on `:app` or feature/UI modules. It implements the
+  `:core:platform` backup repository contract and maps internal DTOs/entities
+  and Android refs to `:domain:backup` UI-facing models before they reach
+  feature modules.
+- `:data:ocr` owns Android OCR adapters and OCR work orchestration: ML Kit text
+  extraction, OCR render/preprocess helpers, OCR WorkManager worker/scheduler,
+  processor and privacy-safe OCR flow observer. It may depend on
+  `:data:documents` for OCR artifact status constants and repositories through
+  domain contracts, but must not depend on `:app` or feature/UI modules.
+- `:data:settings` owns DataStore-backed app settings persistence and implements
+  the `:core:settings` contracts. Settings UI and ViewModels must not depend on
+  this module directly; data settings must not import app shell or feature/UI
+  implementation packages.
+- `:data:signatures` owns saved-signature image storage/import processing and
+  PDF signing implementations. It implements `:domain:signatures` PDF signing
+  contracts and the Android/SAF-facing `SavedSignatureRepository` contract from
+  `:core:platform`. Signature data code must not depend on `:app` or feature
+  modules.
+- `:feature:scan` owns the current scan/import UI state, scan ViewModel and
+  scan cleanup policy for the normal scan/import to pending-review flow. It
+  should depend on core/domain contracts, not data implementations; scan quota
+  and document settings should go through `DocumentSettingsRepository`.
+  `ScanViewModel` must not import Android `Activity`, `Intent`,
+  `ActivityResultLauncher`, `IntentSenderRequest` or own `ScannerClient`.
+  Scanner launch leaves the feature through `ScanUiEffect.LaunchScanner(...)`
+  with clean scan parameters only, and scanner completion returns through
+  `onScannerResult(ScannerResult)`. App shell owns the launcher and delegates
+  Activity Result parsing to `:core:scanner`.
+- `:feature:postscan` owns the PostScanReview Compose route, screen and
+  components. It must not depend on `:feature:document`; shared behavior flows
+  through `DocumentDetailController` and app-level navigation callbacks.
+- `:feature:settings` owns Settings, Privacy settings, Data & Backup settings
+  route UI and saved-signature settings route wiring. It depends on
+  `:core:settings` for settings state/actions, `:core:platform` for
+  platform-facing backup/signature contracts, and domain modules for clean
+  result/state models. It must not depend directly on data modules.
+- `:feature:signatures` owns the sign-document route, signature placement UI and
+  signing ViewModel. It must not depend on `:feature:scan`; shared scanner
+  behavior comes through `:core:scanner`, and saved-signature/PDF-signing work
+  must go through `:core:platform` / `:domain:signatures` contracts rather than
+  `:data:signatures`.
+- `:feature:backup` is the reserved backup feature boundary for a later split of
+  backup-specific UI/contracts from Settings. Keep it free of direct
+  `:feature:*` dependencies.
+- `ModuleDependencyDirectionTest` is the permanent production dependency gate:
+  domain must not depend on app/data/feature/UI contracts, data must not depend
+  on app/feature, feature must not depend on app/data/feature, core must not
+  depend on app/data/feature/UI contracts, and `:ui:document-contract` must not
+  depend on app/data/feature implementations. There are currently no accepted
+  production dependency-direction exceptions; do not add new exceptions without
+  a specific architecture decision and follow-up split plan.
+- The architecture gate also scans production Kotlin imports. Feature modules
+  must not import `*.data.*` implementation packages, even if a Gradle
+  dependency is not present. Domain modules must stay JVM-pure: no Android
+  framework, Room, Compose, Dagger or Hilt imports. `javax.inject.Inject` is
+  allowed because it matches the current lightweight domain construction style.
+- Architecture Hardening Stage 2 is the accepted dependency-direction baseline:
+  do not reintroduce feature-to-data Gradle dependencies, feature imports of
+  data implementation packages, domain Android/Room/Compose/Dagger/Hilt imports,
+  or app-shell navigation ownership outside `:app` without a documented
+  architecture decision and a small follow-up slice.
+- Architecture Hardening Stage 3 is the accepted boundary baseline. Preserve the
+  release-safe billing boundary, regression gates, scan/signature use-case
+  ownership, Settings state split and backup data-boundary cleanup. Architecture
+  gates apply to production source sets and feature presentation code;
+  exceptions for test/tooling/generated/technical entrypoints must be explicit
+  and justified.
+- Pre-RC work follows release-first sequencing: baseline/scope cleanup, billing
+  and Pro boundary verification, privacy/trust gate, OCR/Smart release asset
+  gate, main workflow smoke, then optional behavior-preserving large-screen UI
+  refactors and cross-screen accessibility QA. Do not put optional UI
+  refactors ahead of release gates unless Rafael explicitly changes the
+  release priority.
+- Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
+  and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
+  Production modules must not depend on test utility modules.
+
+---
+
+## Localization And Accessibility
+
+- Do not hard-code user-facing strings.
+- Preserve existing localization keys unless renaming is explicitly scoped.
+- Test or reason about long Polish and German strings.
+- Minimum touch target is 48dp.
+- Important icons need content descriptions or must be explicitly decorative.
+- Color must not be the only carrier of meaning.
+- Large font scale must remain usable at 150% and 200% for touched UI.
+
+---
+
+## Verification Map
+
+| Change type | Expected verification |
+| --- | --- |
+| Documentation only | `git diff --check` on touched docs. |
+| Kotlin compile-affecting change | `:app:compileDebugKotlin --console=plain`. |
+| Domain logic | Targeted unit tests plus compile. |
+| Room schema | Migration/DAO tests plus compile. |
+| OCR/Smart | Targeted intelligence tests plus privacy-safe log review when relevant. |
+| Smart Naming settings/contracts | Domain naming contract tests, Settings ViewModel tests when UI state changes, architecture dependency gate when module dependencies change, plus compile. |
+| Export/share/FileProvider | Targeted tests or manual smoke plus manifest/provider review. |
+| Backup/restore | Wrong-password, tamper, corruption and no-partial-commit tests where relevant. |
+| UI layout | Compile plus screenshot/device QA when practical, especially PL/DE 150%/200%. |
+| Privacy/security | Leak checks for raw URI/path/password/OCR/entity values where practical. |
+| Release/store-production candidate | Verify fake Pro entitlements and hidden toggles are removed/gated, debug-only screenshot/Pro QA toggles are release-invisible, debug-only model/runtime assets are excluded, release permissions/dependencies match Data Safety, and run the scoped release build/checks. |
+| Pre-RC release-first slice | Run the slice-specific gate, inspect scoped diff, keep unrelated parked changes untouched, commit only real slice changes, and push after each completed slice when requested. |
+
+Always run `git diff --check` before final response for code or documentation
+changes unless blocked.
+
+---
+
+## Practical Review Checklist
+
+Before finalizing a change, ask:
+
+- Did the change stay inside the requested slice?
+- Did it preserve protected flows and product behavior?
+- Are sensitive values kept out of logs, UI state and persistence?
+- Are errors typed and user-safe?
+- Are destructive actions still clear and protected?
+- Did UI changes follow `BeamDocs_UI_System.md`?
+- Did localization/accessibility get reasonable coverage for the risk?
+- Were the right tests or checks run?
+- Are skipped checks and remaining risks explicit?

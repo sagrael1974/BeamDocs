@@ -1,0 +1,8 @@
+HOUSING FEES NOTICE
+Sample Property Administration
+Apartment TEST-12
+Period April 2026
+Rent EUR 520.00
+Heating EUR 64.00
+Water EUR 22.00
+Payment reference RENT-2026-04

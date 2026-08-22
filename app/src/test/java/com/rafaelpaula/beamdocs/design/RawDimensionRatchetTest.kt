@@ -1,0 +1,136 @@
+package com.rafaelpaula.beamdocs.design
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Ratchet, not a migration.
+ *
+ * Raw `.dp` literals at call sites are the symptom of a missing token - but not
+ * every literal wants one. Icon vector geometry and one-off visual tuning inside
+ * a single component are legitimate, and a blanket conversion would invent
+ * single-consumer tokens nobody reads. So this test does not forbid literals: it
+ * counts them, pins the count, and makes the number impossible to raise by
+ * accident.
+ *
+ * When a slice removes literals, lower [MaxRawDimensionLiterals] to the new
+ * count. Never raise it - if a change genuinely needs a new literal, remove one
+ * elsewhere or reach for a token.
+ */
+class RawDimensionRatchetTest {
+
+    @Test
+    fun `raw dimension literals never exceed the checked-in ceiling`() {
+        val sources = ratchetedSources()
+        assertTrue(
+            "Ratcheted sources must be discoverable; the roots or the repository " +
+                "layout changed and the ratchet is measuring nothing.",
+            sources.size >= 100
+        )
+
+        val perFile = sources
+            .map { file -> file to RawDpLiteralRegex.findAll(file.readText()).count() }
+            .filter { (_, count) -> count > 0 }
+            .sortedByDescending { (_, count) -> count }
+        val total = perFile.sumOf { (_, count) -> count }
+
+        assertTrue(
+            buildString {
+                append("Raw .dp literals rose to $total (ceiling $MaxRawDimensionLiterals). ")
+                append("Use a BeamUi token, or remove a literal elsewhere. Top files:\n")
+                perFile.take(10).forEach { (file, count) ->
+                    append("  $count  ${file.repositoryRelativePath}\n")
+                }
+            },
+            total <= MaxRawDimensionLiterals
+        )
+
+        assertEquals(
+            "Raw .dp literals fell to $total. Lower MaxRawDimensionLiterals to $total " +
+                "so the ratchet keeps the ground it gained.",
+            MaxRawDimensionLiterals,
+            total
+        )
+    }
+
+    @Test
+    fun `the ratchet counts a newly added literal`() {
+        val added = """
+            Spacer(modifier = Modifier.height(13.dp))
+            Box(modifier = Modifier.size(4.5.dp))
+        """.trimIndent()
+        assertEquals(2, RawDpLiteralRegex.findAll(added).count())
+
+        val tokenised = """
+            Spacer(modifier = Modifier.height(BeamUi.space12))
+            Box(modifier = Modifier.size(BeamUi.minTouchTarget))
+        """.trimIndent()
+        assertEquals(0, RawDpLiteralRegex.findAll(tokenised).count())
+    }
+
+    private fun ratchetedSources(): List<File> =
+        RatchetedRoots.flatMap { rootName ->
+            repositoryRoot.resolve(rootName)
+                .walkTopDown()
+                .filter { file ->
+                    file.isFile &&
+                        file.extension == "kt" &&
+                        file.invariantPath.contains("/src/main/") &&
+                        !file.invariantPath.contains("/build/") &&
+                        ExcludedPaths.none { excluded -> file.invariantPath.contains(excluded) }
+                }
+                .toList()
+        }
+
+    private val File.invariantPath: String
+        get() = path.replace(File.separatorChar, '/')
+
+    private val File.repositoryRelativePath: String
+        get() = invariantPath.removePrefix(repositoryRoot.path.replace(File.separatorChar, '/') + "/")
+
+    companion object {
+        /**
+         * Lower this whenever a slice removes literals. Never raise it.
+         *
+         * 121 - the adaptive shortcut slice dropped the two chip width caps that
+         * fought FlowRow, and the folder icon tile plus the row divider inset now
+         * read BeamUi.folderRowIconContainer.
+         *
+         * The grouped-surface slice had left the tree at 125 without moving this
+         * ceiling, so the ratchet was already red before this slice; 121 is the
+         * measured count, not a relaxation.
+         *
+         * 120 - measured at HEAD before the split-package slice; an earlier slice
+         * removed a literal without lowering the ceiling, so the ratchet was red
+         * again. This only records the ground already gained.
+         *
+         * 119 - same story once more: the tree measured 119 while the ceiling still
+         * read 120, so the ratchet stayed red across the storage slices. The dark
+         * palette work is not the cause - `theme/` is excluded from the count.
+         */
+        private const val MaxRawDimensionLiterals = 119
+
+        private val RatchetedRoots = listOf("app", "core", "feature", "ui")
+
+        /**
+         * `theme/` declares the tokens - literals there are the definitions the
+         * call sites are supposed to use. `icons/` is vector path geometry, where
+         * a number is the drawing, not a spacing decision.
+         */
+        private val ExcludedPaths = listOf(
+            "/core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/",
+            "/core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/icons/"
+        )
+
+        private val RawDpLiteralRegex = Regex("""(?<![\w.])\d+(\.\d+)?\.dp\b""")
+
+        private val repositoryRoot: File = generateSequence(
+            File(checkNotNull(System.getProperty("user.dir"))).absoluteFile
+        ) { parent ->
+            parent.parentFile
+        }.filterNotNull()
+            .first { root -> root.resolve("settings.gradle.kts").isFile }
+    }
+}

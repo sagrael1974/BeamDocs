@@ -1,0 +1,144 @@
+package com.rafaelpaula.beamdocs.settings.ui.content
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.settings.ui.BackupEncryptedBinding
+import com.rafaelpaula.beamdocs.settings.ui.BackupPdfCopiesBinding
+import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
+
+/**
+ * The recommended flow: one encrypted archive that restores everything.
+ *
+ * It is the only section with a filled button, so the eye lands on the backup that actually
+ * survives a reinstall rather than on the advanced PDF copies below it.
+ */
+@Composable
+internal fun BackupEncryptedSection(
+    settings: BackupSettings,
+    encrypted: BackupEncryptedBinding,
+    onFolderClick: () -> Unit,
+    onRestoreFromFile: () -> Unit
+) {
+    val busy = encrypted.state.isCreating || encrypted.state.isRestoring
+    BackupSettingsSection(
+        title = stringResource(R.string.backup_beamdocs_title),
+        description = stringResource(R.string.backup_beamdocs_desc),
+        recommended = stringResource(R.string.backup_beamdocs_recommended)
+    ) {
+        BackupFolderRow(
+            title = stringResource(R.string.backup_shared_folder_title),
+            subtitle = backupFolderSubtitle(settings),
+            actionLabel = backupChangeFolderLabel(settings),
+            onClick = onFolderClick
+        )
+        BackupStatusRow(
+            title = stringResource(R.string.backup_beamdocs_last_title),
+            subtitle = encryptedBackupLastRunText(settings)
+        )
+        BackupActionButton(
+            label = stringResource(R.string.backup_beamdocs_create_action),
+            icon = BeamIcons.Backup,
+            enabled = !busy,
+            onClick = encrypted.onRequestBackup
+        )
+        BackupActionButton(
+            label = stringResource(R.string.backup_beamdocs_restore_action),
+            icon = BeamIcons.Restore,
+            enabled = !busy,
+            outlined = true,
+            onClick = onRestoreFromFile
+        )
+    }
+}
+
+/**
+ * The advanced flow: plain PDF copies mirrored into the same folder.
+ *
+ * Both actions stay outlined so the only filled button on the screen belongs to the recommended
+ * encrypted backup.
+ */
+@Composable
+internal fun BackupPdfCopiesSection(
+    settings: BackupSettings,
+    pdfCopies: BackupPdfCopiesBinding,
+    onOpenRestorePreview: () -> Unit
+) {
+    BackupSettingsSection(
+        title = stringResource(R.string.backup_pdf_copies_title),
+        description = stringResource(R.string.backup_pdf_copies_desc),
+        // The rank marker is a section label, never a title prefix: an "Advanced:" prefix does not
+        // survive PL/DE word order.
+        sectionLabel = stringResource(R.string.backup_advanced_section)
+    ) {
+        BackupToggleRow(
+            title = stringResource(R.string.backup_pdf_auto_title),
+            subtitle = autoBackupSubtitle(settings),
+            checked = settings.autoBackupEnabled,
+            onCheckedChange = pdfCopies.onAutoBackupToggleRequested,
+            onClick = { pdfCopies.onAutoBackupToggleRequested(!settings.autoBackupEnabled) }
+        )
+        BackupStatusRow(
+            title = stringResource(R.string.backup_pdf_last_title),
+            subtitle = backupLastOutcomeText(settings)
+        )
+        BackupActionButton(
+            label = if (pdfCopies.isBackupRunning) {
+                stringResource(R.string.backup_running)
+            } else {
+                stringResource(R.string.backup_pdf_copy_now_action)
+            },
+            icon = BeamIcons.Backup,
+            enabled = !pdfCopies.isBackupRunning,
+            outlined = true,
+            onClick = pdfCopies.onBackupNow
+        )
+        BackupActionButton(
+            label = stringResource(R.string.backup_pdf_restore_action),
+            icon = BeamIcons.Restore,
+            outlined = true,
+            onClick = onOpenRestorePreview
+        )
+    }
+}
+
+/** Why the chosen folder is a normal Android folder the user can reach without BeamDocs. */
+@Composable
+internal fun BackupSafetyNote() {
+    val palette = settingsPalette()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        Icon(
+            imageVector = BeamIcons.Info,
+            contentDescription = null,
+            tint = palette.textTertiary,
+            modifier = Modifier.size(BeamUi.iconSm)
+        )
+        Text(
+            text = stringResource(R.string.backup_android_folder_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = palette.textTertiary,
+            maxLines = 4,
+            overflow = TextOverflow.Clip
+        )
+    }
+}

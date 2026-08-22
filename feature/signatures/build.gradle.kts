@@ -1,0 +1,38 @@
+plugins {
+    id("beamdocs.android.compose.library")
+    id("beamdocs.android.hilt")
+}
+
+android {
+    namespace = "com.rafaelpaula.beamdocs.feature.signatures"
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+dependencies {
+    implementation(project(":core:common"))
+    implementation(project(":core:platform"))
+    implementation(project(":core:privacy"))
+    implementation(project(":core:scanner"))
+    implementation(project(":core:storage"))
+    implementation(project(":core:ui"))
+    implementation(project(":domain:documents"))
+    implementation(project(":domain:signatures"))
+    implementation(project(":ui:document-contract"))
+    implementation(project(":ui:signing-contract"))
+
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.coil.compose)
+    implementation(libs.coroutines.android)
+    implementation(libs.hilt.navigation.compose)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.mockito.core)
+    testImplementation(libs.mockito.kotlin)
+    testImplementation(libs.coroutines.test)
+}

@@ -1,0 +1,528 @@
+package com.rafaelpaula.beamdocs.documents.ui.viewer
+
+import android.graphics.Bitmap
+import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
+import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
+import com.rafaelpaula.beamdocs.core.file.PdfPageResult
+import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
+import com.rafaelpaula.beamdocs.documents.ui.contract.OcrPanelPosition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PdfViewerViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `cancel conditional preload before delay prevents session open`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader()
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.startConditionalPreload(documentId = 10L, pdfPath = "secure-ref")
+        viewModel.cancelConditionalPreload()
+        advanceTimeBy(500L)
+        runCurrent()
+
+        assertTrue(loader.openCalls.isEmpty())
+    }
+
+    @Test
+    fun `conditional preload opens document and renders first page after delay`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader()
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.startConditionalPreload(documentId = 10L, pdfPath = "secure-ref")
+        advanceTimeBy(400L)
+        runCurrent()
+
+        assertEquals(listOf(10L to "secure-ref"), loader.openCalls)
+        assertEquals(
+            listOf(RenderCall(documentId = 10L, pageIndex = 0, priority = PdfPageRenderPriority.DELAYED_PRELOAD)),
+            loader.renderCalls
+        )
+        assertEquals(2, viewModel.uiState.value.pageCount)
+        assertEquals(
+            PdfViewerPageSlot.Error(PdfViewerPageRenderError.RENDER_FAILED),
+            viewModel.uiState.value.slots[0]
+        )
+    }
+
+    @Test
+    fun `open document error becomes safe viewer error`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Error(PdfViewerSessionError.OPEN_FAILED)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+
+        assertEquals(PdfViewerSessionError.OPEN_FAILED, viewModel.uiState.value.viewerError)
+        assertEquals(0, viewModel.uiState.value.pageCount)
+    }
+
+    @Test
+    fun `background or app lock cancels preload and closes active document`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader()
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.startConditionalPreload(documentId = 10L, pdfPath = "secure-ref")
+        advanceTimeBy(400L)
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+
+        assertEquals(1, loader.purgeCalls)
+        assertTrue(viewModel.uiState.value.slots.isEmpty())
+    }
+
+    @Test
+    fun `restore after background reopens document at last visible page`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver(
+            document = PdfViewerDocument(
+                id = 10L,
+                fileName = "document.pdf",
+                displayName = "Document",
+                pdfPath = "secure-ref",
+                thumbnailUri = null,
+                pageCount = 5
+            )
+        )
+        val viewModel = PdfViewerViewModel(loader, resolver)
+
+        viewModel.loadDocument(documentId = 10L)
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 3, targetWidthPx = 900)
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+        viewModel.restoreAfterBackgroundIfNeeded()
+        runCurrent()
+
+        assertEquals(1, loader.purgeCalls)
+        assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
+        assertEquals(3, viewModel.uiState.value.visiblePage)
+        assertEquals(3, viewModel.uiState.value.pageScrollRequest?.pageIndex)
+        assertTrue(
+            loader.renderCalls.any {
+                it.documentId == 10L &&
+                    it.pageIndex == 3 &&
+                    it.priority == PdfPageRenderPriority.VISIBLE
+            }
+        )
+    }
+
+    @Test
+    fun `stale open after UI detach closes repository session without publishing state`() = runTest(dispatcher) {
+        val openResult = CompletableDeferred<PdfPageOpenResult>()
+        val loader = FakePdfViewerPageLoader(openResultDeferred = openResult)
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+
+        openResult.complete(PdfPageOpenResult.Success(pageCount = 5, reusedSession = false))
+        runCurrent()
+
+        assertEquals(1, loader.purgeCalls)
+        assertEquals(listOf(10L), loader.closeViewerSessionCalls)
+        assertEquals(0, viewModel.uiState.value.pageCount)
+        assertTrue(viewModel.uiState.value.slots.isEmpty())
+    }
+
+    @Test
+    fun `loading the same active document keeps renderer session and visible page`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver(
+            document = PdfViewerDocument(
+                id = 10L,
+                fileName = "document.pdf",
+                displayName = "Document",
+                pdfPath = "secure-ref",
+                thumbnailUri = null,
+                pageCount = 5
+            )
+        )
+        val viewModel = PdfViewerViewModel(loader, resolver)
+
+        viewModel.loadDocument(documentId = 10L)
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 2, targetWidthPx = 900)
+        runCurrent()
+        viewModel.loadDocument(documentId = 10L)
+        runCurrent()
+
+        assertEquals(listOf(10L to "secure-ref"), loader.openCalls)
+        assertEquals(2, viewModel.uiState.value.visiblePage)
+    }
+
+    @Test
+    fun `OCR panel motion state does not reopen or rerender the active PDF document`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewerState = DocumentViewerState(OcrPanelPositionRetainer())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        val openCallsAfterFirstFrame = loader.openCalls.toList()
+        val renderCallsAfterFirstFrame = loader.renderCalls.toList()
+
+        viewerState.onEvent(DocumentViewerEvent.ShowOcr)
+        viewerState.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Expanded))
+        viewerState.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Half))
+        viewerState.onEvent(DocumentViewerEvent.CollapseOcr)
+        viewerState.beginPredictiveBack()
+        viewerState.updatePredictiveBack(0.8f)
+        viewerState.cancelPredictiveBack()
+        runCurrent()
+
+        assertEquals(openCallsAfterFirstFrame, loader.openCalls)
+        assertEquals(renderCallsAfterFirstFrame, loader.renderCalls)
+        assertEquals(0, viewModel.uiState.value.visiblePage)
+    }
+
+    @Test
+    fun `visible page change cancels stale prefetch and keeps latest request`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 1, targetWidthPx = 900)
+        viewModel.onVisiblePageChanged(pageIndex = 2, targetWidthPx = 900)
+        runCurrent()
+
+        assertEquals(PrefetchCall(documentId = 10L, visiblePageIndex = 2, targetWidthPx = 900), loader.prefetchCalls.last())
+    }
+
+    @Test
+    fun `empty composed page render request loads page without changing visible page`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        viewModel.onPageNeedsRender(pageIndex = 3, targetWidthPx = 900)
+        runCurrent()
+
+        assertEquals(0, viewModel.uiState.value.visiblePage)
+        assertTrue(
+            loader.renderCalls.any {
+                it.documentId == 10L &&
+                    it.pageIndex == 3 &&
+                    it.priority == PdfPageRenderPriority.ADJACENT_PREFETCH
+            }
+        )
+    }
+
+    @Test
+    fun `rerendering visible ready page keeps current bitmap until replacement arrives`() = runTest(dispatcher) {
+        val bitmap = mock<Bitmap>()
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false),
+            renderResult = PdfPageResult.Ready(pageIndex = 0, bitmap = bitmap, fromCache = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 0, targetWidthPx = 900)
+
+        val slot = viewModel.uiState.value.slots[0]
+        assertTrue(slot is PdfViewerPageSlot.Ready)
+        assertSame(bitmap, (slot as PdfViewerPageSlot.Ready).bitmap)
+    }
+
+    @Test
+    fun `entering detail at the predicted width renders page zero once`() = runTest(dispatcher) {
+        // Slice 3: the initial open and the on-screen measurement use the same
+        // (bucketed) width, so the measurement-driven render deduplicates and
+        // the loader renders page 0 exactly once.
+        val bitmap = mock<Bitmap>()
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false),
+            renderResult = PdfPageResult.Ready(pageIndex = 0, bitmap = bitmap, fromCache = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref", targetWidthPx = 1100)
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 0, targetWidthPx = 1100)
+        runCurrent()
+
+        assertEquals(
+            listOf(RenderCall(10L, 0, PdfPageRenderPriority.VISIBLE)),
+            loader.renderCalls
+        )
+    }
+
+    @Test
+    fun `prediction miss triggers a second render by design`() = runTest(dispatcher) {
+        // DOCUMENT_OPEN_PERFORMANCE_PLAN §6.4: when the measured width differs
+        // from the predicted width, page 0 renders again at the measured width.
+        // This is the pre-change fallback, by design — it must NOT be "fixed"
+        // into a dedup.
+        val bitmap = mock<Bitmap>()
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false),
+            renderResult = PdfPageResult.Ready(pageIndex = 0, bitmap = bitmap, fromCache = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref", targetWidthPx = 1100)
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 0, targetWidthPx = 1000)
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                RenderCall(10L, 0, PdfPageRenderPriority.VISIBLE),
+                RenderCall(10L, 0, PdfPageRenderPriority.VISIBLE)
+            ),
+            loader.renderCalls
+        )
+    }
+
+    @Test
+    fun `openResolvedDocument opens the document without a second row read`() = runTest(dispatcher) {
+        // Slice 2 (F3, §5.5): Detail already resolved the row, so opening a
+        // resolved document must NOT go back to the resolver.
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver()
+        val viewModel = PdfViewerViewModel(loader, resolver)
+
+        viewModel.openResolvedDocument(
+            documentId = 10L,
+            pdfPath = "secure-ref",
+            displayName = "Document",
+            fileName = "document.pdf",
+            thumbnailUri = "thumb-ref",
+            pageCount = 3,
+            targetWidthPx = 900
+        )
+        runCurrent()
+
+        assertEquals(0, resolver.getDocumentCalls)
+        assertEquals(listOf(10L to "secure-ref"), loader.openCalls)
+        assertEquals(3, viewModel.uiState.value.pageCount)
+    }
+
+    @Test
+    fun `openResolvedDocument publishes title and thumbnail from the passed fields`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openResolvedDocument(
+            documentId = 10L,
+            pdfPath = "secure-ref",
+            displayName = "Document",
+            fileName = "document.pdf",
+            thumbnailUri = "thumb-ref",
+            pageCount = 3,
+            targetWidthPx = 900
+        )
+        runCurrent()
+
+        assertEquals("Document", viewModel.uiState.value.documentTitle)
+        assertEquals("thumb-ref", viewModel.uiState.value.thumbnailUri)
+    }
+
+    @Test
+    fun `restore after background still works after openResolvedDocument`() = runTest(dispatcher) {
+        // The fallback path (loadDocument via resolver) must stay intact: after
+        // opening a resolved document, backgrounding and restoring reopens the
+        // session at the last visible page.
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver(
+            document = PdfViewerDocument(
+                id = 10L,
+                fileName = "document.pdf",
+                displayName = "Document",
+                pdfPath = "secure-ref",
+                thumbnailUri = null,
+                pageCount = 5
+            )
+        )
+        val viewModel = PdfViewerViewModel(loader, resolver)
+
+        viewModel.openResolvedDocument(
+            documentId = 10L,
+            pdfPath = "secure-ref",
+            displayName = "Document",
+            fileName = "document.pdf",
+            thumbnailUri = null,
+            pageCount = 5,
+            targetWidthPx = 900
+        )
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 3, targetWidthPx = 900)
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+        viewModel.restoreAfterBackgroundIfNeeded()
+        runCurrent()
+
+        assertEquals(1, resolver.getDocumentCalls)
+        assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
+        assertEquals(3, viewModel.uiState.value.visiblePage)
+        assertEquals(3, viewModel.uiState.value.pageScrollRequest?.pageIndex)
+    }
+
+    @Test
+    fun `resolver hands the viewer the resolved path, not the stored column value`() = runTest(dispatcher) {
+        val repository = mock<DocumentsRepository> {
+            onBlocking { getDocumentSnapshot(10L, false) } doReturn DocumentItem(
+                id = 10L,
+                fileName = "document.pdf",
+                fileUri = "pdf:11111111-1111-4111-8111-111111111111",
+                thumbnailUri = null,
+                createdAt = 0L,
+                pageCount = 5,
+                pdfPath = "secure/document.bdpdf"
+            )
+        }
+
+        val document = RepositoryPdfViewerDocumentResolver(repository).getDocument(10L)
+
+        assertEquals("secure/document.bdpdf", document?.pdfPath)
+    }
+
+    @Test
+    fun `resolver reports no document when the artifact has no resolved path`() = runTest(dispatcher) {
+        val repository = mock<DocumentsRepository> {
+            onBlocking { getDocumentSnapshot(10L, false) } doReturn DocumentItem(
+                id = 10L,
+                fileName = "document.pdf",
+                fileUri = "pdf:11111111-1111-4111-8111-111111111111",
+                thumbnailUri = null,
+                createdAt = 0L,
+                pageCount = 5,
+                isFileAvailable = false,
+                pdfPath = null
+            )
+        }
+
+        assertNull(RepositoryPdfViewerDocumentResolver(repository).getDocument(10L))
+    }
+}
+
+private class FakePdfViewerDocumentResolver(
+    private val document: PdfViewerDocument? = null
+) : PdfViewerDocumentResolver {
+    var getDocumentCalls = 0
+        private set
+
+    override suspend fun getDocument(documentId: Long): PdfViewerDocument? {
+        getDocumentCalls += 1
+        return document?.takeIf { it.id == documentId }
+    }
+}
+
+private class FakePdfViewerPageLoader(
+    private val openResult: PdfPageOpenResult = PdfPageOpenResult.Success(
+        pageCount = 2,
+        reusedSession = false
+    ),
+    private val openResultDeferred: CompletableDeferred<PdfPageOpenResult>? = null,
+    private val renderResult: PdfPageResult = PdfPageResult.Error(0, PdfViewerPageRenderError.RENDER_FAILED)
+) : PdfViewerPageLoader {
+    val openCalls = mutableListOf<Pair<Long, String>>()
+    val renderCalls = mutableListOf<RenderCall>()
+    val prefetchCalls = mutableListOf<PrefetchCall>()
+    val closeCalls = mutableListOf<Long>()
+    val closeViewerSessionCalls = mutableListOf<Long>()
+    var purgeCalls = 0
+
+    override suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult {
+        openCalls += documentId to pdfPath
+        return openResultDeferred?.await() ?: openResult
+    }
+
+    override suspend fun renderPage(
+        documentId: Long,
+        pageIndex: Int,
+        targetWidthPx: Int,
+        priority: PdfPageRenderPriority
+    ): PdfPageResult {
+        renderCalls += RenderCall(documentId, pageIndex, priority)
+        return renderResult
+    }
+
+    override suspend fun prefetchAdjacent(documentId: Long, visiblePageIndex: Int, targetWidthPx: Int) {
+        prefetchCalls += PrefetchCall(documentId, visiblePageIndex, targetWidthPx)
+    }
+
+    override suspend fun closeDocument(documentId: Long) {
+        closeCalls += documentId
+    }
+
+    override suspend fun closeViewerSession(documentId: Long) {
+        closeViewerSessionCalls += documentId
+        closeDocument(documentId)
+    }
+
+    override suspend fun purgeSensitiveArtifacts() {
+        purgeCalls += 1
+    }
+}
+
+private data class RenderCall(
+    val documentId: Long,
+    val pageIndex: Int,
+    val priority: PdfPageRenderPriority
+)
+
+private data class PrefetchCall(
+    val documentId: Long,
+    val visiblePageIndex: Int,
+    val targetWidthPx: Int
+)

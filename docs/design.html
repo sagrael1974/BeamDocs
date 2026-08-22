@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeamDocs Foundation Design System</title>
+  <style>
+    :root {
+      --font-ui: "Roboto Flex", Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-brand: "Source Serif 4", Georgia, serif;
+      --color-background: #F5F7FA;
+      --color-surface: #FFFFFF;
+      --color-surface-low: #F0F3F7;
+      --color-surface-high: #E8EDF3;
+      --color-text-primary: #17202B;
+      --color-text-secondary: #536172;
+      --color-text-tertiary: #647184;
+      --color-outline: #AEB9C6;
+      --color-outline-variant: #D2D9E1;
+      --color-primary: #2F6F5E;
+      --color-on-primary: #FFFFFF;
+      --color-primary-container: #DDEBE6;
+      --color-on-primary-container: #153B31;
+      --color-secondary: #53627F;
+      --color-warning: #8A5A1F;
+      --color-error: #9E3E3E;
+      --radius-lg: 16px;
+      --radius-bottom-shell: 18px;
+      --radius-xl: 20px;
+      --radius-pill: 999px;
+      --space-8: 8px;
+      --space-12: 12px;
+      --space-16: 16px;
+      --space-24: 24px;
+      --space-32: 32px;
+      --type-body-large: 400 16px/24px var(--font-ui);
+      --type-body-medium: 400 14px/20px var(--font-ui);
+      --type-label-large: 600 14px/20px var(--font-ui);
+      --type-label-medium: 600 12px/16px var(--font-ui);
+      --type-title-medium: 600 16px/22px var(--font-ui);
+      --type-screen-title: 700 27px/34px var(--font-ui);
+      --type-headline-medium: 700 23px/30px var(--font-ui);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--color-background);
+      color: var(--color-text-primary);
+      font: var(--type-body-large);
+      letter-spacing: 0;
+    }
+    .page {
+      width: min(1160px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 40px 0 64px;
+    }
+    header,
+    section {
+      border-bottom: 1px solid var(--color-outline-variant);
+      padding: 32px 0;
+    }
+    header { padding-top: 0; }
+    h1 {
+      margin: 0 0 12px;
+      font: var(--type-screen-title);
+    }
+    h2 {
+      margin: 0 0 16px;
+      font: var(--type-headline-medium);
+    }
+    h3 {
+      margin: 0 0 8px;
+      font: 600 20px/26px var(--font-ui);
+    }
+    p {
+      margin: 0;
+      max-width: 860px;
+      color: var(--color-text-secondary);
+    }
+    code {
+      border: 1px solid var(--color-outline-variant);
+      border-radius: 8px;
+      background: var(--color-surface-low);
+      padding: 2px 6px;
+    }
+    button {
+      min-height: 48px;
+      border: 1px solid var(--color-outline);
+      border-radius: var(--radius-pill);
+      background: var(--color-surface);
+      color: var(--color-text-primary);
+      padding: 0 16px;
+      font: var(--type-label-large);
+      cursor: pointer;
+    }
+    .topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .proposal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .proposal-card {
+      border: 1px solid var(--color-outline-variant);
+      border-radius: var(--radius-lg);
+      background: var(--color-surface);
+      padding: 16px;
+    }
+    .proposal-card.recommended {
+      border-color: var(--color-primary);
+    }
+    .mini-swatches {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 14px 0 12px;
+    }
+    .mini-swatch {
+      min-height: 54px;
+      border-radius: 12px;
+      border: 1px solid var(--color-outline-variant);
+      background: var(--swatch);
+    }
+    .token-list {
+      display: grid;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .token-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-top: 1px solid var(--color-outline-variant);
+      padding-top: 6px;
+      color: var(--color-text-secondary);
+      font: var(--type-label-medium);
+    }
+    .token-row strong {
+      color: var(--color-text-primary);
+      font-weight: 600;
+    }
+    .color-group {
+      margin-top: 24px;
+    }
+    .color-group:first-of-type {
+      margin-top: 0;
+    }
+    .color-group h3 {
+      margin-bottom: 6px;
+    }
+    .color-group .section-note {
+      margin-bottom: 12px;
+    }
+    .swatch,
+    .card,
+    .specimen,
+    .component-card {
+      border: 1px solid var(--color-outline-variant);
+      border-radius: var(--radius-lg);
+      background: var(--color-surface);
+      padding: 16px;
+    }
+    .swatch-block {
+      height: 72px;
+      border-radius: 12px;
+      border: 1px solid var(--color-outline-variant);
+      background: var(--swatch);
+      margin-bottom: 12px;
+    }
+    .swatch-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .swatch-pair .swatch-block {
+      height: 64px;
+      margin-bottom: 0;
+    }
+    .swatch-label {
+      color: var(--color-text-tertiary);
+      font: var(--type-label-medium);
+      margin-top: 4px;
+    }
+    .token {
+      font: var(--type-label-large);
+      overflow-wrap: anywhere;
+    }
+    .value,
+    .meta {
+      color: var(--color-text-tertiary);
+      font: var(--type-label-medium);
+      margin-top: 2px;
+    }
+    .section-note {
+      margin-bottom: 16px;
+    }
+    .specimen {
+      display: grid;
+      grid-template-columns: minmax(180px, 300px) 1fr;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .spacing-row,
+    .simple-row {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .bar {
+      height: 18px;
+      min-width: 4px;
+      width: var(--bar-width);
+      border-radius: var(--radius-pill);
+      background: var(--color-primary);
+    }
+    .radius-sample {
+      width: 120px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+      color: var(--color-on-primary-container);
+      background: var(--color-primary-container);
+      border: 1px solid var(--color-outline-variant);
+      border-radius: var(--sample-radius);
+    }
+    .shadow-sample {
+      min-height: 72px;
+      display: grid;
+      place-items: center;
+      background: var(--color-surface);
+      border: 1px solid var(--color-outline-variant);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--sample-shadow);
+    }
+    .component-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .demo-primary-button {
+      min-height: 52px;
+      border: 0;
+      border-radius: var(--radius-lg);
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      padding: 0 16px;
+      font: var(--type-label-large);
+    }
+    .demo-document-card {
+      min-height: 92px;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--color-outline-variant);
+      background: var(--color-surface);
+      padding: 8px 16px;
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    .thumb {
+      width: 76px;
+      height: 76px;
+      border-radius: 10px;
+      background: var(--color-surface-low);
+      border: 1px solid var(--color-outline-variant);
+    }
+    .pill {
+      display: inline-flex;
+      min-height: 20px;
+      align-items: center;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--color-outline-variant);
+      background: var(--color-surface-low);
+      color: var(--color-text-secondary);
+      padding: 2px 10px;
+      font: var(--type-label-medium);
+    }
+    .search {
+      min-height: 56px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-outline-variant);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      color: var(--color-text-secondary);
+    }
+    .bottom-shell {
+      min-height: 70px;
+      border-radius: var(--radius-bottom-shell);
+      border: 1px solid var(--color-outline-variant);
+      background: var(--color-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 8px;
+      padding: 8px;
+      color: var(--color-text-secondary);
+      font: var(--type-label-medium);
+    }
+    .bottom-shell span:first-child {
+      background: var(--color-primary-container);
+      color: var(--color-primary);
+      border-radius: var(--radius-pill);
+      min-width: 64px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 16px;
+    }
+    .dos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    li {
+      margin-bottom: 8px;
+      color: var(--color-text-secondary);
+    }
+    @media (max-width: 700px) {
+      .page { width: min(100% - 32px, 1160px); padding-top: 28px; }
+      .specimen,
+      .spacing-row,
+      .simple-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="topline">
+        <div>
+          <h1>BeamDocs Foundation Design System</h1>
+          <p>Human-readable mirror of <code>docs/design.md</code>. It renders every token declared in the foundation artifact and stays dependency-free.</p>
+        </div>
+        <button type="button" onclick="toggleTheme()">Toggle theme</button>
+      </div>
+    </header>
+
+    <section>
+      <h2>Palette Direction</h2>
+      <p class="section-note">Quiet Professional is now the active BeamDocs palette. It keeps the same semantic roles, then lowers chroma so the product reads as a precise private document workspace rather than a colorful dashboard. Paper + Ink + Sage remains only as a stricter future alternative.</p>
+      <div class="proposal-grid">
+        <div class="proposal-card">
+          <h3>Previous Loud Spots</h3>
+          <p>The old Mint, Indigo, Amber and Error values carried correct meaning, but fought the neutral paper/ink base when viewed together.</p>
+          <div class="mini-swatches">
+            <div class="mini-swatch" style="--swatch:#55E6A5"></div>
+            <div class="mini-swatch" style="--swatch:#34D58C"></div>
+            <div class="mini-swatch" style="--swatch:#C9FBE3"></div>
+            <div class="mini-swatch" style="--swatch:#7C8CFF"></div>
+            <div class="mini-swatch" style="--swatch:#F2A65A"></div>
+            <div class="mini-swatch" style="--swatch:#FF6B78"></div>
+          </div>
+          <div class="token-list">
+            <div class="token-row"><strong>Primary dark</strong><span>#55E6A5</span></div>
+            <div class="token-row"><strong>Secondary dark</strong><span>#7C8CFF</span></div>
+            <div class="token-row"><strong>Warning dark</strong><span>#F2A65A</span></div>
+            <div class="token-row"><strong>Error dark</strong><span>#FF6B78</span></div>
+          </div>
+        </div>
+        <div class="proposal-card recommended">
+          <h3>Quiet Professional</h3>
+          <p>Active Ink + Paper + Sage + Steel direction. Sage carries scan and primary action, Steel carries OCR/Smart/Pro, Brass carries attention, and Clay carries destructive/failure states.</p>
+          <div class="mini-swatches">
+            <div class="mini-swatch" style="--swatch:#2F6F5E"></div>
+            <div class="mini-swatch" style="--swatch:#DDEBE6"></div>
+            <div class="mini-swatch" style="--swatch:#53627F"></div>
+            <div class="mini-swatch" style="--swatch:#8A5A1F"></div>
+            <div class="mini-swatch" style="--swatch:#9E3E3E"></div>
+            <div class="mini-swatch" style="--swatch:#667846"></div>
+          </div>
+          <div class="token-list">
+            <div class="token-row"><strong>Primary light/dark</strong><span>#2F6F5E / #8FC7B8</span></div>
+            <div class="token-row"><strong>Primary pressed</strong><span>#275C4F / #77B7A7</span></div>
+            <div class="token-row"><strong>Primary container</strong><span>#DDEBE6 / #183C33</span></div>
+            <div class="token-row"><strong>On primary container</strong><span>#153B31 / #C7E5DC</span></div>
+            <div class="token-row"><strong>Secondary light/dark</strong><span>#53627F / #A8B4D6</span></div>
+            <div class="token-row"><strong>Secondary container</strong><span>#E4E8F2 / #2B344C</span></div>
+            <div class="token-row"><strong>On secondary container</strong><span>#26324A / #DCE2F5</span></div>
+            <div class="token-row"><strong>Warning light/dark</strong><span>#8A5A1F / #D2A66D</span></div>
+            <div class="token-row"><strong>Warning container</strong><span>#F3E4CF / #3B2B18</span></div>
+            <div class="token-row"><strong>Error light/dark</strong><span>#9E3E3E / #E08A8A</span></div>
+            <div class="token-row"><strong>Error container</strong><span>#F2DADA / #462323</span></div>
+            <div class="token-row"><strong>Success</strong><span>#2F6F5E / #8FC7B8</span></div>
+            <div class="token-row"><strong>Favorite</strong><span>#667846 / #B4C38A</span></div>
+            <div class="token-row"><strong>Favorite container</strong><span>#E9EEDC / #2B331F</span></div>
+            <div class="token-row"><strong>PDF badge</strong><span>#E3EAF3 / #253243</span></div>
+            <div class="token-row"><strong>Processing badge</strong><span>#E4E8F2 / #2B344C</span></div>
+          </div>
+        </div>
+        <div class="proposal-card">
+          <h3>Paper + Ink + Sage</h3>
+          <p>More minimal less-is-more alternative. Paper and ink carry almost everything; Sage is the single visible brand action color, while Smart/OCR, Warning, Error and Favorite stay quiet utility signals.</p>
+          <div class="mini-swatches">
+            <div class="mini-swatch" style="--swatch:#F7F8F6"></div>
+            <div class="mini-swatch" style="--swatch:#FFFFFF"></div>
+            <div class="mini-swatch" style="--swatch:#1D2523"></div>
+            <div class="mini-swatch" style="--swatch:#355E52"></div>
+            <div class="mini-swatch" style="--swatch:#657184"></div>
+            <div class="mini-swatch" style="--swatch:#CBD4CE"></div>
+          </div>
+          <div class="mini-swatches">
+            <div class="mini-swatch" style="--swatch:#0F1413"></div>
+            <div class="mini-swatch" style="--swatch:#151B19"></div>
+            <div class="mini-swatch" style="--swatch:#EEF3EF"></div>
+            <div class="mini-swatch" style="--swatch:#9BBEAF"></div>
+            <div class="mini-swatch" style="--swatch:#AEB7C8"></div>
+            <div class="mini-swatch" style="--swatch:#34413B"></div>
+          </div>
+          <div class="token-list">
+            <div class="token-row"><strong>Background</strong><span>#F7F8F6 / #0F1413</span></div>
+            <div class="token-row"><strong>Surface</strong><span>#FFFFFF / #151B19</span></div>
+            <div class="token-row"><strong>Surface low</strong><span>#EFF2EF / #121816</span></div>
+            <div class="token-row"><strong>Surface high</strong><span>#E6ECE8 / #1D2522</span></div>
+            <div class="token-row"><strong>Text primary</strong><span>#1D2523 / #EEF3EF</span></div>
+            <div class="token-row"><strong>Text secondary</strong><span>#5E6A66 / #AAB5AF</span></div>
+            <div class="token-row"><strong>Outline</strong><span>#CBD4CE / #34413B</span></div>
+            <div class="token-row"><strong>Primary</strong><span>#355E52 / #9BBEAF</span></div>
+            <div class="token-row"><strong>Primary container</strong><span>#E0EAE5 / #223B33</span></div>
+            <div class="token-row"><strong>Secondary</strong><span>#657184 / #AEB7C8</span></div>
+            <div class="token-row"><strong>Warning</strong><span>#8B6A2B / #C5A66A</span></div>
+            <div class="token-row"><strong>Error</strong><span>#9B4A46 / #D99A96</span></div>
+            <div class="token-row"><strong>Favorite</strong><span>#747D4E / #B7BE8C</span></div>
+          </div>
+        </div>
+        <div class="proposal-card">
+          <h3>Migration Rule</h3>
+          <p>Keep the token count because the app needs semantic roles, but reduce the number of visible accent families. Most screens should show neutrals plus one action color and, only when needed, one semantic state.</p>
+          <div class="token-list">
+            <div class="token-row"><strong>Do</strong><span>Neutral surfaces dominate</span></div>
+            <div class="token-row"><strong>Do</strong><span>One accent per workflow</span></div>
+            <div class="token-row"><strong>Do not</strong><span>Use feature color as decoration</span></div>
+            <div class="token-row"><strong>Do not</strong><span>Promote badges into brand colors</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Colors</h2>
+      <p class="section-note">Color tokens are grouped by product intent, not by Kotlin declaration order. Light/dark pairs share one swatch when both values exist; internal-only tokens remain visible in their own group.</p>
+      <div id="colors"></div>
+    </section>
+
+    <section>
+      <h2>Typography</h2>
+      <div id="typography"></div>
+    </section>
+
+    <section>
+      <h2>Spacing</h2>
+      <div id="spacing"></div>
+    </section>
+
+    <section>
+      <h2>Radius</h2>
+      <div id="rounded" class="grid"></div>
+    </section>
+
+    <section>
+      <h2>Elevation & Depth</h2>
+      <div id="elevation" class="grid"></div>
+    </section>
+
+    <section>
+      <h2>State Alpha</h2>
+      <div id="stateAlpha"></div>
+    </section>
+
+    <section>
+      <h2>Components</h2>
+      <div id="components" class="component-grid"></div>
+    </section>
+
+    <section>
+      <h2>Do's And Don'ts</h2>
+      <div class="dos">
+        <div class="card">
+          <h3>Do</h3>
+          <ul>
+            <li>Use BeamColors, BeamUi, BeamRadius, BeamType, BeamStateAlpha and BeamIcons first.</li>
+            <li>Keep Sage for scan, primary action and selected state.</li>
+            <li>Keep Steel for OCR, Smart Organization and Pro.</li>
+            <li>Update docs/design.md and docs/design.html together.</li>
+            <li>Turn audit findings into screen-scoped cleanup slices.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Don't</h3>
+          <ul>
+            <li>Do not redesign screens from this foundation artifact alone.</li>
+            <li>Do not add raw colors, local radii, local alpha recipes or one-off shadows when tokens fit.</li>
+            <li>Do not import production Material Icons instead of BeamIcons.</li>
+            <li>Do not remove legacy aliases in this foundation slice.</li>
+            <li>Do not imply cloud processing, tracking or required accounts through visual language.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const colors = {
+      light: {
+        "primary": "#2F6F5E", "primary-pressed": "#275C4F", "on-primary": "#FFFFFF",
+        "primary-container": "#DDEBE6", "on-primary-container": "#153B31",
+        "secondary": "#53627F", "on-secondary": "#FFFFFF", "secondary-container": "#E4E8F2",
+        "on-secondary-container": "#26324A", "tertiary": "#6F7C8D", "on-tertiary": "#FFFFFF",
+        "tertiary-container": "#D2D9E1", "on-tertiary-container": "#344050",
+        "background": "#F5F7FA", "surface-lowest": "#FFFFFF", "surface-low": "#F0F3F7",
+        "surface": "#FFFFFF", "surface-raised": "#E8EDF3", "surface-high": "#E8EDF3",
+        "surface-highest": "#DDE3EA", "surface-bright": "#FFFFFF", "surface-alt": "#FFFFFF",
+        "surface-muted": "#F0F3F7", "on-surface": "#17202B", "on-surface-variant": "#536172",
+        "divider": "#D2D9E1", "border-soft": "#D2D9E1", "document-thumbnail-border": "#000000",
+        "document-pill-container": "#F0F3F7", "document-pill-border": "#D2D9E1",
+        "folder-chip-container": "#F0F3F7", "folder-chip-content": "#536172",
+        "outline": "#AEB9C6", "outline-variant": "#D2D9E1", "outline-strong": "#7F8B9A",
+        "selected-container": "#DDEBE6", "on-selected-container": "#153B31",
+        "error": "#9E3E3E", "on-error": "#FFFFFF", "error-container": "#F2DADA",
+        "on-error-container": "#410002", "warning": "#8A5A1F", "on-warning": "#FFFFFF",
+        "warning-container": "#F3E4CF", "on-warning-container": "#3A1C02",
+        "text-sub": "#536172", "text-muted": "#647184", "text-tertiary": "#647184",
+        "text-disabled": "#8C96A3", "placeholder-text": "#647184", "icon-primary": "#344050",
+        "icon-secondary": "#6F7C8D", "primary-container-text": "#153B31", "success": "#2F6F5E",
+        "on-success": "#FFFFFF", "success-container": "#DDEBE6", "on-success-container": "#153B31",
+        "favorite": "#667846", "favorite-container": "#E9EEDC", "inverse-surface": "#20262D",
+        "inverse-on-surface": "#F3F5F7", "inverse-primary": "#8FC7B8", "scrim": "#000000",
+        "preview-overlay-base": "#0F1A23", "selected-surface": "#DDEBE6", "pressed-surface": "#E8F0EC",
+        "focused-border": "#2F6F5E", "fab-container": "#2F6F5E", "fab-content": "#FFFFFF",
+        "bottom-nav-container": "#FFFFFF", "bottom-nav-border": "#D2D9E1",
+        "bottom-nav-content": "#536172", "bottom-nav-selected-container": "#DDEBE6",
+        "bottom-nav-selected-content": "#2F6F5E", "bottom-nav-scan-top": "#2F6F5E",
+        "bottom-nav-scan-bottom": "#2F6F5E", "bottom-nav-scan-content": "#FFFFFF",
+        "bottom-nav-scan-halo": "#FFFFFF", "badge-pending-container": "#F3E4CF",
+        "badge-pending-content": "#8A5A1F", "badge-pdf-container": "#E3EAF3",
+        "badge-pdf-content": "#314A66", "badge-deadline-container": "#E9ECF4",
+        "badge-deadline-content": "#3F4B66", "overdue-container": "#FFEDE5",
+        "overdue-content": "#8C2B12", "overdue-border": "#F2B39B",
+        "badge-success-container": "#DDEBE6", "badge-success-content": "#2F6F5E",
+        "badge-processing-container": "#E4E8F2", "badge-processing-content": "#53627F",
+        "badge-favorite-container": "#E9EEDC", "badge-favorite-content": "#667846",
+        "badge-error-container": "#FCE8E6", "badge-error-content": "#9E3E3E"
+      },
+      dark: {
+        "primary": "#8FC7B8", "primary-pressed": "#77B7A7", "on-primary": "#052016",
+        "primary-container": "#183C33", "on-primary-container": "#C7E5DC",
+        "secondary": "#A8B4D6", "on-secondary": "#0B1238", "secondary-container": "#2B344C",
+        "on-secondary-container": "#DCE2F5", "tertiary": "#A5B0BE", "on-tertiary": "#111722",
+        "tertiary-container": "#273140", "on-tertiary-container": "#CED6DF",
+        "background": "#090D12", "surface-lowest": "#070A0E", "surface-low": "#0D1219",
+        "surface": "#111722", "surface-raised": "#192131", "surface-high": "#192131",
+        "surface-highest": "#202A3B", "surface-bright": "#263145", "surface-alt": "#192131",
+        "surface-muted": "#0D1219", "on-surface": "#F3F6FA", "on-surface-variant": "#B6C1D0",
+        "divider": "#273140", "border-soft": "#3A4657", "document-thumbnail-border": "#FFFFFF",
+        "document-pill-container": "#000000", "document-pill-border": "#3A4657",
+        "folder-chip-container": "#000000", "folder-chip-content": "#8C99AA",
+        "outline": "#3A4657", "outline-variant": "#273140", "outline-strong": "#596679",
+        "selected-container": "#183C33", "on-selected-container": "#C7E5DC",
+        "error": "#E08A8A", "on-error": "#320008", "error-container": "#462323",
+        "on-error-container": "#FFD9DE", "warning": "#D2A66D", "on-warning": "#2B1702",
+        "warning-container": "#3B2B18", "on-warning-container": "#FFDDB7",
+        "text-sub": "#B6C1D0", "text-muted": "#8C99AA", "text-tertiary": "#8C99AA",
+        "text-disabled": "#647080", "placeholder-text": "#8C99AA", "icon-primary": "#D7DEE7",
+        "icon-secondary": "#8C99AA", "success": "#8FC7B8", "on-success": "#052016",
+        "success-container": "#183C33", "on-success-container": "#C7E5DC",
+        "favorite": "#B4C38A", "favorite-container": "#2B331F", "inverse-surface": "#E9ECEF",
+        "inverse-on-surface": "#111827", "inverse-primary": "#2F6F5E", "scrim": "#000000",
+        "preview-overlay-base": "#0F1A23", "selected-surface": "#183C33", "pressed-surface": "#1D2635",
+        "focused-border": "#8FC7B8", "fab-container": "#8FC7B8", "fab-content": "#052016",
+        "bottom-nav-container": "#192131", "bottom-nav-border": "#3A4657",
+        "bottom-nav-content": "#B6C1D0", "bottom-nav-selected-container": "#183C33",
+        "bottom-nav-selected-content": "#C7E5DC", "bottom-nav-scan-top": "#8FC7B8",
+        "bottom-nav-scan-bottom": "#77B7A7", "bottom-nav-scan-content": "#052016",
+        "bottom-nav-scan-halo": "#090D12", "badge-pending-container": "#0D1219",
+        "badge-pending-content": "#B6C1D0", "badge-pdf-container": "#253243",
+        "badge-pdf-content": "#B8CBE3", "badge-deadline-container": "#252A36",
+        "badge-deadline-content": "#B9C3DA", "overdue-container": "#3A2118",
+        "overdue-content": "#FFB89C", "overdue-border": "#7A3F2B",
+        "badge-success-container": "#183C33", "badge-success-content": "#8FC7B8",
+        "badge-processing-container": "#2B344C", "badge-processing-content": "#A8B4D6",
+        "badge-favorite-container": "#2B331F", "badge-favorite-content": "#B4C38A",
+        "badge-error-container": "#4A1F1D", "badge-error-content": "#FFB4AB"
+      },
+      semantic: {
+        "success-green": "#8FC7B8", "error-red": "#E08A8A", "warning-amber": "#D2A66D", "info-blue": "#A8B4D6"
+      },
+      "migration-aliases": {
+        "teal-400": "#8FC7B8", "teal-600": "#2F6F5E", "teal-900": "#002020", "teal-container": "#DDEBE6"
+      }
+    };
+
+    const typography = {
+      "brand-title": ["Source Serif 4", "30sp", 400, "36sp"],
+      "screen-title": ["Roboto Flex", "27sp", 700, "34sp"],
+      "display-large": ["Roboto Flex", "40sp", 600, "48sp"],
+      "display-medium": ["Roboto Flex", "36sp", 600, "44sp"],
+      "display-small": ["Roboto Flex", "32sp", 600, "40sp"],
+      "headline-large": ["Roboto Flex", "29sp", 700, "36sp"],
+      "headline-medium": ["Roboto Flex", "23sp", 700, "30sp"],
+      "headline-small": ["Roboto Flex", "22sp", 600, "30sp"],
+      "title-large": ["Roboto Flex", "20sp", 600, "26sp"],
+      "title-medium": ["Roboto Flex", "16sp", 600, "22sp"],
+      "title-small": ["Roboto Flex", "15sp", 700, "20sp"],
+      "body-large": ["Roboto Flex", "16sp", 400, "24sp"],
+      "body-medium": ["Roboto Flex", "14sp", 400, "20sp"],
+      "body-small": ["Roboto Flex", "12sp", 400, "16sp"],
+      "label-large": ["Roboto Flex", "14sp", 600, "20sp"],
+      "label-medium": ["Roboto Flex", "12sp", 600, "16sp"],
+      "label-small": ["Roboto Flex", "11sp", 500, "16sp"]
+    };
+
+    const rounded = {
+      "xs": "6dp", "sm": "8dp", "compact-action": "10dp", "md": "12dp",
+      "lg": "16dp", "bottom-shell": "18dp", "bottom-shell-inner": "12dp",
+      "xl": "20dp", "sheet": "24dp", "pill": "999dp"
+    };
+    const spacing = {
+      "space-4": "4dp", "space-6": "6dp", "space-8": "8dp", "space-10": "10dp",
+      "space-12": "12dp", "space-16": "16dp", "space-20": "20dp", "space-24": "24dp",
+      "space-32": "32dp", "space-40": "40dp", "space-48": "48dp", "min-touch-target": "48dp",
+      "compact-padding": "16dp", "medium-padding": "24dp", "expanded-padding": "32dp",
+      "button-height": "52dp", "input-height": "56dp", "document-card-thumbnail-size": "76dp",
+      "document-card-vertical-padding": "8dp", "document-card-outer-min-height": "92dp",
+      "thumbnail-status-marker-padding": "4dp", "thumbnail-status-marker-size": "12dp",
+      "thumbnail-placeholder-icon-size": "24dp",
+      "top-level-header-min-height": "56dp", "top-level-header-with-subtitle-min-height": "92dp",
+      "top-level-search-title-alignment-offset": "12dp", "top-level-search-large-visual-size": "42dp",
+      "bottom-nav-shell-height": "70dp",
+      "bottom-nav-large-text-shell-height": "88dp", "bottom-nav-item-height": "50dp",
+      "bottom-nav-selected-item-width": "64dp", "bottom-nav-selected-item-height": "44dp",
+      "bottom-nav-scan-size": "58dp", "bottom-nav-scan-icon-size": "25dp"
+    };
+    const elevation = { "none": "0dp", "raised": "2dp", "floating": "6dp", "modal": "8dp" };
+    const stateAlpha = {
+      "pressed": "0.12", "focused": "0.12", "selected": "0.16",
+      "disabled-content": "0.38", "disabled-container": "0.12", "modal-scrim": "0.60"
+    };
+    const components = {
+      "primary-button": ["primary button", "background {colors.light.primary}, text {colors.light.on-primary}, 52dp high"],
+      "document-card": ["document card", "surface, title-medium, xl radius, 76dp thumbnail + 8dp vertical padding = about 92dp outer rhythm"],
+      "metadata-pill": ["metadata pill", "neutral container, label-medium, pill radius, 20dp visual height"],
+      "search-field": ["search field", "surface, body-medium, lg radius, 56dp height"],
+      "bottom-shell": ["bottom shell", "bottom-nav roles, 70dp shell height, 18dp radius, 64x44 selected destination, 58dp scan action"]
+    };
+    const colorGroups = [
+      {
+        title: "Core Palette",
+        note: "Obsidian and neutral surfaces carry the app shell; Sage, Steel, Brass, Clay Red and Favorite supply the few meaningful accents.",
+        sources: [
+          ["Obsidian / neutral surfaces", "theme", ["background", "surface-lowest", "surface-low", "surface", "surface-raised", "surface-high", "surface-highest", "surface-bright", "surface-alt", "surface-muted", "outline", "outline-variant", "outline-strong", "divider", "border-soft"]],
+          ["Sage", "theme", ["primary", "primary-pressed", "primary-container", "on-primary", "on-primary-container", "selected-container", "on-selected-container", "selected-surface", "pressed-surface", "focused-border"]],
+          ["Steel", "theme", ["secondary", "secondary-container", "on-secondary", "on-secondary-container", "badge-processing-container", "badge-processing-content"]],
+          ["Brass", "theme", ["warning", "warning-container", "on-warning", "on-warning-container", "badge-pending-container", "badge-pending-content"]],
+          ["Clay Red", "theme", ["error", "error-container", "on-error", "on-error-container", "badge-error-container", "badge-error-content"]],
+          ["Favorite", "theme", ["favorite", "favorite-container", "badge-favorite-container", "badge-favorite-content"]]
+        ]
+      },
+      {
+        title: "Semantic Roles",
+        note: "Use these by role: canvas, surface, readable content, primary/secondary action and system states.",
+        sources: [
+          ["background", "theme", ["background"]],
+          ["surface", "theme", ["surface", "surface-low", "surface-high", "surface-highest", "surface-muted"]],
+          ["text", "theme", ["on-surface", "on-surface-variant", "text-sub", "text-muted", "text-tertiary", "text-disabled", "placeholder-text", "icon-primary", "icon-secondary"]],
+          ["primary", "theme", ["primary", "on-primary", "primary-container", "on-primary-container", "primary-container-text"]],
+          ["secondary", "theme", ["secondary", "on-secondary", "secondary-container", "on-secondary-container", "tertiary", "on-tertiary", "tertiary-container", "on-tertiary-container"]],
+          ["warning", "theme", ["warning", "on-warning", "warning-container", "on-warning-container"]],
+          ["error", "theme", ["error", "on-error", "error-container", "on-error-container"]],
+          ["success", "theme", ["success", "on-success", "success-container", "on-success-container"]]
+        ]
+      },
+      {
+        title: "Component Tokens",
+        note: "Component roles keep repeated UI surfaces out of local color recipes.",
+        sources: [
+          ["bottom nav", "theme", ["bottom-nav-container", "bottom-nav-border", "bottom-nav-content", "bottom-nav-selected-container", "bottom-nav-selected-content", "bottom-nav-scan-top", "bottom-nav-scan-bottom", "bottom-nav-scan-content", "bottom-nav-scan-halo"]],
+          ["badges", "theme", ["badge-pending-container", "badge-pending-content", "badge-pdf-container", "badge-pdf-content", "badge-deadline-container", "badge-deadline-content", "badge-success-container", "badge-success-content", "badge-processing-container", "badge-processing-content", "badge-favorite-container", "badge-favorite-content", "badge-error-container", "badge-error-content"]],
+          ["document card", "theme", ["document-thumbnail-border", "document-pill-container", "document-pill-border", "folder-chip-container", "folder-chip-content"]],
+          ["pills", "theme", ["document-pill-container", "document-pill-border", "folder-chip-container", "folder-chip-content"]],
+          ["overdue", "theme", ["overdue-container", "overdue-content", "overdue-border"]],
+          ["scan button", "theme", ["fab-container", "fab-content", "bottom-nav-scan-top", "bottom-nav-scan-bottom", "bottom-nav-scan-content", "bottom-nav-scan-halo"]]
+        ]
+      },
+      {
+        title: "Internal / Migration",
+        note: "These stay visible for migration, alpha recipes and internal rendering contracts; do not treat them as new product accents.",
+        sources: [
+          ["teal aliases", "migration-aliases", ["teal-400", "teal-600", "teal-900", "teal-container"]],
+          ["alpha base colors", "theme", ["document-thumbnail-border", "document-pill-container", "folder-chip-container"]],
+          ["preview overlay", "theme", ["preview-overlay-base"]],
+          ["scrim", "theme", ["scrim"]],
+          ["semantic fixed accents", "semantic", ["success-green", "error-red", "warning-amber", "info-blue"]],
+          ["inverse roles", "theme", ["inverse-surface", "inverse-on-surface", "inverse-primary"]]
+        ]
+      }
+    ];
+
+    function dp(value) {
+      return Number(String(value).replace("dp", "")) || 0;
+    }
+    function sp(value) {
+      return Number(String(value).replace("sp", "")) || 0;
+    }
+    function cssName(prefix, group, name) {
+      return `--${prefix}-${group ? group + "-" : ""}${name}`;
+    }
+    function setVars() {
+      const root = document.documentElement;
+      Object.entries(colors).forEach(([group, tokens]) => {
+        Object.entries(tokens).forEach(([name, value]) => root.style.setProperty(cssName("color", group, name), value));
+      });
+      Object.entries(typography).forEach(([name, spec]) => {
+        const family = spec[0] === "Source Serif 4" ? "var(--font-brand)" : "var(--font-ui)";
+        root.style.setProperty(`--type-${name}`, `${spec[2]} ${sp(spec[1])}px/${sp(spec[3])}px ${family}`);
+      });
+      Object.entries(rounded).forEach(([name, value]) => root.style.setProperty(`--radius-${name}`, `${dp(value)}px`));
+      Object.entries(spacing).forEach(([name, value]) => root.style.setProperty(`--${name}`, `${dp(value)}px`));
+      applyTheme();
+    }
+    function applyTheme() {
+      const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+      const root = document.documentElement;
+      Object.entries(colors[theme]).forEach(([name, value]) => root.style.setProperty(`--color-${name}`, value));
+      root.style.setProperty("--color-text-primary", colors[theme]["on-surface"]);
+      root.style.setProperty("--color-text-secondary", colors[theme]["on-surface-variant"]);
+      root.style.setProperty("--color-text-tertiary", colors[theme]["text-muted"]);
+    }
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme();
+    }
+    function renderColors() {
+      const target = document.getElementById("colors");
+      colorGroups.forEach((group) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "color-group";
+        wrapper.innerHTML = `<h3>${group.title}</h3><p class="section-note">${group.note}</p><div class="grid"></div>`;
+        const grid = wrapper.querySelector(".grid");
+        group.sources.forEach(([label, source, names]) => {
+          names.forEach((name) => {
+            const light = colors.light[name];
+            const dark = colors.dark[name];
+            const single = colors[source]?.[name];
+            if (source === "theme" && light && dark) {
+              grid.insertAdjacentHTML("beforeend", `<div class="swatch"><div class="swatch-pair"><div><div class="swatch-block" style="--swatch:${light}"></div><div class="swatch-label">light ${light}</div></div><div><div class="swatch-block" style="--swatch:${dark}"></div><div class="swatch-label">dark ${dark}</div></div></div><div class="token">${label}: colors.light/dark.${name}</div></div>`);
+            } else if (source === "theme" && (light || dark)) {
+              const theme = light ? "light" : "dark";
+              const value = light || dark;
+              grid.insertAdjacentHTML("beforeend", `<div class="swatch"><div class="swatch-block" style="--swatch:${value}"></div><div class="token">${label}: colors.${theme}.${name}</div><div class="value">${value}</div></div>`);
+            } else if (single) {
+              grid.insertAdjacentHTML("beforeend", `<div class="swatch"><div class="swatch-block" style="--swatch:${single}"></div><div class="token">${label}: colors.${source}.${name}</div><div class="value">${single}</div></div>`);
+            }
+          });
+        });
+        target.appendChild(wrapper);
+      });
+    }
+    function renderTypography() {
+      const target = document.getElementById("typography");
+      Object.entries(typography).forEach(([name, spec]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="specimen"><div><div class="token">typography.${name}</div><div class="value">${spec[0]}, ${spec[1]}/${spec[3]}, ${spec[2]}, 0sp</div></div><div style="font:var(--type-${name})">BeamDocs document workspace</div></div>`);
+      });
+    }
+    function renderSpacing() {
+      const target = document.getElementById("spacing");
+      Object.entries(spacing).forEach(([name, value]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="spacing-row"><div><div class="token">spacing.${name}</div><div class="value">${value}</div></div><div class="bar" style="--bar-width:${Math.max(dp(value), 4)}px"></div></div>`);
+      });
+    }
+    function renderRounded() {
+      const target = document.getElementById("rounded");
+      Object.entries(rounded).forEach(([name, value]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="card"><div class="radius-sample" style="--sample-radius:${dp(value)}px">${value}</div><div class="token">rounded.${name}</div></div>`);
+      });
+    }
+    function renderElevation() {
+      const target = document.getElementById("elevation");
+      const shadows = { none: "none", raised: "0 2px 8px rgb(15 23 42 / 0.10)", floating: "0 6px 18px rgb(15 23 42 / 0.16)", modal: "0 8px 30px rgb(15 23 42 / 0.22)" };
+      Object.entries(elevation).forEach(([name, value]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="card"><div class="shadow-sample" style="--sample-shadow:${shadows[name]}">${value}</div><div class="token">elevation.${name}</div></div>`);
+      });
+    }
+    function renderStateAlpha() {
+      const target = document.getElementById("stateAlpha");
+      Object.entries(stateAlpha).forEach(([name, value]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="simple-row"><div><div class="token">stateAlpha.${name}</div><div class="value">${value}</div></div><div class="bar" style="--bar-width:${Number(value) * 180}px; opacity:${value}"></div></div>`);
+      });
+    }
+    function renderComponents() {
+      const target = document.getElementById("components");
+      const demos = {
+        "primary-button": `<button class="demo-primary-button" type="button">Skanuj</button>`,
+        "document-card": `<div class="demo-document-card"><div class="thumb"></div><div><div class="token">Umowa mieszkania</div><span class="pill">Folder</span></div></div>`,
+        "metadata-pill": `<span class="pill">3 pages</span>`,
+        "search-field": `<div class="search">Search documents</div>`,
+        "bottom-shell": `<div class="bottom-shell"><span>Start</span><span>Foldery</span><span>Ulubione</span></div>`
+      };
+      Object.entries(components).forEach(([name, spec]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="component-card"><h3>${spec[0]}</h3>${demos[name]}<div class="meta">components.${name}: ${spec[1]}</div></div>`);
+      });
+    }
+    setVars();
+    renderColors();
+    renderTypography();
+    renderSpacing();
+    renderRounded();
+    renderElevation();
+    renderStateAlpha();
+    renderComponents();
+  </script>
+</body>
+</html>

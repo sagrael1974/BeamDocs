@@ -1,0 +1,6 @@
+Banco Litoral
+Extrato bancario
+Data de emissao: 25/02/2026
+IBAN PT50 0002 0123 1234 5678 9015 4
+Saldo final 830,55 EUR
+Fatura debito direto

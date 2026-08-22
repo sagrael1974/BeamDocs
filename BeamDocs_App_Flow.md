@@ -1,0 +1,808 @@
+# BeamDocs App Flow
+
+This file is the canonical workflow map for BeamDocs navigation and background
+processes. Keep product decisions in `BeamDocs_Project_Memory.md` and execution
+order in `BeamDocs_Roadmap.md`.
+
+## Redesign Source Of Truth
+
+The 2026-07-04 `BeamDocs Redesign Plan - Final Consolidated Implementation
+Slices` is the canonical target for upcoming redesign work. If this file's
+older flow notes conflict with that consolidated plan, the consolidated plan
+wins for future slices. Existing route/code names may still use `Home`,
+`Folders` and `Settings`, but user-facing redesign copy should use `Start`,
+`Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu` and `Folder`.
+
+## Core Loop
+
+```text
+First launch: App Lock -> Poznaj BeamDocs -> Start
+Start -> Scan / Import -> PostScanReview -> Save -> Start
+Start / Foldery / Ulubione -> Document Detail -> Open / Share / Sign / Organize
+Ustawienia -> Appearance / Language / Privacy / Data & Backup / Signature / Free & Pro / Pro
+```
+
+BeamDocs should feel like a fast local document desk. The primary Start action
+is normal scanning. PDF import is secondary. Signing is an explicit document
+action, not a question asked during every normal scan.
+
+## Navigation Map
+
+```mermaid
+graph TD
+    Home["Start / Home route"]
+    Welcome["Poznaj BeamDocs"]
+    Scanner["ML Kit Document Scanner"]
+    Import["PDF Import Picker"]
+    SaveDoc["Create PendingScanSession + finalize hidden row"]
+    Ocr["WorkManager OCR"]
+    Review["PostScanReview"]
+    Detail["Document Detail"]
+    Folders["Foldery"]
+    Favorites["Ulubione"]
+    BulkActions["Selection / Bulk actions"]
+    Reminders["Przypomnienia / Reminders list"]
+    Sign["Sign Document"]
+    SignedCopy["Save signed copy"]
+    Settings["Ustawienia"]
+    Backup["Data & Backup"]
+    SignatureSettings["Signature Settings"]
+    SignatureSource["Signature scan / photo picker"]
+    Privacy["Privacy"]
+    Paywall["Paywall"]
+
+    Welcome -->|"Zacznij za darmo marks seen"| Home
+    Home -->|"Center Skanuj action"| Scanner
+    Home -->|"Skanuj long-press: Importuj PDF menu item"| Import
+    Home -->|"Open document"| Detail
+    Home -->|"Long-press document: multi-select"| BulkActions
+    Folders -->|"Reminders widget"| Reminders
+    Home -->|"Bottom nav: Foldery"| Folders
+    Home -->|"Bottom nav: Ulubione"| Favorites
+    Home -->|"Bottom nav: Ustawienia"| Settings
+    Home -->|"Pro-gated action"| Paywall
+    Folders -->|"Open unfiled or folder"| Folders
+    Folders -->|"Open document"| Detail
+    Folders -->|"Create / rename / delete folder"| Folders
+    Favorites -->|"Open document"| Detail
+    Favorites -->|"Search / multi-select"| Favorites
+    Favorites -->|"Center Skanuj action"| Scanner
+
+    Scanner -->|"Cancelled"| Home
+    Scanner -->|"Success"| SaveDoc
+    Import -->|"PDF selected"| SaveDoc
+    SaveDoc --> Review
+    Review -->|"Save document commits hidden row"| Ocr
+    Ocr -->|"status + text + smart metadata"| Detail
+
+    Review -->|"Preview / Share / Add details / Print"| Review
+    Review -->|"Discard pending scan"| Home
+    Review -->|"Save document"| Home
+    Review -->|"Save and sign"| Sign
+    Review -->|"60-document capacity reached"| Paywall
+
+    Reminders -->|"Open reminded document"| Detail
+    Reminders -->|"Delete reminder"| Reminders
+
+    Detail -->|"PDF workspace"| Detail
+    Detail -->|"Overflow: Open externally"| Detail
+    Detail -->|"Share"| Detail
+    Detail -->|"Rename / Move / Delete"| Detail
+    Detail -->|"Overflow: Move / Document info"| Detail
+    Detail -->|"Sign document"| Sign
+    Detail -->|"Premium action blocked"| Paywall
+
+    Sign -->|"Save signed copy"| SignedCopy
+    SignedCopy --> Detail
+    Sign -->|"Cancel / Back"| Detail
+
+    Settings --> Privacy
+    Settings --> Backup
+    Settings --> SignatureSettings
+    Settings -->|"BeamDocs Free i Pro"| Welcome
+    SignatureSettings -->|"Free: add / replace signature"| Paywall
+    SignatureSettings -->|"Pro: scan or pick signature"| SignatureSource
+    Settings -->|"Free: upgrade / restore Pro"| Paywall
+    Privacy --> Settings
+    Backup --> Settings
+    SignatureSettings --> Settings
+```
+
+## Screen Roles
+
+### First Launch / Welcome Value
+
+First launch may show `Poznaj BeamDocs` before Start:
+
+- App Lock has priority; locked or initializing state must not render Start or
+  the welcome screen underneath
+- wait for the persisted welcome flag before composing the main document list
+- CTA writes the first-run flag only after a deliberate click, then navigates to
+  Start with the welcome route removed from back stack
+- Back on first-run moves the task to the background and does not mark the flag
+  as seen
+- Settings may open the same informational screen as `BeamDocs Free i Pro`, but
+  that variant only closes/navigates back and does not write the first-run flag
+- the screen explains all core features, local processing/privacy, Free up to
+  60 saved documents and Pro as unlimited capacity; it must not launch purchase
+  or Google Play Billing work
+
+### Start / Home Route
+
+Start is the scanner hub and first screen:
+
+- expose scan through the embedded center `Skanuj` button in the bottom shell
+- keep tap on `Skanuj` as immediate normal scan; a long-press opens an anchored
+  import menu and PDF import starts only after the user taps `Importuj PDF`
+  inside that menu
+- make the long-press import path discoverable through empty Start's secondary
+  `Importuj PDF` action, contextual overflow where a list/context menu already
+  makes sense, a custom accessibility action on `Skanuj`, a one-time coach mark
+  after the first successfully saved scan and a Settings/help fallback for
+  adding a file from the device
+- expose search as a header action, not a permanent full-width search row
+- keep populated Start free of folder/filter chips; folder navigation and
+  folder management belong to Foldery
+- show recent documents as the main content in the current vertical list
+  baseline
+- treat `Ostatnie` / recent documents as the newest committed documents, not a
+  7-day date filter: Start shows the top 7 inline, while
+  `documents/list/recent` shows the top 10 newest documents
+- use `documents/list/all` for Home `Zobacz wszystkie` when more than 7
+  committed documents exist; this is a drill-down list entry, not an in-place
+  Home quick-filter mutation
+- do not show a recent-documents heading or duplicate in-content quick actions
+  on populated Start; Scan and Import are owned by the shell/top affordances
+- do not reintroduce the removed carousel, encryption/trust card or global
+  gradient without a new explicit product/design decision
+- do not show the overdue/upcoming saved reminder widget on Start; saved
+  reminders are an organization concern owned by Foldery
+- use the bottom shell order `Start`, `Foldery`, `Skanuj`, `Ulubione`,
+  `Ustawienia`; only `Start`, `Foldery`, `Ulubione` and `Ustawienia` are
+  selectable destinations
+- keep normal scan as a one-tap center shell action when the top-level shell is
+  visible; `Skanuj` is not a route, not a tab and not selected
+- keep full folder management in Foldery
+- keep signing contextual, not as a competing Home dock action
+- keep Start lighter than Foldery, but preserve saved-document basics: tap
+  opens, long-press enters multi-select, and the three-dot menu opens
+  single-document actions such as sign, share, move, favorite and delete
+
+### Settings
+
+Settings owns appearance, language, privacy, backup, signature and Pro entry
+points. Changing appearance or language may recreate the activity, but it must
+not be treated as user backgrounding for App Lock. An already-unlocked active
+session should stay visible after theme/locale changes; real backgrounding still
+locks according to the App Lock policy. Opening Settings-owned trusted external
+targets such as the privacy policy or Play Store rating page should return to
+Settings without forcing the lock screen immediately.
+
+### Folders
+
+Foldery is the top-level organization surface:
+
+- show `Unfiled` and all custom folders
+- create folders from the Folders root
+- open unfiled documents or a specific folder as a drill-down document list
+- smart document shortcuts should drill down through the shared
+  `DocumentListFilter` contract (`all`, `recent`, `unassigned`) and reset
+  shared list search/filter/selection state on entry
+- the Foldery `Ostatnie` shortcut badge must use the same top-10 newest policy
+  as the `recent` drill-down list
+- keep folder rename/delete options in the Folders tab
+- show the `Przypomnienia` widget with `Zobacz wszystkie` as the entry to the
+  full saved reminders list
+- do not show a reminder clock badge on the Foldery bottom-nav item
+- use existing folder IDs and filters; no separate folder data model
+- back from a folder drill-down returns to the Folders root
+
+Selection mode:
+
+- top bar shows selected count and clear action
+- selection is modal: hide the normal bottom shell, including center Scan, while it is active
+- replace the normal bottom shell with a bulk-action bar in the same full-width
+  bottom position as bottom navigation; do not repeat the selected count there
+- Delete stays protected by confirmation or undo behavior
+
+### Ulubione
+
+Ulubione is the cross-folder favorite document surface:
+
+- show only documents with the local favorite flag
+- use the same saved-document open path as Foldery/search lists
+- support search and multi-select like the full document list
+- keep favorite independent from folder, OCR, signature and file state
+- `Przenieś` changes folder while preserving favorite state
+- `Usuń z ulubionych` changes only the favorite flag
+
+### Scan / Import
+
+Scan uses Google ML Kit Document Scanner through `ScannerClient`.
+The normal scan ViewModel owns quota/state/session orchestration only; it must
+not own Android launchers or raw Activity Result parsing. `ScanViewModel`
+starts scanner capture by emitting `ScanUiEffect.LaunchScanner(pageLimit)` and
+receives completion only through `onScannerResult(ScannerResult)`. The app
+shell route owns `rememberLauncherForActivityResult`, asks `:core:scanner` for
+the platform `IntentSenderRequest`, maps `ActivityResult -> ScannerResult`
+through `ScannerClient.parseResult(...)`, then hands the clean result back to
+the ViewModel.
+
+Flow:
+
+```text
+check quota -> open ML Kit -> receive PDF -> stage validated PDF -> create PendingScanSession -> finalize hidden pending row -> PostScanReview -> Save document -> enqueue OCR
+```
+
+P0 performance note from 2026-06-18: after scanner/import returns, the commit
+pipeline must run heavy PDF work on IO and keep the user inside a blocking
+Preparing Review transition until the matching `postScanReview/{id}` route is
+current. The overlay may change copy after roughly 8-10 seconds, but it must not
+drop back to Home or expose tappable/backable content underneath. Errors and
+cancellations clear the overlay and use the existing snackbar/error path.
+
+Scan transition update from 2026-06-21/2026-06-22: for the ML Kit scan path, root
+navigation now switches into a dedicated `ScanFlowShell` before launching the
+external scanner. The shell has explicit `LaunchingScanner`,
+`WaitingForResult`, `PreparingReview` and `ReviewRouteLoading` stages and
+blocks Back while active. The launch/result stages may show scanner-loading
+copy; the post-scan handoff stages must not expose a user-facing waiting card,
+temporary session placeholder or empty preview in the normal happy path. When
+ML Kit returns a PDF, `NavGraph` first renders page 0 directly from the returned
+PDF URI into a small handoff bitmap before it calls `ScanViewModel.onScannerResult`.
+The app prewarms Android `PdfRenderer` during scanner launch, starts the root
+Preparing Review state only after this first bitmap is ready when possible, and
+then lets the normal session/finalization pipeline continue. If that immediate
+render is unavailable, the shell may show only the localized preparing message,
+not an empty review container. The handoff bitmap is a temporary visual bridge;
+routes and saved state still carry only session/document identifiers, never the
+scanner URI. The visible handoff surface is owned by
+`feature:postscan` (`PostScanReviewHandoffSurface`) and reuses final review
+components for the top app bar shape, preview, tool rail and bottom save
+actions. `NavGraph` owns only the timing and overlay state; it must not keep a
+separate visual skeleton that can drift from the final screen. The handoff layer
+stays above the final route until the final review reports that its first
+preview frame is ready, then fades out. Later session preview callbacks must not
+replace an already-visible early handoff preview just before the final review is
+ready, because that creates a perceptible flicker. The current commit contract
+is otherwise unchanged: session routes carry only `sessionId`, and finalization
+remains technical background work before the full review controller is available.
+
+Current contract after the 2026-06-23 post-scan stabilization: scan/import
+creates a validated app-private `PendingScanSession`; technical finalization
+creates the secure PDF, thumbnail best-effort and hidden pending document row.
+The document is not shown in library lists/search/folder counts until
+PostScanReview commits it. `Save document` commits the row, starts OCR
+best-effort and counts scan quota at that point for scanned documents.
+`Discard` returns the user to Home immediately after confirmation, while the
+pending file/thumbnail/row and session artifacts are cleaned in a
+non-cancellable local cleanup path. Cleanup failures are logged as safe cleanup
+failures instead of showing a stale file-missing screen after the user has left
+review. OCR must not start during the normal first-review handoff, because it
+can compete with immediate save and preview rendering on constrained devices.
+
+OCR enqueue/cancel goes through `OcrScheduler`. Explicit discard/delete cancels
+unique OCR work before file deletion when such work exists, and Home/list
+startup cleans pending drafts older than 24 hours so crash/process-death
+leftovers do not stay hidden forever.
+
+PDF guard note from 2026-05-25, updated 2026-08-02: after any scan/import PDF
+is copied into app storage, BeamDocs validates that the file can be opened, has
+at least one page, is at most 50 MB and has at most 150 pages before creating
+thumbnails, DB rows or OCR work. Invalid files are deleted and surfaced as
+localized import/save errors. Signing keeps a separate 30-page safety cap.
+Bitmap OCR is not a rejection cap: a document longer than `MAX_OCR_PAGES`
+(40) is OCR'd for its first 40 pages instead of being rejected — the head of a
+document carries the text needed to name, categorize and find it — and the
+remaining pages are reported as not covered rather than failing the document.
+A page that errors mid-OCR no longer fails the whole document either; the text
+from the pages that succeeded is persisted as a normal DONE result.
+
+Free users have every app feature and may create up to 60 committed documents.
+Pro users may create unlimited committed documents. A scan, import, signed copy
+and A4 copy each count as one; pending review rows do not. The technical PDF
+acceptance limits remain 150 pages and 50 MB for every tier, with narrower
+operation-specific safety caps where local rendering work is heavier. Restore
+is never capacity limited.
+
+PDF import uses Android Storage Access Framework with
+`ActivityResultContracts.OpenDocument()` / `ACTION_OPEN_DOCUMENT` and the
+`application/pdf` MIME type, then follows the same save/review path. After a URI
+is selected, BeamDocs still verifies that it looks like a PDF by MIME type or
+`.pdf` display name before copying and running the existing PDF structure
+validation. Do not use `EXTRA_INITIAL_URI` as a product fix for Android
+DocumentsUI remembering its last folder; device pickers may ignore it or loosen
+the visible file filter. On Start, import should stay discoverable through the
+empty-state secondary CTA, contextual overflow where the screen already has a
+natural action menu, and the center `Skanuj` long-press/custom accessibility
+action. It must not compete with tap-to-scan and must not require a separate
+global `+`.
+
+Normal scans default to fast processing. After ML Kit output has been copied
+into app storage, BeamDocs treats the saved ML Kit PDF as the base file,
+inspects whether it already satisfies the portrait A4 policy, and uses it
+directly for validation, thumbnail generation, secure storage and OCR in the
+default `ScanProcessingMode.FAST` path. If it is not portrait A4 or inspection
+is unavailable, FAST records privacy-safe timing metadata and keeps the saved
+ML Kit PDF instead of blocking PostScanReview on hidden A4 rasterization.
+Imported PDFs bypass automatic A4 normalization and remain unchanged.
+
+Auto Clean is no longer part of the default scan commit path. The existing
+renderer-based enhancement remains available behind the internal
+`ScanProcessingMode.HIGH_QUALITY` policy for a future explicit quality path.
+That high-quality path runs Auto Clean before A4 inspection/normalization,
+renders non-A4 effective scans into portrait A4 pages with fit-centered content,
+and uses the same fail-safe fallback behavior. There is currently no Settings
+UI, DataStore setting or user-facing scan-quality toggle.
+
+Imported PDFs must be validated before deep processing: readable PDF structure,
+reasonable size/page limits, corrupted/encrypted/0-page handling and a clean
+recovery path without orphan files or rows.
+
+Planned long-term review-flow contract:
+
+- Introduce a durable `PendingScanSession` for scan and import, with statuses
+  `CREATING`, `READY_FOR_REVIEW`, `FINALIZING`, `FINALIZED`,
+  `FINALIZE_FAILED` and `DISCARDED`.
+- `READY_FOR_REVIEW` means the staged PDF is app-private, validated and safe
+  for preview, but there is no final document ID yet. The session is the source
+  of truth for preview and draft metadata.
+- `FINALIZED` means technical finalization completed: secure PDF, thumbnail
+  status and hidden pending document row exist. This is still not the same as
+  the user's `Save document` action, and OCR is deliberately not queued yet.
+- `Save document` remains the conscious library commit. It commits the hidden
+  pending document row, applies name/folder/signature/reminder choices, queues
+  OCR best-effort and counts scanned pages for scanned documents. Double taps,
+  rotation/restore and retry must not double-commit, double-enqueue critical
+  work or double-count quota.
+- Finalization must be idempotent and scheduled as unique WorkManager work by
+  `sessionId`. After crash/restart, the session route reads both session state
+  and work state: running/enqueued work keeps `FINALIZING`; missing work without
+  `documentId` gets one automatic retry before `FINALIZE_FAILED`.
+- Cleanup must protect active sessions with `activeLeaseUntil`, delete
+  `DISCARDED` immediately, expire `FINALIZED` sessions after their hidden
+  document row is stable, expire inactive `FINALIZE_FAILED` sessions after a
+  longer delay, and purge very old inactive `READY_FOR_REVIEW` sessions so
+  staging PDFs cannot accumulate indefinitely.
+- Current implementation status as of 2026-06-21: Slices 0-9 are implemented.
+  New scan/import results create a validated `READY_FOR_REVIEW`
+  `PendingScanSession` and navigate to `postScanReview/session/{sessionId}`.
+  The session route marks the session active and schedules technical
+  finalization as unique WorkManager work by session ID; it creates the hidden
+  pending document row, stores the secure PDF and thumbnail ref, and marks the
+  session `FINALIZED` with `documentId`. OCR is queued only after
+  `Save document` commits that hidden row. In the normal scan/import happy path,
+  the session route may render the staged PDF
+  first page only as a hidden handoff bitmap for `ScanFlowShell`, using the same
+  target width as the final review preview. It must not expose its own
+  placeholder/session UI as a separate visible screen. `FINALIZE_FAILED` remains
+  the only state where the session route itself is the user-facing recovery
+  screen with staged preview and retry/discard. After `FINALIZED`, the session
+  route hands off to the existing
+  `postScanReview/{documentId}` controller so current rename, folder,
+  signature flag, reminders, pending-row commit, quota update and save-and-sign
+  semantics are preserved. Discard from the session route cancels finalize work,
+  removes staged artifacts and, if a hidden row already exists, cancels OCR and
+  deletes that pending document through the repository. Successful save/sign
+  completion deletes only the staged session artifact and session record. The
+  legacy `postScanReview/{id}` route remains available for compatibility and
+  any existing hidden pending document rows. On restart, the session route now
+  also reads finalization work state: active work keeps `FINALIZING`, missing
+  work without `documentId` gets one automatic retry, a repeated missing retry
+  becomes `FINALIZE_FAILED`, and sessions with `documentId` verify the hidden
+  document row before using the full review controller. Cleanup now applies the
+  retention policy at the repository boundary: active lease protection,
+  immediate `DISCARDED` cleanup after lease expiry, 24h `FINALIZED` cleanup only
+  when the document row exists, 7-day inactive `FINALIZE_FAILED` cleanup and
+  14-day inactive `READY_FOR_REVIEW` cleanup. Scan/import navigation no longer
+  uses the legacy `postScanReview/{id}` bridge; it responds only to session
+  ready states and routes to `postScanReview/session/{sessionId}`. The legacy
+  document route remains available as a compatibility/deep internal entry for
+  existing hidden pending document rows.
+- Slice 0 adds regression coverage that pending document rows remain hidden
+  from Home/list/search/folder queries before `Save document`.
+- Slice 1 adds the `PendingScanSession` domain model/repository, Room
+  `pending_scan_sessions` table in DB v18, repository implementation, DI binding
+  and migration/schema assets.
+- Slice 2 adds `CreatePendingScanSessionUseCase` in `:feature:scan`. It creates
+  a validated app-private staged PDF, applies the current scan/import naming and
+  effective-PDF/A4 policy, then writes a `READY_FOR_REVIEW` session. It does not
+  create thumbnails, secure PDFs, visible/hidden document rows or OCR work.
+- Slice 3 adds the session route/navigation bridge and minimal
+  `PostScanReviewSessionViewModel`. Routes and debug timeline markers carry only
+  `sessionId` or safe booleans/source labels, not staged PDF refs, paths or URIs.
+- Slice 4 originally added staged PDF preview in the session route through the
+  existing local renderer. After the final review handoff was completed, the
+  normal happy path uses that preview only as handoff data for `ScanFlowShell`,
+  rendered at the same target width as final PostScanReview. It is not exposed
+  as a separate session preview screen. `FINALIZE_FAILED` still renders the
+  staged preview in the user-facing recovery route. The route and saved state
+  still carry only `sessionId`; raw paths, SAF URIs and staged refs remain out
+  of navigation, logs and UI state.
+- Slice 5 adds `FinalizePendingScanSessionUseCase` and unique WorkManager
+  finalization (`finalize_pending_scan_session_$sessionId`, policy `KEEP`).
+  The worker is a thin app-shell entrypoint; the use case owns thumbnail
+  best-effort, secure PDF, hidden pending document row creation, session
+  `FINALIZED` attachment. Secure-PDF failure maps to `FINALIZE_FAILED`; retry
+  with an existing `documentId` verifies the hidden row and does not create a
+  duplicate. OCR enqueue is intentionally deferred to the `Save document`
+  commit path. The session ViewModel may render staged
+  preview for `READY_FOR_REVIEW` and `FINALIZING` only to feed the hidden
+  review handoff surface; already-rendered preview may be reused through
+  `FINALIZED`. That must not make the session route visible before the final
+  review route is ready. `FINALIZE_FAILED` may render the staged preview for
+  recovery.
+- Slice 6 wires save/discard integration through the existing `Save document`
+  business path. `FINALIZED` sessions render the full legacy review controller
+  for the hidden pending document; double-tap and rotation protection continue
+  to live in the existing PostScan/Detail save guard. The save path also queues
+  OCR best-effort after the pending row is committed.
+  Session discard is a separate cleanup path for pre-finalized and finalized
+  drafts and must not leave staged PDFs or hidden pending rows behind. Discard
+  emits the navigation event immediately and completes cleanup in the local
+  non-cancellable path so Home does not wait on file deletion.
+- Slice 7 wires restart recovery in `PostScanReviewSessionViewModel` using
+  session state plus WorkManager state. `FINALIZE_FAILED` keeps the staged
+  preview visible, keeps document actions disabled, and offers retry/discard.
+- Slice 8 adds repository cleanup for expired sessions. Cleanup removes staged
+  PDFs and orphan pre-finalized thumbnails, while leaving committed library
+  document rows and finalized document thumbnails untouched.
+- Slice 9 removes the old scan/import document-id bridge from root navigation
+  and tightens docs to the session-route contract. Root transition state now
+  tracks only `sessionId`; `ScanFlowShell` remains only for external scanner
+  launch/result waiting and session-route loading so Home does not flash during
+  handoff.
+- Future work must keep navigation/review/finalize/discard around session IDs
+  without passing SAF URIs, file paths, OCR text, document titles or other
+  sensitive values through routes, saved state, logs or diagnostics.
+
+OCR quality contract:
+
+- Scanned PDFs currently go through ML Kit OCR after BeamDocs renders PDF pages
+  to bitmaps. The OCR render path must prioritize readable text quality over
+  thumbnail-style speed.
+- Imported digital PDFs should eventually try local native text extraction
+  before OCR rasterization, with OCR as fallback for image-only pages.
+- Smart Organization suggestions should be treated as confidence-based
+  proposals, not guaranteed facts.
+- Document language is independent from app language. OCR/Smart logic should
+  work for PL/DE/EN documents first and stay open for more languages later.
+
+### PostScanReview
+
+PostScanReview is a check-decide-save screen:
+
+- inspect the scan or imported PDF
+- preview, share, print, add details, sign, or discard before intentional save
+- edit document name in the details sheet
+- choose or create folder in the details sheet
+- optionally add a local document due date when a real reminder is needed
+- accept or ignore one strong OCR due-date suggestion when available
+- open detected OCR text from a contextual chip on the preview
+- see calm Smart/OCR name and folder suggestions applied in-place when trusted
+- save intentionally
+
+OCR runs in the background and must not block the user from saving or discarding.
+PostScan may start lightweight pre-save header recognition after the finalized
+pending document is available. This helper reads only the first-page header ROI
+and keeps its result in memory as a best-effort name/folder suggestion. It is
+cancelled on Save, Discard, document change and route disposal; Save never waits
+for it, retries it or depends on its result.
+The 2026-06-19 review pass made this screen more preview-led: the document
+preview owns the vertical space, OCR text is a contextual preview action, quick
+actions stay compact under the preview, and Discard / Save document share one
+sticky decision row with Save as the dominant action.
+After the 2026-05-24 OCR review, PostScanReview should only communicate
+confident recognition when analysis confidence supports it. Medium-confidence
+results should read as possible suggestions; pending/processing states should
+say that OCR is still running.
+
+Smart/OCR name and folder suggestions can auto-fill only the pending review
+state. They must be visible immediately, reversible through a compact Undo
+affordance, editable through the details sheet, and committed only by Save
+document. If the user chooses Sign from PostScanReview, BeamDocs first saves the
+pending review with its current metadata and then continues into the signing
+flow.
+
+Pre-save header suggestions are provisional. Full OCR may replace a pre-save
+auto-filled name or proposed folder when the user has not edited that field
+manually. Explicit user choices stay authoritative: a typed title, an accepted
+Smart name, a selected folder, or an explicit `Brak folderu` choice must not be
+silently overwritten, and `Brak folderu` saves without a proposed folder name.
+
+Folder auto-suggestions are policy-driven, not label-driven. PostScanReview,
+Detail and their ViewModel may propose/create a folder only when the category is
+on the folderable allowlist and the confidence signal is formally high. `OTHER`,
+unknown future categories, weak/medium confidence and conflicts leave
+`folderId = null` so the document remains in Skrzynka. Existing localized labels
+such as `Inne` are display copy only and must not become automatic folder
+targets.
+
+Pre-save header suggestions use only privacy-safe templates. High-confidence
+results may auto-fill untouched fields; medium/low confidence results are cards
+only. Allowlisted generic header labels such as `Skierowanie`, `Referral` or
+`Uberweisung` may appear in the suggested name with a safe date, while names,
+addresses, access codes, barcodes, identifiers, issuer strings and medical
+details stay out of PostScan names.
+
+Receipt suggestions must use document structure, not only issuer extraction.
+When OCR contains explicit fiscal receipt context such as `PARAGON FISKALNY`,
+tax/payment markers and receipt layout evidence, it should classify as a receipt
+and may propose a safe receipt folder/name even if the store name is missing or
+blocked by noisy table tokens such as `RABAT`.
+
+Reminders in PostScanReview are local and user-confirmed. `Przypomnij` creates
+a pending reminder draft for the pending document; `Save document` commits it
+and schedules local WorkManager reminder work by stable `reminderId`, while
+`Discard` deletes the draft with the pending document. OCR may prefill a due
+date only when exactly one strong candidate wins, and the visible due-date row
+should stay hidden unless a manual date exists or the OCR candidate is strong
+enough to deserve user attention. Ambiguous dates fall back to manual entry.
+The date picker selects a calendar day, storage keeps stable
+`yyyy-MM-dd`, and reminder options such as no reminder, same day or days before
+map to scheduling behavior without treating the due date as a timezone timestamp.
+Relative payment terms such as `net 30` may become a suggestion only when OCR
+also finds a trusted invoice/issue date in the document; service, delivery, scan
+or OCR processing dates are not valid base dates.
+
+Saved reminders are visible from Foldery through the `Przypomnienia` widget and
+its `Zobacz wszystkie` action. Start does not render an overdue/upcoming
+reminder widget. The Foldery bottom-nav item does not show a saved-reminder
+clock badge; Przypomnienia remain a full screen, not a top-level bottom-nav
+destination in the redesign target. The full reminders list groups saved
+reminders into Overdue, Upcoming and Later, sorts each group by `dueDate`, opens
+the linked document on tap, and can delete a reminder with best-effort
+cancellation of its scheduled WorkManager reminder. Status is calculated from
+the local device calendar date, not reminder permission or WorkManager state.
+
+### Document Detail
+
+Detail is the saved-document workspace, not the main post-scan decision screen:
+
+- preview and read the document in the local PDF workspace
+- show the document name in the app bar and keep static metadata out of the
+  main workspace unless a later secondary information surface owns it
+- expose OCR text through an explicit action row that opens the persistent
+  `DocumentViewer` OCR panel
+- offer fast actions for Share, Sign and Reminder
+- keep Detail's overflow sheet for secondary actions: move to folder, document
+  information, open externally, print, rename, delete and add/remove favorite
+
+Detail V2 makes the local PDF workspace the default document-open flow.
+External preview is explicit-only through overflow `Open externally`; tapping a
+document from Home, Folders, search, reminders or signed-copy return paths must
+not launch an external PDF viewer. Print also stays in overflow. The bottom page
+indicator visually uses `1 / N` while accessibility labels use localized
+`Page 1 of N` copy.
+
+Document Viewer flow:
+
+- routes pass only `documentId`; OCR text, paths, URIs, bitmap payloads and raw
+  PDF state never enter route arguments or `SavedStateHandle`
+- `PdfViewerUiState` owns page, zoom, pan and renderer state; OCR panel motion
+  must not reset or recreate it
+- `DocumentTransitionOrigin` and `DocumentThumbnailHandoff` are in-memory
+  transition handoffs only and are cleared after pop/app-lock cleanup
+- as of 2026-07-17, shared-element thumbnail motion is disabled in both
+  directions; opening and returning both use a plain crossfade instead of a
+  grow/shrink animation (the grow/shrink read as a loading glitch, not
+  motion, and desynced from the list's own fade). The key/scoping model
+  (document ID, source back-stack entry ID, source item key) is kept for the
+  still-present but currently inactive `activeSharedThumbnailKeyFor` plumbing
+- Detail's own chrome (top bar, action rail, page indicator) is visible from
+  the first composed frame on entry and fades out only on the way back;
+  `DocumentFlowChromeState` still coordinates the outer app shell so normal
+  bottom shell controls are never active at the same time as Detail
+
+Primary action rules:
+
+- Share -> BeamDocs share path
+- Sign -> sign document when eligible
+- Reminder -> add/edit/delete one local due date; v1 stores date/reminder option
+  only, without a note field
+- OCR action row -> persistent in-layout OCR panel with collapsed, half and
+  expanded states, selectable text, copy/share/retry and accessibility actions
+- overflow Open externally -> external PDF viewer via explicit user choice only
+- overflow Move to folder -> existing folder picker/create-move behavior
+- overflow Document information -> creation date, PDF type, file size when
+  saved metadata is available, and page count
+
+Back rules:
+
+- when OCR is half or expanded, Back/predictive Back collapses OCR and leaves
+  Detail open
+- when OCR is collapsed, Back returns to the originating list through the
+  thumbnail reverse transition or the fade fallback
+- cancelling predictive Back must restore the previous OCR panel position and
+  must not navigate away
+
+Reminder state rules:
+
+- no reminder shows neutral `Przypomnij` / bell treatment
+- scheduled reminder shows the saved local date with subtle accent treatment
+- overdue reminder uses dedicated `overdueContainer`, `overdueContent` and
+  `overdueBorder` tokens
+- today is not overdue; yesterday is overdue, calculated from the local device
+  calendar date or an injected test date
+- deleting a reminder requires confirmation and removes it from Detail and the
+  saved due-date lists
+
+### Sign Document
+
+Signing is available in Free and Pro. A signed copy is a committed document and
+therefore uses capacity for Free users.
+
+Flow:
+
+```text
+choose saved signature / scan / gallery -> place signature -> save signed copy -> open signed document detail
+```
+
+Rules:
+
+- never overwrite the original PDF
+- saved signature is local and private
+- temporary handles/guides are UI only and must never be written into the PDF
+- signing UI must explain that BeamDocs creates a signed copy and leaves the original unchanged
+
+### Settings
+
+Settings owns global choices:
+
+- theme
+- language
+- privacy and data explanations
+- navigation into Data & Backup for manual restore-ready folder backup through
+  a user-selected SAF folder
+- navigation into Data & Backup for restore from manual or auto backup manifest,
+  reusing the configured backup folder when available
+- navigation into Signature Settings for saved signature management
+- Free-only Pro upgrade / restore entry; active Pro status is shown on Home, not repeated in Settings
+
+Use bottom sheets for long selectors, especially language.
+
+### Paywall
+
+Open Paywall only when a Free creation reaches the 60-document capacity. Its
+source is `DOCUMENT_LIMIT`; `UNKNOWN` and `SETTINGS` remain non-gating entry
+contexts. At capacity, existing documents remain readable, editable, shareable
+and deletable. The paywall explains that Free has all features and up to 60
+documents, while Pro has unlimited documents. Restore never opens Paywall.
+
+## Background Processes
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant User
+    participant Scanner as ML Kit / Import
+    participant ScanVM as ScanViewModel
+    participant Files as PdfFileManager
+    participant DB as Room
+    participant Worker as OcrWorker
+    participant OCR as ML Kit Text Recognition
+    participant Smart as Document Intelligence
+    participant UI as Review / Detail
+    participant Backup as Auto Backup Worker
+
+    User->>Scanner: scan or choose PDF
+    Scanner->>ScanVM: return PDF Uri
+    ScanVM->>Files: copy into app storage
+    Files-->>ScanVM: local PDF path + thumbnail
+    ScanVM->>DB: create session and hidden pending document
+    ScanVM->>UI: navigate to PostScanReview
+    UI->>DB: Save commits pending document
+    UI->>Worker: enqueue OCR work best-effort
+    Worker->>DB: set OCR processing
+    Worker->>OCR: extract text locally
+    Worker->>Smart: classify, suggest name/folder/category
+    Worker->>DB: save OCR text, status and smart metadata
+    DB->>Backup: enqueue new PDF auto-backup if enabled
+    DB-->>UI: update visible state
+```
+
+Background process quality rules:
+
+- OCR text, analysis metadata and `DONE` status should become visible as one
+  coherent state for UI consumers.
+- Home/list startup may enqueue maintenance work, but must not run heavy
+  thumbnail repair directly in `DocumentsViewModel.init`. Thumbnail repair is a
+  deduplicated WorkManager job using unique `KEEP` policy so cold start can
+  render the library without waiting on repository repair work.
+- Current guarded baseline: successful OCR+Smart metadata is persisted through
+  one atomic DAO update (`updateOcrSuccessWithAnalysis`). Non-`DONE` status
+  updates clear stale Smart metadata, while partial failures may keep readable
+  OCR text without keeping invalid analysis.
+- OCR bitmap sizing is owned by `OcrRenderPolicy`, with unit coverage for
+  low-resolution upscaling, normal document sizing, capped high-resolution
+  retry sizing and memory caps. High-resolution retry is limited to `LOW`
+  baseline OCR pages, compares real capped render sizes, runs at most once per
+  page and keeps the baseline result on ties or retry failure.
+- WorkManager-specific `OcrWorker` is intentionally thin. OCR status/retry
+  decisions live in `OcrWorkProcessor`, with unit coverage for success, no text,
+  extraction failure, partial page failure, analyzer failure, retry and final
+  failure behavior.
+- PostScanReview and Detail observe single-document Room updates through
+  `DocumentsRepository.getDocumentFlow(id)`. Screen-level OCR polling with
+  fixed delays should not be reintroduced.
+- Partial page failures should not be silently presented as a fully successful
+  recognition when the result is incomplete.
+- Retry behavior should distinguish temporary worker failures from final OCR
+  failure and keep the recovery path visible in PostScanReview/Detail.
+- Large PDF, OCR and signature processing must have page/size/memory guards,
+  cancellation or progress awareness, and user-visible recovery for unsupported
+  documents.
+- OCR enqueue/retry should live behind a scheduler/use-case boundary rather
+  than being called directly from UI-facing ViewModels.
+- Detail and PostScanReview observe document updates from Room/Flow instead of
+  polling for OCR state.
+- Optional auto-backup is triggered only after new binary PDFs become committed:
+  PostScanReview save for scan/import and signed-copy save. It does not run for
+  rename, move, delete or metadata-only changes. Auto-backup writes to the
+  user-selected SAF folder under `BeamDocs/Auto/<yyyy-MM>/...`, uses deduped
+  WorkManager work per document, serializes SAF writes, and must never block
+  local save success. After each successful PDF copy, auto-backup updates a
+  monthly `auto_manifest_<yyyy-MM>*.json` restore-readiness manifest with only
+  safe metadata and the latest restorable target per document. If the manifest
+  update/readback fails, the PDF copy remains and the backup outcome is completed
+  with issues instead of turning auto-backup into a sync/mirror operation.
+
+## Security And Privacy Contracts
+
+- Release builds must not expose fake purchase success, hidden Pro toggles or
+  any entitlement bypass. Debug/internal tools must be build-gated.
+- Diagnostics, logs and crash reporting must not include document content, OCR
+  text, suggested names, local file paths or user-provided file names.
+- BeamDocs is currently local-first with no Internet permission, cleartext
+  disabled and non-exported FileProvider read grants. Manual folder backup is
+  explicit user-chosen SAF export only: it copies committed PDFs into snapshot
+  folders and excludes OCR text, Smart entity values, thumbnails, signatures,
+  billing data and DataStore contents. Optional auto-backup uses the same
+  user-selected folder permission, copies newly created PDFs only and writes
+  restore-readiness manifests without OCR text, entity values, signatures,
+  billing data, DataStore contents or local app paths; it is not sync, mirror or
+  restore.
+- Restore reuses the configured backup folder when it is already set and
+  accessible; otherwise the user must choose a SAF folder. It reads valid
+  manifests from the known `BeamDocs/Auto/<yyyy-MM>/` and
+  `BeamDocs/Manual/<backupSessionId>/` structures or from directly selected
+  Auto month / Manual session folders, then previews the selected source,
+  manifest identity, updated timestamp, restorable PDFs, skipped/missing/invalid
+  entries and folders before running. Restore uses the same validated manifest
+  identity shown in preview; if the manifest changes before execution, the user
+  must refresh preview. Restored documents are new committed copies, validated
+  as PDFs, optionally assigned to recreated/matched folders, and queued for OCR.
+  Restore never merges, overwrites, syncs, imports loose PDFs outside the
+  manifest, or restores OCR text, Smart metadata, signatures, settings/DataStore,
+  billing/Pro data or local app paths. When restore succeeds in finding valid
+  manifests from a user-selected folder, Settings saves that folder as the
+  current backup folder so manual backup and auto-backup can run from the same
+  folder without another picker. Enabling auto-backup also enqueues WorkManager
+  catch-up jobs for all existing committed documents when the backup folder is
+  accessible.
+- Backup folder selection in Settings is contextual, not a separate primary row:
+  manual backup opens the SAF picker only when no folder is set or folder access
+  is lost; auto-backup opens the picker only when enabling without an accessible
+  folder; changing an existing folder uses a lightweight action. The old folder
+  permission stays active until the new SAF permission is persisted, access is
+  confirmed and DataStore has been updated. Auto-backup manifests are written as
+  validated `auto_manifest_<yyyy-MM>*.json` files; if a PDF is exported but the
+  manifest write fails, the worker retries/fails instead of reporting a clean
+  success.
+- Encrypted local storage and `.bdbak` backup/restore are current trust-layer
+  baseline behavior. Future flow changes must preserve secure document refs,
+  staged restore, merge-as-new semantics, cache cleanup and privacy-safe errors.
+- Due-date notifications are part of the privacy surface. They must avoid raw
+  OCR text, entity values, paths, SAF URIs, backup details and technical errors;
+  lock-screen preview behavior should be rechecked before release.
+
+## Stable Keys
+
+Behavior must use stable IDs and keys:
+
+- `folderId` for folders
+- category keys such as `invoice`, `receipt`, `contract`, `tax`, `note`, `other`
+- `QuickFilter` values for views and filters
+- `PaywallSource` constants for paywall entry context
+
+Do not base model behavior on localized labels.

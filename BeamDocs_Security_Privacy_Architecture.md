@@ -1,0 +1,495 @@
+# BeamDocs Security And Privacy Architecture
+
+Last updated: 2026-06-18
+
+This file is the security and privacy source of truth for BeamDocs. It defines
+the trust model, sensitive data boundaries, privacy-first architecture program,
+security checklist and release gates for local-first document handling.
+
+Use this file together with:
+
+- `AGENTS.md` for operating rules and scope discipline.
+- `BeamDocs_Project_Memory.md` for current product decisions.
+- `BeamDocs_App_Flow.md` when a security/privacy change touches a user flow.
+- `BeamDocs_Roadmap.md` for sequencing.
+
+This file does not introduce new product scope by itself. Security work must
+preserve existing BeamDocs behavior unless a slice explicitly changes it.
+
+---
+
+## Security North Star
+
+BeamDocs should be safe to use for sensitive personal paperwork without asking
+users to trust a BeamDocs cloud, account or remote document processor.
+
+Core security promise:
+
+- Documents stay local unless the user explicitly exports, shares or backs them
+  up to a destination they choose.
+- OCR and Smart Organization stay on device.
+- Google ML Kit Document Scanner and Text Recognition are accepted local
+  processing dependencies for the current scanner/OCR baseline. They currently
+  bring Google/Firebase component discovery and DataTransport runtime classes
+  transitively, but BeamDocs must not add direct Firebase, Crashlytics,
+  analytics or DataTransport dependencies, and the app must continue removing
+  `INTERNET` and `ACCESS_NETWORK_STATE` from the merged manifest.
+- Free remains useful; Pro adds speed, scale, signatures and organization power
+  without dark patterns.
+- Sensitive data must not leak through logs, UI state, navigation, persistence,
+  temporary files, FileProvider exposure or diagnostics.
+
+When security and convenience conflict, prefer privacy, data safety and honest
+local-first behavior.
+
+---
+
+## Protected Assets
+
+Treat these assets as sensitive in code, tests, logs, generated files, QA
+artifacts and documentation.
+
+| Asset | Examples | Required handling |
+| --- | --- | --- |
+| Document binaries | PDFs, imports, signed copies, temporary exports. | App-private storage or explicit user-chosen SAF destination. |
+| Page images and thumbnails | Rendered pages, Home/List thumbnails, preview images. | Same sensitivity as document content. |
+| OCR text and artifacts | Raw OCR text, canonical layout JSON, snippets, FTS data. | Local only; never log raw values. |
+| Smart metadata | Issuer, dates, amounts, document type evidence, confidence evidence. | Use stable keys; never log entity values. |
+| User metadata | Titles, folder names, reminders, correction memory. | Avoid logs and crash/debug strings. |
+| Notifications | Due-date notification titles, body text, lock-screen previews. | Privacy-aware copy only; no raw OCR, entity values, paths, URIs, backup details or technical errors. |
+| SAF URIs and local paths | Source/destination URIs, internal files, share targets. | Operational boundary only; do not persist raw values. |
+| Signatures | Saved signature images, placement artifacts, signed-copy temp data. | Local/private; Pro gate must remain stable; feature UI uses contracts while `:data:signatures` owns Android storage/processing. |
+| Backup material | Manifests, salts, nonces, password-derived keys, archive entries. | Versioned, bounded, validated and privacy-safe. |
+| Error details | Exceptions, parser failures, crypto failures, restore failures. | Map to safe error codes and user-safe copy. |
+
+---
+
+## Threat Model
+
+BeamDocs should be designed against realistic mobile threats:
+
+- Another app or file picker provider observing files, paths or shared grants.
+- Android system backup copying private data unexpectedly.
+- Logs, crash reports or debug exports containing document content.
+- Lock-screen notifications exposing more document context than the user
+  expects.
+- Persisted raw SAF URIs or local paths leaking through Room, DataStore,
+  `SavedStateHandle`, navigation args or UI state strings.
+- Malicious, corrupted or oversized PDFs and backup archives.
+- Partial backup/restore/migration commits causing data loss or inconsistent
+  document state.
+- App Lock bypass through lifecycle, recents, deep links or background resume.
+- Key invalidation after device credential or biometric changes.
+- Future contributors accidentally adding analytics, cloud processing or broad
+  storage permissions.
+
+Out of scope unless explicitly approved:
+
+- BeamDocs cloud document sync.
+- Required account login.
+- Cloud OCR or remote PDF processing.
+- Enterprise threat models such as rooted-device forensic resistance as a
+  release blocker. Rooted-device behavior can be documented as a limitation.
+
+---
+
+## Security Boundaries
+
+### Storage Boundary
+
+- New local document files, generated thumbnails and canonical OCR/Smart
+  artifact payloads must go through `SecureDocumentStore`, which is owned by
+  `:core:storage`.
+- Room should store stable IDs, metadata, status and logical refs, not new raw
+  public paths or raw artifact payloads.
+- The encrypted store keeps new PDFs, thumbnails and OCR artifact payloads in
+  app-private encrypted files. UI display may materialize short-lived decrypted
+  PDF/thumbnail cache copies only for the current operation or short reusable
+  read window. Reusable readable PDFs must use opaque cache names, source
+  fingerprints, TTL bounds no longer than the store readable-cache policy,
+  per-ref single-flight and background/App Lock cleanup. Freshly secured PDFs
+  may seed this readable cache from the just-processed plaintext before the
+  plaintext source is deleted, but the seeded file must follow the same opaque
+  naming, fingerprint, TTL and cleanup rules as decrypted cache misses. Internal
+  encrypted PDF read scopes, including OCR, validation, backup/export, signing
+  and thumbnail generation, may reuse this same fingerprinted readable cache
+  instead of producing independent per-operation decrypted temp files.
+  Thumbnail readable copies must stay under `cacheDir/SecureThumbnailRead` and
+  outside FileProvider roots; readable PDF copies may use the existing narrow
+  `cacheDir/SecureDocumentRead` FileProvider root only after canonical-root and
+  PDF validation.
+- Readable operation caches are not the at-rest encryption boundary. They are
+  short-lived compatibility/cache artifacts for Android renderers, share/open
+  intents, OCR artifact reads and external scanner UI. `cacheDir/SecureDocumentRead`,
+  `cacheDir/SecureThumbnailRead`, root OCR text-artifact temp files and ML Kit
+  scanner cache such as `cacheDir/mlkit_docscan_ui_client` are aggressively
+  cleared when the app backgrounds into App Lock, not only by TTL cleanup. ML
+  Kit scanner cache cleanup is skipped while a scanner flow is active so the
+  external scan activity is not disrupted.
+- Existing legacy PDF and thumbnail records are migrated by
+  `DocumentStorageMigrationWorker` through `SecureDocumentMigrationStore`.
+  Migration uses an app-private prepared-entry journal so process interruption
+  can resume without adding raw legacy paths to Room or DataStore. Before the
+  Room storage ref update, prepared secure copies can be rolled back; after the
+  update, the journal is marked committed and later runs retry deletion of
+  plaintext PDF/thumbnail leftovers. Plaintext leftovers for migrated records
+  are treated as security issues and reported through safe counts only.
+- Read paths such as `getDocuments()`, `getDocument()` and
+  `getDocumentFlow()` must not repair metadata or write Room rows. They may
+  resolve an encrypted thumbnail ref into a short-lived readable cache path for
+  display because Android image loaders require a readable file path. Thumbnail
+  resolution for list/detail read APIs should run on the IO dispatcher, not on
+  Main. The readable thumbnail cache may reuse the same short-lived cache file
+  for the same secure thumbnail ref and dedupe concurrent materialization, but
+  it must stay under `cacheDir/SecureThumbnailRead`, remain outside FileProvider
+  roots, expire by store policy and be cleared by App Lock/background cache
+  cleanup.
+- Temporary files must be scoped, named safely, cleaned after success/failure
+  and excluded from broad sharing.
+- PDF normalization and A4-copy operations are document-processing storage
+  work: readable inputs and rasterized temp outputs must remain app-private, be
+  validated before commit, be deleted on failure, and report only safe reason
+  codes/counts. Detail A4 copy always creates a new committed document and must
+  leave the original unchanged. These paths must not log raw paths, SAF URIs,
+  document names, OCR text, entity values or raw exception messages.
+
+### OCR And Smart Boundary
+
+- OCR runs on device.
+- Raw OCR, canonical layout artifacts and entity values are document content.
+- Canonical OCR layout JSON, OCR text snapshots, OCR quality summaries and
+  derived Smart artifact JSON should be stored as `SecureDocumentStore` text
+  artifact refs, not inline plaintext payloads. Legacy inline payloads remain
+  restore/read compatible only until migration removes them.
+- Smart Organization decisions must use stable model/domain keys, not localized
+  UI strings.
+- Smart Naming V2 must treat document names as a privacy-sensitive derived
+  output. The user setting `DocumentNamingMode.DETAILED` can only relax naming
+  after explicit validation, privacy evaluation and suppression; it must not
+  render amounts, raw OCR snippets, raw entity values, emails, IBANs,
+  government IDs, medical identifiers, redacted tokens or long identifiers into
+  names. Private mode remains the default. The current Slice B baseline uses a
+  domain `PrivacySafetyEvaluator` before rendering current name fields:
+  `HIGH` fields may render, person-like issuers are `MEDIUM` suppression
+  candidates, and `LOW` fields are never rendered into Private names.
+- Pre-save header recognition is an in-memory UI helper, not a persistence
+  boundary. It must not write raw header OCR text, layout JSON, suggested names
+  or folder labels to Room/SecureDocumentStore before `Save document`. Its
+  diagnostics may include only status, timing and confidence band. Safe header
+  labels must come from an allowlist of generic document titles such as
+  `Skierowanie`/`Referral`, never from arbitrary OCR lines, patient names,
+  issuer names, addresses, access codes, barcodes, document IDs or medical
+  details.
+- Smart Naming V2 Slice D adds local, layout-aware field candidate extractors
+  for issuer, document date, document number and amount. These extractors only
+  produce `FieldCandidate` values with privacy safety, anchor/format/layout
+  metadata and semantic confidence components; they do not render names, persist
+  raw OCR/entity values, add diagnostics or change automatic rename behavior.
+  Amount candidates remain `LOW` privacy and are extraction evidence only.
+- Smart Naming V2 Slice E adds privacy-leakage metrics and local shadow stats.
+  The allowed shadow surface is aggregate-only: leakage rates/counts,
+  safe-suggestion coverage, suppression rate and `SHOWN` / `APPLIED` /
+  `EDITED` / `IGNORED` counters. Shadow stats must not contain raw suggested
+  names, OCR text, issuer/title values, paths, URIs or entity values, and must
+  stay separate from Correction Memory learning.
+- Smart Naming V2 Slice F adds bundled on-device ML Kit Language ID as a
+  `:data:ocr` enhancer after local OCR. The domain boundary receives only
+  `DetectedLanguage(code, confidenceBand)` and has no ML Kit dependency. The
+  existing keyword heuristic remains the fallback for unavailable, failed or
+  low-confidence language detection. Language ID must not log, persist or export
+  raw OCR text, suggested names, issuer/title values, paths, URIs or entity
+  values.
+- Smart Naming V2 Slice G exposes naming privacy to PostScanReview and Detail
+  through safe aggregates only. The OCR pipeline may persist
+  `namingFinalPrivacyBand` and `namingSuppressedFieldCount` so UI can say that
+  sensitive details were kept out of a suggested name. It must not persist or
+  display raw suppressed candidates, OCR snippets, issuer/title/entity values,
+  paths, URIs or technical suppression reason codes.
+- Weak classifications must not become confident suggestions due only to random
+  issuer/date/entity evidence.
+- Debug and QA exports must be redacted before leaving the device workflow.
+
+### URI Boundary
+
+- SAF URIs should be represented as operational values such as
+  `OperationalUri` and redacted for display/debug.
+- Scan/import PDF picker callbacks must wrap the selected Android `Uri` in
+  `OperationalUri` before calling `ScanViewModel`; the scan ViewModel public
+  API must not accept raw `Uri`.
+- Raw source or destination URIs must not flow into navigation args,
+  `SavedStateHandle`, Room, DataStore, logs or UI state `toString()`.
+- Exception: the user-selected backup folder SAF permission token may be stored
+  in DataStore only through `OperationalUri.rawPersistablePermissionTokenForSafGrant()`
+  so Android can restore persisted folder access across process restarts. Treat
+  that token as sensitive operational state: never log it, show it, pass it
+  through navigation or use it outside backup/restore folder access.
+- URI permissions should be requested and retained only when required by the
+  user-facing operation.
+
+### Export And Share Boundary
+
+- Export uses user-selected SAF destinations where possible.
+- Share/open uses FileProvider with the narrowest PDF paths and minimal grants.
+- Thumbnails, global external cache directories and internal implementation
+  folders must not be exposed through broad FileProvider roots.
+- Error copy must not expose raw paths, URIs or exception messages.
+- Current Slice 04 baseline: FileProvider is non-exported, grants URI access
+  per intent and exposes only app-private `Documents/`, `SecureDocumentRead/`
+  PDF cache and the legacy external `Documents/` fallback. It must not expose
+  root paths, broad cache roots, external cache, thumbnail folders,
+  `SecureThumbnailRead`, OCR text-artifact temp files or secure implementation
+  folders such as `SecureDocuments`, `SecureThumbnails` or
+  `SecureTextArtifacts`.
+- Share/open/print must expose only validated PDFs through `:core:storage`,
+  validate the canonical path against the allowed PDF roots, require a `.pdf`
+  extension and grant read access through `ClipData` plus
+  `FLAG_GRANT_READ_URI_PERMISSION`. Do not add write grants to share/open/print
+  intents.
+- Share/open/print/bulk preparation must keep secure readable-copy
+  materialization, file validation and FileProvider URI creation off Main
+  through the existing `ShareManager` suspend APIs. UI code may start the
+  chooser/activity or call `PrintManager.print()` only after it receives a
+  validated intent/adapter. `SHARE` may use the short prepared-share TTL/cache;
+  `VIEW` and `PRINT` must not rely on aggressive immediate cleanup after the
+  external consumer has been handed its read-only URI.
+- Detail Share may prewarm a prepared share only after explicit user intent and
+  reuse it for a short 60s TTL. Reuse must be keyed by logical document key and
+  source fingerprint, deduplicated per in-flight document, invalidated on
+  mismatch/expiry/background/App Lock, and fast-path plaintext PDFs only when
+  the canonical path is under a narrow configured FileProvider root. If a safe
+  fingerprint or canonical-root validation is unavailable, fall back to
+  on-demand materialization or fail closed.
+
+### Backup And Restore Boundary
+
+- Current plaintext folder backup is compatibility-oriented and must not be
+  expanded or marketed as secure backup.
+- The secure backup format is `.bdbak`.
+- New `.bdbak` archives are written as format v2. v2 entry encryption
+  authenticates the canonical header, canonical manifest and per-entry metadata
+  such as ref, kind, byte size, created time and folder reference as AES-GCM
+  AAD. v1 archives remain restore-compatible only.
+- Default restore mode is merge-as-new. Replace-all restore is out of scope
+  unless explicitly approved.
+- Restore must validate before commit and must not overwrite the current
+  library by default.
+- Encrypted restore uses prepare-then-commit: all document files, thumbnails and
+  secure document artifacts are prepared and validated before one atomic Room
+  metadata commit. Any prepare or transaction failure must clean prepared
+  artifacts and restore zero documents.
+- After the atomic Room commit succeeds, follow-up work such as OCR scheduling
+  is best-effort and must not trigger rollback cleanup of prepared artifacts.
+  Post-commit failures may be privacy-safely logged and recovered by retry or
+  maintenance flows, but committed document rows must not be left pointing to
+  deleted PDFs or thumbnails.
+- Wrong password, tamper, corruption or interrupted restore must leave existing
+  data unchanged.
+- Backup UI consumes clean domain models plus the platform backup repository
+  contract; SAF readers/writers, manifest refs, `.bdbak` staging and raw Android
+  URI details remain inside `:data:backup`. Restore preview selected refs expose
+  only safe UI fields to feature modules while data keeps the operational URI
+  and entry list needed to restore.
+
+### App Lock Boundary
+
+- App Lock is a UX/security gate, not encryption.
+- Debug/dev `adb run-as` access to the app sandbox is expected for debug builds
+  and is not a valid release-security or App Lock bypass test. App Lock must
+  block UI content, lifecycle resume exposure and recents/screenshot snapshots;
+  encrypted storage must keep visible app-private files unreadable as plaintext
+  PDF/JPG/OCR content.
+- Use BiometricPrompt or device credential for v1; do not add a custom PIN.
+- While the persisted App Lock setting is still loading, app content must not
+  render behind the gate. When App Lock is enabled, `FLAG_SECURE` applies
+  globally to app routes to protect recents/background snapshots.
+- Sensitive screens should use `FLAG_SECURE` where appropriate:
+  document preview, OCR viewer, signatures, backup and restore.
+- Screenshot access is a user-controlled, DataStore-backed privacy preference
+  that defaults to disabled. Its informed-consent dialog explains that
+  screenshots, screen recordings and recent-app previews can expose document
+  content. A stored consent intentionally overrides `FLAG_SECURE` for every
+  route, including App Lock; revoking consent restores the normal route and
+  App Lock policy immediately. This changes display-capture protection only,
+  never the App Lock access gate or storage-encryption boundary.
+- Unlock state must clear on timeout/background according to the final product
+  decision. Theme, locale or other configuration changes are not user
+  backgrounding events and must not relock an already-unlocked active session.
+  The timeout policy is evaluated only after a real background timestamp exists;
+  real app backgrounding still locks immediately under the current zero-timeout
+  App Lock policy.
+- User-initiated trusted external activities from Settings, such as opening the
+  privacy policy or Play Store rating page, do not relock an already-unlocked
+  active session on immediate return. The trusted-external marker is one-shot
+  and cleared when BeamDocs foregrounds again; ordinary backgrounding still
+  locks immediately.
+- The App Lock switch lives on the root Settings screen, so turning the gate on
+  or off is a one-tap action. Enabling still requires a configured device
+  credential and the system confirmation, and only persists on success.
+  Disabling is immediate and does not re-authenticate: reaching Settings already
+  requires an unlocked device, and App Lock is a UX/security gate, not
+  encryption, so a prompt on disable adds friction without closing a threat.
+- A confirmed credential in the enable flow must both persist the setting and
+  report the unlock, so the pending background timestamp from the credential
+  dialog is cleared. Without that, the zero-timeout policy gates the user
+  immediately after they authenticated. A real minimize-and-return after App
+  Lock is on must still lock immediately.
+
+---
+
+## Privacy-First Trust Layer Program
+
+Most trust-layer slices are now implemented and should be treated as baseline
+architecture. Use this table as the boundary map for regression protection and
+future changes. New trust-layer work still lands in small slices; do not combine
+backup encryption, local storage encryption, migration and App Lock in one PR.
+
+| Slice | Name | Scope | Exit gate |
+| ---: | --- | --- | --- |
+| 1 | Privacy Baseline | Remove direct Firebase/Crashlytics/BOM/plugin/metadata if present, confirm no real `INTERNET` or `ACCESS_NETWORK_STATE`, force `allowBackup=false`, keep analytics no-op/local. ML Kit may bring Firebase component/DataTransport runtime transitively only as a documented scanner/OCR exception. | Manifest/config tests, dependency check where useful, compile. |
+| 2 | Privacy Types And Logger | Add privacy-safe logger, allowlisted metadata, safe error codes, redacted value types and no raw `Exception.message` in UI/logs. | Redaction/unit tests, compile. |
+| 3 | Operational URI Boundary | Add `OperationalUri`/`RedactedUri`; block raw URI persistence and UI/debug leaks. | ViewModel/state tests and leak checks. |
+| 4 | SAF Export And FileProvider Hardening | Harden export/share/open paths, default export naming and FileProvider roots. | Share/export smoke or tests, manifest/provider review. |
+| 5 | SecureDocumentStore Interface First | Add gateway for PDF, thumbnail and OCR artifact reads/writes; wrap existing storage initially. | Existing behavior unchanged, repository tests. |
+| 6 | Keystore Envelope Encryption | Encrypt new local document binaries/artifacts only. No existing-data migration in this slice. | Key/error/fallback tests. |
+| 7 | Backup Format Skeleton | Define `.bdbak` limits, header, manifest schema and parser/writer bounds. | Compatibility and limit tests. |
+| 8 | Encrypted Backup Create | Add wipeable password type, PBKDF2-HMAC-SHA256 MVP KDF, AES-256-GCM per-entry encryption and nonce discipline. | Wrong password/tamper/nonce tests. |
+| 9 | Restore Staging | Validate encrypted backup into isolated staging before main-index commit. | Tamper/corruption/no-partial-commit tests. |
+| 10 | Restore Commit Merge-As-New | Commit restored documents as new items with collision-safe IDs/names. | Collision and failed-restore tests. |
+| 11 | Existing Storage Migration | Move existing PDF and thumbnail records into `SecureDocumentStore` with crash resume and rollback through an app-private migration journal. | Migration interruption and plaintext-leftover checks. |
+| 12 | SecurityGate And App Lock | Add unlock gate, timeout/background behavior and sensitive-screen `FLAG_SECURE`. | Lifecycle, route and screenshot-policy checks. |
+
+---
+
+## Secure Backup Format Constraints
+
+Target `.bdbak` constraints:
+
+- `MAX_ARCHIVE_BYTES = 2_147_483_648`
+- `MAX_MANIFEST_BYTES = 1_048_576`
+- `MAX_ENTRY_BYTES = 524_288_000`
+- `MAX_ENTRY_COUNT = 2_000`
+- `MAX_REF_LENGTH = 256`
+
+Header expectations:
+
+- magic
+- version
+- `kdfAlgorithm`
+- KDF params
+- salt
+- archive nonce/material as required by the final format
+- header covered as AES-GCM AAD
+
+Manifest expectations:
+
+- stable schema version
+- no raw OCR text
+- no raw entity values
+- no local app paths
+- no SAF URIs
+- no billing/Pro state
+- no DataStore dump
+- only restore-safe metadata and logical refs
+
+---
+
+## Logging And Diagnostics
+
+Privacy Types And Logger baseline:
+
+- Production code logs through `PrivacyLogger`; direct `Timber` usage is
+  limited to app bootstrap and the logger boundary.
+- Log calls accept `SafeErrorCode` plus `PrivacyMetadata` made from
+  allowlisted `PrivacySafeString` values.
+- Typed privacy metadata rejects unsafe keys instead of silently accepting or
+  dropping them.
+- `DocumentRef` is the log-safe document identity marker; raw document IDs,
+  paths, URIs, OCR snippets and user labels must not be logged.
+- Performance diagnostics may log timing events for app startup, list mapping,
+  thumbnail cache reuse, secure PDF materialization, viewer open/render, share
+  preparation, maintenance workers and scan/import commit steps. Allowed
+  metadata remains limited to durations, counts, enum-like statuses, booleans
+  and `DocumentRef.asMetadataValue()`.
+
+Allowed:
+
+- Stable error codes.
+- Allowlisted technical reason codes.
+- Counts, booleans and coarse status values.
+- Redacted local QA exports when explicitly requested.
+
+Forbidden:
+
+- Raw OCR text.
+- Document titles, file names, folder names or user-entered labels.
+- Entity values such as issuer, IBAN, amount, address, phone or email.
+- SAF URIs and local file paths.
+- Signature image data or placement internals.
+- Passwords, derived keys, salts/nonces tied to a user archive in logs.
+- Raw `Exception.message` in UI or logs.
+
+---
+
+## Google Play Data Safety Direction
+
+BeamDocs should aim for the narrowest truthful Data Safety posture:
+
+- No account required for core local scanning.
+- No BeamDocs document cloud.
+- No external analytics or crash SDK by default unless explicitly approved.
+- User-selected SAF providers may sync files according to the provider's own
+  behavior; BeamDocs must describe this as user-chosen export/backup, not
+  BeamDocs cloud.
+- Billing data is handled by Google Play Billing when Pro is implemented.
+- Current release billing boundary is intentionally fail-closed:
+  `ProAccessManager` may read stored entitlement and accept upgrade requests,
+  but production source sets must not contain fake Pro managers, hidden
+  entitlement toggles or manual Pro status mutation. Until Google Play Billing
+  is implemented, release upgrade requests do not unlock Pro locally.
+- Temporary Pro QA may layer an in-memory debuggable-build override behind
+  `ProAccessManager` so existing feature gates can be screenshot-tested as Pro.
+  This override must not persist to DataStore, must reset on app restart, must
+  be release-invisible and must not become a purchase/entitlement source.
+
+Before release, verify the Data Safety form against actual dependencies,
+permissions, logging, backup/export behavior and any diagnostic tooling.
+
+---
+
+## Security Checklist
+
+Before completing a security/privacy slice, check:
+
+- No new broad storage permission.
+- No new external network path for document data.
+- No raw sensitive values in logs, UI state strings, Room, DataStore or nav args.
+- Debug screenshot and Pro QA toggles are unavailable in release builds and do
+  not persist state across app restarts.
+- FileProvider exposes only intended paths.
+- Temporary files are cleaned on success/failure.
+- Destructive operations preserve confirmation/undo behavior where appropriate.
+- Backup/restore validates untrusted input and avoids partial commits.
+- Migration is resumable or explicitly safe to retry.
+- App Lock changes handle background/resume/deep-link behavior.
+- App Lock/background hardening clears readable PDF/thumbnail/OCR temp/scanner
+  UI caches where safe; do not treat debug `run-as` sandbox visibility as an
+  App Lock failure.
+- Notification copy and lock-screen preview behavior avoid raw sensitive values
+  when reminders or background status are touched.
+- Tests or manual checks match the touched boundary.
+
+---
+
+## Release Gates
+
+Security/privacy release gates:
+
+- Manifest privacy baseline is verified.
+- No release build includes debug-only model/runtime assets without approval.
+- No raw OCR/entity/path/URI/password leaks are known.
+- FileProvider roots are reviewed.
+- Backup/restore behavior is honest in UI copy.
+- App Lock is either not shipped or tested against bypass-prone lifecycle paths.
+- Due-date notification privacy is reviewed against lock-screen behavior.
+- Google Play Data Safety matches runtime behavior.
+- Final privacy/security risk note exists in release notes or project memory.

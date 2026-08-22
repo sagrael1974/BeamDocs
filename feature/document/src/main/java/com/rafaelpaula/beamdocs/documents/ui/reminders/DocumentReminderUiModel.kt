@@ -1,0 +1,117 @@
+package com.rafaelpaula.beamdocs.documents.ui.reminders
+
+import androidx.annotation.StringRes
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.FormatStyle
+
+data class DocumentReminderUiModel(
+    val reminderId: String,
+    val documentId: Long,
+    val title: String,
+    val documentName: String,
+    val dueDateIso: String,
+    val formattedDueDate: String,
+    val status: ReminderStatus
+)
+
+enum class ReminderStatus(
+    @StringRes val labelRes: Int,
+    val group: ReminderGroup
+) {
+    OVERDUE(R.string.reminder_status_overdue, ReminderGroup.OVERDUE),
+    TODAY(R.string.reminder_status_today, ReminderGroup.UPCOMING),
+    TOMORROW(R.string.reminder_status_tomorrow, ReminderGroup.UPCOMING),
+    UPCOMING(R.string.reminder_status_upcoming, ReminderGroup.UPCOMING),
+    LATER(R.string.reminder_status_later, ReminderGroup.LATER)
+}
+
+enum class ReminderGroup(@StringRes val titleRes: Int) {
+    OVERDUE(R.string.reminder_group_overdue),
+    UPCOMING(R.string.reminder_group_upcoming),
+    LATER(R.string.reminder_group_later)
+}
+
+data class ReminderGroupUiModel(
+    val group: ReminderGroup,
+    val reminders: List<DocumentReminderUiModel>
+)
+
+fun buildReminderUiModels(
+    reminders: List<DocumentReminder>,
+    documents: List<DocumentUiModel>,
+    today: LocalDate = LocalDate.now(),
+    includeMissingDocuments: Boolean = false
+): List<DocumentReminderUiModel> {
+    val documentsById = documents.associateBy { it.id }
+    return reminders
+        .filterNot { it.isPending }
+        .mapNotNull { reminder ->
+            val dueDate = reminder.dueDate.toLocalDateOrNull() ?: return@mapNotNull null
+            val document = documentsById[reminder.documentId]
+                ?: if (includeMissingDocuments) null else return@mapNotNull null
+            DocumentReminderUiModel(
+                reminderId = reminder.reminderId,
+                documentId = reminder.documentId,
+                title = reminder.title,
+                documentName = document?.displayName.orEmpty(),
+                dueDateIso = reminder.dueDate,
+                formattedDueDate = dueDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+                status = dueDate.toReminderStatus(today)
+            )
+        }
+}
+
+fun upcomingHomeReminders(
+    reminders: List<DocumentReminderUiModel>,
+    maxCount: Int = 3
+): List<DocumentReminderUiModel> =
+    reminders
+        .filter { it.isActiveHomeReminder() }
+        .sortedWith(homeReminderComparator())
+        .take(maxCount)
+
+fun activeHomeReminderCount(reminders: List<DocumentReminderUiModel>): Int =
+    reminders.count { it.isActiveHomeReminder() }
+
+fun groupedReminders(reminders: List<DocumentReminderUiModel>): List<ReminderGroupUiModel> =
+    ReminderGroup.entries.mapNotNull { group ->
+        val groupReminders = reminders
+            .filter { it.status.group == group }
+            .sortedBy { it.dueDateIso }
+        groupReminders.takeIf { it.isNotEmpty() }?.let {
+            ReminderGroupUiModel(group = group, reminders = it)
+        }
+    }
+
+private fun homeReminderComparator(): Comparator<DocumentReminderUiModel> =
+    compareBy<DocumentReminderUiModel> {
+        when (it.status.group) {
+            ReminderGroup.OVERDUE -> 0
+            ReminderGroup.UPCOMING -> 1
+            ReminderGroup.LATER -> 2
+        }
+    }.thenBy { it.dueDateIso }
+
+private fun DocumentReminderUiModel.isActiveHomeReminder(): Boolean =
+    status.group == ReminderGroup.OVERDUE || status.group == ReminderGroup.UPCOMING
+
+private fun LocalDate.toReminderStatus(today: LocalDate): ReminderStatus =
+    when {
+        isBefore(today) -> ReminderStatus.OVERDUE
+        isEqual(today) -> ReminderStatus.TODAY
+        isEqual(today.plusDays(1)) -> ReminderStatus.TOMORROW
+        !isAfter(today.plusDays(7)) -> ReminderStatus.UPCOMING
+        else -> ReminderStatus.LATER
+    }
+
+private fun String.toLocalDateOrNull(): LocalDate? =
+    try {
+        LocalDate.parse(this)
+    } catch (_: DateTimeParseException) {
+        null
+    }

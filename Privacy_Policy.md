@@ -1,6 +1,6 @@
 # Privacy Policy for BeamDocs
 
-**Last updated:** April 2026
+**Last updated:** June 2026
 
 Rafael Paula ("we", "us", or "our") built the BeamDocs app as a Free app. This SERVICE is provided by Rafael Paula at no cost and is intended for use as is.
 
@@ -11,15 +11,21 @@ This page is used to inform visitors regarding our policies with the collection,
 We do not upload, sync, or store your documents on any external servers. Your files remain completely private and under your control.
 
 ## 2. Information Collection and Use
-We do not collect any personally identifiable information (PII). However, the app uses third-party services that may collect anonymous data used to identify crashes and improve the app:
+BeamDocs does not collect personally identifiable information, document content,
+OCR text, analytics events, crash reports, or advertising identifiers.
 
-*   **Firebase Analytics:** We collect anonymous usage data (e.g., how often the scan feature is used) to help us understand how the app is performing and where we can improve it.
-*   **Firebase Crashlytics:** We collect anonymous crash reports to help us fix bugs and improve the stability of the app.
-
-We **do not** sell, rent, or share this data with any third parties for advertising or marketing purposes.
+The app does not include external analytics, crash reporting, advertising,
+tracking, or a BeamDocs cloud service. BeamDocs uses Google ML Kit components
+for document scanning and on-device text recognition, but the app removes
+network permissions and does not use those components to upload your documents,
+OCR text, analytics events, or crash reports. Documents stay on your device
+unless you explicitly export, share, or back them up to a destination you choose.
 
 ## 3. Security
-We value your trust in providing us your information, thus we are striving to use commercially acceptable means of protecting it. The app strictly enforces HTTPS for any network communication (e.g., sending crash logs to Google Firebase) to ensure data integrity and security.
+BeamDocs is designed as a local-first document app. Local document storage,
+export, backup, restore, and App Lock behavior are implemented to avoid exposing
+raw document content, OCR text, file paths, or backup passwords through logs,
+diagnostics, or unintended sharing surfaces.
 
 ## 4. Changes to This Privacy Policy
 We may update our Privacy Policy from time to time. Thus, you are advised to review this page periodically for any changes. We will notify you of any changes by posting the new Privacy Policy on this page.

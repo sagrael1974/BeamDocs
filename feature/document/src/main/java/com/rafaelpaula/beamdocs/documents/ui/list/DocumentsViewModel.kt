@@ -1,0 +1,314 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
+import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * The documents list workspace: screen state, the event channel and which action runs when.
+ *
+ * The read side lives in [DocumentsListStreams]; the write side is split by responsibility across
+ * [DocumentsDocumentActions], [DocumentsFolderActions] and [DocumentsStartupMaintenance]. Each of
+ * them receives [events] as a call parameter rather than returning its events, because the order
+ * in which an action announces itself is behaviour: a move clears the selection after it has been
+ * announced, a folder delete leaves the filter before it is announced, and a document delete
+ * leaves the selection before its count is announced.
+ */
+@HiltViewModel
+class DocumentsViewModel @Inject constructor(
+    private val repository: DocumentsRepository,
+    private val listStreams: DocumentsListStreams,
+    private val documentActions: DocumentsDocumentActions,
+    private val folderActions: DocumentsFolderActions,
+    private val startupMaintenance: DocumentsStartupMaintenance,
+    private val telemetry: DocumentsListTelemetry,
+    private val settingsRepository: DocumentSettingsRepository,
+    private val analytics: AnalyticsTracker
+) : ViewModel() {
+
+    init {
+        startupMaintenance.schedule(viewModelScope)
+    }
+
+    private val emitter = DocumentsListEventEmitter()
+    val events = emitter.events
+
+    val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    fun trackUpsellShown(source: String) {
+        analytics.trackUpsellShown(source)
+    }
+
+    fun trackUpsellClicked(source: String) {
+        analytics.trackUpsellClicked(source)
+    }
+
+    private val _sortOrder = MutableStateFlow(SortOrder.DATE_DESC)
+    val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
+
+    fun setSortOrder(order: SortOrder) {
+        _sortOrder.value = order
+    }
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    fun setSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    private val _selectedDocumentIds = MutableStateFlow<Set<Long>>(emptySet())
+    val selectedDocumentIds: StateFlow<Set<Long>> = _selectedDocumentIds.asStateFlow()
+
+    private val _currentFilter = MutableStateFlow<FolderFilter>(FolderFilter.All)
+    val currentFilter: StateFlow<FolderFilter> = _currentFilter.asStateFlow()
+
+    private val _categoryFilter = MutableStateFlow<String?>(null)
+    val categoryFilter: StateFlow<String?> = _categoryFilter.asStateFlow()
+    private val _quickFilter = MutableStateFlow<QuickFilter?>(null)
+    val quickFilter: StateFlow<QuickFilter?> = _quickFilter.asStateFlow()
+    private val _topLevelMode = MutableStateFlow(DocumentsTopLevelMode.Home)
+
+    fun setTopLevelMode(mode: DocumentsTopLevelMode) {
+        _topLevelMode.value = mode
+    }
+
+    fun enterTopLevel(mode: DocumentsTopLevelMode) {
+        _topLevelMode.value = mode
+        _searchQuery.value = ""
+        _currentFilter.value = FolderFilter.All
+        _categoryFilter.value = null
+        _quickFilter.value = null
+        clearSelection()
+    }
+
+    fun enterDocumentList(filter: DocumentListFilter) {
+        _topLevelMode.value = DocumentsTopLevelMode.Home
+        _searchQuery.value = ""
+        _currentFilter.value = when (filter) {
+            DocumentListFilter.ALL,
+            DocumentListFilter.RECENT -> FolderFilter.All
+            DocumentListFilter.UNASSIGNED -> FolderFilter.Unfiled
+        }
+        _categoryFilter.value = null
+        _quickFilter.value = when (filter) {
+            DocumentListFilter.ALL,
+            DocumentListFilter.UNASSIGNED -> null
+            DocumentListFilter.RECENT -> QuickFilter.Recent
+        }
+        clearSelection()
+    }
+
+    private val thumbnailResolver = DocumentThumbnailResolver(
+        scope = viewModelScope,
+        repository = repository
+    )
+    val resolvedThumbnails: StateFlow<Map<Long, ResolvedThumbnail>> = thumbnailResolver.resolvedThumbnails
+    val inFlightThumbnails: StateFlow<Set<ThumbnailRequestKey>> = thumbnailResolver.inFlightThumbnails
+
+    private var fullLibraryStatePrewarmStarted = false
+
+    val folders: StateFlow<List<FolderItem>> = folderActions.observeFolders()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val uiState: StateFlow<DocumentsUiState> = listStreams.library(
+        scope = viewModelScope,
+        inputs = DocumentsListStreamInputs(
+            searchQuery = searchQuery,
+            sortOrder = sortOrder,
+            topLevelMode = _topLevelMode,
+            folderFilter = currentFilter,
+            categoryFilter = categoryFilter,
+            quickFilter = quickFilter,
+            folders = folders,
+            thumbnails = resolvedThumbnails
+        ),
+        onEmission = ::updateCurrentThumbnailRefs
+    )
+
+    val homeUiState: StateFlow<DocumentsUiState> = listStreams.home(
+        scope = viewModelScope,
+        folders = folders,
+        thumbnails = resolvedThumbnails,
+        onEmission = ::updateCurrentThumbnailRefs
+    )
+
+    private fun updateCurrentThumbnailRefs(
+        documents: List<DocumentItem>,
+        isCompleteLibrary: Boolean
+    ) {
+        thumbnailResolver.updateCurrentThumbnailRefs(
+            documents = documents,
+            isCompleteLibrary = isCompleteLibrary
+        )
+    }
+
+    fun prewarmFullLibraryState() {
+        if (fullLibraryStatePrewarmStarted) return
+        fullLibraryStatePrewarmStarted = true
+        viewModelScope.launch {
+            uiState.collect { }
+        }
+    }
+
+    fun onRouteEntered(mode: DocumentsTopLevelMode, filterKey: String?) {
+        telemetry.routeEntered(mode, filterKey)
+    }
+
+    fun onListFirstDraw(mode: DocumentsTopLevelMode, filterKey: String?) {
+        telemetry.listFirstDraw(mode, filterKey)
+    }
+
+    fun onThumbnailLoadFailed(documentId: Long, thumbnailRef: String) {
+        thumbnailResolver.onThumbnailLoadFailed(documentId, thumbnailRef)
+    }
+
+    fun requestThumbnail(documentId: Long, thumbnailRef: String?) {
+        thumbnailResolver.requestThumbnail(documentId, thumbnailRef)
+    }
+
+    fun invalidateReadableThumbnailCache() {
+        thumbnailResolver.invalidateReadableThumbnailCache()
+    }
+
+    fun onAction(action: DocumentsAction) {
+        when (action) {
+            is DocumentsAction.DeleteClick ->
+                launchAction { documentActions.requestDeleteConfirmation(emitter, listOf(action.id)) }
+            is DocumentsAction.ToggleSelection -> toggleSelection(action.id)
+            is DocumentsAction.ClearSelection -> clearSelection()
+            is DocumentsAction.BulkMoveOpened -> analytics.trackBulkMoveOpened(_selectedDocumentIds.value.size)
+            is DocumentsAction.SingleMoveOpened -> analytics.trackSingleMoveOpened()
+            is DocumentsAction.MoveToFolder -> withSelection { ids ->
+                folderActions.moveSelection(
+                    events = emitter,
+                    ids = ids,
+                    folderId = action.folderId,
+                    clearSelection = ::clearSelection
+                )
+            }
+            is DocumentsAction.CreateAndMoveToFolder -> withSelection { ids ->
+                folderActions.createAndMoveSelection(
+                    events = emitter,
+                    ids = ids,
+                    name = action.name,
+                    clearSelection = ::clearSelection
+                )
+            }
+            is DocumentsAction.MoveDocumentToFolder ->
+                launchAction { folderActions.moveDocument(emitter, action.documentId, action.folderId) }
+            is DocumentsAction.CreateAndMoveDocumentToFolder ->
+                launchAction { folderActions.createAndMoveDocument(emitter, action.documentId, action.name) }
+            is DocumentsAction.DeleteSelected ->
+                withSelection { ids -> documentActions.requestDeleteConfirmation(emitter, ids) }
+            is DocumentsAction.ShareSelected ->
+                withSelection { ids -> documentActions.share(emitter, ids, asSelection = true) }
+            is DocumentsAction.ShareClick ->
+                launchAction { documentActions.share(emitter, listOf(action.document.id), asSelection = false) }
+            is DocumentsAction.ConfirmDelete -> launchAction {
+                documentActions.confirmDelete(emitter, action.ids) { deleted ->
+                    _selectedDocumentIds.value -= deleted.toSet()
+                }
+            }
+            is DocumentsAction.ToggleFavorite ->
+                launchAction { documentActions.toggleFavorite(emitter, action.id, action.isFavorite) }
+            is DocumentsAction.SetFilter -> _currentFilter.value = action.filter
+            is DocumentsAction.RequestDeleteFolder ->
+                launchAction { folderActions.requestDelete(emitter, action.folder) }
+            is DocumentsAction.ConfirmDeleteFolder -> launchAction {
+                folderActions.confirmDelete(emitter, action.folderId) {
+                    leaveFilterOnDeletedFolder(action.folderId)
+                }
+            }
+            is DocumentsAction.RenameFolder ->
+                launchAction { folderActions.rename(emitter, action.folderId, action.newName) }
+            is DocumentsAction.SetFolderPinned -> launchAction {
+                folderActions.setPinned(
+                    events = emitter,
+                    folderId = action.folderId,
+                    pinned = action.pinned,
+                    currentPinnedCount = folders.value.count { it.isPinned }
+                )
+            }
+            is DocumentsAction.CreateFolder ->
+                launchAction { folderActions.create(emitter, action.name) }
+            is DocumentsAction.CreateFolderFromSearch ->
+                launchAction { folderActions.createFromSearch(emitter, action.query, folders.value) }
+            is DocumentsAction.SetCategoryFilter -> _categoryFilter.value = action.category
+            is DocumentsAction.SetQuickFilter -> _quickFilter.value = action.filter
+            is DocumentsAction.DeleteReminder ->
+                launchAction { documentActions.deleteReminder(emitter, action.reminderId) }
+
+            is DocumentsAction.SignNow -> launchAction { documentActions.sign(emitter, action.id) }
+
+            else -> Unit // Handled by Route
+        }
+    }
+
+    private fun launchAction(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
+    }
+
+    /**
+     * The selection is read when the action is dispatched, not when its coroutine starts, so an
+     * action always operates on the rows that were selected when the user triggered it.
+     */
+    private fun withSelection(block: suspend (List<Long>) -> Unit) {
+        val ids = _selectedDocumentIds.value.toList()
+        viewModelScope.launch { block(ids) }
+    }
+
+    /** A filter pointing at a folder that no longer exists falls back to the full library. */
+    private fun leaveFilterOnDeletedFolder(folderId: Long) {
+        val current = _currentFilter.value
+        if (current is FolderFilter.Folder && current.id == folderId) {
+            _currentFilter.value = FolderFilter.All
+        }
+    }
+
+    private fun toggleSelection(id: Long) {
+        val current = _selectedDocumentIds.value
+        val updated = if (current.contains(id)) {
+            current - id
+        } else {
+            current + id
+        }
+        _selectedDocumentIds.value = updated
+        when {
+            current.isEmpty() && updated.isNotEmpty() -> analytics.trackSelectionStarted(updated.size)
+            current.isNotEmpty() && updated.isEmpty() -> analytics.trackSelectionCleared(current.size)
+        }
+    }
+
+    private fun clearSelection() {
+        val currentCount = _selectedDocumentIds.value.size
+        _selectedDocumentIds.value = emptySet()
+        if (currentCount > 0) {
+            analytics.trackSelectionCleared(currentCount)
+        }
+    }
+}
+
+enum class SortOrder {
+    DATE_DESC,
+    DATE_ASC,
+    NAME_ASC,
+    NAME_DESC,
+    PAGE_COUNT_DESC
+}
