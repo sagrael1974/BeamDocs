@@ -148,6 +148,11 @@ fun NavGraph(
         appLockState = appLockState,
         scanState = scanState
     )
+    ReminderDeepLinkEffect(
+        startupState = startupState,
+        documentAcquisitionInProgress = documentAcquisitionInProgress,
+        navController = navController
+    )
     ShellBackHandlers(
         scanFlow = scanFlow,
         startupState = startupState,

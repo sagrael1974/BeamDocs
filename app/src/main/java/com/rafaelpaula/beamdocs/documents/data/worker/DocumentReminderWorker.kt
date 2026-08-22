@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
-import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -11,6 +10,7 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.notifications.DocumentReminderChannel
 import com.rafaelpaula.beamdocs.core.notifications.NotificationPermission
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkIntent
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
@@ -29,6 +29,7 @@ class DocumentReminderWorker @AssistedInject constructor(
         if (!NotificationPermission.canPost(context)) return Result.success()
 
         ensureChannel()
+        val notificationId = reminder.notificationId()
         val privateText = context.getString(R.string.reminder_notification_private_body)
         val notification = NotificationCompat.Builder(context, DocumentReminderChannel.ID)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -36,12 +37,18 @@ class DocumentReminderWorker @AssistedInject constructor(
             .setContentText(privateText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(privateText))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setContentIntent(context.launchPendingIntent())
+            .setContentIntent(
+                ReminderDeepLinkIntent.pendingIntent(
+                    context = context,
+                    documentId = reminder.documentId,
+                    notificationId = notificationId
+                )
+            )
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        NotificationManagerCompat.from(context).notify(reminder.notificationId(), notification)
+        NotificationManagerCompat.from(context).notify(notificationId, notification)
         return Result.success()
     }
 
@@ -53,16 +60,6 @@ class DocumentReminderWorker @AssistedInject constructor(
         context = context,
         channelName = context.getString(R.string.reminder_notification_channel_name)
     )
-
-    private fun Context.launchPendingIntent(): PendingIntent? {
-        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return null
-        return PendingIntent.getActivity(
-            this,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
 
     private fun com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder.notificationId(): Int =
         reminderId.hashCode()
