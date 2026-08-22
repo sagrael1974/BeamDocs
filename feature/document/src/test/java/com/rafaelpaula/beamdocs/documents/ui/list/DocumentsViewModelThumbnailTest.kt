@@ -879,18 +879,6 @@ private class FakePendingScanSessionRepository : PendingScanSessionRepository {
         activeLeaseUntil: Long
     ) = Unit
 
-    override suspend fun attachFinalizedArtifacts(
-        sessionId: String,
-        documentId: Long,
-        thumbnail: DocumentThumbnailRef?,
-        updatedAt: Long
-    ) = Unit
-
-    override suspend fun markFinalized(
-        sessionId: String,
-        documentId: Long,
-        updatedAt: Long
-    ) = Unit
     override suspend fun deleteSession(sessionId: String) = Unit
     override suspend fun cleanupExpiredSessions(nowMillis: Long): PendingScanSessionCleanupResult =
         PendingScanSessionCleanupResult(deletedSessionCount = 0)

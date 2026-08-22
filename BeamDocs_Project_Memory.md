@@ -5,9 +5,6 @@ Last updated: 2026-07-26
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
 
-- Notion `BeamDocs Design Roadmap Kanban` for active task status, priorities,
-  owners, QA notes and Definition of Done:
-  `https://www.notion.so/c1c3a7dd01b64f0ca6157eca9be4b737`
 - `BeamDocs_Roadmap.md` for phase sequencing and broader roadmap context.
 - `BeamDocs_App_Flow.md` when navigation or workflow behavior is relevant.
 - `BeamDocs_UI_System.md` for UI scale, spacing, typography, component
@@ -29,8 +26,9 @@ Do not write every update everywhere:
 - Reusable engineering discipline belongs in `BeamDocs_Development_Rules.md`.
 - Workflow/navigation changes belong in `BeamDocs_App_Flow.md`.
 - Sequencing, phase or epic priority changes belong in `BeamDocs_Roadmap.md`.
-- Active task status, QA notes, Definition of Done, ownership, priorities and
-  blockers belong in Notion when the task requires board synchronization.
+- Active task status, QA notes and release checklists belong in the relevant
+  repository plan or `docs/qa/` unless Rafael explicitly asks to synchronize an
+  external board.
 
 ## Product Baseline
 
@@ -61,12 +59,11 @@ Current product decisions:
   Settings-owned `settings/freeProInfo`. The Settings variant is informational,
   reads existing legal Pro entitlement only to display status, closes with
   back/Done, and must not mark first-run as seen.
-- The 2026-07-04 `BeamDocs Redesign Plan - Final Consolidated Implementation
-  Slices` is the current redesign source of truth. When it conflicts with older
-  mockups, brainstorm docs or historical notes, the consolidated plan wins for
-  future redesign slices. Existing production code may lag until the relevant
-  slice lands; do not treat older implemented navigation as a reason to
-  reinterpret the target.
+- A redesign plan is an implementation reference, not a standing override.
+  Promote accepted product, flow and UI decisions to this file,
+  `BeamDocs_App_Flow.md` or `BeamDocs_UI_System.md` before treating them as
+  current. Existing production code may lag the documented target until the
+  relevant slice lands.
 - Redesign terminology is standardized for user-facing copy: bottom navigation
   destination labels are `Start`, `Foldery`, `Ulubione` and `Ustawienia`.
   `Skanuj` remains the separate shell action label/semantics rather than a
@@ -869,12 +866,9 @@ Current product decisions:
 
 ## Planning State
 
-Active operational board:
-- Notion: `BeamDocs Design Roadmap Kanban`
-
-Roadmap file role:
-- Keep `BeamDocs_Roadmap.md` compact and status-aware.
-- Completed work should become baseline, not a task to redo.
+Planning source:
+- `BeamDocs_Roadmap.md` owns phase sequencing and active priorities.
+- Completed work becomes baseline, not a task to redo.
 
 Current phase baseline:
 - Phase 3 P0/P0a touch target/layout foundation is done.
@@ -883,8 +877,8 @@ Current phase baseline:
 - P3 direct scan flow is done and user-verified.
 - P4 PostScanReview check/decide/save is implemented in slices and continues
   through visual/font-scale polish.
-- P5/P6 polish baseline is implemented. The P6 screenshot/font-scale QA card
-  was closed in Notion after device smoke on 2026-05-28.
+- P5/P6 polish baseline is implemented; durable coverage is in
+  `docs/qa/release-qa-matrix.md`.
 - Ongoing redesign polish is now tracked on targeted PostScan, Detail,
   Paywall, Signature and Settings cards.
 - P0b token cleanup is now partially implemented as a consistency baseline:
@@ -895,11 +889,8 @@ Current phase baseline:
   Home/list token surfaces, recent/list row large-font fixes, PostScanReview
   and active Detail token rhythm, sheet/dialog token consistency, and
   Paywall/Signature token polish are now part of the baseline.
-- P0b Slice 05/06 were committed in `26e5988` (`Polish modal and signature UI
-  tokens`). Slice 05/06 Notion cards are `Done`; the parent P0b cleanup card
-  stays `In Progress / P1` because token cleanup remains incremental.
-- P0b execution is split in Notion into one-intent slice cards. Before each
-  slice, list expected touched components and intended token replacements.
+- P0b token cleanup remains incremental. Before each slice, list expected
+  touched components and intended token replacements.
   Do not redesign screens, extract new shared components, change primary action
   priority, or expand a slice just because similar values exist elsewhere.
 - Design-only follow-up cards can sit in `Backlog / P2` when not actively being
@@ -1788,118 +1779,27 @@ passed. Use `--no-daemon` when stability matters.
 Reference device:
 - `7280e13d` / A065 / Android 16.
 
-P6 QA status from 2026-05-28:
-- `compileDebugKotlin` passed.
-- `installDebug` passed.
-- Font scale 2.0 screenshot QA was run on Home, Home Free, Home DE, Detail,
-  Detail menu, Settings, Paywall and Signature.
-- Artifacts are under `qa_p6_phone/`.
-- The P6 Notion card is `Done`; latest pushed implementation commit is
-  `6e49dde` on PR #4.
-- Local QA screenshot/XML artifacts remain uncommitted scratch files.
-- Fixed during QA:
-  - German Home CTA at 200% no longer truncates to `Dokume`.
-  - Detail secondary actions at 200% stack vertically instead of breaking long
-    labels in narrow tiles.
-- Remaining polish:
-  - Paywall content can tuck under sticky bottom bar at 200%.
-  - Signature save button becomes very tall at 200%.
-- Phone font scale was restored to 1.0 after QA.
+Use `docs/qa/release-qa-matrix.md` for durable device/release coverage and Git
+history for completed QA narratives. Keep only current blockers or active QA
+risks in this file.
 
-Design consistency QA from 2026-05-30:
-- Commit `e4c6f29` (`Refine Beam UI consistency tokens`) was pushed to
-  `origin/codex-ocr-smart-quality-pass`.
-- `compileDebugKotlin`, `installDebug` and `git diff --check` passed.
-- Device smoke ran on `7280e13d` / A065 in German at font scale 1.0, 1.5 and
-  2.0.
-- Checked Settings, theme sheet, Detail preview/OCR copy actions, rename dialog,
-  move-folder dialog and Signature screen.
-- Fixed during QA: the Settings signature row now stacks its CTA below copy so
-  German text does not collide with the action at large font scale.
-- Phone font scale was restored to 1.0 after QA.
-- PostScan fresh scan/import flow QA was intentionally left for Rafael to test
-  later; do not mark sticky save / pending-scan QA fully closed from this pass
-  alone.
+Current device-QA constraints:
+- Validate touched UI at Polish/German and 150%/200% font scale when practical.
+- The reference A065 device remains useful, but a successful smoke on it is not
+  a release-wide claim.
 
-PostScan fresh QA closure from 2026-06-02:
-- Rafael completed fresh device QA for the PostScan scan/import review loop:
-  normal scan, PDF import, sticky `Save document`, folder picker/create folder,
-  preview/share/print, discard confirmation and pending-draft cleanup.
-- PL/DE and 150%/200% font-scale checks passed where layout was relevant.
-- Fixes from this QA stayed narrow: empty Home large-font wrapping/scrolling,
-  Settings signature CTA stacking, shorter signature CTA/local-signature copy
-  across locales, and Dutch apostrophe fixes for `pagina's` / `PDF's`.
-- Verification passed after fixes: `:app:compileDebugKotlin --console=plain`
-  and `git diff --check` on touched files. Rafael confirmed all device checks
-  passed without remaining PostScan blockers.
+Smart Recognition V1 current baseline:
+- Final user-visible decisions remain rule-based. Release binds
+  `NoOpDocumentTypeModelClassifier`; LiteRT/model assets are debug/benchmark
+  only until a real redacted-fixture benchmark justifies release inclusion.
+- Classifier, correction-memory and benchmark work stays local, privacy-safe and
+  must not persist or log raw OCR, entity values, document names, paths or URIs.
 
-PendingScanSession Slice 4/5 QA from 2026-06-21:
-- Device logs for scan/import showed staged preview rendering succeeded through
-  the local PDF renderer, then the UI regressed to a spinner when finalization
-  changed the session state to `FINALIZED`. The fix keeps review content
-  visible across `READY_FOR_REVIEW`, `FINALIZING`, `FINALIZED` and
-  `FINALIZE_FAILED`, preserves already-rendered preview state and accepts a
-  pending render result if finalization wins the race.
-- Verification passed: `:feature:postscan:testDebugUnitTest --console=plain`,
-  `:app:compileDebugKotlin --console=plain` and `git diff --check`. Rafael
-  confirmed on device that scan/import preview now works.
-
-P0b Slice 03/04 QA from 2026-05-31:
-- Slice 03 Home/list token surfaces were implemented in `BeamUi`,
-  `DocumentCard`, `HomeDocumentRow`, `HomeFolderRow` and `HomeQuickFilters`.
-- Fixed during QA: Home recent rows and search/list document cards now keep
-  folder/OCR/status pills readable at 200% font scale by giving metadata pills
-  full row/card width where needed.
-- Slice 04 PostScanReview + Detail token rhythm was implemented in the active
-  PostScanReview and Detail paths without changing save/discard/OCR/detail
-  behavior.
-- `git diff --check` and `compileDebugKotlin` passed; Rafael manually confirmed
-  the touched Home/list, PostScanReview and Detail surfaces looked good.
-- Unrelated `.idea`, `AGENTS.md`, QA screenshots/exports and design archive
-  scratch files were intentionally left out of scope.
-
-P0b Slice 05/06 closure from 2026-06-01:
-- Slice 05 cleaned folder/sort/rename/delete modal token consistency in the
-  targeted sheet/dialog files without changing validation, destructive
-  semantics, selected folder state or action order. Shared/global dialogs were
-  left untouched when the visual contract was outside the slice.
-- Slice 06 cleaned Paywall/Signature UI token usage without touching billing,
-  pricing copy, analytics, navigation, repository, save/sign flow or signature
-  placement math.
-- During Rafael's phone QA, Signature bottom actions were found clipped and the
-  saved-signature state did not show the document preview clearly enough. The
-  follow-up fix separated scrollable content from bottom actions, added
-  navigation-bar padding and kept the preview visible with a stable height.
-- Verification passed: `git diff --check` and `:app:compileDebugKotlin
-  --console=plain`. Rafael manually confirmed the fixed Signature screen on
-  device. Slice 05/06 cards were updated in Notion and moved to `Done`.
-- Commit `26e5988` contains only the scoped Slice 05/06 code files. Parked
-  `.idea`, `AGENTS.md`, QA artifacts and design archive files remain
-  uncommitted scratch/unrelated changes.
-
-Smart Recognition V1 Shadow Slice B closure from 2026-06-01:
-- Added `document_type_v1` offline training pipeline: pinned Python
-  requirements, repo-local `.venv` workflow, synthetic training manifest and
-  fixtures, Kotlin/JVM contract/feature export, Python training/conversion, and
-  generated `.tflite` asset.
-- The generated contract and metrics live under `ml/document_type_v1/`; the
-  final model asset lives at `app/src/main/assets/models/document_type_v1.tflite`
-  and is packaged as `assets/models/document_type_v1.tflite`.
-- Verification passed: export test with
-  `-Dbeamdocs.exportDocumentTypeModel=true`, training script, targeted
-  `documents.domain.intelligence.*` unit tests, `:app:compileDebugKotlin
-  --console=plain`, `:app:assembleDebug --console=plain`, APK asset inspection
-  and `git diff --check`.
-- Final Smart Recognition behavior is unchanged: `NoOpDocumentTypeModelClassifier`
-  remains the runtime default, benchmark model columns still report `NO_SIGNAL`,
-  and no Android LiteRT/TFLite dependency was added. The Slice B Notion card is
-  `Done`; the parent epic remains `In Progress / P1` until Slice C and QA gate
-  are complete.
-
-Smart Recognition V1 Shadow Slice C closure from 2026-06-01:
-- Added Android LiteRT Interpreter runtime binding for `document_type_v1.tflite`
-  as a shadow-only signal. DI now uses `LiteRtDocumentTypeModelClassifier`; the
-  NoOp classifier remains available for tests/fallbacks.
+### Smart Recognition implementation baseline
+- Debug/benchmark-only implementation: DI uses the Android LiteRT Interpreter runtime binding for
+  `document_type_v1.tflite` as a shadow-only signal. Release DI binds
+  `NoOpDocumentTypeModelClassifier`; LiteRT remains available only for
+  debug/benchmark tests and fallbacks.
 - Runtime is lazy and failure-safe: initialization or inference failure returns
   `null` without blocking document analysis or app startup, and repeated failures
   are suppressed after the runtime is disabled. Logs stay technical and do not
@@ -1962,9 +1862,9 @@ Smart Recognition V1 Shadow Slice C closure from 2026-06-01:
   synthetic entity-like values. The report is test/QA local only and does not
   change runtime Smart Recognition, UI wiring, model influence or logging.
 
-Correction Memory V2 closure from 2026-06-01:
-- `Correction Memory V2 - Shadow + Folder` is implemented and marked Done in
-  Notion. It added V2 Room storage/migration, DAO support, privacy-safe
+Correction Memory V2 current baseline:
+- `Correction Memory V2 - Shadow + Folder` is implemented. It added V2 Room
+  storage/migration, DAO support, privacy-safe
   normalizers, repository APIs, shadow title-pattern learning, V2 folder
   ranking, pruning and demotion by memory `sourceRuleId`, while preserving the
   V4.0 folder-memory fallback.
@@ -1975,17 +1875,17 @@ Correction Memory V2 closure from 2026-06-01:
   suggestions require a clear winner and fall back to V4.0 memory, category
   preference, category aliases/defaults or no folder when confidence is weak,
   tied or demoted.
-- `Correction Memory V2 - Learned Title Proposal` is implemented and marked
-  Done in Notion. Learned title memory is now surfaced only as an explicit
+- `Correction Memory V2 - Learned Title Proposal` is implemented. Learned title
+  memory is now surfaced only as an explicit
   proposal to accept in PostScanReview/Detail when the signal is strong
-  (`positiveCount >= 3`, score `>= 80`, score gap `>= 20`, zero negatives and
+  (`positiveCount >= 3`, score `>= 75`, score gap `>= 20`, zero negatives and
   matching safe title pattern). BeamDocs does not automatically overwrite the
   document name.
 - Localized learned-title strings were added for EN/PL/DE/ES/FR/IT/NL/PT.
   Screenshot QA was deferred because this was a narrow proposal/string slice;
   PL/DE label length should still be checked during the next visual QA pass.
-- `Correction Memory V2 - Pro Auto-Prefill` is implemented and marked Done in
-  Notion after Rafael approved the Slice 3 direction. For Pro users only,
+- `Correction Memory V2 - Pro Auto-Prefill` is implemented after Rafael
+  approved the Slice 3 direction. For Pro users only,
   PostScanReview can auto-fill the pending document name when a learned title
   signal is very strong: proposal gate passed, positive count >= 5, score >=
   90, score gap >= 25 and zero negatives. Saving an untouched auto-filled title
@@ -2023,22 +1923,9 @@ Correction Memory V2 closure from 2026-06-01:
   titles have similar strength, BeamDocs should suppress auto-prefill/proposal
   rather than guessing.
 
-P6 required screenshot QA still includes broader matrix coverage:
-- Empty Home PL light/dark.
-- Populated Home PL/DE.
-- Search active and empty result.
-- Quick filter empty with reset CTA.
-- Home Scan direct to ML Kit and PDF import discoverability.
-- PostScanReview normal/free/import, quick actions and discard cleanup.
-- Paywall per source, PL/DE, 360px width, light/dark, 150%/200%.
-- Sign flow first-time, saved signature, signed copy detail.
-
-Release QA Slice 7 now has a durable repo checklist at
-`docs/qa/release-qa-matrix.md`. Use it for the final light/dark, PL/DE,
-360dp-class width, 100/150/200% font-scale, core workflow and trust/App Lock
-pass. The checklist is implemented; executing the full matrix remains a release
-candidate activity and should produce small follow-up fixes rather than broad
-in-pass redesign.
+Release QA uses `docs/qa/release-qa-matrix.md` for light/dark, PL/DE,
+360dp-class width, 100/150/200% font scale, core workflow and trust/App Lock.
+Treat it as a release-candidate activity; keep follow-up fixes narrow.
 
 ## Open Follow-Ups
 
@@ -2125,6 +2012,6 @@ Important P1 follow-ups:
 ## Historical Notes Policy
 
 Do not re-add long chronological logs to this file. If detailed history is
-needed, use git history, Notion cards and `BeamDocs_Roadmap.md`. This file
+needed, use Git history and committed plan documents. This file
 should answer: what BeamDocs is now, what decisions are current, what patterns
 to follow, and how to verify changes.

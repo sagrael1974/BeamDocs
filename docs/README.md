@@ -4,9 +4,26 @@ BeamDocs documentation is organized for progressive disclosure. Start with the
 smallest file that can answer the task, then load deeper context only when the
 work requires it.
 
+## Authority And Maintenance
+
+`AGENTS.md` is the entry map, not a second rulebook. The owner documents are:
+
+- `BeamDocs_Project_Memory.md` for current cross-cutting product decisions.
+- `BeamDocs_App_Flow.md` for production navigation and workflow.
+- `BeamDocs_UI_System.md` for reusable UI decisions and design QA.
+- `BeamDocs_Security_Privacy_Architecture.md` for privacy/security boundaries.
+- `BeamDocs_Development_Rules.md` for engineering rules and verification.
+- `BeamDocs_Roadmap.md` for sequencing only.
+
+An explicit `supersedes` decision in an owner document wins. A plan is an
+implementation reference until its accepted decision is promoted to an owner
+document. `AI_LESSONS.md` contains only short recurring agent-failure patterns;
+it must not become a second product or UI specification.
+
 ## Agent And Harness
 
 - `AGENTS.md` - short agent map and repository entry point.
+- `AI_LESSONS.md` - short, expiring lessons from recurring agent failures.
 - `docs/codex/PROJECT_HARNESS.md` - Codex-ready local development harness.
 - `docs/codex/BEAMDOCS_PRODUCT_ARCHITECTURE_BRIEF.md` - product, privacy,
   Android-only MVP, architecture-risk and review-file briefing.
@@ -46,6 +63,9 @@ work requires it.
 
 ## Design
 
+- `docs/design/ARCHITECTURE_CLEANUP_PLAN.md` - sliced plan for dispatcher
+  ownership, the missing use-case layer, single implementation sites for
+  protected rules, module hygiene and the architecture gates.
 - `docs/design/BeamDocs_Color_Migration_Slice_0_Inventory.md` - inventory and
   semantic migration map for the Obsidian + Mint + Indigo color migration.
 - `docs/design/BeamDocs_Design_Principles.md` - BeamDocs-specific product UI

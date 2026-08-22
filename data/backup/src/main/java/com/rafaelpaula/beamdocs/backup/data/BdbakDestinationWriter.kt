@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.backup.data
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.VisibleForTesting
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.OutputStream
@@ -21,7 +22,7 @@ import javax.inject.Singleton
  * reachable parent; a remembered tree does.
  */
 @Singleton
-class BdbakDestinationWriter internal constructor(
+class BdbakDestinationWriter @VisibleForTesting constructor(
     private val documentTree: BackupDocumentTree
 ) {
     @Inject

@@ -4,13 +4,13 @@ This file is the canonical workflow map for BeamDocs navigation and background
 processes. Keep product decisions in `BeamDocs_Project_Memory.md` and execution
 order in `BeamDocs_Roadmap.md`.
 
-## Redesign Source Of Truth
+## Redesign Decisions
 
-The 2026-07-04 `BeamDocs Redesign Plan - Final Consolidated Implementation
-Slices` is the canonical target for upcoming redesign work. If this file's
-older flow notes conflict with that consolidated plan, the consolidated plan
-wins for future slices. Existing route/code names may still use `Home`,
-`Folders` and `Settings`, but user-facing redesign copy should use `Start`,
+This file owns production navigation and workflow behavior. A redesign plan is
+an implementation reference until its accepted decision is promoted here or to
+`BeamDocs_UI_System.md`; it must not silently override an explicit current
+decision in either owner document. Existing route/code names may still use
+`Home`, `Folders` and `Settings`, but user-facing redesign copy uses `Start`,
 `Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu` and `Folder`.
 
 ## Core Loop
@@ -544,6 +544,9 @@ map to scheduling behavior without treating the due date as a timezone timestamp
 Relative payment terms such as `net 30` may become a suggestion only when OCR
 also finds a trusted invoice/issue date in the document; service, delivery, scan
 or OCR processing dates are not valid base dates.
+Saving a reminder while system notifications are disabled remains valid. The
+reminder UI must offer a clear recovery path to request or enable BeamDocs
+notifications; do not present this only as a missing Settings category.
 
 Saved reminders are visible from Foldery through the `Przypomnienia` widget and
 its `Zobacz wszystkie` action. Start does not render an overdue/upcoming

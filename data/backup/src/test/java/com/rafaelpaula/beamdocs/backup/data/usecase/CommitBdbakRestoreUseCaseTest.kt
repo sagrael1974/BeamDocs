@@ -8,10 +8,17 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakManifest
 import com.rafaelpaula.beamdocs.backup.data.BdbakManifestEntry
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStagedRestoreEntry
+import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceDocument
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceFolder
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayload
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadBuilder
+import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
+import com.rafaelpaula.beamdocs.backup.data.BdbakEntryPlan
+import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
+import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
+import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceReminder
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
@@ -62,6 +69,8 @@ import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import java.io.File
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 
 class CommitBdbakRestoreUseCaseTest {
@@ -118,6 +127,51 @@ class CommitBdbakRestoreUseCaseTest {
         assertEquals(emptyList<String>(), commitStore.openIntents())
         assertEquals(listOf(100L, 101L), scheduler.enqueuedIds)
         assertTrue(staged.entries.none { entry -> entry.plainFile.exists() })
+    }
+
+    @Test
+    fun archiveWrittenBeforeAndAfterRefFirstRestoresWithFreshOwnedRefs() = runTest {
+        val archiveRefs = listOf(
+            "document_7_pdf", // legacy archive-local locator
+            "dpdf:11111111-1111-4111-8111-111111111111" // ref-first archive
+        )
+        archiveRefs.forEachIndexed { index, archiveRef ->
+            val document = DocumentItem(
+                id = 7L, fileName = "Invoice.pdf", fileUri = "ignored", thumbnailUri = null,
+                createdAt = 1000L, pageCount = 1
+            )
+            val payload = BdbakWorkspacePayloadBuilder.build(
+                BackupWorkspaceSnapshot(documents = listOf(document), folders = emptyList(), reminders = emptyList()),
+                folderRefById = emptyMap(),
+                documentRefById = mapOf(document.id to archiveRef)
+            )
+            val workspace = BdbakWorkspacePayloadCodec.encode(payload)
+            val pdf = byteArrayOf(1, 2, 3)
+            val archive = ByteArrayOutputStream()
+            val written = BdbakStreamingArchiveWriter().write(
+                output = archive,
+                password = WipeablePassword.from("test-password".toCharArray()),
+                appVersion = "1.0.0", createdAt = 1000L,
+                plan = listOf(
+                    BdbakEntryPlan(BDBAK_WORKSPACE_ENTRY_REF, BDBAK_WORKSPACE_ENTRY_KIND, workspace.size.toLong(), 1000L),
+                    BdbakEntryPlan(archiveRef, "document_pdf", pdf.size.toLong(), 1000L)
+                ),
+                readPlaintext = { entry -> if (entry.ref == archiveRef) pdf.copyOf() else workspace.copyOf() }
+            )
+            assertTrue("archive must be valid for $archiveRef", written is BdbakStreamWriteResult.Success)
+            val stage = BdbakRestoreStager(File(stagingDir, "bridge-$index").also(File::mkdirs))
+                .stage(ByteArrayInputStream(archive.toByteArray()), WipeablePassword.from("test-password".toCharArray()))
+                as BdbakRestoreStageResult.Success
+            val repository = FakeDocumentsRepository()
+            val store = FakeSecureDocumentStore(File(tempDir, "bridge-store-$index").also(File::mkdirs))
+            val result = restoreUseCase(repository, store, FakeOcrScheduler())(stage)
+            assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
+            val restored = repository.savedDocuments.single()
+            assertTrue(ArtifactRefCodec.looksLikeRef(restored.fileUri))
+            assertTrue(restored.fileUri != archiveRef)
+            assertTrue(restored.thumbnailUri?.let(ArtifactRefCodec::looksLikeRef) == true)
+            assertTrue(commitStore.openIntents().isEmpty())
+        }
     }
 
     @Test

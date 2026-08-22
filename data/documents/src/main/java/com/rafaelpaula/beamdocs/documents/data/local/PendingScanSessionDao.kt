@@ -50,35 +50,21 @@ interface PendingScanSessionDao {
 
     @Query("""
         UPDATE pending_scan_sessions
-        SET status = :status,
+        SET status = 'FINALIZED',
             documentId = :documentId,
             thumbnailRef = :thumbnailRef,
             errorCode = NULL,
             updatedAt = :updatedAt
         WHERE sessionId = :sessionId
+          AND documentId IS NULL
+          AND status IN ('READY_FOR_REVIEW', 'FINALIZING')
     """)
-    suspend fun attachFinalizedArtifacts(
+    suspend fun finalizeIfUnclaimed(
         sessionId: String,
-        status: PendingScanSessionStatus,
         documentId: Long,
         thumbnailRef: String?,
         updatedAt: Long
-    )
-
-    @Query("""
-        UPDATE pending_scan_sessions
-        SET status = :status,
-            documentId = :documentId,
-            errorCode = NULL,
-            updatedAt = :updatedAt
-        WHERE sessionId = :sessionId
-    """)
-    suspend fun markFinalized(
-        sessionId: String,
-        status: PendingScanSessionStatus,
-        documentId: Long,
-        updatedAt: Long
-    )
+    ): Int
 
     @Query("DELETE FROM pending_scan_sessions WHERE sessionId = :sessionId")
     suspend fun deleteById(sessionId: String)

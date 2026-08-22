@@ -40,6 +40,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -104,14 +105,13 @@ class PendingScanDocumentRegistrarTest {
         documentStore.rendersThumbnail(STAGED_READABLE, RENDERED_THUMBNAIL)
         val written = captureWrittenEntity()
 
-        val result = assertSaved(registrar.savePendingDocument(SESSION_ID))
+        val result = assertCreated(registrar.savePendingDocument(SESSION_ID))
 
         assertEquals(DOCUMENT_ID, result.documentId)
-        val thumbnail = requireNotNull(result.thumbnail)
         assertEquals(
-            "the caller gets a typed ref, the column gets its encoded form",
-            ArtifactRefCodec.encode(thumbnail),
-            written().thumbnailUri
+            "the data layer owns the stored representation of the thumbnail ref",
+            true,
+            ArtifactRefCodec.looksLikeRef(written().thumbnailUri)
         )
         assertEquals(PROMOTED_PDF, written().fileUri)
         assertEquals(listOf(ArtifactState.REGISTERED), database.states())
@@ -135,12 +135,9 @@ class PendingScanDocumentRegistrarTest {
             documentStore.rendersThumbnail(LEGACY_PROMOTED_PATH, RENDERED_THUMBNAIL)
             val written = captureWrittenEntity()
 
-            val result = assertSaved(registrar.savePendingDocument(SESSION_ID))
+            assertCreated(registrar.savePendingDocument(SESSION_ID))
 
-            val thumbnail = requireNotNull(result.thumbnail) {
-                "a legacy session must keep its preview"
-            }
-            assertEquals(ArtifactRefCodec.encode(thumbnail), written().thumbnailUri)
+            assertTrue(ArtifactRefCodec.looksLikeRef(written().thumbnailUri))
             assertEquals(LEGACY_PROMOTED_PATH, written().fileUri)
         }
 
@@ -152,7 +149,7 @@ class PendingScanDocumentRegistrarTest {
         val written = captureWrittenEntity()
         val saved = registrar.savePendingDocument(SESSION_ID)
 
-        assertEquals(PendingScanDocumentResult.Saved(DOCUMENT_ID, null), saved)
+        assertEquals(PendingScanDocumentResult.Created(DOCUMENT_ID), saved)
         assertNull(written().thumbnailUri)
         assertEquals(
             "nothing was adopted, so nothing may be minted or journalled",
@@ -179,7 +176,7 @@ class PendingScanDocumentRegistrarTest {
         givenSession()
         artifactStore.readable(STAGED_REF, STAGED_READABLE)
         documentStore.rendersThumbnail(STAGED_READABLE, RENDERED_THUMBNAIL)
-        whenever(dao.savePendingSessionDocument(any())).thenReturn(0L)
+        whenever(dao.insertPendingSessionDocument(any())).thenReturn(-1L)
 
         val saved = registrar.savePendingDocument(SESSION_ID)
 
@@ -208,7 +205,7 @@ class PendingScanDocumentRegistrarTest {
 
         val saved = registrar.savePendingDocument(SESSION_ID)
 
-        assertEquals(PendingScanDocumentResult.Saved(DOCUMENT_ID, THUMBNAIL_REF), saved)
+        assertEquals(PendingScanDocumentResult.Existing(DOCUMENT_ID), saved)
         assertEquals(
             "a second promotion would be an artifact no row ever points at",
             0,
@@ -217,21 +214,48 @@ class PendingScanDocumentRegistrarTest {
         assertEquals(emptyList<ArtifactState>(), database.states())
     }
 
-    private fun assertSaved(result: PendingScanDocumentResult): PendingScanDocumentResult.Saved {
-        assertTrue("expected a saved row, was $result", result is PendingScanDocumentResult.Saved)
-        return result as PendingScanDocumentResult.Saved
+    @Test
+    fun `insert collision returns the canonical row and retires only losing artifacts`() =
+        runTest(dispatcher) {
+            givenSession()
+            artifactStore.readable(STAGED_REF, STAGED_READABLE)
+            documentStore.rendersThumbnail(STAGED_READABLE, RENDERED_THUMBNAIL)
+            whenever(dao.insertPendingSessionDocument(any())).thenReturn(-1L)
+            whenever(dao.getPendingBySessionId(SESSION_ID)).thenReturn(
+                null,
+                entity(id = DOCUMENT_ID, thumbnailUri = ArtifactRefCodec.encode(THUMBNAIL_REF))
+            )
+
+            val result = registrar.savePendingDocument(SESSION_ID)
+
+            assertEquals(PendingScanDocumentResult.Existing(DOCUMENT_ID), result)
+            assertEquals(listOf(ArtifactState.DELETED), database.states())
+            assertEquals(emptyList<String>(), database.openIntents())
+            assertTrue(RENDERED_THUMBNAIL in documentStore.deleted)
+            assertEquals(
+                listOf(PROMOTED_PDF to ArtifactKind.DOCUMENT_PDF),
+                artifacts.removed
+            )
+            assertEquals(emptyList<String>(), documentStore.storageKeyFilesLeft())
+        }
+
+    private fun assertCreated(result: PendingScanDocumentResult): PendingScanDocumentResult.Created {
+        assertTrue("expected a created row, was $result", result is PendingScanDocumentResult.Created)
+        return result as PendingScanDocumentResult.Created
     }
 
     private suspend fun givenSession() {
         whenever(sessionDao.getById(SESSION_ID)).thenReturn(session())
+        whenever(sessionDao.finalizeIfUnclaimed(any(), any(), anyOrNull(), any())).thenReturn(1)
     }
 
     private suspend fun captureWrittenEntity(): () -> DocumentEntity {
         var captured: DocumentEntity? = null
-        whenever(dao.savePendingSessionDocument(any())).thenAnswer { invocation ->
+        whenever(dao.insertPendingSessionDocument(any())).thenAnswer { invocation ->
             captured = invocation.arguments[0] as DocumentEntity
             DOCUMENT_ID
         }
+        whenever(sessionDao.finalizeIfUnclaimed(any(), any(), anyOrNull(), any())).thenReturn(1)
         return { requireNotNull(captured) { "the row was never written" } }
     }
 

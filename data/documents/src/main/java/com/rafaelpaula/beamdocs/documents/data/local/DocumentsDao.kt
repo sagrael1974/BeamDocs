@@ -61,15 +61,6 @@ interface DocumentsDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPendingSessionDocument(entity: DocumentEntity): Long
 
-    @Transaction
-    suspend fun savePendingSessionDocument(entity: DocumentEntity): Long {
-        val pendingSessionId = requireNotNull(entity.pendingSessionId)
-        getPendingBySessionId(pendingSessionId)?.let { return it.id }
-        val insertedId = insertPendingSessionDocument(entity)
-        if (insertedId != -1L) return insertedId
-        return requireNotNull(getPendingBySessionId(pendingSessionId)).id
-    }
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(entities: List<DocumentEntity>): List<Long>
 

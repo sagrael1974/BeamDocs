@@ -1,7 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.domain.repository
 
-import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
-
 /**
  * Turns a finalized scan session into the pending document row that owns its artifacts.
  *
@@ -11,9 +9,9 @@ import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
  * promotion produced, and for a session created before the ref shape that locator is a file path.
  * Nothing above the data layer ever holds it now.
  *
- * What comes back is a [PendingScanDocumentResult]: an id and a typed thumbnail ref, or the reason
- * no row exists. Every artifact a failed attempt created is taken back before it returns, so the
- * caller has nothing to clean up either.
+ * What comes back identifies whether this invocation created the canonical row or discovered the
+ * row another invocation already created. Every artifact a losing or failed attempt created is
+ * taken back before it returns, so the caller has nothing to clean up either.
  */
 interface PendingScanDocumentWriter {
 
@@ -23,14 +21,11 @@ interface PendingScanDocumentWriter {
 
 sealed interface PendingScanDocumentResult {
 
-    /**
-     * The row exists. [thumbnail] is `null` when none could be rendered - a document without a
-     * preview is still a saved document.
-     */
-    data class Saved(
-        val documentId: Long,
-        val thumbnail: DocumentThumbnailRef?
-    ) : PendingScanDocumentResult
+    /** This invocation wrote the document and atomically finalized its session. */
+    data class Created(val documentId: Long) : PendingScanDocumentResult
+
+    /** Another invocation already owns the canonical document for this session. */
+    data class Existing(val documentId: Long) : PendingScanDocumentResult
 
     /** The session is gone, or its staged PDF could not be turned into a document artifact. */
     data object PdfUnavailable : PendingScanDocumentResult
