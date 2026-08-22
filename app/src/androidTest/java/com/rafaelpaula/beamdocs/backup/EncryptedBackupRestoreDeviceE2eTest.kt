@@ -362,6 +362,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
         override val hasSeenWelcomeValueFlow: Flow<Boolean> = flowOf(true)
         override val backupSettingsFlow: Flow<BackupSettings> = flowOf(BackupSettings())
         override val analyticsEnabledFlow: Flow<Boolean> = flowOf(false)
+        override val reminderPermissionPromptedFlow: Flow<Boolean> = flowOf(false)
         override suspend fun setLanguage(language: String) = Unit
         override suspend fun setThemeMode(mode: ThemeMode) = Unit
         override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) = Unit
@@ -374,6 +375,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
         override suspend fun updateBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, failedCount: Int, errorType: String?, initialFullBackupCompleted: Boolean) = Unit
         override suspend fun updateEncryptedBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, errorType: String?) = Unit
         override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
+        override suspend fun markReminderPermissionPrompted() = Unit
     }
 
     private companion object {

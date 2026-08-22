@@ -12,8 +12,8 @@ import javax.inject.Inject
  *
  * Scheduling and notification semantics stay in [DocumentReminderCommands]. The one thing decided
  * here is that the confirmation carries
- * [DocumentDetailAction.AddDocumentReminder.notificationsEnabled] as the screen resolved it at save
- * time: a reminder saved without the notification permission is saved, but says so.
+ * [DocumentDetailAction.AddDocumentReminder.notification] as the shell resolved it at save time: a
+ * reminder that cannot notify is still saved, but says which switch is off.
  *
  * **Dispatcher.** The commands own their IO; these must be called from a coroutine.
  */
@@ -40,7 +40,7 @@ class DocumentDetailReminderActions @Inject constructor(
     ).emitOutcome(
         events = events,
         failureCode = "add_document_reminder_failed",
-        successEvent = DocumentDetailEvent.ReminderSaved(action.notificationsEnabled)
+        successEvent = DocumentDetailEvent.ReminderSaved(action.notification)
     )
 
     suspend fun delete(events: DocumentDetailEventEmitter, reminderId: String) =

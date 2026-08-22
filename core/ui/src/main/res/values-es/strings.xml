@@ -496,6 +496,8 @@
     <string name="reminder_save">Guardar fecha</string>
     <string name="reminder_saved">Fecha guardada</string>
     <string name="reminder_saved_notifications_off">Fecha guardada. Las notificaciones del sistema est&#225;n desactivadas para BeamDocs.</string>
+    <string name="reminder_saved_permission_denied">Fecha guardada. BeamDocs no tiene permiso para enviar notificaciones.</string>
+    <string name="reminder_saved_channel_off">Fecha guardada. La categor&#237;a de notificaciones de vencimiento est&#225; desactivada.</string>
     <string name="reminder_ocr_suggestion_title">Posible fecha l&#237;mite</string>
     <string name="reminder_notification_channel_name">Fechas de documentos</string>
     <string name="reminder_notification_title">Fecha de documento</string>

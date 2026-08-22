@@ -51,6 +51,12 @@ interface SettingsRepository {
     val backupSettingsFlow: Flow<BackupSettings>
     val analyticsEnabledFlow: Flow<Boolean>
 
+    /**
+     * True once the POST_NOTIFICATIONS prompt has been shown at least once. It is the only way
+     * to tell "never asked" from "asked and denied": the platform reports both as not granted.
+     */
+    val reminderPermissionPromptedFlow: Flow<Boolean>
+
     suspend fun setLanguage(language: String)
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setDocumentNamingMode(mode: DocumentNamingMode)
@@ -80,4 +86,7 @@ interface SettingsRepository {
         errorType: String? = null
     )
     suspend fun setAnalyticsEnabled(enabled: Boolean)
+
+    /** Must complete before the prompt is launched, so a dismissed dialog still counts as asked. */
+    suspend fun markReminderPermissionPrompted()
 }

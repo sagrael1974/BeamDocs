@@ -56,6 +56,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed
@@ -1406,7 +1407,7 @@ class DocumentDetailViewModelTest {
                 dueDate = "2026-07-05",
                 reminderOption = DocumentReminderOption.ONE_DAY,
                 source = DocumentReminderSource.MANUAL,
-                notificationsEnabled = true
+                notification = ReminderNotificationState.Available
             )
         )
         runCurrent()
@@ -1417,7 +1418,7 @@ class DocumentDetailViewModelTest {
         assertEquals("2026-07-05", savedReminder.dueDate)
         assertEquals(DocumentReminderOption.ONE_DAY, savedReminder.reminderOption)
         assertEquals(listOf(savedReminder.reminderId), reminderScheduler.scheduledReminderIds)
-        assertEquals(DocumentDetailEvent.ReminderSaved(true), viewModel.events.first())
+        assertEquals(DocumentDetailEvent.ReminderSaved(ReminderNotificationState.Available), viewModel.events.first())
     }
 
     @Test
@@ -1460,7 +1461,7 @@ class DocumentDetailViewModelTest {
                 dueDate = "2026-07-06",
                 reminderOption = DocumentReminderOption.SAME_DAY,
                 source = DocumentReminderSource.MANUAL,
-                notificationsEnabled = true
+                notification = ReminderNotificationState.Available
             )
         )
         runCurrent()

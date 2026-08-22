@@ -592,6 +592,8 @@
     <string name="reminder_save">Zapisz termin</string>
     <string name="reminder_saved">Termin zapisany</string>
     <string name="reminder_saved_notifications_off">Termin zapisany. Powiadomienia systemowe są wyłączone dla BeamDocs.</string>
+    <string name="reminder_saved_permission_denied">Termin zapisany. BeamDocs nie ma zgody na wysy&#322;anie powiadomie&#324;.</string>
+    <string name="reminder_saved_channel_off">Termin zapisany. Kategoria powiadomie&#324; o terminach jest wy&#322;&#261;czona.</string>
     <string name="reminder_ocr_suggestion_title">Możliwy termin</string>
     <string name="reminder_notification_channel_name">Terminy dokumentów</string>
     <string name="reminder_notification_title">Termin dokumentu</string>

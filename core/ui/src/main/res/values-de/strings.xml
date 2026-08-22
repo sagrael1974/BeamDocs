@@ -595,6 +595,8 @@
     <string name="reminder_save">Termin speichern</string>
     <string name="reminder_saved">Termin gespeichert</string>
     <string name="reminder_saved_notifications_off">Termin gespeichert. Systembenachrichtigungen sind für BeamDocs deaktiviert.</string>
+    <string name="reminder_saved_permission_denied">Termin gespeichert. BeamDocs darf keine Benachrichtigungen senden.</string>
+    <string name="reminder_saved_channel_off">Termin gespeichert. Die Kategorie f&#252;r Termin-Benachrichtigungen ist deaktiviert.</string>
     <string name="reminder_ocr_suggestion_title">Möglicher Termin</string>
     <string name="reminder_notification_channel_name">Dokumenttermine</string>
     <string name="reminder_notification_title">Dokumenttermin</string>

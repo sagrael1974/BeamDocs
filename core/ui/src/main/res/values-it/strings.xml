@@ -511,6 +511,8 @@
     <string name="reminder_save">Salva scadenza</string>
     <string name="reminder_saved">Scadenza salvata</string>
     <string name="reminder_saved_notifications_off">Scadenza salvata. Le notifiche di sistema sono disattivate per BeamDocs.</string>
+    <string name="reminder_saved_permission_denied">Scadenza salvata. BeamDocs non ha l\'autorizzazione per inviare notifiche.</string>
+    <string name="reminder_saved_channel_off">Scadenza salvata. La categoria di notifiche per le scadenze &#232; disattivata.</string>
     <string name="reminder_ocr_suggestion_title">Possibile scadenza</string>
     <string name="reminder_notification_channel_name">Scadenze documenti</string>
     <string name="reminder_notification_title">Scadenza documento</string>

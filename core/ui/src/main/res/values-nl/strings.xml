@@ -503,6 +503,8 @@
     <string name="reminder_save">Datum opslaan</string>
     <string name="reminder_saved">Datum opgeslagen</string>
     <string name="reminder_saved_notifications_off">Datum opgeslagen. Systeemmeldingen zijn uitgeschakeld voor BeamDocs.</string>
+    <string name="reminder_saved_permission_denied">Datum opgeslagen. BeamDocs mag geen meldingen versturen.</string>
+    <string name="reminder_saved_channel_off">Datum opgeslagen. De meldingscategorie voor vervaldatums is uitgeschakeld.</string>
     <string name="reminder_ocr_suggestion_title">Mogelijke vervaldatum</string>
     <string name="reminder_notification_channel_name">Documentdatums</string>
     <string name="reminder_notification_title">Documentdatum</string>

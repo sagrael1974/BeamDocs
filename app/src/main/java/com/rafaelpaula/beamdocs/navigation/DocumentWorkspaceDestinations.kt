@@ -74,6 +74,9 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
         )
         CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
         DocumentDetailRoute(
+            reminderNotificationHost = rememberReminderNotificationHost(
+                graph.callbacks.onTrustedExternalActivityStarted
+            ),
             args = DocumentDetailRouteArgs(
                 documentId = id,
                 // Chrome is visible from the first frame: only the exit fade

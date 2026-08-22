@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs
 import android.app.Application
 import androidx.work.Configuration
 import androidx.hilt.work.HiltWorkerFactory
+import com.rafaelpaula.beamdocs.core.notifications.DocumentReminderChannel
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +34,13 @@ class ScannerApp : Application(), Configuration.Provider {
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
+        // The due-date channel exists from the first launch, not from the first reminder that
+        // fires: until it exists the system reports it as enabled, so the reminder sheet cannot
+        // tell the user their due-date notifications are switched off.
+        DocumentReminderChannel.ensure(
+            context = this,
+            channelName = getString(R.string.reminder_notification_channel_name)
+        )
         // A one-off signing signature must not survive across app launches.
         appScope.launch { savedSignatureRepository.clearTransient() }
     }

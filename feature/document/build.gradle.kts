@@ -10,7 +10,6 @@ android {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:navigation-contract"))
-    implementation(project(":core:notifications"))
     implementation(project(":core:platform"))
     implementation(project(":core:privacy"))
     implementation(project(":core:storage"))

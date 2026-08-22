@@ -41,6 +41,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
@@ -68,6 +69,7 @@ fun DocumentDetailScreen(
     viewerCallbacks: DocumentDetailViewerCallbacks,
     telemetry: DocumentDetailTelemetryCallbacks,
     actions: DocumentDetailScreenActions,
+    reminderNotificationHost: ReminderNotificationHost,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     // The dialogs and sheets that sit over the content. None of them is keyed on
@@ -174,6 +176,7 @@ fun DocumentDetailScreen(
         successState = successState,
         folders = state.folders,
         overlays = overlays,
+        reminderNotificationHost = reminderNotificationHost,
         onAction = actions.onAction
     )
 }

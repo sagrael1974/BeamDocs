@@ -28,6 +28,7 @@ internal fun NavGraphBuilder.postScanDestinations(graph: AppNavGraphContext) {
     val onPostScanReviewExitStarted = graph.postScanReview.onExitStarted
     val onPostScanReviewExitCancelled = graph.postScanReview.onExitCancelled
     val onPostScanReviewFinished = graph.postScanReview.onFinished
+    val onTrustedExternalActivityStarted = graph.callbacks.onTrustedExternalActivityStarted
 
     composable(
         route = Routes.POST_SCAN_REVIEW,
@@ -41,6 +42,8 @@ internal fun NavGraphBuilder.postScanDestinations(graph: AppNavGraphContext) {
         val postScanViewModel: DocumentDetailViewModel = hiltViewModel()
         PostScanReviewRoute(
             documentId = id,
+            reminderNotificationHost =
+                rememberReminderNotificationHost(onTrustedExternalActivityStarted),
             navigation = PostScanReviewNavigation(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToDocuments = {
@@ -91,6 +94,8 @@ internal fun NavGraphBuilder.postScanDestinations(graph: AppNavGraphContext) {
         val postScanViewModel: DocumentDetailViewModel = hiltViewModel()
         PostScanReviewSessionRoute(
             sessionId = sessionId,
+            reminderNotificationHost =
+                rememberReminderNotificationHost(onTrustedExternalActivityStarted),
             navigation = PostScanReviewNavigation(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToDocuments = {

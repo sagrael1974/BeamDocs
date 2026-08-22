@@ -496,6 +496,8 @@
     <string name="reminder_save">Guardar data</string>
     <string name="reminder_saved">Data guardada</string>
     <string name="reminder_saved_notifications_off">Data guardada. As notifica&#231;&#245;es do sistema est&#227;o desativadas para o BeamDocs.</string>
+    <string name="reminder_saved_permission_denied">Data guardada. O BeamDocs n&#227;o tem permiss&#227;o para enviar notifica&#231;&#245;es.</string>
+    <string name="reminder_saved_channel_off">A data foi guardada. A categoria de notifica&#231;&#245;es de prazos est&#225; desativada.</string>
     <string name="reminder_ocr_suggestion_title">Poss&#237;vel data limite</string>
     <string name="reminder_notification_channel_name">Datas de documentos</string>
     <string name="reminder_notification_title">Data do documento</string>

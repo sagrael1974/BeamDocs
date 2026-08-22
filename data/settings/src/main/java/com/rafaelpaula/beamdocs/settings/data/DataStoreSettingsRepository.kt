@@ -305,6 +305,19 @@ class DataStoreSettingsRepository @Inject constructor(
         }
     }
 
+    private val REMINDER_PERMISSION_PROMPTED_KEY =
+        booleanPreferencesKey("reminder_permission_prompted")
+
+    override val reminderPermissionPromptedFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[REMINDER_PERMISSION_PROMPTED_KEY] ?: false
+    }
+
+    override suspend fun markReminderPermissionPrompted() {
+        context.dataStore.edit { preferences ->
+            preferences[REMINDER_PERMISSION_PROMPTED_KEY] = true
+        }
+    }
+
     private fun releasePersistedPermission(token: PersistedSafPermissionToken) {
         val uri = token.asOperationalUri().unwrapForOperation()
         val permission = context.contentResolver.persistedUriPermissions

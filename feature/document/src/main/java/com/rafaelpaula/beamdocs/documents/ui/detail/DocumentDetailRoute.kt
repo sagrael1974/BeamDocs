@@ -41,6 +41,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.contract.toDomainForShare
 import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
@@ -55,6 +56,7 @@ import kotlinx.coroutines.launch
 fun DocumentDetailRoute(
     args: DocumentDetailRouteArgs,
     navigation: DocumentDetailRouteNavigation,
+    reminderNotificationHost: ReminderNotificationHost,
     callbacks: DocumentDetailRouteCallbacks = DocumentDetailRouteCallbacks(),
     viewModel: DocumentDetailViewModel = hiltViewModel(),
     pdfViewerViewModel: PdfViewerViewModel = hiltViewModel()
@@ -125,6 +127,7 @@ fun DocumentDetailRoute(
         navigation = navigation,
         snackbarHostState = snackbarHostState,
         shareManager = shareManager,
+        reminderNotificationHost = reminderNotificationHost,
         onPreparingShareChanged = { isPreparingShare = it }
     )
 
@@ -165,6 +168,7 @@ fun DocumentDetailRoute(
                 }
             }
         ),
+        reminderNotificationHost = reminderNotificationHost,
         snackbarHostState = snackbarHostState
     )
 }
