@@ -42,9 +42,9 @@ short and useful.
 For every BeamDocs task, start here and then use progressive disclosure:
 
 0. `AI_LESSONS.md`
-   Reusable lessons from Rafael's corrections and agent mistakes. Read this
-   first when it exists, and update it before continuing whenever Rafael
-   corrects a repeated mistake or the agent discovers one.
+   Read only for implementation, debugging, review or planning work. It holds
+   short, reusable agent failure patterns, not product/UI specification.
+   Promote a durable decision to its owning source instead of adding it here.
 1. `BeamDocs_Project_Memory.md`
    Current product baseline, recent decisions, verification commands and open
    follow-ups. This is mandatory before product, architecture, UI or code work.
@@ -122,38 +122,12 @@ Always-on limits. Detail, accepted exceptions and baselines live in
 - Before adding a helper, grep its name across modules. Shared helpers belong in
   the owning `core:*` module.
 
-### Size limits
+### Enforced Engineering Rules
 
-- Compose screen file: 400 lines. Single `@Composable`: 120 lines.
-- `@Composable` parameters: 8. Beyond that, pass a state or parameter object.
-- ViewModel: 400 lines and 8 constructor dependencies.
-- Generated sources, previews and test fixtures are excluded. Exceptions are
-  documented in `BeamDocs_Development_Rules.md`, not decided per task.
-
-### New code
-
-The limits above are entry gates, not cleanup rules. A new file, type, screen,
-`@Composable`, ViewModel, use case, worker, repository or module is born within
-them.
-
-- A new baseline entry needs Rafael's approval. The baseline is a shrinking debt
-  list, not a queue: "write it oversized and baseline it" is not an option.
-- Code above the data layer never reads an artifact column and never accepts a
-  path in a contract. It takes the resolved value the data layer put on the model
-  (`DocumentItem.pdfPath`) or a ref, and `null` means "no readable file" — never
-  a fallback to the stored column. Resolution belongs to `:data:*`.
-- Every new path that deletes a file, cleans up after a failure or rolls a
-  transaction back has a test in the module that owns it. If the path cannot be
-  tested (Android APIs), say so explicitly in the final report.
-
-### Dispatchers
-
-- File access, `SecureDocumentStore`, `ContentResolver`, `PdfRenderer` and Room
-  writes run on the repository-owned IO dispatcher. The caller does not pick it.
-- A ViewModel flow that sorts, maps or formats a full list runs that work on the
-  provided default dispatcher.
-- Never assume `Dispatchers.Main` is acceptable for file, database or full-list
-  work. State the executing dispatcher for every new path of this kind.
+`BeamDocs_Development_Rules.md` owns size limits, exception criteria,
+dispatcher ownership, artifact/reference boundaries and cleanup-test rules.
+They apply to touched code; do not create a new baseline without Rafael's
+approval.
 
 ### Reporting
 
@@ -182,7 +156,17 @@ Use these files to run BeamDocs reliably with Codex:
 
 ## Source Of Truth
 
-- Product direction and current baseline: `BeamDocs_Project_Memory.md`.
+When two project documents disagree, use this order:
+
+1. An explicit `supersedes` decision in the owner document.
+2. The owner document for the concern below.
+3. A current implementation plan only for work that has not yet been promoted
+   to its owner document.
+
+If that still leaves an ambiguity, stop and flag it; do not let a historical
+plan silently override production behavior.
+
+- Product direction and current cross-cutting baseline: `BeamDocs_Project_Memory.md`.
 - Navigation/workflow behavior: `BeamDocs_App_Flow.md`.
 - UI system: `BeamDocs_UI_System.md`.
 - Security/privacy architecture: `BeamDocs_Security_Privacy_Architecture.md`.
@@ -260,8 +244,8 @@ passwords unless Rafael explicitly approves a product direction change.
 For implementation tasks:
 
 1. Read `AI_LESSONS.md` if it exists, then read the required task context.
-2. If Rafael corrects you, or you catch a repeated mistake, add one concise,
-   reusable rule to `AI_LESSONS.md` before continuing.
+2. If Rafael corrects a repeated agent mistake, add one concise, reusable
+   lesson with a replacement owner/gate to `AI_LESSONS.md` before continuing.
 3. Check `git status --short` when scope discipline matters.
 4. Identify exact files/components expected to be touched.
 5. Identify protected or out-of-scope files.

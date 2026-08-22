@@ -76,6 +76,25 @@ code.
   exception and updates the allowlist/gate.
 - After changing a shared or repeated component, search all usages before
   finishing and verify the change still fits every screen that renders it.
+- A handwritten Compose screen file should not exceed 400 lines, a single
+  handwritten `@Composable` 120 lines, and a composable parameter list 8
+  parameters. Past the parameter limit, pass a state or parameter object.
+- A file may exceed the line limit only when its decision logic is already
+  extracted into pure, independently tested functions or types.
+  `DocumentViewer.kt` with `DocumentViewerStateTest` is the reference shape.
+  The exception does not apply when the file is mainly one large composable,
+  duplicated policy logic, platform access or mixed responsibilities, and it
+  never waives the composable and parameter limits.
+- Accepted line-limit exceptions are recorded in this file with a reason and an
+  owner. They are not a per-task judgment call.
+- Composables never resolve or open a `Uri`, call `ContentResolver`, touch
+  `File`, `SecureDocumentStore` or `PdfRenderer`, read the wall clock, hold
+  state that is later persisted, or decide entitlement. A `Uri` may be carried
+  as an opaque value in UI state or a UI model.
+- Code above the data layer never reads an artifact column or accepts a raw
+  path in a contract. It uses the resolved value or typed reference supplied by
+  the data layer; `null` means no readable file and never a fallback to a stored
+  path column.
 
 ---
 
@@ -96,6 +115,17 @@ code.
 - Do not put raw URI/path/password/OCR values in `SavedStateHandle`, nav args or
   debuggable state `toString()`.
 - UI state must be safe to inspect in logs/crash tools.
+- A ViewModel should not exceed 400 lines or 8 constructor dependencies. Past
+  either limit, extract a cohesive responsibility - telemetry, thumbnail
+  resolution, folder CRUD - before adding more.
+- Blocking work such as file access, `SecureDocumentStore`, `ContentResolver`,
+  `PdfRenderer` or Room writes runs on the repository-owned IO dispatcher. The
+  ViewModel neither selects that dispatcher nor wraps the call itself.
+- A flow that sorts, maps or formats a full list must carry that work off the
+  main thread with `flowOn(dispatchers.default)` before `stateIn`.
+- Never assume `Dispatchers.Main` is acceptable for file, database or full-list
+  work. State the executing dispatcher for every new path of this kind in the
+  final report.
 
 ---
 
@@ -119,6 +149,14 @@ code.
 - Document read paths must not regenerate thumbnails or write to Room.
 - Transactional operations should either fully succeed or leave a recoverable
   state.
+- A coroutine that coordinates writes through two or more repositories is a use
+  case and belongs in `domain:*`, not in a ViewModel. This is the practical
+  threshold for the orchestration rule above.
+- A policy or entitlement rule has exactly one implementation. Several callers
+  invoking it is correct; a second copy of its decision logic is not.
+- Every new deletion, failure-cleanup or transaction-rollback path has an
+  owning-module test. If an Android boundary prevents that test, state the
+  limitation explicitly in the final report.
 
 ---
 
@@ -449,6 +487,14 @@ code.
 - `:feature:backup` is the reserved backup feature boundary for a later split of
   backup-specific UI/contracts from Settings. Keep it free of direct
   `:feature:*` dependencies.
+- `:feature:home` and `:feature:folders` are reserved entry-point boundaries from
+  modularization slice 09. Home and Folders UI stays in `:feature:document` while
+  it shares `DocumentsRoute`/`DocumentsViewModel`; move an entry point here only
+  when it no longer needs a `feature -> feature` dependency.
+- A module in `settings.gradle.kts` must either ship sources or be listed as a
+  reserved boundary in `ModuleDependencyDirectionTest.reservedEmptyModules` with
+  owner, reason and activation plan. An undocumented empty module is treated as
+  a leftover.
 - `ModuleDependencyDirectionTest` is the permanent production dependency gate:
   domain must not depend on app/data/feature/UI contracts, data must not depend
   on app/feature, feature must not depend on app/data/feature, core must not
@@ -456,6 +502,9 @@ code.
   depend on app/data/feature implementations. There are currently no accepted
   production dependency-direction exceptions; do not add new exceptions without
   a specific architecture decision and follow-up split plan.
+- Do not introduce a package name that already exists in another module.
+  Existing split packages are a shrinking baseline: do not add new ones and do
+  not widen an existing one.
 - The architecture gate also scans production Kotlin imports. Feature modules
   must not import `*.data.*` implementation packages, even if a Gradle
   dependency is not present. Domain modules must stay JVM-pure: no Android

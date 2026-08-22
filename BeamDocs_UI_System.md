@@ -674,10 +674,18 @@ Ulubione:
 - Home, Ulubione and Foldery/search saved-document cards share the same
   selection/menu split: long-press enters multi-select, while the three-dot menu
   opens single-document actions.
-- Saved PDF cards keep structural metadata in the row: folder and page count.
-  Exceptional states live on the thumbnail: saved reminder in the top-right
-  corner, OCR pending/processing or failed in the top-left corner. OCR done is
-  the default state and does not render an icon.
+- Saved PDF cards keep structural metadata in the row: folder, page count and
+  document state markers. The 2026-08-10 badge decision supersedes the earlier
+  thumbnail-corner model for reminders: the thumbnail now carries OCR
+  pending/processing or failed in the top-left corner only, and its bottom-right
+  corner is reserved exclusively for the multi-select check. OCR done is the
+  default state and does not render an icon.
+- Saved reminder, favorite and signed states render as small labelled markers in
+  the card metadata row beside the page count, not as thumbnail corner badges.
+  Reason for the change: favorite, signed and the selection check all resolved to
+  the thumbnail bottom-right and overlapped, and a colored dot alone could not
+  carry the signed state. Each marker needs an icon plus a content description so
+  no state is color-only.
 - Folder metadata and page count should remain functionally distinct at a
   glance: render the folder/category as the neutral folder pill, and render page
   count as textual metadata rather than a second neighboring icon pill.
@@ -685,11 +693,11 @@ Ulubione:
   as an app-context date such as `Added: <date>`. Smart Naming may put a
   document date in the title, so an unlabeled second date can look like a data
   conflict.
-- The saved-reminder thumbnail marker means a saved document deadline/reminder,
-  not OCR processing, recency or a generic time state. Use the same calendar
-  language as Detail (`Event`) with `badgeDeadlineContainer` and
-  `badgeDeadlineContent`; do not use Sage/primary, premium or decorative clock
-  coloring for this marker.
+- The saved-reminder marker means a saved document deadline/reminder, not OCR
+  processing, recency or a generic time state. Use the same calendar language as
+  Detail (`Event`) with `badgeDeadlineContainer` and `badgeDeadlineContent`; do
+  not use Sage/primary, premium or decorative clock coloring for this marker.
+  The overdue variant keeps `overdueContainer` / `overdueContent`.
 
 PostScanReview:
 
