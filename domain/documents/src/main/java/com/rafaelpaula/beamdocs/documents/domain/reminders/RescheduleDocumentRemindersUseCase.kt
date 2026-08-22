@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.reminders
 
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 /**
@@ -16,7 +17,9 @@ import javax.inject.Inject
  * save is what schedules them once it is committed.
  *
  * **Best effort per reminder.** One reminder that cannot be scheduled must not cost the rest their
- * reschedule, so a failure is swallowed here rather than aborting the sweep.
+ * reschedule, so a failure is swallowed here rather than aborting the sweep. Cancellation is not a
+ * failure of that kind: the receiver's scope is dying, so it is rethrown instead of being spent on
+ * reminders nobody is waiting for any more.
  */
 class RescheduleDocumentRemindersUseCase @Inject constructor(
     private val remindersRepository: DocumentRemindersRepository,
@@ -24,7 +27,13 @@ class RescheduleDocumentRemindersUseCase @Inject constructor(
 ) {
     suspend operator fun invoke() {
         remindersRepository.getCommittedReminders().forEach { reminder ->
-            runCatching { reminderScheduler.schedule(reminder) }
+            try {
+                reminderScheduler.schedule(reminder)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                // Best effort: this reminder keeps its stale work, the sweep continues.
+            }
         }
     }
 }

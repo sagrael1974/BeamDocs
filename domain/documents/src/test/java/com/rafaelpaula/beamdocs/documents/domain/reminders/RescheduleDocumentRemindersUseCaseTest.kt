@@ -4,10 +4,13 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class RescheduleDocumentRemindersUseCaseTest {
@@ -39,6 +42,19 @@ class RescheduleDocumentRemindersUseCaseTest {
     }
 
     @Test
+    fun `cancellation ends the sweep instead of being swallowed`() {
+        val scheduler = RecordingScheduler(cancelFor = "b")
+        val useCase = RescheduleDocumentRemindersUseCase(
+            remindersRepository = FakeRepository(listOf(reminder("a"), reminder("b"), reminder("c"))),
+            reminderScheduler = scheduler
+        )
+
+        assertThrows(CancellationException::class.java) { runBlocking { useCase() } }
+
+        assertEquals(listOf("a"), scheduler.scheduled)
+    }
+
+    @Test
     fun `an empty library schedules nothing`() = runTest {
         val scheduler = RecordingScheduler()
 
@@ -58,11 +74,15 @@ class RescheduleDocumentRemindersUseCaseTest {
         updatedAt = 1L
     )
 
-    private class RecordingScheduler(private val failFor: String? = null) : ReminderScheduler {
+    private class RecordingScheduler(
+        private val failFor: String? = null,
+        private val cancelFor: String? = null
+    ) : ReminderScheduler {
         val scheduled = mutableListOf<String>()
 
         override fun schedule(reminder: DocumentReminder) {
             if (reminder.reminderId == failFor) throw IllegalStateException("no slot")
+            if (reminder.reminderId == cancelFor) throw CancellationException("scope cancelled")
             scheduled += reminder.reminderId
         }
 
