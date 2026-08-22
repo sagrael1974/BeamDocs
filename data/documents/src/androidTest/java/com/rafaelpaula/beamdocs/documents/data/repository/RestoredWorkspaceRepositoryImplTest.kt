@@ -126,6 +126,61 @@ class RestoredWorkspaceRepositoryImplTest {
     }
 
     @Test
+    fun restoreKeepsOneReminderPerDocumentUsingTheMigrationOrder() = runBlocking {
+        val result = repository.saveRestoredWorkspaceAtomically(
+            folders = emptyList(),
+            documents = listOf(
+                restoredDocument(archiveRef = "document-1", fileName = "invoice.pdf"),
+                restoredDocument(archiveRef = "document-2", fileName = "contract.pdf")
+            ),
+            reminders = listOf(
+                // Document 1 is decided by the due date, document 2 ties on it and is settled by
+                // createdAt - the order the 27 to 28 migration uses.
+                restoredReminder("document-1", dueDate = "2030-02-01", createdAt = 10L),
+                restoredReminder("document-1", dueDate = "2030-01-01", createdAt = 90L),
+                restoredReminder("document-2", dueDate = "2030-03-01", createdAt = 200L),
+                restoredReminder("document-2", dueDate = "2030-03-01", createdAt = 100L)
+            )
+        )
+
+        val documentOne = result.documentIdsByArchiveRef.getValue("document-1")
+        val documentTwo = result.documentIdsByArchiveRef.getValue("document-2")
+        val remindersOne = database.documentReminderDao().getByDocumentId(documentOne)
+        val remindersTwo = database.documentReminderDao().getByDocumentId(documentTwo)
+
+        assertEquals(1, remindersOne.size)
+        assertEquals("2030-01-01", remindersOne.single().dueDate)
+        assertEquals(1, remindersTwo.size)
+        assertEquals(100L, remindersTwo.single().createdAt)
+        assertEquals(2, result.reminders.size)
+    }
+
+    private fun restoredDocument(archiveRef: String, fileName: String) = RestoredDocumentWrite(
+        archiveRef = archiveRef,
+        fileName = fileName,
+        fileRef = PDF_REF,
+        thumbnailRef = null,
+        pageCount = 1,
+        sourceType = "restore",
+        folderRef = null,
+        isFavorite = false
+    )
+
+    private fun restoredReminder(
+        documentRef: String,
+        dueDate: String,
+        createdAt: Long
+    ) = RestoredReminderWrite(
+        documentRef = documentRef,
+        title = "Due",
+        dueDate = dueDate,
+        reminderOption = DocumentReminderOption.SAME_DAY,
+        source = DocumentReminderSource.MANUAL,
+        createdAt = createdAt,
+        updatedAt = createdAt
+    )
+
+    @Test
     fun invalidFolderNameFallsBackToUnfiled() = runBlocking {
         val result = repository.saveRestoredWorkspaceAtomically(
             folders = listOf(RestoredFolderWrite("folder-1", "   ", isPinned = true)),
@@ -372,7 +427,7 @@ class RestoredWorkspaceRepositoryImplTest {
 
         override suspend fun getReminder(reminderId: String): DocumentReminder? = null
 
-        override suspend fun upsertReminder(reminder: DocumentReminder) {
+        override suspend fun upsertReminder(reminder: DocumentReminder): List<String> {
             error("Reminder write failed")
         }
 

@@ -19,6 +19,10 @@ import javax.inject.Inject
  * **Dispatcher.** The repository and the scheduler own their dispatchers; these commands add none
  * and must be called from a coroutine.
  *
+ * **One reminder per document.** The write replaces any sibling row, so the work scheduled for a
+ * displaced reminder is cancelled right after a successful save. That cancellation is best-effort
+ * and never fails the write; a leftover worker without a record finishes without notifying.
+ *
  * **Scheduling semantics.** A pending document is not scheduled — its reminder is persisted and the
  * post-scan save schedules it once the document is committed. Scheduling failures on a committed
  * document stay best-effort and never fail the write, exactly as before this type existed.
@@ -49,7 +53,10 @@ class DocumentReminderCommands @Inject constructor(
             createdAt = existingReminder?.createdAt ?: nowMillis,
             updatedAt = nowMillis
         )
-        remindersRepository.upsertReminder(reminder)
+        val displacedReminderIds = remindersRepository.upsertReminder(reminder)
+        displacedReminderIds.forEach { displacedId ->
+            runCatching { reminderScheduler.cancel(displacedId) }
+        }
         if (!request.isPending) {
             runCatching { reminderScheduler.schedule(reminder) }
         }

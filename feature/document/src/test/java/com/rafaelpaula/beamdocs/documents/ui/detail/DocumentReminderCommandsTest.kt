@@ -13,6 +13,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -26,7 +27,11 @@ class DocumentReminderCommandsTest {
 
     @Before
     fun setUp() {
-        remindersRepository = mock()
+        // A suspend function erases to `Any?`, so Mockito cannot infer an empty list for the
+        // displaced ids the way it would for a blocking `List` return.
+        remindersRepository = mock {
+            onBlocking { upsertReminder(any()) } doReturn emptyList()
+        }
         reminderScheduler = mock()
         commands = DocumentReminderCommands(
             remindersRepository = remindersRepository,
@@ -109,6 +114,43 @@ class DocumentReminderCommandsTest {
         val result = commands.upsert(request(), nowMillis = NOW)
 
         assertTrue(result is DocumentReminderCommandResult.Failed)
+        verify(reminderScheduler, never()).schedule(any())
+    }
+
+    @Test
+    fun `work displaced by the write is cancelled`() = runTest {
+        whenever(remindersRepository.upsertReminder(any()))
+            .thenReturn(listOf("stale-1", "stale-2"))
+
+        val result = commands.upsert(request(), nowMillis = NOW)
+
+        assertEquals(DocumentReminderCommandResult.Saved, result)
+        val saved = captureSaved()
+        verify(reminderScheduler).cancel("stale-1")
+        verify(reminderScheduler).cancel("stale-2")
+        verify(reminderScheduler).schedule(saved)
+    }
+
+    @Test
+    fun `a failed cancellation of displaced work does not fail the write`() = runTest {
+        whenever(remindersRepository.upsertReminder(any())).thenReturn(listOf("stale-1"))
+        whenever(reminderScheduler.cancel("stale-1"))
+            .thenThrow(IllegalStateException("work manager unavailable"))
+
+        val result = commands.upsert(request(), nowMillis = NOW)
+
+        assertEquals(DocumentReminderCommandResult.Saved, result)
+        val saved = captureSaved()
+        verify(reminderScheduler).schedule(saved)
+    }
+
+    @Test
+    fun `a pending document still cancels the work it displaced`() = runTest {
+        whenever(remindersRepository.upsertReminder(any())).thenReturn(listOf("stale-1"))
+
+        commands.upsert(request(isPending = true), nowMillis = NOW)
+
+        verify(reminderScheduler).cancel("stale-1")
         verify(reminderScheduler, never()).schedule(any())
     }
 

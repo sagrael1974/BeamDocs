@@ -308,18 +308,22 @@ private fun rememberPostScanReviewActions(
                     )
                 )
             },
-            onAddReminder = { title, dueDate, reminderOption, source ->
-                reminderNotificationHost.onSaveRequested(reminderOption) { notification ->
+            onSaveReminder = { draft ->
+                reminderNotificationHost.onSaveRequested(draft.reminderOption) { notification ->
                     controller.onAction(
                         DocumentDetailAction.AddDocumentReminder(
-                            title = title,
-                            dueDate = dueDate,
-                            reminderOption = reminderOption,
-                            source = source,
+                            existingReminderId = draft.existingReminderId,
+                            title = draft.title,
+                            dueDate = draft.dueDate,
+                            reminderOption = draft.reminderOption,
+                            source = draft.source,
                             notification = notification
                         )
                     )
                 }
+            },
+            onDeleteReminder = { reminderId ->
+                controller.onAction(DocumentDetailAction.DeleteDocumentReminder(reminderId))
             },
             onRequestDiscardConfirmation = { progress.showExitDiscardDialog = true },
             onDismissDiscardConfirmation = { progress.showExitDiscardDialog = false },

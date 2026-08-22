@@ -57,9 +57,10 @@ class DocumentDetailStreams @Inject constructor(
                 emit(DetailDocumentSnapshot.Unavailable)
                 return@transformLatest
             }
-            val activeReminder = reminders
-                .filterNot { it.isPending }
-                .minByOrNull { it.dueDate }
+            // A pending reminder belongs to a document still under review, and the review has to
+            // see it to edit rather than duplicate it. Committed and pending never coexist for one
+            // document, so this stays a single reminder either way.
+            val activeReminder = reminders.minByOrNull { it.dueDate }
             emit(DetailDocumentSnapshot.Loaded(doc.toDetailUiModel(reminder = activeReminder)))
             emit(
                 DetailDocumentSnapshot.Enriched(

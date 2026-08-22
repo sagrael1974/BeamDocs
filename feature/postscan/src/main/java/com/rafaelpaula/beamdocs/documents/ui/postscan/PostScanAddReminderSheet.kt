@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,6 +38,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderOptionAvailability
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderSchedulePolicy
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderDatePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderOptionRow
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
@@ -46,26 +48,36 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
 
+/**
+ * The review's reminder sheet. A document owns exactly one reminder, so reopening this sheet edits
+ * [existingReminder] instead of adding a second one.
+ *
+ * Removal here is a plain text action, without the confirmation Detail shows: the document is still
+ * under review and its reminder is pending, so nothing saved is lost by clearing the field.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddReminderSheet(
     defaultTitle: String,
     initialDueDate: String?,
     source: DocumentReminderSource,
+    existingReminder: DocumentDetailReminderUiModel?,
     onDismiss: () -> Unit,
-    onSave: (String, String, DocumentReminderOption, DocumentReminderSource) -> Unit
+    onDelete: (String) -> Unit,
+    onSave: (PostScanReminderDraft) -> Unit
 ) {
     var title by remember(defaultTitle) { mutableStateOf(defaultTitle) }
     val zone = remember { ZoneId.systemDefault() }
     val now = remember { Instant.now() }
     val today = remember { LocalDate.now(zone) }
-    var dueDate by remember(initialDueDate) {
-        mutableStateOf(reminderInitialDueDate(initialDueDate, today))
+    val prefillDueDate = existingReminder?.dueDateIso ?: initialDueDate
+    var dueDate by remember(prefillDueDate) {
+        mutableStateOf(reminderInitialDueDate(prefillDueDate, today))
     }
-    var reminderOption by remember {
+    var reminderOption by remember(existingReminder?.reminderOption) {
         mutableStateOf(
             ReminderSchedulePolicy.resolveSelection(
-                current = null,
+                current = existingReminder?.reminderOption,
                 dueDate = dueDate.toReminderIsoDate(),
                 now = now,
                 zone = zone
@@ -119,12 +131,24 @@ internal fun AddReminderSheet(
                 selected = reminderOption,
                 onSelect = { reminderOption = it }
             )
+            ReminderDeleteAction(
+                reminderId = existingReminder?.reminderId,
+                onDelete = onDelete
+            )
             ReminderSheetActions(
                 onDismiss = onDismiss,
                 onSave = {
                     hasTriedSave = true
                     if (isTitleValid) {
-                        onSave(title.trim(), dueDate.toReminderIsoDate(), reminderOption, source)
+                        onSave(
+                            PostScanReminderDraft(
+                                existingReminderId = existingReminder?.reminderId,
+                                title = title.trim(),
+                                dueDate = dueDate.toReminderIsoDate(),
+                                reminderOption = reminderOption,
+                                source = existingReminder?.source ?: source
+                            )
+                        )
                     }
                 }
             )
@@ -146,6 +170,24 @@ internal fun AddReminderSheet(
                 )
                 showDatePicker = false
             }
+        )
+    }
+}
+
+/** Only an existing reminder can be removed, so the row is absent while one is being created. */
+@Composable
+private fun ReminderDeleteAction(
+    reminderId: String?,
+    onDelete: (String) -> Unit
+) {
+    if (reminderId == null) return
+    TextButton(
+        onClick = { onDelete(reminderId) },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = stringResource(R.string.reminder_delete),
+            color = MaterialTheme.colorScheme.error
         )
     }
 }
@@ -258,6 +300,15 @@ private fun ReminderSheetActions(
         }
     }
 }
+
+/** What the review's reminder sheet hands back: an edit when [existingReminderId] is set. */
+data class PostScanReminderDraft(
+    val existingReminderId: String?,
+    val title: String,
+    val dueDate: String,
+    val reminderOption: DocumentReminderOption,
+    val source: DocumentReminderSource
+)
 
 internal fun reminderInitialDueDate(
     initialDueDate: String?,

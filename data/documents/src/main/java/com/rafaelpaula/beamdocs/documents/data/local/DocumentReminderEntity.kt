@@ -18,7 +18,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
         )
     ],
     indices = [
-        Index("documentId"),
+        Index(value = ["documentId"], unique = true),
         Index("dueDate"),
         Index("isPending")
     ]

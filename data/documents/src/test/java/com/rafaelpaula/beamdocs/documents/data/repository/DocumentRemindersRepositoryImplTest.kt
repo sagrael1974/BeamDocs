@@ -22,10 +22,10 @@ class DocumentRemindersRepositoryImplTest {
     private val repository = DocumentRemindersRepositoryImpl(dao)
 
     @Test
-    fun `upsert stores pending reminder draft`() = runTest {
+    fun `upsert stores pending reminder draft as the document's only reminder`() = runTest {
         repository.upsertReminder(reminder(isPending = true))
 
-        verify(dao).upsert(
+        verify(dao).replaceForDocument(
             argThat<DocumentReminderEntity> {
                 reminderId == "reminder-1" &&
                     documentId == 42L &&
@@ -34,6 +34,16 @@ class DocumentRemindersRepositoryImplTest {
                     isPending
             }
         )
+    }
+
+    @Test
+    fun `upsert reports the reminders the write displaced`() = runTest {
+        whenever(dao.replaceForDocument(org.mockito.kotlin.any()))
+            .thenReturn(listOf("older-reminder"))
+
+        val displaced = repository.upsertReminder(reminder(isPending = false))
+
+        assertEquals(listOf("older-reminder"), displaced)
     }
 
     @Test

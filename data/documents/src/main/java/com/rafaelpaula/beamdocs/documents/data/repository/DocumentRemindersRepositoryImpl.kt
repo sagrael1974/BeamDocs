@@ -25,9 +25,8 @@ class DocumentRemindersRepositoryImpl @Inject constructor(
     override suspend fun getReminder(reminderId: String): DocumentReminder? =
         dao.getById(reminderId)?.toDomain()
 
-    override suspend fun upsertReminder(reminder: DocumentReminder) {
-        dao.upsert(reminder.toEntity())
-    }
+    override suspend fun upsertReminder(reminder: DocumentReminder): List<String> =
+        dao.replaceForDocument(reminder.toEntity())
 
     override suspend fun commitPendingReminders(documentId: Long) {
         dao.commitPendingForDocument(documentId, System.currentTimeMillis())

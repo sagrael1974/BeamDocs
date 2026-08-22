@@ -1889,6 +1889,7 @@ private class FakeDocumentRemindersRepository(
     private val initialReminders: List<DocumentReminder> = emptyList()
 ) : DocumentRemindersRepository {
     val upserted = mutableListOf<DocumentReminder>()
+    var displacedByUpsert: List<String> = emptyList()
     val deletedReminderIds = mutableListOf<String>()
 
     override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = emptyFlow()
@@ -1898,8 +1899,9 @@ private class FakeDocumentRemindersRepository(
         initialReminders.filter { it.documentId == documentId }
     override suspend fun getReminder(reminderId: String): DocumentReminder? =
         initialReminders.firstOrNull { it.reminderId == reminderId }
-    override suspend fun upsertReminder(reminder: DocumentReminder) {
+    override suspend fun upsertReminder(reminder: DocumentReminder): List<String> {
         upserted += reminder
+        return displacedByUpsert
     }
     override suspend fun commitPendingReminders(documentId: Long) = Unit
     override suspend fun deleteReminder(reminderId: String) {

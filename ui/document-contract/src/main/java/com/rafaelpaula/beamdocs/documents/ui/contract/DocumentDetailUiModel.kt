@@ -147,7 +147,7 @@ fun DocumentItem.toDetailUiModel(
         namingSuppressedFieldCount = namingSuppressedFieldCount.takeIf { smartReady } ?: 0,
         isFavorite = isFavorite,
         dueDateCandidate = dueDateCandidate.takeIf { smartReady },
-        reminder = reminder?.takeUnless { it.isPending }?.toDetailReminderUiModel(),
+        reminder = reminder?.toDetailReminderUiModel(),
         canCreateA4Copy = canCreateA4Copy,
         isPending = isPending
     )
