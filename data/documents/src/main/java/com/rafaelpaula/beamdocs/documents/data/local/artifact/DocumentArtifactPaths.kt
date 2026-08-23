@@ -14,11 +14,11 @@ import javax.inject.Singleton
  * above the data layer classifies a column value, and slice 4F deletes this class together with the
  * columns instead of unpicking it from a repository.
  *
- * **Today every document column still holds a legacy path**, because nothing writes refs into them
- * yet — the 23 → 24 migration mints registry rows and leaves the columns alone. The ref branch is
- * therefore reachable only once the materialiser of slice 4E rewrites a column. Either side of that
- * rewrite resolves through [ArtifactReadPathResolver], which owns the pending-then-materialised
- * fallback for every ref reader so this class and `RoomDocumentArtifactStore` cannot drift apart.
+ * **During an upgrade a document column can still hold a legacy path**, because the 23 → 24
+ * migration mints registry rows and leaves the columns alone. That path remains directly readable
+ * until the materialiser rewrites the column to a ref. Either side of that rewrite resolves through
+ * [ArtifactReadPathResolver], which owns the pending-then-materialised fallback for every ref reader
+ * so this class and `RoomDocumentArtifactStore` cannot drift apart.
  *
  * **Dispatcher.** Resolution is `suspend` because the back-reference lookup reads the database;
  * [LegacyArtifactLocatorResolver] owns the IO dispatcher for it. Classification alone is pure string
@@ -81,7 +81,9 @@ class DocumentArtifactPaths @Inject constructor(
 
     private suspend fun pathOf(stored: String?, kind: ArtifactKind): String? =
         when (val locator = locators.classify(stored, kind)) {
-            is ArtifactLocator.Legacy -> stored.takeIf { kind == ArtifactKind.STAGED_PDF }
+            // The owner column still contains the path until its registry row is materialised.
+            // Returning null here made every pre-upgrade document look deleted after the 23 → 24 update.
+            is ArtifactLocator.Legacy -> locator.value
             is ArtifactLocator.Ref -> readPaths.readPathOf(locator.ref)
             ArtifactLocator.Absent -> null
         }

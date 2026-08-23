@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
@@ -59,6 +60,7 @@ class DocumentsRepositoryImplTest {
     private lateinit var documentStore: SecureDocumentStore
     private lateinit var registry: ArtifactRegistry
     private lateinit var locatorDao: LegacyArtifactLocatorDao
+    private lateinit var escrowDao: ArtifactEscrowDao
     private lateinit var artifactPaths: DocumentArtifactPaths
     private lateinit var artifactRefs: DocumentArtifactRefs
     private lateinit var autoBackupScheduler: AutoBackupScheduler
@@ -71,11 +73,13 @@ class DocumentsRepositoryImplTest {
         documentStore = mock()
         registry = mock()
         locatorDao = mock()
+        escrowDao = mock()
         val materializationScheduler: ArtifactMaterializationScheduler = mock()
         val locators = LegacyArtifactLocatorResolver(
             registry = registry,
             locatorDao = locatorDao,
-            dispatchers = testDispatchers()
+            dispatchers = testDispatchers(),
+            escrowDao = escrowDao
         )
         artifactPaths = DocumentArtifactPaths(
             locators,
@@ -569,7 +573,7 @@ class DocumentsRepositoryImplTest {
         )
         whenever(dao.getById(1L)).thenReturn(entity)
         whenever(registry.recordOf(ref)).thenReturn(pendingRecord(ref, ArtifactOwnerType.DOCUMENT_PDF, "1"))
-        whenever(locatorDao.documentPdf(1L)).thenReturn("secure/detail.bdpdf")
+        whenever(escrowDao.pendingLocator(ref.id.value)).thenReturn("secure/detail.bdpdf")
         whenever(documentStore.exists("secure/detail.bdpdf")).thenReturn(true)
         whenever(documentStore.readableThumbnailPath("secure/detail.bdthumb")).thenReturn("cache/detail.jpg")
 
@@ -618,7 +622,7 @@ class DocumentsRepositoryImplTest {
         )
         whenever(dao.getById(1L)).thenReturn(refEntity)
         whenever(registry.recordOf(ref)).thenReturn(pendingRecord(ref, ArtifactOwnerType.DOCUMENT_PDF, "1"))
-        whenever(locatorDao.documentPdf(1L)).thenReturn(legacyPath)
+        whenever(escrowDao.pendingLocator(ref.id.value)).thenReturn(legacyPath)
         whenever(documentStore.exists(legacyPath)).thenReturn(true)
 
         val throughRef = repository.getDocument(1L)
@@ -765,8 +769,8 @@ class DocumentsRepositoryImplTest {
             .thenReturn(pendingRecord(pdfRef, ArtifactOwnerType.DOCUMENT_PDF, "1"))
         whenever(registry.recordOf(thumbnailRef))
             .thenReturn(pendingRecord(thumbnailRef, ArtifactOwnerType.DOCUMENT_THUMBNAIL, "1"))
-        whenever(locatorDao.documentPdf(1L)).thenReturn("path/to/file.pdf")
-        whenever(locatorDao.documentThumbnail(1L)).thenReturn("path/to/thumb.jpg")
+        whenever(escrowDao.pendingLocator(pdfRef.id.value)).thenReturn("path/to/file.pdf")
+        whenever(escrowDao.pendingLocator(thumbnailRef.id.value)).thenReturn("path/to/thumb.jpg")
 
         repository.deleteDocument(1L)
 
@@ -1071,8 +1075,8 @@ class DocumentsRepositoryImplTest {
             .thenReturn(pendingRecord(pdfRef, ArtifactOwnerType.DOCUMENT_PDF, "2"))
         whenever(registry.recordOf(thumbnailRef))
             .thenReturn(pendingRecord(thumbnailRef, ArtifactOwnerType.DOCUMENT_THUMBNAIL, "2"))
-        whenever(locatorDao.documentPdf(2L)).thenReturn("path/to/file.pdf")
-        whenever(locatorDao.documentThumbnail(2L)).thenReturn("path/to/thumb.jpg")
+        whenever(escrowDao.pendingLocator(pdfRef.id.value)).thenReturn("path/to/file.pdf")
+        whenever(escrowDao.pendingLocator(thumbnailRef.id.value)).thenReturn("path/to/thumb.jpg")
 
         val locations = repository.getDocumentStorageLocations()
 
@@ -1484,7 +1488,7 @@ class DocumentsRepositoryImplTest {
         )
         whenever(registry.recordOf(layoutRef))
             .thenReturn(pendingRecord(layoutRef, ArtifactOwnerType.DOCUMENT_OCR_LAYOUT, "7"))
-        whenever(locatorDao.ocrLayout(7L)).thenReturn("secure-layout-ref")
+        whenever(escrowDao.pendingLocator(layoutRef.id.value)).thenReturn("secure-layout-ref")
 
         org.junit.Assert.assertEquals("secure-layout-ref", throughLegacyColumn)
         org.junit.Assert.assertEquals(throughLegacyColumn, repository.getReadyOcrLayoutJson(7L))
