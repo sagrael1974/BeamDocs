@@ -205,7 +205,6 @@ class DocumentAnalyzerTest {
         override suspend fun recordCorrection(
             analysisType: String?,
             issuer: String?,
-            title: String?,
             targetKind: String,
             targetKey: String?,
             confidence: Float?

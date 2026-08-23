@@ -41,14 +41,13 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
     override suspend fun recordCorrection(
         analysisType: String?,
         issuer: String?,
-        title: String?,
         targetKind: String,
         targetKey: String?,
         confidence: Float?
     ) {
         val type = CorrectionMemoryKeyNormalizer.normalizeType(analysisType)
         val issuerKey = CorrectionMemoryKeyNormalizer.normalizeIssuer(issuer)
-        val titleKey = CorrectionMemoryKeyNormalizer.normalizeTitle(title)
+        val titleKey = NO_TITLE_KEY
         val safeTargetKind = targetKind.trim().uppercase()
         val safeTargetKey = targetKey?.trim()?.takeIf { it.isNotBlank() }
 
@@ -107,7 +106,6 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
         recordCorrection(
             analysisType = type,
             issuer = issuer,
-            title = null,
             targetKind = TARGET_KIND_FOLDER,
             targetKey = folderId.toString(),
             confidence = confidence
@@ -126,7 +124,6 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
         recordCorrection(
             analysisType = analysisType,
             issuer = issuer,
-            title = null,
             targetKind = TARGET_KIND_TITLE,
             targetKey = titleKey,
             confidence = confidence

@@ -58,10 +58,6 @@ object CorrectionMemoryKeyNormalizer {
         return type?.trim()?.uppercase(Locale.ROOT)
     }
 
-    fun normalizeTitle(title: String?): String {
-        return NO_TITLE_KEY
-    }
-
     fun normalizeTitlePattern(title: String?): String {
         val normalized = title
             ?.trim()
