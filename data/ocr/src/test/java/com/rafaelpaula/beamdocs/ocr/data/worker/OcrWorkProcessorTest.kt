@@ -26,6 +26,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentNameGenerator
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
@@ -35,9 +36,12 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNameDecision
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
@@ -53,6 +57,30 @@ import org.junit.Test
 import java.io.File
 
 class OcrWorkProcessorTest {
+
+    @Test
+    fun `name generation and OCR suggestion persist into the shared shadow stats recorder`() = runTest {
+        val recorder = SmartNamingShadowStatsRecorder()
+        val generator = DocumentNameGenerator(PrivacySafetyEvaluator(), recorder)
+        val repository = FakeDocumentsRepository()
+
+        generator.generate(
+            type = DocumentType.INVOICE,
+            entities = DocumentEntities(issuer = "Acme", date = "2026-05-26"),
+            confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0f, 0f),
+            createdAtMillis = 0L
+        )
+        processor(
+            repository = repository,
+            extractor = FakeOcrTextExtractor(),
+            analyzer = FakeAnalyzer(result = analysisResult(type = DocumentType.INVOICE)),
+            smartNamingShadowStatsRecorder = recorder
+        ).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        val snapshot = recorder.snapshot()
+        assertEquals(1, snapshot.decisionCount)
+        assertEquals(1, snapshot.eventCounts[SmartNamingShadowEvent.SHOWN])
+    }
 
     @Test
     fun `process stores atomic success with normalized text and analysis`() = runTest {
@@ -554,7 +582,8 @@ class OcrWorkProcessorTest {
         extractor: FakeOcrTextExtractor,
         analyzer: FakeAnalyzer = FakeAnalyzer(),
         settingsRepository: SettingsRepository = FakeSettingsRepository(),
-        languageDetector: DocumentLanguageDetector = FakeLanguageDetector()
+        languageDetector: DocumentLanguageDetector = FakeLanguageDetector(),
+        smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder()
     ) = OcrWorkProcessor(
         repository = repository,
         extraction = OcrDocumentExtraction(FakeSecureDocumentStore, extractor),
@@ -564,7 +593,7 @@ class OcrWorkProcessorTest {
             textCleaner = TextCleaner(),
             languageDetector = languageDetector
         ),
-        artifactPersistence = OcrArtifactPersistence(repository),
+        artifactPersistence = OcrArtifactPersistence(repository, smartNamingShadowStatsRecorder),
         flowObserver = repository.flowObserver,
         privacyLogger = PrivacyLogger()
     )

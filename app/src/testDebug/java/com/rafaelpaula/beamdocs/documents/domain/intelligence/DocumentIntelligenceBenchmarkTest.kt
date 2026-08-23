@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,7 +23,7 @@ class DocumentIntelligenceBenchmarkTest {
     )
     private val understandingEngine = DocumentUnderstandingEngine(
         ConfidenceScorer(),
-        DocumentNameGenerator(PrivacySafetyEvaluator())
+        DocumentNameGenerator(PrivacySafetyEvaluator(), SmartNamingShadowStatsRecorder())
     )
     private val modelClassifier = LiteRtDocumentTypeModelClassifier(
         DocumentTypeModelFeatureExtractor(),

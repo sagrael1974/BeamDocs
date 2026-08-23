@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.*
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
@@ -185,7 +186,7 @@ class DocumentAnalyzerTest {
             ),
             DocumentUnderstandingEngine(
                 ConfidenceScorer(),
-                DocumentNameGenerator(PrivacySafetyEvaluator())
+                DocumentNameGenerator(PrivacySafetyEvaluator(), SmartNamingShadowStatsRecorder())
             ),
             NoOpDocumentTypeModelClassifier(),
             correctionMemoryRepository = correctionMemoryRepository

@@ -17,9 +17,9 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import javax.inject.Inject
 
 class OcrArtifactPersistence @Inject constructor(
-    private val repository: DocumentsRepository
+    private val repository: DocumentsRepository,
+    private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder
 ) {
-    private val smartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder()
     private val derivedEntityCacheBuilder = OcrDerivedEntityCacheBuilder.default()
 
     suspend fun persistSuccess(

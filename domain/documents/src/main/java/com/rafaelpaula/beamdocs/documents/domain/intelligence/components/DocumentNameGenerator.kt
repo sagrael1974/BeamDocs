@@ -22,7 +22,7 @@ import javax.inject.Inject
 
 class DocumentNameGenerator @Inject constructor(
     private val privacySafetyEvaluator: PrivacySafetyEvaluator,
-    private val shadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder()
+    private val shadowStatsRecorder: SmartNamingShadowStatsRecorder
 ) {
 
     fun generate(
