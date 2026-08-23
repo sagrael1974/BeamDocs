@@ -583,6 +583,9 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
         }
 
     private fun carDocuments(): List<LocalSmartRecognitionFixture> =
+        englishCarDocuments() + polishCarDocuments() + germanCarDocuments()
+
+    private fun englishCarDocuments(): List<LocalSmartRecognitionFixture> =
         (1..15).map { index ->
             fixture(
                 group = "car",
@@ -601,6 +604,54 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                     Service date 2026-07-${day(index)}
                     Oil filter and safety inspection
                     Service amount EUR ${amount(index + 2)}
+                """.trimIndent()
+            )
+        }
+
+    private fun polishCarDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "car_pl",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.PL,
+                expectedType = DocumentType.CAR,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:car", "keyword:service", "entity:amount"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.VEHICLE_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Samochodowy dokument serwisowy
+                    Numer rejestracyjny pojazdu DEMO-PL-CAR-${number(index)}
+                    Data serwisu 2026-07-${day(index)}
+                    Wymiana oleju oraz przeglad bezpieczenstwa
+                    Kwota uslugi PLN ${amount(index + 2)}
+                """.trimIndent()
+            )
+        }
+
+    private fun germanCarDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "car_de",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.DE,
+                expectedType = DocumentType.CAR,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:car", "keyword:service", "entity:amount"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.VEHICLE_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Auto Servicebericht
+                    Fahrzeugkennzeichen DEMO-DE-CAR-${number(index)}
+                    Servicetermin 2026-07-${day(index)}
+                    Olfilterwechsel und Sicherheitsprufung
+                    Servicebetrag EUR ${amount(index + 2)}
                 """.trimIndent()
             )
         }

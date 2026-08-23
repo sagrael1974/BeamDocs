@@ -17,11 +17,11 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL))
-        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.CAR))
+        assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.CAR))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
         assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
-        assertEquals(325, fixtures.size)
+        assertEquals(345, fixtures.size)
     }
 
     @Test
@@ -169,6 +169,25 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
                     LocalSmartRecognitionPiiFlag.MEDICAL_IDENTIFIER,
                     LocalSmartRecognitionPiiFlag.AMOUNT,
                     LocalSmartRecognitionPiiFlag.PHONE,
+                    LocalSmartRecognitionPiiFlag.DATE
+                )
+            )
+        })
+    }
+
+    @Test
+    fun `car corpus contains balanced Polish and German vehicle privacy fixtures`() {
+        val carFixtures = fixtures.filter {
+            LocalSmartRecognitionV1FixtureCorpus.groupFor(it) == LocalSmartRecognitionV1FixtureCorpus.Group.CAR
+        }
+
+        assertEquals(10, carFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.PL })
+        assertEquals(10, carFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.DE })
+        assertTrue(carFixtures.filter { it.language != LocalSmartRecognitionFixtureLanguage.EN }.all { fixture ->
+            fixture.piiFlags.containsAll(
+                setOf(
+                    LocalSmartRecognitionPiiFlag.VEHICLE_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
                     LocalSmartRecognitionPiiFlag.DATE
                 )
             )
