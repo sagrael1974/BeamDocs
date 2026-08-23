@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -37,6 +38,7 @@ internal fun SignedCopyToastEffect(
     snackbarHostState: SnackbarHostState
 ) {
     val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val signedCopyShareManager = rememberShareManager(context)
     // The effect must not be keyed on the pending id: consuming it clears the state, which
     // would flip the key and cancel this very coroutine while it is suspended in
@@ -48,8 +50,8 @@ internal fun SignedCopyToastEffect(
                 val documentId = documentTransitionCoordinator.consumeSignedCopyToast()
                     ?: return@collect
                 val result = snackbarHostState.showSnackbar(
-                    message = context.getString(R.string.signature_success_title),
-                    actionLabel = context.getString(R.string.share_signed_copy),
+                    message = resources.getString(R.string.signature_success_title),
+                    actionLabel = resources.getString(R.string.share_signed_copy),
                     duration = SnackbarDuration.Long
                 )
                 if (result != SnackbarResult.ActionPerformed) return@collect
@@ -66,9 +68,9 @@ internal fun SignedCopyToastEffect(
                 try {
                     context.startActivity(Intent.createChooser(intent, null))
                 } catch (_: ActivityNotFoundException) {
-                    snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                    snackbarHostState.showSnackbar(resources.getString(R.string.error_share_no_app))
                 } catch (_: Exception) {
-                    snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                    snackbarHostState.showSnackbar(resources.getString(R.string.error_share_no_app))
                 }
             }
     }

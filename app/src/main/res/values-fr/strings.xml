@@ -360,7 +360,7 @@
     <string name="quick_filter_invoices">Factures</string>
     <string name="signed_status">Signé</string>
     <plurals name="documents_deleted">
-        <item quantity="one">Document supprimé</item>
+        <item quantity="one">%d document supprimé</item>
         <item quantity="other">%d documents supprimés</item>
     </plurals>
     <string name="bulk_action_move">Déplacer vers le dossier</string>
@@ -450,4 +450,48 @@
     <string name="paywall_value_unlimited_documents_body">Créez des scans, imports et copies sans limite de capacité.</string>
     <string name="paywall_value_existing_documents">Vos documents existants restent disponibles</string>
     <string name="paywall_value_existing_documents_body">Avec 60 documents ou plus, vous pouvez toujours lire, modifier, partager et supprimer chaque document enregistré.</string>
+    <plurals name="ocr_word_count">
+        <item quantity="one">%d mot</item>
+        <item quantity="other">%d mots</item>
+    </plurals>
+    <string name="ocr_text_copy_all">Copier tout le texte</string>
+    <string name="app_lock_title">Verrouillage de l’application</string>
+    <string name="app_lock_desc">Exige le verrouillage de votre appareil après que BeamDocs est resté brièvement en arrière-plan.</string>
+    <string name="app_lock_device_lock_required">Configurez d’abord un verrouillage d’écran sur votre appareil, puis activez le verrouillage de l’application.</string>
+    <string name="app_lock_prompt_title">Déverrouiller BeamDocs</string>
+    <string name="app_lock_prompt_body">Utilisez le verrouillage de votre appareil pour continuer.</string>
+    <string name="app_lock_locked_title">BeamDocs est verrouillé</string>
+    <string name="app_lock_locked_body">Utilisez le verrouillage de votre appareil pour revoir vos documents.</string>
+    <string name="app_lock_unlock_action">Déverrouiller</string>
+    <string name="smart_edit_context">BeamDocs a reconnu le nom et le dossier localement.</string>
+    <string name="smart_detected_type_value">Signal interne : %1$s</string>
+    <string name="signature_first_time_body">Numérisez-la ou choisissez une photo une seule fois. Votre signature et votre PDF restent sur cet appareil.</string>
+    <string name="signature_preview_unavailable_title">Aperçu indisponible</string>
+    <string name="signature_preview_unavailable_body">Ce PDF ne peut pas être affiché pour signature pour le moment. Le fichier d’origine n’a pas été modifié.</string>
+    <string name="signature_success_title">Copie signée enregistrée</string>
+    <string name="share_signed_copy">Partager la copie</string>
+    <string name="encrypted_backup_title">Sauvegarde chiffrée</string>
+    <string name="encrypted_backup_desc">Créez ou restaurez un fichier .bdbak protégé par mot de passe. BeamDocs ne téléverse pas vos documents.</string>
+    <string name="encrypted_backup_create_action">Créer .bdbak</string>
+    <string name="encrypted_backup_password_title">Protéger cette sauvegarde</string>
+    <string name="encrypted_backup_password_body">Choisissez un mot de passe pour ce fichier de sauvegarde local. BeamDocs ne peut pas le récupérer si vous l’oubliez.</string>
+    <string name="encrypted_backup_password_label">Mot de passe de sauvegarde</string>
+    <string name="encrypted_backup_password_hint">Utilisez au moins 8 caractères. Conservez-le en lieu sûr.</string>
+    <string name="encrypted_backup_creating">Création de la sauvegarde chiffrée</string>
+    <string name="encrypted_backup_finished">Sauvegarde chiffrée créée.</string>
+    <string name="encrypted_backup_finished_with_issues">Sauvegarde chiffrée créée, mais certains PDF ont été ignorés.</string>
+    <string name="encrypted_backup_no_documents">Aucun document disponible pour la sauvegarde chiffrée.</string>
+    <string name="encrypted_backup_failed">La sauvegarde chiffrée a échoué. Essayez une autre destination et vérifiez l’accès au stockage.</string>
+    <string name="encrypted_restore_action">Restaurer .bdbak</string>
+    <string name="encrypted_restore_password_title">Déverrouiller la sauvegarde</string>
+    <string name="encrypted_restore_password_body">Saisissez le mot de passe de sauvegarde. Les documents restaurés sont ajoutés comme nouvelles copies.</string>
+    <string name="encrypted_restore_running">Restauration de la sauvegarde chiffrée</string>
+    <string name="encrypted_restore_finished">Restauration chiffrée terminée.</string>
+    <string name="encrypted_restore_finished_with_issues">Restauration chiffrée terminée avec certains documents en échec.</string>
+    <string name="encrypted_restore_wrong_password">Impossible de déverrouiller cette sauvegarde. Vérifiez le mot de passe et réessayez.</string>
+    <string name="encrypted_restore_empty_archive">Cette sauvegarde ne contient aucun document restaurable.</string>
+    <string name="encrypted_restore_failed">La restauration chiffrée a échoué. La bibliothèque actuelle n’a pas été écrasée.</string>
+    <string name="post_scan_action_share">Partager</string>
+    <string name="post_scan_action_print">Imprimer</string>
+    <string name="post_scan_preview_hint">Touchez pour ouvrir l’aperçu</string>
 </resources>

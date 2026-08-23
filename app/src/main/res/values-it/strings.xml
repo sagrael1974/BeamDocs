@@ -123,8 +123,6 @@
     <string name="upgrade_to_pro">Passa a PRO</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Scansiona più pagine\nin un unico PDF</string>
-    <string name="paywall_benefit_private">Resta privato — tutto rimane sul tuo dispositivo</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_action">PRO</string>
@@ -195,25 +193,14 @@
     <string name="cd_paywall_close">Chiudi schermata abbonamento</string>
     <string name="cd_search_clear">Cancella ricerca</string>
     <string name="cd_signature_preview">Anteprima firma</string>
-    <string name="paywall_subtitle">Organizza le scansioni più rapidamente, in privato, su questo dispositivo.</string>
-    <string name="paywall_pro_feature_search_sort">Ordinamento avanzato e flussi più rapidi</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Consigliato</string>
     <string name="paywall_compare_title">Free resta utile. Pro rimuove i limiti.</string>
     <string name="paywall_purchase_note">Acquisto unico. Accesso a vita.</string>
     <string name="paywall_footer_v6">Acquisto unico - nessun abbonamento</string>
-    <string name="paywall_title_general">Fai di più con i documenti</string>
-    <string name="paywall_body_general">Più scansioni, firme PDF locali, Smart Organization e ricerca più rapida. Privato su questo dispositivo.</string>
-    <string name="paywall_body_folder_limit">Free include fino a 3 cartelle. Pro sblocca cartelle illimitate e organizzazione più rapida.</string>
-    <string name="paywall_title_search">Gestisci più velocemente librerie grandi</string>
-    <string name="paywall_body_search">Free include la ricerca OCR locale di base. Pro aggiunge ordinamento avanzato, Smart Organization e flussi più rapidi per librerie più grandi.</string>
-    <string name="paywall_value_smart_organization">Organizza più velocemente</string>
-    <string name="paywall_value_smart_organization_body">Nomi, categorie e cartelle smart riducono l’ordinamento manuale.</string>
-    <string name="paywall_value_text_search">Lavora più velocemente su larga scala</string>
     <string name="paywall_value_local_private">Privato sul dispositivo</string>
     <string name="paywall_value_local_private_body">Documenti, testo OCR e firme restano locali salvo quando condividi un PDF.</string>
-    <string name="paywall_value_multi_page_body">Combina più pagine scansionate in un PDF pulito.</string>
     <string name="paywall_trust_title">Creato per documenti locali</string>
     <string name="paywall_trust_body">BeamDocs non richiede un cloud documenti per scansioni, OCR, organizzazione o firme. I file restano su questo dispositivo salvo quando li condividi.</string>
     <string name="home_folder_hint_title">Organizza in cartelle</string>
@@ -465,4 +452,48 @@
     <string name="paywall_value_unlimited_documents_body">Crea scansioni, importazioni e copie senza limiti di capacità.</string>
     <string name="paywall_value_existing_documents">I tuoi documenti esistenti restano disponibili</string>
     <string name="paywall_value_existing_documents_body">Con 60 o più documenti, puoi ancora leggere, modificare, condividere ed eliminare ogni documento salvato.</string>
+    <plurals name="ocr_word_count">
+        <item quantity="one">%d parola</item>
+        <item quantity="other">%d parole</item>
+    </plurals>
+    <string name="ocr_text_copy_all">Copia tutto il testo</string>
+    <string name="app_lock_title">Blocco app</string>
+    <string name="app_lock_desc">Richiede il blocco del dispositivo dopo che BeamDocs è rimasto brevemente in background.</string>
+    <string name="app_lock_device_lock_required">Configura prima un blocco schermo sul dispositivo, poi attiva Blocco app.</string>
+    <string name="app_lock_prompt_title">Sblocca BeamDocs</string>
+    <string name="app_lock_prompt_body">Usa il blocco del dispositivo per continuare.</string>
+    <string name="app_lock_locked_title">BeamDocs è bloccato</string>
+    <string name="app_lock_locked_body">Usa il blocco del dispositivo per visualizzare di nuovo i documenti.</string>
+    <string name="app_lock_unlock_action">Sblocca</string>
+    <string name="smart_edit_context">BeamDocs ha riconosciuto localmente il nome e la cartella.</string>
+    <string name="smart_detected_type_value">Segnale interno: %1$s</string>
+    <string name="signature_first_time_body">Digitalizzala o scegli una foto una sola volta. La firma e il PDF restano su questo dispositivo.</string>
+    <string name="signature_preview_unavailable_title">Anteprima non disponibile</string>
+    <string name="signature_preview_unavailable_body">Questo PDF non può essere mostrato per la firma al momento. Il file originale non è stato modificato.</string>
+    <string name="signature_success_title">Copia firmata salvata</string>
+    <string name="share_signed_copy">Condividi copia</string>
+    <string name="encrypted_backup_title">Backup crittografato</string>
+    <string name="encrypted_backup_desc">Crea o ripristina un file .bdbak protetto da password. BeamDocs non carica i tuoi documenti.</string>
+    <string name="encrypted_backup_create_action">Crea .bdbak</string>
+    <string name="encrypted_backup_password_title">Proteggi questo backup</string>
+    <string name="encrypted_backup_password_body">Scegli una password per questo file di backup locale. BeamDocs non può recuperarla se la dimentichi.</string>
+    <string name="encrypted_backup_password_label">Password del backup</string>
+    <string name="encrypted_backup_password_hint">Usa almeno 8 caratteri. Conservala in un luogo sicuro.</string>
+    <string name="encrypted_backup_creating">Creazione del backup crittografato</string>
+    <string name="encrypted_backup_finished">Backup crittografato creato.</string>
+    <string name="encrypted_backup_finished_with_issues">Backup crittografato creato, ma alcuni PDF sono stati ignorati.</string>
+    <string name="encrypted_backup_no_documents">Nessun documento disponibile per il backup crittografato.</string>
+    <string name="encrypted_backup_failed">Il backup crittografato non è riuscito. Prova un’altra destinazione e controlla l’accesso all’archiviazione.</string>
+    <string name="encrypted_restore_action">Ripristina .bdbak</string>
+    <string name="encrypted_restore_password_title">Sblocca backup</string>
+    <string name="encrypted_restore_password_body">Inserisci la password del backup. I documenti ripristinati vengono aggiunti come nuove copie.</string>
+    <string name="encrypted_restore_running">Ripristino del backup crittografato</string>
+    <string name="encrypted_restore_finished">Ripristino crittografato completato.</string>
+    <string name="encrypted_restore_finished_with_issues">Ripristino crittografato completato con alcuni documenti non riusciti.</string>
+    <string name="encrypted_restore_wrong_password">Non è stato possibile sbloccare questo backup. Controlla la password e riprova.</string>
+    <string name="encrypted_restore_empty_archive">Questo backup non contiene documenti ripristinabili.</string>
+    <string name="encrypted_restore_failed">Il ripristino crittografato non è riuscito. La libreria attuale non è stata sovrascritta.</string>
+    <string name="post_scan_action_share">Condividi</string>
+    <string name="post_scan_action_print">Stampa</string>
+    <string name="post_scan_preview_hint">Tocca per aprire l’anteprima</string>
 </resources>

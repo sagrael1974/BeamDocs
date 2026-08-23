@@ -123,9 +123,6 @@
     <string name="upgrade_to_pro">Upgrade naar PRO</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Scan meerdere pagina\'s\nin één PDF</string>
-    <string name="paywall_benefit_multi">Combineer uw bonnen in één PDF</string>
-    <string name="paywall_benefit_private">Blijf privé — alles blijft op uw apparaat</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_action">PRO</string>
@@ -196,8 +193,6 @@
     <string name="cd_paywall_close">Abonnementsscherm sluiten</string>
     <string name="cd_search_clear">Zoekopdracht wissen</string>
     <string name="cd_signature_preview">Voorvertoning handtekening</string>
-    <string name="paywall_subtitle">Organiseer scans sneller, privé, op dit apparaat.</string>
-    <string name="paywall_benefit_smart">Slimme namen, categorieën en mapsuggesties</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Aanbevolen</string>
@@ -457,4 +452,48 @@
     <string name="paywall_value_unlimited_documents_body">Blijf scans, importen en kopieën maken zonder capaciteitslimiet.</string>
     <string name="paywall_value_existing_documents">Je bestaande documenten blijven beschikbaar</string>
     <string name="paywall_value_existing_documents_body">Met 60 of meer documenten kun je elk opgeslagen document nog steeds lezen, bewerken, delen en verwijderen.</string>
+    <plurals name="ocr_word_count">
+        <item quantity="one">%d woord</item>
+        <item quantity="other">%d woorden</item>
+    </plurals>
+    <string name="ocr_text_copy_all">Alle tekst kopiëren</string>
+    <string name="app_lock_title">Appvergrendeling</string>
+    <string name="app_lock_desc">Vereist de apparaatvergrendeling nadat BeamDocs korte tijd op de achtergrond heeft gestaan.</string>
+    <string name="app_lock_device_lock_required">Stel eerst schermvergrendeling in op uw apparaat en schakel daarna Appvergrendeling in.</string>
+    <string name="app_lock_prompt_title">BeamDocs ontgrendelen</string>
+    <string name="app_lock_prompt_body">Gebruik de apparaatvergrendeling om door te gaan.</string>
+    <string name="app_lock_locked_title">BeamDocs is vergrendeld</string>
+    <string name="app_lock_locked_body">Gebruik de apparaatvergrendeling om uw documenten weer te bekijken.</string>
+    <string name="app_lock_unlock_action">Ontgrendelen</string>
+    <string name="smart_edit_context">BeamDocs heeft de naam en map lokaal herkend.</string>
+    <string name="smart_detected_type_value">Intern signaal: %1$s</string>
+    <string name="signature_first_time_body">Scan deze of kies één keer een foto. Uw handtekening en pdf blijven op dit apparaat.</string>
+    <string name="signature_preview_unavailable_title">Voorbeeld niet beschikbaar</string>
+    <string name="signature_preview_unavailable_body">Deze pdf kan nu niet worden weergegeven voor ondertekening. Het oorspronkelijke bestand is niet gewijzigd.</string>
+    <string name="signature_success_title">Ondertekende kopie opgeslagen</string>
+    <string name="share_signed_copy">Kopie delen</string>
+    <string name="encrypted_backup_title">Versleutelde back-up</string>
+    <string name="encrypted_backup_desc">Maak of herstel een met wachtwoord beveiligd .bdbak-bestand. BeamDocs uploadt uw documenten niet.</string>
+    <string name="encrypted_backup_create_action">.bdbak maken</string>
+    <string name="encrypted_backup_password_title">Deze back-up beveiligen</string>
+    <string name="encrypted_backup_password_body">Kies een wachtwoord voor dit lokale back-upbestand. BeamDocs kan het niet herstellen als u het vergeet.</string>
+    <string name="encrypted_backup_password_label">Back-upwachtwoord</string>
+    <string name="encrypted_backup_password_hint">Gebruik minstens 8 tekens. Bewaar het op een veilige plek.</string>
+    <string name="encrypted_backup_creating">Versleutelde back-up wordt gemaakt</string>
+    <string name="encrypted_backup_finished">Versleutelde back-up gemaakt.</string>
+    <string name="encrypted_backup_finished_with_issues">Versleutelde back-up gemaakt, maar sommige pdf’s zijn overgeslagen.</string>
+    <string name="encrypted_backup_no_documents">Geen documenten beschikbaar voor versleutelde back-up.</string>
+    <string name="encrypted_backup_failed">Versleutelde back-up mislukt. Probeer een andere bestemming en controleer de opslagtoegang.</string>
+    <string name="encrypted_restore_action">.bdbak herstellen</string>
+    <string name="encrypted_restore_password_title">Back-up ontgrendelen</string>
+    <string name="encrypted_restore_password_body">Voer het back-upwachtwoord in. Herstelde documenten worden als nieuwe kopieën toegevoegd.</string>
+    <string name="encrypted_restore_running">Versleutelde back-up herstellen</string>
+    <string name="encrypted_restore_finished">Versleuteld herstel voltooid.</string>
+    <string name="encrypted_restore_finished_with_issues">Versleuteld herstel voltooid met enkele mislukte documenten.</string>
+    <string name="encrypted_restore_wrong_password">Deze back-up kon niet worden ontgrendeld. Controleer het wachtwoord en probeer het opnieuw.</string>
+    <string name="encrypted_restore_empty_archive">Deze back-up bevat geen herstelbare documenten.</string>
+    <string name="encrypted_restore_failed">Versleuteld herstel mislukt. De huidige bibliotheek is niet overschreven.</string>
+    <string name="post_scan_action_share">Delen</string>
+    <string name="post_scan_action_print">Afdrukken</string>
+    <string name="post_scan_preview_hint">Tik om voorbeeld te openen</string>
 </resources>

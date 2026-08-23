@@ -76,7 +76,7 @@ switch ($Mode) {
     }
     "privacy" {
         Run-Step "core privacy tests" {
-            Run-Gradle @(":core:privacy:test", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
+            Run-Gradle @(":core:privacy:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
         }
         Run-Step "app privacy tests" {
             Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
@@ -98,7 +98,7 @@ switch ($Mode) {
             Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.architecture.*", "--console=plain")
         }
         Run-Step "core privacy tests" {
-            Run-Gradle @(":core:privacy:test", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
+            Run-Gradle @(":core:privacy:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
         }
         Run-Step "compile debug Kotlin" {
             Run-Gradle @(":app:compileDebugKotlin", "--console=plain")

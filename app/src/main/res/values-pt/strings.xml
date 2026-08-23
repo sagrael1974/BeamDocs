@@ -360,7 +360,7 @@
     <string name="quick_filter_invoices">Faturas</string>
     <string name="signed_status">Assinado</string>
     <plurals name="documents_deleted">
-        <item quantity="one">Documento eliminado</item>
+        <item quantity="one">%d documento eliminado</item>
         <item quantity="other">%d documentos eliminados</item>
     </plurals>
     <string name="bulk_action_move">Mover para pasta</string>
@@ -450,4 +450,48 @@
     <string name="paywall_value_unlimited_documents_body">Continue criando digitalizações, importações e cópias sem limite de capacidade.</string>
     <string name="paywall_value_existing_documents">Seus documentos atuais continuam disponíveis</string>
     <string name="paywall_value_existing_documents_body">Com 60 ou mais documentos, você ainda pode ler, editar, compartilhar e excluir cada documento salvo.</string>
+    <plurals name="ocr_word_count">
+        <item quantity="one">%d palavra</item>
+        <item quantity="other">%d palavras</item>
+    </plurals>
+    <string name="ocr_text_copy_all">Copiar todo o texto</string>
+    <string name="app_lock_title">Bloqueio do app</string>
+    <string name="app_lock_desc">Exige o bloqueio do dispositivo depois que o BeamDocs fica em segundo plano por pouco tempo.</string>
+    <string name="app_lock_device_lock_required">Configure primeiro um bloqueio de tela no dispositivo e depois ative o Bloqueio do app.</string>
+    <string name="app_lock_prompt_title">Desbloquear o BeamDocs</string>
+    <string name="app_lock_prompt_body">Use o bloqueio do dispositivo para continuar.</string>
+    <string name="app_lock_locked_title">O BeamDocs está bloqueado</string>
+    <string name="app_lock_locked_body">Use o bloqueio do dispositivo para ver seus documentos novamente.</string>
+    <string name="app_lock_unlock_action">Desbloquear</string>
+    <string name="smart_edit_context">O BeamDocs reconheceu o nome e a pasta localmente.</string>
+    <string name="smart_detected_type_value">Sinal interno: %1$s</string>
+    <string name="signature_first_time_body">Digitalize-a ou escolha uma foto uma vez. Sua assinatura e seu PDF permanecem neste dispositivo.</string>
+    <string name="signature_preview_unavailable_title">Pré-visualização indisponível</string>
+    <string name="signature_preview_unavailable_body">Este PDF não pode ser exibido para assinatura agora. O arquivo original não foi alterado.</string>
+    <string name="signature_success_title">Cópia assinada salva</string>
+    <string name="share_signed_copy">Compartilhar cópia</string>
+    <string name="encrypted_backup_title">Backup criptografado</string>
+    <string name="encrypted_backup_desc">Crie ou restaure um arquivo .bdbak protegido por senha. O BeamDocs não envia seus documentos.</string>
+    <string name="encrypted_backup_create_action">Criar .bdbak</string>
+    <string name="encrypted_backup_password_title">Proteja este backup</string>
+    <string name="encrypted_backup_password_body">Escolha uma senha para este arquivo de backup local. O BeamDocs não pode recuperá-la se você esquecer.</string>
+    <string name="encrypted_backup_password_label">Senha do backup</string>
+    <string name="encrypted_backup_password_hint">Use pelo menos 8 caracteres. Guarde-a em um local seguro.</string>
+    <string name="encrypted_backup_creating">Criando backup criptografado</string>
+    <string name="encrypted_backup_finished">Backup criptografado criado.</string>
+    <string name="encrypted_backup_finished_with_issues">Backup criptografado criado, mas alguns PDFs foram ignorados.</string>
+    <string name="encrypted_backup_no_documents">Não há documentos disponíveis para o backup criptografado.</string>
+    <string name="encrypted_backup_failed">O backup criptografado falhou. Tente outro destino e verifique o acesso ao armazenamento.</string>
+    <string name="encrypted_restore_action">Restaurar .bdbak</string>
+    <string name="encrypted_restore_password_title">Desbloquear backup</string>
+    <string name="encrypted_restore_password_body">Digite a senha do backup. Os documentos restaurados são adicionados como novas cópias.</string>
+    <string name="encrypted_restore_running">Restaurando backup criptografado</string>
+    <string name="encrypted_restore_finished">Restauração criptografada concluída.</string>
+    <string name="encrypted_restore_finished_with_issues">Restauração criptografada concluída com alguns documentos que falharam.</string>
+    <string name="encrypted_restore_wrong_password">Não foi possível desbloquear este backup. Verifique a senha e tente novamente.</string>
+    <string name="encrypted_restore_empty_archive">Este backup não contém documentos restauráveis.</string>
+    <string name="encrypted_restore_failed">A restauração criptografada falhou. A biblioteca atual não foi substituída.</string>
+    <string name="post_scan_action_share">Compartilhar</string>
+    <string name="post_scan_action_print">Imprimir</string>
+    <string name="post_scan_preview_hint">Toque para abrir a pré-visualização</string>
 </resources>

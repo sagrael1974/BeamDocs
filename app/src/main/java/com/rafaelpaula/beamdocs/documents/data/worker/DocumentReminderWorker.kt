@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -48,8 +49,18 @@ class DocumentReminderWorker @AssistedInject constructor(
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        postNotification(notificationId, notification)
         return Result.success()
+    }
+
+    /**
+     * [NotificationPermission.canPost] guards this call above. Lint cannot infer that
+     * repository-owned policy through the helper boundary, so keep the suppression scoped to
+     * the platform call rather than weakening the permission policy.
+     */
+    @SuppressLint("MissingPermission")
+    private fun postNotification(notificationId: Int, notification: android.app.Notification) {
+        NotificationManagerCompat.from(context).notify(notificationId, notification)
     }
 
     /**

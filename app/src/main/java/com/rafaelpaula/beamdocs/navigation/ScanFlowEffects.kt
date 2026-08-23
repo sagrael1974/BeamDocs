@@ -11,6 +11,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.app.ActivityOptionsCompat
 import androidx.navigation.NavHostController
 import com.rafaelpaula.beamdocs.R
@@ -40,6 +41,7 @@ internal fun ScanStateEffect(
     currentRoute: String?
 ) {
     val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val haptic = LocalHapticFeedback.current
 
     LaunchedEffect(scanState) {
@@ -88,7 +90,7 @@ internal fun ScanStateEffect(
                     launchSingleTop = true
                 }
                 scanViewModel.resetState()
-                snackbarHostState.showSnackbar(context.getString(R.string.scan_ready_to_review))
+                snackbarHostState.showSnackbar(resources.getString(R.string.scan_ready_to_review))
             }
             is ScanUiState.ImportReviewSessionReady -> {
                 scanFlow.stage = ScanFlowStage.ReviewRouteLoading
@@ -107,7 +109,7 @@ internal fun ScanStateEffect(
                     launchSingleTop = true
                 }
                 scanViewModel.resetState()
-                snackbarHostState.showSnackbar(context.getString(R.string.import_ready_to_review))
+                snackbarHostState.showSnackbar(resources.getString(R.string.import_ready_to_review))
             }
             is ScanUiState.Error -> {
                 scanFlow.externalCaptureCoverVisible = false
@@ -118,8 +120,8 @@ internal fun ScanStateEffect(
                 scanFlow.finalReady = false
                 scanFlow.clearPreparingReview()
                 val result = snackbarHostState.showSnackbar(
-                    message = context.getString(state.error.toMessageRes()),
-                    actionLabel = state.error.toActionRes()?.let(context::getString)
+                    message = resources.getString(state.error.toMessageRes()),
+                    actionLabel = state.error.toActionRes()?.let(resources::getString)
                 )
                 val paywallSource = state.error.toPaywallSource()
                 if (result == SnackbarResult.ActionPerformed && paywallSource != null) {
