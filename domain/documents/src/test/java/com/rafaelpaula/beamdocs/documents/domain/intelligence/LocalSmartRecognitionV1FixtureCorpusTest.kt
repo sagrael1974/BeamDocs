@@ -15,13 +15,13 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         assertEquals(40, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.RECEIPT))
         assertEquals(40, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.BANK))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE))
-        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX))
+        assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.CAR))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
         assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
-        assertEquals(285, fixtures.size)
+        assertEquals(305, fixtures.size)
     }
 
     @Test
@@ -101,6 +101,27 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
                 setOf(
                     LocalSmartRecognitionPiiFlag.POLICY_IDENTIFIER,
                     LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                )
+            )
+        })
+    }
+
+    @Test
+    fun `official letter corpus contains balanced Polish and German administrative privacy fixtures`() {
+        val officialFixtures = fixtures.filter {
+            LocalSmartRecognitionV1FixtureCorpus.groupFor(it) == LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX
+        }
+        val localizedLetters = officialFixtures.filter { it.expectedType == DocumentType.OFFICIAL_LETTER && it.language != LocalSmartRecognitionFixtureLanguage.EN }
+
+        assertEquals(10, officialFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.PL })
+        assertEquals(10, officialFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.DE })
+        assertTrue(localizedLetters.all { fixture ->
+            fixture.piiFlags.containsAll(
+                setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.ADDRESS,
+                    LocalSmartRecognitionPiiFlag.CASE_IDENTIFIER,
                     LocalSmartRecognitionPiiFlag.DATE
                 )
             )

@@ -397,6 +397,9 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
         }
 
     private fun officialAndTaxDocuments(): List<LocalSmartRecognitionFixture> =
+        englishOfficialAndTaxDocuments() + polishOfficialLetters() + germanOfficialLetters()
+
+    private fun englishOfficialAndTaxDocuments(): List<LocalSmartRecognitionFixture> =
         (1..15).map { index ->
             val isTax = index <= 8
             fixture(
@@ -438,6 +441,58 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                         Administrative information only
                     """.trimIndent()
                 }
+            )
+        }
+
+    private fun polishOfficialLetters(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "official_pl",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.PL,
+                expectedType = DocumentType.OFFICIAL_LETTER,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:official_notice", "entity:date", "structure:case_reference"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.ADDRESS,
+                    LocalSmartRecognitionPiiFlag.CASE_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Pełnomocnictwo pocztowe
+                    Osoba testowa DEMO-PL-PERSON-${number(index)}
+                    Adres korespondencyjny DEMO-PL-ADDRESS-${number(index)}
+                    Numer sprawy DEMO-PL-OFF-${number(index)}
+                    Data pisma 2026-12-${day(index)}
+                    Prosimy o złożenie podpisu na formularzu
+                """.trimIndent()
+            )
+        }
+
+    private fun germanOfficialLetters(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "official_de",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.DE,
+                expectedType = DocumentType.OFFICIAL_LETTER,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:official_notice", "entity:date", "structure:case_reference"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.ADDRESS,
+                    LocalSmartRecognitionPiiFlag.CASE_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Verwarnung mit Anhörung
+                    Testperson DEMO-DE-PERSON-${number(index)}
+                    Zustelladresse DEMO-DE-ADDRESS-${number(index)}
+                    Aktenzeichen DEMO-DE-OFF-${number(index)}
+                    Schreiben vom 2026-12-${day(index)}
+                    Bitte beantworten Sie den beigefügten Fragebogen
+                """.trimIndent()
             )
         }
 
