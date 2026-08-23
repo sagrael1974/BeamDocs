@@ -510,13 +510,15 @@ manually. Explicit user choices stay authoritative: a typed title, an accepted
 Smart name, a selected folder, or an explicit `Brak folderu` choice must not be
 silently overwritten, and `Brak folderu` saves without a proposed folder name.
 
-Folder auto-suggestions are policy-driven, not label-driven. PostScanReview,
-Detail and their ViewModel may propose/create a folder only when the category is
-on the folderable allowlist and the confidence signal is formally high. `OTHER`,
-unknown future categories, weak/medium confidence and conflicts leave
-`folderId = null` so the document remains in Skrzynka. Existing localized labels
-such as `Inne` are display copy only and must not become automatic folder
-targets.
+Folder auto-suggestions are policy-driven, not label-driven. PostScanReview and
+Detail may expose a proposed new folder only when the category is on the
+folderable allowlist, confidence is formally high and the document has no
+current folder. The UI resolves its display name from the stable category key;
+creation requires an explicit confirmation tap and Save never creates a folder
+as a side effect. `OTHER`, unknown future categories, weak/medium confidence
+and conflicts leave `folderId = null` so the document remains in Skrzynka.
+Existing localized labels such as `Inne` are display copy only and must not
+become automatic folder targets.
 
 Pre-save header suggestions use only privacy-safe templates. High-confidence
 results may auto-fill untouched fields; medium/low confidence results are cards

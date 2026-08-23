@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResu
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 
 /**
  * Executes the critical, sequential half of saving a pending post-scan review.
@@ -26,7 +27,6 @@ class SavePostScanReviewUseCase @Inject constructor(
     private val remindersRepository: DocumentRemindersRepository,
     private val settingsRepository: DocumentSettingsRepository,
     private val reminderScheduler: ReminderScheduler,
-    private val resolveTargetFolder: ResolveTargetFolderUseCase,
     private val recordFolderLearning: RecordFolderLearningUseCase,
     private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder
 ) {
@@ -48,17 +48,9 @@ class SavePostScanReviewUseCase @Inject constructor(
                 documentsRepository.updateSmartMetadata(input.documentId, input.category, null)
             }
 
-            val resolvedProposedFolderId = if (input.folderId == null) {
-                resolveTargetFolder(
-                    category = input.category,
-                    confidence = input.analysisConfidence,
-                    proposedName = input.proposedFolderName,
-                    creationFailureHandling = FolderCreationFailureHandling.ReturnNull
-                )
-            } else {
-                null
-            }
-            val effectiveFolderId = input.folderId ?: resolvedProposedFolderId
+            // Folder creation is a user-confirmed UI action. Save only persists
+            // a folder that is already selected; it never creates one implicitly.
+            val effectiveFolderId = input.folderId
             val folderLearning = input.folderLearning.copy(selectedFolderId = effectiveFolderId)
             recordFolderLearning.moveAndDemote(folderLearning, demoteBeforeMove = true)
             documentsRepository.updateRequiresSignature(input.documentId, input.requiresSignature)
@@ -83,10 +75,11 @@ class SavePostScanReviewUseCase @Inject constructor(
                 PostScanReviewSaved(
                     folderLearning = folderLearning,
                     correctedTitle = trimmedName.takeIf { titleWasCorrected },
-                    shouldRecordFolderLearning = input.folderId != null || resolvedProposedFolderId != null
+                    shouldRecordFolderLearning = input.folderId != null
                 )
             )
         } catch (error: Exception) {
+            if (error is CancellationException) throw error
             PostScanReviewResult.Failed(error)
         }
     }

@@ -90,6 +90,8 @@ internal fun PostScanSmartSuggestionSheet(
         )
     val confirm = {
         val explicitNoFolder = selectedFolderOption == PostScanSmartFolderOption.NoFolder
+        val createProposedFolder = selectedFolderOption == PostScanSmartFolderOption.Proposed &&
+            input.canCreateProposedFolder
         val resolvedFolderId = when (val opt = selectedFolderOption) {
             is PostScanSmartFolderOption.Existing -> opt.folderId
             PostScanSmartFolderOption.NoFolder,
@@ -101,6 +103,7 @@ internal fun PostScanSmartSuggestionSheet(
             draftName.trim(),
             resolvedFolderId,
             explicitNoFolder,
+            createProposedFolder,
             nameEdited || folderEdited
         )
     }

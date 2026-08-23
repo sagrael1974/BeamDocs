@@ -77,6 +77,7 @@ class DocumentDetailStreams @Inject constructor(
         return doc.toDetailUiModel(
             preferredFolderName = enrichment.preferredFolderName,
             preferredFolderId = enrichment.preferredFolderId,
+            proposedNewFolderCategoryKey = enrichment.proposedNewFolderCategoryKey,
             preferredFolderMemoryRuleId = enrichment.preferredFolderMemoryRuleId,
             learnedTitleProposal = enrichment.learnedTitleProposal,
             canAutoPrefillLearnedTitle = enrichment.canAutoPrefillLearnedTitle,

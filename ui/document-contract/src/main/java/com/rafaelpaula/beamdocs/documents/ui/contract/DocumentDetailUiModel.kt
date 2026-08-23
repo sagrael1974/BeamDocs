@@ -59,6 +59,8 @@ data class DocumentDetailUiModel(
     val canAutoPrefillLearnedTitle: Boolean = false,
     val preferredFolderId: Long? = null,
     val preferredFolderName: String? = null,
+    /** Stable key for a high-confidence Smart proposal to create a new folder. */
+    val proposedNewFolderCategoryKey: String? = null,
     val preferredFolderMemoryRuleId: String? = null,
     val isSignedCopy: Boolean = false,
     val requiresSignature: Boolean = false,
@@ -88,6 +90,7 @@ fun DocumentItem.toDetailUiModel(
     preferredFolderName: String? = null,
     preferredFolderId: Long? = null,
     preferredFolderMemoryRuleId: String? = null,
+    proposedNewFolderCategoryKey: String? = null,
     learnedTitleProposal: String? = null,
     canAutoPrefillLearnedTitle: Boolean = false,
     folderName: String? = null,
@@ -127,6 +130,7 @@ fun DocumentItem.toDetailUiModel(
         canAutoPrefillLearnedTitle = canAutoPrefillLearnedTitle && smartReady,
         preferredFolderId = preferredFolderId.takeIf { smartReady },
         preferredFolderName = preferredFolderName.takeIf { smartReady },
+        proposedNewFolderCategoryKey = proposedNewFolderCategoryKey.takeIf { smartReady },
         preferredFolderMemoryRuleId = preferredFolderMemoryRuleId.takeIf { smartReady },
         // Signed status is the FK and nothing else — the same rule the list model
         // uses, so the two can never disagree. Name matching only ever produced

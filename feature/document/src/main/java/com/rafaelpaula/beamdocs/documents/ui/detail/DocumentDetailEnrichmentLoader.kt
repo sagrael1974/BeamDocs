@@ -68,6 +68,13 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
             )
                 ?.let { foldersRepository.getFolderById(it) }
                 ?.name
+        val proposedNewFolderCategoryKey = folderableCategory
+            ?.takeIf { doc.folderId == null }
+            ?.takeIf { preferredFolderName == null }
+            ?.takeIf {
+                FolderSuggestionConfidence.fromAnalysisConfidence(doc.analysisConfidence) ==
+                    FolderSuggestionConfidence.HIGH
+            }
         val folderName = doc.folderId
             ?.let { foldersRepository.getFolderById(it) }
             ?.name
@@ -91,6 +98,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
         return DocumentDetailEnrichment(
             preferredFolderName = preferredFolderName,
             preferredFolderId = preferredFolder?.id,
+            proposedNewFolderCategoryKey = proposedNewFolderCategoryKey,
             preferredFolderMemoryRuleId = memoryFolderSuggestion?.sourceRuleId,
             learnedTitleProposal = learnedTitleProposal?.name,
             canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
@@ -146,6 +154,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
 data class DocumentDetailEnrichment(
     val preferredFolderName: String?,
     val preferredFolderId: Long?,
+    val proposedNewFolderCategoryKey: String?,
     val preferredFolderMemoryRuleId: String?,
     val learnedTitleProposal: String?,
     val canAutoPrefillLearnedTitle: Boolean,

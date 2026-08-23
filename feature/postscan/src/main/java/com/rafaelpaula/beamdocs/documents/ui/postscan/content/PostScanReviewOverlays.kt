@@ -185,6 +185,7 @@ private fun PostScanReviewSmartSheet(
         input = PostScanSmartSheetInput(
             suggestedName = suggestion.name,
             proposedFolderName = presentation.stripProposedFolderName,
+            canCreateProposedFolder = presentation.smart.isProposedNewFolder,
             currentName = draft.name,
             selectedFolderId = draft.selectedFolderId,
             isAnalyzing = suggestion.isAnalyzing
@@ -193,7 +194,7 @@ private fun PostScanReviewSmartSheet(
         actions = PostScanSmartSheetActions(
             // Apply: keep or fix. Corrected when the user edited the name or
             // folder inside the sheet.
-            onConfirm = { draftName, folderId, explicitNoFolder, corrected ->
+            onConfirm = { draftName, folderId, explicitNoFolder, createProposedFolder, corrected ->
                 draft.name = draftName
                 draft.selectedFolderId = folderId
                 draft.smartSheetDecision = if (corrected) {
@@ -203,6 +204,9 @@ private fun PostScanReviewSmartSheet(
                 }
                 if (explicitNoFolder) {
                     draft.smartSuggestionState = PostScanSmartSuggestionState.ExplicitNoFolder
+                }
+                if (createProposedFolder) {
+                    presentation.stripProposedFolderName?.let(actions.onCreateFolder)
                 }
                 overlays.showSmartSuggestionSheet = false
                 runCatching { overlays.smartStripFocusRequester.requestFocus() }

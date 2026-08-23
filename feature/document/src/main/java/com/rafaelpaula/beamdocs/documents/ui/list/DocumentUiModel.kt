@@ -5,7 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
-import com.rafaelpaula.beamdocs.documents.ui.mapper.CategoryLabelMapper
+import com.rafaelpaula.beamdocs.documents.ui.contract.CategoryLabelMapper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

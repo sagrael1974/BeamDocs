@@ -663,7 +663,7 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
-    fun `high confidence folderable category can resolve proposed folder`() = runTest(dispatcher) {
+    fun `confirmed high confidence folder suggestion saves its selected folder`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
             fileName = "Invoice.pdf",
@@ -694,10 +694,10 @@ class DocumentDetailViewModelTest {
         viewModel.onAction(
             DocumentDetailAction.SavePostScanReview(
                 name = "Invoice",
-                folderId = null,
+                folderId = 8L,
                 requiresSignature = false,
                 signNow = false,
-                proposedFolderName = "Faktury"
+                proposedFolderName = null
             )
         )
         runCurrent()
@@ -1614,7 +1614,6 @@ class DocumentDetailViewModelTest {
                         remindersRepository = remindersRepository,
                         settingsRepository = settingsRepository,
                         reminderScheduler = reminderScheduler,
-                        resolveTargetFolder = resolveTargetFolder,
                         recordFolderLearning = recordFolderLearning,
                         smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder
                     ),

@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiInput
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiPolicy
+import com.rafaelpaula.beamdocs.documents.ui.contract.categoryFolderName
 import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSaveRequest
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanAutoApplyPolicy
@@ -24,7 +25,6 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSu
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanAllowsProposedFolder
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanFieldOutcome
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPolicyAllowsStrip
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSaveProposedFolderName
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartSuggestion
 import com.rafaelpaula.beamdocs.documents.ui.postscan.toDisplayDueDate
@@ -38,6 +38,7 @@ private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
  */
 internal data class PostScanReviewSmart(
     val suggestion: PostScanSmartSuggestion,
+    val isProposedNewFolder: Boolean = false,
     /**
      * The learned title is the user's own prior decision (principle 5): highest
      * trust, and it bypasses both the auto-apply gate and the Slice 7 visibility
@@ -52,14 +53,7 @@ internal fun rememberPostScanReviewSmart(
     preSaveHeaderRecognition: PreSaveHeaderRecognitionUiState
 ): PostScanReviewSmart {
     val proposedFolderName = document.preferredFolderName
-        ?: folderSuggestionName(
-            FolderSuggestionPolicy.computeFolderSuggestion(
-                categoryKey = document.category,
-                confidence = FolderSuggestionConfidence.fromAnalysisConfidence(
-                    document.analysisConfidence
-                )
-            )
-        )
+        ?: document.proposedNewFolderCategoryKey?.let { categoryFolderName(it) }
     val preSaveHeaderResult = preSaveHeaderRecognition.result?.takeIf { it.hasSuggestion }
     // Raw header name - the model compares to the stable baseline, never to the
     // live draft, so a `!= name` filter here would reintroduce F3.
@@ -101,6 +95,7 @@ internal fun rememberPostScanReviewSmart(
     )
     return PostScanReviewSmart(
         suggestion = suggestion,
+        isProposedNewFolder = document.proposedNewFolderCategoryKey != null,
         nameIsLearnedTitle = suggestion.name != null &&
             suggestion.name == document.learnedTitleProposal?.trim() &&
             document.canAutoPrefillLearnedTitle
@@ -232,13 +227,9 @@ internal fun postScanSaveRequest(
         requiresSignature = requiresSignature,
         signNow = signNow,
         visibleSuggestedName = suggestion.name,
-        // Lazy folder creation only; gated so reject / explicit-no-folder never
-        // resurrect a folder.
-        proposedFolderName = postScanSaveProposedFolderName(
-            state = smartSuggestionState,
-            selectedFolderId = selectedFolderId,
-            proposedFolderName = suggestion.folderName
-        ),
+        // Folder creation is an explicit Smart-sheet action. Saving must never
+        // create a folder as a side effect.
+        proposedFolderName = null,
         // The suggested folder name is the fingerprint key for the folder decision
         // (accepted or ignored); kept separate from the proposed name, which only
         // drives lazy creation.

@@ -12,8 +12,6 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
@@ -29,7 +27,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialo
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentTypePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditSheet
 import com.rafaelpaula.beamdocs.documents.ui.list.components.MoveToFolderDialog
-import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
+import com.rafaelpaula.beamdocs.documents.ui.contract.categoryFolderName
 
 /**
  * Every dialog and bottom sheet the detail screen puts over its own content.
@@ -310,14 +308,7 @@ private fun DetailEditOverlays(
         // fingerprint that gets accepted or ignored has to be the one the user
         // actually saw, not one recomputed later from changed inputs.
         val proposedFolderName = document.preferredFolderName
-            ?: folderSuggestionName(
-                FolderSuggestionPolicy.computeFolderSuggestion(
-                    categoryKey = document.category,
-                    confidence = FolderSuggestionConfidence.fromAnalysisConfidence(
-                        document.analysisConfidence
-                    )
-                )
-            )
+            ?: document.proposedNewFolderCategoryKey?.let { categoryFolderName(it) }
         SmartSuggestionEditSheet(
             document = document,
             folders = folders,

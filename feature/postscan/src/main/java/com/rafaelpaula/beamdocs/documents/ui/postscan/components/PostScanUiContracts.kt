@@ -46,6 +46,7 @@ data class PostScanPreviewOverlayActions(
 data class PostScanSmartSheetInput(
     val suggestedName: String?,
     val proposedFolderName: String?,
+    val canCreateProposedFolder: Boolean,
     val currentName: String,
     val selectedFolderId: Long?,
     val isAnalyzing: Boolean
@@ -61,6 +62,7 @@ data class PostScanSmartSheetActions(
         name: String,
         folderId: Long?,
         explicitNoFolder: Boolean,
+        createProposedFolder: Boolean,
         corrected: Boolean
     ) -> Unit,
     val onReject: () -> Unit,

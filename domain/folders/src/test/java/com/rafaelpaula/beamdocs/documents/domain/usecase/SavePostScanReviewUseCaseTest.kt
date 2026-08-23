@@ -13,7 +13,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResu
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,7 +45,6 @@ class SavePostScanReviewUseCaseTest {
             remindersRepository = remindersRepository,
             settingsRepository = settingsRepository,
             reminderScheduler = reminderScheduler,
-            resolveTargetFolder = ResolveTargetFolderUseCase(foldersRepository),
             recordFolderLearning = RecordFolderLearningUseCase(
                 documentsRepository = documentsRepository,
                 foldersRepository = foldersRepository,
@@ -57,10 +55,8 @@ class SavePostScanReviewUseCaseTest {
     }
 
     @Test
-    fun `saves critical path with a new smart folder and pending reminder`() = runTest {
+    fun `saves critical path without creating a proposed smart folder`() = runTest {
         val reminder = reminder(isPending = false)
-        whenever(foldersRepository.getFolders()).thenReturn(flowOf(emptyList()))
-        whenever(foldersRepository.createFolder("Invoices")).thenReturn(12L)
         whenever(documentsRepository.commitPendingDocumentWithinLimit(7L, DocumentCreationLimit.Free()))
             .thenReturn(DocumentCreationResult.Committed(7L))
         whenever(remindersRepository.getDocumentReminders(7L)).thenReturn(listOf(reminder))
@@ -68,7 +64,8 @@ class SavePostScanReviewUseCaseTest {
         val result = useCase(input(proposedFolderName = "Invoices"))
 
         assertTrue(result is PostScanReviewResult.Saved)
-        assertEquals(12L, (result as PostScanReviewResult.Saved).value.folderLearning.selectedFolderId)
+        assertEquals(null, (result as PostScanReviewResult.Saved).value.folderLearning.selectedFolderId)
+        verify(foldersRepository, never()).createFolder(any())
         verify(documentsRepository).renameDocumentWithNameSource(
             7L,
             "Invoice August",
@@ -76,7 +73,7 @@ class SavePostScanReviewUseCaseTest {
         )
         verify(settingsRepository).recordSmartSuggestionAccepted(7L, "name-key")
         verify(settingsRepository).recordSmartSuggestionAccepted(7L, "folder-key")
-        verify(documentsRepository).moveDocumentsToFolder(listOf(7L), 12L)
+        verify(documentsRepository, never()).moveDocumentsToFolder(any(), any())
         verify(documentsRepository).updateRequiresSignature(7L, true)
         verify(remindersRepository).commitPendingReminders(7L)
         verify(reminderScheduler).schedule(reminder)

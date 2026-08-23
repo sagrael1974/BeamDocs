@@ -53,14 +53,12 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiInput
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiPolicy
 import com.rafaelpaula.beamdocs.documents.ui.contract.AnalysisSummaryUi
-import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
+import com.rafaelpaula.beamdocs.documents.ui.contract.categoryFolderName
 
 @Composable
 internal fun DetailDocumentControlPanel(
@@ -72,12 +70,7 @@ internal fun DetailDocumentControlPanel(
 ) {
     val categoryLabel = document.categoryLabel
     val proposedFolderName = document.preferredFolderName
-        ?: folderSuggestionName(
-            FolderSuggestionPolicy.computeFolderSuggestion(
-                categoryKey = document.category,
-                confidence = FolderSuggestionConfidence.fromAnalysisConfidence(document.analysisConfidence)
-            )
-        )
+        ?: document.proposedNewFolderCategoryKey?.let { categoryFolderName(it) }
     val analysisSummary = AnalysisSummaryUi.rememberSummary(document)
     val suggestionGate = AnalysisSummaryUi.buildSuggestionGate(
         ocrStatus = document.ocrStatus,
