@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -83,7 +84,10 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
             } else {
                 emptySet()
             },
-            status = recognition.status
+            status = recognition.status,
+            isPrivacySafeName = understanding.analysis.nameDecision.privacySafety.band == PrivacySafetyBand.HIGH,
+            isNamingAligned = actualType == fixture.expectedType &&
+                understanding.analysis.nameDecision.privacySafety.band == PrivacySafetyBand.HIGH
         )
     }
 
@@ -117,7 +121,9 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
         val evidence: List<SafeEvidence>,
         val conflicts: List<SafeConflict>,
         val forbiddenHighConfidenceHits: Set<DocumentType>,
-        val status: RecognitionSuggestionStatus
+        val status: RecognitionSuggestionStatus,
+        val isPrivacySafeName: Boolean,
+        val isNamingAligned: Boolean
     ) {
         val isNegativeOrAdversarial: Boolean = group == LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL
         val abstained: Boolean = status == RecognitionSuggestionStatus.NO_STRONG_SUGGESTION &&
@@ -181,6 +187,7 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
             appendLine("abstention_rate=${abstentionRate().formatScore()}%")
             appendLine("high_confidence_wrong=${rows.filter { it.isHighConfidenceWrong }.map { it.id }}")
             appendLine("forbidden_high_confidence_hits=${rows.filter { it.hasForbiddenHighConfidenceHit }.map { it.id }}")
+            appendMiniBaseline()
             rows.forEach { row ->
                 appendLine(
                     listOf(
@@ -206,6 +213,31 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
             if (rows.isEmpty()) return 0f
             return rows.count { it.abstained } * 100f / rows.size
         }
+
+        private fun StringBuilder.appendMiniBaseline() {
+            val focusTypes = listOf(DocumentType.INVOICE, DocumentType.RECEIPT, DocumentType.BANK)
+            appendLine("mini_baseline=")
+            focusTypes.forEach { type ->
+                val expectedRows = rows.filter { it.expectedType == type }
+                val predictedRows = rows.filter { it.actualType == type }
+                val truePositives = expectedRows.count { it.actualType == type }
+                val precision = percentage(truePositives, predictedRows.size)
+                val recall = percentage(truePositives, expectedRows.size)
+                val namingAlignment = percentage(
+                    expectedRows.count { it.isNamingAligned },
+                    expectedRows.size
+                )
+                appendLine(
+                    "${type.name.lowercase()}_precision=${precision.formatScore()}% " +
+                        "${type.name.lowercase()}_recall=${recall.formatScore()}% " +
+                        "${type.name.lowercase()}_naming_alignment=${namingAlignment.formatScore()}%"
+                )
+            }
+            appendLine("privacy_leakage_rate=${percentage(rows.count { !it.isPrivacySafeName }, rows.size).formatScore()}%")
+        }
+
+        private fun percentage(numerator: Int, denominator: Int): Float =
+            if (denominator == 0) 0f else numerator * 100f / denominator
     }
 
     private companion object {

@@ -13,7 +13,7 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
 
         assertEquals(50, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INVOICE))
         assertEquals(40, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.RECEIPT))
-        assertEquals(20, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.BANK))
+        assertEquals(40, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.BANK))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL))
@@ -21,7 +21,7 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
         assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
-        assertEquals(225, fixtures.size)
+        assertEquals(245, fixtures.size)
     }
 
     @Test
@@ -67,6 +67,25 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         })
         assertTrue(localizedReceipts.any { "SprzedaĹĽ" in it.text })
         assertTrue(localizedReceipts.any { "KASSENB0N" in it.text })
+    }
+
+    @Test
+    fun `bank corpus contains balanced Polish and German fixtures with explicit financial flags`() {
+        val bankFixtures = fixtures.filter {
+            LocalSmartRecognitionV1FixtureCorpus.groupFor(it) == LocalSmartRecognitionV1FixtureCorpus.Group.BANK
+        }
+
+        assertEquals(10, bankFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.PL })
+        assertEquals(10, bankFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.DE })
+        assertTrue(bankFixtures.filter { it.language != LocalSmartRecognitionFixtureLanguage.EN }.all { fixture ->
+            fixture.piiFlags.containsAll(
+                setOf(
+                    LocalSmartRecognitionPiiFlag.FINANCIAL_ACCOUNT,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                )
+            )
+        })
     }
 
     @Test

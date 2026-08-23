@@ -245,6 +245,9 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
         }
 
     private fun bankDocuments(): List<LocalSmartRecognitionFixture> =
+        englishBankDocuments() + polishBankDocuments() + germanBankDocuments()
+
+    private fun englishBankDocuments(): List<LocalSmartRecognitionFixture> =
         (1..20).map { index ->
             fixture(
                 group = "bank",
@@ -264,6 +267,57 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                     Opening balance EUR ${amount(index + 3)}
                     Transfer summary and card operations
                     Closing balance EUR ${amount(index + 8)}
+                """.trimIndent()
+            )
+        }
+
+    private fun polishBankDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "bank_pl",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.PL,
+                expectedType = DocumentType.BANK,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:bank", "entity:bank_account", "structure:transactions"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.FINANCIAL_ACCOUNT,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    BANK TESTOWY ${number(index)}
+                    Wyciąg z konta za okres 2026-09-01 do 2026-09-30
+                    Konto testowe DEMO-PL-BANK-${number(index)}
+                    IBAN PL${number(index)} TESTOWY
+                    Saldo początkowe PLN ${amount(index + 4)}
+                    Operacja karta i przelew lokalny
+                    Saldo końcowe PLN ${amount(index + 9)}
+                """.trimIndent()
+            )
+        }
+
+    private fun germanBankDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "bank_de",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.DE,
+                expectedType = DocumentType.BANK,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:bank", "entity:bank_account", "structure:transactions"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.FINANCIAL_ACCOUNT,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    TESTBANK ${number(index)}
+                    KONTOAUSZUG 2026-09-01 bis 2026-09-30
+                    IBAN DE-DEMO-BANK-${number(index)}
+                    Umsatzdetails Karte und Überweisung
+                    Anfangssaldo EUR ${amount(index + 4)}
+                    Endsaldo EUR ${amount(index + 9)}
                 """.trimIndent()
             )
         }
