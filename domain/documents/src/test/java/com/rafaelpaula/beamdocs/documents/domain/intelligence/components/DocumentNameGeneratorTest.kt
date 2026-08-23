@@ -383,4 +383,18 @@ class DocumentNameGeneratorTest {
         assertEquals("InterRisk Ubezpieczenie 2021-08-24", name)
     }
 
+    @Test
+    fun `should omit an oversized segment instead of truncating it`() {
+        val longIssuer = "Issuer".repeat(13)
+        val entities = DocumentEntities(
+            issuer = longIssuer,
+            date = "2026-05-14"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.INVOICE, entities, confidence, 0L)
+
+        assertEquals("Invoice 2026-05-14", name)
+    }
+
 }

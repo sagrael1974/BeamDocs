@@ -48,7 +48,7 @@ class DocumentNameGenerator @Inject constructor(
         val issuer = issuerCandidate
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
             ?.value
-        val typeName = getTypeName(type, entities.language)
+        val typeName = DocumentTypeNames.forLanguage(type, entities.language)
         val documentTitleCandidate = entities.documentTitle
             ?.let { sanitize(it) }
             ?.takeIf { it.isNotBlank() }
@@ -82,9 +82,10 @@ class DocumentNameGenerator @Inject constructor(
             else ->
                 DocumentNamingPolicy.lowConfidenceParts(documentTitle, date)
         }
-        val name = (parts + listOfNotNull(detailedDocumentNumber)).joinToString(" ")
-
-        val suggestedName = normalizeName(name).take(72).trim()
+        val suggestedName = truncateAtSegmentBoundary(parts + listOfNotNull(detailedDocumentNumber))
+        val finalNamePrivacy = privacySafetyEvaluator
+            .evaluate(suggestedName, PrivacySafetyEvaluator.FIELD_TITLE)
+            .privacySafety
         val suppression = suppressionResult(
             issuerCandidate = issuerCandidate,
             renderedIssuer = issuer,
@@ -95,17 +96,15 @@ class DocumentNameGenerator @Inject constructor(
             amountCandidate = amountCandidate,
             mode = mode,
             confidence = confidence,
-            finalName = suggestedName
+            finalName = suggestedName,
+            finalNamePrivacyBand = finalNamePrivacy.band
         )
         val decision = DocumentNameDecision(
             mode = mode,
             suggestedName = suggestedName,
-            privacySafety = privacySafetyEvaluator
-                .evaluate(suggestedName, PrivacySafetyEvaluator.FIELD_TITLE)
-                .privacySafety
+            privacySafety = finalNamePrivacy
                 .takeUnless { suppression.finalPrivacyBand == PrivacySafetyBand.LOW }
-                ?: privacySafetyEvaluator.evaluate(suggestedName, PrivacySafetyEvaluator.FIELD_TITLE)
-                    .privacySafety.copy(band = PrivacySafetyBand.LOW, value = 0f),
+                ?: finalNamePrivacy.copy(band = PrivacySafetyBand.LOW, value = 0f),
             semanticConfidence = semanticConfidence(confidence),
             suppression = suppression
         )
@@ -123,7 +122,8 @@ class DocumentNameGenerator @Inject constructor(
         amountCandidate: FieldCandidate<String>?,
         mode: DocumentNamingMode,
         confidence: ConfidenceBreakdown,
-        finalName: String
+        finalName: String,
+        finalNamePrivacyBand: PrivacySafetyBand
     ): SuppressionPolicyResult {
         val kept = listOfNotNull(
             issuerCandidate.takeIfRendered(renderedIssuer),
@@ -155,7 +155,7 @@ class DocumentNameGenerator @Inject constructor(
             .any { candidate -> candidate.value.isNotBlank() && finalName.contains(candidate.value, ignoreCase = true) }
         val finalPrivacyBand = when {
             renderedSuppressed -> PrivacySafetyBand.LOW
-            privacySafetyEvaluator.evaluate(finalName, PrivacySafetyEvaluator.FIELD_TITLE).privacySafety.band == PrivacySafetyBand.LOW ->
+            finalNamePrivacyBand == PrivacySafetyBand.LOW ->
                 PrivacySafetyBand.LOW
             else -> PrivacySafetyBand.HIGH
         }
@@ -196,145 +196,6 @@ class DocumentNameGenerator @Inject constructor(
                 SemanticConfidenceComponent.CROSS_FIELD_CONSISTENCY to confidence.issuer
             )
         )
-
-    private fun getTypeName(type: DocumentType, language: String?): String = when (language) {
-        "de" -> getGermanTypeName(type)
-        "pl" -> getPolishTypeName(type)
-        "fr" -> getFrenchTypeName(type)
-        "es" -> getSpanishTypeName(type)
-        "it" -> getItalianTypeName(type)
-        "pt" -> getPortugueseTypeName(type)
-        "nl" -> getDutchTypeName(type)
-        else -> getEnglishTypeName(type)
-    }
-
-    private fun getPolishTypeName(type: DocumentType): String = when (type) {
-        DocumentType.INVOICE -> "Faktura"
-        DocumentType.RECEIPT -> "Paragon"
-        DocumentType.CONTRACT -> "Umowa"
-        DocumentType.TAX -> "Podatek"
-        DocumentType.INSURANCE -> "Ubezpieczenie"
-        DocumentType.OFFICIAL_LETTER -> "Pismo"
-        DocumentType.MEDICAL -> "Medyczne"
-        DocumentType.BANK -> "Bank"
-        DocumentType.CAR -> "Auto"
-        DocumentType.WORK -> "Praca"
-        DocumentType.HOUSING_FEES -> "Oplaty mieszkaniowe"
-        DocumentType.NOTE -> "Notatka"
-        DocumentType.OTHER -> "Dokument"
-    }
-
-    private fun getEnglishTypeName(type: DocumentType): String = when (type) {
-        DocumentType.INVOICE -> "Invoice"
-        DocumentType.RECEIPT -> "Receipt"
-        DocumentType.CONTRACT -> "Contract"
-        DocumentType.TAX -> "Tax"
-        DocumentType.INSURANCE -> "Insurance"
-        DocumentType.OFFICIAL_LETTER -> "Letter"
-        DocumentType.MEDICAL -> "Medical"
-        DocumentType.BANK -> "Bank"
-        DocumentType.CAR -> "Car"
-        DocumentType.WORK -> "Work"
-        DocumentType.HOUSING_FEES -> "Housing Fees"
-        DocumentType.NOTE -> "Note"
-        DocumentType.OTHER -> "Document"
-    }
-
-    private fun getGermanTypeName(type: DocumentType): String = when (type) {
-        DocumentType.INVOICE -> "Rechnung"
-        DocumentType.RECEIPT -> "Beleg"
-        DocumentType.CONTRACT -> "Vertrag"
-        DocumentType.TAX -> "Steuer"
-        DocumentType.INSURANCE -> "Versicherung"
-        DocumentType.OFFICIAL_LETTER -> "Schreiben"
-        DocumentType.MEDICAL -> "Medizinisch"
-        DocumentType.BANK -> "Bank"
-        DocumentType.CAR -> "Auto"
-        DocumentType.WORK -> "Arbeit"
-        DocumentType.HOUSING_FEES -> "Wohnkosten"
-        DocumentType.NOTE -> "Notiz"
-        DocumentType.OTHER -> "Dokument"
-    }
-
-    private fun getFrenchTypeName(type: DocumentType): String = when (type) {
-        DocumentType.INVOICE -> "Facture"
-        DocumentType.RECEIPT -> "Ticket"
-        DocumentType.CONTRACT -> "Contrat"
-        DocumentType.TAX -> "Impot"
-        DocumentType.INSURANCE -> "Assurance"
-        DocumentType.OFFICIAL_LETTER -> "Lettre"
-        DocumentType.MEDICAL -> "Medical"
-        DocumentType.BANK -> "Banque"
-        DocumentType.CAR -> "Auto"
-        DocumentType.WORK -> "Travail"
-        DocumentType.HOUSING_FEES -> "Charges logement"
-        DocumentType.NOTE -> "Note"
-        DocumentType.OTHER -> "Document"
-    }
-
-    private fun getSpanishTypeName(type: DocumentType): String = when (type) {
-        DocumentType.INVOICE -> "Factura"
-        DocumentType.RECEIPT -> "Recibo"
-        DocumentType.CONTRACT -> "Contrato"
-        DocumentType.TAX -> "Impuesto"
-        DocumentType.INSURANCE -> "Seguro"
-        DocumentType.OFFICIAL_LETTER -> "Carta"
-        DocumentType.MEDICAL -> "Medico"
-        DocumentType.BANK -> "Banco"
-        DocumentType.CAR -> "Auto"
-        DocumentType.WORK -> "Trabajo"
-        DocumentType.HOUSING_FEES -> "Gastos vivienda"
-        DocumentType.NOTE -> "Nota"
-        DocumentType.OTHER -> "Documento"
-    }
-
-    private fun getItalianTypeName(type: DocumentType): String = when (type) {
-        DocumentType.INVOICE -> "Fattura"
-        DocumentType.RECEIPT -> "Ricevuta"
-        DocumentType.CONTRACT -> "Contratto"
-        DocumentType.TAX -> "Imposta"
-        DocumentType.INSURANCE -> "Assicurazione"
-        DocumentType.OFFICIAL_LETTER -> "Lettera"
-        DocumentType.MEDICAL -> "Medico"
-        DocumentType.BANK -> "Banca"
-        DocumentType.CAR -> "Auto"
-        DocumentType.WORK -> "Lavoro"
-        DocumentType.HOUSING_FEES -> "Spese casa"
-        DocumentType.NOTE -> "Nota"
-        DocumentType.OTHER -> "Documento"
-    }
-
-    private fun getPortugueseTypeName(type: DocumentType): String = when (type) {
-        DocumentType.INVOICE -> "Fatura"
-        DocumentType.RECEIPT -> "Recibo"
-        DocumentType.CONTRACT -> "Contrato"
-        DocumentType.TAX -> "Imposto"
-        DocumentType.INSURANCE -> "Seguro"
-        DocumentType.OFFICIAL_LETTER -> "Carta"
-        DocumentType.MEDICAL -> "Medico"
-        DocumentType.BANK -> "Banco"
-        DocumentType.CAR -> "Auto"
-        DocumentType.WORK -> "Trabalho"
-        DocumentType.HOUSING_FEES -> "Despesas habitacao"
-        DocumentType.NOTE -> "Nota"
-        DocumentType.OTHER -> "Documento"
-    }
-
-    private fun getDutchTypeName(type: DocumentType): String = when (type) {
-        DocumentType.INVOICE -> "Factuur"
-        DocumentType.RECEIPT -> "Kassabon"
-        DocumentType.CONTRACT -> "Contract"
-        DocumentType.TAX -> "Belasting"
-        DocumentType.INSURANCE -> "Verzekering"
-        DocumentType.OFFICIAL_LETTER -> "Brief"
-        DocumentType.MEDICAL -> "Medisch"
-        DocumentType.BANK -> "Bank"
-        DocumentType.CAR -> "Auto"
-        DocumentType.WORK -> "Werk"
-        DocumentType.HOUSING_FEES -> "Woonkosten"
-        DocumentType.NOTE -> "Notitie"
-        DocumentType.OTHER -> "Document"
-    }
 
     private fun sanitize(value: String): String {
         return value
@@ -382,6 +243,20 @@ class DocumentNameGenerator @Inject constructor(
         return compact.takeLast(DETAILED_NUMBER_SUFFIX_LENGTH)
     }
 
+    private fun truncateAtSegmentBoundary(segments: List<String>): String {
+        val retainedSegments = mutableListOf<String>()
+        segments.forEach { segment ->
+            val normalizedSegment = normalizeName(segment)
+            if (normalizedSegment.isBlank()) return@forEach
+
+            val candidate = (retainedSegments + normalizedSegment).joinToString(" ")
+            if (candidate.length <= MAX_SUGGESTED_NAME_LENGTH) {
+                retainedSegments += normalizedSegment
+            }
+        }
+        return retainedSegments.joinToString(" ")
+    }
+
     private fun normalizeName(value: String): String {
         return value
             .replace(Regex("\\s+"), " ")
@@ -400,6 +275,7 @@ class DocumentNameGenerator @Inject constructor(
     private companion object {
         private const val MIN_DETAILED_NUMBER_CONFIDENCE = 0.7f
         private const val DETAILED_NUMBER_SUFFIX_LENGTH = 6
+        private const val MAX_SUGGESTED_NAME_LENGTH = 72
     }
 
 }
