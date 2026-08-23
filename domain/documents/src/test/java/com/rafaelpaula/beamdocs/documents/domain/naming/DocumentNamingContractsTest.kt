@@ -5,6 +5,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class DocumentNamingContractsTest {
+
+    @Test
+    fun shadowStatsSchemas_areVersionedWithClosedLabels() {
+        assertEquals(
+            listOf(
+                1 to "smart_naming_shadow_v1",
+                2 to "smart_naming_shadow_v2_layout_aware_fields"
+            ),
+            SmartNamingShadowStatsSchema.entries.map { it.version to it.label }
+        )
+    }
+
     @Test
     fun `document naming modes default to private-first order`() {
         assertEquals(

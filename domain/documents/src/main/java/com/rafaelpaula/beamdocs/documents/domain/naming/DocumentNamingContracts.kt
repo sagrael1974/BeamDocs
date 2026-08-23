@@ -135,7 +135,8 @@ enum class SmartNamingShadowStatsSchema(
     val version: Int,
     val label: String
 ) {
-    V1(version = 1, label = "smart_naming_shadow_v1")
+    V1(version = 1, label = "smart_naming_shadow_v1"),
+    V2_LAYOUT_AWARE_FIELDS(version = 2, label = "smart_naming_shadow_v2_layout_aware_fields")
 }
 
 data class SmartNamingShadowStatsPeriod(

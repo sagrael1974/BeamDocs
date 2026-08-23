@@ -36,7 +36,7 @@ class DataStoreSmartNamingShadowStatsRepository @Inject constructor(
     dispatchers: CoroutineDispatchers
 ) : SmartNamingShadowStatsRepository {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
-    private val currentSchema = SmartNamingShadowStatsSchema.V1
+    private val currentSchema = SmartNamingShadowStatsSchema.V2_LAYOUT_AWARE_FIELDS
 
     override val historyFlow: Flow<SmartNamingShadowStatsHistory> = context.dataStore.data.map { preferences ->
         decodeHistory(preferences[HISTORY_KEY]) ?: emptyHistory()
