@@ -752,6 +752,9 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
         }
 
     private fun workDocuments(): List<LocalSmartRecognitionFixture> =
+        englishWorkDocuments() + polishWorkDocuments() + germanWorkDocuments()
+
+    private fun englishWorkDocuments(): List<LocalSmartRecognitionFixture> =
         (1..15).map { index ->
             fixture(
                 group = "work",
@@ -766,6 +769,54 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                     Employment confirmation date 2026-09-${day(index)}
                     Workplace and weekly hours summary
                     HR contact through internal portal
+                """.trimIndent()
+            )
+        }
+
+    private fun polishWorkDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "work_pl",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.PL,
+                expectedType = DocumentType.WORK,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:employment", "keyword:employer", "entity:date"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Potwierdzenie zatrudnienia
+                    Pracodawca DEMO-PL-EMPLOYER-${number(index)}
+                    Pracownik testowy DEMO-PL-PERSON-${number(index)}
+                    Data wystawienia 2026-09-${day(index)}
+                    Miejsce pracy oraz tygodniowy wymiar godzin
+                    Kontakt z dzialem kadr przez portal wewnetrzny
+                """.trimIndent()
+            )
+        }
+
+    private fun germanWorkDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "work_de",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.DE,
+                expectedType = DocumentType.WORK,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:employment", "keyword:employer", "entity:date"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Beschaftigungsbestatigung
+                    Arbeitgeber DEMO-DE-EMPLOYER-${number(index)}
+                    Testmitarbeiter DEMO-DE-PERSON-${number(index)}
+                    Ausstellungsdatum 2026-09-${day(index)}
+                    Arbeitsplatz und wochentliche Arbeitszeit
+                    Kontakt mit der Personalabteilung uber das interne Portal
                 """.trimIndent()
             )
         }

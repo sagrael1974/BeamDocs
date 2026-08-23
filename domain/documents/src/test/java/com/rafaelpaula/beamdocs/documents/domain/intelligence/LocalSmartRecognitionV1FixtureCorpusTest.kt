@@ -19,9 +19,9 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.CAR))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
-        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
+        assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
         assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
-        assertEquals(345, fixtures.size)
+        assertEquals(365, fixtures.size)
     }
 
     @Test
@@ -188,6 +188,24 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
                 setOf(
                     LocalSmartRecognitionPiiFlag.VEHICLE_IDENTIFIER,
                     LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                )
+            )
+        })
+    }
+
+    @Test
+    fun `work corpus contains balanced Polish and German employment privacy fixtures`() {
+        val workFixtures = fixtures.filter {
+            LocalSmartRecognitionV1FixtureCorpus.groupFor(it) == LocalSmartRecognitionV1FixtureCorpus.Group.WORK
+        }
+
+        assertEquals(10, workFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.PL })
+        assertEquals(10, workFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.DE })
+        assertTrue(workFixtures.filter { it.language != LocalSmartRecognitionFixtureLanguage.EN }.all { fixture ->
+            fixture.piiFlags.containsAll(
+                setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
                     LocalSmartRecognitionPiiFlag.DATE
                 )
             )
