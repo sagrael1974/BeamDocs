@@ -18,10 +18,10 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.CAR))
-        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
+        assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
         assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
-        assertEquals(305, fixtures.size)
+        assertEquals(325, fixtures.size)
     }
 
     @Test
@@ -122,6 +122,30 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
                     LocalSmartRecognitionPiiFlag.PERSON,
                     LocalSmartRecognitionPiiFlag.ADDRESS,
                     LocalSmartRecognitionPiiFlag.CASE_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.DATE
+                )
+            )
+        })
+    }
+
+    @Test
+    fun `housing corpus contains balanced Polish and German billing privacy fixtures`() {
+        val housingFixtures = fixtures.filter {
+            LocalSmartRecognitionV1FixtureCorpus.groupFor(it) == LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT
+        }
+        val localizedFees = housingFixtures.filter {
+            it.expectedType == DocumentType.HOUSING_FEES && it.language != LocalSmartRecognitionFixtureLanguage.EN
+        }
+
+        assertEquals(10, housingFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.PL })
+        assertEquals(10, housingFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.DE })
+        assertTrue(localizedFees.all { fixture ->
+            fixture.piiFlags.containsAll(
+                setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.ADDRESS,
+                    LocalSmartRecognitionPiiFlag.FINANCIAL_ACCOUNT,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
                     LocalSmartRecognitionPiiFlag.DATE
                 )
             )

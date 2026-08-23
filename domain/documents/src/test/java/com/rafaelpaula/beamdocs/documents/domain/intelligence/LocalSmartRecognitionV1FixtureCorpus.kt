@@ -606,6 +606,9 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
         }
 
     private fun housingAndContractDocuments(): List<LocalSmartRecognitionFixture> =
+        englishHousingAndContractDocuments() + polishHousingFeeDocuments() + germanHousingFeeDocuments()
+
+    private fun englishHousingAndContractDocuments(): List<LocalSmartRecognitionFixture> =
         (1..15).map { index ->
             val isHousing = index <= 8
             fixture(
@@ -636,6 +639,64 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                         Monthly fee EUR ${smallAmount(index + 10)}
                     """.trimIndent()
                 }
+            )
+        }
+
+    private fun polishHousingFeeDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "housing_pl",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.PL,
+                expectedType = DocumentType.HOUSING_FEES,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:housing_fees", "entity:amount", "structure:monthly_charges"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.ADDRESS,
+                    LocalSmartRecognitionPiiFlag.FINANCIAL_ACCOUNT,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Miesięczny wymiar opłat
+                    Lokator testowy DEMO-PL-PERSON-${number(index)}
+                    Adres lokalu DEMO-PL-ADDRESS-${number(index)}
+                    Administracja nalicza opłaty za eksploatację i media
+                    Fundusz remontowy oraz zaliczka na wodę
+                    Numer rachunku DEMO-PL-ACCOUNT-${number(index)}
+                    Termin płatności 2026-12-${day(index)}
+                    Ogółem opłaty PLN ${amount(index + 6)}
+                """.trimIndent()
+            )
+        }
+
+    private fun germanHousingFeeDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "housing_de",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.DE,
+                expectedType = DocumentType.HOUSING_FEES,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:housing_fees", "entity:amount", "structure:monthly_charges"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.ADDRESS,
+                    LocalSmartRecognitionPiiFlag.FINANCIAL_ACCOUNT,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Nebenkostenabrechnung
+                    Mietpartei DEMO-DE-PERSON-${number(index)}
+                    Wohnadresse DEMO-DE-ADDRESS-${number(index)}
+                    Hausgeld und Betriebskosten für die Wohnung
+                    Instandhaltungsrücklage sowie Wasservorauszahlung
+                    Zahlungskonto DEMO-DE-ACCOUNT-${number(index)}
+                    Fällig am 2026-12-${day(index)}
+                    Gesamtbetrag EUR ${amount(index + 6)}
+                """.trimIndent()
             )
         }
 
