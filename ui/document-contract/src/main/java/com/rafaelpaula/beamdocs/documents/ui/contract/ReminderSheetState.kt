@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderOptionAvailability
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderSchedulePolicy
@@ -152,7 +153,7 @@ class ReminderSheetState internal constructor(
 fun rememberReminderSheetState(
     initialReminderTimeIso: String?,
     initialOption: DocumentReminderOption?,
-    clock: Clock = Clock.systemDefaultZone(),
+    clock: Clock = SystemDefaultZoneClock,
     initialDueDate: (today: LocalDate) -> LocalDate
 ): ReminderSheetState {
     val now: Instant = remember(clock) { clock.instant() }
