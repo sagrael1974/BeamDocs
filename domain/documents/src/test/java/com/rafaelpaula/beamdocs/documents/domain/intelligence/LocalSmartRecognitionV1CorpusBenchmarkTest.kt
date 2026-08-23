@@ -30,6 +30,7 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
     @Test
     fun `local smart recognition corpus report passes privacy safe gates`() {
         val rows = LocalSmartRecognitionV1FixtureCorpus.fixtures.map(::evaluate)
+        val metrics = LocalSmartRecognitionV1CorpusMetrics.from(rows)
         val report = LocalSmartRecognitionV1CorpusReport(rows).render()
 
         println(report)
@@ -47,7 +48,56 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
             "Forbidden high-confidence types passed: ${rows.forbiddenHighConfidenceSummaries()}",
             rows.none { it.hasForbiddenHighConfidenceHit }
         )
+        assertRatchetBaseline(metrics)
         assertPrivacySafe(report)
+    }
+
+    private fun assertRatchetBaseline(metrics: LocalSmartRecognitionV1CorpusMetrics) {
+        RATCHET_BASELINE.byGroup.forEach { (group, baseline) ->
+            val actual = requireNotNull(metrics.byGroup[group]) {
+                "Missing ratchet metrics for $group"
+            }
+            assertAtLeast(
+                label = "$group precision",
+                actual = actual.precision,
+                expectedMinimum = baseline.minimumPrecision,
+                failureIds = actual.incorrectPredictionIds
+            )
+            assertAtLeast(
+                label = "$group recall",
+                actual = actual.recall,
+                expectedMinimum = baseline.minimumRecall,
+                failureIds = actual.missedExpectedTypeIds
+            )
+        }
+        assertAtLeast(
+            label = "Naming alignment",
+            actual = metrics.namingAlignment,
+            expectedMinimum = RATCHET_BASELINE.minimumNamingAlignment,
+            failureIds = metrics.namingMisalignmentIds
+        )
+        assertTrue(
+            "PII-safe name leakage must remain zero; fixture IDs=${metrics.unsafeNameIds}",
+            metrics.unsafeNameIds.isEmpty()
+        )
+        assertTrue(
+            "All required abstentions must remain at 100%; non-abstaining fixture IDs=" +
+                metrics.nonAbstainingNegativeIds,
+            metrics.requiredAbstentionRate == 100f
+        )
+    }
+
+    private fun assertAtLeast(
+        label: String,
+        actual: Float,
+        expectedMinimum: Float,
+        failureIds: List<String>
+    ) {
+        assertTrue(
+            "$label regressed: actual=${actual.formatScore()}% baseline=${expectedMinimum.formatScore()}% " +
+                "fixture IDs=$failureIds",
+            actual >= expectedMinimum
+        )
     }
 
     private fun evaluate(fixture: LocalSmartRecognitionFixture): CorpusBenchmarkRow {
@@ -187,7 +237,7 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
             appendLine("abstention_rate=${abstentionRate().formatScore()}%")
             appendLine("high_confidence_wrong=${rows.filter { it.isHighConfidenceWrong }.map { it.id }}")
             appendLine("forbidden_high_confidence_hits=${rows.filter { it.hasForbiddenHighConfidenceHit }.map { it.id }}")
-            appendMiniBaseline()
+            appendRatchetMetrics()
             rows.forEach { row ->
                 appendLine(
                     listOf(
@@ -214,35 +264,111 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
             return rows.count { it.abstained } * 100f / rows.size
         }
 
-        private fun StringBuilder.appendMiniBaseline() {
-            val focusTypes = listOf(DocumentType.INVOICE, DocumentType.RECEIPT, DocumentType.BANK)
-            appendLine("mini_baseline=")
-            focusTypes.forEach { type ->
-                val expectedRows = rows.filter { it.expectedType == type }
-                val predictedRows = rows.filter { it.actualType == type }
-                val truePositives = expectedRows.count { it.actualType == type }
-                val precision = percentage(truePositives, predictedRows.size)
-                val recall = percentage(truePositives, expectedRows.size)
-                val namingAlignment = percentage(
-                    expectedRows.count { it.isNamingAligned },
-                    expectedRows.size
-                )
+        private fun StringBuilder.appendRatchetMetrics() {
+            val metrics = LocalSmartRecognitionV1CorpusMetrics.from(rows)
+            appendLine("ratchet_metrics=")
+            metrics.byGroup.forEach { (group, value) ->
                 appendLine(
-                    "${type.name.lowercase()}_precision=${precision.formatScore()}% " +
-                        "${type.name.lowercase()}_recall=${recall.formatScore()}% " +
-                        "${type.name.lowercase()}_naming_alignment=${namingAlignment.formatScore()}%"
+                    "${group.name.lowercase()}_precision=${value.precision.formatScore()}% " +
+                        "${group.name.lowercase()}_recall=${value.recall.formatScore()}%"
                 )
             }
-            appendLine("privacy_leakage_rate=${percentage(rows.count { !it.isPrivacySafeName }, rows.size).formatScore()}%")
+            appendLine("naming_alignment=${metrics.namingAlignment.formatScore()}%")
+            appendLine("pii_safe_name_leakage_rate=${metrics.piiSafeNameLeakageRate.formatScore()}%")
+            appendLine("required_abstention_rate=${metrics.requiredAbstentionRate.formatScore()}%")
         }
-
-        private fun percentage(numerator: Int, denominator: Int): Float =
-            if (denominator == 0) 0f else numerator * 100f / denominator
     }
+
+    private data class LocalSmartRecognitionV1CorpusMetrics(
+        val byGroup: Map<LocalSmartRecognitionV1FixtureCorpus.Group, GroupMetrics>,
+        val namingAlignment: Float,
+        val namingMisalignmentIds: List<String>,
+        val unsafeNameIds: List<String>,
+        val piiSafeNameLeakageRate: Float,
+        val requiredAbstentionRate: Float,
+        val nonAbstainingNegativeIds: List<String>
+    ) {
+        companion object {
+            fun from(rows: List<CorpusBenchmarkRow>): LocalSmartRecognitionV1CorpusMetrics {
+                val metricsByGroup = LocalSmartRecognitionV1FixtureCorpus.Group.entries.associateWith { group ->
+                    GroupMetrics.from(group, rows)
+                }
+                val namingMisalignmentIds = rows.filter { !it.isNamingAligned }.map { it.id }
+                val unsafeNameIds = rows.filter { !it.isPrivacySafeName }.map { it.id }
+                val negativeRows = rows.filter { it.isNegativeOrAdversarial }
+                return LocalSmartRecognitionV1CorpusMetrics(
+                    byGroup = metricsByGroup,
+                    namingAlignment = percentage(rows.count { it.isNamingAligned }, rows.size),
+                    namingMisalignmentIds = namingMisalignmentIds,
+                    unsafeNameIds = unsafeNameIds,
+                    piiSafeNameLeakageRate = percentage(unsafeNameIds.size, rows.size),
+                    requiredAbstentionRate = percentage(
+                        negativeRows.count { it.abstained },
+                        negativeRows.size
+                    ),
+                    nonAbstainingNegativeIds = negativeRows.filterNot { it.abstained }.map { it.id }
+                )
+            }
+        }
+    }
+
+    private data class GroupMetrics(
+        val precision: Float,
+        val recall: Float,
+        val incorrectPredictionIds: List<String>,
+        val missedExpectedTypeIds: List<String>
+    ) {
+        companion object {
+            fun from(
+                group: LocalSmartRecognitionV1FixtureCorpus.Group,
+                rows: List<CorpusBenchmarkRow>
+            ): GroupMetrics {
+                val groupRows = rows.filter { it.group == group }
+                val expectedTypes = groupRows.map { it.expectedType }.toSet()
+                val predictedGroupRows = rows.filter { it.actualType in expectedTypes }
+                val correctRows = groupRows.filter { it.actualType == it.expectedType }
+                return GroupMetrics(
+                    precision = percentageOrPerfect(correctRows.size, predictedGroupRows.size),
+                    recall = percentage(correctRows.size, groupRows.size),
+                    incorrectPredictionIds = predictedGroupRows
+                        .filter { it.actualType != it.expectedType }
+                        .map { it.id },
+                    missedExpectedTypeIds = groupRows
+                        .filter { it.actualType != it.expectedType }
+                        .map { it.id }
+                )
+            }
+        }
+    }
+
+    private data class RatchetBaseline(
+        val byGroup: Map<LocalSmartRecognitionV1FixtureCorpus.Group, GroupBaseline>,
+        val minimumNamingAlignment: Float
+    )
+
+    private data class GroupBaseline(
+        val minimumPrecision: Float,
+        val minimumRecall: Float
+    )
 
     private companion object {
         private const val CREATED_AT_MILLIS = 1_767_225_600_000L
         private const val SCORE_SCALE = 100f
+        private val RATCHET_BASELINE = RatchetBaseline(
+            byGroup = mapOf(
+                LocalSmartRecognitionV1FixtureCorpus.Group.INVOICE to GroupBaseline(100f, 100f),
+                LocalSmartRecognitionV1FixtureCorpus.Group.RECEIPT to GroupBaseline(100f, 100f),
+                LocalSmartRecognitionV1FixtureCorpus.Group.BANK to GroupBaseline(100f, 75f),
+                LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE to GroupBaseline(100f, 100f),
+                LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX to GroupBaseline(100f, 80f),
+                LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL to GroupBaseline(100f, 100f),
+                LocalSmartRecognitionV1FixtureCorpus.Group.CAR to GroupBaseline(100f, 0f),
+                LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT to GroupBaseline(100f, 77.14f),
+                LocalSmartRecognitionV1FixtureCorpus.Group.WORK to GroupBaseline(100f, 28.57f),
+                LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL to GroupBaseline(100f, 0f)
+            ),
+            minimumNamingAlignment = 68f
+        )
         private val RAW_REPORT_FORBIDDEN_FRAGMENTS = listOf(
             "Synthetic supplier invoice",
             "Synthetic market receipt",
@@ -263,6 +389,12 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
         )
 
         private fun Float.formatScore(): String = "%.2f".format(this)
+
+        private fun percentage(numerator: Int, denominator: Int): Float =
+            if (denominator == 0) 0f else numerator * 100f / denominator
+
+        private fun percentageOrPerfect(numerator: Int, denominator: Int): Float =
+            if (denominator == 0) 100f else percentage(numerator, denominator)
 
         private fun List<CorpusBenchmarkRow>.highConfidenceWrongSummaries(): String =
             filter { it.isHighConfidenceWrong }.joinToString { it.summary() }
