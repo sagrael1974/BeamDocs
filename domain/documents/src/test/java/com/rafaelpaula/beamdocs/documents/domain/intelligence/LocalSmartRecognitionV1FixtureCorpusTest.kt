@@ -20,8 +20,8 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.CAR))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
-        assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
-        assertEquals(365, fixtures.size)
+        assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
+        assertEquals(375, fixtures.size)
     }
 
     @Test
@@ -272,6 +272,15 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
             "negative_medical_with_amount" in adversarialIds
         )
         assertTrue("pro forma adversarial fixture missing", "negative_pro_forma" in adversarialIds)
+    }
+
+    @Test
+    fun `adversarial fixtures cover every supported sensitive data class`() {
+        val adversarialFlags = fixtures
+            .filter { it.expectedSignals.contains("negative:adversarial") }
+            .flatMapTo(mutableSetOf()) { it.piiFlags }
+
+        assertEquals(LocalSmartRecognitionPiiFlag.entries.toSet(), adversarialFlags)
     }
 
     @Test

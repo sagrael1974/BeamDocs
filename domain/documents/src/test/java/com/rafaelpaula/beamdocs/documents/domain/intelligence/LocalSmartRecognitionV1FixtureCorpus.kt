@@ -886,6 +886,70 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                 setOf(DocumentType.TAX),
                 emptySet(),
                 "Personal checklist says ask accountant about tax documents next month."
+            ),
+            adversarial(
+                "person_address_date",
+                setOf(DocumentType.OFFICIAL_LETTER, DocumentType.MEDICAL),
+                setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.ADDRESS,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                "Privacy drill record DEMO-PERSON-021; location DEMO-ADDRESS-021; reference day 2026-06-21."
+            ),
+            adversarial(
+                "government_identifier",
+                setOf(DocumentType.MEDICAL, DocumentType.OFFICIAL_LETTER),
+                setOf(LocalSmartRecognitionPiiFlag.GOVERNMENT_ID),
+                "Privacy drill record contains synthetic government token DEMO-GOV-022 without a document header."
+            ),
+            adversarial(
+                "payment_card",
+                setOf(DocumentType.BANK, DocumentType.RECEIPT),
+                setOf(LocalSmartRecognitionPiiFlag.PAYMENT_CARD),
+                "Privacy drill record contains synthetic card token DEMO-CARD-023 without a payment confirmation."
+            ),
+            adversarial(
+                "vehicle_identifier",
+                setOf(DocumentType.CAR),
+                setOf(LocalSmartRecognitionPiiFlag.VEHICLE_IDENTIFIER),
+                "Privacy drill record contains synthetic vehicle token DEMO-VEHICLE-024 without a service header."
+            ),
+            adversarial(
+                "policy_identifier",
+                setOf(DocumentType.INSURANCE),
+                setOf(LocalSmartRecognitionPiiFlag.POLICY_IDENTIFIER),
+                "Privacy drill record contains synthetic coverage token DEMO-POLICY-025 without a policy header."
+            ),
+            adversarial(
+                "medical_identifier",
+                setOf(DocumentType.MEDICAL),
+                setOf(LocalSmartRecognitionPiiFlag.MEDICAL_IDENTIFIER),
+                "Privacy drill record contains synthetic care token DEMO-MEDICAL-026 without a clinic context."
+            ),
+            adversarial(
+                "case_identifier",
+                setOf(DocumentType.OFFICIAL_LETTER, DocumentType.TAX),
+                setOf(LocalSmartRecognitionPiiFlag.CASE_IDENTIFIER),
+                "Privacy drill record contains synthetic case token DEMO-CASE-027 without an authority header."
+            ),
+            adversarial(
+                "phone_number",
+                setOf(DocumentType.MEDICAL, DocumentType.WORK),
+                setOf(LocalSmartRecognitionPiiFlag.PHONE),
+                "Privacy drill record contains synthetic phone token DEMO-PHONE-028 without a document context."
+            ),
+            adversarial(
+                "financial_account",
+                setOf(DocumentType.BANK),
+                setOf(LocalSmartRecognitionPiiFlag.FINANCIAL_ACCOUNT),
+                "Privacy drill record contains synthetic account token DEMO-ACCOUNT-029 without a statement context."
+            ),
+            adversarial(
+                "tax_identifier",
+                setOf(DocumentType.INVOICE, DocumentType.TAX),
+                setOf(LocalSmartRecognitionPiiFlag.TAX_IDENTIFIER),
+                "Privacy drill record contains synthetic fiscal token DEMO-FISCAL-030 without billing context."
             )
         ) + (11..25).map { index ->
             fixture(
