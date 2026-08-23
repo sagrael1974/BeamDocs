@@ -60,6 +60,12 @@ fun AppLockGate(
                 text = stringResource(R.string.app_lock_locked_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
+                // The gate paints its background with a draw modifier and sits
+                // outside any Surface, so nothing provides a content color and
+                // LocalContentColor stays at its Material 3 default of black.
+                // Every other element here names its own color; this one must
+                // too, or the title is black on the dark background.
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
             )
             Text(
