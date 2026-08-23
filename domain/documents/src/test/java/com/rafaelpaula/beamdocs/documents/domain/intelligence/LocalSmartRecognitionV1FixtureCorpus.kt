@@ -2,12 +2,44 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence
 
 internal data class LocalSmartRecognitionFixture(
     val id: String,
+    val language: LocalSmartRecognitionFixtureLanguage,
     val expectedType: DocumentType,
     val expectedMinimumStrength: SuggestionStrength,
     val forbiddenHighConfidenceTypes: Set<DocumentType>,
     val expectedSignals: Set<String>,
+    /**
+     * Sensitive classes represented structurally by this synthetic fixture.
+     *
+     * Values must remain synthetic and never be replaced with raw or
+     * `REDACTED_*` placeholders. The flags make the required privacy review
+     * explicit without carrying those values into fixture metadata or reports.
+     */
+    val piiFlags: Set<LocalSmartRecognitionPiiFlag>,
     val text: String
 )
+
+internal enum class LocalSmartRecognitionFixtureLanguage {
+    PL,
+    DE,
+    EN
+}
+
+internal enum class LocalSmartRecognitionPiiFlag {
+    PERSON,
+    ADDRESS,
+    EMAIL,
+    PHONE,
+    GOVERNMENT_ID,
+    TAX_IDENTIFIER,
+    FINANCIAL_ACCOUNT,
+    PAYMENT_CARD,
+    POLICY_IDENTIFIER,
+    MEDICAL_IDENTIFIER,
+    VEHICLE_IDENTIFIER,
+    CASE_IDENTIFIER,
+    AMOUNT,
+    DATE
+}
 
 internal object LocalSmartRecognitionV1FixtureCorpus {
     val fixtures: List<LocalSmartRecognitionFixture> =
@@ -58,6 +90,11 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                 expectedType = DocumentType.INVOICE,
                 strength = if (index <= 22) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
                 signals = setOf("keyword:invoice", "entity:amount", "entity:date", "structure:payment"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.TAX_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
                 text = """
                     Synthetic supplier invoice
                     Invoice no INV-${number(index)}
@@ -79,6 +116,7 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                 strength = if (index <= 14) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
                 forbidden = setOf(DocumentType.INVOICE),
                 signals = setOf("keyword:receipt", "entity:amount", "structure:line_items"),
+                piiFlags = setOf(LocalSmartRecognitionPiiFlag.AMOUNT),
                 text = """
                     Synthetic market receipt
                     Receipt ${number(index)}
@@ -98,6 +136,11 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                 expectedType = DocumentType.BANK,
                 strength = if (index <= 14) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
                 signals = setOf("keyword:account_statement", "entity:bank_account", "structure:transactions"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.FINANCIAL_ACCOUNT,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
                 text = """
                     Synthetic account statement
                     Statement period 2026-03-01 to 2026-03-31
@@ -117,6 +160,11 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                 expectedType = DocumentType.INSURANCE,
                 strength = if (index <= 10) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
                 signals = setOf("keyword:insurance", "keyword:policy", "entity:date"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.POLICY_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
                 text = """
                     Synthetic insurance policy
                     Policy number DEMO-POL-${number(index)}
@@ -139,6 +187,18 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                     setOf("keyword:tax", "keyword:tax_office", "entity:date")
                 } else {
                     setOf("keyword:official_notice", "entity:date", "structure:case_reference")
+                },
+                piiFlags = if (isTax) {
+                    setOf(
+                        LocalSmartRecognitionPiiFlag.TAX_IDENTIFIER,
+                        LocalSmartRecognitionPiiFlag.AMOUNT,
+                        LocalSmartRecognitionPiiFlag.DATE
+                    )
+                } else {
+                    setOf(
+                        LocalSmartRecognitionPiiFlag.CASE_IDENTIFIER,
+                        LocalSmartRecognitionPiiFlag.DATE
+                    )
                 },
                 text = if (isTax) {
                     """
@@ -168,6 +228,11 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                 expectedType = DocumentType.MEDICAL,
                 strength = if (index <= 10) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
                 signals = setOf("keyword:medical", "keyword:patient", "entity:date"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.MEDICAL_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
                 text = """
                     Synthetic clinic visit summary
                     Patient test record ${number(index)}
@@ -186,6 +251,11 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                 expectedType = DocumentType.CAR,
                 strength = if (index <= 9) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
                 signals = setOf("keyword:car", "keyword:service", "entity:amount"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.VEHICLE_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
                 text = """
                     Synthetic car service document
                     Vehicle test registration DEMO-${number(index)}
@@ -209,6 +279,7 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                 } else {
                     setOf("keyword:contract", "entity:date", "structure:parties")
                 },
+                piiFlags = setOf(LocalSmartRecognitionPiiFlag.AMOUNT, LocalSmartRecognitionPiiFlag.DATE),
                 text = if (isHousing) {
                     """
                         Synthetic housing fee notice
@@ -237,6 +308,7 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                 expectedType = DocumentType.WORK,
                 strength = if (index <= 10) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
                 signals = setOf("keyword:employment", "keyword:employer", "entity:date"),
+                piiFlags = setOf(LocalSmartRecognitionPiiFlag.DATE),
                 text = """
                     Synthetic employment document
                     Employer test reference DEMO-WORK-${number(index)}
@@ -249,16 +321,70 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
 
     private fun negativeAndAdversarialDocuments(): List<LocalSmartRecognitionFixture> =
         listOf(
-            adversarial("email_with_iban", setOf(DocumentType.BANK), "Email reminder with fake IBAN-like test token DE00TEST00000000000000 but no bank statement."),
-            adversarial("contract_with_amount", setOf(DocumentType.INVOICE), "Draft contract mentions fee EUR 120.00 and signature date but it is not an invoice."),
-            adversarial("receipt_with_tax_id", setOf(DocumentType.INVOICE), "Receipt includes demo tax id DEMO-NIP-000 but remains a point-of-sale receipt."),
-            adversarial("transfer_confirmation", setOf(DocumentType.BANK), "Single transfer confirmation with sender and recipient labels but no account statement."),
-            adversarial("medical_with_amount", setOf(DocumentType.INVOICE), "Clinic visit note includes copay EUR 20.00 but remains medical documentation."),
-            adversarial("pro_forma", setOf(DocumentType.INVOICE), "Pro forma offer with amount and invoice-like number but explicitly not a final invoice."),
-            adversarial("payment_request_without_invoice", setOf(DocumentType.INVOICE), "Friendly payment request email with due date and amount but no invoice anchor."),
-            adversarial("bank_word_in_letter", setOf(DocumentType.BANK), "Official letter says payment can be made by bank transfer but is not a bank document."),
-            adversarial("insurance_word_in_ad", setOf(DocumentType.INSURANCE), "Marketing leaflet mentions insurance savings but has no policy or claim."),
-            adversarial("tax_word_in_note", setOf(DocumentType.TAX), "Personal checklist says ask accountant about tax documents next month.")
+            adversarial(
+                "email_with_iban",
+                setOf(DocumentType.BANK),
+                setOf(LocalSmartRecognitionPiiFlag.EMAIL, LocalSmartRecognitionPiiFlag.FINANCIAL_ACCOUNT),
+                "Email reminder with fake IBAN-like test token DE00TEST00000000000000 but no bank statement."
+            ),
+            adversarial(
+                "contract_with_amount",
+                setOf(DocumentType.INVOICE),
+                setOf(LocalSmartRecognitionPiiFlag.AMOUNT, LocalSmartRecognitionPiiFlag.DATE),
+                "Draft contract mentions fee EUR 120.00 and signature date but it is not an invoice."
+            ),
+            adversarial(
+                "receipt_with_tax_id",
+                setOf(DocumentType.INVOICE),
+                setOf(LocalSmartRecognitionPiiFlag.TAX_IDENTIFIER),
+                "Receipt includes demo tax id DEMO-NIP-000 but remains a point-of-sale receipt."
+            ),
+            adversarial(
+                "transfer_confirmation",
+                setOf(DocumentType.BANK),
+                setOf(LocalSmartRecognitionPiiFlag.PERSON),
+                "Single transfer confirmation with sender and recipient labels but no account statement."
+            ),
+            adversarial(
+                "medical_with_amount",
+                setOf(DocumentType.INVOICE),
+                setOf(LocalSmartRecognitionPiiFlag.MEDICAL_IDENTIFIER, LocalSmartRecognitionPiiFlag.AMOUNT),
+                "Clinic visit note includes copay EUR 20.00 but remains medical documentation."
+            ),
+            adversarial(
+                "pro_forma",
+                setOf(DocumentType.INVOICE),
+                setOf(LocalSmartRecognitionPiiFlag.AMOUNT),
+                "Pro forma offer with amount and invoice-like number but explicitly not a final invoice."
+            ),
+            adversarial(
+                "payment_request_without_invoice",
+                setOf(DocumentType.INVOICE),
+                setOf(
+                    LocalSmartRecognitionPiiFlag.EMAIL,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                "Friendly payment request email with due date and amount but no invoice anchor."
+            ),
+            adversarial(
+                "bank_word_in_letter",
+                setOf(DocumentType.BANK),
+                emptySet(),
+                "Official letter says payment can be made by bank transfer but is not a bank document."
+            ),
+            adversarial(
+                "insurance_word_in_ad",
+                setOf(DocumentType.INSURANCE),
+                emptySet(),
+                "Marketing leaflet mentions insurance savings but has no policy or claim."
+            ),
+            adversarial(
+                "tax_word_in_note",
+                setOf(DocumentType.TAX),
+                emptySet(),
+                "Personal checklist says ask accountant about tax documents next month."
+            )
         ) + (11..25).map { index ->
             fixture(
                 group = "negative",
@@ -267,6 +393,7 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                 strength = SuggestionStrength.LOW,
                 forbidden = setOf(DocumentType.INVOICE, DocumentType.BANK, DocumentType.TAX),
                 signals = setOf("negative:generic_note"),
+                piiFlags = emptySet(),
                 text = """
                     Synthetic general note
                     Reminder ${number(index)} about organizing local papers
@@ -279,32 +406,39 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
     private fun adversarial(
         name: String,
         forbidden: Set<DocumentType>,
+        piiFlags: Set<LocalSmartRecognitionPiiFlag>,
         text: String
     ): LocalSmartRecognitionFixture =
         LocalSmartRecognitionFixture(
             id = "negative_$name",
+            language = LocalSmartRecognitionFixtureLanguage.EN,
             expectedType = DocumentType.OTHER,
             expectedMinimumStrength = SuggestionStrength.LOW,
             forbiddenHighConfidenceTypes = forbidden,
             expectedSignals = setOf("negative:adversarial"),
+            piiFlags = piiFlags,
             text = text
         )
 
     private fun fixture(
         group: String,
         index: Int,
+        language: LocalSmartRecognitionFixtureLanguage = LocalSmartRecognitionFixtureLanguage.EN,
         expectedType: DocumentType,
         strength: SuggestionStrength,
         signals: Set<String>,
+        piiFlags: Set<LocalSmartRecognitionPiiFlag>,
         text: String,
         forbidden: Set<DocumentType> = emptySet()
     ): LocalSmartRecognitionFixture =
         LocalSmartRecognitionFixture(
             id = "${group}_${number(index)}",
+            language = language,
             expectedType = expectedType,
             expectedMinimumStrength = strength,
             forbiddenHighConfidenceTypes = forbidden,
             expectedSignals = signals,
+            piiFlags = piiFlags,
             text = text
         )
 

@@ -94,9 +94,10 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
     }
 
     private fun assertPrivacySafe(report: String) {
-        assertFalse("Report must not include Windows paths", WINDOWS_PATH_PATTERN.containsMatchIn(report))
-        assertFalse("Report must not include SAF URIs", report.contains("content://", ignoreCase = true))
-        assertFalse("Report must not include raw emails", RAW_EMAIL_PATTERN.containsMatchIn(report))
+        assertTrue(
+            "Report privacy violations: ${LocalSmartRecognitionFixtureContract.validateReport(report)}",
+            LocalSmartRecognitionFixtureContract.validateReport(report).isEmpty()
+        )
         RAW_REPORT_FORBIDDEN_FRAGMENTS.forEach { fragment ->
             assertFalse("Report leaked raw fixture/document value: $fragment", report.contains(fragment))
         }
@@ -210,8 +211,6 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
     private companion object {
         private const val CREATED_AT_MILLIS = 1_767_225_600_000L
         private const val SCORE_SCALE = 100f
-        private val WINDOWS_PATH_PATTERN = Regex("""[A-Za-z]:\\[^\\]+""")
-        private val RAW_EMAIL_PATTERN = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
         private val RAW_REPORT_FORBIDDEN_FRAGMENTS = listOf(
             "Synthetic supplier invoice",
             "Synthetic market receipt",

@@ -26,29 +26,37 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
 
     @Test
     fun `fixture format is complete and privacy safe`() {
-        val ids = fixtures.map { it.id }
-        assertEquals("Fixture ids must be unique", ids.size, ids.toSet().size)
+        assertTrue(
+            "Fixture metadata/privacy violations: ${LocalSmartRecognitionFixtureContract.validateFixtures(fixtures)}",
+            LocalSmartRecognitionFixtureContract.validateFixtures(fixtures).isEmpty()
+        )
+    }
 
-        fixtures.forEach { fixture ->
-            assertTrue("id is required", fixture.id.isNotBlank())
-            assertTrue("text is required for ${fixture.id}", fixture.text.isNotBlank())
-            assertTrue(
-                "expected signals are required for ${fixture.id}",
-                fixture.expectedSignals.isNotEmpty()
-            )
-            assertFalse(
-                "fixture text must not contain local file paths: ${fixture.id}",
-                WINDOWS_PATH_PATTERN.containsMatchIn(fixture.text)
-            )
-            assertFalse(
-                "fixture text must not contain SAF URIs: ${fixture.id}",
-                fixture.text.contains("content://", ignoreCase = true)
-            )
-            assertFalse(
-                "fixture text must not contain raw personal emails: ${fixture.id}",
-                RAW_EMAIL_PATTERN.containsMatchIn(fixture.text)
-            )
-        }
+    @Test
+    fun `fixture metadata validator rejects unsafe values and malformed metadata`() {
+        val source = fixtures.first()
+        val invalid = source.copy(
+            id = "Invoice 001",
+            expectedSignals = setOf("unsafe signal"),
+            text = "REDACTED_PERSON content://unsafe/path test@example.com"
+        )
+
+        val violations = LocalSmartRecognitionFixtureContract.validateFixtures(listOf(invalid))
+
+        assertTrue(violations.any { it.contains("lowercase snake case") })
+        assertTrue(violations.any { it.contains("closed safe keys") })
+        assertTrue(violations.any { it.contains("SAF URI") })
+        assertTrue(violations.any { it.contains("email value") })
+        assertTrue(violations.any { it.contains("redacted value") })
+    }
+
+    @Test
+    fun `report validator rejects redacted values`() {
+        val violations = LocalSmartRecognitionFixtureContract.validateReport(
+            "fixture=invoice_001 value=REDACTED_IBAN"
+        )
+
+        assertTrue(violations.any { it.contains("redacted value") })
     }
 
     @Test
@@ -98,7 +106,5 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
 
     private companion object {
         val fixtures: List<LocalSmartRecognitionFixture> = LocalSmartRecognitionV1FixtureCorpus.fixtures
-        val WINDOWS_PATH_PATTERN = Regex("""[A-Za-z]:\\[^\\]+""")
-        val RAW_EMAIL_PATTERN = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
     }
 }

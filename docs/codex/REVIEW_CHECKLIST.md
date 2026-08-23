@@ -27,6 +27,17 @@ Use this for self-review and PR review.
 - Are share/export/FileProvider grants minimal?
 - Could a failure cause silent data loss or partial commit?
 
+## Smart Recognition Fixtures And Reports
+
+- Does every `LocalSmartRecognitionFixture` declare the applicable closed-set
+  `piiFlags`, even though its values are synthetic only?
+- Do fixture text and generated benchmark reports contain neither raw personal
+  data nor `REDACTED_*`/other redaction placeholders?
+- Does the metadata validator pass for fixture IDs, safe signal keys and the
+  prohibited path, URI, email and redacted-value patterns?
+- Are category, language, expected outcome and abstention expectations reviewed
+  without copying OCR/entity values into test names, failure output or reports?
+
 ## UI / UX
 
 - Is the primary action clear?
