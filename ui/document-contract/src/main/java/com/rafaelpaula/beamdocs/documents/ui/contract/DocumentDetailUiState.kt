@@ -22,7 +22,7 @@ sealed class DocumentDetailEvent {
     data class ShowMessage(@StringRes val messageRes: Int) : DocumentDetailEvent()
     data class ShowError(@StringRes val messageRes: Int) : DocumentDetailEvent()
     data class FolderCreated(val folderId: Long) : DocumentDetailEvent()
-    data class ReminderSaved(val notificationsEnabled: Boolean) : DocumentDetailEvent()
+    data class ReminderSaved(val notification: ReminderNotificationState?) : DocumentDetailEvent()
     data object SmartSuggestionApplied : DocumentDetailEvent()
     data object PostScanReviewSaved : DocumentDetailEvent()
     data object PostScanReviewDiscarded : DocumentDetailEvent()

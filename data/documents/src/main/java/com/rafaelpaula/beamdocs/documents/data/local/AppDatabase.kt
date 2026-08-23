@@ -34,7 +34,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingSmartSummar
         PendingArtifactLocatorEntity::class,
         PendingSmartSummaryCleanupEntity::class
     ],
-    version = 27,
+    version = 29,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -511,6 +511,43 @@ abstract class AppDatabase : RoomDatabase() {
                 }
             }
 
+        }
+
+        /**
+         * Slice 3: one document owns exactly one local reminder. Duplicates predate the unique
+         * index, so they are collapsed first, keeping the earliest `dueDate`, then the earliest
+         * `createdAt`, then the lowest `reminderId` as a stable tie-break. Room runs the whole
+         * migration in one transaction, so a device that dies mid-way retries from version 27.
+         *
+         * Rebuilding the table would not add atomicity here and would risk losing the foreign key
+         * or a sibling index, so the index is swapped in place instead.
+         */
+        val MIGRATION_27_28 = object : Migration(27, 28) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "DELETE FROM document_reminders WHERE reminderId NOT IN (" +
+                        "SELECT (SELECT r.reminderId FROM document_reminders r " +
+                        "WHERE r.documentId = d.documentId " +
+                        "ORDER BY r.dueDate ASC, r.createdAt ASC, r.reminderId ASC LIMIT 1) " +
+                        "FROM document_reminders d GROUP BY d.documentId)"
+                )
+                db.execSQL("DROP INDEX IF EXISTS `index_document_reminders_documentId`")
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_document_reminders_documentId` " +
+                        "ON `document_reminders` (`documentId`)"
+                )
+            }
+        }
+
+        /**
+         * Adds the optional local reminder time. A `NULL` keeps the historical behaviour: the
+         * reminder fires at 09:00 local time, so no row has to be rewritten and the column needs
+         * no default.
+         */
+        val MIGRATION_28_29 = object : Migration(28, 29) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE document_reminders ADD COLUMN reminderTime TEXT")
+            }
         }
 
         private data class PendingOwner(

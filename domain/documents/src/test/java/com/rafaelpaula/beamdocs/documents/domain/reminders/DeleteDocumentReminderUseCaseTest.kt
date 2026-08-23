@@ -26,10 +26,11 @@ class DeleteDocumentReminderUseCaseTest {
         val deletedIds = mutableListOf<String>()
 
         override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = emptyFlow()
+        override suspend fun getCommittedReminders(): List<DocumentReminder> = emptyList()
         override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> = emptyFlow()
         override suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder> = emptyList()
         override suspend fun getReminder(reminderId: String): DocumentReminder? = null
-        override suspend fun upsertReminder(reminder: DocumentReminder) = Unit
+        override suspend fun upsertReminder(reminder: DocumentReminder): List<String> = emptyList()
         override suspend fun commitPendingReminders(documentId: Long) = Unit
 
         override suspend fun deleteReminder(reminderId: String) {

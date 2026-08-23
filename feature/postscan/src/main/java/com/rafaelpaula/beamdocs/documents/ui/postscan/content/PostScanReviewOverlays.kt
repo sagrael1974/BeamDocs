@@ -112,10 +112,16 @@ private fun PostScanReviewInfoSheets(
             defaultTitle = draft.name.ifBlank { document.displayName },
             initialDueDate = sheets.reminderPrefillDate,
             source = sheets.reminderSource,
+            existingReminder = document.reminder,
             onDismiss = sheets::dismissReminderSheet,
-            onSave = { title, dueDate, reminderOption, source ->
-                actions.onAddReminder(title, dueDate, reminderOption, source)
-                draft.selectedDueDateIso = dueDate
+            onDelete = { reminderId ->
+                actions.onDeleteReminder(reminderId)
+                draft.selectedDueDateIso = null
+                sheets.dismissReminderSheet()
+            },
+            onSave = { reminderDraft ->
+                actions.onSaveReminder(reminderDraft)
+                draft.selectedDueDateIso = reminderDraft.dueDate
                 sheets.dismissReminderSheet()
             }
         )

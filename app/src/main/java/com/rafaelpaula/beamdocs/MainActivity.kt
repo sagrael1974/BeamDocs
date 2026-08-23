@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs
 
+import android.content.Intent
 import android.os.Bundle
 import android.content.ComponentCallbacks2
 import androidx.appcompat.app.AppCompatActivity
@@ -16,6 +17,8 @@ import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.navigation.NavGraph
+import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkIntent
+import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkRequests
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
@@ -46,6 +49,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var firstPagePreviewCache: PdfFirstPagePreviewCache
 
+    @Inject
+    lateinit var reminderDeepLinkRequests: ReminderDeepLinkRequests
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val onCreateStartedAt = System.currentTimeMillis()
         DebugTimelineLogger.mark(
@@ -53,6 +59,11 @@ class MainActivity : AppCompatActivity() {
             "savedState" to (savedInstanceState != null)
         )
         super.onCreate(savedInstanceState)
+        // Only a fresh launch: the launch intent outlives a rotation, and re-reading it
+        // there would drag the user back to the document long after the tap was handled.
+        if (savedInstanceState == null) {
+            submitReminderDeepLinkRequest(intent)
+        }
         enableEdgeToEdge()
         val migrationEnqueueStartedAt = System.currentTimeMillis()
         documentStorageMigrationScheduler.enqueue()
@@ -112,6 +123,27 @@ class MainActivity : AppCompatActivity() {
             )
         )
         DebugTimelineLogger.mark("activity.on_create.end")
+    }
+
+    /**
+     * The reminder notification targets this activity with an explicit intent and
+     * `FLAG_ACTIVITY_SINGLE_TOP`, so a tap while the app is already running arrives here
+     * rather than in [onCreate]. [setIntent] keeps [getIntent] in sync with what was
+     * delivered, so a later configuration change does not replay the launch intent.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        submitReminderDeepLinkRequest(intent)
+    }
+
+    /**
+     * Only hands the request over. Whether it is safe to navigate is the shell's call, made
+     * once App Lock, the welcome flow and any active scan have settled.
+     */
+    private fun submitReminderDeepLinkRequest(intent: Intent?) {
+        val documentId = ReminderDeepLinkIntent.readDocumentId(intent) ?: return
+        reminderDeepLinkRequests.submit(documentId)
     }
 
     override fun onRestart() {

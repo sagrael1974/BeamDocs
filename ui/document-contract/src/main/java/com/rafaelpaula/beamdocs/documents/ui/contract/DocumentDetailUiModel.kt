@@ -147,7 +147,7 @@ fun DocumentItem.toDetailUiModel(
         namingSuppressedFieldCount = namingSuppressedFieldCount.takeIf { smartReady } ?: 0,
         isFavorite = isFavorite,
         dueDateCandidate = dueDateCandidate.takeIf { smartReady },
-        reminder = reminder?.takeUnless { it.isPending }?.toDetailReminderUiModel(),
+        reminder = reminder?.toDetailReminderUiModel(),
         canCreateA4Copy = canCreateA4Copy,
         isPending = isPending
     )
@@ -171,6 +171,8 @@ data class DocumentDetailReminderUiModel(
     val reminderId: String,
     val dueDateIso: String,
     val formattedDueDate: String,
+    /** Stored local `HH:mm`, or null when the reminder uses the default 09:00. */
+    val reminderTimeIso: String?,
     val reminderOption: DocumentReminderOption,
     val source: DocumentReminderSource,
     val createdAt: Long,
@@ -206,6 +208,7 @@ private fun DocumentReminder.toDetailReminderUiModel(): DocumentDetailReminderUi
         reminderId = reminderId,
         dueDateIso = this.dueDate,
         formattedDueDate = dueDate.format(reminderDateFormatter),
+        reminderTimeIso = reminderTime,
         reminderOption = reminderOption,
         source = source,
         createdAt = createdAt,

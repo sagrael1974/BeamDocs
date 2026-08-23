@@ -1,7 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
@@ -53,12 +51,8 @@ data class PostScanReviewActions(
     val onCreateFolder: (name: String) -> Unit,
     val onFolderCreatedConsumed: () -> Unit,
     val onIgnoreSmartSuggestion: (proposedFolderName: String?, suggestedName: String?) -> Unit,
-    val onAddReminder: (
-        title: String,
-        dueDate: String,
-        reminderOption: DocumentReminderOption,
-        source: DocumentReminderSource
-    ) -> Unit,
+    val onSaveReminder: (draft: PostScanReminderDraft) -> Unit,
+    val onDeleteReminder: (reminderId: String) -> Unit,
     val onRequestDiscardConfirmation: () -> Unit,
     val onDismissDiscardConfirmation: () -> Unit,
     val onReady: () -> Unit

@@ -776,6 +776,130 @@ class AppDatabaseMigrationTest {
         throw AssertionError("Expected $tableName to contain $columnName")
     }
 
+    @Test
+    fun migrate27To28KeepsOneReminderPerDocumentAndMakesTheIndexUnique() {
+        helper.createDatabase(TEST_DB, 27).apply {
+            insertReminderMigrationDocument(id = 1, fileName = "Invoice.pdf")
+            insertReminderMigrationDocument(id = 2, fileName = "Contract.pdf")
+            // Document 1 keeps the earliest due date; document 2 ties on due date and is settled
+            // by createdAt, exactly as the migration's ORDER BY promises.
+            insertVersion27Reminder("late", documentId = 1, dueDate = "2026-07-01", createdAt = 10)
+            insertVersion27Reminder("early", documentId = 1, dueDate = "2026-06-01", createdAt = 90)
+            insertVersion27Reminder("newer", documentId = 2, dueDate = "2026-08-01", createdAt = 200)
+            insertVersion27Reminder("older", documentId = 2, dueDate = "2026-08-01", createdAt = 100)
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            28,
+            true,
+            AppDatabase.MIGRATION_27_28
+        )
+
+        db.query("SELECT documentId, reminderId FROM document_reminders ORDER BY documentId").use { cursor ->
+            assertEquals(2, cursor.count)
+            assertTrue(cursor.moveToFirst())
+            assertEquals(1L, cursor.getLong(0))
+            assertEquals("early", cursor.getString(1))
+            assertTrue(cursor.moveToNext())
+            assertEquals(2L, cursor.getLong(0))
+            assertEquals("older", cursor.getString(1))
+        }
+
+        db.query("PRAGMA index_info(`index_document_reminders_documentId`)").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+        }
+        db.query("PRAGMA index_list(`document_reminders`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            val uniqueIndex = cursor.getColumnIndex("unique")
+            var isUnique = false
+            while (cursor.moveToNext()) {
+                if (cursor.getString(nameIndex) == "index_document_reminders_documentId") {
+                    isUnique = cursor.getInt(uniqueIndex) == 1
+                }
+            }
+            assertTrue(isUnique)
+        }
+    }
+
+    @Test
+    fun migrate27To28LeavesASingleReminderPerDocumentUntouched() {
+        helper.createDatabase(TEST_DB, 27).apply {
+            insertReminderMigrationDocument(id = 1, fileName = "Invoice.pdf")
+            insertVersion27Reminder("only", documentId = 1, dueDate = "2026-06-01", createdAt = 10)
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            28,
+            true,
+            AppDatabase.MIGRATION_27_28
+        )
+
+        db.query("SELECT reminderId FROM document_reminders").use { cursor ->
+            assertEquals(1, cursor.count)
+            assertTrue(cursor.moveToFirst())
+            assertEquals("only", cursor.getString(0))
+        }
+    }
+
+    private fun SupportSQLiteDatabase.insertReminderMigrationDocument(id: Long, fileName: String) {
+        execSQL(
+            """
+            INSERT INTO documents (
+                id, fileName, fileUri, createdAt, pageCount, ocrStatus, requiresSignature,
+                sourceType, namingSuppressedFieldCount, isFavorite, isPending, nameSource
+            ) VALUES ($id, '$fileName', 'dpdf:$id', 100, 1, 'NONE', 0, 'SCAN', 0, 0, 0, 'USER')
+            """.trimIndent()
+        )
+    }
+
+    @Test
+    fun migrate28To29AddsNullableReminderTimeAndKeepsExistingRows() {
+        helper.createDatabase(TEST_DB, 28).apply {
+            insertReminderMigrationDocument(id = 1, fileName = "Invoice.pdf")
+            insertVersion27Reminder("only", documentId = 1, dueDate = "2026-06-01", createdAt = 10)
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            29,
+            true,
+            AppDatabase.MIGRATION_28_29
+        )
+
+        assertTableHasColumn(db, "document_reminders", "reminderTime")
+        // A migrated row carries no time, which the policy reads as the default 09:00.
+        db.query("SELECT reminderId, reminderTime FROM document_reminders").use { cursor ->
+            assertEquals(1, cursor.count)
+            assertTrue(cursor.moveToFirst())
+            assertEquals("only", cursor.getString(0))
+            assertTrue(cursor.isNull(1))
+        }
+    }
+
+    private fun SupportSQLiteDatabase.insertVersion27Reminder(
+        reminderId: String,
+        documentId: Long,
+        dueDate: String,
+        createdAt: Long
+    ) {
+        execSQL(
+            """
+            INSERT INTO document_reminders (
+                reminderId, documentId, title, dueDate, reminderOption, source, isPending,
+                createdAt, updatedAt
+            ) VALUES (
+                '$reminderId', $documentId, 'Due', '$dueDate', 'ONE_DAY', 'MANUAL', 0,
+                $createdAt, $createdAt
+            )
+            """.trimIndent()
+        )
+    }
+
     private companion object {
         const val TEST_DB = "beamdocs-migration-test"
         val PENDING_SCAN_SESSION_COLUMNS = setOf(

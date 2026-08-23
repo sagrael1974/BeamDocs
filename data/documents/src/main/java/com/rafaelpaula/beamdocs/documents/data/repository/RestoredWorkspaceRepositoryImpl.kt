@@ -53,13 +53,14 @@ class RestoredWorkspaceRepositoryImpl @Inject constructor(
                 document.archiveRef?.let { it to documentIds[index] }
             }.toMap()
 
-            val restoredReminders = reminders.mapNotNull { reminder ->
+            val restoredReminders = reminders.deduplicateByDocument().mapNotNull { reminder ->
                 val documentId = documentIdsByArchiveRef[reminder.documentRef] ?: return@mapNotNull null
                 DocumentReminder(
                     reminderId = UUID.randomUUID().toString(),
                     documentId = documentId,
                     title = reminder.title,
                     dueDate = reminder.dueDate,
+                    reminderTime = reminder.reminderTime,
                     reminderOption = reminder.reminderOption,
                     source = reminder.source,
                     isPending = false,
@@ -77,6 +78,19 @@ class RestoredWorkspaceRepositoryImpl @Inject constructor(
             )
         }
     }
+
+    /**
+     * An archive may carry several reminders for one document; the workspace holds exactly one.
+     * The survivor is picked with the same order the 27 to 28 migration uses - earliest `dueDate`,
+     * then earliest `createdAt` - so a restore and an upgrade collapse duplicates identically.
+     * Archive order settles a full tie, because restored reminders have no id yet.
+     */
+    private fun List<RestoredReminderWrite>.deduplicateByDocument(): List<RestoredReminderWrite> =
+        groupBy { it.documentRef }
+            .values
+            .mapNotNull { group ->
+                group.minWithOrNull(compareBy({ it.dueDate }, { it.createdAt }))
+            }
 
     private suspend fun resolveFolderIds(
         archivedFolders: List<RestoredFolderWrite>

@@ -56,6 +56,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed
@@ -1404,9 +1405,10 @@ class DocumentDetailViewModelTest {
             DocumentDetailAction.AddDocumentReminder(
                 title = "Invoice",
                 dueDate = "2026-07-05",
+                reminderTime = "18:30",
                 reminderOption = DocumentReminderOption.ONE_DAY,
                 source = DocumentReminderSource.MANUAL,
-                notificationsEnabled = true
+                notification = ReminderNotificationState.Available
             )
         )
         runCurrent()
@@ -1415,9 +1417,10 @@ class DocumentDetailViewModelTest {
         assertEquals(7L, savedReminder.documentId)
         assertEquals("Invoice", savedReminder.title)
         assertEquals("2026-07-05", savedReminder.dueDate)
+        assertEquals("18:30", savedReminder.reminderTime)
         assertEquals(DocumentReminderOption.ONE_DAY, savedReminder.reminderOption)
         assertEquals(listOf(savedReminder.reminderId), reminderScheduler.scheduledReminderIds)
-        assertEquals(DocumentDetailEvent.ReminderSaved(true), viewModel.events.first())
+        assertEquals(DocumentDetailEvent.ReminderSaved(ReminderNotificationState.Available), viewModel.events.first())
     }
 
     @Test
@@ -1458,9 +1461,10 @@ class DocumentDetailViewModelTest {
                 existingReminderId = "reminder-1",
                 title = "Invoice",
                 dueDate = "2026-07-06",
+                reminderTime = null,
                 reminderOption = DocumentReminderOption.SAME_DAY,
                 source = DocumentReminderSource.MANUAL,
-                notificationsEnabled = true
+                notification = ReminderNotificationState.Available
             )
         )
         runCurrent()
@@ -1888,17 +1892,20 @@ private class FakeDocumentRemindersRepository(
     private val initialReminders: List<DocumentReminder> = emptyList()
 ) : DocumentRemindersRepository {
     val upserted = mutableListOf<DocumentReminder>()
+    var displacedByUpsert: List<String> = emptyList()
     val deletedReminderIds = mutableListOf<String>()
 
     override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = emptyFlow()
+    override suspend fun getCommittedReminders(): List<DocumentReminder> = emptyList()
     override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> =
         flowOf(initialReminders.filter { it.documentId == documentId })
     override suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder> =
         initialReminders.filter { it.documentId == documentId }
     override suspend fun getReminder(reminderId: String): DocumentReminder? =
         initialReminders.firstOrNull { it.reminderId == reminderId }
-    override suspend fun upsertReminder(reminder: DocumentReminder) {
+    override suspend fun upsertReminder(reminder: DocumentReminder): List<String> {
         upserted += reminder
+        return displacedByUpsert
     }
     override suspend fun commitPendingReminders(documentId: Long) = Unit
     override suspend fun deleteReminder(reminderId: String) {

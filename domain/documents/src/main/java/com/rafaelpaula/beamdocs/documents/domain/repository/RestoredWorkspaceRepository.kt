@@ -26,6 +26,8 @@ data class RestoredReminderWrite(
     val documentRef: String,
     val title: String,
     val dueDate: String,
+    /** Local `HH:mm`, or null for the default 09:00. */
+    val reminderTime: String?,
     val reminderOption: DocumentReminderOption,
     val source: DocumentReminderSource,
     val createdAt: Long,

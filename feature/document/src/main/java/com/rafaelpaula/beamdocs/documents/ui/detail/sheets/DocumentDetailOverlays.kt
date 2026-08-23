@@ -5,10 +5,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
-import com.rafaelpaula.beamdocs.core.notifications.NotificationPermission
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
@@ -17,9 +15,10 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
+import com.rafaelpaula.beamdocs.documents.ui.contract.onSaveRequested
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailOverlayState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
@@ -42,6 +41,7 @@ internal fun DocumentDetailOverlays(
     successState: DocumentDetailUiState.Success?,
     folders: List<FolderItem>,
     overlays: DocumentDetailOverlayState,
+    reminderNotificationHost: ReminderNotificationHost,
     onAction: (DocumentDetailAction) -> Unit
 ) {
     val doc = successState?.document
@@ -52,7 +52,12 @@ internal fun DocumentDetailOverlays(
         overlays = overlays,
         onAction = onAction
     )
-    DetailReminderAndDeleteOverlays(document = doc, overlays = overlays, onAction = onAction)
+    DetailReminderAndDeleteOverlays(
+        document = doc,
+        overlays = overlays,
+        reminderNotificationHost = reminderNotificationHost,
+        onAction = onAction
+    )
     DetailEditOverlays(
         document = doc,
         folders = folders,
@@ -194,6 +199,7 @@ private fun DetailOrganizeOverlays(
 private fun DetailReminderAndDeleteOverlays(
     document: DocumentDetailUiModel?,
     overlays: DocumentDetailOverlayState,
+    reminderNotificationHost: ReminderNotificationHost,
     onAction: (DocumentDetailAction) -> Unit
 ) {
     if (overlays.showDeleteDialog) {
@@ -210,7 +216,12 @@ private fun DetailReminderAndDeleteOverlays(
     }
 
     if (overlays.showReminderSheet && document != null) {
-        DetailReminderSheet(document = document, overlays = overlays, onAction = onAction)
+        DetailReminderSheet(
+            document = document,
+            overlays = overlays,
+            reminderNotificationHost = reminderNotificationHost,
+            onAction = onAction
+        )
     }
 
     overlays.reminderToDelete?.let { reminder ->
@@ -231,17 +242,17 @@ private fun DetailReminderAndDeleteOverlays(
 }
 
 /**
- * The reminder sheet. `notificationsEnabled` is resolved here, at save time, so
- * the saved reminder records whether it can actually notify — the snackbar the
- * host shows depends on that answer.
+ * The reminder sheet. Availability is resolved by the shell at save time, not when the option
+ * is picked: the runtime prompt belongs on the deliberate action, and asking earlier would spend
+ * the one prompt Android grants on a sheet the user may still cancel.
  */
 @Composable
 private fun DetailReminderSheet(
     document: DocumentDetailUiModel,
     overlays: DocumentDetailOverlayState,
+    reminderNotificationHost: ReminderNotificationHost,
     onAction: (DocumentDetailAction) -> Unit
 ) {
-    val context = LocalContext.current
     AddOrEditReminderSheet(
         document = document,
         onDismiss = { overlays.showReminderSheet = false },
@@ -249,19 +260,21 @@ private fun DetailReminderSheet(
             overlays.reminderToDelete = reminder
             overlays.showReminderSheet = false
         },
-        onSave = { reminderId, dueDate, reminderOption, source ->
-            onAction(
-                DocumentDetailAction.AddDocumentReminder(
-                    existingReminderId = reminderId,
-                    title = document.displayName,
-                    dueDate = dueDate,
-                    reminderOption = reminderOption,
-                    source = source,
-                    notificationsEnabled = reminderOption == DocumentReminderOption.NONE ||
-                        NotificationPermission.canPost(context)
+        onSave = { draft ->
+            reminderNotificationHost.onSaveRequested(draft.reminderOption) { notification ->
+                onAction(
+                    DocumentDetailAction.AddDocumentReminder(
+                        existingReminderId = draft.existingReminderId,
+                        title = document.displayName,
+                        dueDate = draft.dueDate,
+                        reminderTime = draft.reminderTime,
+                        reminderOption = draft.reminderOption,
+                        source = draft.source,
+                        notification = notification
+                    )
                 )
-            )
-            overlays.showReminderSheet = false
+                overlays.showReminderSheet = false
+            }
         }
     )
 }

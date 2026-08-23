@@ -130,9 +130,15 @@ sealed class DocumentDetailAction {
         val existingReminderId: String? = null,
         val title: String,
         val dueDate: String,
+        /** Local `HH:mm`, or null for the default 09:00. */
+        val reminderTime: String?,
         val reminderOption: com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption,
         val source: com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource,
-        val notificationsEnabled: Boolean
+        /**
+         * How the shell answered about notification availability at save time, or null when no
+         * reminder was requested at all. The confirmation names the switch that is actually off.
+         */
+        val notification: ReminderNotificationState?
     ) : DocumentDetailAction()
     data class DeleteDocumentReminder(val reminderId: String) : DocumentDetailAction()
 }

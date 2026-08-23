@@ -289,6 +289,31 @@ Out of scope unless explicitly approved:
   URI details remain inside `:data:backup`. Restore preview selected refs expose
   only safe UI fields to feature modules while data keeps the operational URI
   and entry list needed to restore.
+- The encrypted workspace entry - not the manifest - carries document titles,
+  folder names and reminders. Its payload is versioned separately from the
+  archive; new optional fields are added without a version bump, and a reader
+  that does not find one must fall back to the documented default rather than
+  failing the restore. An unusable value restores as that default too.
+
+### Reminder And Notification Boundary
+
+- Due-date reminders are local only. Nothing about a reminder leaves the device:
+  no cloud scheduling, no push channel and no analytics carrying due dates,
+  titles or reminder identifiers.
+- `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` are the only permissions the
+  reminder path declares. Exact-alarm permissions are deliberately not requested;
+  scheduling stays on WorkManager.
+- The reschedule receiver is not exported and acts only on `BOOT_COMPLETED`,
+  `TIME_SET` and `TIMEZONE_CHANGED`. It reads committed reminders locally and
+  hands them to the scheduler; it renders nothing and logs nothing about them.
+- The intent that opens a document from a notification addresses the activity
+  explicitly. There is no exported intent filter and no public URL deep link, so
+  no other app can ask BeamDocs to open a document. Its data URI carries an
+  opaque notification identifier, never a document title, reminder id or path -
+  the platform logs intent data system-side.
+- A saved reminder must never depend on notification permission. Saving stays
+  valid when notifications are blocked; the UI names which switch is off instead
+  of reporting a generic failure.
 
 ### App Lock Boundary
 
@@ -476,6 +501,9 @@ Before completing a security/privacy slice, check:
   App Lock failure.
 - Notification copy and lock-screen preview behavior avoid raw sensitive values
   when reminders or background status are touched.
+- Reminder work stays on WorkManager; no exact alarms, and no permission beyond
+  `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` is added for it.
+- Broadcast receivers stay non-exported and act only on the actions they declare.
 - Tests or manual checks match the touched boundary.
 
 ---

@@ -183,9 +183,14 @@ internal fun postScanReviewPresentation(
         hasVisibleSmartSuggestion = suggestion.hasAnything ||
             suggestion.namePrivacyKeptPrivate,
         visibleDueDateSuggestion = visibleDueDateSuggestion,
+        // The persisted reminder sits between the draft echo and the analysis suggestion: the echo
+        // shows an edit before the write lands, and the reminder keeps the row after a reload.
         dueDateValue = selectedDueDateIso?.toDisplayDueDate()
+            ?: document.reminder?.formattedDueDate
             ?: visibleDueDateSuggestion?.dueDate?.toDisplayDueDate(),
-        dueDateIsSuggested = selectedDueDateIso == null && visibleDueDateSuggestion != null
+        dueDateIsSuggested = selectedDueDateIso == null &&
+            document.reminder == null &&
+            visibleDueDateSuggestion != null
     )
 }
 

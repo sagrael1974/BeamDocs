@@ -10,6 +10,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.handleOpen
 import com.rafaelpaula.beamdocs.documents.ui.contract.handlePrint
 import com.rafaelpaula.beamdocs.documents.ui.contract.handleShare
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
+import com.rafaelpaula.beamdocs.documents.ui.contract.showReminderSavedSnackbar
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import com.rafaelpaula.beamdocs.documents.ui.viewer.traceViewerSection
 
@@ -25,6 +27,7 @@ internal fun DocumentDetailEvents(
     navigation: DocumentDetailRouteNavigation,
     snackbarHostState: SnackbarHostState,
     shareManager: ShareManager,
+    reminderNotificationHost: ReminderNotificationHost,
     onPreparingShareChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -79,14 +82,11 @@ internal fun DocumentDetailEvents(
                     navigation.onNavigateToDocuments()
 
                 is DocumentDetailEvent.FolderCreated -> Unit
-                is DocumentDetailEvent.ReminderSaved -> snackbarHostState.showSnackbar(
-                    context.getString(
-                        if (event.notificationsEnabled) {
-                            R.string.reminder_saved
-                        } else {
-                            R.string.reminder_saved_notifications_off
-                        }
-                    )
+                is DocumentDetailEvent.ReminderSaved -> showReminderSavedSnackbar(
+                    context = context,
+                    snackbarHostState = snackbarHostState,
+                    notification = event.notification,
+                    host = reminderNotificationHost
                 )
             }
         }

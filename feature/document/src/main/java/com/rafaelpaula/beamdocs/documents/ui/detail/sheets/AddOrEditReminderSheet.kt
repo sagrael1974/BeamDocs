@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -18,10 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,12 +33,15 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderOptionAvailability
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderDatePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderOptionRow
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetPickers
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetState
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
-import com.rafaelpaula.beamdocs.documents.ui.contract.toReminderIsoDate
+import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedTime
+import com.rafaelpaula.beamdocs.documents.ui.contract.rememberReminderSheetState
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,18 +50,13 @@ internal fun AddOrEditReminderSheet(
     document: DocumentDetailUiModel,
     onDismiss: () -> Unit,
     onDelete: (DocumentDetailReminderUiModel) -> Unit,
-    onSave: (String?, String, DocumentReminderOption, DocumentReminderSource) -> Unit
+    onSave: (DetailReminderDraft) -> Unit
 ) {
     val existingReminder = document.reminder
-    val today = remember { LocalDate.now() }
-    var dueDate by remember(existingReminder?.dueDateIso) {
-        mutableStateOf(reminderInitialDueDate(existingReminder?.dueDateIso, today))
-    }
-    var reminderOption by remember(existingReminder?.reminderOption) {
-        mutableStateOf(existingReminder?.reminderOption ?: DocumentReminderOption.ONE_DAY)
-    }
-    var showDatePicker by remember { mutableStateOf(false) }
-    val formattedDueDate = remember(dueDate) { dueDate.formatLocalizedDate() }
+    val state = rememberReminderSheetState(
+        initialReminderTimeIso = existingReminder?.reminderTimeIso,
+        initialOption = existingReminder?.reminderOption
+    ) { today -> reminderInitialDueDate(existingReminder?.dueDateIso, today) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -73,6 +70,10 @@ internal fun AddOrEditReminderSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // The sheet grows with the font scale: at 150% the save and cancel buttons were
+                // clipped and at 200% they were off screen entirely, leaving no way to confirm.
+                .heightIn(max = BeamUi.sheetMaxHeight)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = BeamUi.compactPadding, vertical = BeamUi.space8)
                 .padding(bottom = BeamUi.bottomSheetBottomPadding),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
@@ -87,27 +88,12 @@ internal fun AddOrEditReminderSheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            ReminderDueDateRow(
-                formattedDueDate = formattedDueDate,
-                onClick = { showDatePicker = true }
+            ReminderScheduleRows(state = state)
+            ReminderOffsetOptions(
+                options = state.options,
+                selected = state.reminderOption,
+                onSelect = state::onOptionSelected
             )
-            Text(
-                text = stringResource(R.string.reminder_offset_title),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                DocumentReminderOption.entries.forEach { option ->
-                    ReminderOptionRow(
-                        option = option,
-                        selected = reminderOption == option,
-                        onClick = { reminderOption = option }
-                    )
-                }
-            }
             if (existingReminder != null) {
                 TextButton(
                     onClick = { onDelete(existingReminder) },
@@ -122,34 +108,88 @@ internal fun AddOrEditReminderSheet(
             ReminderSheetActions(
                 onDismiss = onDismiss,
                 onSave = {
-                    onSave(
-                        existingReminder?.reminderId,
-                        dueDate.toReminderIsoDate(),
-                        reminderOption,
-                        existingReminder?.source ?: DocumentReminderSource.MANUAL
-                    )
+                    // A sheet left open can outlive the moment it was offering; the refresh either
+                    // confirms the choice or shows it as passed instead of saving a dead promise.
+                    if (state.confirmSelection()) {
+                        onSave(
+                            DetailReminderDraft(
+                                existingReminderId = existingReminder?.reminderId,
+                                dueDate = state.dueDateIso,
+                                reminderTime = state.reminderTimeIso,
+                                reminderOption = state.reminderOption,
+                                source = existingReminder?.source ?: DocumentReminderSource.MANUAL
+                            )
+                        )
+                    }
                 }
             )
         }
     }
 
-    if (showDatePicker) {
-        ReminderDatePickerDialog(
-            selectedDate = dueDate,
-            minDate = today,
-            onDismiss = { showDatePicker = false },
-            onConfirm = { selectedDate ->
-                dueDate = selectedDate
-                showDatePicker = false
-            }
-        )
+    ReminderSheetPickers(state = state)
+}
+
+/** What the detail sheet hands back; an edit carries [existingReminderId]. */
+internal data class DetailReminderDraft(
+    val existingReminderId: String?,
+    val dueDate: String,
+    val reminderTime: String,
+    val reminderOption: DocumentReminderOption,
+    val source: DocumentReminderSource
+)
+
+/** The due date and the notification time, each opening its own picker. */
+@Composable
+private fun ReminderScheduleRows(state: ReminderSheetState) {
+    val formattedDueDate = remember(state.dueDate) { state.dueDate.formatLocalizedDate() }
+    val formattedTime = remember(state.reminderTime) { state.reminderTime.formatLocalizedTime() }
+    ReminderValueRow(
+        label = stringResource(R.string.reminder_due_date_label),
+        value = formattedDueDate,
+        onClick = { state.showDatePicker = true }
+    )
+    ReminderValueRow(
+        label = stringResource(R.string.reminder_time_label),
+        value = formattedTime,
+        onClick = { state.showTimePicker = true }
+    )
+}
+
+/**
+ * The offset options. An option whose moment has already passed stays visible
+ * but disabled, so the sheet explains the gap instead of hiding it.
+ */
+@Composable
+private fun ReminderOffsetOptions(
+    options: List<ReminderOptionAvailability>,
+    selected: DocumentReminderOption,
+    onSelect: (DocumentReminderOption) -> Unit
+) {
+    Text(
+        text = stringResource(R.string.reminder_offset_title),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+    ) {
+        options.forEach { entry ->
+            ReminderOptionRow(
+                option = entry.option,
+                selected = selected == entry.option,
+                onClick = { onSelect(entry.option) },
+                enabled = entry.isAvailable
+            )
+        }
     }
 }
 
-/** The due-date row; tapping anywhere on it opens the date picker. */
+/** A tappable value row; tapping anywhere on it opens the matching picker. */
 @Composable
-private fun ReminderDueDateRow(
-    formattedDueDate: String,
+private fun ReminderValueRow(
+    label: String,
+    value: String,
     onClick: () -> Unit
 ) {
     Surface(
@@ -176,13 +216,13 @@ private fun ReminderDueDateRow(
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
             ) {
                 Text(
-                    text = stringResource(R.string.reminder_due_date_label),
+                    text = label,
                     style = MaterialTheme.typography.bodyMedium,
                     color = BeamColors.current.text,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = formattedDueDate,
+                    text = value,
                     style = MaterialTheme.typography.bodySmall,
                     color = BeamColors.current.textSub
                 )

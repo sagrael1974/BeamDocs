@@ -16,6 +16,9 @@ class DocumentRemindersRepositoryImpl @Inject constructor(
     override fun observeCommittedReminders(): Flow<List<DocumentReminder>> =
         dao.observeCommitted().map { entities -> entities.map { it.toDomain() } }
 
+    override suspend fun getCommittedReminders(): List<DocumentReminder> =
+        dao.getCommittedSnapshot().map { it.toDomain() }
+
     override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> =
         dao.observeByDocumentId(documentId).map { entities -> entities.map { it.toDomain() } }
 
@@ -25,9 +28,8 @@ class DocumentRemindersRepositoryImpl @Inject constructor(
     override suspend fun getReminder(reminderId: String): DocumentReminder? =
         dao.getById(reminderId)?.toDomain()
 
-    override suspend fun upsertReminder(reminder: DocumentReminder) {
-        dao.upsert(reminder.toEntity())
-    }
+    override suspend fun upsertReminder(reminder: DocumentReminder): List<String> =
+        dao.replaceForDocument(reminder.toEntity())
 
     override suspend fun commitPendingReminders(documentId: Long) {
         dao.commitPendingForDocument(documentId, System.currentTimeMillis())

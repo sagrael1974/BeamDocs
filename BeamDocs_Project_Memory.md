@@ -825,6 +825,20 @@ Current product decisions:
   values, local paths, SAF URIs, backup details or technical errors. Re-check
   lock-screen privacy behavior before release if BeamDocs adds a stricter
   private-notification mode.
+- Reminder stabilization is baseline as of 2026-08-22 (`BeamDocs_Terminy_Plan.md`,
+  slices 1-5 on `codex/terminy-slice1`). A document owns exactly one reminder
+  (Room v28 unique index). A reminder is a local due date plus an optional local
+  `HH:mm` notification time (Room v29, `null` = 09:00) plus an offset option.
+  `ReminderSchedulePolicy` is the single owner of what fires when, which options
+  are still reachable and how a stored time is read for display and for the
+  archive; nothing fires immediately, and an unreachable moment cancels work
+  instead of enqueuing it. A reboot, clock change or time-zone change re-derives
+  every committed reminder through a non-exported receiver. Tapping a
+  notification opens that document, holding the request while the shell cannot
+  navigate and never interrupting a scan or import in progress. Scheduling is
+  WorkManager only - no exact alarms, no snooze, no repeats, no catch-up.
+  `BeamDocs_App_Flow.md` owns the flow semantics; the privacy boundary lives in
+  `BeamDocs_Security_Privacy_Architecture.md`.
 - BeamDocs now has a dedicated privacy-first trust-layer baseline:
   privacy-safe logging/types, operational URI boundaries, hardened SAF export
   and FileProvider sharing, `SecureDocumentStore`, encrypted local storage for
@@ -1111,9 +1125,12 @@ PostScanReview:
   commits only with `Save document` and is deleted with `Discard`. Strong OCR
   due-date candidates may show one calm suggestion with source text plus
   `Przypomnij` and `Ignore`, but BeamDocs never creates a reminder
-  automatically. The sheet uses a calendar picker and a radio-style reminder
-  option list; due dates are stored as LocalDate-style ISO dates, and
-  scheduling maps closed reminder options to WorkManager behavior in one place.
+  automatically. The sheet uses a calendar picker, a notification-time picker
+  and a radio-style reminder option list; due dates are stored as LocalDate-style
+  ISO dates, the time as `HH:mm`, and scheduling maps closed reminder options to
+  WorkManager behavior in one place. Both reminder sheets - PostScanReview and
+  Detail - drive one shared `ReminderSheetState` in `:ui:document-contract`, so
+  the editing rules exist once.
   OCR due-date detection supports direct dates and conservative relative terms
   such as `net 30` only when a trusted invoice/issue date is present; scan,
   OCR processing and service/delivery dates are not used as the base date.
@@ -1787,6 +1804,13 @@ Current device-QA constraints:
 - Validate touched UI at Polish/German and 150%/200% font scale when practical.
 - The reference A065 device remains useful, but a successful smoke on it is not
   a release-wide claim.
+- Open since 2026-08-22: the reminder path has no device QA yet. Cover the
+  notification permission prompt and the disabled-app/disabled-channel copy on a
+  fresh Android 13+ install, two `Dodaj termin` entries in PostScanReview
+  producing one record, a notification tap under App Lock and during a running
+  scan, a today-after-09:00 due date showing disabled options and firing nothing,
+  a time-zone change keeping the chosen local time, and both new picker rows at
+  Polish/German with 150%/200% font scale.
 
 Smart Recognition V1 current baseline:
 - Final user-visible decisions remain rule-based. Release binds

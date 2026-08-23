@@ -766,6 +766,7 @@ class OcrWorkProcessorTest {
         override val hasSeenWelcomeValueFlow: Flow<Boolean> = MutableStateFlow(true)
         override val backupSettingsFlow: Flow<BackupSettings> = MutableStateFlow(BackupSettings())
         override val analyticsEnabledFlow: Flow<Boolean> = MutableStateFlow(false)
+        override val reminderPermissionPromptedFlow: Flow<Boolean> = MutableStateFlow(false)
         override val screenshotsAllowedFlow: Flow<Boolean> = MutableStateFlow(false)
 
         override suspend fun setLanguage(language: String) = Unit
@@ -798,6 +799,7 @@ class OcrWorkProcessorTest {
             errorType: String?
         ) = Unit
         override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
+        override suspend fun markReminderPermissionPrompted() = Unit
         override suspend fun setScreenshotsAllowed(enabled: Boolean) = Unit
     }
 

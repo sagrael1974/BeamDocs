@@ -5,6 +5,8 @@ data class DocumentReminder(
     val documentId: Long,
     val title: String,
     val dueDate: String,
+    /** Local wall-clock time `HH:mm`; `null` means the default 09:00. */
+    val reminderTime: String? = null,
     val reminderOption: DocumentReminderOption,
     val source: DocumentReminderSource,
     val isPending: Boolean = false,

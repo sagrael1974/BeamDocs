@@ -8,11 +8,13 @@ import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -26,7 +28,11 @@ class DocumentReminderCommandsTest {
 
     @Before
     fun setUp() {
-        remindersRepository = mock()
+        // A suspend function erases to `Any?`, so Mockito cannot infer an empty list for the
+        // displaced ids the way it would for a blocking `List` return.
+        remindersRepository = mock {
+            onBlocking { upsertReminder(any()) } doReturn emptyList()
+        }
         reminderScheduler = mock()
         commands = DocumentReminderCommands(
             remindersRepository = remindersRepository,
@@ -76,6 +82,20 @@ class DocumentReminderCommandsTest {
     }
 
     @Test
+    fun `the chosen reminder time is persisted, and its absence stays absent`() = runTest {
+        commands.upsert(request(reminderTime = "07:15"), nowMillis = NOW)
+
+        assertEquals("07:15", captureSaved().reminderTime)
+    }
+
+    @Test
+    fun `a reminder without a chosen time is persisted without one`() = runTest {
+        commands.upsert(request(), nowMillis = NOW)
+
+        assertNull(captureSaved().reminderTime)
+    }
+
+    @Test
     fun `a blank title falls back to the document name`() = runTest {
         commands.upsert(request(title = "   "), nowMillis = NOW)
 
@@ -113,6 +133,43 @@ class DocumentReminderCommandsTest {
     }
 
     @Test
+    fun `work displaced by the write is cancelled`() = runTest {
+        whenever(remindersRepository.upsertReminder(any()))
+            .thenReturn(listOf("stale-1", "stale-2"))
+
+        val result = commands.upsert(request(), nowMillis = NOW)
+
+        assertEquals(DocumentReminderCommandResult.Saved, result)
+        val saved = captureSaved()
+        verify(reminderScheduler).cancel("stale-1")
+        verify(reminderScheduler).cancel("stale-2")
+        verify(reminderScheduler).schedule(saved)
+    }
+
+    @Test
+    fun `a failed cancellation of displaced work does not fail the write`() = runTest {
+        whenever(remindersRepository.upsertReminder(any())).thenReturn(listOf("stale-1"))
+        whenever(reminderScheduler.cancel("stale-1"))
+            .thenThrow(IllegalStateException("work manager unavailable"))
+
+        val result = commands.upsert(request(), nowMillis = NOW)
+
+        assertEquals(DocumentReminderCommandResult.Saved, result)
+        val saved = captureSaved()
+        verify(reminderScheduler).schedule(saved)
+    }
+
+    @Test
+    fun `a pending document still cancels the work it displaced`() = runTest {
+        whenever(remindersRepository.upsertReminder(any())).thenReturn(listOf("stale-1"))
+
+        commands.upsert(request(isPending = true), nowMillis = NOW)
+
+        verify(reminderScheduler).cancel("stale-1")
+        verify(reminderScheduler, never()).schedule(any())
+    }
+
+    @Test
     fun `delete removes the reminder and its alarm`() = runTest {
         val result = commands.delete("reminder-1")
 
@@ -138,13 +195,15 @@ class DocumentReminderCommandsTest {
     private fun request(
         existingReminderId: String? = null,
         title: String = "Pay the invoice",
-        isPending: Boolean = false
+        isPending: Boolean = false,
+        reminderTime: String? = null
     ) = DocumentReminderRequest(
         documentId = DOCUMENT_ID,
         existingReminderId = existingReminderId,
         title = title,
         fallbackTitle = "Invoice",
         dueDate = "2026-03-01",
+        reminderTime = reminderTime,
         reminderOption = DocumentReminderOption.THREE_DAYS,
         source = DocumentReminderSource.MANUAL,
         isPending = isPending
