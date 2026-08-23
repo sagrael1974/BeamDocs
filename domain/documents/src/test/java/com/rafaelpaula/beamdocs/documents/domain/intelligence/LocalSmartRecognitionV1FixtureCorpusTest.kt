@@ -12,7 +12,7 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         val counts = fixtures.groupingBy(LocalSmartRecognitionV1FixtureCorpus::groupFor).eachCount()
 
         assertEquals(50, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INVOICE))
-        assertEquals(20, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.RECEIPT))
+        assertEquals(40, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.RECEIPT))
         assertEquals(20, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.BANK))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX))
@@ -21,7 +21,7 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
         assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
-        assertEquals(205, fixtures.size)
+        assertEquals(225, fixtures.size)
     }
 
     @Test
@@ -41,6 +41,32 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
                 )
             )
         })
+    }
+
+    @Test
+    fun `receipt corpus contains noisy Polish and German invoice-conflict fixtures`() {
+        val receiptFixtures = fixtures.filter {
+            LocalSmartRecognitionV1FixtureCorpus.groupFor(it) == LocalSmartRecognitionV1FixtureCorpus.Group.RECEIPT
+        }
+        val localizedReceipts = receiptFixtures.filter {
+            it.language == LocalSmartRecognitionFixtureLanguage.PL ||
+                it.language == LocalSmartRecognitionFixtureLanguage.DE
+        }
+
+        assertEquals(10, receiptFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.PL })
+        assertEquals(10, receiptFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.DE })
+        assertTrue(localizedReceipts.all { fixture ->
+            fixture.forbiddenHighConfidenceTypes.contains(DocumentType.INVOICE) &&
+                fixture.piiFlags.containsAll(
+                    setOf(
+                        LocalSmartRecognitionPiiFlag.TAX_IDENTIFIER,
+                        LocalSmartRecognitionPiiFlag.AMOUNT,
+                        LocalSmartRecognitionPiiFlag.DATE
+                    )
+                )
+        })
+        assertTrue(localizedReceipts.any { "SprzedaĹĽ" in it.text })
+        assertTrue(localizedReceipts.any { "KASSENB0N" in it.text })
     }
 
     @Test

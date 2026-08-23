@@ -163,6 +163,9 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
         }
 
     private fun receipts(): List<LocalSmartRecognitionFixture> =
+        englishReceipts() + polishReceipts() + germanReceipts()
+
+    private fun englishReceipts(): List<LocalSmartRecognitionFixture> =
         (1..20).map { index ->
             fixture(
                 group = "receipt",
@@ -179,6 +182,64 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                     Item folder labels ${index + 2}
                     Total EUR ${smallAmount(index)}
                     Card payment approved
+                """.trimIndent()
+            )
+        }
+
+    private fun polishReceipts(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "receipt_pl",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.PL,
+                expectedType = DocumentType.RECEIPT,
+                strength = SuggestionStrength.HIGH,
+                forbidden = setOf(DocumentType.INVOICE),
+                signals = setOf("keyword:receipt", "entity:amount", "structure:line_items"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.TAX_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    PARAGON FISKALNY
+                    SKLEP TESTOWY ${number(index)}
+                    SprzedaĹĽ opodatkowana
+                    NIP DEMO-NIP-${number(index)}
+                    P.T.U. A 23%
+                    Towar ${index + 1} szt. PLN ${smallAmount(index)}
+                    SUMA PLN ${smallAmount(index + 2)}
+                    KARTA ${smallAmount(index + 2)}
+                    2026-12-${day(index)}
+                """.trimIndent()
+            )
+        }
+
+    private fun germanReceipts(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "receipt_de",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.DE,
+                expectedType = DocumentType.RECEIPT,
+                strength = SuggestionStrength.HIGH,
+                forbidden = setOf(DocumentType.INVOICE),
+                signals = setOf("keyword:receipt", "entity:amount", "structure:line_items"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.TAX_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    KASSENBON
+                    TESTMARKT ${number(index)}
+                    Beleg-Nr. DE-DEMO-${number(index)}
+                    USt-IdNr. DEMO-USt-${number(index)}
+                    Artikel ${index + 1} x EUR ${smallAmount(index)}
+                    SUMME EUR ${smallAmount(index + 2)}
+                    Kartenzahlung genehmigt
+                    2026-12-${day(index)}
+                    ${if (index <= 2) "Rechnung? nein - Kassenbon" else "OCR Zeile: KASSENB0N"}
                 """.trimIndent()
             )
         }
