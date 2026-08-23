@@ -44,7 +44,8 @@ class PrivacySafetyEvaluator @Inject constructor() {
         val categories = linkedSetOf<ForbiddenNameCategory>()
         val normalized = value.lowercase(Locale.US)
         val compact = normalized.replace(Regex("[^a-z0-9]"), "")
-        val digits = value.filter(Char::isDigit)
+        val digitTokens = value.split(DIGIT_TOKEN_SEPARATOR).filter { it.isNotBlank() }
+        val valueWithoutDates = DATE_PATTERN.replace(value, " ")
 
         if (normalized.contains("redacted")) {
             categories += ForbiddenNameCategory.REDACTED_TOKEN
@@ -61,10 +62,13 @@ class PrivacySafetyEvaluator @Inject constructor() {
         if (MEDICAL_ID_MARKERS.any { compact.contains(it) }) {
             categories += ForbiddenNameCategory.MEDICAL_IDENTIFIER
         }
-        if (AMOUNT_PATTERN.containsMatchIn(value)) {
+        if (AMOUNT_PATTERN.containsMatchIn(valueWithoutDates)) {
             categories += ForbiddenNameCategory.AMOUNT
         }
-        if (digits.length >= ACCOUNT_NUMBER_DIGIT_THRESHOLD) {
+        if (
+            digitTokens.any { token -> token.count(Char::isDigit) >= ACCOUNT_NUMBER_DIGIT_THRESHOLD } ||
+            PAYMENT_CARD_PATTERN.containsMatchIn(value)
+        ) {
             categories += ForbiddenNameCategory.ACCOUNT_NUMBER
         }
         if (looksLikeLongIdentifier(value)) {
@@ -124,9 +128,14 @@ class PrivacySafetyEvaluator @Inject constructor() {
         private const val ACCOUNT_NUMBER_DIGIT_THRESHOLD = 11
         private const val LONG_IDENTIFIER_LENGTH = 12
 
+        private val DIGIT_TOKEN_SEPARATOR = Regex("\\s+")
         private val EMAIL_PATTERN = Regex("[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", RegexOption.IGNORE_CASE)
         private val IBAN_PATTERN = Regex("\\b[A-Z]{2}\\d{2}(?:[\\s-]?[A-Z0-9]){10,30}\\b", RegexOption.IGNORE_CASE)
+        private val DATE_PATTERN = Regex(
+            "\\b(?:\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4})\\b"
+        )
         private val AMOUNT_PATTERN = Regex("\\b\\d+[,.]\\d{2}\\s?(?:pln|eur|usd|gbp|chf|zl|zloty|euro)?\\b", RegexOption.IGNORE_CASE)
+        private val PAYMENT_CARD_PATTERN = Regex("\\b(?:\\d{4}[ -]?){3}\\d{4}\\b")
 
         private val GOV_ID_MARKERS = setOf("pesel", "nip", "regon", "idnumber", "identitynumber")
         private val MEDICAL_ID_MARKERS = setOf("patientid", "patientnumber", "medicalrecord", "mrn")

@@ -65,6 +65,46 @@ class PrivacySafetyEvaluatorTest {
     }
 
     @Test
+    fun `dates are not mistaken for amounts`() {
+        listOf("2026-08-23", "23.08.2026", "23/08/2026").forEach { date ->
+            val result = evaluator.evaluate(date, PrivacySafetyEvaluator.FIELD_DOCUMENT_DATE)
+
+            assertEquals(PrivacySafetyBand.HIGH, result.privacySafety.band)
+            assertFalse(result.forbiddenCategories.contains(ForbiddenNameCategory.AMOUNT))
+        }
+    }
+
+    @Test
+    fun `public and document reference numbers do not become account numbers across tokens`() {
+        listOf(
+            "Infolinia 800 123 456",
+            "Faktura FV/2026/000123",
+            "Polisa POL-2026-001234"
+        ).forEach { value ->
+            val result = evaluator.evaluate(value, PrivacySafetyEvaluator.FIELD_DOCUMENT_NUMBER)
+
+            assertFalse(result.forbiddenCategories.contains(ForbiddenNameCategory.ACCOUNT_NUMBER))
+        }
+    }
+
+    @Test
+    fun `iban pesel nip and payment cards stay privacy blocked`() {
+        val cases = mapOf(
+            "PL61 1090 1014 0000 0712 1981 2874" to ForbiddenNameCategory.IBAN,
+            "PESEL 44051401458" to ForbiddenNameCategory.GOV_ID,
+            "NIP 5260250274" to ForbiddenNameCategory.GOV_ID,
+            "4111 1111 1111 1111" to ForbiddenNameCategory.ACCOUNT_NUMBER
+        )
+
+        cases.forEach { (value, expectedCategory) ->
+            val result = evaluator.evaluate(value, PrivacySafetyEvaluator.FIELD_TITLE)
+
+            assertEquals(PrivacySafetyBand.LOW, result.privacySafety.band)
+            assertTrue(result.forbiddenCategories.contains(expectedCategory))
+        }
+    }
+
+    @Test
     fun `redacted email and government id categories are explicit`() {
         val result = evaluator.evaluate("redacted user@example.com PESEL", PrivacySafetyEvaluator.FIELD_TITLE)
 

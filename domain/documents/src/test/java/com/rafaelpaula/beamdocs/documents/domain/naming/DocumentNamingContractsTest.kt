@@ -11,7 +11,8 @@ class DocumentNamingContractsTest {
         assertEquals(
             listOf(
                 1 to "smart_naming_shadow_v1",
-                2 to "smart_naming_shadow_v2_layout_aware_fields"
+                2 to "smart_naming_shadow_v2_layout_aware_fields",
+                3 to "smart_naming_shadow_v3_privacy_evaluator_precision"
             ),
             SmartNamingShadowStatsSchema.entries.map { it.version to it.label }
         )
