@@ -35,6 +35,17 @@ class DocumentEntityExtractorTest {
     }
 
     @Test
+    fun `should extract a labelled issuer in supported European languages`() {
+        val labels = listOf("Supplier", "Lieferant", "Fournisseur", "Proveedor", "Fornitore", "Fornecedor", "Leverancier")
+
+        labels.forEach { label ->
+            val entities = extractor.extract(cleaner.clean("$label: Northwind GmbH\nInvoice"), DocumentType.INVOICE)
+
+            assertEquals("Failed for $label", "Northwind GmbH", entities.issuer)
+        }
+    }
+
+    @Test
     fun `high confidence detected language overrides heuristic language`() {
         val text = cleaner.cleanToDocumentText(
             "Faktura VAT nr FV/123/2026\n" +
