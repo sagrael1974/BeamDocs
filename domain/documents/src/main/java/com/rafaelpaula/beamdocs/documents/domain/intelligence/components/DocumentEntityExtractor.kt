@@ -9,9 +9,13 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import javax.inject.Inject
 
 class DocumentEntityExtractor @Inject constructor(
-    private val issuerExtractor: IssuerExtractor = IssuerExtractor(),
+    private val issuerExtractor: IssuerExtractor,
     private val layoutAwareFieldExtractor: LayoutAwareEntityFieldExtractor = LayoutAwareEntityFieldExtractor()
 ) {
+    constructor() : this(
+        issuerExtractor = IssuerExtractor(),
+        layoutAwareFieldExtractor = LayoutAwareEntityFieldExtractor()
+    )
 
     fun extract(
         text: OcrDocumentText,

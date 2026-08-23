@@ -19,8 +19,10 @@ import javax.inject.Inject
  * the fallback for sparse, low-quality or non-layout OCR.
  */
 class LayoutAwareEntityFieldExtractor @Inject constructor(
-    privacySafetyEvaluator: PrivacySafetyEvaluator = PrivacySafetyEvaluator()
+    privacySafetyEvaluator: PrivacySafetyEvaluator
 ) {
+    constructor() : this(PrivacySafetyEvaluator())
+
     private val issuerExtractor = IssuerFieldExtractor(privacySafetyEvaluator)
     private val dateExtractor = DocumentDateFieldExtractor()
     private val documentNumberExtractor = DocumentNumberFieldExtractor(privacySafetyEvaluator)
