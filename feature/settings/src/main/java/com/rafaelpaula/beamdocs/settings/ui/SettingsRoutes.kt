@@ -38,6 +38,7 @@ fun SettingsRoute(
     val generalState by viewModel.generalSettingsState.collectAsStateWithLifecycle()
     val proState by viewModel.debugProSettingsState.collectAsStateWithLifecycle()
     val privacyState by viewModel.privacySettingsState.collectAsStateWithLifecycle()
+    val shadowStatsHistory by viewModel.shadowStatsHistory.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var deviceLockRequired by remember { mutableStateOf(false) }
 
@@ -98,6 +99,7 @@ fun SettingsRoute(
                 onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
                 qaOverrideAvailable = proState.debugOverrideAvailable,
                 qaOverrideEnabled = proState.debugOverrideEnabled,
+                shadowStatsHistory = shadowStatsHistory,
                 onQaOverrideChanged = viewModel::setDebugProOverrideEnabled,
             ),
             entries = SettingsEntriesBinding(

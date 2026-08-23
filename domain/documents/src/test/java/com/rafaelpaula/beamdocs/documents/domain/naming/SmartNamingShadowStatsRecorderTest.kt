@@ -91,6 +91,27 @@ class SmartNamingShadowStatsRecorderTest {
         assertTrue(metrics.safeSuggestionCoverage == 0f)
     }
 
+    @Test
+    fun `restores aggregate counters without reintroducing raw candidate values`() {
+        val original = SmartNamingShadowStatsRecorder()
+        original.recordEvent(SmartNamingShadowEvent.SHOWN)
+        original.recordDecision(
+            DocumentNameDecision(
+                mode = DocumentNamingMode.PRIVATE,
+                suggestedName = "Receipt 2026-05-14",
+                privacySafety = PrivacySafetyScore(1f, PrivacySafetyBand.HIGH),
+                semanticConfidence = SemanticConfidenceScore(1f, SemanticConfidenceBand.HIGH),
+                suppression = SuppressionPolicyResult(finalPrivacyBand = PrivacySafetyBand.HIGH)
+            )
+        )
+
+        val restored = SmartNamingShadowStatsRecorder()
+        restored.restore(original.snapshot())
+
+        assertEquals(original.snapshot(), restored.snapshot())
+        assertFalse(restored.snapshot().toString().contains("Receipt 2026-05-14"))
+    }
+
     private fun field(
         value: String,
         fieldKey: String,

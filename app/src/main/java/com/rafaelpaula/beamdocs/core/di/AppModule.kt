@@ -98,7 +98,9 @@ import com.rafaelpaula.beamdocs.documents.data.scan.optimization.AndroidScanPdfO
 import com.rafaelpaula.beamdocs.documents.data.scan.optimization.ScanPdfOptimizationPolicy
 import com.rafaelpaula.beamdocs.documents.data.scan.optimization.ScanPdfOptimizer
 import com.rafaelpaula.beamdocs.documents.data.staging.DataPendingScanSessionCreator
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
 import com.rafaelpaula.beamdocs.settings.data.DataStoreSettingsRepository
+import com.rafaelpaula.beamdocs.settings.data.DataStoreSmartNamingShadowStatsRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -374,6 +376,12 @@ abstract class RepositoryModule {
     abstract fun bindSettingsRepository(
         impl: DataStoreSettingsRepository
     ): SettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSmartNamingShadowStatsRepository(
+        impl: DataStoreSmartNamingShadowStatsRepository
+    ): SmartNamingShadowStatsRepository
 
     @Binds
     @Singleton

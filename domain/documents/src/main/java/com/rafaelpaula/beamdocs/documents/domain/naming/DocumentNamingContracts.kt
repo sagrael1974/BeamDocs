@@ -116,5 +116,36 @@ data class SmartNamingShadowStatsSnapshot(
     val eventCounts: Map<SmartNamingShadowEvent, Int> =
         SmartNamingShadowEvent.entries.associateWith { 0 },
     val decisionCount: Int = 0,
-    val leakageMetrics: SmartNamingLeakageMetrics = SmartNamingLeakageMetrics()
+    val leakageMetrics: SmartNamingLeakageMetrics = SmartNamingLeakageMetrics(),
+    val aggregateCounts: SmartNamingShadowAggregateCounts = SmartNamingShadowAggregateCounts()
+)
+
+data class SmartNamingShadowAggregateCounts(
+    val privacyLeakageCount: Int = 0,
+    val safeSuggestionCount: Int = 0,
+    val suppressedFieldCount: Int = 0,
+    val candidateFieldCount: Int = 0
+)
+
+/**
+ * Closed persistence contract for aggregate-only Smart Naming diagnostics. Values deliberately
+ * contain no document-derived text, identifiers, paths or URIs.
+ */
+enum class SmartNamingShadowStatsSchema(
+    val version: Int,
+    val label: String
+) {
+    V1(version = 1, label = "smart_naming_shadow_v1")
+}
+
+data class SmartNamingShadowStatsPeriod(
+    val statsSchemaVersion: Int,
+    val schemaLabel: String,
+    val collectionStartedAtEpochMillis: Long,
+    val snapshot: SmartNamingShadowStatsSnapshot
+)
+
+data class SmartNamingShadowStatsHistory(
+    val current: SmartNamingShadowStatsPeriod,
+    val archived: List<SmartNamingShadowStatsPeriod> = emptyList()
 )

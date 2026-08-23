@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:privacy"))
     implementation(project(":core:settings"))
+    implementation(project(":domain:documents"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.coroutines.android)

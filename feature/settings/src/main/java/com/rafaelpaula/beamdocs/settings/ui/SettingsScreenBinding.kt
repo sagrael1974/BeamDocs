@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsHistory
 
 /**
  * What the root Settings screen renders, grouped by the section that owns it.
@@ -45,6 +46,7 @@ data class SettingsProBinding(
     /** Debug builds can override Pro only; the screenshot permission stays a user setting. */
     val qaOverrideAvailable: Boolean,
     val qaOverrideEnabled: Boolean,
+    val shadowStatsHistory: SmartNamingShadowStatsHistory? = null,
     val onQaOverrideChanged: (Boolean) -> Unit,
 )
 

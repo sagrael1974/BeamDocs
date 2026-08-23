@@ -9,6 +9,8 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepositor
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsHistory
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,9 +36,17 @@ class SettingsRootViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val proAccessManager: ProAccessManager,
     private val proEntitlementDebugController: ProEntitlementDebugController,
+    shadowStatsRepository: SmartNamingShadowStatsRepository,
     signatureRepository: SavedSignatureRepository,
     val appVersion: AppVersionInfo,
 ) : ViewModel() {
+
+    val shadowStatsHistory: StateFlow<SmartNamingShadowStatsHistory?> = shadowStatsRepository.historyFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
 
     val themeMode: StateFlow<ThemeMode> = repository.themeModeFlow
         .stateIn(

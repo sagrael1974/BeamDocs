@@ -5,6 +5,7 @@ import androidx.work.Configuration
 import androidx.hilt.work.HiltWorkerFactory
 import com.rafaelpaula.beamdocs.core.notifications.DocumentReminderChannel
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,9 @@ class ScannerApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var savedSignatureRepository: SavedSignatureRepository
+
+    @Inject
+    lateinit var smartNamingShadowStatsRepository: SmartNamingShadowStatsRepository
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

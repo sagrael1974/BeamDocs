@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.settings.ui.SettingsGeneralBinding
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPlatformHost
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyBinding
 import com.rafaelpaula.beamdocs.settings.ui.SettingsProBinding
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsPeriod
 import com.rafaelpaula.beamdocs.settings.ui.SettingsSectionCard
 
 /** Smart naming and the saved signature: what a scanned document becomes. */
@@ -187,7 +188,7 @@ internal fun SettingsQaSection(pro: SettingsProBinding) {
             icon = BeamIcons.Favorite,
             title = stringResource(R.string.qa_pro_access_title),
             subtitle = stringResource(R.string.qa_pro_access_desc),
-            last = true,
+            last = pro.shadowStatsHistory == null,
             trailing = GroupedRowTrailing(
                 content = {
                     Switch(
@@ -199,8 +200,29 @@ internal fun SettingsQaSection(pro: SettingsProBinding) {
             ),
             onClick = { pro.onQaOverrideChanged(!pro.qaOverrideEnabled) }
         )
+        pro.shadowStatsHistory?.let { history ->
+            GroupedSettingsRow(
+                icon = BeamIcons.Info,
+                title = history.current.schemaLabel,
+                subtitle = history.current.debugPeriodLabel(),
+                last = history.archived.isEmpty(),
+                onClick = {}
+            )
+            history.archived.forEachIndexed { index, period ->
+                GroupedSettingsRow(
+                    icon = BeamIcons.Info,
+                    title = period.schemaLabel,
+                    subtitle = period.debugPeriodLabel(),
+                    last = index == history.archived.lastIndex,
+                    onClick = {}
+                )
+            }
+        }
     }
 }
+
+private fun SmartNamingShadowStatsPeriod.debugPeriodLabel(): String =
+    "v$statsSchemaVersion · $collectionStartedAtEpochMillis"
 
 /** The language tag the user picked, mapped to its own name; anything unknown reads as system. */
 internal fun languageLabelOf(languageTag: String): Int = when (languageTag) {

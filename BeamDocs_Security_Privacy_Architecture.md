@@ -420,6 +420,12 @@ Manifest expectations:
 
 ## Logging And Diagnostics
 
+Smart Naming shadow diagnostics are stored only as local aggregate periods in DataStore. A period
+contains the closed schema version/label, collection-start time and aggregate counters; a schema
+change archives the prior aggregate and keeps at most five archived periods. Debug UI may show
+only these closed labels, periods and counters. It must never accept free-form notes or expose
+document names, OCR text, issuer/title/entity values, paths or URIs.
+
 Privacy Types And Logger baseline:
 
 - Production code logs through `PrivacyLogger`; direct `Timber` usage is

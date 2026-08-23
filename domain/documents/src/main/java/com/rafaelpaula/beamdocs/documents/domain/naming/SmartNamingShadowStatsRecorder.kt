@@ -1,6 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.domain.naming
 
 import java.util.EnumMap
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -15,10 +18,13 @@ class SmartNamingShadowStatsRecorder @Inject constructor() {
     private var safeSuggestionCount = 0
     private var suppressedFieldCount = 0
     private var candidateFieldCount = 0
+    private val _snapshots = MutableStateFlow(SmartNamingShadowStatsSnapshot())
+    val snapshots: StateFlow<SmartNamingShadowStatsSnapshot> = _snapshots.asStateFlow()
 
     @Synchronized
     fun recordEvent(event: SmartNamingShadowEvent) {
         eventCounts[event] = (eventCounts[event] ?: 0) + 1
+        publishSnapshot()
     }
 
     @Synchronized
@@ -41,6 +47,7 @@ class SmartNamingShadowStatsRecorder @Inject constructor() {
         }
         suppressedFieldCount += suppressedCount
         candidateFieldCount += candidateCount
+        publishSnapshot()
     }
 
     @Synchronized
@@ -55,6 +62,12 @@ class SmartNamingShadowStatsRecorder @Inject constructor() {
                 forbiddenAmountInNameCount = forbiddenAmountInNameCount,
                 safeSuggestionCoverage = ratio(safeSuggestionCount, decisionCount),
                 suppressionRate = ratio(suppressedFieldCount, candidateFieldCount)
+            ),
+            aggregateCounts = SmartNamingShadowAggregateCounts(
+                privacyLeakageCount = privacyLeakageCount,
+                safeSuggestionCount = safeSuggestionCount,
+                suppressedFieldCount = suppressedFieldCount,
+                candidateFieldCount = candidateFieldCount
             )
         )
 
@@ -69,6 +82,29 @@ class SmartNamingShadowStatsRecorder @Inject constructor() {
         safeSuggestionCount = 0
         suppressedFieldCount = 0
         candidateFieldCount = 0
+        publishSnapshot()
+    }
+
+    /** Restores only aggregate counters from the local diagnostic store at process start. */
+    @Synchronized
+    fun restore(snapshot: SmartNamingShadowStatsSnapshot) {
+        eventCounts.clear()
+        SmartNamingShadowEvent.entries.forEach { event ->
+            eventCounts[event] = snapshot.eventCounts[event] ?: 0
+        }
+        decisionCount = snapshot.decisionCount
+        privacyLeakageCount = snapshot.aggregateCounts.privacyLeakageCount
+        identifierLeakageCount = snapshot.leakageMetrics.identifierLeakageCount
+        personNameLeakageCount = snapshot.leakageMetrics.personNameLeakageCount
+        forbiddenAmountInNameCount = snapshot.leakageMetrics.forbiddenAmountInNameCount
+        safeSuggestionCount = snapshot.aggregateCounts.safeSuggestionCount
+        candidateFieldCount = snapshot.aggregateCounts.candidateFieldCount
+        suppressedFieldCount = snapshot.aggregateCounts.suppressedFieldCount
+        publishSnapshot()
+    }
+
+    private fun publishSnapshot() {
+        _snapshots.value = snapshot()
     }
 
     private fun leakageFor(decision: DocumentNameDecision): LeakageFlags {
