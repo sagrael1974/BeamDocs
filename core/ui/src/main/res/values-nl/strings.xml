@@ -507,7 +507,6 @@
     <string name="reminder_saved_permission_denied">Datum opgeslagen. BeamDocs mag geen meldingen versturen.</string>
     <string name="reminder_saved_channel_off">Datum opgeslagen. De meldingscategorie voor vervaldatums is uitgeschakeld.</string>
     <string name="reminder_ocr_suggestion_title">Mogelijke vervaldatum</string>
-    <string name="reminder_notification_channel_name">Documentdatums</string>
     <string name="reminder_notification_title">Documentdatum</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Zonder map</string>

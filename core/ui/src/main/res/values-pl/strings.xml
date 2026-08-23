@@ -596,7 +596,6 @@
     <string name="reminder_saved_permission_denied">Termin zapisany. BeamDocs nie ma zgody na wysy&#322;anie powiadomie&#324;.</string>
     <string name="reminder_saved_channel_off">Termin zapisany. Kategoria powiadomie&#324; o terminach jest wy&#322;&#261;czona.</string>
     <string name="reminder_ocr_suggestion_title">Możliwy termin</string>
-    <string name="reminder_notification_channel_name">Terminy dokumentów</string>
     <string name="reminder_notification_title">Termin dokumentu</string>
     <string name="detail_a4_copy_success">Kopia A4 została utworzona. Oryginał pozostał bez zmian.</string>
     <string name="detail_a4_copy_error">Nie udało się utworzyć kopii A4.</string>
