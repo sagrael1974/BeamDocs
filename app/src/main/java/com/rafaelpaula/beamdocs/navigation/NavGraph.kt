@@ -146,7 +146,8 @@ fun NavGraph(
         documentTransitionCoordinator = documentTransitionCoordinator,
         appLockViewModel = appLockViewModel,
         appLockState = appLockState,
-        scanState = scanState
+        scanState = scanState,
+        scanFlow = scanFlow
     )
     ReminderDeepLinkEffect(
         startupState = startupState,

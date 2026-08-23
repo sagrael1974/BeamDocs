@@ -40,8 +40,9 @@ internal data class AppShellSurfaceState(
 
 /**
  * The shell itself: the scaffold with the bottom slot and the destination
- * host, the document-menu scrim above it, and the scan-flow covers above
- * everything. Only the covers survive a fullscreen scan flow.
+ * host, the document-menu scrim above it, the scan-flow covers above that,
+ * and the App Lock gate above everything. Only the covers survive a
+ * fullscreen scan flow.
  */
 @Composable
 internal fun AppShellSurface(
@@ -82,7 +83,6 @@ internal fun AppShellSurface(
                     documentTransitionCoordinator = documentTransitionCoordinator,
                     snackbarHostState = snackbarHostState,
                     launchers = launchers,
-                    appLockState = appLockState,
                     appLockViewModel = appLockViewModel
                 )
             }
@@ -95,6 +95,12 @@ internal fun AppShellSurface(
             }
         }
         ScanFlowOverlays(scanFlow = state.scanFlow)
+        if (state.startupState == StartupState.Locked) {
+            AppLockOverlay(
+                appLockState = appLockState,
+                appLockViewModel = appLockViewModel
+            )
+        }
     }
 }
 
@@ -156,7 +162,7 @@ private fun AppShellBottomBar(
 
 /**
  * App content is kept out of composition until App Lock and the welcome flag
- * are known, and replaced by the lock gate while the app is locked.
+ * are known, and while the lock gate owns the screen from above the shell.
  */
 @Composable
 private fun AppShellContent(
@@ -166,27 +172,18 @@ private fun AppShellContent(
     documentTransitionCoordinator: DocumentTransitionCoordinator,
     snackbarHostState: SnackbarHostState,
     launchers: ScanFlowLaunchers,
-    appLockState: AppLockUiState,
     appLockViewModel: AppLockViewModel
 ) {
     val shell = state.shell
     val scanFlow = state.scanFlow
     val context = LocalContext.current
     val activity = context as? Activity
-    val appUnlockLauncher = rememberAppUnlockLauncher(appLockViewModel)
     Box(modifier = Modifier.fillMaxSize()) {
-        if (state.startupState == StartupState.Loading) {
-            // Keep app content out of composition until App Lock and the welcome flag are known.
-        } else if (state.startupState == StartupState.Locked) {
-            AppLockGate(
-                isLocked = true,
-                authenticationPromptPending = appLockState.authenticationPromptPending,
-                onUnlockClick = {
-                    val intent = context.createAppLockCredentialIntent() ?: return@AppLockGate
-                    appLockViewModel.onAuthenticationPromptShown()
-                    appUnlockLauncher.launch(intent)
-                }
-            )
+        if (
+            state.startupState == StartupState.Loading ||
+            state.startupState == StartupState.Locked
+        ) {
+            // Nothing: App Lock and the welcome flag are not known yet, or the gate owns the screen.
         } else {
             BeamDocsAppNavHost(
                 navController = navController,
@@ -300,6 +297,29 @@ private fun ScanFlowOverlays(scanFlow: ScanFlowUiState) {
     if (scanFlow.postScanExitCoverVisible) {
         PostScanExitCover()
     }
+}
+
+/**
+ * The lock gate is drawn above the scan-flow covers. A gate that another
+ * surface can cover is a privacy hole of its own, and an import that finishes
+ * while the lock arms would otherwise strand the app under its own overlay.
+ */
+@Composable
+private fun AppLockOverlay(
+    appLockState: AppLockUiState,
+    appLockViewModel: AppLockViewModel
+) {
+    val context = LocalContext.current
+    val appUnlockLauncher = rememberAppUnlockLauncher(appLockViewModel)
+    AppLockGate(
+        isLocked = true,
+        authenticationPromptPending = appLockState.authenticationPromptPending,
+        onUnlockClick = {
+            val intent = context.createAppLockCredentialIntent() ?: return@AppLockGate
+            appLockViewModel.onAuthenticationPromptShown()
+            appUnlockLauncher.launch(intent)
+        }
+    )
 }
 
 /** The credential prompt result feeds straight back into App Lock. */

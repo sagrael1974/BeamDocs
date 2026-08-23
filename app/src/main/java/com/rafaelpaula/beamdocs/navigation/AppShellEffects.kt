@@ -75,6 +75,20 @@ internal fun SignedCopyToastEffect(
 }
 
 /**
+ * Everything the lock takes down when it engages. The gate replaces the app,
+ * so no transition and no scan-flow cover may outlive it: an acquisition that
+ * lands while the lock arms would otherwise keep painting over the gate, and
+ * its result is unreachable anyway.
+ */
+internal fun clearTransientStateForAppLock(
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    scanFlow: ScanFlowUiState
+) {
+    documentTransitionCoordinator.clearForAppLock()
+    scanFlow.resetToIdle()
+}
+
+/**
  * Foreground/background transitions for App Lock. A backgrounding caused by the
  * external scanner or a configuration change must not arm the lock.
  */
@@ -83,7 +97,8 @@ internal fun AppLockLifecycleEffect(
     documentTransitionCoordinator: DocumentTransitionCoordinator,
     appLockViewModel: AppLockViewModel,
     appLockState: AppLockUiState,
-    scanState: ScanUiState
+    scanState: ScanUiState,
+    scanFlow: ScanFlowUiState
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -91,7 +106,10 @@ internal fun AppLockLifecycleEffect(
     val currentScanState by rememberUpdatedState(scanState)
     LaunchedEffect(appLockState.isLocked) {
         if (appLockState.isLocked) {
-            documentTransitionCoordinator.clearForAppLock()
+            clearTransientStateForAppLock(
+                documentTransitionCoordinator = documentTransitionCoordinator,
+                scanFlow = scanFlow
+            )
         }
     }
     DisposableEffect(lifecycleOwner, appLockState.appLockEnabled) {
