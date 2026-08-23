@@ -31,10 +31,20 @@ object DocumentReminderChannel {
      * True when the channel itself would let a notification through. A channel that does not
      * exist yet counts as enabled - it is created at its default importance on first use.
      */
-    fun isEnabled(context: Context): Boolean {
-        val manager = context.notificationManager() ?: return true
-        val channel = manager.getNotificationChannel(ID) ?: return true
-        return channel.importance != NotificationManager.IMPORTANCE_NONE
+    fun isEnabled(context: Context): Boolean = isEnabled(
+        sdkInt = Build.VERSION.SDK_INT,
+        channelImportance = { context.notificationManager()?.getNotificationChannel(ID)?.importance }
+    )
+
+    /**
+     * The decision itself, free of Android lookups so it can be unit tested.
+     * [channelImportance] is only asked from API 26 on, where channels exist at all, and
+     * returns null for a channel that has not been created yet.
+     */
+    internal fun isEnabled(sdkInt: Int, channelImportance: () -> Int?): Boolean {
+        if (sdkInt < Build.VERSION_CODES.O) return true
+        val importance = channelImportance() ?: return true
+        return importance != NotificationManager.IMPORTANCE_NONE
     }
 
     /** Null below API 26, where notification channels do not exist. */

@@ -1,11 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -19,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import com.rafaelpaula.beamdocs.core.notifications.DocumentReminderChannel
 import com.rafaelpaula.beamdocs.core.notifications.NotificationPermission
+import com.rafaelpaula.beamdocs.core.notifications.ReminderNotificationSettings
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationPolicy
@@ -32,10 +28,11 @@ import kotlinx.coroutines.launch
 /**
  * Builds the reminder-notification capability the two reminder sheets ask for.
  *
- * This is the shell's side of that boundary: it owns the Context, the permission launcher and
- * the settings Intents, and reports back a plain [ReminderNotificationState]. It decides
- * nothing - whether a given state blocks a save, prompts, or only changes the confirmation
- * wording is still the feature's call, made by `ReminderNotificationPolicy`.
+ * This is the shell's side of that boundary: it owns the Context and the permission launcher,
+ * and reports back a plain [ReminderNotificationState]. It decides nothing - whether a given
+ * state blocks a save, prompts, or only changes the confirmation wording is the feature's
+ * call, made by `ReminderNotificationPolicy`, and which system screen an action opens is
+ * `ReminderNotificationSettings`'.
  */
 @Composable
 internal fun rememberReminderNotificationHost(
@@ -78,7 +75,12 @@ internal fun rememberReminderNotificationHost(
             },
             openSettings = { state ->
                 onTrustedExternalActivityStarted()
-                context.openReminderNotificationSettings(state)
+                ReminderNotificationSettings.open(
+                    context = context,
+                    // Only ChannelOff has a switch below the app level; every other state is
+                    // fixed one level up, so only it is worth deep-linking into the channel.
+                    deepLinkToChannel = state == ReminderNotificationState.ChannelOff
+                )
             }
         )
     }
@@ -99,42 +101,6 @@ private fun reminderNotificationState(
     appNotificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled(),
     channelEnabled = DocumentReminderChannel.isEnabled(context)
 )
-
-/**
- * Only [ReminderNotificationState.ChannelOff] has a switch below the app level, so only it is
- * worth deep-linking into the channel screen; every other state is fixed one level up.
- */
-private fun Context.openReminderNotificationSettings(state: ReminderNotificationState) {
-    val intents = buildList {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (state == ReminderNotificationState.ChannelOff) {
-                add(
-                    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                        .putExtra(Settings.EXTRA_CHANNEL_ID, DocumentReminderChannel.ID)
-                )
-            }
-            add(
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-            )
-        }
-        add(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                .setData(Uri.fromParts("package", packageName, null))
-        )
-    }
-    // Deep links into notification settings are not guaranteed to resolve on every OEM build,
-    // so each candidate falls back to the broader screen rather than crashing the caller.
-    intents.firstOrNull { intent ->
-        try {
-            startActivity(intent)
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        }
-    }
-}
 
 private fun Context.settingsRepository(): SettingsRepository =
     EntryPointAccessors
