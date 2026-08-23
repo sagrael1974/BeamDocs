@@ -15,12 +15,35 @@ class CategoryFolderAliasesTest {
     }
 
     @Test
-    fun aliasesFor_unknownCategory_fallsBackToOtherAliases() {
-        val expectedOtherAliases = listOf("Other", "Sonstiges", "Inne")
+    fun aliasesFor_everyFolderableCategory_containsEnglishPolishAndGermanNames() {
+        val expectedAliasesByCategory = mapOf(
+            DocumentCategoryKeys.INVOICE to listOf("Invoices", "Faktury", "Rechnungen"),
+            DocumentCategoryKeys.RECEIPT to listOf("Receipts", "Rachunki", "Belege"),
+            DocumentCategoryKeys.CONTRACT to listOf("Contracts", "Umowy", "Verträge"),
+            DocumentCategoryKeys.TAX to listOf("Taxes", "Podatki", "Steuern"),
+            DocumentCategoryKeys.NOTE to listOf("Notes", "Notatki", "Notizen"),
+            DocumentCategoryKeys.MEDICAL to listOf("Medical", "Dokumenty medyczne", "Gesundheit"),
+            DocumentCategoryKeys.BANK to listOf("Bank", "Dokumenty bankowe", "Bankunterlagen"),
+            DocumentCategoryKeys.INSURANCE to listOf("Insurance", "Ubezpieczenia", "Versicherungen"),
+            DocumentCategoryKeys.OFFICIAL_LETTER to listOf("Official letters", "Pisma urzędowe", "Behördenschreiben"),
+            DocumentCategoryKeys.CAR to listOf("Car", "Samochód", "Auto"),
+            DocumentCategoryKeys.WORK to listOf("Work", "Praca", "Arbeit")
+        )
 
-        assertEquals(expectedOtherAliases, CategoryFolderAliases.aliasesFor("non_existing"))
-        assertEquals(expectedOtherAliases, CategoryFolderAliases.aliasesFor(null))
-        assertEquals(expectedOtherAliases, CategoryFolderAliases.aliasesFor(""))
+        expectedAliasesByCategory.forEach { (categoryKey, expectedAliases) ->
+            val aliases = CategoryFolderAliases.aliasesFor(categoryKey)
+
+            assertTrue(FolderSuggestionPolicy.isFolderableCategory(categoryKey))
+            assertTrue("$categoryKey must not fall back to Other aliases", aliases.any { it !in otherAliases })
+            expectedAliases.forEach { expectedAlias -> assertTrue(aliases.contains(expectedAlias)) }
+        }
+    }
+
+    @Test
+    fun aliasesFor_unknownCategory_fallsBackToOtherAliases() {
+        assertEquals(otherAliases, CategoryFolderAliases.aliasesFor("non_existing"))
+        assertEquals(otherAliases, CategoryFolderAliases.aliasesFor(null))
+        assertEquals(otherAliases, CategoryFolderAliases.aliasesFor(""))
     }
 
     @Test
@@ -47,5 +70,9 @@ class CategoryFolderAliasesTest {
         assertTrue(CategoryFolderAliases.matches(DocumentCategoryKeys.RECEIPT, "Rachunki"))
         assertTrue(CategoryFolderAliases.matches(DocumentCategoryKeys.INVOICE, "Rachunki"))
         assertFalse(CategoryFolderAliases.matches(DocumentCategoryKeys.TAX, "Rachunki"))
+    }
+
+    private companion object {
+        val otherAliases = listOf("Other", "Sonstiges", "Inne")
     }
 }

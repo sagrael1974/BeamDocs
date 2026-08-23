@@ -118,11 +118,12 @@ class FolderSuggestionPolicyTest {
     }
 
     @Test
-    fun `category that would label as other is not folderable through policy`() {
+    fun `unknown category remains outside the folderable alias contract`() {
         assertEquals(
             listOf("Other", "Sonstiges", "Inne"),
             CategoryFolderAliases.aliasesFor("future_document_type")
         )
+        assertEquals(false, FolderSuggestionPolicy.isFolderableCategory("future_document_type"))
         assertEquals(
             FolderSuggestion.None,
             FolderSuggestionPolicy.computeFolderSuggestion(

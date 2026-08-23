@@ -52,20 +52,31 @@ object FolderSuggestionPolicy {
         confidence: FolderSuggestionConfidence,
         hasConflicts: Boolean = false
     ): FolderSuggestion {
-        val normalizedCategory = categoryKey
-            ?.trim()
-            ?.lowercase(Locale.US)
-            ?.takeIf { it.isNotBlank() }
-            ?: return FolderSuggestion.None
+        val normalizedCategory = normalizedCategoryKey(categoryKey) ?: return FolderSuggestion.None
 
         return if (
             confidence != FolderSuggestionConfidence.NOT_ALLOWED &&
             !hasConflicts &&
-            normalizedCategory in folderableCategoryKeys
+            isFolderableCategory(normalizedCategory)
         ) {
             FolderSuggestion.Allowed(normalizedCategory)
         } else {
             FolderSuggestion.None
         }
     }
+
+    /**
+     * Returns whether a stable category key can participate in Smart Organization.
+     *
+     * Consumers use this to fail closed when a folderable category has no
+     * corresponding alias configuration.
+     */
+    fun isFolderableCategory(categoryKey: String?): Boolean =
+        normalizedCategoryKey(categoryKey) in folderableCategoryKeys
+
+    private fun normalizedCategoryKey(categoryKey: String?): String? =
+        categoryKey
+            ?.trim()
+            ?.lowercase(Locale.US)
+            ?.takeIf { it.isNotBlank() }
 }

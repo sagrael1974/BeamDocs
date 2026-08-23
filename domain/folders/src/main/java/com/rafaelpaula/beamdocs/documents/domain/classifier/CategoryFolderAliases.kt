@@ -36,19 +36,33 @@ object CategoryFolderAliases {
             "Bankowe",
             "Dokumenty bankowe",
             "Bankunterlagen"
-        )
+        ),
+        DocumentCategoryKeys.INSURANCE to listOf(
+            "Insurance",
+            "Ubezpieczenia",
+            "Versicherungen"
+        ),
+        DocumentCategoryKeys.OFFICIAL_LETTER to listOf(
+            "Official letters",
+            "Pisma urzędowe",
+            "Behördenschreiben"
+        ),
+        DocumentCategoryKeys.CAR to listOf("Car", "Samochód", "Auto"),
+        DocumentCategoryKeys.WORK to listOf("Work", "Praca", "Arbeit")
     )
 
     private val OTHER_ALIASES: List<String> = listOf("Other", "Sonstiges", "Inne")
 
     /**
      * Returns known folder name aliases for the given stable [categoryKey].
-     * Unknown keys fall back to the "other" aliases so legacy/manual categories
-     * still avoid duplicates against existing "Other"-style folders.
+     * Folderable categories without configured aliases return no aliases rather
+     * than incorrectly matching an "Other"-style folder. Unknown keys retain
+     * the legacy fallback for manual categories.
      */
     fun aliasesFor(categoryKey: String?): List<String> {
         if (categoryKey.isNullOrBlank()) return OTHER_ALIASES
-        return ALIASES[categoryKey] ?: OTHER_ALIASES
+        return ALIASES[categoryKey]
+            ?: if (FolderSuggestionPolicy.isFolderableCategory(categoryKey)) emptyList() else OTHER_ALIASES
     }
 
     /**
