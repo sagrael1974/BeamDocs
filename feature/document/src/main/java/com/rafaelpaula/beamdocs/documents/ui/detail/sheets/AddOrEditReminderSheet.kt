@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -68,6 +70,10 @@ internal fun AddOrEditReminderSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // The sheet grows with the font scale: at 150% the save and cancel buttons were
+                // clipped and at 200% they were off screen entirely, leaving no way to confirm.
+                .heightIn(max = BeamUi.sheetMaxHeight)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = BeamUi.compactPadding, vertical = BeamUi.space8)
                 .padding(bottom = BeamUi.bottomSheetBottomPadding),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
