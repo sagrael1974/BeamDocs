@@ -8,9 +8,9 @@ class FolderSuggestionPolicyTest {
     @Test
     fun `allowlisted category with high confidence is folderable`() {
         assertEquals(
-            FolderSuggestion.Allowed(DocumentClassifier.KEY_INVOICE),
+            FolderSuggestion.Allowed(DocumentCategoryKeys.INVOICE),
             FolderSuggestionPolicy.computeFolderSuggestion(
-                categoryKey = DocumentClassifier.KEY_INVOICE,
+                categoryKey = DocumentCategoryKeys.INVOICE,
                 confidence = FolderSuggestionConfidence.from(SuggestionStrength.HIGH)
             )
         )
@@ -19,10 +19,10 @@ class FolderSuggestionPolicyTest {
     @Test
     fun `new intelligence category keys with high confidence are folderable`() {
         listOf(
-            DocumentClassifier.KEY_INSURANCE,
-            DocumentClassifier.KEY_OFFICIAL_LETTER,
-            DocumentClassifier.KEY_CAR,
-            DocumentClassifier.KEY_WORK
+            DocumentCategoryKeys.INSURANCE,
+            DocumentCategoryKeys.OFFICIAL_LETTER,
+            DocumentCategoryKeys.CAR,
+            DocumentCategoryKeys.WORK
         ).forEach { categoryKey ->
             assertEquals(
                 FolderSuggestion.Allowed(categoryKey),
@@ -37,9 +37,9 @@ class FolderSuggestionPolicyTest {
     @Test
     fun `allowlisted category with medium confidence is folderable`() {
         assertEquals(
-            FolderSuggestion.Allowed(DocumentClassifier.KEY_INVOICE),
+            FolderSuggestion.Allowed(DocumentCategoryKeys.INVOICE),
             FolderSuggestionPolicy.computeFolderSuggestion(
-                categoryKey = DocumentClassifier.KEY_INVOICE,
+                categoryKey = DocumentCategoryKeys.INVOICE,
                 confidence = FolderSuggestionConfidence.from(SuggestionStrength.MEDIUM)
             )
         )
@@ -51,7 +51,7 @@ class FolderSuggestionPolicyTest {
             assertEquals(
                 FolderSuggestion.None,
                 FolderSuggestionPolicy.computeFolderSuggestion(
-                    categoryKey = DocumentClassifier.KEY_INVOICE,
+                    categoryKey = DocumentCategoryKeys.INVOICE,
                     confidence = FolderSuggestionConfidence.from(strength)
                 )
             )
@@ -61,23 +61,23 @@ class FolderSuggestionPolicyTest {
     @Test
     fun `visible analysis confidence is folderable while hidden confidence is not`() {
         assertEquals(
-            FolderSuggestion.Allowed(DocumentClassifier.KEY_BANK),
+            FolderSuggestion.Allowed(DocumentCategoryKeys.BANK),
             FolderSuggestionPolicy.computeFolderSuggestion(
-                categoryKey = DocumentClassifier.KEY_BANK,
+                categoryKey = DocumentCategoryKeys.BANK,
                 confidence = FolderSuggestionConfidence.fromAnalysisConfidence(0.91f)
             )
         )
         assertEquals(
-            FolderSuggestion.Allowed(DocumentClassifier.KEY_BANK),
+            FolderSuggestion.Allowed(DocumentCategoryKeys.BANK),
             FolderSuggestionPolicy.computeFolderSuggestion(
-                categoryKey = DocumentClassifier.KEY_BANK,
+                categoryKey = DocumentCategoryKeys.BANK,
                 confidence = FolderSuggestionConfidence.fromAnalysisConfidence(0.69f)
             )
         )
         assertEquals(
             FolderSuggestion.None,
             FolderSuggestionPolicy.computeFolderSuggestion(
-                categoryKey = DocumentClassifier.KEY_BANK,
+                categoryKey = DocumentCategoryKeys.BANK,
                 confidence = FolderSuggestionConfidence.fromAnalysisConfidence(0.39f)
             )
         )
@@ -100,7 +100,7 @@ class FolderSuggestionPolicyTest {
         assertEquals(
             FolderSuggestion.None,
             FolderSuggestionPolicy.computeFolderSuggestion(
-                categoryKey = DocumentClassifier.KEY_OTHER,
+                categoryKey = DocumentCategoryKeys.OTHER,
                 confidence = FolderSuggestionConfidence.HIGH
             )
         )
@@ -137,7 +137,7 @@ class FolderSuggestionPolicyTest {
         assertEquals(
             FolderSuggestion.None,
             FolderSuggestionPolicy.computeFolderSuggestion(
-                categoryKey = DocumentClassifier.KEY_BANK,
+                categoryKey = DocumentCategoryKeys.BANK,
                 confidence = FolderSuggestionConfidence.MEDIUM,
                 hasConflicts = true
             )

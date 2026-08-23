@@ -9,7 +9,7 @@ class CategoryFolderAliasesTest {
 
     @Test
     fun aliasesFor_invoice_returnsKnownLocalizedNames() {
-        val actualAliases = CategoryFolderAliases.aliasesFor(DocumentClassifier.KEY_INVOICE)
+        val actualAliases = CategoryFolderAliases.aliasesFor(DocumentCategoryKeys.INVOICE)
 
         assertEquals(listOf("Invoices", "Rechnungen", "Faktury", "Rachunki"), actualAliases)
     }
@@ -25,27 +25,27 @@ class CategoryFolderAliasesTest {
 
     @Test
     fun matches_isCaseInsensitive() {
-        assertTrue(CategoryFolderAliases.matches(DocumentClassifier.KEY_RECEIPT, "paragony"))
-        assertTrue(CategoryFolderAliases.matches(DocumentClassifier.KEY_RECEIPT, "PARAGONY"))
-        assertTrue(CategoryFolderAliases.matches(DocumentClassifier.KEY_RECEIPT, "  Belege  "))
+        assertTrue(CategoryFolderAliases.matches(DocumentCategoryKeys.RECEIPT, "paragony"))
+        assertTrue(CategoryFolderAliases.matches(DocumentCategoryKeys.RECEIPT, "PARAGONY"))
+        assertTrue(CategoryFolderAliases.matches(DocumentCategoryKeys.RECEIPT, "  Belege  "))
     }
 
     @Test
     fun matches_doesNotCrossCategories() {
-        assertFalse(CategoryFolderAliases.matches(DocumentClassifier.KEY_INVOICE, "Paragony"))
-        assertFalse(CategoryFolderAliases.matches(DocumentClassifier.KEY_TAX, "Umowy"))
+        assertFalse(CategoryFolderAliases.matches(DocumentCategoryKeys.INVOICE, "Paragony"))
+        assertFalse(CategoryFolderAliases.matches(DocumentCategoryKeys.TAX, "Umowy"))
     }
 
     @Test
     fun matches_returnsFalseForBlankFolderName() {
-        assertFalse(CategoryFolderAliases.matches(DocumentClassifier.KEY_INVOICE, ""))
-        assertFalse(CategoryFolderAliases.matches(DocumentClassifier.KEY_INVOICE, "   "))
+        assertFalse(CategoryFolderAliases.matches(DocumentCategoryKeys.INVOICE, ""))
+        assertFalse(CategoryFolderAliases.matches(DocumentCategoryKeys.INVOICE, "   "))
     }
 
     @Test
     fun matches_receiptAliasOverlap_isResolvedByCategoryKey() {
-        assertTrue(CategoryFolderAliases.matches(DocumentClassifier.KEY_RECEIPT, "Rachunki"))
-        assertTrue(CategoryFolderAliases.matches(DocumentClassifier.KEY_INVOICE, "Rachunki"))
-        assertFalse(CategoryFolderAliases.matches(DocumentClassifier.KEY_TAX, "Rachunki"))
+        assertTrue(CategoryFolderAliases.matches(DocumentCategoryKeys.RECEIPT, "Rachunki"))
+        assertTrue(CategoryFolderAliases.matches(DocumentCategoryKeys.INVOICE, "Rachunki"))
+        assertFalse(CategoryFolderAliases.matches(DocumentCategoryKeys.TAX, "Rachunki"))
     }
 }

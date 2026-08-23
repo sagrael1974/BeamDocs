@@ -7,7 +7,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.classifier.DocumentClassifier
+import com.rafaelpaula.beamdocs.documents.domain.classifier.DocumentCategoryKeys
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
@@ -226,18 +226,18 @@ private fun scanFallbackDisplayName(createdAt: Long): String {
 
 private fun getCategoryLabel(key: String?): Int? {
     return when (key) {
-        DocumentClassifier.KEY_INVOICE -> com.rafaelpaula.beamdocs.core.ui.R.string.category_invoice
-        DocumentClassifier.KEY_CONTRACT -> com.rafaelpaula.beamdocs.core.ui.R.string.category_contract
-        DocumentClassifier.KEY_RECEIPT -> com.rafaelpaula.beamdocs.core.ui.R.string.category_receipt
-        DocumentClassifier.KEY_TAX -> com.rafaelpaula.beamdocs.core.ui.R.string.category_tax
-        DocumentClassifier.KEY_NOTE -> com.rafaelpaula.beamdocs.core.ui.R.string.category_note
-        DocumentClassifier.KEY_MEDICAL -> com.rafaelpaula.beamdocs.core.ui.R.string.category_medical
-        DocumentClassifier.KEY_BANK -> com.rafaelpaula.beamdocs.core.ui.R.string.category_bank
-        DocumentClassifier.KEY_INSURANCE -> com.rafaelpaula.beamdocs.core.ui.R.string.category_insurance
-        DocumentClassifier.KEY_OFFICIAL_LETTER -> com.rafaelpaula.beamdocs.core.ui.R.string.category_official_letter
-        DocumentClassifier.KEY_CAR -> com.rafaelpaula.beamdocs.core.ui.R.string.category_car
-        DocumentClassifier.KEY_WORK -> com.rafaelpaula.beamdocs.core.ui.R.string.category_work
-        DocumentClassifier.KEY_OTHER -> com.rafaelpaula.beamdocs.core.ui.R.string.category_other
+        DocumentCategoryKeys.INVOICE -> com.rafaelpaula.beamdocs.core.ui.R.string.category_invoice
+        DocumentCategoryKeys.CONTRACT -> com.rafaelpaula.beamdocs.core.ui.R.string.category_contract
+        DocumentCategoryKeys.RECEIPT -> com.rafaelpaula.beamdocs.core.ui.R.string.category_receipt
+        DocumentCategoryKeys.TAX -> com.rafaelpaula.beamdocs.core.ui.R.string.category_tax
+        DocumentCategoryKeys.NOTE -> com.rafaelpaula.beamdocs.core.ui.R.string.category_note
+        DocumentCategoryKeys.MEDICAL -> com.rafaelpaula.beamdocs.core.ui.R.string.category_medical
+        DocumentCategoryKeys.BANK -> com.rafaelpaula.beamdocs.core.ui.R.string.category_bank
+        DocumentCategoryKeys.INSURANCE -> com.rafaelpaula.beamdocs.core.ui.R.string.category_insurance
+        DocumentCategoryKeys.OFFICIAL_LETTER -> com.rafaelpaula.beamdocs.core.ui.R.string.category_official_letter
+        DocumentCategoryKeys.CAR -> com.rafaelpaula.beamdocs.core.ui.R.string.category_car
+        DocumentCategoryKeys.WORK -> com.rafaelpaula.beamdocs.core.ui.R.string.category_work
+        DocumentCategoryKeys.OTHER -> com.rafaelpaula.beamdocs.core.ui.R.string.category_other
         else -> null
     }
 }

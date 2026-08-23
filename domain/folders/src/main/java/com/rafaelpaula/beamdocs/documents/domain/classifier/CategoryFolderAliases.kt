@@ -4,7 +4,7 @@ package com.rafaelpaula.beamdocs.documents.domain.classifier
  * Cross-language aliases for category folders.
  *
  * Smart Organization classifies documents into stable English category keys
- * (see [DocumentClassifier]). When the app needs to find or reuse a folder for
+ * (see [DocumentCategoryKeys]). When the app needs to find or reuse a folder for
  * a given category, the user may have created it in a different language than
  * the current UI locale. These aliases let folder lookup match an existing
  * `Rachunki`/`Receipts`/`Belege`/`Paragony` folder for the `receipt` category
@@ -16,12 +16,12 @@ package com.rafaelpaula.beamdocs.documents.domain.classifier
 object CategoryFolderAliases {
 
     private val ALIASES: Map<String, List<String>> = mapOf(
-        DocumentClassifier.KEY_INVOICE to listOf("Invoices", "Rechnungen", "Faktury", "Rachunki"),
-        DocumentClassifier.KEY_RECEIPT to listOf("Receipts", "Belege", "Rachunki", "Paragony"),
-        DocumentClassifier.KEY_CONTRACT to listOf("Contracts", "Verträge", "Umowy"),
-        DocumentClassifier.KEY_TAX to listOf("Taxes", "Steuern", "Podatki"),
-        DocumentClassifier.KEY_NOTE to listOf("Notes", "Notizen", "Notatki"),
-        DocumentClassifier.KEY_MEDICAL to listOf(
+        DocumentCategoryKeys.INVOICE to listOf("Invoices", "Rechnungen", "Faktury", "Rachunki"),
+        DocumentCategoryKeys.RECEIPT to listOf("Receipts", "Belege", "Rachunki", "Paragony"),
+        DocumentCategoryKeys.CONTRACT to listOf("Contracts", "Verträge", "Umowy"),
+        DocumentCategoryKeys.TAX to listOf("Taxes", "Steuern", "Podatki"),
+        DocumentCategoryKeys.NOTE to listOf("Notes", "Notizen", "Notatki"),
+        DocumentCategoryKeys.MEDICAL to listOf(
             "Medical",
             "Medical Documents",
             "Medyczne",
@@ -29,7 +29,7 @@ object CategoryFolderAliases {
             "Gesundheit",
             "Medizinisch"
         ),
-        DocumentClassifier.KEY_BANK to listOf(
+        DocumentCategoryKeys.BANK to listOf(
             "Bank",
             "Banking",
             "Bank Documents",

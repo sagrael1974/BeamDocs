@@ -34,17 +34,17 @@ sealed interface FolderSuggestion {
 
 object FolderSuggestionPolicy {
     private val folderableCategoryKeys = setOf(
-        DocumentClassifier.KEY_INVOICE,
-        DocumentClassifier.KEY_RECEIPT,
-        DocumentClassifier.KEY_CONTRACT,
-        DocumentClassifier.KEY_TAX,
-        DocumentClassifier.KEY_NOTE,
-        DocumentClassifier.KEY_MEDICAL,
-        DocumentClassifier.KEY_BANK,
-        DocumentClassifier.KEY_INSURANCE,
-        DocumentClassifier.KEY_OFFICIAL_LETTER,
-        DocumentClassifier.KEY_CAR,
-        DocumentClassifier.KEY_WORK
+        DocumentCategoryKeys.INVOICE,
+        DocumentCategoryKeys.RECEIPT,
+        DocumentCategoryKeys.CONTRACT,
+        DocumentCategoryKeys.TAX,
+        DocumentCategoryKeys.NOTE,
+        DocumentCategoryKeys.MEDICAL,
+        DocumentCategoryKeys.BANK,
+        DocumentCategoryKeys.INSURANCE,
+        DocumentCategoryKeys.OFFICIAL_LETTER,
+        DocumentCategoryKeys.CAR,
+        DocumentCategoryKeys.WORK
     )
 
     fun computeFolderSuggestion(
