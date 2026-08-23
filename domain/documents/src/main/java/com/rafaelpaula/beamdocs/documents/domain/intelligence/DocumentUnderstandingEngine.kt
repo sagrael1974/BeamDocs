@@ -22,12 +22,14 @@ class DocumentUnderstandingEngine @Inject constructor(
         createdAtMillis: Long,
         modelSignal: ModelUnderstandingSignal? = null,
         correctionMemoryBoost: CorrectionMemoryTypeBoost? = null,
-        namingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE
+        namingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
+        nameLanguage: String? = null
     ): DocumentUnderstandingResult {
         val context = buildUnderstandingContext(
             candidateSet = candidateSet,
             createdAtMillis = createdAtMillis,
-            namingMode = namingMode
+            namingMode = namingMode,
+            nameLanguage = nameLanguage
         )
         return context.toResult(
             candidateSet = candidateSet,
@@ -41,6 +43,7 @@ class DocumentUnderstandingEngine @Inject constructor(
         createdAtMillis: Long,
         modelSignal: ModelUnderstandingSignal? = null,
         namingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
+        nameLanguage: String? = null,
         correctionMemoryBoostProvider: suspend (
             candidateSet: DocumentCandidateSet,
             confidence: ConfidenceBreakdown,
@@ -50,7 +53,8 @@ class DocumentUnderstandingEngine @Inject constructor(
         val context = buildUnderstandingContext(
             candidateSet = candidateSet,
             createdAtMillis = createdAtMillis,
-            namingMode = namingMode
+            namingMode = namingMode,
+            nameLanguage = nameLanguage
         )
         val correctionMemoryBoost = correctionMemoryBoostProvider(
             candidateSet,
@@ -67,7 +71,8 @@ class DocumentUnderstandingEngine @Inject constructor(
     private fun buildUnderstandingContext(
         candidateSet: DocumentCandidateSet,
         createdAtMillis: Long,
-        namingMode: DocumentNamingMode
+        namingMode: DocumentNamingMode,
+        nameLanguage: String?
     ): UnderstandingContext {
         val selected = candidateSet.selected
         val typeResult = candidateSet.classification
@@ -78,7 +83,8 @@ class DocumentUnderstandingEngine @Inject constructor(
             entities = entities,
             confidence = confidence,
             createdAtMillis = createdAtMillis,
-            mode = namingMode
+            mode = namingMode,
+            nameLanguage = nameLanguage
         )
         val analysisSignalFingerprint = CorrectionMemorySignalFingerprintPolicy
             .from(candidateSet)

@@ -353,6 +353,29 @@ class DocumentNameGeneratorTest {
     }
 
     @Test
+    fun `should use UI language for the type label without changing document title`() {
+        val entities = DocumentEntities(
+            issuer = "Vodafone",
+            documentTitle = "Rechnung Juli",
+            date = "2026-07-21",
+            language = "de"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0f, 0f)
+
+        val name = generator.generate(
+            type = DocumentType.INVOICE,
+            entities = entities,
+            confidence = confidence,
+            createdAtMillis = 0L,
+            nameLanguage = "pl"
+        )
+
+        assertEquals("Vodafone Faktura 2026-07-21", name)
+        assertEquals("Rechnung Juli", entities.documentTitle)
+        assertEquals("de", entities.language)
+    }
+
+    @Test
     fun `should not append OCR word fragments without a valid document number format`() {
         listOf("ered", "erred", "tionality").forEach { fragment ->
             val entities = DocumentEntities(

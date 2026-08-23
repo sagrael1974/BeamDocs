@@ -12,5 +12,7 @@ data class DocumentAnalysisRequest(
     val ocrText: OcrDocumentText,
     val createdAtMillis: Long,
     val namingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
-    val detectedLanguage: DetectedLanguage? = null
+    val detectedLanguage: DetectedLanguage? = null,
+    /** UI language for the generated type label; never changes OCR-derived document language. */
+    val nameLanguage: String? = null
 )

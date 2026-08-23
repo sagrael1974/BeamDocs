@@ -533,6 +533,23 @@ class OcrWorkProcessorTest {
     }
 
     @Test
+    fun `process passes the configured UI language separately from detected document language`() = runTest {
+        val analyzer = FakeAnalyzer()
+        val documentLanguage = DetectedLanguage("de", DetectedLanguageConfidenceBand.HIGH)
+
+        processor(
+            repository = FakeDocumentsRepository(),
+            extractor = FakeOcrTextExtractor(),
+            analyzer = analyzer,
+            settingsRepository = FakeSettingsRepository(language = "pl"),
+            languageDetector = FakeLanguageDetector(result = documentLanguage)
+        ).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals("pl", analyzer.receivedNameLanguage)
+        assertEquals(documentLanguage, analyzer.receivedDetectedLanguage)
+    }
+
+    @Test
     fun `process falls back when language detector fails`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(
@@ -719,6 +736,8 @@ class OcrWorkProcessorTest {
             private set
         var receivedDetectedLanguage: DetectedLanguage? = null
             private set
+        var receivedNameLanguage: String? = null
+            private set
 
         override fun analyze(request: DocumentAnalysisRequest): DocumentAnalysisResult {
             error?.let { throw it }
@@ -726,6 +745,7 @@ class OcrWorkProcessorTest {
             receivedDocumentText = request.ocrText
             receivedNamingMode = request.namingMode
             receivedDetectedLanguage = request.detectedLanguage
+            receivedNameLanguage = request.nameLanguage
             return result
         }
     }
@@ -745,9 +765,10 @@ class OcrWorkProcessorTest {
     }
 
     private class FakeSettingsRepository(
-        initialNamingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE
+        initialNamingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
+        language: String = "system"
     ) : SettingsRepository {
-        override val languageFlow: Flow<String> = MutableStateFlow("system")
+        override val languageFlow: Flow<String> = MutableStateFlow(language)
         override val isProUnlockedFlow: Flow<Boolean> = MutableStateFlow(false)
         override val themeModeFlow: Flow<ThemeMode> = MutableStateFlow(ThemeMode.SYSTEM)
         override val documentNamingModeFlow: Flow<DocumentNamingMode> = MutableStateFlow(initialNamingMode)

@@ -20,9 +20,11 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisRequest
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentTypeNames
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionSuggestionStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
@@ -34,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -46,6 +49,7 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
     private val artifactStore: DocumentArtifactStore,
     private val analyzer: DocumentIntelligenceAnalyzer,
     private val textCleaner: TextCleaner,
+    private val settingsRepository: SettingsRepository,
     private val privacyLogger: PrivacyLogger
 ) : PreSaveHeaderRecognizer {
 
@@ -136,7 +140,7 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         return bitmap
     }
 
-    private fun analyzeHeaderText(
+    private suspend fun analyzeHeaderText(
         text: Text,
         createdAtMillis: Long,
         startedAt: Long
@@ -144,10 +148,12 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         val rawText = text.text.trim()
         if (rawText.length < MIN_HEADER_TEXT_CHARS) return noSignal(startedAt, "short")
 
+        val nameLanguage = DocumentNameLanguageResolver.resolve(settingsRepository.languageFlow.first())
         val analysis = analyzer.analyze(
             DocumentAnalysisRequest(
                 ocrText = textCleaner.cleanToDocumentText(rawText),
-                createdAtMillis = createdAtMillis
+                createdAtMillis = createdAtMillis,
+                nameLanguage = nameLanguage
             )
         )
         val strongRuleType = analysis.recognitionSuggestedType.takeIf {
@@ -164,8 +170,7 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
 
         val safeDate = safeDate(analysis.entities.date)
             ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
-        val typeName = SafeHeaderDocumentLabelDetector.detect(rawText, userFacingType)?.label
-            ?: safeTypeName(userFacingType)
+        val typeName = DocumentTypeNames.forLanguage(userFacingType, nameLanguage)
         val safeName = "$typeName $safeDate".takeIf(::isSafeVisibleValue)
         val folderName = userFacingType.categoryKey.takeIf { it.isNotBlank() }
 
@@ -218,22 +223,6 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
             }
             else -> null
         }
-    }
-
-    private fun safeTypeName(type: DocumentType): String = when (type) {
-        DocumentType.INVOICE -> "Invoice"
-        DocumentType.RECEIPT -> "Receipt"
-        DocumentType.CONTRACT -> "Contract"
-        DocumentType.TAX -> "Tax"
-        DocumentType.INSURANCE -> "Insurance"
-        DocumentType.OFFICIAL_LETTER -> "Letter"
-        DocumentType.MEDICAL -> "Medical"
-        DocumentType.BANK -> "Bank"
-        DocumentType.CAR -> "Car"
-        DocumentType.WORK -> "Work"
-        DocumentType.HOUSING_FEES -> "Housing Fees"
-        DocumentType.NOTE -> "Note"
-        DocumentType.OTHER -> "Document"
     }
 
     private fun isSafeVisibleValue(value: String): Boolean {

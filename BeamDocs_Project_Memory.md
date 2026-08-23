@@ -1973,6 +1973,11 @@ Near-term:
   confidence is detected, `namingFinalPrivacyBand` is `HIGH`, and the suggestion
   is non-blank and different from the stored display name. This is presentation
   only: BeamDocs does not rename the document or persist the list title to Room.
+- Smart Naming + Smart Organization Quality Pass Slice 7c resolves the UI name
+  language in `:data:ocr` and passes it separately from OCR language detection.
+  New pre-save and full-OCR type labels follow the app UI language, while OCR
+  language and extracted document titles remain unchanged. It does not migrate
+  or rename existing `USER` or `SMART_APPLIED` document names.
 - Backlog: design and ship a public Pro Smart Naming automation toggle before
   enabling any automatic rename behavior. The toggle must be clear enough to
   preserve user trust, reuse the shared privacy/quality guards, and include

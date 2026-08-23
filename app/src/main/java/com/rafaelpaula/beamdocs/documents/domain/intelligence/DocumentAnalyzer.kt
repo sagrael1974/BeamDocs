@@ -29,7 +29,8 @@ class DocumentAnalyzer @Inject constructor(
             candidateSet = context.candidateSet,
             createdAtMillis = request.createdAtMillis,
             modelSignal = context.modelSignal,
-            namingMode = request.namingMode
+            namingMode = request.namingMode,
+            nameLanguage = request.nameLanguage
         )
         return completeAnalysis(context, understanding)
     }
@@ -41,6 +42,7 @@ class DocumentAnalyzer @Inject constructor(
             createdAtMillis = request.createdAtMillis,
             modelSignal = context.modelSignal,
             namingMode = request.namingMode,
+            nameLanguage = request.nameLanguage,
             correctionMemoryBoostProvider = ::resolveCorrectionMemoryBoost
         )
         return completeAnalysis(context, understanding)

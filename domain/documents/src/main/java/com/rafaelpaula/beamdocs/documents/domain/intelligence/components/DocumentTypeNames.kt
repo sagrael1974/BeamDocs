@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 
-internal object DocumentTypeNames {
+object DocumentTypeNames {
 
     fun forLanguage(type: DocumentType, language: String?): String = when (language) {
         "de" -> german(type)

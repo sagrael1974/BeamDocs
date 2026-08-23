@@ -30,15 +30,17 @@ class DocumentNameGenerator @Inject constructor(
         entities: DocumentEntities,
         confidence: ConfidenceBreakdown,
         createdAtMillis: Long,
-        mode: DocumentNamingMode = DocumentNamingMode.PRIVATE
-    ): String = decide(type, entities, confidence, createdAtMillis, mode).suggestedName
+        mode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
+        nameLanguage: String? = null
+    ): String = decide(type, entities, confidence, createdAtMillis, mode, nameLanguage).suggestedName
 
     fun decide(
         type: DocumentType,
         entities: DocumentEntities,
         confidence: ConfidenceBreakdown,
         createdAtMillis: Long,
-        mode: DocumentNamingMode = DocumentNamingMode.PRIVATE
+        mode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
+        nameLanguage: String? = null
     ): DocumentNameDecision {
         val date = entities.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
         val issuerCandidate = entities.issuer
@@ -48,7 +50,7 @@ class DocumentNameGenerator @Inject constructor(
         val issuer = issuerCandidate
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
             ?.value
-        val typeName = DocumentTypeNames.forLanguage(type, entities.language)
+        val typeName = DocumentTypeNames.forLanguage(type, nameLanguage ?: entities.language)
         val documentTitleCandidate = entities.documentTitle
             ?.let { sanitize(it) }
             ?.takeIf { it.isNotBlank() }

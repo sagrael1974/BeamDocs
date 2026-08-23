@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayout
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutBuilder
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.ocr.data.DocumentNameLanguageResolver
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisRequest
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
@@ -31,6 +32,7 @@ class OcrDocumentAnalysis @Inject constructor(
             structuralSegments = structuralSegmenter.analyze(layout).segments
         )
         val namingMode = settingsRepository.documentNamingModeFlow.first()
+        val nameLanguage = DocumentNameLanguageResolver.resolve(settingsRepository.languageFlow.first())
         val detectedLanguage = runCatching { languageDetector.detect(documentText) }
             .getOrElse {
                 onLanguageDetectionFailure()
@@ -43,7 +45,8 @@ class OcrDocumentAnalysis @Inject constructor(
                     ocrText = documentText,
                     createdAtMillis = createdAtMillis,
                     namingMode = namingMode,
-                    detectedLanguage = detectedLanguage
+                    detectedLanguage = detectedLanguage,
+                    nameLanguage = nameLanguage
                 )
             )
         )
