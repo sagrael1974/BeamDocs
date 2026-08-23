@@ -32,6 +32,7 @@ class ReminderSheetState internal constructor(
     initialDueDate: LocalDate,
     initialReminderTime: LocalTime,
     initialOption: DocumentReminderOption,
+    chosenOption: DocumentReminderOption?,
     initialNow: Instant,
     private val clock: Clock
 ) {
@@ -47,6 +48,21 @@ class ReminderSheetState internal constructor(
     var reminderTime: LocalTime by mutableStateOf(initialReminderTime)
         private set
     var reminderOption: DocumentReminderOption by mutableStateOf(initialOption)
+        private set
+
+    /**
+     * The offset the user actually settled on: the stored one the sheet opened with, or the last
+     * row they tapped. Null when neither exists - a brand new reminder nobody has answered for.
+     *
+     * It exists to tell two identical-looking selections apart. `NONE` is both a real answer and
+     * the value [ReminderSchedulePolicy.defaultOption] collapses to when no moment is reachable,
+     * and because `NONE` is always among the available options it would otherwise survive every
+     * later edit: picking a due date of today at 12:32 collapses the sheet to `NONE`, and moving
+     * the notification time to 12:35 - which makes the same-day moment reachable again - would
+     * leave the collapsed `NONE` in place. The user then saves a due date with no reminder after
+     * explicitly setting a notification time.
+     */
+    private var chosenOption: DocumentReminderOption? = chosenOption
     var showDatePicker: Boolean by mutableStateOf(false)
     var showTimePicker: Boolean by mutableStateOf(false)
 
@@ -61,6 +77,12 @@ class ReminderSheetState internal constructor(
             now = now,
             zone = zone
         )
+    }
+
+    /** A row the user tapped. Their answer, including an explicit "no reminder". */
+    fun onOptionSelected(option: DocumentReminderOption) {
+        chosenOption = option
+        reminderOption = option
     }
 
     fun onDueDatePicked(picked: LocalDate) {
@@ -93,8 +115,18 @@ class ReminderSheetState internal constructor(
     }
 
     private fun resolveSelection() {
+        // A collapsed NONE is re-resolved from the user's own answer, so an edit that makes a
+        // moment reachable again restores what they picked. A NONE they chose themselves is
+        // their answer and is carried through untouched.
+        val current = if (reminderOption == DocumentReminderOption.NONE &&
+            chosenOption != DocumentReminderOption.NONE
+        ) {
+            chosenOption
+        } else {
+            reminderOption
+        }
         reminderOption = ReminderSchedulePolicy.resolveSelection(
-            current = reminderOption,
+            current = current,
             dueDate = dueDateIso,
             reminderTime = reminderTimeIso,
             now = now,
@@ -138,6 +170,7 @@ fun rememberReminderSheetState(
                 now = now,
                 zone = clock.zone
             ),
+            chosenOption = initialOption,
             initialNow = now,
             clock = clock
         )

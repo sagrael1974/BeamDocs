@@ -86,7 +86,7 @@ internal fun AddOrEditReminderSheet(
             ReminderOffsetOptions(
                 options = state.options,
                 selected = state.reminderOption,
-                onSelect = { state.reminderOption = it }
+                onSelect = state::onOptionSelected
             )
             if (existingReminder != null) {
                 TextButton(

@@ -104,7 +104,7 @@ internal fun AddReminderSheet(
             ReminderOffsetOptions(
                 options = state.options,
                 selected = state.reminderOption,
-                onSelect = { state.reminderOption = it }
+                onSelect = state::onOptionSelected
             )
             ReminderDeleteAction(
                 reminderId = existingReminder?.reminderId,

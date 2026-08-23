@@ -23,6 +23,7 @@ class ReminderSheetStateTest {
     private val zone: ZoneId = ZoneId.of("Europe/Warsaw")
     private val now: Instant = LocalDateTime.parse("2026-06-14T08:30").atZone(zone).toInstant()
     private val dueDate: LocalDate = LocalDate.parse("2026-06-15")
+    private val today: LocalDate = LocalDate.parse("2026-06-14")
 
     @Test
     fun `an absent time starts at the default 09 00`() {
@@ -154,15 +155,67 @@ class ReminderSheetStateTest {
     private fun ReminderSheetState.availabilityOf(option: DocumentReminderOption): Boolean =
         options.first { it.option == option }.isAvailable
 
+    @Test
+    fun `a selection that collapsed to none comes back once a moment is reachable again`() {
+        // The sheet opens on a due date of today at 08 00, half an hour ago: nothing is
+        // reachable, so the selection collapses to NONE. Nobody chose that.
+        val state = state(
+            initialReminderTimeIso = "08:00",
+            initialOption = DocumentReminderOption.NONE,
+            chosenOption = null,
+            initialDueDate = today
+        )
+        assertEquals(DocumentReminderOption.NONE, state.reminderOption)
+
+        state.onReminderTimePicked(LocalTime.of(9, 0))
+
+        assertEquals(DocumentReminderOption.SAME_DAY, state.reminderOption)
+        assertTrue(state.availabilityOf(state.reminderOption))
+    }
+
+    @Test
+    fun `a no reminder the user chose is never turned back into a reminder`() {
+        val state = state(
+            initialReminderTimeIso = "08:00",
+            initialOption = DocumentReminderOption.NONE,
+            chosenOption = DocumentReminderOption.NONE,
+            initialDueDate = today
+        )
+
+        state.onReminderTimePicked(LocalTime.of(9, 0))
+
+        assertEquals(DocumentReminderOption.NONE, state.reminderOption)
+    }
+
+    @Test
+    fun `an option the user tapped is restored after it briefly became unreachable`() {
+        val state = state(
+            initialReminderTimeIso = "09:00",
+            initialOption = DocumentReminderOption.SAME_DAY,
+            chosenOption = null,
+            initialDueDate = today
+        )
+        state.onOptionSelected(DocumentReminderOption.SAME_DAY)
+
+        state.onReminderTimePicked(LocalTime.of(8, 0))
+        assertEquals(DocumentReminderOption.NONE, state.reminderOption)
+
+        state.onReminderTimePicked(LocalTime.of(10, 0))
+
+        assertEquals(DocumentReminderOption.SAME_DAY, state.reminderOption)
+    }
+
     private fun state(
         initialReminderTimeIso: String?,
         initialOption: DocumentReminderOption = DocumentReminderOption.ONE_DAY,
+        chosenOption: DocumentReminderOption? = initialOption,
         initialDueDate: LocalDate = dueDate,
         clock: Clock = Clock.fixed(now, zone)
     ): ReminderSheetState = ReminderSheetState(
         initialDueDate = initialDueDate,
         initialReminderTime = ReminderSchedulePolicy.timeForDisplay(initialReminderTimeIso),
         initialOption = initialOption,
+        chosenOption = chosenOption,
         initialNow = now,
         clock = clock
     )
