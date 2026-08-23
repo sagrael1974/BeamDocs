@@ -1,14 +1,21 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -20,11 +27,15 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.window.DialogProperties
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -114,24 +125,13 @@ fun ReminderDatePickerDialog(
             }
         }
     )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val picked = datePickerState.selectedDateMillis
-                        ?.toLocalDateFromUtcDatePickerMillis()
-                        ?: selectedDate
-                    onConfirm(picked)
-                }
-            ) {
-                Text(stringResource(R.string.confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
+    ReminderPickerDialog(
+        onDismiss = onDismiss,
+        onConfirm = {
+            val picked = datePickerState.selectedDateMillis
+                ?.toLocalDateFromUtcDatePickerMillis()
+                ?: selectedDate
+            onConfirm(picked)
         }
     ) {
         DatePicker(state = datePickerState)
@@ -154,20 +154,9 @@ fun ReminderTimePickerDialog(
         initialHour = selectedTime.hour,
         initialMinute = selectedTime.minute
     )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(LocalTime.of(timePickerState.hour, timePickerState.minute)) }
-            ) {
-                Text(stringResource(R.string.confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+    ReminderPickerDialog(
+        onDismiss = onDismiss,
+        onConfirm = { onConfirm(LocalTime.of(timePickerState.hour, timePickerState.minute)) }
     ) {
         TimePicker(
             state = timePickerState,
@@ -175,6 +164,90 @@ fun ReminderTimePickerDialog(
                 .fillMaxWidth()
                 .padding(BeamUi.space16)
         )
+    }
+}
+
+/**
+ * The container both reminder pickers sit in.
+ *
+ * The calendar grid is seven interactive cells wide plus its horizontal
+ * padding, so a date picker genuinely needs the full picker width and can
+ * neither reflow nor compress - which is why Material 3 demands that width
+ * outright. But a raised display density shrinks the screen below it (320 dp
+ * at density 540 on a 1080 px panel), and a demanded width simply overhangs
+ * the window: first the confirm button, then the last calendar column.
+ *
+ * So the dialog is scaled to fit instead of being cropped to fit. Shrinking
+ * the density keeps every proportion intact and keeps touch targets aligned
+ * with what is drawn, and at the usual density the factor is 1 and nothing
+ * changes.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderPickerDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    BasicAlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.wrapContentHeight(),
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val outerDensity = LocalDensity.current
+            val fitScale = (maxWidth / BeamUi.pickerDialogMaxWidth).coerceAtMost(1f)
+            CompositionLocalProvider(
+                LocalDensity provides Density(
+                    density = outerDensity.density * fitScale,
+                    fontScale = outerDensity.fontScale
+                )
+            ) {
+                ReminderPickerSurface(
+                    onDismiss = onDismiss,
+                    onConfirm = onConfirm,
+                    content = content
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReminderPickerSurface(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val colors = DatePickerDefaults.colors()
+    Surface(
+        modifier = Modifier
+            .width(BeamUi.pickerDialogMaxWidth)
+            .heightIn(max = BeamUi.pickerDialogMaxHeight),
+        shape = DatePickerDefaults.shape,
+        color = colors.containerColor,
+        tonalElevation = DatePickerDefaults.TonalElevation
+    ) {
+        Column(verticalArrangement = Arrangement.SpaceBetween) {
+            // Fill is false so the dialog may collapse around a shorter picker
+            // instead of always claiming the full maximum height.
+            Box(modifier = Modifier.weight(1f, fill = false)) { content() }
+            FlowRow(
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(end = BeamUi.space6, bottom = BeamUi.space8),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.cancel))
+                }
+                TextButton(onClick = onConfirm) {
+                    Text(stringResource(R.string.confirm))
+                }
+            }
+        }
     }
 }
 

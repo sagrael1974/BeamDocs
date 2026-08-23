@@ -546,6 +546,15 @@ object BeamUi {
     val maxContentWidthMedium = 720.dp
     val maxContentWidthExpanded = 840.dp
     val dialogMaxWidth = 420.dp
+    /**
+     * Date/time picker dialogs cap their width here instead of demanding it.
+     * Material 3's own `DatePickerDialog` hard-codes `requiredWidth(360.dp)`,
+     * which survives a screen narrower than that - at a raised display density
+     * the surface is centred wider than the window and the confirm button is
+     * clipped off the right edge. A cap lets the dialog shrink instead.
+     */
+    val pickerDialogMaxWidth = 360.dp
+    val pickerDialogMaxHeight = 568.dp
 
     // Thumbnail Sizes
     val thumbnailCompact = 64.dp
