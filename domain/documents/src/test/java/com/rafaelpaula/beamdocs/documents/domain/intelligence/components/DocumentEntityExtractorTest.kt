@@ -22,7 +22,7 @@ class DocumentEntityExtractorTest {
         assertEquals("Apple Inc.", entities.issuer)
         assertEquals("2026-05-14", entities.date)
         assertEquals("FV/123/2026", entities.documentNumber)
-        assertEquals("999.00", entities.amount)
+        assertEquals("999.00 EUR", entities.amount)
     }
 
     @Test

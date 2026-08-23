@@ -9,7 +9,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import javax.inject.Inject
 
 class DocumentEntityExtractor @Inject constructor(
-    private val issuerExtractor: IssuerExtractor = IssuerExtractor()
+    private val issuerExtractor: IssuerExtractor = IssuerExtractor(),
+    private val layoutAwareFieldExtractor: LayoutAwareEntityFieldExtractor = LayoutAwareEntityFieldExtractor()
 ) {
 
     fun extract(
@@ -20,13 +21,14 @@ class DocumentEntityExtractor @Inject constructor(
         val normalizedText = text.matchingReady
         val casedText = text.extractionReady
         val heuristicLanguage = inferDocumentLanguage(text.matchingReady)
+        val layoutFields = layoutAwareFieldExtractor.extract(text)
         
         return DocumentEntities(
-            issuer = issuerExtractor.extract(text),
+            issuer = layoutFields.issuer ?: issuerExtractor.extract(text),
             documentTitle = extractDocumentTitle(type, text),
-            date = extractDate(text),
-            amount = extractAmount(normalizedText),
-            documentNumber = extractReference(type, casedText),
+            date = layoutFields.date ?: extractDate(text),
+            amount = layoutFields.amount ?: extractAmount(normalizedText),
+            documentNumber = layoutFields.documentNumber ?: extractReference(type, casedText),
             language = chooseDocumentLanguage(detectedLanguage, heuristicLanguage)
         )
     }
