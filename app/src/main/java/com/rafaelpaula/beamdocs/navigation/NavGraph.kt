@@ -119,7 +119,8 @@ fun NavGraph(
         scanFlow = scanFlow,
         scanViewModel = scanViewModel,
         currentRoute = currentRoute,
-        acquisitionInProgress = documentAcquisitionInProgress
+        acquisitionInProgress = documentAcquisitionInProgress,
+        onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted
     )
     ScanStateEffect(
         scanFlow = scanFlow,

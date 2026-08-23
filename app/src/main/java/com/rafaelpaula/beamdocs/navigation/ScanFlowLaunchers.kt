@@ -44,7 +44,8 @@ internal fun rememberScanFlowLaunchers(
     scanFlow: ScanFlowUiState,
     scanViewModel: ScanViewModel,
     currentRoute: String?,
-    acquisitionInProgress: Boolean
+    acquisitionInProgress: Boolean,
+    onTrustedExternalActivityStarted: () -> Unit
 ): ScanFlowLaunchers {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -66,6 +67,7 @@ internal fun rememberScanFlowLaunchers(
     // remembered, so a captured boolean would freeze on its first value.
     val blocked by rememberUpdatedState(acquisitionInProgress)
     val route by rememberUpdatedState(currentRoute)
+    val startTrustedExternalActivity by rememberUpdatedState(onTrustedExternalActivityStarted)
 
     val scanLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
@@ -115,6 +117,10 @@ internal fun rememberScanFlowLaunchers(
                 if (blocked) return@startImport
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 scanFlow.pendingImportLaunch = true
+                // The picker is the user's own next step inside the import, not a departure
+                // from the app. Arming App Lock here would hand the file back behind a lock
+                // screen, the same way share and print are already trusted.
+                startTrustedExternalActivity()
                 importPdfLauncher.launch(arrayOf(PDF_MIME_TYPE))
             },
             scanLauncher = scanLauncher,
