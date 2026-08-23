@@ -53,8 +53,7 @@ class DocumentNamingContractsTest {
                 ForbiddenNameCategory.LONG_IDENTIFIER,
                 ForbiddenNameCategory.AMOUNT,
                 ForbiddenNameCategory.MEDICAL_IDENTIFIER,
-                ForbiddenNameCategory.REDACTED_TOKEN,
-                ForbiddenNameCategory.TECHNICAL_OCR_FRAGMENT
+                ForbiddenNameCategory.REDACTED_TOKEN
             ),
             ForbiddenNameCategory.entries.toSet()
         )

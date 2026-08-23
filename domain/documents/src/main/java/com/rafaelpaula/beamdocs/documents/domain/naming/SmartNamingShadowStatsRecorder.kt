@@ -147,8 +147,7 @@ class SmartNamingShadowStatsRecorder @Inject constructor() {
             ForbiddenNameCategory.GOV_ID,
             ForbiddenNameCategory.LONG_IDENTIFIER,
             ForbiddenNameCategory.MEDICAL_IDENTIFIER,
-            ForbiddenNameCategory.REDACTED_TOKEN,
-            ForbiddenNameCategory.TECHNICAL_OCR_FRAGMENT
+            ForbiddenNameCategory.REDACTED_TOKEN
         )
     }
 }

@@ -74,9 +74,6 @@ class PrivacySafetyEvaluator @Inject constructor() {
         if (looksLikeLongIdentifier(value)) {
             categories += ForbiddenNameCategory.LONG_IDENTIFIER
         }
-        if (looksLikeTechnicalOcrFragment(value)) {
-            categories += ForbiddenNameCategory.TECHNICAL_OCR_FRAGMENT
-        }
         if (fieldKey == FIELD_ISSUER && looksLikePersonName(value) && !looksLikeInstitutionName(value)) {
             categories += ForbiddenNameCategory.PERSON_NAME
         }
@@ -92,11 +89,6 @@ class PrivacySafetyEvaluator @Inject constructor() {
         return compact.length >= LONG_IDENTIFIER_LENGTH &&
             compact.any(Char::isLetter) &&
             compact.any(Char::isDigit)
-    }
-
-    private fun looksLikeTechnicalOcrFragment(value: String): Boolean {
-        val compact = value.lowercase(Locale.US).replace(Regex("[^a-z0-9]"), "")
-        return compact in TECHNICAL_OCR_FRAGMENTS
     }
 
     private fun looksLikePersonName(value: String): Boolean {
@@ -139,7 +131,6 @@ class PrivacySafetyEvaluator @Inject constructor() {
 
         private val GOV_ID_MARKERS = setOf("pesel", "nip", "regon", "idnumber", "identitynumber")
         private val MEDICAL_ID_MARKERS = setOf("patientid", "patientnumber", "medicalrecord", "mrn")
-        private val TECHNICAL_OCR_FRAGMENTS = setOf("ered", "erred", "tionality")
         private val INSTITUTION_MARKERS = setOf(
             "bank",
             "banca",

@@ -353,17 +353,19 @@ class DocumentNameGeneratorTest {
     }
 
     @Test
-    fun `should not append OCR word fragments as document numbers`() {
-        val entities = DocumentEntities(
-            issuer = "ING",
-            date = "2003-05-31",
-            documentNumber = "erred"
-        )
-        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.8f, 0.3f, 0f)
+    fun `should not append OCR word fragments without a valid document number format`() {
+        listOf("ered", "erred", "tionality").forEach { fragment ->
+            val entities = DocumentEntities(
+                issuer = "ING",
+                date = "2003-05-31",
+                documentNumber = fragment
+            )
+            val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.8f, 0.3f, 0f)
 
-        val name = generator.generate(DocumentType.TAX, entities, confidence, 0L)
+            val name = generator.generate(DocumentType.TAX, entities, confidence, 0L)
 
-        assertEquals("ING Tax 2003-05-31", name)
+            assertEquals("Failed for $fragment", "ING Tax 2003-05-31", name)
+        }
     }
 
     @Test

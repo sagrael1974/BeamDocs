@@ -115,10 +115,12 @@ class PrivacySafetyEvaluatorTest {
     }
 
     @Test
-    fun `technical ocr fragments evaluate to low privacy`() {
-        val result = evaluator.evaluate("erred", PrivacySafetyEvaluator.FIELD_TITLE)
+    fun `ordinary OCR-like words are not treated as privacy-sensitive values`() {
+        listOf("ered", "erred", "tionality").forEach { value ->
+            val result = evaluator.evaluate(value, PrivacySafetyEvaluator.FIELD_DOCUMENT_NUMBER)
 
-        assertEquals(PrivacySafetyBand.LOW, result.privacySafety.band)
-        assertEquals(setOf(ForbiddenNameCategory.TECHNICAL_OCR_FRAGMENT), result.forbiddenCategories)
+            assertEquals("Failed for $value", PrivacySafetyBand.HIGH, result.privacySafety.band)
+            assertTrue("Failed for $value", result.forbiddenCategories.isEmpty())
+        }
     }
 }

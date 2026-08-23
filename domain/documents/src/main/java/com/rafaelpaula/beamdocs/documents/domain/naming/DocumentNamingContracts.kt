@@ -86,8 +86,7 @@ enum class ForbiddenNameCategory {
     LONG_IDENTIFIER,
     AMOUNT,
     MEDICAL_IDENTIFIER,
-    REDACTED_TOKEN,
-    TECHNICAL_OCR_FRAGMENT
+    REDACTED_TOKEN
 }
 
 enum class SmartNamingShadowEvent {
