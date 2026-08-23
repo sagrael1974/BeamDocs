@@ -5,6 +5,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -152,11 +154,14 @@ internal fun ScannerLaunchEffects(
     scanFlow: ScanFlowUiState,
     scanViewModel: ScanViewModel,
     launchers: ScanFlowLaunchers,
-    currentRoute: String?
+    currentRoute: String?,
+    onTrustedExternalActivityStarted: () -> Unit
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
     val scannerClient = launchers.scannerClient
+    // Held, not captured: the collector below outlives the composition that supplied it.
+    val startTrustedExternalActivity by rememberUpdatedState(onTrustedExternalActivityStarted)
 
     LaunchedEffect(scanFlow.pendingScanLaunch) {
         if (!scanFlow.pendingScanLaunch) return@LaunchedEffect
@@ -184,6 +189,12 @@ internal fun ScannerLaunchEffects(
                         activity = launchActivity,
                         pageLimit = effect.pageLimit,
                         onLaunchRequest = { request ->
+                            // The scanner is the user's own next step inside the scan, not a
+                            // departure from the app - the same reason the PDF picker, share
+                            // and print are trusted. Without this the lock arms as soon as the
+                            // scanner takes the foreground, and the finished scan comes back
+                            // behind a lock screen with nothing left to save.
+                            startTrustedExternalActivity()
                             launchers.scanLauncher.launch(
                                 request,
                                 ActivityOptionsCompat.makeCustomAnimation(context, 0, 0)

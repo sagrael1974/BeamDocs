@@ -134,7 +134,8 @@ fun NavGraph(
         scanFlow = scanFlow,
         scanViewModel = scanViewModel,
         launchers = launchers,
-        currentRoute = currentRoute
+        currentRoute = currentRoute,
+        onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted
     )
     ShellRouteEffects(
         scanFlow = scanFlow,
