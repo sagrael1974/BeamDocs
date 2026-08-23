@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import com.rafaelpaula.beamdocs.core.navigation.Routes
+
 internal enum class ScanFlowStage {
     Idle,
     LaunchingScanner,
@@ -20,3 +22,26 @@ internal fun scanFlowShellMessage(stage: ScanFlowStage): ScanFlowShellMessage? =
         ScanFlowStage.PreparingReview,
         ScanFlowStage.ReviewRouteLoading -> null
     }
+
+/**
+ * How long the post-scan exit cover may wait for the documents list before the
+ * shell drops it anyway. The cover has exactly one intended sink - the first
+ * frame of the documents list - and this is its safety valve, so a navigation
+ * that never reaches that sink cannot strand the app under a blank surface.
+ */
+internal const val POST_SCAN_EXIT_COVER_TIMEOUT_MILLIS = 1_200L
+
+/**
+ * True while the post-scan exit cover must survive the reset that a top-level
+ * route triggers.
+ *
+ * Landing back on the documents list is not a stale transition, it is the
+ * post-scan exit itself: the cover was raised for exactly this navigation and
+ * only the list's first frame may take it down. Any other top-level route means
+ * the user left the exit path, so the cover has no sink left and is cleared with
+ * the rest of the flow.
+ */
+internal fun shouldKeepPostScanExitCover(
+    route: String?,
+    postScanExitCoverVisible: Boolean
+): Boolean = postScanExitCoverVisible && route == Routes.DOCUMENTS

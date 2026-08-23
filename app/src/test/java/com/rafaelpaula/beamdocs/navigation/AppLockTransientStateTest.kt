@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
@@ -23,9 +22,7 @@ import org.mockito.kotlin.mock
 class AppLockTransientStateTest {
     @Test
     fun `locking clears an import that was still preparing its review`() {
-        // Set field-wise, not through beginPreparingReview: its telemetry mark reaches
-        // SystemClock, which no pure-JVM test in this module can call.
-        val scanFlow = scanFlowUiState()
+        val scanFlow = testScanFlowUiState()
         scanFlow.preparingReviewSource = PreparingReviewSource.Import
         scanFlow.preparingReviewSessionId = "session-1"
 
@@ -40,7 +37,7 @@ class AppLockTransientStateTest {
 
     @Test
     fun `locking clears every scan-flow cover, not only the preparing overlay`() {
-        val scanFlow = scanFlowUiState()
+        val scanFlow = testScanFlowUiState()
         scanFlow.stage = ScanFlowStage.PreparingReview
         scanFlow.externalCaptureCoverVisible = true
         scanFlow.postScanExitCoverVisible = true
@@ -71,7 +68,7 @@ class AppLockTransientStateTest {
 
         clearTransientStateForAppLock(
             documentTransitionCoordinator = coordinator,
-            scanFlow = scanFlowUiState()
+            scanFlow = testScanFlowUiState()
         )
 
         assertEquals(DocumentFlowChromeState.List, coordinator.chromeState)
@@ -101,19 +98,4 @@ class AppLockTransientStateTest {
             on { this.lifecycle } doReturn lifecycle
         }
     }
-
-    private fun scanFlowUiState() = ScanFlowUiState(
-        stageState = mutableStateOf(ScanFlowStage.Idle),
-        externalCaptureCoverVisibleState = mutableStateOf(false),
-        pendingScanLaunchState = mutableStateOf(false),
-        pendingImportLaunchState = mutableStateOf(false),
-        preparingReviewSourceState = mutableStateOf(null),
-        preparingReviewSessionIdState = mutableStateOf(null),
-        preparingReviewTookLongState = mutableStateOf(false),
-        handoffPreviewState = mutableStateOf(null),
-        pendingPdfPreviewState = mutableStateOf(null),
-        finalContentReadyState = mutableStateOf(false),
-        finalReadyState = mutableStateOf(false),
-        postScanExitCoverVisibleState = mutableStateOf(false)
-    )
 }

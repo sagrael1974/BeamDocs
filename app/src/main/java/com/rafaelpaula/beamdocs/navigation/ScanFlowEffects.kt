@@ -250,7 +250,23 @@ internal fun ShellRouteEffects(
                 "postScanExitCover" to scanFlow.postScanExitCoverVisible
             )
         }
-        scanFlow.resetToIdle()
+        scanFlow.resetToIdle(
+            keepPostScanExitCover = shouldKeepPostScanExitCover(
+                route = currentRoute,
+                postScanExitCoverVisible = scanFlow.postScanExitCoverVisible
+            )
+        )
+    }
+
+    LaunchedEffect(scanFlow.postScanExitCoverVisible) {
+        if (!scanFlow.postScanExitCoverVisible) return@LaunchedEffect
+        delay(POST_SCAN_EXIT_COVER_TIMEOUT_MILLIS)
+        if (!scanFlow.postScanExitCoverVisible) return@LaunchedEffect
+        DebugTimelineLogger.mark(
+            "nav.postscan_exit.timeout",
+            "route" to currentRoute.orEmpty()
+        )
+        scanFlow.postScanExitCoverVisible = false
     }
 
     LaunchedEffect(scanFlow.stage) {

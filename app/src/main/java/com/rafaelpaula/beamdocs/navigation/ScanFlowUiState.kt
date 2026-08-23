@@ -134,8 +134,15 @@ internal class ScanFlowUiState(
         preparingReviewTookLong = false
     }
 
-    /** Returns the flow to idle without the clear telemetry mark. */
-    fun resetToIdle() {
+    /**
+     * Returns the flow to idle without the clear telemetry mark.
+     *
+     * [keepPostScanExitCover] leaves the post-scan exit cover up. The reset that
+     * runs once the shell is back on a top-level route fires during the post-scan
+     * exit, not after it, so clearing the cover here would always beat the frame
+     * it is waiting for.
+     */
+    fun resetToIdle(keepPostScanExitCover: Boolean = false) {
         stage = ScanFlowStage.Idle
         externalCaptureCoverVisible = false
         pendingImportLaunch = false
@@ -143,7 +150,9 @@ internal class ScanFlowUiState(
         preparingReviewSessionId = null
         preparingReviewTookLong = false
         clearReviewHandoff()
-        postScanExitCoverVisible = false
+        if (!keepPostScanExitCover) {
+            postScanExitCoverVisible = false
+        }
     }
 }
 
