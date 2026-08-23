@@ -17,6 +17,37 @@ import org.mockito.kotlin.whenever
 class DocumentArtifactPathsTest {
 
     @Test
+    fun `legacy document paths remain readable until artifact materialization finishes`() = runTest {
+        val registry: ArtifactRegistry = mock()
+        val locatorDao: LegacyArtifactLocatorDao = mock()
+        val store: SecureDocumentStore = mock()
+        val scheduler: ArtifactMaterializationScheduler = mock()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val resolver = LegacyArtifactLocatorResolver(
+            registry = registry,
+            locatorDao = locatorDao,
+            dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
+        )
+        val paths = DocumentArtifactPaths(
+            locators = resolver,
+            readPaths = ArtifactReadPathResolver(
+                locators = resolver,
+                materializedPaths = ArtifactStoragePathResolver(registry, store),
+                materialization = scheduler
+            )
+        )
+
+        assertEquals(
+            "/data/user/0/com.rafaelpaula.beamdocs/files/Pdfs/imported.pdf",
+            paths.pdfPath("/data/user/0/com.rafaelpaula.beamdocs/files/Pdfs/imported.pdf")
+        )
+        assertEquals(
+            "/data/user/0/com.rafaelpaula.beamdocs/files/Thumbnails/imported.jpg",
+            paths.thumbnailPath("/data/user/0/com.rafaelpaula.beamdocs/files/Thumbnails/imported.jpg")
+        )
+    }
+
+    @Test
     fun `ref-shaped inline OCR text without a registry owner remains inline`() = runTest {
         val registry: ArtifactRegistry = mock()
         val locatorDao: LegacyArtifactLocatorDao = mock()
