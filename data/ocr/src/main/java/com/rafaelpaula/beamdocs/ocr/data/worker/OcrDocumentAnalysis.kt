@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutBuilder
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisRequest
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrStructuralSegmenter
@@ -38,10 +39,12 @@ class OcrDocumentAnalysis @Inject constructor(
         return OcrAnalysisPayload(
             layout = layout,
             analysis = analyzer.analyzeWithCorrectionMemory(
-                ocrText = documentText,
-                createdAtMillis = createdAtMillis,
-                namingMode = namingMode,
-                detectedLanguage = detectedLanguage
+                DocumentAnalysisRequest(
+                    ocrText = documentText,
+                    createdAtMillis = createdAtMillis,
+                    namingMode = namingMode,
+                    detectedLanguage = detectedLanguage
+                )
             )
         )
     }

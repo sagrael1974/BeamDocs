@@ -21,9 +21,11 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisRequest
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionSuggestionStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
@@ -43,6 +45,7 @@ import javax.inject.Singleton
 class AndroidPreSaveHeaderRecognizer @Inject constructor(
     private val artifactStore: DocumentArtifactStore,
     private val analyzer: DocumentIntelligenceAnalyzer,
+    private val textCleaner: TextCleaner,
     private val privacyLogger: PrivacyLogger
 ) : PreSaveHeaderRecognizer {
 
@@ -141,7 +144,12 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         val rawText = text.text.trim()
         if (rawText.length < MIN_HEADER_TEXT_CHARS) return noSignal(startedAt, "short")
 
-        val analysis = analyzer.analyze(rawText, createdAtMillis)
+        val analysis = analyzer.analyze(
+            DocumentAnalysisRequest(
+                ocrText = textCleaner.cleanToDocumentText(rawText),
+                createdAtMillis = createdAtMillis
+            )
+        )
         val strongRuleType = analysis.recognitionSuggestedType.takeIf {
             analysis.recognitionStatus == RecognitionSuggestionStatus.SUGGESTION &&
                 analysis.recognitionStrength != SuggestionStrength.LOW

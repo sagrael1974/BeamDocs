@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdow
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguageConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisRequest
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
@@ -719,53 +720,12 @@ class OcrWorkProcessorTest {
         var receivedDetectedLanguage: DetectedLanguage? = null
             private set
 
-        override fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult {
+        override fun analyze(request: DocumentAnalysisRequest): DocumentAnalysisResult {
             error?.let { throw it }
-            receivedText = ocrText
-            return result
-        }
-
-        override fun analyze(
-            ocrText: String,
-            createdAtMillis: Long,
-            namingMode: DocumentNamingMode
-        ): DocumentAnalysisResult {
-            error?.let { throw it }
-            receivedText = ocrText
-            receivedNamingMode = namingMode
-            return result
-        }
-
-        override fun analyze(ocrText: OcrDocumentText, createdAtMillis: Long): DocumentAnalysisResult {
-            error?.let { throw it }
-            receivedText = ocrText.rawText
-            receivedDocumentText = ocrText
-            return result
-        }
-
-        override fun analyze(
-            ocrText: OcrDocumentText,
-            createdAtMillis: Long,
-            namingMode: DocumentNamingMode
-        ): DocumentAnalysisResult {
-            error?.let { throw it }
-            receivedText = ocrText.rawText
-            receivedDocumentText = ocrText
-            receivedNamingMode = namingMode
-            return result
-        }
-
-        override fun analyze(
-            ocrText: OcrDocumentText,
-            createdAtMillis: Long,
-            namingMode: DocumentNamingMode,
-            detectedLanguage: DetectedLanguage?
-        ): DocumentAnalysisResult {
-            error?.let { throw it }
-            receivedText = ocrText.rawText
-            receivedDocumentText = ocrText
-            receivedNamingMode = namingMode
-            receivedDetectedLanguage = detectedLanguage
+            receivedText = request.ocrText.rawText
+            receivedDocumentText = request.ocrText
+            receivedNamingMode = request.namingMode
+            receivedDetectedLanguage = request.detectedLanguage
             return result
         }
     }

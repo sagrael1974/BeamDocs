@@ -7,7 +7,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import javax.inject.Inject
 import java.util.Locale
@@ -16,7 +15,6 @@ import java.util.Locale
  * Orchestrates the Document Intelligence pipeline.
  */
 class DocumentAnalyzer @Inject constructor(
-    private val textCleaner: TextCleaner,
     private val entityReader: OcrTextEntityReader,
     private val candidateExtractor: DocumentCandidateExtractor,
     private val understandingEngine: DocumentUnderstandingEngine,
@@ -25,59 +23,24 @@ class DocumentAnalyzer @Inject constructor(
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) : DocumentIntelligenceAnalyzer {
 
-    override fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult {
-        return analyze(ocrText, createdAtMillis, DocumentNamingMode.PRIVATE)
-    }
-
-    override fun analyze(
-        ocrText: String,
-        createdAtMillis: Long,
-        namingMode: DocumentNamingMode
-    ): DocumentAnalysisResult {
-        val text = textCleaner.cleanToDocumentText(ocrText)
-        return analyze(text, createdAtMillis, namingMode)
-    }
-
-    override fun analyze(ocrText: OcrDocumentText, createdAtMillis: Long): DocumentAnalysisResult {
-        return analyze(ocrText, createdAtMillis, DocumentNamingMode.PRIVATE)
-    }
-
-    override fun analyze(
-        ocrText: OcrDocumentText,
-        createdAtMillis: Long,
-        namingMode: DocumentNamingMode
-    ): DocumentAnalysisResult {
-        return analyze(ocrText, createdAtMillis, namingMode, detectedLanguage = null)
-    }
-
-    override fun analyze(
-        ocrText: OcrDocumentText,
-        createdAtMillis: Long,
-        namingMode: DocumentNamingMode,
-        detectedLanguage: DetectedLanguage?
-    ): DocumentAnalysisResult {
-        val context = buildAnalysisContext(ocrText, detectedLanguage)
+    override fun analyze(request: DocumentAnalysisRequest): DocumentAnalysisResult {
+        val context = buildAnalysisContext(request.ocrText, request.detectedLanguage)
         val understanding = understandingEngine.understand(
             candidateSet = context.candidateSet,
-            createdAtMillis = createdAtMillis,
+            createdAtMillis = request.createdAtMillis,
             modelSignal = context.modelSignal,
-            namingMode = namingMode
+            namingMode = request.namingMode
         )
         return completeAnalysis(context, understanding)
     }
 
-    override suspend fun analyzeWithCorrectionMemory(
-        ocrText: OcrDocumentText,
-        createdAtMillis: Long,
-        namingMode: DocumentNamingMode,
-        detectedLanguage: DetectedLanguage?
-    ): DocumentAnalysisResult {
-        val context = buildAnalysisContext(ocrText, detectedLanguage)
+    override suspend fun analyzeWithCorrectionMemory(request: DocumentAnalysisRequest): DocumentAnalysisResult {
+        val context = buildAnalysisContext(request.ocrText, request.detectedLanguage)
         val understanding = understandingEngine.understandWithCorrectionMemory(
             candidateSet = context.candidateSet,
-            createdAtMillis = createdAtMillis,
+            createdAtMillis = request.createdAtMillis,
             modelSignal = context.modelSignal,
-            namingMode = namingMode,
+            namingMode = request.namingMode,
             correctionMemoryBoostProvider = ::resolveCorrectionMemoryBoost
         )
         return completeAnalysis(context, understanding)

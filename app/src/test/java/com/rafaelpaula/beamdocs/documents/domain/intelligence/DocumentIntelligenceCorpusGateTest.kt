@@ -30,7 +30,6 @@ class DocumentIntelligenceCorpusGateTest {
         DocumentNameGenerator(PrivacySafetyEvaluator(), SmartNamingShadowStatsRecorder())
     )
     private val analyzer = DocumentAnalyzer(
-        textCleaner,
         entityReader,
         candidateExtractor,
         understandingEngine,
@@ -117,7 +116,12 @@ class DocumentIntelligenceCorpusGateTest {
         )
 
         val started = System.nanoTime()
-        val result = analyzer.analyze(text, case.createdAtMillis)
+        val result = analyzer.analyze(
+            DocumentAnalysisRequest(
+                ocrText = text,
+                createdAtMillis = case.createdAtMillis
+            )
+        )
         val elapsedMillis = (System.nanoTime() - started) / NANOS_PER_MILLI
 
         return CorpusRow(

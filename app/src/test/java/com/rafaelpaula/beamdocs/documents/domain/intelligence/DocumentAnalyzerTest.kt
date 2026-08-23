@@ -22,7 +22,7 @@ class DocumentAnalyzerTest {
     fun `should analyze approved document intelligence manifest fixtures`() {
         DocumentIntelligenceManifest.readApproved(javaClass).forEach { case ->
             val ocr = readFixture(case.fileName)
-            val result = analyzer.analyze(ocr, case.createdAtMillis)
+            val result = analyze(ocr, case.createdAtMillis)
 
             assertEquals("Type mismatch for ${case.caseId}", case.expectedType, result.documentType)
             assertEquals("Category mismatch for ${case.caseId}", case.expectedCategoryKey, result.documentType.categoryKey)
@@ -78,7 +78,7 @@ class DocumentAnalyzerTest {
             Kwota do zapłaty: 150.00 PLN
         """.trimIndent()
         
-        val result = analyzer.analyze(ocr, 0L)
+        val result = analyze(ocr, 0L)
         
         assertEquals(DocumentType.INVOICE, result.documentType)
         assertEquals("SuperMarket Sp. z o.o.", result.entities.issuer)
@@ -90,7 +90,7 @@ class DocumentAnalyzerTest {
 
     @Test
     fun `should not turn generic document with issuer date and amount into confident smart result`() {
-        val result = analyzer.analyze(readFixture("other_with_issuer_date_amount.txt"), 0L)
+        val result = analyze(readFixture("other_with_issuer_date_amount.txt"), 0L)
 
         assertEquals(DocumentType.OTHER, result.documentType)
         assertTrue(
@@ -101,7 +101,7 @@ class DocumentAnalyzerTest {
 
     @Test
     fun `should suggest official warning name instead of bank name for German fine notice`() {
-        val result = analyzer.analyze(
+        val result = analyze(
             """
                 LAND BRANDENBURG
                 Zentrale Bußgeldstelle
@@ -123,7 +123,7 @@ class DocumentAnalyzerTest {
 
     @Test
     fun `should suggest official payment notice name instead of bank folder for parking notice`() {
-        val result = analyzer.analyze(
+        val result = analyze(
             """
                 PARKRAUM SERVICE
                 Zahlungsaufforderung
@@ -152,15 +152,15 @@ class DocumentAnalyzerTest {
             NIP 5210000000
             Data wystawienia 14.05.2026
         """.trimIndent()
-        val baseline = analyzer.analyze(ocr, 0L)
+        val baseline = analyze(ocr, 0L)
         val correctionMemoryRepository = BoostingCorrectionMemoryRepository()
         val boostedAnalyzer = createAnalyzer(correctionMemoryRepository)
 
         val boosted = boostedAnalyzer.analyzeWithCorrectionMemory(
-            ocrText = textCleaner.cleanToDocumentText(ocr),
-            createdAtMillis = 0L,
-            namingMode = DocumentNamingMode.PRIVATE,
-            detectedLanguage = null
+            DocumentAnalysisRequest(
+                ocrText = textCleaner.cleanToDocumentText(ocr),
+                createdAtMillis = 0L
+            )
         )
 
         assertEquals(SuggestionStrength.MEDIUM, baseline.recognitionStrength)
@@ -174,11 +174,18 @@ class DocumentAnalyzerTest {
         return DocumentIntelligenceManifest.readFixture(javaClass, name)
     }
 
+    private fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult =
+        analyzer.analyze(
+            DocumentAnalysisRequest(
+                ocrText = textCleaner.cleanToDocumentText(ocrText),
+                createdAtMillis = createdAtMillis
+            )
+        )
+
     private fun createAnalyzer(
         correctionMemoryRepository: CorrectionMemoryRepository? = null
     ): DocumentAnalyzer =
         DocumentAnalyzer(
-            textCleaner,
             OcrTextEntityReader.default(),
             DocumentCandidateExtractor(
                 DocumentTypeClassifier(),
