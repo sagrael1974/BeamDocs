@@ -16,12 +16,12 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         assertEquals(40, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.BANK))
         assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX))
-        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL))
+        assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.CAR))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
         assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
-        assertEquals(265, fixtures.size)
+        assertEquals(285, fixtures.size)
     }
 
     @Test
@@ -101,6 +101,29 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
                 setOf(
                     LocalSmartRecognitionPiiFlag.POLICY_IDENTIFIER,
                     LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                )
+            )
+        })
+    }
+
+    @Test
+    fun `medical corpus has balanced localized fixtures with restrictive sensitive data review`() {
+        val medicalFixtures = fixtures.filter {
+            LocalSmartRecognitionV1FixtureCorpus.groupFor(it) == LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL
+        }
+        val localizedFixtures = medicalFixtures.filter { it.language != LocalSmartRecognitionFixtureLanguage.EN }
+
+        assertEquals(10, medicalFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.PL })
+        assertEquals(10, medicalFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.DE })
+        assertTrue(localizedFixtures.all { fixture ->
+            fixture.piiFlags.containsAll(
+                setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.GOVERNMENT_ID,
+                    LocalSmartRecognitionPiiFlag.MEDICAL_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.PHONE,
                     LocalSmartRecognitionPiiFlag.DATE
                 )
             )

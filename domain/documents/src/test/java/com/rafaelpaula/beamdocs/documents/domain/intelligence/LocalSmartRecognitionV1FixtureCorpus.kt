@@ -442,6 +442,9 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
         }
 
     private fun medicalDocuments(): List<LocalSmartRecognitionFixture> =
+        englishMedicalDocuments() + polishMedicalDocuments() + germanMedicalDocuments()
+
+    private fun englishMedicalDocuments(): List<LocalSmartRecognitionFixture> =
         (1..15).map { index ->
             fixture(
                 group = "medical",
@@ -460,6 +463,66 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                     Visit date 2026-06-${day(index)}
                     Doctor note: routine consultation
                     Follow up recommended if symptoms change
+                """.trimIndent()
+            )
+        }
+
+    private fun polishMedicalDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "medical_pl",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.PL,
+                expectedType = DocumentType.MEDICAL,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:medical", "keyword:patient", "entity:date"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.GOVERNMENT_ID,
+                    LocalSmartRecognitionPiiFlag.MEDICAL_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.PHONE,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Klinika testowa — karta wizyty
+                    Pacjent testowy DEMO-PL-PERSON-${number(index)}
+                    PESEL testowy DEMO-PL-GOV-${number(index)}
+                    Numer historii choroby DEMO-PL-MED-${number(index)}
+                    Data wizyty 2026-11-${day(index)}
+                    Lekarz: konsultacja kontrolna
+                    Opłata za wizytę PLN ${smallAmount(index)}
+                    Telefon do rejestracji DEMO-PL-PHONE-${number(index)}
+                """.trimIndent()
+            )
+        }
+
+    private fun germanMedicalDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "medical_de",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.DE,
+                expectedType = DocumentType.MEDICAL,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:medical", "keyword:patient", "entity:date"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.PERSON,
+                    LocalSmartRecognitionPiiFlag.GOVERNMENT_ID,
+                    LocalSmartRecognitionPiiFlag.MEDICAL_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.PHONE,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Testpraxis — Besuchsbericht
+                    Patient Testperson DEMO-DE-PERSON-${number(index)}
+                    Ausweiskennung DEMO-DE-GOV-${number(index)}
+                    Patientenakte DEMO-DE-MED-${number(index)}
+                    Besuchsdatum 2026-11-${day(index)}
+                    Arzt: Routineuntersuchung und Diagnosehinweis
+                    Zuzahlung EUR ${smallAmount(index)}
+                    Telefon der Praxis DEMO-DE-PHONE-${number(index)}
                 """.trimIndent()
             )
         }
