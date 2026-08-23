@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -163,7 +164,12 @@ suspend fun showReminderSavedSnackbar(
     val result = snackbarHostState.showSnackbar(
         message = context.getString(notification.reminderSavedMessageRes()),
         actionLabel = context.getString(R.string.settings)
-            .takeIf { notification.offersNotificationSettings() }
+            .takeIf { notification.offersNotificationSettings() },
+        // Explicit, because Material3 turns an action label into SnackbarDuration.Indefinite:
+        // without this the confirmation hangs on screen until the action is tapped, and it
+        // carries no dismiss affordance to get rid of it. The reminder is already saved -
+        // the settings detour is an offer, not a decision the user has to make now.
+        duration = SnackbarDuration.Long
     )
     if (result == SnackbarResult.ActionPerformed && notification != null) {
         host.openSettings(notification)
