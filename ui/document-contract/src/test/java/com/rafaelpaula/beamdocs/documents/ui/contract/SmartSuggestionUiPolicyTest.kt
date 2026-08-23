@@ -207,6 +207,37 @@ class SmartSuggestionUiPolicyTest {
     }
 
     @Test
+    fun `matching name does not suppress an independent folder proposal`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = "Scan 2026-07-06",
+                proposedFolderName = "Invoices"
+            )
+        )
+
+        assertEquals(SmartPolicyReason.MatchesCurrentValue, decision.name.reason)
+        assertEquals(SmartActionAvailability.Applyable, decision.folder.availability)
+        assertEquals(SmartPresentation.ApplyFolder("Invoices"), decision.presentation)
+    }
+
+    @Test
+    fun `already filed folder does not suppress an independent name proposal`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = 0.91f,
+                suggestedName = "Invoice 2026",
+                proposedFolderName = "Invoices",
+                currentFolderId = 42L
+            )
+        )
+
+        assertEquals(SmartActionAvailability.Applyable, decision.name.availability)
+        assertEquals(SmartPolicyReason.AlreadyFiled, decision.folder.reason)
+        assertEquals(SmartPresentation.ApplyName("Invoice 2026"), decision.presentation)
+    }
+
+    @Test
     fun `actionable name and folder route through combined review`() {
         val decision = SmartSuggestionUiPolicy.evaluate(
             input(

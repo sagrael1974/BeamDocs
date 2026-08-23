@@ -220,41 +220,17 @@ object SmartSuggestionUiPolicy {
     }
 
     private fun evaluateName(input: SmartSuggestionUiInput): SmartFieldPolicy {
-        if (!input.ocrDone) return SmartFieldPolicy.hidden(SmartPolicyReason.OcrNotReady)
-        val suggested = input.suggestedName?.trim()?.takeIf { it.isNotBlank() }
-            ?: return SmartFieldPolicy.hidden(SmartPolicyReason.NoValue)
-        if (SmartSuggestionFingerprint.normalize(suggested) ==
-            SmartSuggestionFingerprint.normalize(input.currentName)
-        ) {
-            return SmartFieldPolicy.hidden(SmartPolicyReason.MatchesCurrentValue)
-        }
-        val band = SmartConfidenceBand.fromAnalysisConfidence(input.analysisConfidence)
-        if (band == SmartConfidenceBand.NONE) {
-            return SmartFieldPolicy.hidden(SmartPolicyReason.ConfidenceTooLow)
-        }
-        val fingerprint = SmartSuggestionFingerprint.forName(
-            suggestedName = suggested,
-            analysisConfidence = input.analysisConfidence,
-            source = input.analysisSource
+        return evaluateActionableField(
+            input = input,
+            value = input.suggestedName,
+            field = SmartSuggestionField.NAME,
+            blockedReason = { suggested ->
+                SmartPolicyReason.MatchesCurrentValue.takeIf {
+                    SmartSuggestionFingerprint.normalize(suggested) ==
+                        SmartSuggestionFingerprint.normalize(input.currentName)
+                }
+            }
         )
-        if (fingerprint.isRecordedIn(input.ignoredFingerprintKeys)) {
-            return SmartFieldPolicy.hidden(SmartPolicyReason.PreviouslyIgnored)
-        }
-        if (fingerprint.isRecordedIn(input.acceptedFingerprintKeys)) {
-            return SmartFieldPolicy.hidden(SmartPolicyReason.PreviouslyAccepted)
-        }
-        return when (band) {
-            SmartConfidenceBand.HIGH -> SmartFieldPolicy(
-                availability = SmartActionAvailability.Applyable,
-                reason = SmartPolicyReason.HighConfidence,
-                fingerprint = fingerprint
-            )
-            else -> SmartFieldPolicy(
-                availability = SmartActionAvailability.ReviewOnly,
-                reason = SmartPolicyReason.MediumConfidence,
-                fingerprint = fingerprint
-            )
-        }
     }
 
     /**
@@ -266,19 +242,39 @@ object SmartSuggestionUiPolicy {
         storageKey() in keys || legacyStorageKeys().any { it in keys }
 
     private fun evaluateFolder(input: SmartSuggestionUiInput): SmartFieldPolicy {
+        return evaluateActionableField(
+            input = input,
+            value = input.proposedFolderName,
+            field = SmartSuggestionField.FOLDER,
+            blockedReason = {
+                SmartPolicyReason.AlreadyFiled.takeIf { input.currentFolderId != null }
+            }
+        )
+    }
+
+    /**
+     * Shared confidence, decision-memory and action-availability evaluation for
+     * name and folder suggestions. Each caller supplies its own semantic block:
+     * a name can match the current value, while a folder can already be filed.
+     */
+    private fun evaluateActionableField(
+        input: SmartSuggestionUiInput,
+        value: String?,
+        field: SmartSuggestionField,
+        blockedReason: (String) -> SmartPolicyReason?
+    ): SmartFieldPolicy {
         if (!input.ocrDone) return SmartFieldPolicy.hidden(SmartPolicyReason.OcrNotReady)
-        val proposed = input.proposedFolderName?.trim()?.takeIf { it.isNotBlank() }
+        val suggested = value?.trim()?.takeIf { it.isNotBlank() }
             ?: return SmartFieldPolicy.hidden(SmartPolicyReason.NoValue)
-        if (input.currentFolderId != null) {
-            return SmartFieldPolicy.hidden(SmartPolicyReason.AlreadyFiled)
-        }
+        blockedReason(suggested)?.let(SmartFieldPolicy::hidden)?.let { return it }
         val band = SmartConfidenceBand.fromAnalysisConfidence(input.analysisConfidence)
         if (band == SmartConfidenceBand.NONE) {
             return SmartFieldPolicy.hidden(SmartPolicyReason.ConfidenceTooLow)
         }
-        val fingerprint = SmartSuggestionFingerprint.forFolder(
-            folderName = proposed,
-            analysisConfidence = input.analysisConfidence,
+        val fingerprint = SmartSuggestionFingerprint(
+            field = field,
+            normalizedValue = SmartSuggestionFingerprint.normalize(suggested),
+            confidenceBand = band,
             source = input.analysisSource
         )
         if (fingerprint.isRecordedIn(input.ignoredFingerprintKeys)) {
