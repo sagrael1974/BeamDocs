@@ -323,6 +323,9 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
         }
 
     private fun insuranceDocuments(): List<LocalSmartRecognitionFixture> =
+        englishInsuranceDocuments() + polishInsuranceDocuments() + germanInsuranceDocuments()
+
+    private fun englishInsuranceDocuments(): List<LocalSmartRecognitionFixture> =
         (1..15).map { index ->
             fixture(
                 group = "insurance",
@@ -341,6 +344,54 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                     Insurance period from 2026-04-${day(index)} to 2027-04-${day(index)}
                     Covered object household belongings
                     Annual premium EUR ${amount(index + 5)}
+                """.trimIndent()
+            )
+        }
+
+    private fun polishInsuranceDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "insurance_pl",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.PL,
+                expectedType = DocumentType.INSURANCE,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:insurance", "keyword:policy", "entity:date"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.POLICY_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Polisa ubezpieczeniowa
+                    Numer polisy DEMO-PL-POL-${number(index)}
+                    Okres ubezpieczenia 2026-10-${day(index)} do 2027-10-${day(index)}
+                    Przedmiot ochrony: wyposażenie mieszkania testowego
+                    Składka roczna PLN ${amount(index + 5)}
+                """.trimIndent()
+            )
+        }
+
+    private fun germanInsuranceDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "insurance_de",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.DE,
+                expectedType = DocumentType.INSURANCE,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:insurance", "keyword:policy", "entity:date"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.POLICY_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Versicherungsschein
+                    Versicherungsnummer DEMO-DE-POL-${number(index)}
+                    Versicherungszeitraum 2026-10-${day(index)} bis 2027-10-${day(index)}
+                    Versicherter Gegenstand: Test-Hausrat
+                    Jahresbeitrag EUR ${amount(index + 5)}
                 """.trimIndent()
             )
         }

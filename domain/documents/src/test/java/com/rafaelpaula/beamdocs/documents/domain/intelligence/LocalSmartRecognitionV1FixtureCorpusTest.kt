@@ -14,14 +14,14 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         assertEquals(50, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INVOICE))
         assertEquals(40, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.RECEIPT))
         assertEquals(40, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.BANK))
-        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE))
+        assertEquals(35, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.CAR))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
         assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
-        assertEquals(245, fixtures.size)
+        assertEquals(265, fixtures.size)
     }
 
     @Test
@@ -81,6 +81,25 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
             fixture.piiFlags.containsAll(
                 setOf(
                     LocalSmartRecognitionPiiFlag.FINANCIAL_ACCOUNT,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                )
+            )
+        })
+    }
+
+    @Test
+    fun `insurance corpus contains balanced Polish and German finance privacy fixtures`() {
+        val insuranceFixtures = fixtures.filter {
+            LocalSmartRecognitionV1FixtureCorpus.groupFor(it) == LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE
+        }
+
+        assertEquals(10, insuranceFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.PL })
+        assertEquals(10, insuranceFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.DE })
+        assertTrue(insuranceFixtures.filter { it.language != LocalSmartRecognitionFixtureLanguage.EN }.all { fixture ->
+            fixture.piiFlags.containsAll(
+                setOf(
+                    LocalSmartRecognitionPiiFlag.POLICY_IDENTIFIER,
                     LocalSmartRecognitionPiiFlag.AMOUNT,
                     LocalSmartRecognitionPiiFlag.DATE
                 )
