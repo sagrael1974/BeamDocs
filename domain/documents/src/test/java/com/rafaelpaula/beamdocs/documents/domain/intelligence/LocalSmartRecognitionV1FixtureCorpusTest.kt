@@ -11,7 +11,7 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
     fun `fixture corpus has expected slice 5 category counts`() {
         val counts = fixtures.groupingBy(LocalSmartRecognitionV1FixtureCorpus::groupFor).eachCount()
 
-        assertEquals(30, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INVOICE))
+        assertEquals(50, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INVOICE))
         assertEquals(20, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.RECEIPT))
         assertEquals(20, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.BANK))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE))
@@ -21,7 +21,26 @@ class LocalSmartRecognitionV1FixtureCorpusTest {
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
         assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
         assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
-        assertEquals(185, fixtures.size)
+        assertEquals(205, fixtures.size)
+    }
+
+    @Test
+    fun `invoice corpus contains balanced Polish and German synthetic fixtures`() {
+        val invoiceFixtures = fixtures.filter {
+            LocalSmartRecognitionV1FixtureCorpus.groupFor(it) == LocalSmartRecognitionV1FixtureCorpus.Group.INVOICE
+        }
+
+        assertEquals(10, invoiceFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.PL })
+        assertEquals(10, invoiceFixtures.count { it.language == LocalSmartRecognitionFixtureLanguage.DE })
+        assertTrue(invoiceFixtures.all { fixture ->
+            fixture.piiFlags.containsAll(
+                setOf(
+                    LocalSmartRecognitionPiiFlag.TAX_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                )
+            )
+        })
     }
 
     @Test

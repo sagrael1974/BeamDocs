@@ -83,6 +83,9 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
     }
 
     private fun invoices(): List<LocalSmartRecognitionFixture> =
+        englishInvoices() + polishInvoices() + germanInvoices()
+
+    private fun englishInvoices(): List<LocalSmartRecognitionFixture> =
         (1..30).map { index ->
             fixture(
                 group = "invoice",
@@ -103,6 +106,58 @@ internal object LocalSmartRecognitionV1FixtureCorpus {
                     Service bundle for local paperwork processing
                     Total amount EUR ${amount(index)}
                     Payment due within 14 days
+                """.trimIndent()
+            )
+        }
+
+    private fun polishInvoices(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "invoice_pl",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.PL,
+                expectedType = DocumentType.INVOICE,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:invoice", "entity:amount", "entity:date", "structure:payment"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.TAX_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Faktura VAT
+                    Faktura nr PL-DEMO-${number(index)}
+                    Data wystawienia 2026-10-${day(index)}
+                    NIP testowy DEMO-NIP-${number(index)}
+                    Usługa porządkowania dokumentów lokalnych
+                    Kwota do zapłaty PLN ${amount(index)}
+                    Termin płatności 14 dni
+                """.trimIndent()
+            )
+        }
+
+    private fun germanInvoices(): List<LocalSmartRecognitionFixture> =
+        (1..10).map { index ->
+            fixture(
+                group = "invoice_de",
+                index = index,
+                language = LocalSmartRecognitionFixtureLanguage.DE,
+                expectedType = DocumentType.INVOICE,
+                strength = SuggestionStrength.HIGH,
+                signals = setOf("keyword:invoice", "entity:amount", "entity:date", "structure:payment"),
+                piiFlags = setOf(
+                    LocalSmartRecognitionPiiFlag.TAX_IDENTIFIER,
+                    LocalSmartRecognitionPiiFlag.AMOUNT,
+                    LocalSmartRecognitionPiiFlag.DATE
+                ),
+                text = """
+                    Rechnung
+                    Rechnungsnummer DE-DEMO-${number(index)}
+                    Rechnungsdatum 2026-11-${day(index)}
+                    Umsatzsteuer-ID DEMO-USt-${number(index)}
+                    Leistung für lokale Dokumentenorganisation
+                    Rechnungsbetrag EUR ${amount(index)}
+                    Bitte zahlen Sie innerhalb von 14 Tagen
                 """.trimIndent()
             )
         }
