@@ -88,6 +88,7 @@ internal fun DocumentDetailScaffoldContent(
                     previewPdfState = chrome.previewPdfState,
                     ocrText = chrome.ocrText,
                     isPreparingShare = state.isPreparingShare,
+                    isSmartSuggestionHandled = success.isSmartSuggestionHandled,
                     detailChromeVisible = state.detailChromeVisible,
                     detailChromeAlpha = chrome.detailChromeAlpha
                 ),

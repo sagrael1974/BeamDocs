@@ -64,6 +64,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.categoryFolderName
 internal fun DetailDocumentControlPanel(
     document: DocumentDetailUiModel,
     isPreparingShare: Boolean,
+    isSmartSuggestionHandled: Boolean,
     enabled: Boolean,
     actions: DetailControlPanelActions,
     modifier: Modifier = Modifier
@@ -100,7 +101,7 @@ internal fun DetailDocumentControlPanel(
         // The analysis-summary gate stays in front of the policy: without a
         // visible issuer/type/date summary there is nothing to justify a
         // suggestion, no matter how confident the name or folder is.
-        if (suggestionGate.showSmartSuggestion && smartDecision.shouldShow) {
+        if (!isSmartSuggestionHandled && suggestionGate.showSmartSuggestion && smartDecision.shouldShow) {
             Box(modifier = Modifier.padding(horizontal = BeamUi.space20)) {
                 DetailSmartSuggestionRow(
                     presentation = smartDecision.presentation,

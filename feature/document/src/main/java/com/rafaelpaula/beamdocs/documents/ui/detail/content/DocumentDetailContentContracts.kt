@@ -16,6 +16,7 @@ internal data class DocumentDetailContentState(
     val previewPdfState: PdfViewerUiState,
     val ocrText: String?,
     val isPreparingShare: Boolean,
+    val isSmartSuggestionHandled: Boolean,
     val detailChromeVisible: Boolean,
     val detailChromeAlpha: Float
 )

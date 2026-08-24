@@ -371,6 +371,7 @@ private fun ColumnScope.DetailBottomSlot(
     DetailDocumentControlPanel(
         document = state.document,
         isPreparingShare = state.isPreparingShare,
+        isSmartSuggestionHandled = state.isSmartSuggestionHandled,
         enabled = state.detailChromeVisible && !isOcrPanelOpen,
         actions = DetailControlPanelActions(
             onSharePress = actions.onSharePress,

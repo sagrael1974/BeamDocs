@@ -6,7 +6,12 @@ sealed class DocumentDetailUiState {
     data object Loading : DocumentDetailUiState()
     data class Success(
         val document: DocumentDetailUiModel,
-        val isCreatingA4Copy: Boolean = false
+        val isCreatingA4Copy: Boolean = false,
+        /**
+         * Keeps a completed Smart review from briefly reappearing while the
+         * document and its persisted decision memory refresh independently.
+         */
+        val isSmartSuggestionHandled: Boolean = false
     ) : DocumentDetailUiState()
     data object FileNotFound : DocumentDetailUiState()
     data class Error(val message: String) : DocumentDetailUiState()

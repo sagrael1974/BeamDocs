@@ -86,6 +86,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -1075,6 +1076,9 @@ class DocumentDetailViewModelTest {
                 ignoredFingerprintKeys = settingsRepository.ignoredSmartKeys[7L].orEmpty()
             )
         )
+        assertTrue(
+            (viewModel.uiState.value as DocumentDetailUiState.Success).isSmartSuggestionHandled
+        )
         assertFalse(decision.shouldShow)
         assertEquals(SmartPolicyReason.PreviouslyIgnored, decision.name.reason)
         assertEquals(SmartPolicyReason.PreviouslyIgnored, decision.folder.reason)
@@ -1328,6 +1332,9 @@ class DocumentDetailViewModelTest {
                 SmartSuggestionFingerprint.forFolder("Invoices", 0.91f).storageKey()
             ),
             settingsRepository.acceptedSmartKeys[7L].orEmpty()
+        )
+        assertTrue(
+            (viewModel.uiState.value as DocumentDetailUiState.Success).isSmartSuggestionHandled
         )
     }
 

@@ -146,6 +146,22 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
+    fun `confirming or correcting the suggestion hides the strip immediately`() {
+        listOf(PostScanSheetDecision.Confirmed, PostScanSheetDecision.Corrected).forEach {
+            decision ->
+            assertEquals(
+                PostScanSmartStripRole.Hidden,
+                postScanSmartStripRole(
+                    state = PostScanSmartSuggestionState.Suggested,
+                    sheetDecision = decision,
+                    policyAllowsStrip = true,
+                    hasSuggestionOrAnalyzing = true
+                )
+            )
+        }
+    }
+
+    @Test
     fun `strip is Hidden with nothing to show and no analysis`() {
         val role = postScanSmartStripRole(
             state = PostScanSmartSuggestionState.Suggested,

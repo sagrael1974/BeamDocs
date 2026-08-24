@@ -67,6 +67,7 @@ class DocumentDetailViewModel @Inject constructor(
     private var documentObserverJob: Job? = null
     private var isCreatingA4Copy: Boolean = false
     private var isSavingPostScanReview: Boolean = false
+    private var handledSmartSuggestionDocumentId: Long? = null
 
     internal val workspaceTelemetry: DocumentWorkspaceTelemetry
         get() = telemetry.workspace
@@ -89,6 +90,9 @@ class DocumentDetailViewModel @Inject constructor(
         }
 
         flowId = "doc_$id"
+        if (observedDocumentId != id) {
+            handledSmartSuggestionDocumentId = null
+        }
         observedDocumentId = id
         observedDocumentResolvesReadableThumbnail = resolveReadableThumbnail
         documentObserverJob?.cancel()
@@ -188,16 +192,22 @@ class DocumentDetailViewModel @Inject constructor(
             }
 
             is DocumentDetailAction.ApplySmartEditedSuggestion -> withDoc { doc ->
-                smartActions.applyEditedSuggestion(eventEmitter, doc, action)
+                val result = smartActions.applyEditedSuggestion(eventEmitter, doc, action)
+                if (result == SmartOrganizationResult.Applied) {
+                    markSmartSuggestionHandled(doc.id)
+                }
             }
 
             is DocumentDetailAction.IgnoreSmartSuggestion -> withDoc { doc ->
-                smartActions.ignoreSuggestion(
+                val result = smartActions.ignoreSuggestion(
                     events = eventEmitter,
                     doc = doc,
                     proposedFolderName = action.proposedFolderName,
                     suggestedName = action.suggestedName
                 )
+                if (result == SmartOrganizationResult.Applied) {
+                    markSmartSuggestionHandled(doc.id)
+                }
             }
 
             is DocumentDetailAction.IgnoreSmartName -> withDoc { doc ->
@@ -307,7 +317,19 @@ class DocumentDetailViewModel @Inject constructor(
     private fun orphanDocumentId(): Long? = flowId.removePrefix("doc_").toLongOrNull()
 
     private fun successState(document: DocumentDetailUiModel) =
-        DocumentDetailUiState.Success(document, isCreatingA4Copy = isCreatingA4Copy)
+        DocumentDetailUiState.Success(
+            document = document,
+            isCreatingA4Copy = isCreatingA4Copy,
+            isSmartSuggestionHandled = handledSmartSuggestionDocumentId == document.id
+        )
+
+    private fun markSmartSuggestionHandled(documentId: Long) {
+        handledSmartSuggestionDocumentId = documentId
+        val current = _uiState.value as? DocumentDetailUiState.Success ?: return
+        if (current.document.id == documentId) {
+            _uiState.value = current.copy(isSmartSuggestionHandled = true)
+        }
+    }
 
     private fun withDoc(block: suspend (DocumentDetailUiModel) -> Unit) {
         val doc = currentDoc() ?: return

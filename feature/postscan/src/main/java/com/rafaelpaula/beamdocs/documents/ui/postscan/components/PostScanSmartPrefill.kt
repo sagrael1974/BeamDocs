@@ -224,9 +224,10 @@ internal fun postScanAllowsSmartStrip(state: PostScanSmartSuggestionState): Bool
 /**
  * The single Smart strip is shown ([Smart]) when there is something to review or
  * analysis is running, unless the review was dismissed for this session, the
- * suggestion was rejected in the sheet, or the shared visibility policy has gated
- * a decided (previously ignored/accepted) full-OCR suggestion out ([Slice 7]).
- * Rejection hides the strip immediately so the rejected suggestion does not linger.
+ * user made a terminal decision in the sheet, or the shared visibility policy
+ * has gated a decided (previously ignored/accepted) full-OCR suggestion out
+ * ([Slice 7]). A completed review hides the strip immediately so an already
+ * handled suggestion does not linger.
  *
  * @param policyAllowsStrip result of the shared [SmartSuggestionUiPolicy] gate,
  *   already OR'd with the bypass reasons (pre-save header without fingerprints,
@@ -256,7 +257,7 @@ internal fun postScanSmartStripRole(
     hasSuggestionOrAnalyzing: Boolean
 ): PostScanSmartStripRole = when {
     state == PostScanSmartSuggestionState.Dismissed -> PostScanSmartStripRole.Hidden
-    sheetDecision == PostScanSheetDecision.Rejected -> PostScanSmartStripRole.Hidden
+    sheetDecision != PostScanSheetDecision.None -> PostScanSmartStripRole.Hidden
     !policyAllowsStrip -> PostScanSmartStripRole.Hidden
     hasSuggestionOrAnalyzing -> PostScanSmartStripRole.Smart
     else -> PostScanSmartStripRole.Hidden

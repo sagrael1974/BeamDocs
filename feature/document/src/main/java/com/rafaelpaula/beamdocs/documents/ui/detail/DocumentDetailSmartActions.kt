@@ -95,7 +95,7 @@ class DocumentDetailSmartActions @Inject constructor(
         failureCode: String,
         failureMessage: Int? = R.string.error_apply_suggestion_failed,
         appliedEvent: DocumentDetailEvent? = DocumentDetailEvent.SmartSuggestionApplied
-    ) {
+    ): SmartOrganizationResult {
         when (this) {
             SmartOrganizationResult.Applied -> appliedEvent?.let { events.send(it) }
             SmartOrganizationResult.NoOp -> Unit
@@ -104,5 +104,6 @@ class DocumentDetailSmartActions @Inject constructor(
                 failureMessage?.let { events.send(DocumentDetailEvent.ShowError(it)) }
             }
         }
+        return this
     }
 }
