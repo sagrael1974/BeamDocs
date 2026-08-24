@@ -137,7 +137,8 @@ enum class SmartNamingShadowStatsSchema(
     V1(version = 1, label = "smart_naming_shadow_v1"),
     V2_LAYOUT_AWARE_FIELDS(version = 2, label = "smart_naming_shadow_v2_layout_aware_fields"),
     V3_PRIVACY_EVALUATOR_PRECISION(version = 3, label = "smart_naming_shadow_v3_privacy_evaluator_precision"),
-    V4_UI_NAME_LANGUAGE(version = 4, label = "smart_naming_shadow_v4_ui_name_language")
+    V4_UI_NAME_LANGUAGE(version = 4, label = "smart_naming_shadow_v4_ui_name_language"),
+    V5_ISSUER_EXTRACTION_RULES(version = 5, label = "smart_naming_shadow_v5_issuer_extraction_rules")
 }
 
 data class SmartNamingShadowStatsPeriod(

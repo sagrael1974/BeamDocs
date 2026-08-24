@@ -88,6 +88,33 @@ class SmartNamingShadowStatsRecorder @Inject constructor() {
     /** Restores only aggregate counters from the local diagnostic store at process start. */
     @Synchronized
     fun restore(snapshot: SmartNamingShadowStatsSnapshot) {
+        replaceWith(snapshot)
+        publishSnapshot()
+    }
+
+    /**
+     * Adds the persisted process baseline without discarding events captured while DataStore loads.
+     * This is only for singleton process-start initialization; callers must not merge the same
+     * persisted snapshot more than once.
+     */
+    @Synchronized
+    fun mergePersistedBaseline(snapshot: SmartNamingShadowStatsSnapshot): SmartNamingShadowStatsSnapshot {
+        SmartNamingShadowEvent.entries.forEach { event ->
+            eventCounts[event] = (eventCounts[event] ?: 0) + (snapshot.eventCounts[event] ?: 0)
+        }
+        decisionCount += snapshot.decisionCount
+        privacyLeakageCount += snapshot.aggregateCounts.privacyLeakageCount
+        identifierLeakageCount += snapshot.leakageMetrics.identifierLeakageCount
+        personNameLeakageCount += snapshot.leakageMetrics.personNameLeakageCount
+        forbiddenAmountInNameCount += snapshot.leakageMetrics.forbiddenAmountInNameCount
+        safeSuggestionCount += snapshot.aggregateCounts.safeSuggestionCount
+        candidateFieldCount += snapshot.aggregateCounts.candidateFieldCount
+        suppressedFieldCount += snapshot.aggregateCounts.suppressedFieldCount
+        publishSnapshot()
+        return snapshot()
+    }
+
+    private fun replaceWith(snapshot: SmartNamingShadowStatsSnapshot) {
         eventCounts.clear()
         SmartNamingShadowEvent.entries.forEach { event ->
             eventCounts[event] = snapshot.eventCounts[event] ?: 0
@@ -100,7 +127,6 @@ class SmartNamingShadowStatsRecorder @Inject constructor() {
         safeSuggestionCount = snapshot.aggregateCounts.safeSuggestionCount
         candidateFieldCount = snapshot.aggregateCounts.candidateFieldCount
         suppressedFieldCount = snapshot.aggregateCounts.suppressedFieldCount
-        publishSnapshot()
     }
 
     private fun publishSnapshot() {

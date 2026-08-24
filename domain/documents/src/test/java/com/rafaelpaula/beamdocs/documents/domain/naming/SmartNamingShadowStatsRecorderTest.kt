@@ -112,6 +112,22 @@ class SmartNamingShadowStatsRecorderTest {
         assertFalse(restored.snapshot().toString().contains("Receipt 2026-05-14"))
     }
 
+    @Test
+    fun `merging persisted baseline preserves events captured before initialization completes`() {
+        val recorder = SmartNamingShadowStatsRecorder()
+        recorder.recordEvent(SmartNamingShadowEvent.APPLIED)
+
+        val persisted = SmartNamingShadowStatsRecorder().apply {
+            recordEvent(SmartNamingShadowEvent.SHOWN)
+            recordEvent(SmartNamingShadowEvent.SHOWN)
+        }.snapshot()
+
+        val merged = recorder.mergePersistedBaseline(persisted)
+
+        assertEquals(1, merged.eventCounts[SmartNamingShadowEvent.APPLIED])
+        assertEquals(2, merged.eventCounts[SmartNamingShadowEvent.SHOWN])
+    }
+
     private fun field(
         value: String,
         fieldKey: String,

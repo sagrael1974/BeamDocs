@@ -18,7 +18,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -36,7 +35,7 @@ class DataStoreSmartNamingShadowStatsRepository @Inject constructor(
     dispatchers: CoroutineDispatchers
 ) : SmartNamingShadowStatsRepository {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
-    private val currentSchema = SmartNamingShadowStatsSchema.V4_UI_NAME_LANGUAGE
+    private val currentSchema = SmartNamingShadowStatsSchema.V5_ISSUER_EXTRACTION_RULES
 
     override val historyFlow: Flow<SmartNamingShadowStatsHistory> = context.dataStore.data.map { preferences ->
         decodeHistory(preferences[HISTORY_KEY]) ?: emptyHistory()
@@ -45,7 +44,7 @@ class DataStoreSmartNamingShadowStatsRepository @Inject constructor(
     init {
         scope.launch {
             initialize()
-            recorder.snapshots.drop(1).collect { snapshot -> persistCurrent(snapshot) }
+            recorder.snapshots.collect { snapshot -> persistCurrent(snapshot) }
         }
     }
 
@@ -62,12 +61,13 @@ class DataStoreSmartNamingShadowStatsRepository @Inject constructor(
                         archived = archived
                     )
                 }
-                else -> existing
+                else -> existing.copy(
+                    current = existing.current.copy(
+                        snapshot = recorder.mergePersistedBaseline(existing.current.snapshot)
+                    )
+                )
             }
             preferences[HISTORY_KEY] = encodeHistory(history)
-            if (existing?.current?.statsSchemaVersion == currentSchema.version) {
-                recorder.restore(history.current.snapshot)
-            }
         }
     }
 
