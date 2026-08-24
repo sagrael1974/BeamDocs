@@ -75,9 +75,14 @@ internal fun PostScanReviewTopBar(
  * without requiring a folder proposal.
  */
 internal fun postScanReviewTopBarTitle(
+    draftName: String?,
+    draftNameWasExplicitlySelected: Boolean,
+    baselineName: String?,
     fullOcrSuggestedName: String?,
     preSaveHeaderSuggestedName: String?
-): String? = fullOcrSuggestedName.cleanTopBarTitle()
+): String? = draftName.cleanTopBarTitle()
+    ?.takeIf { draftNameWasExplicitlySelected || it != baselineName?.trim() }
+    ?: fullOcrSuggestedName.cleanTopBarTitle()
     ?: preSaveHeaderSuggestedName.cleanTopBarTitle()
 
 private fun String?.cleanTopBarTitle(): String? =

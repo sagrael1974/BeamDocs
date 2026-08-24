@@ -25,7 +25,8 @@ internal fun PostScanReviewContent(
     state: PostScanReviewScreenState,
     actions: PostScanReviewActions,
     sheets: PostScanReviewSheetStates,
-    previewViewModel: PostScanPreviewViewModel
+    previewViewModel: PostScanPreviewViewModel,
+    onDraftNameChanged: (name: String, wasExplicitlySelected: Boolean) -> Unit
 ) {
     val draft = rememberPostScanReviewDraftStates(document)
     val overlays = rememberPostScanReviewOverlayStates(document)
@@ -45,6 +46,10 @@ internal fun PostScanReviewContent(
         smartSheetDecision = draft.smartSheetDecision,
         selectedDueDateIso = draft.selectedDueDateIso
     )
+
+    LaunchedEffect(document.id, draft.name, draft.nameWasExplicitlySelected) {
+        onDraftNameChanged(draft.name, draft.nameWasExplicitlySelected)
+    }
 
     LaunchedEffect(state.createdFolderId) {
         val folderId = state.createdFolderId ?: return@LaunchedEffect

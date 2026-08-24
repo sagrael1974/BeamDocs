@@ -29,8 +29,9 @@ class PostScanSmartPrefillTest {
         // The screen owns the document info, the review body owns the Smart sheet
         // and the strip that opens it lives in the form column, so the wiring
         // spans four files.
-        val source = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt"
+        val screenContentSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "PostScanReviewScreenContent.kt"
         )
         val overlayStatesSource = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
@@ -49,10 +50,30 @@ class PostScanSmartPrefillTest {
         assertTrue(
             contentSource.contains("onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true }")
         )
-        assertTrue(source.contains("onDocumentInfo = { sheets.showDetailsSheet = true }"))
+        assertTrue(screenContentSource.contains("onDocumentInfo = { sheets.showDetailsSheet = true }"))
         // The strip has exactly one destination, and it is the Smart sheet.
         assertTrue(formColumnSource.contains("onOpenSheet = actions.onOpenSmartSheet"))
         assertFalse(formColumnSource.contains("onDocumentInfo"))
+    }
+
+    @Test
+    fun `post scan review propagates the live draft title into the scaffold`() {
+        val contentSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "content/PostScanReviewContent.kt"
+        )
+        val screenContentSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "PostScanReviewScreenContent.kt"
+        )
+
+        assertTrue(
+            contentSource.contains(
+                "onDraftNameChanged(draft.name, draft.nameWasExplicitlySelected)"
+            )
+        )
+        assertTrue(screenContentSource.contains("onDraftNameChanged = { name, wasExplicitlySelected ->"))
+        assertTrue(screenContentSource.contains("draftNameWasExplicitlySelected = wasExplicitlySelected"))
     }
 
     @Test

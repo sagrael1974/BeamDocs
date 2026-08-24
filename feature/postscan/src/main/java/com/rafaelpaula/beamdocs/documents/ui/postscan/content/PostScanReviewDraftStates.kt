@@ -24,6 +24,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSu
 @Stable
 internal class PostScanReviewDraftStates(
     nameState: MutableState<String>,
+    nameExplicitlySelectedState: MutableState<Boolean>,
     folderIdState: MutableState<Long?>,
     nameAutoAppliedState: MutableState<Boolean>,
     folderAutoAppliedState: MutableState<Boolean>,
@@ -32,6 +33,7 @@ internal class PostScanReviewDraftStates(
     dueDateIsoState: MutableState<String?>
 ) {
     var name by nameState
+    var nameWasExplicitlySelected by nameExplicitlySelectedState
     var selectedFolderId by folderIdState
     var smartNameAutoApplied by nameAutoAppliedState
     var smartFolderAutoApplied by folderAutoAppliedState
@@ -52,6 +54,7 @@ internal fun rememberPostScanReviewDraftStates(
     nameState = remember(document.id, document.displayName) {
         mutableStateOf(document.displayName)
     },
+    nameExplicitlySelectedState = remember(document.id) { mutableStateOf(false) },
     folderIdState = remember(document.id, document.folderId) {
         mutableStateOf(document.folderId)
     },

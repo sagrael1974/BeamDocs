@@ -1,11 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -15,14 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
@@ -32,19 +24,10 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSe
 import com.rafaelpaula.beamdocs.documents.ui.contract.handleOpen
 import com.rafaelpaula.beamdocs.documents.ui.contract.handlePrint
 import com.rafaelpaula.beamdocs.documents.ui.contract.handleShare
-import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.onSaveRequested
 import com.rafaelpaula.beamdocs.documents.ui.contract.showReminderSavedSnackbar
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.ErrorContent
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.LoadingContent
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSnackbarHost
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewTopBar
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanReviewTopBarTitle
-import com.rafaelpaula.beamdocs.documents.ui.postscan.content.PostScanReviewContent
-import com.rafaelpaula.beamdocs.documents.ui.postscan.content.PostScanReviewSheetStates
-import com.rafaelpaula.beamdocs.documents.ui.postscan.content.rememberPostScanReviewSheetStates
 
 private fun DocumentDetailUiState.timelineName(): String = when (this) {
     DocumentDetailUiState.Loading -> "Loading"
@@ -52,7 +35,6 @@ private fun DocumentDetailUiState.timelineName(): String = when (this) {
     is DocumentDetailUiState.Error -> "Error"
     is DocumentDetailUiState.FileNotFound -> "FileNotFound"
 }
-
 @Composable
 fun PostScanReviewRoute(
     documentId: Long,
@@ -338,72 +320,5 @@ private fun rememberPostScanReviewActions(
             onDismissDiscardConfirmation = { progress.showExitDiscardDialog = false },
             onReady = lifecycle.onReady
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PostScanReviewScreen(
-    state: PostScanReviewScreenState,
-    actions: PostScanReviewActions,
-    snackbarHostState: SnackbarHostState,
-    previewViewModel: PostScanPreviewViewModel
-) {
-    val palette = postScanPalette()
-    val sheets: PostScanReviewSheetStates = rememberPostScanReviewSheetStates()
-    val document = (state.uiState as? DocumentDetailUiState.Success)?.document
-    Scaffold(
-        containerColor = palette.bg,
-        topBar = {
-            PostScanReviewTopBar(
-                recognizedName = postScanReviewTopBarTitle(
-                    fullOcrSuggestedName = document?.suggestedName,
-                    preSaveHeaderSuggestedName = state.preSaveHeaderRecognition
-                        .result
-                        ?.safeSuggestedName
-                ),
-                showActions = document != null,
-                onBack = actions.onBack,
-                onAddReminder = {
-                    sheets.openReminderSheet(null, DocumentReminderSource.MANUAL)
-                },
-                onPrint = actions.onPrint,
-                onDocumentInfo = { sheets.showDetailsSheet = true },
-                onDiscard = actions.onRequestDiscardConfirmation
-            )
-        },
-        snackbarHost = {
-            PostScanReviewSnackbarHost(
-                hostState = snackbarHostState,
-                reserveBottomBar = state.uiState is DocumentDetailUiState.Success
-            )
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            when (val current = state.uiState) {
-                is DocumentDetailUiState.Loading -> LoadingContent()
-                is DocumentDetailUiState.FileNotFound -> if (state.isSaving) {
-                    LoadingContent()
-                } else {
-                    ErrorContent(stringResource(R.string.error_file_missing))
-                }
-                is DocumentDetailUiState.Error -> if (state.isSaving) {
-                    LoadingContent()
-                } else {
-                    ErrorContent(current.message)
-                }
-                is DocumentDetailUiState.Success -> PostScanReviewContent(
-                    document = current.document,
-                    state = state,
-                    actions = actions,
-                    sheets = sheets,
-                    previewViewModel = previewViewModel
-                )
-            }
-        }
     }
 }
