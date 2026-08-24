@@ -18,15 +18,22 @@ import androidx.compose.runtime.setValue
 internal class PostScanReviewProgress(
     savingState: MutableState<Boolean>,
     leavingState: MutableState<Boolean>,
+    creatingFolderState: MutableState<Boolean>,
     createdFolderIdState: MutableState<Long?>,
     exitDiscardDialogState: MutableState<Boolean>
 ) {
     var isSaving by savingState
     var isLeaving by leavingState
+    var isCreatingFolder by creatingFolderState
     var createdFolderId by createdFolderIdState
     var showExitDiscardDialog by exitDiscardDialogState
 
-    val isBusy: Boolean get() = isSaving || isLeaving
+    /**
+     * The folder result must be written to the review draft before save/discard
+     * can continue. Otherwise a quick Save could commit the document without
+     * the folder the user explicitly confirmed.
+     */
+    val isBusy: Boolean get() = isSaving || isLeaving || isCreatingFolder
 
     /** The review is over; the host decides where the user lands. */
     fun startLeaving() {
@@ -36,6 +43,10 @@ internal class PostScanReviewProgress(
     fun cancelExit() {
         isSaving = false
         isLeaving = false
+    }
+
+    fun finishFolderCreation() {
+        isCreatingFolder = false
     }
 }
 
@@ -51,6 +62,7 @@ internal fun rememberPostScanReviewProgress(
 ): PostScanReviewProgress = PostScanReviewProgress(
     savingState = remember(documentId) { mutableStateOf(false) },
     leavingState = remember(documentId) { mutableStateOf(false) },
+    creatingFolderState = remember(documentId) { mutableStateOf(false) },
     createdFolderIdState = remember { mutableStateOf<Long?>(null) },
     exitDiscardDialogState = remember(reviewDocumentId) { mutableStateOf(false) }
 )

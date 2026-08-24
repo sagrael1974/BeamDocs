@@ -208,12 +208,7 @@ class DocumentNameGenerator @Inject constructor(
     }
 
     private fun sanitizeIssuer(value: String): String {
-        val sanitized = sanitize(value)
-        return when {
-            sanitized.contains("BNP PARIBAS", ignoreCase = true) -> "BNP PARIBAS"
-            sanitized.contains(Regex("(?i)\\bING[-\\s]?(?:DiBa|DiBo|DiRo)?\\b")) -> "ING"
-            else -> sanitized
-        }
+        return KnownIssuerOverrides.canonicalizeBankIssuer(value) ?: sanitize(value)
     }
 
     private fun sanitizedDocumentNumber(value: String): String =

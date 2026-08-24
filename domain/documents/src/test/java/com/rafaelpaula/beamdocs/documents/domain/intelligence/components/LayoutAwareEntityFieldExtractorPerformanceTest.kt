@@ -9,10 +9,9 @@ import org.junit.Test
 /**
  * Slice 4a performance gate.
  *
- * The plan names `qa/signatures/native_45p.pdf` and a synthetic 60-page input with a repeated
- * layout of the same class. Those PDFs live outside version control and `:domain:documents` is a
- * pure JVM module without a PDF text extractor, so the gate reproduces their shape as
- * `OcrDocumentText`: the same repeated invoice layout at 45 and 60 pages.
+ * The extractor receives canonical OCR text rather than a PDF. This gate therefore measures the
+ * actual boundary it owns: a 45-page and 60-page canonical layout with the same shape as the QA
+ * documents. PDF render/OCR timing belongs to the Android OCR integration gate.
  *
  * Baseline is the same layout at three pages, which is exactly the page budget of
  * [LayoutAwareEntityFieldExtractor]. The page, line and candidate budgets are what make the

@@ -1,5 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
+import java.text.Normalizer
+import java.util.Locale
+
 /**
  * Bounded, data-only issuer overrides.
  *
@@ -63,6 +66,12 @@ internal object KnownIssuerOverrides {
     }
 
     val overrides: List<Override> = listOf(
+        Override(
+            id = "bank_bnp_paribas",
+            category = Category.BANK,
+            canonicalName = "BNP PARIBAS",
+            anyOfTokens = listOf("bnp paribas")
+        ),
         Override(
             id = "bank_ing",
             category = Category.BANK,
@@ -186,4 +195,19 @@ internal object KnownIssuerOverrides {
     }
 
     fun resolve(matchingReady: String): Override? = overrides.firstOrNull { it.matches(matchingReady) }
+
+    /** Reuses the bounded bank-alias catalog outside OCR extraction. */
+    fun canonicalizeBankIssuer(value: String): String? =
+        overrides
+            .asSequence()
+            .filter { it.category == Category.BANK }
+            .firstOrNull { it.matches(value.toMatchingReady()) }
+            ?.canonicalName
+
+    private fun String.toMatchingReady(): String =
+        Normalizer.normalize(this.replace("ł", "l").replace("Ł", "l"), Normalizer.Form.NFD)
+            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+            .lowercase(Locale.ROOT)
+            .replace(Regex("\\s+"), " ")
+            .trim()
 }

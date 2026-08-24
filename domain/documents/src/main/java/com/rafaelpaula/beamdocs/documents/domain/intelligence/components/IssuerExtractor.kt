@@ -146,7 +146,7 @@ class IssuerExtractor @Inject constructor() {
         var score = line.count { it.isUpperCase() } * 2
         if (line.contains(COMPANY_SUFFIX)) score += 10
         if (line.contains(Regex("(?i)\\b(inc\\.?|llc|limited)\\b"))) score += 8
-        if (lower.contains("bank") || lower.contains("bnp") || lower.contains("paribas")) score += 12
+        if (lower.contains("bank")) score += 12
         if (lower.contains("biuro") || lower.contains("zarzad") || lower.contains("zarząd")) score += 8
         if (lower.contains("nieruchomosci") || lower.contains("nieruchomości")) score += 8
         if (lower.contains("wspolnota") || lower.contains("wspólnota")) score += 8

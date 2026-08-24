@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.KnownIssuerOverrides
 import java.text.Normalizer
 import java.util.Locale
 
@@ -40,7 +41,7 @@ object CorrectionMemoryKeyNormalizer {
             .replace(Regex("\\s+"), " ")
             .trim()
 
-        if (normalized.contains("BNP PARIBAS")) return "BNP PARIBAS"
+        KnownIssuerOverrides.canonicalizeBankIssuer(normalized)?.let { return it }
         if (normalized.contains("PANDA MED")) return "PANDA MED"
 
         suffixes.forEach { suffix ->

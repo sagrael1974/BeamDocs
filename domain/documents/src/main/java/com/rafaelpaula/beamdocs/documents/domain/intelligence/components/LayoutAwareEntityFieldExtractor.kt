@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import com.rafaelpaula.beamdocs.documents.domain.naming.FieldCandidate
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
@@ -47,19 +48,32 @@ class LayoutAwareEntityFieldExtractor @Inject constructor(
             ?.value
 
     private fun OcrDocumentText.withLayoutCandidateBudget(): OcrDocumentText {
-        val permittedPages = lines
-            .map { it.pageIndex ?: FIRST_PAGE_INDEX }
-            .distinct()
-            .sorted()
-            .take(MAX_PAGES)
-            .toSet()
+        val permittedPages = linkedSetOf<Int>()
         val linesPerPage = mutableMapOf<Int, Int>()
-        val boundedLines = lines.filter { line ->
+        val boundedLines = ArrayList<OcrTextLine>(MAX_PAGES * MAX_LINES_PER_PAGE)
+
+        // Canonical OCR reading order is page-major. Stop as soon as the first
+        // three pages are complete instead of scanning every line of a long PDF.
+        for (line in lines) {
             val pageIndex = line.pageIndex ?: FIRST_PAGE_INDEX
-            if (pageIndex !in permittedPages) return@filter false
-            val accepted = linesPerPage.getOrDefault(pageIndex, 0) < MAX_LINES_PER_PAGE
-            if (accepted) linesPerPage[pageIndex] = linesPerPage.getOrDefault(pageIndex, 0) + 1
-            accepted
+            if (pageIndex !in permittedPages) {
+                if (permittedPages.size == MAX_PAGES) break
+                permittedPages += pageIndex
+            }
+
+            val acceptedLineCount = linesPerPage.getOrDefault(pageIndex, 0)
+            if (acceptedLineCount < MAX_LINES_PER_PAGE) {
+                boundedLines += line
+                linesPerPage[pageIndex] = acceptedLineCount + 1
+            }
+
+            val allPermittedPagesFull = permittedPages.size == MAX_PAGES &&
+                permittedPages.all { linesPerPage.getOrDefault(it, 0) >= MAX_LINES_PER_PAGE }
+            if ((line.pageIndex == null && linesPerPage.getValue(FIRST_PAGE_INDEX) >= MAX_LINES_PER_PAGE) ||
+                allPermittedPagesFull
+            ) {
+                break
+            }
         }
         return copy(lines = boundedLines)
     }

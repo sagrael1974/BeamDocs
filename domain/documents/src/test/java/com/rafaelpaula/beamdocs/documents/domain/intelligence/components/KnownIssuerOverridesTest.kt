@@ -26,6 +26,15 @@ class KnownIssuerOverridesTest {
     }
 
     @Test
+    fun `bank aliases keep their canonical name outside OCR extraction`() {
+        assertEquals(
+            "BNP PARIBAS",
+            KnownIssuerOverrides.canonicalizeBankIssuer("BNP PARIBAS BANK POLSKA S.A.")
+        )
+        assertEquals("ING", KnownIssuerOverrides.canonicalizeBankIssuer("Die ING-DiBo AG"))
+    }
+
+    @Test
     fun `override budget stays within the category limit`() {
         val overBudget = KnownIssuerOverrides.overrides
             .groupingBy { it.category }
@@ -140,6 +149,14 @@ class KnownIssuerOverridesTest {
          * fixture carries a person, address, account or identifier value.
          */
         val OVERRIDE_FIXTURES = listOf(
+            OverrideFixture(
+                overrideId = "bank_bnp_paribas",
+                text = """
+                    BNP PARIBAS BANK POLSKA S.A.
+                    Dyspozycja wkladow
+                    Data 2026-02-04
+                """.trimIndent()
+            ),
             OverrideFixture(
                 overrideId = "bank_ing",
                 text = """

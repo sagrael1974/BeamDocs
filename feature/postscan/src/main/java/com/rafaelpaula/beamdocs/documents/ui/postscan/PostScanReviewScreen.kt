@@ -154,7 +154,7 @@ private fun PostScanReviewSessionEffects(
         controller.loadDocument(documentId)
     }
 
-    LaunchedEffect(documentId, uiState, progress.isSaving, progress.isLeaving) {
+    LaunchedEffect(documentId, uiState, progress.isSaving, progress.isLeaving, progress.isCreatingFolder) {
         if (progress.isBusy) return@LaunchedEffect
         DebugTimelineLogger.mark("postscan.ui_state", "state" to uiState.timelineName())
         val isTerminalError = when (uiState) {
@@ -234,6 +234,7 @@ private fun PostScanReviewEvents(
                     navigation.onNavigateToPaywall(event.source)
                 }
                 is DocumentDetailEvent.ShowError -> {
+                    progress.finishFolderCreation()
                     progress.cancelExit()
                     lifecycle.onExitCancelled()
                     val result = snackbarHostState.showSnackbar(
@@ -297,9 +298,15 @@ private fun rememberPostScanReviewActions(
                 }
             },
             onCreateFolder = { name ->
-                controller.onAction(DocumentDetailAction.CreateFolder(name))
+                if (!progress.isBusy) {
+                    progress.isCreatingFolder = true
+                    controller.onAction(DocumentDetailAction.CreateFolder(name))
+                }
             },
-            onFolderCreatedConsumed = { progress.createdFolderId = null },
+            onFolderCreatedConsumed = {
+                progress.createdFolderId = null
+                progress.finishFolderCreation()
+            },
             onIgnoreSmartSuggestion = { proposedFolderName, suggestedName ->
                 controller.onAction(
                     DocumentDetailAction.IgnoreSmartSuggestion(
