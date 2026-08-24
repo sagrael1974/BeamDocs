@@ -7,13 +7,28 @@ import javax.inject.Inject
 /**
  * Extracts an issuer from document headers without making document-type decisions.
  *
+ * Extraction is rule based. Institution names are never branched on in this file: the only
+ * name-specific knowledge lives in [KnownIssuerOverrides], which is bounded data and proven by
+ * one fixture per entry.
+ *
  * The selected value remains subject to the naming privacy policy before it can
  * appear in a suggestion.
  */
 class IssuerExtractor @Inject constructor() {
 
     fun extract(text: OcrDocumentText): String? {
-        extractKnownIssuer(text)?.let { return it }
+        KnownIssuerOverrides.resolve(text.matchingReady)?.let { return it.canonicalName }
+        return extractWithoutOverrides(text)
+    }
+
+    /**
+     * Rule-only extraction.
+     *
+     * Exposed so the override contract test can prove that every entry in [KnownIssuerOverrides]
+     * covers a case the general rules cannot already recover.
+     */
+    internal fun extractWithoutOverrides(text: OcrDocumentText): String? {
+        extractPracticeIssuer(text)?.let { return it }
         extractServiceCompanyIssuer(text)?.let { return it }
 
         return text.lines
@@ -43,58 +58,21 @@ class IssuerExtractor @Inject constructor() {
             .trim()
             .takeIf { it.isNotBlank() }
 
-    private fun extractKnownIssuer(text: OcrDocumentText): String? = when {
-        text.matchingReady.contains("intaxo") || text.matchingReady.startsWith("ntaxo ") -> "Intaxo"
-        text.matchingReady.contains("big infomonitor") -> "BIG InfoMonitor"
-        text.matchingReady.contains("poczta polska") -> "Poczta Polska"
-        text.matchingReady.contains("ing-diba") ||
-            text.matchingReady.contains("ing-dibo") ||
-            text.matchingReady.contains("ing-diro") ||
-            text.matchingReady.contains("ing-di8o") ||
-            text.matchingReady.contains(" ing ") ||
-            text.matchingReady.startsWith("ing ") -> "ING"
-        text.matchingReady.contains("biuro obs") && text.matchingReady.contains("nieruchomo") ->
-            "Biuro Obslugi Nieruchomosci"
-        text.matchingReady.contains("administracja domow miejskich") -> "Administracja Domow Miejskich"
-        looksLikeHousingAdministrationIssuer(text.matchingReady) -> "Administracja Domow Mieszkalnych"
-        text.matchingReady.contains("interrisk") -> "InterRisk"
-        text.matchingReady.contains("zarzad budynkow komunalnych") -> "Zarzad Budynkow Komunalnych"
-        text.matchingReady.contains("zarzad komunikacji miejskiej") -> "Zarzad Komunikacji Miejskiej"
-        text.matchingReady.contains("agentur fur arbeit") || text.matchingReady.contains("agentur fuer arbeit") ->
-            "Agentur fur Arbeit"
-        text.matchingReady.contains("zentrale bussgeldstelle") || text.matchingReady.contains("zentrale bußgeldstelle") ->
-            "Zentrale Bussgeldstelle"
-        text.matchingReady.contains("parkraum service") -> "Parkraum Service"
-        text.matchingReady.contains("sliwowski") ||
-            text.matchingReady.contains("zahnarztpraxis") ||
-            text.matchingReady.contains("zanartztpraxis") -> extractDentalPracticeIssuer(text)
-        else -> null
-    }
-
-    private fun extractDentalPracticeIssuer(text: OcrDocumentText): String {
-        val selectedLine = text.rawLines.firstOrNull(::isDentalPracticeLine)
-            ?: text.rawLines.firstOrNull { line ->
-                line.contains("sliwowski", ignoreCase = true) && !line.contains("redacted_address", ignoreCase = true)
-            }
-
-        return selectedLine
-            ?.replace(Regex("(?i)^\\s*frau\\s+"), "")
-            ?.replace(Regex("(?i)^\\s*abs\\.?:\\s*"), "")
+    /**
+     * Header line naming a practice, clinic or pharmacy.
+     *
+     * These letters put the institution keyword in the header and the generic scorer would
+     * otherwise prefer a longer body line. The rule matches the institution keyword class, never
+     * a specific practice or practitioner.
+     */
+    private fun extractPracticeIssuer(text: OcrDocumentText): String? =
+        text.rawLines
+            .take(MAX_HEADER_LINES)
+            .firstOrNull { PRACTICE_KEYWORD.containsMatchIn(it) }
+            ?.replace(SENDER_LINE_PREFIX, "")
             ?.replace(Regex("\\s+"), " ")
             ?.trim()
             ?.takeIf { it.isNotBlank() }
-            ?: "Zahnarztpraxis"
-    }
-
-    private fun isDentalPracticeLine(line: String): Boolean =
-        line.contains("zahnarztpraxis", ignoreCase = true) || line.contains("zanartztpraxis", ignoreCase = true)
-
-    private fun looksLikeHousingAdministrationIssuer(text: String): Boolean {
-        val hasAdministration = Regex("\\b(?:a?d?ministrac\\w*|aministrac\\w*)\\b").containsMatchIn(text)
-        val hasHomes = Regex("\\b(?:domow|donmow|domn?ow)\\b").containsMatchIn(text)
-        val hasResidential = Regex("\\b(?:miesz\\w*|miesk\\w*|miok\\w*|mio?kal\\w*)\\b").containsMatchIn(text)
-        return hasAdministration && hasHomes && hasResidential
-    }
 
     private fun extractServiceCompanyIssuer(text: OcrDocumentText): String? {
         val serviceCompanyPattern = Regex("(?i)\\b(?:firma\\s+)?(?:us[lł]?ugowa|usugowa)\\s+(.+)$")
@@ -135,7 +113,7 @@ class IssuerExtractor @Inject constructor() {
             previous == "frau" || previous == "herr" ||
             previous?.contains("behandelte person") == true ||
             normalized.startsWith("behandelte person") || normalized.startsWith("geburtsdatum") ||
-            normalized.startsWith("sehr geehrte") || normalized.startsWith("jean-paul-str")
+            normalized.startsWith("sehr geehrte") || STREET_LINE_PREFIX.containsMatchIn(normalized)
     }
 
     private fun looksLikeTechnicalCode(line: String): Boolean {
@@ -144,8 +122,7 @@ class IssuerExtractor @Inject constructor() {
         val hasDigits = compact.any { it.isDigit() }
 
         return compact.length >= 8 && hasLetters && hasDigits && compact.count { it.isDigit() } >= 3 &&
-            !compact.contains("ingdiba") && !compact.contains("ingdibo") &&
-            !compact.contains("ingdiro") && !compact.contains("ingdi8o")
+            KnownIssuerOverrides.compactedTokens.none { compact.contains(it) }
     }
 
     private fun looksLikeTableRow(line: String): Boolean {
@@ -173,7 +150,7 @@ class IssuerExtractor @Inject constructor() {
         if (lower.contains("biuro") || lower.contains("zarzad") || lower.contains("zarząd")) score += 8
         if (lower.contains("nieruchomosci") || lower.contains("nieruchomości")) score += 8
         if (lower.contains("wspolnota") || lower.contains("wspólnota")) score += 8
-        if (lower.contains("panda med")) score += 15
+        if (INSTITUTION_KEYWORD.containsMatchIn(lower)) score += 15
         if (line.count { it.isLetter() } > 5) score += 2
         if (line.contains(Regex("[@:/]"))) score -= 5
         if (line.length > 42 && !line.contains(COMPANY_SUFFIX)) score -= 4
@@ -206,6 +183,22 @@ class IssuerExtractor @Inject constructor() {
                 "lieferant|fournisseur|vendeur|proveedor|fornitore|fornecedor|leverancier|rechnungsaussteller)\\s*:?\\s*"
         )
         val COMPANY_SUFFIX = Regex("(?i)\\b(gmbh|sp\\. z o\\.o|s\\.a\\.|ltd|ag|kg|ug|inc\\.?|llc|limited)\\b")
+
+        /** Institution keyword class used by [extractPracticeIssuer] and header scoring. */
+        val PRACTICE_KEYWORD = Regex(
+            "(?i)(praxis|prax1s|klinik|klinika|przychodni|poradni|gabinet|ambulator|apotheke|apteka|" +
+                "kanzlei|notariat)"
+        )
+        val INSTITUTION_KEYWORD = PRACTICE_KEYWORD
+
+        /** Sender or salutation prefix in front of an institution header line. */
+        val SENDER_LINE_PREFIX = Regex("(?i)^\\s*(?:abs\\.?:\\s*|frau\\s+|herr\\s+|herrn\\s+)+")
+
+        /** Street line shape, so a sender or recipient address never wins as issuer. */
+        val STREET_LINE_PREFIX = Regex(
+            "(?i)^[\\p{L}.\\-]{2,}(?:str\\.?|strasse|straße|weg|allee|platz|gasse|ring)\\b"
+        )
+
         val REDACTED_SENSITIVE_TOKENS = listOf(
             "redacted_person", "redacted_address", "redacted_iban", "redacted_number", "redacted_bic", "redacted_date"
         )

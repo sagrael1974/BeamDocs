@@ -282,6 +282,14 @@ code.
   issuer/store extraction must block repeated fiscal/table tokens such as
   `RABAT`, `NIP`, `SUMA`, `RAZEM`, `PTU`, `VAT` and `SP OP A` before ranking
   candidates.
+- Issuer extraction is rule based. A specific institution name may exist only
+  as data in `KnownIssuerOverrides`, never as a branch in extraction code. An
+  override is allowed only where a general header rule cannot recover the
+  canonical name, and the list is capped at 3 entries per category and 15
+  overall. Every override is proven by exactly one fixture that fails when the
+  entry is removed. Neither an override nor its fixture may carry a person
+  name, address, account, identifier or any other personal value, and a person
+  name must never be hardcoded anywhere in recognition code.
 - Keep raw OCR/entity values out of diagnostics and logs.
 - Fixture and benchmark updates should guard real regressions, not encode one
   user's document noise as broad product truth.
