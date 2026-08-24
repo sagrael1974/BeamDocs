@@ -7,6 +7,11 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepositor
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsHistory
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsPeriod
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsSchema
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsSnapshot
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,6 +45,7 @@ class SettingsRootViewModelTest {
     private lateinit var proAccessManager: ProAccessManager
     private lateinit var proEntitlementDebugController: ProEntitlementDebugController
     private lateinit var signatureRepository: SavedSignatureRepository
+    private lateinit var shadowStatsRepository: SmartNamingShadowStatsRepository
     private lateinit var themeModeFlow: MutableStateFlow<ThemeMode>
     private lateinit var documentNamingModeFlow: MutableStateFlow<DocumentNamingMode>
     private lateinit var languageFlow: MutableStateFlow<String>
@@ -77,6 +83,9 @@ class SettingsRootViewModelTest {
         }
         signatureRepository = mock {
             on { savedSignatureFlow }.thenReturn(this@SettingsRootViewModelTest.savedSignatureFlow)
+        }
+        shadowStatsRepository = mock {
+            on { historyFlow }.thenReturn(MutableStateFlow(emptyShadowStatsHistory()))
         }
     }
 
@@ -209,12 +218,24 @@ class SettingsRootViewModelTest {
 
     private val fakeAppVersion = AppVersionInfo(versionName = "9.9.9", versionCode = 4242)
 
+    /** Root Settings only surfaces the diagnostic history; an empty period is enough here. */
+    private fun emptyShadowStatsHistory(): SmartNamingShadowStatsHistory =
+        SmartNamingShadowStatsHistory(
+            current = SmartNamingShadowStatsPeriod(
+                statsSchemaVersion = SmartNamingShadowStatsSchema.entries.last().version,
+                schemaLabel = SmartNamingShadowStatsSchema.entries.last().label,
+                collectionStartedAtEpochMillis = 0L,
+                snapshot = SmartNamingShadowStatsSnapshot()
+            )
+        )
+
     private fun createViewModel(): SettingsRootViewModel =
         SettingsRootViewModel(
             repository = repository,
             proAccessManager = proAccessManager,
             proEntitlementDebugController = proEntitlementDebugController,
             signatureRepository = signatureRepository,
+            shadowStatsRepository = shadowStatsRepository,
             appVersion = fakeAppVersion,
         )
 }
