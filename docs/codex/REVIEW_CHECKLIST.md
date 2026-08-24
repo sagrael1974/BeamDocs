@@ -37,6 +37,9 @@ Use this for self-review and PR review.
   prohibited path, URI, email and redacted-value patterns?
 - Are category, language, expected outcome and abstention expectations reviewed
   without copying OCR/entity values into test names, failure output or reports?
+- Does every declared, checkable `piiFlag` carry a locatable synthetic value, so
+  the corpus leakage ratchet stays bound to fixture metadata instead of the
+  naming pipeline's own privacy verdict?
 
 ## UI / UX
 

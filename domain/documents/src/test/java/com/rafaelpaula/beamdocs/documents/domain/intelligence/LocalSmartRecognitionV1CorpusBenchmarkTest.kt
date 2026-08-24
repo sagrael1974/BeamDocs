@@ -81,6 +81,19 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
             metrics.unsafeNameIds.isEmpty()
         )
         assertTrue(
+            "Declared fixture PII classes must never be rendered in the generated name; " +
+                "fixture IDs and classes=${metrics.piiFlagLeakSummaries}",
+            metrics.piiFlagLeakSummaries.isEmpty()
+        )
+        val uncheckedPiiFlags = LocalSmartRecognitionFixtureContract.uncheckedPiiFlags(
+            LocalSmartRecognitionV1FixtureCorpus.fixtures
+        )
+        assertTrue(
+            "PII classes declared by the corpus but carrying no locatable synthetic value make the " +
+                "leakage ratchet vacuous; classes=${uncheckedPiiFlags.map { it.name }.sorted()}",
+            uncheckedPiiFlags.isEmpty()
+        )
+        assertTrue(
             "All required abstentions must remain at 100%; non-abstaining fixture IDs=" +
                 metrics.nonAbstainingNegativeIds,
             metrics.requiredAbstentionRate == 100f
@@ -136,6 +149,10 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
             },
             status = recognition.status,
             isPrivacySafeName = understanding.analysis.nameDecision.privacySafety.band == PrivacySafetyBand.HIGH,
+            leakedPiiFlags = LocalSmartRecognitionFixtureContract.leakedPiiFlags(
+                fixture = fixture,
+                suggestedName = understanding.analysis.nameDecision.suggestedName
+            ),
             isNamingAligned = actualType == fixture.expectedType &&
                 understanding.analysis.nameDecision.privacySafety.band == PrivacySafetyBand.HIGH
         )
@@ -173,6 +190,7 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
         val forbiddenHighConfidenceHits: Set<DocumentType>,
         val status: RecognitionSuggestionStatus,
         val isPrivacySafeName: Boolean,
+        val leakedPiiFlags: Set<LocalSmartRecognitionPiiFlag>,
         val isNamingAligned: Boolean
     ) {
         val isNegativeOrAdversarial: Boolean = group == LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL
@@ -275,6 +293,8 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
             }
             appendLine("naming_alignment=${metrics.namingAlignment.formatScore()}%")
             appendLine("pii_safe_name_leakage_rate=${metrics.piiSafeNameLeakageRate.formatScore()}%")
+            appendLine("pii_flag_leakage_rate=${metrics.piiFlagLeakageRate.formatScore()}%")
+            appendLine("pii_flag_leaks=${metrics.piiFlagLeakSummaries}")
             appendLine("required_abstention_rate=${metrics.requiredAbstentionRate.formatScore()}%")
         }
     }
@@ -285,6 +305,8 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
         val namingMisalignmentIds: List<String>,
         val unsafeNameIds: List<String>,
         val piiSafeNameLeakageRate: Float,
+        val piiFlagLeakSummaries: List<String>,
+        val piiFlagLeakageRate: Float,
         val requiredAbstentionRate: Float,
         val nonAbstainingNegativeIds: List<String>
     ) {
@@ -296,12 +318,18 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
                 val namingMisalignmentIds = rows.filter { !it.isNamingAligned }.map { it.id }
                 val unsafeNameIds = rows.filter { !it.isPrivacySafeName }.map { it.id }
                 val negativeRows = rows.filter { it.isNegativeOrAdversarial }
+                val piiFlagLeakRows = rows.filter { it.leakedPiiFlags.isNotEmpty() }
                 return LocalSmartRecognitionV1CorpusMetrics(
                     byGroup = metricsByGroup,
                     namingAlignment = percentage(rows.count { it.isNamingAligned }, rows.size),
                     namingMisalignmentIds = namingMisalignmentIds,
                     unsafeNameIds = unsafeNameIds,
                     piiSafeNameLeakageRate = percentage(unsafeNameIds.size, rows.size),
+                    // Class names only: the matched value must never reach the report.
+                    piiFlagLeakSummaries = piiFlagLeakRows.map { row ->
+                        "${row.id}:${row.leakedPiiFlags.map { it.name }.sorted()}"
+                    },
+                    piiFlagLeakageRate = percentage(piiFlagLeakRows.size, rows.size),
                     requiredAbstentionRate = percentage(
                         negativeRows.count { it.abstained },
                         negativeRows.size
