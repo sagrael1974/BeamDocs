@@ -20,8 +20,9 @@ class IssuerFieldExtractor @Inject constructor(
     fun extract(text: OcrDocumentText): FieldCandidate<String>? =
         text.lines
             .asSequence()
-            .take(16)
+            .take(MAX_LINES_SCANNED_FOR_ISSUER)
             .mapNotNull { line -> issuerCandidate(line, text) }
+            .withCandidateBudget()
             .sortedWith(compareByDescending<IssuerScore> { it.score }.thenBy { it.line.lineIndex })
             .firstOrNull()
             ?.toFieldCandidate(privacySafetyEvaluator, PrivacySafetyEvaluator.FIELD_ISSUER)
@@ -87,6 +88,7 @@ class DocumentDateFieldExtractor @Inject constructor() {
             .asSequence()
             .filterNot { isNonDocumentDateLine(it.normalized) }
             .flatMap { line -> dateMatches(line).asSequence() }
+            .withCandidateBudget()
             .sortedWith(compareByDescending<DateScore> { it.score }.thenBy { it.line.lineIndex })
             .firstOrNull()
             ?.toFieldCandidate()
@@ -139,6 +141,7 @@ class DocumentNumberFieldExtractor @Inject constructor(
         text.lines
             .asSequence()
             .flatMap { line -> numberMatches(line).asSequence() }
+            .withCandidateBudget()
             .mapNotNull { score -> score.toFieldCandidate(privacySafetyEvaluator) }
             .filter { candidate ->
                 val disallowed = candidate.forbiddenCategories - ForbiddenNameCategory.LONG_IDENTIFIER
@@ -199,6 +202,7 @@ class AmountFieldExtractor @Inject constructor(
         text.lines
             .asSequence()
             .flatMap { line -> amountMatches(line).asSequence() }
+            .withCandidateBudget()
             .sortedWith(compareByDescending<AmountScore> { it.score }.thenBy { it.line.lineIndex })
             .firstOrNull()
             ?.toFieldCandidate(privacySafetyEvaluator)
@@ -240,6 +244,19 @@ class AmountFieldExtractor @Inject constructor(
         }
     }
 }
+
+/**
+ * Slice 4a candidate budget: every layout-aware extractor inspects at most this many candidates
+ * per document, in document order. Candidates beyond the budget are never scored, so extraction
+ * cost stays bounded regardless of page count. Applied together with the page and line budgets
+ * enforced by LayoutAwareEntityFieldExtractor.
+ */
+internal const val MAX_CANDIDATES_PER_EXTRACTOR = 12
+
+private const val MAX_LINES_SCANNED_FOR_ISSUER = 16
+
+private fun <T> Sequence<T>.withCandidateBudget(): Sequence<T> =
+    take(MAX_CANDIDATES_PER_EXTRACTOR)
 
 private fun semanticConfidence(
     inputQuality: Float,
