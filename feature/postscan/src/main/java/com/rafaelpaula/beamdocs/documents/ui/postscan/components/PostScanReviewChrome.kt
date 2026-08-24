@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -25,6 +26,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanOverflowMen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PostScanReviewTopBar(
+    recognizedName: String?,
     showActions: Boolean,
     onBack: () -> Unit,
     onAddReminder: () -> Unit,
@@ -34,7 +36,13 @@ internal fun PostScanReviewTopBar(
 ) {
     val palette = postScanPalette()
     TopAppBar(
-        title = { Text(stringResource(R.string.post_scan_review_short_title)) },
+        title = {
+            Text(
+                text = recognizedName ?: stringResource(R.string.post_scan_review_short_title),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(
@@ -60,6 +68,20 @@ internal fun PostScanReviewTopBar(
         )
     )
 }
+
+/**
+ * A completed full-OCR suggestion is more complete than the fast header result.
+ * Before it arrives, the header result gives the review screen immediate context
+ * without requiring a folder proposal.
+ */
+internal fun postScanReviewTopBarTitle(
+    fullOcrSuggestedName: String?,
+    preSaveHeaderSuggestedName: String?
+): String? = fullOcrSuggestedName.cleanTopBarTitle()
+    ?: preSaveHeaderSuggestedName.cleanTopBarTitle()
+
+private fun String?.cleanTopBarTitle(): String? =
+    this?.trim()?.takeIf { it.isNotEmpty() }
 
 /**
  * The sticky Save bar is scaffold content, not `bottomBar`, so the Scaffold

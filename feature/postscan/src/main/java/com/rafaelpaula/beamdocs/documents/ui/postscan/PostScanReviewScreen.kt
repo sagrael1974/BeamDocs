@@ -41,6 +41,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.ErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.LoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSnackbarHost
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewTopBar
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanReviewTopBarTitle
 import com.rafaelpaula.beamdocs.documents.ui.postscan.content.PostScanReviewContent
 import com.rafaelpaula.beamdocs.documents.ui.postscan.content.PostScanReviewSheetStates
 import com.rafaelpaula.beamdocs.documents.ui.postscan.content.rememberPostScanReviewSheetStates
@@ -350,11 +351,18 @@ private fun PostScanReviewScreen(
 ) {
     val palette = postScanPalette()
     val sheets: PostScanReviewSheetStates = rememberPostScanReviewSheetStates()
+    val document = (state.uiState as? DocumentDetailUiState.Success)?.document
     Scaffold(
         containerColor = palette.bg,
         topBar = {
             PostScanReviewTopBar(
-                showActions = state.uiState is DocumentDetailUiState.Success,
+                recognizedName = postScanReviewTopBarTitle(
+                    fullOcrSuggestedName = document?.suggestedName,
+                    preSaveHeaderSuggestedName = state.preSaveHeaderRecognition
+                        .result
+                        ?.safeSuggestedName
+                ),
+                showActions = document != null,
                 onBack = actions.onBack,
                 onAddReminder = {
                     sheets.openReminderSheet(null, DocumentReminderSource.MANUAL)
