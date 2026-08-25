@@ -1,240 +1,199 @@
-# BeamDocs: Terminy - Jeden Plik Planu I Slice’y
+# BeamDocs: stabilizacja terminów i przypomnień v1
 
-## Summary
+## Status
 
-Status: implemented in code on 2026-06-07. This file remains the compact plan
-and acceptance reference for the due-date feature.
+Plan zaakceptowany do implementacji. Ten dokument zastępuje wcześniejszy plan
+rozbudowy widoków terminów jako aktualne źródło prawdy dla stabilizacji
+przypomnień. Wcześniejsze widoki Home i lista zapisanych terminów pozostają
+poza zakresem, o ile nie są konieczne do wdrożenia poniższych reguł.
 
-The implemented flow covers Home upcoming due dates, the saved due dates list,
-the calmer OCR due-date suggestion card, and the Home scan quick-actions menu.
+## Cel
 
-## Key Changes
+Domknąć obietnicę „zeskanuj dokument i dopilnuj terminu” bez fałszywych
+natychmiastowych notyfikacji, ukrytych duplikatów ani nieuczciwego komunikatu o
+włączonym przypomnieniu.
 
-- Home shows max 3 overdue/upcoming due dates and opens the linked document.
-- A dedicated saved due dates list groups all committed due dates by status and
-  supports deletion with best-effort WorkManager cancellation.
-- PostScanReview shows one strong OCR due-date suggestion with source context
-  and `Add due date` / `Ignore` actions.
-- Home keeps normal scan as a one-tap primary CTA and adds a compact menu for
-  `Scan document` / `Import PDF`.
-- No Room migration was required; existing reminder fields and indexes covered
-  the implemented slices.
+- Termin pozostaje lokalną datą `yyyy-MM-dd`.
+- Przypomnienie jest lokalne i dostarczane przez WorkManager najwcześniej o
+  wyliczonym momencie; UI nie obiecuje punktualności.
+- Jeden dokument ma dokładnie jeden lokalny termin.
+- `NONE` jest prawidłowym stanem: termin istnieje, ale nie ma powiadomienia.
 
-## File Content
+## Slice 1 — polityka planowania (P0)
 
-### Current Baseline
+### Zmiany
 
-- `Dodaj termin` działa w `PostScanReview`.
-- Termin jest lokalny i user-confirmed.
-- Data jest wybierana przez DatePicker.
-- Przypomnienie ma opcje: none/same day/1/3/7 days.
-- OCR może zasugerować mocny termin, ale nigdy nie tworzy go automatycznie.
-- Przeszłe daty nie są wybieralne.
-- Scheduling działa lokalnie przez WorkManager bez exact alarms.
-- Termin może istnieć lokalnie bez aktywnego systemowego przypomnienia.
+- Dodać czystą `ReminderSchedulePolicy` w `:domain:documents`. To jedyne
+  miejsce wyliczające moment przypomnienia, dostępność opcji oraz domyślną
+  opcję.
+- Polityka przyjmuje datę, opcję, godzinę, `now` i `ZoneId`. Brak opcji,
+  niepoprawna data/godzina albo moment `<= now` zwraca brak harmonogramu.
+- `WorkManagerReminderScheduler` anuluje istniejący work dla braku
+  harmonogramu. Usunąć fallback na bieżący moment i `coerceAtLeast(0L)`.
+- Domyślna godzina to 09:00. `NONE` jest zawsze dostępne. Opcje, których
+  moment już minął, pozostają widoczne, ale nieaktywne z krótkim wyjaśnieniem.
+- Gdy preferowane `ONE_DAY` nie jest osiągalne, wybierać najdłuższy osiągalny
+  offset; gdy żaden nie jest osiągalny, wybierać `NONE`.
 
-### Product Direction
+### DST
 
-- Obietnica: użytkownik skanuje dokument i może od razu dopilnować terminu.
-- Najpierw pokazujemy zapisane terminy w istniejącym flow.
-- Nie dodajemy jeszcze bottom navigation ani osobnej zakładki `Terminy`.
-- Najbliższy rekomendowany implementation slice: Home sekcja `Nadchodzące terminy`.
+- Dla nieistniejącej lokalnej godziny stosować pierwszy prawidłowy moment po
+  luce DST.
+- Dla powtarzającej się lokalnej godziny stosować wcześniejszy offset strefy.
 
-### Status Semantics
+## Slice 2 — rzeczywista dostępność powiadomień (P0)
 
-- `today` oznacza lokalną datę kalendarzową według device timezone, liczona na poziomie dnia, bez godzin i minut.
-- `Po terminie`: `dueDate < today`.
-- `Dziś`: `dueDate == today`.
-- `Jutro`: `dueDate == today + 1 day`.
-- `Nadchodzące`: `today <= dueDate <= today + 7 days`.
-- `Później`: `dueDate > today + 7 days`.
-- `Dziś` i `Jutro` są podstatusami prezentacyjnymi w obrębie grupy `Nadchodzące`; nie tworzą osobnych sekcji grupowania na liście.
-- Dla grupowania w Slice 02:
-  - `Po terminie` zawiera tylko `dueDate < today`.
-  - `Nadchodzące` zawiera `today <= dueDate <= today + 7 days`.
-  - `Później` zawiera `dueDate > today + 7 days`.
-- Status jest wyliczany względem lokalnej daty urządzenia.
-- Status nie zależy od WorkManager, permission state ani tego, czy aktywne przypomnienie jest zaplanowane.
+### Kontrakt i stan
 
-## Slice 01: Home Nadchodzące Terminy
+- Dodać do `:ui:document-contract` `ReminderNotificationHost` oraz stany:
+  `Checking`, `Available`, `PermissionNotRequested`, `PermissionDenied`,
+  `AppNotificationsOff`, `ChannelOff`.
+- Rozszerzyć `SettingsRepository` i DataStore o trwałą flagę, że prompt
+  `POST_NOTIFICATIONS` został uruchomiony. Flaga musi zostać zapisana przed
+  `launcher.launch()`.
+- W factory hosta w `:app` scalać stan runtime permission, flagę DataStore,
+  `NotificationManagerCompat.areNotificationsEnabled()` i importance kanału
+  `document_reminders`.
+- `Checking` blokuje wyłącznie zapis terminu z opcją inną niż `NONE`; nie
+  blokuje pierwszego renderu aplikacji ani zapisu terminu bez przypomnienia.
 
-**Goal**
+### Flow zapisu
 
-Użytkownik po wejściu do aplikacji widzi najbliższe ważne terminy bez szukania ich w dokumentach.
+- Prompt jest uruchamiany po kliknięciu `Zapisz`, nie po wybraniu opcji.
+- Przy `PermissionNotRequested` najpierw trwale oznaczyć próbę, uruchomić
+  prompt i po jego wyniku zawsze zapisać termin.
+- Przy odmowie, wyłączonych powiadomieniach aplikacji lub kanale termin nadal
+  zostaje zapisany. Snackbar podaje prawdziwy powód i udostępnia akcję
+  `Ustawienia`; otwiera ustawienia kanału tylko dla `ChannelOff`, a w innych
+  przypadkach ustawienia aplikacji.
+- Kanał `document_reminders` tworzyć w `ScannerApp`; worker zachowuje
+  defensywne utworzenie kanału.
+- Feature modules używają wyłącznie kontraktu; `Context`, launchery, Intenty i
+  platformowe sprawdzenia pozostają w `:app`.
 
-**Behavior**
+## Slice 3 — invariant jednego terminu (P0)
 
-- Home pokazuje maks. 3 najbliższe terminy z grup `Po terminie` i `Nadchodzące`.
-- Sortowanie: najpierw `Po terminie` rosnąco po `dueDate`, potem `Nadchodzące` rosnąco po `dueDate`.
-- Item pokazuje tytuł terminu, nazwę dokumentu, datę i status.
-- Tap w item otwiera powiązany `Document Detail`.
-- Jeśli brak terminów z grup `Po terminie` i `Nadchodzące`, sekcja jest ukryta.
-- Status jest tekstowy; kolor jest opcjonalnym wsparciem wizualnym.
+### Migracja i zapis
 
-**Acceptance Criteria**
+- Aktualna wersja bazy to 27. Dodać migrację **27→28** oraz zaktualizować
+  eksport schematu Room.
+- Room wykonuje pojedynczą migrację transakcyjnie. W jej obrębie:
+  1. usunąć duplikaty, zachowując na dokument rekord o najwcześniejszym
+     `dueDate`, następnie `createdAt`, a potem `reminderId`;
+  2. usunąć nieunikalny indeks `documentId`;
+  3. utworzyć unikalny indeks `documentId`.
+- Nie przebudowywać tabeli pomocniczej: nie zwiększa to atomowości, a zwiększa
+  ryzyko przeoczenia FK lub indeksów.
+- Dodać atomowe `replaceForDocument(entity): List<String>` w DAO. Zwraca ono
+  identyfikatory rekordów wypartych przez nowy zapis.
+- `DocumentRemindersRepository.upsertReminder` zwraca wyparte ID. Po udanym
+  zapisie `DocumentReminderCommands` anuluje odpowiadające worki; porażka
+  anulowania pozostaje best-effort i nie cofa zapisu.
+- Nie logować surowych `reminderId`; dopuszczalny jest tylko bezpieczny kod
+  błędu albo licznik wypartych rekordów bez danych użytkownika.
 
-- Home pokazuje maks. 3 terminy.
-- Home nie pokazuje terminów z grupy `Później`.
-- Każdy item pokazuje: tytuł terminu, nazwę dokumentu, datę i status.
-- Terminy są posortowane według reguł z `Behavior`.
-- Tap w item otwiera powiązany dokument.
-- Przy braku terminów z grup `Po terminie` i `Nadchodzące` sekcja nie zajmuje miejsca na Home.
-- Home nie pozwala edytować ani usuwać terminu.
+### Restore i UI
 
-**Out Of Scope**
+- Restore deduplikuje wejściowe przypomnienia według tej samej kolejności
+  przed zapisem.
+- Post-scan przekazuje istniejące `reminderId`, a model Detail nie ukrywa
+  terminu dokumentu pending. Drugie otwarcie sheetu ma edytować rekord, nie
+  tworzyć następny.
+- Osierocony work po starej instalacji jest bezpieczny: worker bez rekordu
+  przypomnienia kończy się sukcesem bez notyfikacji.
 
-- Osobny ekran/lista wszystkich terminów.
-- Edycja i usuwanie terminów z Home.
-- Bottom navigation.
-- Osobna zakładka `Terminy`.
-- Zmiany w OCR suggestion card.
+## Slice 4 — notyfikacja otwiera dokument (P1)
 
-## Slice 02: Lista Zapisanych Terminów
+- `DocumentReminderWorker` buduje jawny `Intent` do `MainActivity`, z
+  `documentId` w extra i unikalną `action` oraz `data` pochodzącą z
+  `reminderId`. Nie dodawać publicznego deep-linku ani `<intent-filter>`.
+- `MainActivity` odczytuje intent w `onCreate` i `onNewIntent`, wywołuje
+  `setIntent` i przekazuje żądanie do singletonu `ReminderDeepLinkRequests`.
+- Efekt nawigacyjny zużywa żądanie wyłącznie w `StartupState.Documents`;
+  zachowuje je w `Loading`, `Locked` i `Welcome`.
+- Konsumpcja ma postać `consumeIfMatches(id)`, aby efekt starszego żądania nie
+  usunął nowszego. Ostatni kliknięty notification request wygrywa.
 
-**Goal**
+## Slice 5 — godzina i aktualna strefa użytkownika (P1)
 
-Użytkownik może zobaczyć wszystkie zapisane terminy w jednym miejscu, gdy sekcja Home nie wystarcza.
+### Dane, UI i backup
 
-**Behavior**
+- Dodać `reminderTime: String?` do `DocumentReminder`, encji i mapperów;
+  `null` oznacza 09:00.
+- Dodać migrację **28→29** z nullable `reminderTime` oraz eksport schematu.
+- Dodać do sheetów wiersz `Godzina powiadomienia` z pickerem. Zmiana daty lub
+  godziny odświeża dostępność opcji z polityki.
+- Format `.bdbak` pozostaje w wersji 1. `reminderTime` jest polem opcjonalnym:
+  jego brak lub niepoprawna wartość oznacza 09:00. Nowy backup zapisuje pole
+  tylko dla godziny innej niż domyślna.
 
-- Wejście z Home przez `Zobacz wszystkie`.
-- Link `Zobacz wszystkie` pojawia się tylko, gdy istnieje więcej zapisanych terminów niż Home aktualnie pokazuje.
-- Lista pokazuje wszystkie zapisane terminy.
-- Grupy: `Po terminie`, `Nadchodzące`, `Później`.
-- Status wynika z `dueDate`, zgodnie z `Status Semantics`.
-- W każdej grupie sortowanie jest rosnące po `dueDate`.
-- Tap w item otwiera powiązany `Document Detail`.
-- Użytkownik może usunąć termin z listy.
+### Rescheduling po zmianie czasu
 
-**Acceptance Criteria**
+- Lokalna godzina oznacza godzinę w bieżącej strefie urządzenia.
+- Dodać uprawnienie `RECEIVE_BOOT_COMPLETED` oraz nieeksportowany receiver dla
+  `BOOT_COMPLETED`, `TIME_SET` i `TIMEZONE_CHANGED`.
+- Receiver uruchamia domainowy rescheduler bez potrzeby otwierania UI.
+  Rescheduler pobiera snapshot committed reminders i wywołuje scheduler dla
+  każdego z nich; scheduler ponownie wylicza moment w aktualnej strefie i
+  anuluje work, jeśli moment jest nieosiągalny.
+- Nie stosować exact alarms ani alarmów cyklicznych.
 
-- Home ma wejście `Zobacz wszystkie`, jeśli istnieje więcej zapisanych terminów niż pokazane na Home.
-- Lista pokazuje wszystkie terminy.
-- Terminy są pogrupowane według `Status Semantics`.
-- W każdej grupie sortowanie jest rosnące po `dueDate`.
-- Tap w item otwiera powiązany dokument.
-- Użytkownik może usunąć termin z listy.
-- Usunięcie terminu usuwa lokalny rekord terminu i wykonuje best-effort cleanup powiązanego scheduling work; źródłem prawdy pozostaje lokalny stan terminu, nie WorkManager.
+## Testy i kryteria akceptacji
 
-**Out Of Scope**
+### Testy automatyczne
 
-- Bottom navigation.
-- Zaawansowane filtry.
-- Kalendarz miesięczny.
-- Wiele widoków listy.
-- Edycja terminu.
+- `ReminderSchedulePolicyTest`: przyszłość, przeszłość, dokładnie teraz,
+  `NONE`, błędna data/godzina, 09:00, niestandardowa godzina oraz 02:30 w
+  `Europe/Warsaw` w ostatnią niedzielę marca i października.
+- Testy schedulera: przeszły moment nie enqueue’uje worka i anuluje istniejący
+  unique work.
+- Testy hosta powiadomień, w części dającej się odciąć od platformy:
+  `ReminderNotificationPolicyTest` (fresh install Android 13+, odmowa utrzymana
+  po restarcie, wyłączone powiadomienia aplikacji, wyłączony kanał i zapis
+  terminu mimo blokady), `DocumentReminderChannelTest` (brak kanałów poniżej
+  API 26, kanał nieutworzony, kanał wyłączony) oraz
+  `ReminderNotificationSettingsTest` (kolejność ekranów ustawień i fallback,
+  gdy deep link nie rozwiązuje się na danym ROM-ie).
+- Bez pokrycia automatycznego pozostaje sam glue Androida: composable
+  `rememberReminderNotificationHost` (launcher uprawnienia i flaga `prompted`)
+  oraz `ReminderRescheduleReceiver.onReceive` (`goAsync` i wstrzyknięcie).
+  W repo nie ma Robolectrica, a `:app` ma wyłącznie testy JVM — te dwa miejsca
+  weryfikuje QA na urządzeniu, nie test.
+- Testy DAO/repo/komend: replace zwraca wyparte rekordy, worki są anulowane po
+  zapisie, bez logowania surowych identyfikatorów.
+- Android migration tests: 27→28 z duplikatami i unikalnym indeksem oraz
+  28→29 z nullable godziną.
+- Testy backupu: archiwum bez godziny, z godziną i z niepoprawną godziną.
+- Testy reschedulera: boot, ręczna zmiana czasu i zmiana strefy, w tym
+  anulowanie nieosiągalnego worka.
+- Testy deep-linka: `Loading`, `Locked`, `Welcome`, `Documents`, wielokrotny
+  intent i jednorazowa konsumpcja.
 
-**Deferred Note**
+### QA na urządzeniu
 
-- Edycja terminu może użyć istniejącego bottom sheetu w osobnym późniejszym slice, po potwierdzeniu, że reuse nie komplikuje PostScanReview draft lifecycle.
+- Termin „dziś” ustawiony po 09:00: nie ma natychmiastowej notyfikacji, a
+  nieosiągalne opcje są nieaktywne.
+- Fresh install Android 13+: prompt przy zapisie, odmowa, wyłączona aplikacja i
+  wyłączony kanał pokazują prawdziwy komunikat.
+- Dwa wejścia `Dodaj termin` w Post-scan tworzą jeden rekord.
+- Kliknięcie notyfikacji przy App Lock otwiera właściwy dokument po odblokowaniu.
+- Zmiana strefy zachowuje wybraną lokalną godzinę dla przyszłego przypomnienia.
+- Nowe wiersze i nieaktywne opcje działają po polsku i niemiecku przy 150% oraz
+  200% font scale.
 
-## Slice 03: Lepsza Karta Sugestii OCR
+## Weryfikacja i dokumentacja
 
-**Goal**
+- Po każdym slice uruchomić `:app:compileDebugKotlin`, celowane testy modułów
+  oraz `git diff --check`.
+- Po zmianach ABI w data modules wymusić `:app:kspDebugKotlin --rerun`.
+- Przed zamknięciem uruchomić pełne `scripts/codex_check.ps1`; odnotować znane,
+  wcześniejsze awarie androidTest oddzielnie od wyniku nowych testów.
+- Zaktualizować `BeamDocs_App_Flow.md`, `BeamDocs_Project_Memory.md` i
+  `BeamDocs_Security_Privacy_Architecture.md` o semantykę przypomnień,
+  permission flow, wejście z notyfikacji i privacy-safe copy.
 
-Sugestia OCR w `PostScanReview` ma wyglądać bardziej wiarygodnie i spokojnie oraz jasno pokazywać, dlaczego aplikacja proponuje termin.
+## Poza zakresem
 
-**Behavior**
-
-- Karta pokazuje spokojną sugestię, np. `Możliwy termin płatności: 15.06.2026`.
-- Karta pokazuje krótki kontekst źródła, np. `Wykryto z tekstu: zahlbar innerhalb 7 Tagen`.
-- Akcje: `Dodaj termin`, `Ignoruj`.
-- `Dodaj termin` otwiera istniejący bottom sheet z prefilled date.
-- OCR nadal tylko prefilluje datę; użytkownik musi potwierdzić zapis.
-
-**Acceptance Criteria**
-
-- Karta pojawia się tylko dla jednego mocnego kandydata.
-- Karta nie pojawia się przy kilku konkurujących datach.
-- Karta nie pojawia się przy słabym OCR.
-- `Dodaj termin` otwiera bottom sheet z datą z OCR.
-- `Ignoruj` usuwa sugestię z bieżącego review flow.
-- `Save document` pozostaje jedyną sticky primary CTA.
-
-**Out Of Scope**
-
-- Automatyczne tworzenie terminu.
-- Zmiana progu OCR bez testów regresji.
-- Nowy ekran terminów.
-- Zmiany w scheduling.
-
-## Slice 04: Quick Actions W Menu Skanu
-
-**Goal**
-
-Użytkownik ma szybszy dostęp do wariantów wejścia bez osłabiania głównej akcji `Skanuj`.
-
-**Behavior**
-
-- Główna akcja `Skanuj` nadal uruchamia zwykły scan.
-- Quick actions są późniejszym dodatkiem ergonomicznym.
-- Opcje startowe: `Skanuj dokument`, `Importuj PDF`.
-- `Importuj zdjęcie` zostaje opcją późniejszą, jeśli pasuje do flow.
-
-**Acceptance Criteria**
-
-- Primary scan action nadal działa jednym tapnięciem.
-- Quick actions nie blokują ani nie zastępują głównego skanu.
-- Opcje są lokalizowane.
-- Menu jest czytelne w PL/DE i przy 150%/200% font scale.
-- Nie zmienia się save/discard flow w `PostScanReview`.
-
-**Out Of Scope**
-
-- Terminy.
-- OCR suggestion card.
-- Nowa bottom navigation.
-- Import zdjęć, jeśli wymaga osobnego pipeline’u OCR/import.
-
-## Decisions
-
-### Locked UX Decisions
-
-- Home empty state dla terminów: ukryty, bez mini-sekcji.
-- Status terminu: wyliczany z `dueDate`, nie z reminder state.
-- `Dziś` i `Jutro`: podstatusy prezentacyjne, nie osobne grupy.
-- Tap w termin: otwiera `Document Detail`, nie konkretne miejsce w PDF.
-- Home: tylko podgląd, bez edycji/usuwania.
-- Slice 02 edycja: deferred.
-- Wiele terminów dla jednego dokumentu: UI traktuje każdy termin jako osobny item.
-
-### Deferred Architecture/Product Decisions
-
-- Czy dodać widoczny folder/kategorię `Terminy`.
-- Czy dodać osobną zakładkę `Terminy` w bottom navigation.
-- Czy status ma dostać mocniejsze kolory/ikony.
-- Czy obsługiwać wiele reminderów dla jednego terminu.
-- Czy quick actions mają być long-press, overflow menu, czy sheet.
-- Czy późniejsze `Violation Notice Intelligence` powinno tworzyć osobną kategorię/folder `Mandaty i opłaty`.
-
-## Test Plan
-
-- Ten krok dokumentacyjny:
-  - `git diff --check`.
-
-- Przy implementacji Slice 01:
-  - repository/UI-state tests dla maks. 3 terminów, sortowania i ukrytego empty state,
-  - tests dla statusów: `Po terminie`, `Dziś`, `Jutro`, `Nadchodzące`, `Później`,
-  - smoke Home PL/DE, light/dark, 150%/200% font scale,
-  - `:app:compileDebugKotlin --console=plain`.
-
-- Przy implementacji Slice 02:
-  - tests dla grupowania `Po terminie` / `Nadchodzące` / `Później`,
-  - tests dla usuwania terminu i best-effort anulowania scheduling work,
-  - smoke listy PL/DE i dużych fontów.
-
-- Przy implementacji Slice 03:
-  - OCR candidate tests dla mocnego, słabego i wieloznacznego kandydata,
-  - UI smoke `PostScanReview`,
-  - sprawdzenie, że `Save document` zostaje jedyną sticky primary CTA.
-
-- Przy implementacji Slice 04:
-  - UI smoke menu skanu,
-  - sprawdzenie, że primary scan action nadal działa bez dodatkowego wyboru.
-
-## Assumptions
-
-- Tworzymy jeden nowy plik: `BeamDocs_Terminy_Plan.md`.
-- Nie aktualizujemy w tym kroku `BeamDocs_App_Flow.md`, bo nie zmieniamy jeszcze realnego flow.
-- `BeamDocs_Roadmap.md` może dostać później tylko krótki link do tego pliku, jeśli Rafael chce trzymać roadmapę jako indeks.
-- Zakres planu dotyczy terminów; `Violation Notice Intelligence` zostaje osobnym późniejszym kandydatem.
+- Snooze, powtórki, ponawianie zaległych terminów i wiele terminów na dokument.
+- Publiczne deep-linki URL, exact alarms, cloud processing i analytics z
+  danymi terminów.

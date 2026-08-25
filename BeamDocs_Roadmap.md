@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-06-18
+Last updated: 2026-08-23
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -8,7 +8,12 @@ project context; use this file as the practical sequencing guide.
 
 ## Current Status - 2026-06-14
 
-- Document Intelligence V4.0 is complete; major DI expansion is frozen.
+- Document Intelligence V4.0 is complete; major DI expansion is frozen, except
+  for the approved 2026-08-19 Smart Naming + Smart Organization Quality Pass
+  (slices 0–7). This is a finite quality/hardening scope, not a new DI
+  initiative: it ends after the documented slices land and may not add cloud
+  processing, automatic user-visible organization, or silent renaming of
+  existing documents. Further DI work needs a new explicit product decision.
 - Free users can search saved OCR text after recognition finishes. Pro should
   no longer be positioned around basic OCR search; keep Pro value focused on
   Smart Organization automation, scale, signatures, advanced sorting and faster

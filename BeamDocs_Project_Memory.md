@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-26
+Last updated: 2026-08-25
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -55,6 +55,20 @@ Home -> Scan/Import -> PostScanReview -> Save -> List/Detail/Sign
 ```
 
 Current product decisions:
+- Smart Naming + Smart Organization Quality Pass (slices 0–7, approved
+  2026-08-19) is a deliberately bounded exception to the Document Intelligence
+  expansion freeze. Its only outcomes are: removing identified dead paths,
+  aggregate-only local shadow statistics, a redacted regression corpus,
+  generalizing issuer extraction, deciding whether to adopt or remove the
+  existing layout-aware extractors, repairing category-folder aliases,
+  user-confirmed proposed-folder creation in PostScan and Detail, privacy
+  evaluator precision, and naming new Smart suggestions in the app UI language.
+  It must not add cloud processing, accounts, tracking, automatic folder
+  creation, automatic renaming of stored documents, or persist/expose raw OCR,
+  names, issuers or entity values in diagnostics. Pre-save and full-OCR Smart
+  labels must use the same UI-language policy; source document titles remain in
+  their original language. Completion of slices 0–7 re-freezes further Document
+  Intelligence expansion unless Rafael explicitly approves a new scope.
 - `Poznaj BeamDocs` has two route variants: first-run `welcome/value` and
   Settings-owned `settings/freeProInfo`. The Settings variant is informational,
   reads existing legal Pro entitlement only to display status, closes with
@@ -1946,6 +1960,30 @@ Correction Memory V2 current baseline:
   not hide a much stronger existing learned title such as `Mandat`. If competing
   titles have similar strength, BeamDocs should suppress auto-prefill/proposal
   rather than guessing.
+- PostScan review: the top bar shows the name Save would actually write - the
+  draft, or the document's own name - and never an unapplied Smart suggestion.
+  The review has no inline name field, so that title is the only name the user
+  sees; showing a recognized-but-unapplied name there promised a rename Save
+  never performed and the original import filename was saved instead. A proposed
+  name is offered by the Smart strip behind an explicit "Use this name" CTA, and
+  becomes the title only once it has been applied to the draft. Accepting from
+  the strip records a name-only confirmation; it must not be folded into the
+  sheet decision, which would teach folder learning a choice the user never
+  made.
+- The same rule covers the OCR race. Save takes the name from the draft at the
+  moment of the tap. If full OCR finishes after that tap, Save must not wait for
+  it and must not rename the document afterwards: the title stays the draft name
+  that was saved, and the late suggestion surfaces in Detail on the stored
+  document instead. PostScan auto-apply is therefore frozen once saving starts -
+  applying a result the save is not writing would put a name in the title that
+  no longer matches what was persisted.
+- PostScan name auto-apply does not read the confidence band at all. The gate is
+  recognized type + issuer + date, fed exclusively from full-OCR fields on the
+  document, so a pre-save header suggestion is structurally review-only whatever
+  its band - by design, since the header pass runs before OCR. The gate is
+  date-only despite older "date or number" wording: the analysis document number
+  never leaves the domain pipeline and is not persisted, so widening the rule
+  would need a new column and a migration. Deferred, not decided.
 
 Release QA uses `docs/qa/release-qa-matrix.md` for light/dark, PL/DE,
 360dp-class width, 100/150/200% font scale, core workflow and trust/App Lock.
@@ -2037,6 +2075,17 @@ Important P1 follow-ups:
 - Split remaining oversized Compose screens.
 - Shared token reconciliation.
 - Instrumented smoke tests.
+- Device QA for the PostScan Smart strip's two-action layout at 150%/200% font
+  scale, where the actions stack below the text. German "Diesen Namen
+  verwenden" is the long case.
+- Decide whether PostScan name auto-apply should accept a document number in
+  place of a date. It needs the analysis number persisted first (new column,
+  migration), so it is a scoped decision, not a fix.
+- Sweep the whole app at a forced display density (`display_density_forced`
+  above the physical value, e.g. 540 on a 420dpi device) and list every
+  surface that clips. The reminder date/time pickers were the first hit and
+  are fixed; the sweep is what proves nothing else hard-codes a width wider
+  than the screen. Font scale is a separate axis and does not cover it.
 
 ## Historical Notes Policy
 

@@ -2,6 +2,29 @@
 
 Run commands from the repository root in PowerShell.
 
+## BeamDocs Agent Skills
+
+Validate the versioned skills without changing an installation:
+
+```powershell
+.\scripts\install_agent_skills.ps1 -Target Codex
+```
+
+Install or update all three skills. Existing BeamDocs skill folders are backed
+up under the destination; unrelated skills are left untouched.
+
+```powershell
+.\scripts\install_agent_skills.ps1 -Target Codex -Apply
+.\scripts\install_agent_skills.ps1 -Target Claude -Apply
+```
+
+For an isolated install test, use a temporary destination. `-WhatIf` performs
+validation and reports the action without writing files.
+
+```powershell
+.\scripts\install_agent_skills.ps1 -Target Codex -Destination <temp-path> -Apply -WhatIf
+```
+
 ## Android Environment
 
 ```powershell
