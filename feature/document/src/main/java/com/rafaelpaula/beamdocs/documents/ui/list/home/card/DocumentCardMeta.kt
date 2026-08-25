@@ -76,7 +76,7 @@ internal fun DocumentDateAndPageRow(
                 text = stringResource(if (isDocumentDate) R.string.document_date else R.string.document_added_date, formattedDate),
                 style = BeamType.cardMeta,
                 color = metadataColor,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             DocumentPageCountMeta(
