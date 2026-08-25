@@ -42,7 +42,7 @@ class DocumentNameGenerator @Inject constructor(
         mode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
         nameLanguage: String? = null
     ): DocumentNameDecision {
-        val date = entities.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
+        val importDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
         val issuerCandidate = entities.issuer
             ?.let { sanitizeIssuer(it) }
             ?.takeIf { it.isNotBlank() }
@@ -78,11 +78,25 @@ class DocumentNameGenerator @Inject constructor(
 
         val parts = when {
             RecognitionThresholds.isDetected(confidence.overall) ->
-                DocumentNamingPolicy.highConfidenceParts(type, issuer, typeName, documentTitle, date)
+                DocumentNamingPolicy.highConfidenceParts(
+                    type = type,
+                    issuer = issuer,
+                    typeName = typeName,
+                    documentTitle = documentTitle,
+                    documentDate = entities.date,
+                    importDate = importDate
+                )
             RecognitionThresholds.isVisible(confidence.overall) ->
-                DocumentNamingPolicy.mediumConfidenceParts(type, issuer, typeName, documentTitle, date)
+                DocumentNamingPolicy.mediumConfidenceParts(
+                    type = type,
+                    issuer = issuer,
+                    typeName = typeName,
+                    documentTitle = documentTitle,
+                    documentDate = entities.date,
+                    importDate = importDate
+                )
             else ->
-                DocumentNamingPolicy.lowConfidenceParts(documentTitle, date)
+                DocumentNamingPolicy.lowConfidenceParts(documentTitle, importDate)
         }
         val suggestedName = truncateAtSegmentBoundary(parts + listOfNotNull(detailedDocumentNumber))
         val finalNamePrivacy = privacySafetyEvaluator

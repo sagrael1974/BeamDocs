@@ -199,7 +199,7 @@ class DocumentNameGeneratorTest {
         val confidence = ConfidenceBreakdown(0.1f, 0f, 0f, 0f, 0f, 0f)
         
         val name = generator.generate(DocumentType.OTHER, entities, confidence, 0L)
-        assertEquals("Scan 2026-05-14", name)
+        assertEquals("Scan 1970-01-01", name)
     }
 
     @Test
@@ -213,6 +213,16 @@ class DocumentNameGeneratorTest {
         val name = generator.generate(DocumentType.OFFICIAL_LETTER, entities, confidence, 0L)
 
         assertEquals("Pelnomocnictwo pocztowe", name)
+    }
+
+    @Test
+    fun `should use import date for a medium confidence official letter without a title or document date`() {
+        val entities = DocumentEntities(issuer = "Poczta Polska")
+        val confidence = ConfidenceBreakdown(0.55f, 0.7f, 0f, 0.9f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.OFFICIAL_LETTER, entities, confidence, 0L)
+
+        assertEquals("Poczta Polska Letter 1970-01-01", name)
     }
 
     @Test
@@ -335,7 +345,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.INSURANCE, entities, confidence, 0L)
 
-        assertEquals("InterRisk Ubezpieczenie 2021-08-24", name)
+        assertEquals("InterRisk Ubezpieczenie", name)
     }
 
     @Test
@@ -378,6 +388,41 @@ class DocumentNameGeneratorTest {
         val name = generator.generate(DocumentType.TAX, entities, confidence, 0L)
 
         assertEquals("Finanzamt Steuer 2026-05-14", name)
+    }
+
+    @Test
+    fun `should omit document date from a one-off name with a title`() {
+        val entities = DocumentEntities(
+            issuer = "Agentur fur Arbeit",
+            documentTitle = "Pelnomocnictwo pocztowe",
+            date = "2026-05-14",
+            language = "de"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.WORK, entities, confidence, 0L)
+
+        assertEquals("Agentur fur Arbeit Pelnomocnictwo pocztowe", name)
+    }
+
+    @Test
+    fun `should not substitute import date for a recurring name without a document date`() {
+        val entities = DocumentEntities(issuer = "Apple")
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.INVOICE, entities, confidence, 0L)
+
+        assertEquals("Apple Invoice", name)
+    }
+
+    @Test
+    fun `should use import date for an otherwise indistinguishable one-off name`() {
+        val entities = DocumentEntities(issuer = "Agentur fur Arbeit", language = "de")
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.WORK, entities, confidence, 0L)
+
+        assertEquals("Agentur fur Arbeit 1970-01-01", name)
     }
 
     @Test
@@ -431,7 +476,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.INSURANCE, entities, confidence, 0L)
 
-        assertEquals("InterRisk Ubezpieczenie 2021-08-24", name)
+        assertEquals("InterRisk Ubezpieczenie", name)
     }
 
     @Test
