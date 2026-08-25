@@ -1,0 +1,7 @@
+interface:
+  display_name: "BeamDocs UI Review"
+  short_description: "Audit a BeamDocs UI change or screen."
+  default_prompt: "Use $beamdocs-ui-review to review my BeamDocs UI change without editing code."
+
+policy:
+  allow_implicit_invocation: false

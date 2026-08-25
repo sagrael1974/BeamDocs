@@ -1,0 +1,7 @@
+interface:
+  display_name: "BeamDocs UI Variants"
+  short_description: "Compare three BeamDocs component directions."
+  default_prompt: "Use $beamdocs-ui-variants to show three meaningful variants of this BeamDocs component."
+
+policy:
+  allow_implicit_invocation: false

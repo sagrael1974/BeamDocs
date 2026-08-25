@@ -1,0 +1,7 @@
+interface:
+  display_name: "BeamDocs Screen Architect"
+  short_description: "Plan new BeamDocs Compose screens and flows."
+  default_prompt: "Use $beamdocs-screen-architect to prepare an implementation-ready brief for this BeamDocs screen."
+
+policy:
+  allow_implicit_invocation: true
