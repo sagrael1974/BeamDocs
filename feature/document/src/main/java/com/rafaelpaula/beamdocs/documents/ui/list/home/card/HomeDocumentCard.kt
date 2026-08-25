@@ -117,6 +117,7 @@ internal fun HomeDocumentRow(
             Spacer(Modifier.width(BeamUi.space12))
             DocumentCardTextColumn(
                 document = document,
+                isLargeFontScale = policy.isLargeFontScale,
                 useLargeTextRows = policy.useLargeTextRows,
                 minHeight = metrics.stableThumbnailSize,
                 modifier = Modifier.weight(1f)
@@ -134,6 +135,7 @@ internal fun HomeDocumentRow(
 @Composable
 private fun DocumentCardTextColumn(
     document: DocumentUiModel,
+    isLargeFontScale: Boolean,
     useLargeTextRows: Boolean,
     minHeight: Dp,
     modifier: Modifier = Modifier
@@ -150,8 +152,8 @@ private fun DocumentCardTextColumn(
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = if (isLargeFontScale) 2 else 1,
+            overflow = if (isLargeFontScale) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis
         )
         DocumentDateAndPageRow(
             formattedDate = document.formattedDocumentDate ?: document.formattedDate,

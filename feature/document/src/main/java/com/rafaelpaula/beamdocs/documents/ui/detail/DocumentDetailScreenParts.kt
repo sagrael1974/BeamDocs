@@ -255,7 +255,7 @@ internal fun DocumentDetailTopBar(
             Text(
                 text = title,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.MiddleEllipsis,
                 style = MaterialTheme.typography.titleSmall
             )
         },

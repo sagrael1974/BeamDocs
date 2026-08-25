@@ -64,6 +64,10 @@ internal fun DetailDocumentInfoSheet(
                     modifier = Modifier.padding(BeamUi.space12),
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
+                    FullWidthDetailInfoRow(
+                        label = stringResource(R.string.review_document_name_label),
+                        value = document.fileName
+                    )
                     DetailInfoRow(
                         label = stringResource(R.string.detail_created_at),
                         value = document.formattedDate
@@ -89,6 +93,26 @@ internal fun DetailDocumentInfoSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FullWidthDetailInfoRow(
+    label: String,
+    value: String
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = BeamColors.current.textMuted
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = BeamColors.current.text,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 
