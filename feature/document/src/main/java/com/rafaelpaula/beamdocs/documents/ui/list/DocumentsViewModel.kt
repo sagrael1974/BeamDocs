@@ -308,6 +308,8 @@ class DocumentsViewModel @Inject constructor(
 enum class SortOrder {
     DATE_DESC,
     DATE_ASC,
+    DOCUMENT_DATE_DESC,
+    DOCUMENT_DATE_ASC,
     NAME_ASC,
     NAME_DESC,
     PAGE_COUNT_DESC

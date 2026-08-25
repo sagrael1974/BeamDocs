@@ -55,7 +55,7 @@ class OcrArtifactPersistence @Inject constructor(
             suggestedName = analysis.suggestedName.takeIf { hasUserFacingSuggestion },
             analysisType = userFacingType?.name,
             analysisIssuer = analysis.entities.issuer.takeIf { hasUserFacingSuggestion },
-            analysisDate = analysis.entities.date.takeIf { hasUserFacingSuggestion },
+            analysisDate = analysis.entities.date,
             analysisConfidence = analysis.confidence.overall.takeIf { hasUserFacingSuggestion },
             analysisSignalFingerprint = analysis.analysisSignalFingerprint.takeIf { hasUserFacingSuggestion },
             namingFinalPrivacyBand = analysis.nameDecision.suppression.finalPrivacyBand,

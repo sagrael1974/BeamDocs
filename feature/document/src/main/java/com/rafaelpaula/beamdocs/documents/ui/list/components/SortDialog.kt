@@ -48,6 +48,8 @@ fun SortDialog(currentOrder: SortOrder, onOrderSelected: (SortOrder) -> Unit, on
             )
             SortOption(SortOrder.DATE_DESC, currentOrder, onOrderSelected)
             SortOption(SortOrder.DATE_ASC, currentOrder, onOrderSelected)
+            SortOption(SortOrder.DOCUMENT_DATE_DESC, currentOrder, onOrderSelected)
+            SortOption(SortOrder.DOCUMENT_DATE_ASC, currentOrder, onOrderSelected)
             SortOption(SortOrder.NAME_ASC, currentOrder, onOrderSelected)
             SortOption(SortOrder.NAME_DESC, currentOrder, onOrderSelected)
             SortOption(SortOrder.PAGE_COUNT_DESC, currentOrder, onOrderSelected)
@@ -64,6 +66,8 @@ fun SortOption(order: SortOrder, current: SortOrder, onSelected: (SortOrder) -> 
     val label = when (order) {
         SortOrder.DATE_DESC -> stringResource(R.string.sort_date_desc)
         SortOrder.DATE_ASC -> stringResource(R.string.sort_date_asc)
+        SortOrder.DOCUMENT_DATE_DESC -> stringResource(R.string.sort_document_date_desc)
+        SortOrder.DOCUMENT_DATE_ASC -> stringResource(R.string.sort_document_date_asc)
         SortOrder.NAME_ASC -> stringResource(R.string.sort_name_asc)
         SortOrder.NAME_DESC -> stringResource(R.string.sort_name_desc)
         SortOrder.PAGE_COUNT_DESC -> stringResource(R.string.sort_page_count)

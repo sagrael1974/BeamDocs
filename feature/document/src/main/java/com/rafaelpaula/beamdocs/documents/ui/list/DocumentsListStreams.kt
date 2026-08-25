@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentDate
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -100,13 +101,7 @@ class DocumentsListStreams @Inject constructor(
             val thumbnailMap = source.thumbnails
             val startedAt = System.currentTimeMillis()
             val filter = filters.folderFilter
-            val sortedDocs = when (order) {
-                SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
-                SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
-                SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
-                SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
-                SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
-            }
+            val sortedDocs = docs.sortedFor(order)
 
             val mapped = sortedDocs.map { doc ->
                 val name = doc.folderId?.let(folderNamesById::get)
@@ -385,4 +380,18 @@ private fun DocumentUiModel.withResolvedThumbnail(resolvedThumbnail: ResolvedThu
         thumbnailUri = resolvedThumbnail.readablePath,
         thumbnailGeneration = resolvedThumbnail.generation
     )
+}
+
+internal fun List<DocumentItem>.sortedFor(order: SortOrder): List<DocumentItem> = when (order) {
+    SortOrder.DATE_DESC -> sortedByDescending { it.createdAt }
+    SortOrder.DATE_ASC -> sortedBy { it.createdAt }
+    SortOrder.DOCUMENT_DATE_DESC -> sortedByDescending {
+        DocumentDate.parseEpochMillis(it.analysisDate) ?: it.createdAt
+    }
+    SortOrder.DOCUMENT_DATE_ASC -> sortedBy {
+        DocumentDate.parseEpochMillis(it.analysisDate) ?: it.createdAt
+    }
+    SortOrder.NAME_ASC -> sortedBy { it.fileName }
+    SortOrder.NAME_DESC -> sortedByDescending { it.fileName }
+    SortOrder.PAGE_COUNT_DESC -> sortedByDescending { it.pageCount }
 }

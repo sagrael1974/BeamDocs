@@ -46,6 +46,9 @@
     <string name="reminder_delete_title">Supprimer l’échéance ?</string>
     <string name="reminder_delete_body">Supprime « %1$s » de BeamDocs et annule le rappel local s’il est programmé.</string>
     <string name="reminder_deleted">Échéance supprimée</string>
+    <string name="document_date">Date du document : %1$s</string>
+    <string name="sort_document_date_desc">Date du document : plus récente d\'abord</string>
+    <string name="sort_document_date_asc">Date du document : plus ancienne d\'abord</string>
     <plurals name="page_count">
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>

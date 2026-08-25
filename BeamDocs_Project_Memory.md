@@ -756,6 +756,10 @@ Current product decisions:
   purchase source.
 - Signature onboarding uses scan/gallery, not on-screen drawing.
 - Do not tie behavior to localized UI strings. Use stable keys/IDs.
+- Recognized document dates are persisted as strict `yyyy-MM-dd` metadata even
+  when no Smart suggestion is shown. The list may display that date and sort by
+  it; missing or invalid values fall back to the immutable added timestamp.
+  This changes neither OCR extraction nor the Room schema.
 - Smart Naming defaults to a privacy-first Private mode. Suggested names may
   use document date, localized type, safe issuer and safe known title, but must
   not include extracted document numbers or amounts in Private mode. Smart

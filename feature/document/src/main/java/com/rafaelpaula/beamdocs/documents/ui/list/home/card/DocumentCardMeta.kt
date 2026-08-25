@@ -60,6 +60,7 @@ internal fun DocumentMetadataIndicators(
 @Composable
 internal fun DocumentDateAndPageRow(
     formattedDate: String,
+    isDocumentDate: Boolean,
     pageCount: Int,
     allowDateWrap: Boolean,
     modifier: Modifier = Modifier
@@ -72,7 +73,7 @@ internal fun DocumentDateAndPageRow(
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
             Text(
-                text = stringResource(R.string.document_added_date, formattedDate),
+                text = stringResource(if (isDocumentDate) R.string.document_date else R.string.document_added_date, formattedDate),
                 style = BeamType.cardMeta,
                 color = metadataColor,
                 maxLines = 2,
@@ -91,7 +92,7 @@ internal fun DocumentDateAndPageRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = stringResource(R.string.document_added_date, formattedDate),
+            text = stringResource(if (isDocumentDate) R.string.document_date else R.string.document_added_date, formattedDate),
             style = BeamType.cardMeta,
             color = metadataColor,
             maxLines = 1,

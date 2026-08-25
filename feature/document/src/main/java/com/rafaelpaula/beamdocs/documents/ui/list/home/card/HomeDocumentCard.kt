@@ -154,7 +154,8 @@ private fun DocumentCardTextColumn(
             overflow = TextOverflow.Ellipsis
         )
         DocumentDateAndPageRow(
-            formattedDate = document.formattedDate,
+            formattedDate = document.formattedDocumentDate ?: document.formattedDate,
+            isDocumentDate = document.formattedDocumentDate != null,
             pageCount = document.pageCount,
             allowDateWrap = useLargeTextRows
         )

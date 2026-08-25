@@ -46,6 +46,9 @@
     <string name="reminder_delete_title">Eliminare la scadenza?</string>
     <string name="reminder_delete_body">Rimuove “%1$s” da BeamDocs e annulla il promemoria locale se è programmato.</string>
     <string name="reminder_deleted">Scadenza eliminata</string>
+    <string name="document_date">Data del documento: %1$s</string>
+    <string name="sort_document_date_desc">Data del documento: più recente prima</string>
+    <string name="sort_document_date_asc">Data del documento: meno recente prima</string>
     <plurals name="page_count">
         <item quantity="one">%d pagina</item>
         <item quantity="other">%d pagine</item>

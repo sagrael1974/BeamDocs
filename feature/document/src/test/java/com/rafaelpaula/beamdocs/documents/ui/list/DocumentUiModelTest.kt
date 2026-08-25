@@ -7,6 +7,8 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.ui.contract.toDetailUiModel
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DocumentUiModelTest {
@@ -47,6 +49,22 @@ class DocumentUiModelTest {
 
         assertEquals("Scan 2026-07-05", uiModel.displayName)
         assertEquals("Faktura 2026-07-05", uiModel.listTitle)
+    }
+
+    @Test
+    fun `toUiModel formats a valid document date only`() {
+        val uiModel = DocumentItem(
+            id = 1L,
+            fileName = "Invoice.pdf",
+            fileUri = "/tmp/document.pdf",
+            thumbnailUri = null,
+            createdAt = 0L,
+            pageCount = 1,
+            analysisDate = "2026-05-26"
+        ).toUiModel()
+
+        assertNotNull(uiModel.formattedDocumentDate)
+        assertTrue(uiModel.formattedDocumentDate.orEmpty().startsWith("26."))
     }
 
     @Test

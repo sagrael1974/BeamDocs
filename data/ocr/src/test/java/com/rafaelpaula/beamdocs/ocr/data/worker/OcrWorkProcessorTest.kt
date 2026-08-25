@@ -202,7 +202,7 @@ class OcrWorkProcessorTest {
         assertNull(update.suggestedName)
         assertNull(update.analysisType)
         assertNull(update.analysisIssuer)
-        assertNull(update.analysisDate)
+        assertEquals("2026-05-26", update.analysisDate)
         assertNull(update.analysisConfidence)
         assertNull(update.analysisSignalFingerprint)
         assertEquals(DocumentOcrArtifactStatus.READY, update.artifact?.status)

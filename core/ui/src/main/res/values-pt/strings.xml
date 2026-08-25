@@ -61,6 +61,9 @@
     <string name="reminder_delete_title">Eliminar data?</string>
     <string name="reminder_delete_body">Isto remove “%1$s” do BeamDocs e cancela o lembrete local se estiver agendado.</string>
     <string name="reminder_deleted">Data eliminada</string>
+    <string name="document_date">Data do documento: %1$s</string>
+    <string name="sort_document_date_desc">Data do documento: mais recente primeiro</string>
+    <string name="sort_document_date_asc">Data do documento: mais antiga primeiro</string>
     <plurals name="page_count">
         <item quantity="one">%d página</item>
         <item quantity="other">%d páginas</item>
