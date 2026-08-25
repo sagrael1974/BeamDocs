@@ -54,9 +54,23 @@ __pycache__/
 /design/*.html
 /design/*.png
 
+# Ad-hoc device QA output. The curated baseline shots under
+# docs/design/qa/light-mode-slice-0/ and slice2-*.png stay tracked; dated
+# capture runs, raw screenshots and font-scale sweeps do not.
+/docs/design/qa/Screenshot_*
+/docs/design/qa/font*/
+/docs/design/qa/home-20*/
+/qa/color-migration-*/
+/qa/icon-preview-*
+/qa/**/*.pdf
+/qa/**/*.jpg
+/qa/**/*.png
+
 # Local IDE/device state and downloaded font source packages.
 /.idea/deviceManager.xml
 /Fonts/
 
-# Session-Zusammenfassungen der /compact-chat-Skill.
-/.claude/compaction/
+# Local agent state: compaction summaries, machine-local settings, agent
+# worktrees (stray copies there break the repo-walking guard tests) and the
+# installed copy of the skills. `codex-skills/` is the tracked source.
+/.claude/
