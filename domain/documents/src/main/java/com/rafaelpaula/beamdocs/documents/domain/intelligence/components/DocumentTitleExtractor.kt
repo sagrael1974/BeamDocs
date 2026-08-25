@@ -34,8 +34,39 @@ class DocumentTitleExtractor {
             else -> null
         }
         else -> null
-    }
+    }.orRegulationTitle(type, text)
+
+    private fun String?.orRegulationTitle(type: DocumentType, text: OcrDocumentText): String? =
+        this ?: when (type) {
+            DocumentType.OFFICIAL_LETTER,
+            DocumentType.CONTRACT -> text.lines
+                .asSequence()
+                .filter { it.lineIndex < HEADER_LINE_COUNT }
+                .mapNotNull(::regulationTitleForHeaderLine)
+                .firstOrNull()
+            else -> null
+        }
+
+    private fun regulationTitleForHeaderLine(line: com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine): String? =
+        when {
+            line.normalized.contains("beforderungsbedingungen") -> "Beforderungsbedingungen"
+            line.normalized.contains("allgemeine geschaftsbedingungen") -> "Allgemeine Geschaftsbedingungen"
+            AGB_REGEX.containsMatchIn(line.normalized) -> "AGB"
+            line.normalized.contains("ogolne warunki") -> "Ogolne warunki"
+            line.normalized.contains("terms and conditions") -> "Terms and Conditions"
+            STATUT_REGEX.containsMatchIn(line.normalized) -> "Statut"
+            SATZUNG_REGEX.containsMatchIn(line.normalized) -> "Satzung"
+            line.normalized.contains("regulamin") -> "Regulamin"
+            else -> null
+        }
 
     private fun looksLikePostalAuthorizationTitle(text: String): Boolean =
         Regex("\\bpelno?n?mocn\\w*\\s+poczt\\w*\\b").containsMatchIn(text)
+
+    private companion object {
+        const val HEADER_LINE_COUNT = 6
+        val AGB_REGEX = Regex("\\bagb\\b")
+        val STATUT_REGEX = Regex("\\bstatut\\b")
+        val SATZUNG_REGEX = Regex("\\bsatzung\\b")
+    }
 }
