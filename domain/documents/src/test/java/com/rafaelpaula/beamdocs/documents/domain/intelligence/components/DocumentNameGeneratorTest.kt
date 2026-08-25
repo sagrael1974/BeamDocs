@@ -353,6 +353,34 @@ class DocumentNameGeneratorTest {
     }
 
     @Test
+    fun `should omit a type label already present as an issuer word`() {
+        val entities = DocumentEntities(
+            issuer = "Agentur fur Arbeit",
+            date = "2026-05-14",
+            language = "de"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.WORK, entities, confidence, 0L)
+
+        assertEquals("Agentur fur Arbeit 2026-05-14", name)
+    }
+
+    @Test
+    fun `should keep a type label that is not an issuer word`() {
+        val entities = DocumentEntities(
+            issuer = "Finanzamt",
+            date = "2026-05-14",
+            language = "de"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.TAX, entities, confidence, 0L)
+
+        assertEquals("Finanzamt Steuer 2026-05-14", name)
+    }
+
+    @Test
     fun `should use UI language for the type label without changing document title`() {
         val entities = DocumentEntities(
             issuer = "Vodafone",
