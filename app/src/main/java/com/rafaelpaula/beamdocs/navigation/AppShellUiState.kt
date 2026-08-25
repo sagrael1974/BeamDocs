@@ -134,6 +134,10 @@ internal fun isListChromeVisible(
     currentRoute: String?,
     currentDocumentId: Long?
 ): Boolean {
+    // A stale detail transition may survive a direct return from a task flow
+    // (such as import review). Top-level destinations always own list chrome,
+    // so that stale state must not leave their reserved bottom slot empty.
+    if (currentRoute in topLevelRoutes) return true
     val workspaceMode = deriveDocumentWorkspaceMode(
         currentRoute = currentRoute,
         documentId = currentDocumentId,

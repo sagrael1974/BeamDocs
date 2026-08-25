@@ -197,6 +197,20 @@ class TopLevelNavigationContractTest {
     }
 
     @Test
+    fun `top level route keeps list chrome visible after a stale detail transition`() {
+        val coordinator = DocumentTransitionCoordinator()
+        coordinator.beginDetailEntry()
+
+        assertTrue(
+            isListChromeVisible(
+                documentTransitionCoordinator = coordinator,
+                currentRoute = Routes.DOCUMENTS,
+                currentDocumentId = null
+            )
+        )
+    }
+
+    @Test
     fun `embedded scan action follows shell scan enabled state`() {
         assertTrue(
             shouldEnableEmbeddedScanAction(
