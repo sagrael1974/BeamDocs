@@ -17,6 +17,8 @@ class DocumentEntityExtractor @Inject constructor(
         layoutAwareFieldExtractor = LayoutAwareEntityFieldExtractor()
     )
 
+    private val titleExtractor = DocumentTitleExtractor()
+
     fun extract(
         text: OcrDocumentText,
         type: DocumentType,
@@ -29,7 +31,7 @@ class DocumentEntityExtractor @Inject constructor(
         
         return DocumentEntities(
             issuer = layoutFields.issuer ?: issuerExtractor.extract(text),
-            documentTitle = extractDocumentTitle(type, text),
+            documentTitle = titleExtractor.extract(type, text),
             date = layoutFields.date ?: extractDate(text),
             amount = layoutFields.amount ?: extractAmount(normalizedText),
             documentNumber = layoutFields.documentNumber ?: extractReference(type, casedText),
@@ -63,46 +65,6 @@ class DocumentEntityExtractor @Inject constructor(
             DetectedLanguageConfidenceBand.MEDIUM -> heuristicLanguage ?: detectedCode
             DetectedLanguageConfidenceBand.LOW,
             null -> heuristicLanguage
-        }
-    }
-
-    private fun extractDocumentTitle(type: DocumentType, text: OcrDocumentText): String? {
-        return when (type) {
-            DocumentType.BANK -> when {
-                text.matchingReady.contains("umsatzdetails") -> "Umsatzdetails"
-                text.matchingReady.contains("dyspozycja wkladow") &&
-                    text.matchingReady.contains("wypadek smierci") ->
-                    "Dyspozycja wkladow na wypadek smierci"
-                text.matchingReady.contains("dyspozycja wkladow") ->
-                    "Dyspozycja wkladow"
-                else -> null
-            }
-            DocumentType.TAX -> when {
-                text.matchingReady.contains("fatca") &&
-                    text.matchingReady.contains("crs") &&
-                    (text.matchingReady.contains("self certification") ||
-                        text.matchingReady.contains("self-certification")) ->
-                    "FATCA CRS Self-certification"
-                else -> null
-            }
-            DocumentType.OFFICIAL_LETTER -> when {
-                text.matchingReady.contains("verwarnung mit anhorung") ->
-                    "Verwarnung mit Anhorung"
-                text.matchingReady.contains("zahlungsaufforderung") ->
-                    "Zahlungsaufforderung"
-                text.matchingReady.contains("rejestru dluznikow big") ||
-                    text.matchingReady.contains("powiadomienie o wpisaniu") ->
-                    "Powiadomienie o wpisaniu do rejestru dluznikow"
-                text.matchingReady.contains("pelnomocnictwo pocztowe") ||
-                    looksLikePostalAuthorizationTitle(text.matchingReady) ->
-                    "Pelnomocnictwo pocztowe"
-                text.matchingReady.contains("pelnomocnictwo") ->
-                    "Pelnomocnictwo"
-                text.matchingReady.contains("upowaznienie") ->
-                    "Upowaznienie"
-                else -> null
-            }
-            else -> null
         }
     }
 
@@ -162,9 +124,6 @@ class DocumentEntityExtractor @Inject constructor(
     private fun isNonDocumentDateLine(line: OcrTextLine): Boolean =
         isPersonalDateLine(line.normalized) ||
             (isPostalDateLine(line.normalized) && !LOCATION_POLISH_MONTH_DATE_REGEX.containsMatchIn(line.normalized))
-
-    private fun looksLikePostalAuthorizationTitle(text: String): Boolean =
-        Regex("\\bpelno?n?mocn\\w*\\s+poczt\\w*\\b").containsMatchIn(text)
 
     private fun scoreDateLine(line: OcrTextLine): Int {
         var score = layoutScore(line)
