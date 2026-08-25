@@ -357,6 +357,7 @@
     <string name="smart_row_suggestion_to_review">Suggestion to review</string>
     <string name="smart_row_action_review">Review</string>
     <string name="smart_row_action_rename">Change</string>
+    <string name="smart_row_action_use_name">Use this name</string>
     <string name="smart_row_action_move">Move</string>
     <string name="smart_row_open_review">Review suggestion</string>
     <string name="smart_category">Category</string>

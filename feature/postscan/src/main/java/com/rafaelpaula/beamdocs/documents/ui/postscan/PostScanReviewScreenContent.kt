@@ -37,19 +37,13 @@ internal fun PostScanReviewScreen(
     val sheets = rememberPostScanReviewSheetStates()
     val document = (state.uiState as? DocumentDetailUiState.Success)?.document
     var draftName by remember(document?.id) { mutableStateOf<String?>(null) }
-    var draftNameWasExplicitlySelected by remember(document?.id) { mutableStateOf(false) }
     Scaffold(
         containerColor = palette.bg,
         topBar = {
             PostScanReviewTopBar(
                 recognizedName = postScanReviewTopBarTitle(
                     draftName = draftName,
-                    draftNameWasExplicitlySelected = draftNameWasExplicitlySelected,
-                    baselineName = document?.displayName,
-                    fullOcrSuggestedName = document?.suggestedName,
-                    preSaveHeaderSuggestedName = state.preSaveHeaderRecognition
-                        .result
-                        ?.safeSuggestedName
+                    baselineName = document?.displayName
                 ),
                 showActions = document != null,
                 onBack = actions.onBack,
@@ -91,10 +85,7 @@ internal fun PostScanReviewScreen(
                     actions = actions,
                     sheets = sheets,
                     previewViewModel = previewViewModel,
-                    onDraftNameChanged = { name, wasExplicitlySelected ->
-                        draftName = name
-                        draftNameWasExplicitlySelected = wasExplicitlySelected
-                    }
+                    onDraftNameChanged = { name -> draftName = name }
                 )
             }
         }

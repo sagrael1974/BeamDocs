@@ -149,7 +149,6 @@ private fun PostScanReviewInfoSheets(
                     // flag is needed here. The baseline guard in the auto-apply
                     // effect keeps Smart from overwriting the edit.
                     draft.name = it
-                    draft.nameWasExplicitlySelected = true
                 },
                 onFolderClick = {
                     sheets.showDetailsSheet = false
@@ -197,7 +196,6 @@ private fun PostScanReviewSmartSheet(
             // folder inside the sheet.
             onConfirm = { draftName, folderId, explicitNoFolder, createProposedFolder, corrected ->
                 draft.name = draftName
-                draft.nameWasExplicitlySelected = true
                 draft.selectedFolderId = folderId
                 draft.smartSheetDecision = if (corrected) {
                     PostScanSheetDecision.Corrected
@@ -222,9 +220,9 @@ private fun PostScanReviewSmartSheet(
                     baselineFolderId = document.folderId
                 )
                 draft.name = patch.name
-                draft.nameWasExplicitlySelected = true
                 draft.selectedFolderId = patch.folderId
                 draft.smartNameAutoApplied = false
+                draft.smartNameConfirmed = false
                 draft.smartFolderAutoApplied = false
                 draft.smartSheetDecision = PostScanSheetDecision.Rejected
                 draft.smartSuggestionState = PostScanSmartSuggestionState.Dismissed

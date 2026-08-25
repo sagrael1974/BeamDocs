@@ -24,18 +24,25 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSu
 @Stable
 internal class PostScanReviewDraftStates(
     nameState: MutableState<String>,
-    nameExplicitlySelectedState: MutableState<Boolean>,
     folderIdState: MutableState<Long?>,
     nameAutoAppliedState: MutableState<Boolean>,
+    nameConfirmedState: MutableState<Boolean>,
     folderAutoAppliedState: MutableState<Boolean>,
     sheetDecisionState: MutableState<PostScanSheetDecision>,
     suggestionVisibilityState: MutableState<PostScanSmartSuggestionState>,
     dueDateIsoState: MutableState<String?>
 ) {
     var name by nameState
-    var nameWasExplicitlySelected by nameExplicitlySelectedState
     var selectedFolderId by folderIdState
     var smartNameAutoApplied by nameAutoAppliedState
+
+    /**
+     * The user applied the suggested name from the strip's own CTA. A name-only
+     * counterpart to [smartSheetDecision]: a deliberate tap is a real
+     * confirmation of the *name*, and must not be recorded as a decision about
+     * the folder the user never touched.
+     */
+    var smartNameConfirmed by nameConfirmedState
     var smartFolderAutoApplied by folderAutoAppliedState
     var smartSheetDecision by sheetDecisionState
     var smartSuggestionState by suggestionVisibilityState
@@ -54,11 +61,11 @@ internal fun rememberPostScanReviewDraftStates(
     nameState = remember(document.id, document.displayName) {
         mutableStateOf(document.displayName)
     },
-    nameExplicitlySelectedState = remember(document.id) { mutableStateOf(false) },
     folderIdState = remember(document.id, document.folderId) {
         mutableStateOf(document.folderId)
     },
     nameAutoAppliedState = remember(document.id) { mutableStateOf(false) },
+    nameConfirmedState = remember(document.id) { mutableStateOf(false) },
     folderAutoAppliedState = remember(document.id) { mutableStateOf(false) },
     sheetDecisionState = remember(document.id) { mutableStateOf(PostScanSheetDecision.None) },
     suggestionVisibilityState = remember(document.id) {

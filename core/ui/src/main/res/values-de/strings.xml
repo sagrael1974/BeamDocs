@@ -359,6 +359,7 @@
     <string name="smart_row_suggestion_to_review">Vorschlag zur Pr&#252;fung</string>
     <string name="smart_row_action_review">Pr&#252;fen</string>
     <string name="smart_row_action_rename">&#196;ndern</string>
+    <string name="smart_row_action_use_name">Diesen Namen verwenden</string>
     <string name="smart_row_action_move">Verschieben</string>
     <string name="smart_row_open_review">Vorschlag pr&#252;fen</string>
     <string name="smart_category">Kategorie</string>

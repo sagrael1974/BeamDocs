@@ -67,13 +67,41 @@ class PostScanSmartPrefillTest {
                 "PostScanReviewScreenContent.kt"
         )
 
+        assertTrue(contentSource.contains("onDraftNameChanged(draft.name)"))
+        assertTrue(screenContentSource.contains("onDraftNameChanged = { name -> draftName = name }"))
+        // The title is the name Save would write, never an unapplied suggestion.
         assertTrue(
-            contentSource.contains(
-                "onDraftNameChanged(draft.name, draft.nameWasExplicitlySelected)"
-            )
+            screenContentSource.contains("baselineName = document?.displayName")
         )
-        assertTrue(screenContentSource.contains("onDraftNameChanged = { name, wasExplicitlySelected ->"))
-        assertTrue(screenContentSource.contains("draftNameWasExplicitlySelected = wasExplicitlySelected"))
+        assertFalse(screenContentSource.contains("preSaveHeaderSuggestedName ="))
+    }
+
+    @Test
+    fun `the smart strip can apply the suggested name without opening the sheet`() {
+        val formColumnSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "content/PostScanReviewFormColumn.kt"
+        )
+        val contentSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "content/PostScanReviewContent.kt"
+        )
+
+        assertTrue(formColumnSource.contains("onApplyName = actions.onApplySmartName"))
+        assertTrue(contentSource.contains("draft.smartNameConfirmed = true"))
+    }
+
+    @Test
+    fun `a late OCR result never moves the draft once saving has started`() {
+        val contentSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "content/PostScanReviewContent.kt"
+        )
+
+        // Save snapshots the draft name at the tap; auto-apply must not move it
+        // afterwards, or the title would show a name the save is not writing.
+        assertTrue(contentSource.contains("if (isSaving) return@LaunchedEffect"))
+        assertTrue(contentSource.contains("isSaving = state.isSaving"))
     }
 
     @Test

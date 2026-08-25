@@ -204,13 +204,23 @@ internal fun postScanSaveRequest(
     smartSuggestionState: PostScanSmartSuggestionState,
     smartSheetDecision: PostScanSheetDecision,
     smartNameAutoApplied: Boolean,
+    smartNameConfirmed: Boolean,
     smartFolderAutoApplied: Boolean
 ): PostScanReviewSaveRequest {
     val suggestion = smart.suggestion
+    // Accepting the name from the strip is a confirmation of the name and of
+    // nothing else, so it is folded into the name's decision only. Folding it
+    // into [smartSheetDecision] would teach the folder learner a choice the user
+    // never made.
+    val nameDecision = if (smartNameConfirmed) {
+        PostScanSheetDecision.Confirmed
+    } else {
+        smartSheetDecision
+    }
     val nameOutcome = postScanFieldOutcome(
         hadVisibleSuggestion = suggestion.name != null,
         autoApplied = smartNameAutoApplied,
-        sheetDecision = smartSheetDecision,
+        sheetDecision = nameDecision,
         draftMatchesSuggestion = suggestion.name != null &&
             draftName.trim() == suggestion.name.trim()
     )

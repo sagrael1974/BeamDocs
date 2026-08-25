@@ -26,7 +26,7 @@ internal fun PostScanReviewContent(
     actions: PostScanReviewActions,
     sheets: PostScanReviewSheetStates,
     previewViewModel: PostScanPreviewViewModel,
-    onDraftNameChanged: (name: String, wasExplicitlySelected: Boolean) -> Unit
+    onDraftNameChanged: (name: String) -> Unit
 ) {
     val draft = rememberPostScanReviewDraftStates(document)
     val overlays = rememberPostScanReviewOverlayStates(document)
@@ -47,8 +47,8 @@ internal fun PostScanReviewContent(
         selectedDueDateIso = draft.selectedDueDateIso
     )
 
-    LaunchedEffect(document.id, draft.name, draft.nameWasExplicitlySelected) {
-        onDraftNameChanged(draft.name, draft.nameWasExplicitlySelected)
+    LaunchedEffect(document.id, draft.name) {
+        onDraftNameChanged(draft.name)
     }
 
     LaunchedEffect(state.createdFolderId) {
@@ -69,7 +69,8 @@ internal fun PostScanReviewContent(
         document = document,
         folders = state.folders,
         draft = draft,
-        presentation = presentation
+        presentation = presentation,
+        isSaving = state.isSaving
     )
 
     PostScanReviewForm(
@@ -116,10 +117,17 @@ private fun PostScanSmartAutoApplyEffect(
     document: DocumentDetailUiModel,
     folders: List<FolderItem>,
     draft: PostScanReviewDraftStates,
-    presentation: PostScanReviewPresentation
+    presentation: PostScanReviewPresentation,
+    isSaving: Boolean
 ) {
     val suggestion = presentation.smart.suggestion
     LaunchedEffect(suggestion, folders, draft.smartSuggestionState) {
+        // Save takes its name from the draft at the moment of the tap, so an OCR
+        // result that lands afterwards is already too late to be saved. Applying
+        // it anyway would move the draft — and with it the title — to a name the
+        // save is not writing. The suggestion is not lost: Detail offers it on
+        // the stored document.
+        if (isSaving) return@LaunchedEffect
         if (draft.smartSuggestionState == PostScanSmartSuggestionState.Dismissed) {
             return@LaunchedEffect
         }
@@ -185,6 +193,7 @@ private fun PostScanReviewForm(
                     smartSuggestionState = draft.smartSuggestionState,
                     smartSheetDecision = draft.smartSheetDecision,
                     smartNameAutoApplied = draft.smartNameAutoApplied,
+                    smartNameConfirmed = draft.smartNameConfirmed,
                     smartFolderAutoApplied = draft.smartFolderAutoApplied
                 )
             )
@@ -206,7 +215,7 @@ private fun PostScanReviewForm(
             isNameValid = draft.name.isNotBlank(),
             stripRole = presentation.stripRole,
             suggestion = presentation.smart.suggestion,
-            smartNameAutoApplied = draft.smartNameAutoApplied,
+            smartNameApplied = draft.smartNameAutoApplied || draft.smartNameConfirmed,
             stripProposedFolderName = presentation.stripProposedFolderName,
             showOcrRecovery = overlays.showOcrRecovery,
             dueDateValue = presentation.dueDateValue,
@@ -216,6 +225,14 @@ private fun PostScanReviewForm(
             onOpenFullPreview = { overlays.showFullPreview = true },
             onOpenOcrTextViewer = { overlays.showOcrTextViewer = true },
             onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true },
+            // Name only: the strip's CTA is a decision about the name, so the
+            // folder keeps whatever the user picked and stays undecided.
+            onApplySmartName = {
+                presentation.smart.suggestion.name?.let { suggested ->
+                    draft.name = suggested
+                    draft.smartNameConfirmed = true
+                }
+            },
             onRetryOcr = actions.onRetryOcr,
             onContinueOcrManually = { overlays.showOcrRecovery = false },
             onShare = actions.onShare,

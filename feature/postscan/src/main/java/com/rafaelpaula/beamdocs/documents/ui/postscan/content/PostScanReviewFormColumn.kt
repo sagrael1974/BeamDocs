@@ -125,11 +125,12 @@ private fun PostScanReviewScrollColumn(
             SmartReviewStrip(
                 modifier = Modifier.focusRequester(smartStripFocusRequester),
                 isAnalyzing = state.suggestion.isAnalyzing,
-                autoApplied = state.smartNameAutoApplied,
+                nameApplied = state.smartNameApplied,
                 suggestedName = state.suggestion.name,
                 proposedFolderName = state.stripProposedFolderName,
                 keptPrivate = state.suggestion.namePrivacyKeptPrivate,
-                onOpenSheet = actions.onOpenSmartSheet
+                onOpenSheet = actions.onOpenSmartSheet,
+                onApplyName = actions.onApplySmartName
             )
         }
 

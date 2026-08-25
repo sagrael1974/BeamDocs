@@ -50,6 +50,26 @@ class PostScanSaveRequestTest {
     }
 
     @Test
+    fun `a name accepted from the strip is a confirmation, not silent acceptance`() {
+        val request = saveRequest(
+            draftName = "Invoice 2026",
+            smartNameConfirmed = true
+        )
+
+        assertEquals(SmartOutcome.CONFIRMED, request.nameOutcome)
+    }
+
+    @Test
+    fun `accepting the name from the strip decides nothing about the folder`() {
+        val request = saveRequest(
+            draftName = "Invoice 2026",
+            smartNameConfirmed = true
+        )
+
+        assertEquals(SmartOutcome.IGNORED_IMPLICIT, request.folderOutcome)
+    }
+
+    @Test
     fun `the draft name is trimmed on the way out`() {
         val request = saveRequest(draftName = "  Invoice 2026  ")
 
@@ -98,6 +118,7 @@ class PostScanSaveRequestTest {
         smartSuggestionState: PostScanSmartSuggestionState = PostScanSmartSuggestionState.None,
         smartSheetDecision: PostScanSheetDecision = PostScanSheetDecision.None,
         smartNameAutoApplied: Boolean = false,
+        smartNameConfirmed: Boolean = false,
         smartFolderAutoApplied: Boolean = false
     ) = postScanSaveRequest(
         draftName = draftName,
@@ -109,6 +130,7 @@ class PostScanSaveRequestTest {
         smartSuggestionState = smartSuggestionState,
         smartSheetDecision = smartSheetDecision,
         smartNameAutoApplied = smartNameAutoApplied,
+        smartNameConfirmed = smartNameConfirmed,
         smartFolderAutoApplied = smartFolderAutoApplied
     )
 

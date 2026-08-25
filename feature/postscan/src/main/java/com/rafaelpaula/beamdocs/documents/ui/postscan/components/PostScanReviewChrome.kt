@@ -70,20 +70,19 @@ internal fun PostScanReviewTopBar(
 }
 
 /**
- * A completed full-OCR suggestion is more complete than the fast header result.
- * Before it arrives, the header result gives the review screen immediate context
- * without requiring a folder proposal.
+ * The name the review would save right now — the draft, or the document's own
+ * name before anything was applied.
+ *
+ * Deliberately *not* a place for an unapplied Smart suggestion. The review has no
+ * inline name field, so this title is the only name the user sees; showing a
+ * recognized-but-unapplied name here made the screen promise a rename that Save
+ * never performed. A suggestion is offered by the Smart strip, and only becomes
+ * the title once it has actually been applied to the draft.
  */
 internal fun postScanReviewTopBarTitle(
     draftName: String?,
-    draftNameWasExplicitlySelected: Boolean,
-    baselineName: String?,
-    fullOcrSuggestedName: String?,
-    preSaveHeaderSuggestedName: String?
-): String? = draftName.cleanTopBarTitle()
-    ?.takeIf { draftNameWasExplicitlySelected || it != baselineName?.trim() }
-    ?: fullOcrSuggestedName.cleanTopBarTitle()
-    ?: preSaveHeaderSuggestedName.cleanTopBarTitle()
+    baselineName: String?
+): String? = draftName.cleanTopBarTitle() ?: baselineName.cleanTopBarTitle()
 
 private fun String?.cleanTopBarTitle(): String? =
     this?.trim()?.takeIf { it.isNotEmpty() }

@@ -17,7 +17,8 @@ internal data class PostScanReviewFormState(
     val isNameValid: Boolean,
     val stripRole: PostScanSmartStripRole,
     val suggestion: PostScanSmartSuggestion,
-    val smartNameAutoApplied: Boolean,
+    /** The suggested name is in the draft — auto-applied or accepted from the strip. */
+    val smartNameApplied: Boolean,
     val stripProposedFolderName: String?,
     val showOcrRecovery: Boolean,
     val dueDateValue: String?,
@@ -29,6 +30,7 @@ internal data class PostScanReviewFormActions(
     val onOpenFullPreview: () -> Unit,
     val onOpenOcrTextViewer: () -> Unit,
     val onOpenSmartSheet: () -> Unit,
+    val onApplySmartName: () -> Unit,
     val onRetryOcr: () -> Unit,
     val onContinueOcrManually: () -> Unit,
     val onShare: () -> Unit,
