@@ -144,7 +144,7 @@ private fun PostScanSmartAutoApplyEffect(
                 nameIsLearnedTitle = presentation.smart.nameIsLearnedTitle,
                 isRecognizedType = document.analysisType != null,
                 hasIssuer = document.analysisIssuer != null,
-                hasDateOrNumber = document.analysisDate != null
+                hasDate = document.analysisDate != null
             )
             if (applyName) {
                 draft.name = suggestedName

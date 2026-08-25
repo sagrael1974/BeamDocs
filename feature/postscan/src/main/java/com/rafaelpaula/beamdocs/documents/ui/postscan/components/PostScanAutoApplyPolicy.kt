@@ -26,13 +26,24 @@ internal object PostScanAutoApplyPolicy {
      * lattice, not a calibrated probability, so this gates on legible analysis
      * components instead of a numeric threshold. Non-payment documents
      * auto-name on the same footing as invoices, provided they carry an issuer
-     * and a date or number.
+     * and a date.
+     *
+     * The rule was written as "a date **or** a document number", and it is not:
+     * `DocumentEntities.documentNumber` never leaves the analysis pipeline — the
+     * documents table stores only `analysisType`, `analysisIssuer` and
+     * `analysisDate` — so no caller can supply a number. Widening the rule means
+     * persisting the number first (new column, migration), which is a separate
+     * decision. Until then this is date-only, and named so.
+     *
+     * Note this reads full-OCR fields exclusively: a pre-save header suggestion
+     * carries none of them, so a header result is offered for review and never
+     * auto-applied, whatever its confidence band.
      *
      * @param nameIsLearnedTitle the name is the user's own learned title, which
      *   auto-applies regardless of the rule (principle 5).
      * @param isRecognizedType analysis produced a real type (not OTHER/none).
      * @param hasIssuer analysis found an issuer.
-     * @param hasDateOrNumber analysis found a date or a document number.
+     * @param hasDate analysis found a date.
      */
     fun postScanShouldAutoApplyName(
         suggestion: PostScanSmartSuggestion,
@@ -40,14 +51,14 @@ internal object PostScanAutoApplyPolicy {
         nameIsLearnedTitle: Boolean,
         isRecognizedType: Boolean,
         hasIssuer: Boolean,
-        hasDateOrNumber: Boolean
+        hasDate: Boolean
     ): Boolean {
         if (!autoApplyEnabled) return false
         // No name to write. Also covers privacy suppression: a kept-private
         // suggestion has no name and must never be auto-written.
         if (suggestion.name == null) return false
         if (nameIsLearnedTitle) return true
-        return isRecognizedType && hasIssuer && hasDateOrNumber
+        return isRecognizedType && hasIssuer && hasDate
     }
 
     /**

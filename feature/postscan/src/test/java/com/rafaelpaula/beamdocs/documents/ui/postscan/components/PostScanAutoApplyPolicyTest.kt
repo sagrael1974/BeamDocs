@@ -18,20 +18,7 @@ class PostScanAutoApplyPolicyTest {
                 name = "Invoice 2026",
                 isRecognizedType = true,
                 hasIssuer = true,
-                hasDateOrNumber = true
-            )
-        )
-    }
-
-    @Test
-    fun `a document number satisfies the date-or-number arm`() {
-        // hasDateOrNumber is true when either is present.
-        assertTrue(
-            shouldAutoApply(
-                name = "Invoice 2026",
-                isRecognizedType = true,
-                hasIssuer = true,
-                hasDateOrNumber = true
+                hasDate = true
             )
         )
     }
@@ -45,7 +32,7 @@ class PostScanAutoApplyPolicyTest {
                 name = "Mietvertrag 2026",
                 isRecognizedType = true,
                 hasIssuer = true,
-                hasDateOrNumber = true
+                hasDate = true
             )
         )
     }
@@ -57,19 +44,19 @@ class PostScanAutoApplyPolicyTest {
                 name = "Invoice 2026",
                 isRecognizedType = true,
                 hasIssuer = false,
-                hasDateOrNumber = true
+                hasDate = true
             )
         )
     }
 
     @Test
-    fun `missing date and number blocks auto-apply`() {
+    fun `missing date blocks auto-apply`() {
         assertFalse(
             shouldAutoApply(
                 name = "Invoice 2026",
                 isRecognizedType = true,
                 hasIssuer = true,
-                hasDateOrNumber = false
+                hasDate = false
             )
         )
     }
@@ -81,7 +68,7 @@ class PostScanAutoApplyPolicyTest {
                 name = "Invoice 2026",
                 isRecognizedType = false,
                 hasIssuer = true,
-                hasDateOrNumber = true
+                hasDate = true
             )
         )
     }
@@ -95,7 +82,7 @@ class PostScanAutoApplyPolicyTest {
                 nameIsLearnedTitle = true,
                 isRecognizedType = false,
                 hasIssuer = false,
-                hasDateOrNumber = false
+                hasDate = false
             )
         )
     }
@@ -109,7 +96,7 @@ class PostScanAutoApplyPolicyTest {
                 nameIsLearnedTitle = true,
                 isRecognizedType = true,
                 hasIssuer = true,
-                hasDateOrNumber = true
+                hasDate = true
             )
         )
     }
@@ -122,7 +109,7 @@ class PostScanAutoApplyPolicyTest {
                 autoApplyEnabled = false,
                 isRecognizedType = true,
                 hasIssuer = true,
-                hasDateOrNumber = true
+                hasDate = true
             )
         )
         // ...and not even a learned title slips through when disabled.
@@ -173,14 +160,14 @@ class PostScanAutoApplyPolicyTest {
         nameIsLearnedTitle: Boolean = false,
         isRecognizedType: Boolean = false,
         hasIssuer: Boolean = false,
-        hasDateOrNumber: Boolean = false
+        hasDate: Boolean = false
     ): Boolean = PostScanAutoApplyPolicy.postScanShouldAutoApplyName(
         suggestion = suggestion(name = name),
         autoApplyEnabled = autoApplyEnabled,
         nameIsLearnedTitle = nameIsLearnedTitle,
         isRecognizedType = isRecognizedType,
         hasIssuer = hasIssuer,
-        hasDateOrNumber = hasDateOrNumber
+        hasDate = hasDate
     )
 
     private fun suggestion(
