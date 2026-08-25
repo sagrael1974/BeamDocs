@@ -22,10 +22,13 @@
           <set>
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/app" />
+            <option value="$PROJECT_DIR$/benchmark" />
             <option value="$PROJECT_DIR$/build-logic" />
             <option value="$PROJECT_DIR$/core" />
+            <option value="$PROJECT_DIR$/core/artifact" />
             <option value="$PROJECT_DIR$/core/common" />
             <option value="$PROJECT_DIR$/core/navigation-contract" />
+            <option value="$PROJECT_DIR$/core/notifications" />
             <option value="$PROJECT_DIR$/core/platform" />
             <option value="$PROJECT_DIR$/core/privacy" />
             <option value="$PROJECT_DIR$/core/scanner" />
@@ -59,6 +62,7 @@
             <option value="$PROJECT_DIR$/test-utils/common" />
             <option value="$PROJECT_DIR$/ui" />
             <option value="$PROJECT_DIR$/ui/document-contract" />
+            <option value="$PROJECT_DIR$/ui/signing-contract" />
           </set>
         </option>
       </GradleProjectSettings>
