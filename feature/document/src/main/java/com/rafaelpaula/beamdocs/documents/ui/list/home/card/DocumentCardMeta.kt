@@ -35,6 +35,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -42,6 +44,7 @@ internal fun DocumentMetadataIndicators(
     folderName: String,
     isUnfiled: Boolean,
     unfiledNeedsAttention: Boolean,
+    reminder: DocumentReminderUiModel?,
     modifier: Modifier = Modifier
 ) {
     FlowRow(
@@ -54,6 +57,7 @@ internal fun DocumentMetadataIndicators(
             folderName = folderName,
             isUnfiledAttention = isUnfiled && unfiledNeedsAttention
         )
+        reminder?.let { DocumentReminderPill(reminder = it) }
     }
 }
 
@@ -160,6 +164,23 @@ private fun DocumentFolderInfoPill(
             palette.documentPillBorder
         },
         modifier = modifier
+    )
+}
+
+@Composable
+private fun DocumentReminderPill(reminder: DocumentReminderUiModel) {
+    val palette = BeamColors.current
+    val isOverdue = reminder.status == ReminderStatus.OVERDUE
+    DocumentMetadataPill(
+        text = reminder.formattedDueDate,
+        leadingIcon = BeamIcons.Reminder,
+        containerColor = if (isOverdue) palette.overdueContainer else palette.badgeDeadlineContainer,
+        contentColor = if (isOverdue) palette.overdueContent else palette.badgeDeadlineContent,
+        borderColor = if (isOverdue) {
+            palette.overdueBorder
+        } else {
+            palette.borderSoft.copy(alpha = if (palette.isDark) 0.60f else 0.72f)
+        }
     )
 }
 

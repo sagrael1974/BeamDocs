@@ -105,7 +105,6 @@ internal fun HomeDocumentRow(
         ) {
             DocumentCardThumbnail(
                 document = document,
-                reminder = reminder,
                 isSelected = selection.isSelected,
                 size = metrics.stableThumbnailSize,
                 onThumbnailLoadFailed = {
@@ -117,6 +116,7 @@ internal fun HomeDocumentRow(
             Spacer(Modifier.width(BeamUi.space12))
             DocumentCardTextColumn(
                 document = document,
+                reminder = reminder,
                 isLargeFontScale = policy.isLargeFontScale,
                 useLargeTextRows = policy.useLargeTextRows,
                 minHeight = metrics.stableThumbnailSize,
@@ -135,6 +135,7 @@ internal fun HomeDocumentRow(
 @Composable
 private fun DocumentCardTextColumn(
     document: DocumentUiModel,
+    reminder: DocumentReminderUiModel?,
     isLargeFontScale: Boolean,
     useLargeTextRows: Boolean,
     minHeight: Dp,
@@ -165,6 +166,7 @@ private fun DocumentCardTextColumn(
             folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
             isUnfiled = document.folderId == null,
             unfiledNeedsAttention = document.isUnfiledAttentionState(),
+            reminder = reminder,
             modifier = Modifier.fillMaxWidth()
         )
     }

@@ -28,8 +28,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
-import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
-import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 
 /**
@@ -39,7 +37,6 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 @Composable
 internal fun DocumentCardThumbnail(
     document: DocumentUiModel,
-    reminder: DocumentReminderUiModel?,
     isSelected: Boolean,
     size: Dp,
     modifier: Modifier = Modifier,
@@ -58,12 +55,6 @@ internal fun DocumentCardThumbnail(
             )
         }
         DocumentThumbnailStatusIndicators(ocrStatus = document.ocrStatus)
-        reminder?.let {
-            ReminderThumbnailIndicator(
-                reminder = it,
-                modifier = Modifier.align(Alignment.TopEnd)
-            )
-        }
         if (document.isFavorite) {
             FavoriteThumbnailIndicator(modifier = Modifier.align(Alignment.BottomEnd))
         }
@@ -153,29 +144,6 @@ private fun FavoriteThumbnailIndicator(modifier: Modifier = Modifier) {
             .semantics {
                 contentDescription = favoriteDescription
             }
-    )
-}
-
-@Composable
-private fun ReminderThumbnailIndicator(
-    reminder: DocumentReminderUiModel,
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    val reminderDescription =
-        "${stringResource(R.string.reminders_screen_title)} ${reminder.formattedDueDate}"
-    val overdue = reminder.status == ReminderStatus.OVERDUE
-    DocumentThumbnailCornerIcon(
-        icon = BeamIcons.Reminder,
-        contentDescription = reminderDescription,
-        containerColor = if (overdue) palette.overdueContainer else palette.badgeDeadlineContainer,
-        contentColor = if (overdue) palette.overdueContent else palette.badgeDeadlineContent,
-        borderColor = if (overdue) {
-            palette.overdueBorder
-        } else {
-            palette.borderSoft.copy(alpha = if (palette.isDark) 0.60f else 0.72f)
-        },
-        modifier = modifier
     )
 }
 
