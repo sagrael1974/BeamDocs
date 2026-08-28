@@ -26,6 +26,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -45,6 +46,8 @@ internal fun DocumentMetadataIndicators(
     isUnfiled: Boolean,
     unfiledNeedsAttention: Boolean,
     reminder: DocumentReminderUiModel?,
+    isFavorite: Boolean,
+    isSignedCopy: Boolean,
     modifier: Modifier = Modifier
 ) {
     FlowRow(
@@ -58,6 +61,12 @@ internal fun DocumentMetadataIndicators(
             isUnfiledAttention = isUnfiled && unfiledNeedsAttention
         )
         reminder?.let { DocumentReminderPill(reminder = it) }
+        if (isFavorite) {
+            DocumentFavoritePill()
+        }
+        if (isSignedCopy) {
+            DocumentSignedPill()
+        }
     }
 }
 
@@ -154,8 +163,9 @@ private fun DocumentFolderInfoPill(
 ) {
     val palette = BeamColors.current
     DocumentMetadataPill(
-        text = folderName,
         leadingIcon = BeamIcons.Folder,
+        contentDescription = folderName,
+        text = folderName,
         containerColor = if (isUnfiledAttention) palette.warningCont else palette.folderChipContainer,
         contentColor = if (isUnfiledAttention) palette.warning else palette.folderChipContent,
         borderColor = if (isUnfiledAttention) {
@@ -172,8 +182,9 @@ private fun DocumentReminderPill(reminder: DocumentReminderUiModel) {
     val palette = BeamColors.current
     val isOverdue = reminder.status == ReminderStatus.OVERDUE
     DocumentMetadataPill(
-        text = reminder.formattedDueDate,
         leadingIcon = BeamIcons.Reminder,
+        contentDescription = reminder.formattedDueDate,
+        text = reminder.formattedDueDate,
         containerColor = if (isOverdue) palette.overdueContainer else palette.badgeDeadlineContainer,
         contentColor = if (isOverdue) palette.overdueContent else palette.badgeDeadlineContent,
         borderColor = if (isOverdue) {
@@ -185,16 +196,40 @@ private fun DocumentReminderPill(reminder: DocumentReminderUiModel) {
 }
 
 @Composable
+private fun DocumentFavoritePill() {
+    DocumentMetadataPill(
+        leadingIcon = BeamIcons.FavoriteFilled,
+        contentDescription = stringResource(R.string.favorites),
+        contentColor = BeamColors.current.badgeFavoriteContent
+    )
+}
+
+@Composable
+private fun DocumentSignedPill() {
+    val palette = BeamColors.current
+    DocumentMetadataPill(
+        leadingIcon = BeamIcons.Signature,
+        contentDescription = stringResource(R.string.signed_status),
+        containerColor = palette.successCont,
+        contentColor = palette.onSuccessCont
+    )
+}
+
+@Composable
 private fun DocumentMetadataPill(
-    text: String,
     leadingIcon: ImageVector,
+    contentDescription: String,
+    text: String? = null,
     modifier: Modifier = Modifier,
     containerColor: Color = BeamColors.current.documentPillContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     borderColor: Color? = BeamColors.current.documentPillBorder
 ) {
+    val pillDescription = contentDescription
     Surface(
-        modifier = modifier.heightIn(min = BeamUi.documentMetadataItemMinHeight),
+        modifier = modifier
+            .heightIn(min = BeamUi.documentMetadataItemMinHeight)
+            .semantics { this.contentDescription = pillDescription },
         color = containerColor,
         contentColor = contentColor,
         shape = RoundedCornerShape(BeamRadius.pill),
@@ -213,14 +248,16 @@ private fun DocumentMetadataPill(
                 tint = contentColor,
                 modifier = Modifier.size(BeamUi.documentChipIcon)
             )
-            Spacer(Modifier.width(BeamUi.space4))
-            Text(
-                text = text,
-                style = BeamType.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                softWrap = false
-            )
+            if (text != null) {
+                Spacer(Modifier.width(BeamUi.space4))
+                Text(
+                    text = text,
+                    style = BeamType.caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false
+                )
+            }
         }
     }
 }

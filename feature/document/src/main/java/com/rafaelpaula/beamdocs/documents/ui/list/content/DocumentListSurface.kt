@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListHeaderBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListPresentation
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsHeaderToolbar
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsList
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
@@ -23,7 +24,7 @@ internal fun DocumentListSurface(
     layout: DocumentsListLayout,
     callbacks: DocumentsListCallbacks,
     header: DocumentsListHeaderBinding,
-    showNextStepHint: Boolean
+    presentation: DocumentsListPresentation
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         if (header.visible) {
@@ -42,7 +43,7 @@ internal fun DocumentListSurface(
             layout = layout,
             callbacks = callbacks,
             remindersByDocumentId = remindersByDocumentId,
-            showNextStepHint = showNextStepHint,
+            presentation = presentation,
             modifier = Modifier.weight(1f)
         )
     }
@@ -57,7 +58,7 @@ internal fun DocumentsListSection(
     layout: DocumentsListLayout,
     callbacks: DocumentsListCallbacks,
     remindersByDocumentId: Map<Long, DocumentReminderUiModel> = emptyMap(),
-    showNextStepHint: Boolean = false,
+    presentation: DocumentsListPresentation = DocumentsListPresentation(),
     modifier: Modifier = Modifier
 ) {
     DocumentsList(
@@ -67,7 +68,7 @@ internal fun DocumentsListSection(
         layout = layout,
         callbacks = callbacks,
         remindersByDocumentId = remindersByDocumentId,
-        showNextStepHint = showNextStepHint,
+        presentation = presentation,
         modifier = modifier
     )
 }

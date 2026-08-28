@@ -40,6 +40,7 @@ internal fun HomeDocumentCard(
     metrics: DocumentCardMetrics = DocumentCardMetrics(),
     selection: DocumentCardSelection = DocumentCardSelection(),
     reminder: DocumentReminderUiModel? = null,
+    presentation: DocumentCardPresentation = DocumentCardPresentation.Standard,
     modifier: Modifier = Modifier
 ) {
     LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
@@ -56,7 +57,8 @@ internal fun HomeDocumentCard(
             callbacks = callbacks,
             metrics = metrics,
             selection = selection,
-            reminder = reminder
+            reminder = reminder,
+            presentation = presentation
         )
     }
 }
@@ -68,7 +70,8 @@ internal fun HomeDocumentRow(
     callbacks: DocumentCardCallbacks,
     metrics: DocumentCardMetrics = DocumentCardMetrics(),
     selection: DocumentCardSelection = DocumentCardSelection(),
-    reminder: DocumentReminderUiModel? = null
+    reminder: DocumentReminderUiModel? = null,
+    presentation: DocumentCardPresentation = DocumentCardPresentation.Standard
 ) {
     val policy = BeamUi.adaptivePolicyFor(
         width = Dp.Unspecified,
@@ -120,6 +123,7 @@ internal fun HomeDocumentRow(
                 isLargeFontScale = policy.isLargeFontScale,
                 useLargeTextRows = policy.useLargeTextRows,
                 minHeight = metrics.stableThumbnailSize,
+                presentation = presentation,
                 modifier = Modifier.weight(1f)
             )
             DocumentTrailingSlot(
@@ -139,6 +143,7 @@ private fun DocumentCardTextColumn(
     isLargeFontScale: Boolean,
     useLargeTextRows: Boolean,
     minHeight: Dp,
+    presentation: DocumentCardPresentation,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -167,6 +172,8 @@ private fun DocumentCardTextColumn(
             isUnfiled = document.folderId == null,
             unfiledNeedsAttention = document.isUnfiledAttentionState(),
             reminder = reminder,
+            isFavorite = document.isFavorite && presentation.showsFavoriteMarker,
+            isSignedCopy = document.isSignedCopy,
             modifier = Modifier.fillMaxWidth()
         )
     }

@@ -45,3 +45,16 @@ internal data class DocumentCardCallbacks(
     val onPressStart: () -> Unit = {},
     val thumbnails: ThumbnailCallbacks = ThumbnailCallbacks()
 )
+
+/**
+ * The named surface a document card renders on. Any difference between surfaces MUST be a
+ * property of this type, never an extra parameter beside it. A new member requires an entry in
+ * BeamDocs_UI_System.md.
+ */
+internal enum class DocumentCardPresentation(val showsFavoriteMarker: Boolean) {
+    /** Home, Folders, search: the favorite state still carries information. */
+    Standard(showsFavoriteMarker = true),
+
+    /** Favorites: every document is a favorite, so the marker would be noise. */
+    FavoritesList(showsFavoriteMarker = false)
+}

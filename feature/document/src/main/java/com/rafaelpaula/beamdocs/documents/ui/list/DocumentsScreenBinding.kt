@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 
 /**
  * Everything the documents surfaces need from the route, grouped so the screen internals stay
@@ -26,6 +27,16 @@ internal data class DocumentsScreenBinding(
     val canNavigateBackFromDocumentList: Boolean,
     val onNavigateBack: () -> Unit,
     val onFoldersRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit
+)
+
+/**
+ * What the shared list body renders beyond the documents themselves: the named card surface and
+ * the organization hint, which is a list-level concern computed from the folder set.
+ */
+@Stable
+internal data class DocumentsListPresentation(
+    val card: DocumentCardPresentation = DocumentCardPresentation.Standard,
+    val showNextStepHint: Boolean = false
 )
 
 /** The active view filter, as the document surfaces read it. */

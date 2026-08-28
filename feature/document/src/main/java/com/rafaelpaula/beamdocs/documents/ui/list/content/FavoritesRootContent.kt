@@ -30,8 +30,10 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListPresentation
 import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineDocumentSearchArea
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 /** Favorites root: inline search area plus either the favorites empty state or the list. */
@@ -65,6 +67,9 @@ internal fun FavoritesRootContent(
                 layout = layout,
                 callbacks = callbacks,
                 remindersByDocumentId = remindersByDocumentId,
+                presentation = DocumentsListPresentation(
+                    card = DocumentCardPresentation.FavoritesList
+                ),
                 modifier = Modifier.weight(1f)
             )
         }

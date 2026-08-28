@@ -685,7 +685,22 @@ Ulubione:
   Reason for the change: favorite, signed and the selection check all resolved to
   the thumbnail bottom-right and overlapped, and a colored dot alone could not
   carry the signed state. Each marker needs an icon plus a content description so
-  no state is color-only.
+  no state is color-only. The `hasSignature` dot on `BeamThumbnail` was removed
+  when the marker moved, closing the 2026-08-10 decision.
+- The favorite and signed markers are icon-only pills: the icon plus a content
+  description, no visible label. The metadata row already carries the folder and
+  the reminder, and full labels wrap it to a second line in PL/DE and at 150%
+  font scale. Folder and reminder keep their visible text. Signed reuses the
+  Detail banner colors (`successCont` / `onSuccessCont`) so the same state speaks
+  the same language on both surfaces; favorite uses the neutral pill container
+  with `badgeFavoriteContent`.
+- The document card has two named presentation variants, `Standard` (Home,
+  Foldery, search) and `FavoritesList` (Ulubione). `FavoritesList` omits the
+  favorite marker: on Ulubione every document is a favorite, so a star on every
+  card is noise. A difference between surfaces MUST be a property of
+  `DocumentCardPresentation`, never an extra parameter passed beside it, and a
+  new member requires an entry here. Without that rule the enum becomes a bag of
+  per-screen exceptions.
 - Folder metadata and page count should remain functionally distinct at a
   glance: render the folder/category as the neutral folder pill, and render page
   count as textual metadata rather than a second neighboring icon pill.

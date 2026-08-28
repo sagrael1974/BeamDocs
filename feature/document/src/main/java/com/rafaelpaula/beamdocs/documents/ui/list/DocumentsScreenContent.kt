@@ -128,7 +128,7 @@ private fun DocumentsEmptyContent(
             layout = layout,
             callbacks = binding.callbacks,
             header = binding.listHeader(modes, state, visible = false),
-            showNextStepHint = false
+            presentation = DocumentsListPresentation()
         )
         else -> HomeRootContent(
             data = HomeRootData(
@@ -217,11 +217,13 @@ private fun DocumentsSuccessContent(
                 counts = success.homeViewCounts,
                 showOverflowMenu = success.documents.isNotEmpty()
             ),
-            showNextStepHint = binding.folders.isEmpty() &&
-                success.documents.isNotEmpty() &&
-                binding.filters.searchQuery.isEmpty() &&
-                binding.filters.currentFilter is FolderFilter.All &&
-                !modes.isSelectionMode
+            presentation = DocumentsListPresentation(
+                showNextStepHint = binding.folders.isEmpty() &&
+                    success.documents.isNotEmpty() &&
+                    binding.filters.searchQuery.isEmpty() &&
+                    binding.filters.currentFilter is FolderFilter.All &&
+                    !modes.isSelectionMode
+            )
         )
     }
 }

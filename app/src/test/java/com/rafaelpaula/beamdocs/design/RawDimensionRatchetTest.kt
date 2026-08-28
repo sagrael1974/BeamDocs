@@ -109,8 +109,11 @@ class RawDimensionRatchetTest {
          * 119 - same story once more: the tree measured 119 while the ceiling still
          * read 120, so the ratchet stayed red across the storage slices. The dark
          * palette work is not the cause - `theme/` is excluded from the count.
+         *
+         * 117 - the document-card status markers moved off the thumbnail into the
+         * metadata row, which dropped the two literals the favorite badge carried.
          */
-        private const val MaxRawDimensionLiterals = 119
+        private const val MaxRawDimensionLiterals = 117
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

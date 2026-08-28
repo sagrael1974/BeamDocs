@@ -650,8 +650,6 @@ object BeamUi {
     val documentThumbnailMinSize = thumbnailCompact
     val documentThumbnailMaxSize = documentCardThumbnailSize
     val thumbnailRadius = BeamRadius.compactAction
-    val thumbnailStatusMarkerPadding = space4
-    val thumbnailStatusMarkerSize = 12.dp
     val thumbnailPlaceholderIconSize = iconLg
     val documentTrailingActionIconSize = 22.dp
     val topLevelHeaderMinHeight = 56.dp

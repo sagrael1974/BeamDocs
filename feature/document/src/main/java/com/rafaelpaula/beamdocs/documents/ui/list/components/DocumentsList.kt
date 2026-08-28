@@ -53,6 +53,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListPresentation
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
@@ -85,7 +86,7 @@ internal fun DocumentsList(
     layout: DocumentsListLayout,
     callbacks: DocumentsListCallbacks,
     remindersByDocumentId: Map<Long, DocumentReminderUiModel> = emptyMap(),
-    showNextStepHint: Boolean = false,
+    presentation: DocumentsListPresentation = DocumentsListPresentation(),
     modifier: Modifier = Modifier
 ) {
     val onAction = callbacks.onAction
@@ -152,13 +153,14 @@ internal fun DocumentsList(
                         isSelectionMode = selectedIds.isNotEmpty()
                     ),
                     reminder = remindersByDocumentId[doc.id],
+                    presentation = presentation.card,
                     modifier = Modifier
                         .testTag(DocumentListTestTags.card(doc.id))
                         .animateItem()
                 )
             }
 
-            if (documents.isNotEmpty() && showNextStepHint) {
+            if (documents.isNotEmpty() && presentation.showNextStepHint) {
                 item {
                     OrganizationHint(
                         modifier = Modifier

@@ -19,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -50,14 +49,10 @@ internal fun DocumentCardThumbnail(
                 thumbnailUri = document.thumbnailUri,
                 size = size,
                 modifier = documentThumbnailTransitionModifier(document.id),
-                hasSignature = document.isSignedCopy,
                 onLoadFailed = onThumbnailLoadFailed
             )
         }
         DocumentThumbnailStatusIndicators(ocrStatus = document.ocrStatus)
-        if (document.isFavorite) {
-            FavoriteThumbnailIndicator(modifier = Modifier.align(Alignment.BottomEnd))
-        }
         if (isSelected) {
             SelectedThumbnailIndicator(modifier = Modifier.align(Alignment.BottomEnd))
         }
@@ -127,23 +122,6 @@ private fun BoxScope.DocumentThumbnailStatusIndicators(
         containerColor = containerColor,
         contentColor = contentColor,
         modifier = modifier.align(Alignment.TopStart)
-    )
-}
-
-@Composable
-private fun FavoriteThumbnailIndicator(modifier: Modifier = Modifier) {
-    val favoriteDescription = stringResource(R.string.favorites)
-    val palette = BeamColors.current
-    Icon(
-        imageVector = BeamIcons.FavoriteFilled,
-        contentDescription = null,
-        tint = palette.badgeFavoriteContent,
-        modifier = modifier
-            .padding(5.dp)
-            .size(16.dp)
-            .semantics {
-                contentDescription = favoriteDescription
-            }
     )
 }
 

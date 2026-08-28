@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -16,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import coil.compose.SubcomposeAsyncImage
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -30,7 +28,6 @@ fun BeamThumbnail(
     thumbnailUri: String?,
     size: Dp,
     modifier: Modifier = Modifier,
-    hasSignature: Boolean = false,
     contentDescription: String? = null,
     onLoadFailed: (() -> Unit)? = null
 ) {
@@ -76,18 +73,6 @@ fun BeamThumbnail(
                     )
                 )
         )
-
-        if (hasSignature) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(BeamUi.thumbnailStatusMarkerPadding)
-                    .size(BeamUi.thumbnailStatusMarkerSize)
-                    .clip(RoundedCornerShape(BeamRadius.pill))
-                    .background(palette.success)
-                    .border(BeamUi.borderThin, BeamSurface.surface, RoundedCornerShape(BeamRadius.pill))
-            )
-        }
     }
 }
 
