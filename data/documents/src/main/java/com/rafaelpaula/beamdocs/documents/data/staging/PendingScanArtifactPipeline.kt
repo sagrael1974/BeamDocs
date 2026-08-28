@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
 import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
 import com.rafaelpaula.beamdocs.core.file.PdfLayoutPolicy
 import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
+import com.rafaelpaula.beamdocs.core.file.PdfFileSizeLimitExceededException
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -77,6 +78,8 @@ class PendingScanArtifactPipeline @Inject constructor(
             val displayName = resolveFileName(request)
             val savedPath = try {
                 documentStore.savePdf(request.sourceUri, displayName)
+            } catch (_: PdfFileSizeLimitExceededException) {
+                return PendingScanArtifactPipelineResult.ValidationFailure(PdfValidationError.TooLarge)
             } catch (_: NotEnoughSpaceException) {
                 return PendingScanArtifactPipelineResult.StorageFailure(
                     PendingScanSessionCreationFailure.NO_STORAGE

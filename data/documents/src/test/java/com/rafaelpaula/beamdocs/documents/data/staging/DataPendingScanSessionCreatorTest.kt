@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationFailureReason
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
 import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
 import com.rafaelpaula.beamdocs.core.file.PdfLayoutPolicy
+import com.rafaelpaula.beamdocs.core.file.PdfFileSizeLimitExceededException
 import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspection
 import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
@@ -153,6 +154,17 @@ class DataPendingScanSessionCreatorTest {
             creator(scanRequest())
         )
         verify(store).deleteArtifact("saved.pdf")
+        assertTrue(sessions.sessions.isEmpty())
+    }
+
+    @Test
+    fun `oversized import is reported as a PDF size validation failure`() = runTest {
+        whenever(store.savePdf(any(), eq("Scan.pdf"))).thenThrow(PdfFileSizeLimitExceededException())
+
+        assertEquals(
+            PendingScanSessionCreationResult.Failure(PendingScanSessionCreationFailure.PDF_TOO_LARGE),
+            creator(scanRequest())
+        )
         assertTrue(sessions.sessions.isEmpty())
     }
 

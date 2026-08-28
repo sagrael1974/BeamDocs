@@ -13,11 +13,15 @@ import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import android.os.StatFs
 import android.system.ErrnoException
 import android.system.OsConstants
 
 class NotEnoughSpaceException : IOException("Not enough space on device")
+
+class PdfFileSizeLimitExceededException : RuntimeException("PDF exceeds the allowed size")
 
 sealed interface PdfValidationError {
     data object FileMissing : PdfValidationError
@@ -72,13 +76,20 @@ class PdfFileManager(
             val inputStream = context.contentResolver.openInputStream(sourceUri) ?: return null
             inputStream.use { input ->
                 FileOutputStream(destFile).use { output ->
-                    input.copyTo(output)
+                    input.copyToWithinLimit(
+                        output = output,
+                        maxBytes = PdfProcessingPolicy.MAX_PDF_FILE_BYTES
+                    )
                 }
             }
             destFile.absolutePath
         } catch (e: NotEnoughSpaceException) {
             privacyLogger.error(SafeErrorCode.of("pdf_save_no_space"))
             throw e // rethrow to be caught by ViewModel
+        } catch (e: PdfFileSizeLimitExceededException) {
+            privacyLogger.warn(SafeErrorCode.of("pdf_save_too_large"))
+            destFile.takeIf { it.exists() }?.delete()
+            throw e
         } catch (e: Exception) {
             privacyLogger.error(SafeErrorCode.of("pdf_save_copy_failed"))
             destFile.takeIf { it.exists() }?.delete() // Cleanup partial file
@@ -216,5 +227,33 @@ class PdfFileManager(
         const val MAX_PDF_PAGES = PdfProcessingPolicy.MAX_PDF_PAGES
         const val MAX_PDF_FILE_BYTES = PdfProcessingPolicy.MAX_PDF_FILE_BYTES
         private const val THUMBNAIL_WIDTH_PX = 400
+    }
+}
+
+/**
+ * Copies one untrusted stream without letting an absent or false descriptor size bypass the PDF
+ * processing limit. The partial destination remains the caller's responsibility on failure.
+ */
+internal fun InputStream.copyToWithinLimit(
+    output: OutputStream,
+    maxBytes: Long,
+    bufferSize: Int = DEFAULT_BUFFER_SIZE
+): Long {
+    require(maxBytes >= 0L) { "maxBytes must not be negative" }
+    require(bufferSize > 0) { "bufferSize must be positive" }
+
+    val buffer = ByteArray(bufferSize)
+    var copied = 0L
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) return copied
+        if (read == 0) continue
+
+        val nextSize = copied + read
+        if (nextSize > maxBytes || nextSize < copied) {
+            throw PdfFileSizeLimitExceededException()
+        }
+        output.write(buffer, 0, read)
+        copied = nextSize
     }
 }

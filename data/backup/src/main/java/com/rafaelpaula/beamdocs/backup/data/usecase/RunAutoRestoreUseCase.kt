@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.file.PdfFileSizeLimitExceededException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
@@ -76,9 +77,16 @@ class RunAutoRestoreUseCase @Inject constructor(
             dataRef.entries.forEach { entry ->
                 val document = entry.manifestDocument
                 val pdfUri = OperationalUri.from(entry.pdfUri)
-                val savedPath = runCatching {
+                val savedPath = try {
                     documentStore.savePdf(pdfUri, document.backupFileName)
-                }.getOrNull()
+                } catch (_: PdfFileSizeLimitExceededException) {
+                    skipped += 1
+                    return@forEach
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (_: Exception) {
+                    null
+                }
                 if (savedPath == null) {
                     failed += 1
                     return@forEach

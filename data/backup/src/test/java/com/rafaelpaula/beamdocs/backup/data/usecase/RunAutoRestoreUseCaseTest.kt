@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
+import com.rafaelpaula.beamdocs.core.file.PdfFileSizeLimitExceededException
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
@@ -22,12 +23,14 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -182,6 +185,35 @@ class RunAutoRestoreUseCaseTest {
         assertEquals(emptySet<String>(), documentStore.existing())
     }
 
+    @Test
+    fun `an oversized backup PDF is skipped without creating an artifact`() = runTest {
+        val selectedRef = restoreRef(entryCount = 1)
+        acceptManifest(selectedRef)
+        documentStore.saveFailure = PdfFileSizeLimitExceededException()
+
+        val result = useCase(selectedRef)
+
+        assertEquals(0, result.restored)
+        assertEquals(1, result.skipped)
+        assertEquals(0, result.failed)
+        assertEquals(emptySet<String>(), documentStore.existing())
+    }
+
+    @Test
+    fun `cancellation while saving a backup PDF is propagated`() = runTest {
+        val selectedRef = restoreRef(entryCount = 1)
+        acceptManifest(selectedRef)
+        val cancellation = CancellationException("restore cancelled")
+        documentStore.saveFailure = cancellation
+
+        try {
+            useCase(selectedRef)
+            fail("Expected restore cancellation to propagate")
+        } catch (actual: CancellationException) {
+            assertEquals(cancellation, actual.cause)
+        }
+    }
+
     private suspend fun acceptManifest(selectedRef: DataAutoRestoreSelectedRef) {
         whenever(reader.isSameManifest(selectedRef)).thenReturn(true)
         whenever(foldersRepository.getFolders()).thenReturn(flowOf(emptyList()))
@@ -252,11 +284,14 @@ private class FakeRestoreDocumentStore : SecureDocumentStore {
     private val files = mutableSetOf<String>()
     var copyResult: SecureArtifactCopyResult = SecureArtifactCopyResult.Created
     var validation: PdfValidationResult = PdfValidationResult.Valid(pageCount = 1, sizeBytes = 1)
+    var saveFailure: Throwable? = null
     var securePdfCalls = 0
         private set
 
-    override fun savePdf(sourceUri: OperationalUri, fileName: String): String =
-        "plain/$fileName".also { files += it }
+    override fun savePdf(sourceUri: OperationalUri, fileName: String): String {
+        saveFailure?.let { throw it }
+        return "plain/$fileName".also { files += it }
+    }
 
     override fun securePdf(plainPdfPath: String): String? {
         securePdfCalls += 1
