@@ -107,6 +107,66 @@ fun ReminderOptionRow(
     }
 }
 
+/** A read-only summary separates the current schedule from the controls that change it. */
+@Composable
+fun ReminderScheduleSummary(
+    dueDate: LocalDate,
+    reminderTime: LocalTime,
+    reminderOption: DocumentReminderOption,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = BeamColors.current.surfaceMuted,
+        shape = RoundedCornerShape(BeamRadius.md)
+    ) {
+        Column(
+            modifier = Modifier.padding(BeamUi.space16),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            ReminderScheduleSummaryValue(
+                label = stringResource(R.string.reminder_due_date_label),
+                value = dueDate.formatLocalizedDate()
+            )
+            ReminderScheduleSummaryValue(
+                label = stringResource(R.string.reminder_offset_title),
+                value = stringResource(reminderOption.labelRes()),
+                supportingValue = reminderTime.formatLocalizedTime()
+                    .takeIf { reminderOption != DocumentReminderOption.NONE }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReminderScheduleSummaryValue(
+    label: String,
+    value: String,
+    supportingValue: String? = null
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = BeamColors.current.textSub
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = BeamColors.current.text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        supportingValue?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = BeamColors.current.textSub
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderDatePickerDialog(

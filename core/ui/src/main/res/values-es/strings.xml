@@ -486,7 +486,9 @@
     <string name="post_scan_action_discard">Descartar</string>
     <string name="post_scan_due_date_add">A&#241;adir fecha</string>
     <string name="reminder_sheet_title">A&#241;adir fecha</string>
+    <string name="reminder_edit_title">Editar fecha</string>
     <string name="reminder_sheet_body">Guarda una fecha local para este documento. BeamDocs puede avisarte aproximadamente un d&#237;a antes.</string>
+    <string name="reminder_schedule_edit">Cambiar fecha y hora</string>
     <string name="reminder_title_label">T&#237;tulo</string>
     <string name="reminder_due_date_label">Fecha l&#237;mite</string>
     <string name="reminder_time_label">Hora de la notificación</string>

@@ -493,7 +493,9 @@
     <string name="post_scan_action_discard">Verwerpen</string>
     <string name="post_scan_due_date_add">Datum toevoegen</string>
     <string name="reminder_sheet_title">Datum toevoegen</string>
+    <string name="reminder_edit_title">Datum bewerken</string>
     <string name="reminder_sheet_body">Bewaar een lokale datum voor dit document. BeamDocs kan je ongeveer een dag eerder herinneren.</string>
+    <string name="reminder_schedule_edit">Datum en tijd wijzigen</string>
     <string name="reminder_title_label">Titel</string>
     <string name="reminder_due_date_label">Vervaldatum</string>
     <string name="reminder_time_label">Tijd van de melding</string>

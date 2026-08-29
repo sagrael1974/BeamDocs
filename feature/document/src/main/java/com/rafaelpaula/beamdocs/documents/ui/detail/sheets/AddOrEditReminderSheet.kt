@@ -37,6 +37,7 @@ import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderOptionAvailab
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderOptionRow
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderScheduleSummary
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetPickers
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetState
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
@@ -70,39 +71,57 @@ internal fun AddOrEditReminderSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                // The sheet grows with the font scale: at 150% the save and cancel buttons were
-                // clipped and at 200% they were off screen entirely, leaving no way to confirm.
                 .heightIn(max = BeamUi.sheetMaxHeight)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = BeamUi.compactPadding, vertical = BeamUi.space8)
-                .padding(bottom = BeamUi.bottomSheetBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
-            Text(
-                text = stringResource(R.string.reminder_sheet_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = stringResource(R.string.reminder_sheet_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            ReminderScheduleRows(state = state)
-            ReminderOffsetOptions(
-                options = state.options,
-                selected = state.reminderOption,
-                onSelect = state::onOptionSelected
-            )
-            if (existingReminder != null) {
-                TextButton(
-                    onClick = { onDelete(existingReminder) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = BeamUi.compactPadding, vertical = BeamUi.space8),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            ) {
+                Text(
+                    text = stringResource(
+                        if (existingReminder == null) R.string.reminder_sheet_title
+                        else R.string.reminder_edit_title
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (existingReminder == null) {
                     Text(
-                        text = stringResource(R.string.reminder_delete),
-                        color = MaterialTheme.colorScheme.error
+                        text = stringResource(R.string.reminder_sheet_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                } else {
+                    ReminderScheduleSummary(
+                        dueDate = state.dueDate,
+                        reminderTime = state.reminderTime,
+                        reminderOption = state.reminderOption
+                    )
+                    Text(
+                        text = stringResource(R.string.reminder_schedule_edit),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                ReminderScheduleRows(state = state)
+                ReminderOffsetOptions(
+                    options = state.options,
+                    selected = state.reminderOption,
+                    onSelect = state::onOptionSelected
+                )
+                if (existingReminder != null) {
+                    TextButton(
+                        onClick = { onDelete(existingReminder) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.reminder_delete),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
             ReminderSheetActions(
@@ -121,7 +140,14 @@ internal fun AddOrEditReminderSheet(
                             )
                         )
                     }
-                }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = BeamUi.compactPadding,
+                        vertical = BeamUi.space8
+                    )
+                    .padding(bottom = BeamUi.bottomSheetBottomPadding)
             )
         }
     }
@@ -234,10 +260,11 @@ private fun ReminderValueRow(
 @Composable
 private fun ReminderSheetActions(
     onDismiss: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
         OutlinedButton(
