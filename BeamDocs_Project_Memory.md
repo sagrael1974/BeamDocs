@@ -1158,6 +1158,9 @@ PostScanReview:
   WorkManager behavior in one place. Both reminder sheets - PostScanReview and
   Detail - drive one shared `ReminderSheetState` in `:ui:document-contract`, so
   the editing rules exist once.
+  A new manual reminder intentionally has no selected due date: saving remains
+  unavailable until the user picks a calendar day, while existing records and a
+  single strong OCR candidate may prefill that value.
   OCR due-date detection supports direct dates and conservative relative terms
   such as `net 30` only when a trusted invoice/issue date is present; scan,
   OCR processing and service/delivery dates are not used as the base date.

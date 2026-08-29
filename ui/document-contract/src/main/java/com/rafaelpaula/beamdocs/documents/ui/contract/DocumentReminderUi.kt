@@ -170,14 +170,20 @@ private fun ReminderScheduleSummaryValue(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderDatePickerDialog(
-    selectedDate: LocalDate,
+    selectedDate: LocalDate?,
     minDate: LocalDate,
     onDismiss: () -> Unit,
     onConfirm: (LocalDate) -> Unit
 ) {
     val minDateMillis = remember(minDate) { minDate.toUtcDatePickerMillis() }
     val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = selectedDate.coerceAtLeast(minDate).toUtcDatePickerMillis(),
+        initialSelectedDateMillis = selectedDate
+            ?.coerceAtLeast(minDate)
+            ?.toUtcDatePickerMillis(),
+        initialDisplayedMonthMillis = selectedDate
+            ?.coerceAtLeast(minDate)
+            ?.toUtcDatePickerMillis()
+            ?: minDateMillis,
         selectableDates = remember(minDateMillis) {
             object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean =
@@ -190,9 +196,9 @@ fun ReminderDatePickerDialog(
         onConfirm = {
             val picked = datePickerState.selectedDateMillis
                 ?.toLocalDateFromUtcDatePickerMillis()
-                ?: selectedDate
-            onConfirm(picked)
-        }
+            if (picked != null) onConfirm(picked)
+        },
+        confirmEnabled = datePickerState.selectedDateMillis != null
     ) {
         DatePicker(state = datePickerState)
     }
@@ -247,6 +253,7 @@ fun ReminderTimePickerDialog(
 private fun ReminderPickerDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
+    confirmEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
     BasicAlertDialog(
@@ -266,6 +273,7 @@ private fun ReminderPickerDialog(
                 ReminderPickerSurface(
                     onDismiss = onDismiss,
                     onConfirm = onConfirm,
+                    confirmEnabled = confirmEnabled,
                     content = content
                 )
             }
@@ -278,6 +286,7 @@ private fun ReminderPickerDialog(
 private fun ReminderPickerSurface(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
+    confirmEnabled: Boolean,
     content: @Composable () -> Unit
 ) {
     val colors = DatePickerDefaults.colors()
@@ -303,7 +312,7 @@ private fun ReminderPickerSurface(
                 TextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.cancel))
                 }
-                TextButton(onClick = onConfirm) {
+                TextButton(onClick = onConfirm, enabled = confirmEnabled) {
                     Text(stringResource(R.string.confirm))
                 }
             }

@@ -95,11 +95,13 @@ internal fun AddOrEditReminderSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    ReminderScheduleSummary(
-                        dueDate = state.dueDate,
-                        reminderTime = state.reminderTime,
-                        reminderOption = state.reminderOption
-                    )
+                    state.dueDate?.let { dueDate ->
+                        ReminderScheduleSummary(
+                            dueDate = dueDate,
+                            reminderTime = state.reminderTime,
+                            reminderOption = state.reminderOption
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.reminder_schedule_edit),
                         style = MaterialTheme.typography.labelLarge,
@@ -110,6 +112,7 @@ internal fun AddOrEditReminderSheet(
                 ReminderOffsetOptions(
                     options = state.options,
                     selected = state.reminderOption,
+                    hasDueDate = state.hasDueDate,
                     onSelect = state::onOptionSelected
                 )
                 if (existingReminder != null) {
@@ -130,17 +133,20 @@ internal fun AddOrEditReminderSheet(
                     // A sheet left open can outlive the moment it was offering; the refresh either
                     // confirms the choice or shows it as passed instead of saving a dead promise.
                     if (state.confirmSelection()) {
-                        onSave(
-                            DetailReminderDraft(
-                                existingReminderId = existingReminder?.reminderId,
-                                dueDate = state.dueDateIso,
-                                reminderTime = state.reminderTimeIso,
-                                reminderOption = state.reminderOption,
-                                source = existingReminder?.source ?: DocumentReminderSource.MANUAL
+                        state.dueDateIso?.let { dueDate ->
+                            onSave(
+                                DetailReminderDraft(
+                                    existingReminderId = existingReminder?.reminderId,
+                                    dueDate = dueDate,
+                                    reminderTime = state.reminderTimeIso,
+                                    reminderOption = state.reminderOption,
+                                    source = existingReminder?.source ?: DocumentReminderSource.MANUAL
+                                )
                             )
-                        )
+                        }
                     }
                 },
+                enabled = state.hasDueDate,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
@@ -167,7 +173,9 @@ internal data class DetailReminderDraft(
 /** The due date and the notification time, each opening its own picker. */
 @Composable
 private fun ReminderScheduleRows(state: ReminderSheetState) {
-    val formattedDueDate = remember(state.dueDate) { state.dueDate.formatLocalizedDate() }
+    val formattedDueDate = state.dueDate
+        ?.let { dueDate -> remember(dueDate) { dueDate.formatLocalizedDate() } }
+        ?: stringResource(R.string.reminder_date_unset)
     val formattedTime = remember(state.reminderTime) { state.reminderTime.formatLocalizedTime() }
     ReminderValueRow(
         label = stringResource(R.string.reminder_due_date_label),
@@ -189,6 +197,7 @@ private fun ReminderScheduleRows(state: ReminderSheetState) {
 private fun ReminderOffsetOptions(
     options: List<ReminderOptionAvailability>,
     selected: DocumentReminderOption,
+    hasDueDate: Boolean,
     onSelect: (DocumentReminderOption) -> Unit
 ) {
     Text(
@@ -196,6 +205,14 @@ private fun ReminderOffsetOptions(
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold
     )
+    if (!hasDueDate) {
+        Text(
+            text = stringResource(R.string.reminder_options_require_date),
+            style = MaterialTheme.typography.bodySmall,
+            color = BeamColors.current.textSub
+        )
+        return
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
@@ -261,6 +278,7 @@ private fun ReminderValueRow(
 private fun ReminderSheetActions(
     onDismiss: () -> Unit,
     onSave: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -275,6 +293,7 @@ private fun ReminderSheetActions(
         }
         Button(
             onClick = onSave,
+            enabled = enabled,
             modifier = Modifier.weight(1f)
         ) {
             Text(stringResource(R.string.reminder_save))
@@ -282,8 +301,7 @@ private fun ReminderSheetActions(
     }
 }
 
-private fun reminderInitialDueDate(initialDueDate: String?, today: LocalDate): LocalDate =
+private fun reminderInitialDueDate(initialDueDate: String?, today: LocalDate): LocalDate? =
     initialDueDate
         ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         ?.coerceAtLeast(today)
-        ?: today

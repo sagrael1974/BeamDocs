@@ -573,6 +573,9 @@ same three rows and follow the same rules:
 
 - A document owns exactly one reminder. Reopening a sheet edits the existing
   record; it never adds a second one.
+- A new manual reminder starts with no due date. Save stays disabled until the
+  user selects a calendar day; the picker opens on the current local month with
+  no day selected. An existing record or one strong OCR candidate may prefill it.
 - The notification time is stored as `HH:mm` and defaults to 09:00 when absent.
   An unusable stored value is shown and scheduled as 09:00 rather than as a
   reminder that can never fire.

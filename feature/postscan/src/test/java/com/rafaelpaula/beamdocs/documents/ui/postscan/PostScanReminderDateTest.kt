@@ -5,17 +5,18 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.toReminderIsoDate
 import com.rafaelpaula.beamdocs.documents.ui.contract.toUtcDatePickerMillis
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PostScanReminderDateTest {
 
     @Test
-    fun `manual reminder starts on tomorrow when no OCR date exists`() {
+    fun `manual reminder starts without a due date when no OCR date exists`() {
         val today = LocalDate.of(2026, 6, 15)
 
         val result = reminderInitialDueDate(initialDueDate = null, today = today)
 
-        assertEquals(LocalDate.of(2026, 6, 16), result)
+        assertNull(result)
     }
 
     @Test
@@ -28,21 +29,21 @@ class PostScanReminderDateTest {
     }
 
     @Test
-    fun `invalid prefill falls back to tomorrow`() {
+    fun `invalid prefill starts without a due date`() {
         val today = LocalDate.of(2026, 6, 15)
 
         val result = reminderInitialDueDate(initialDueDate = "not-a-date", today = today)
 
-        assertEquals(LocalDate.of(2026, 6, 16), result)
+        assertNull(result)
     }
 
     @Test
-    fun `past OCR date falls back to tomorrow`() {
+    fun `past OCR date starts without a due date`() {
         val today = LocalDate.of(2026, 6, 15)
 
         val result = reminderInitialDueDate(initialDueDate = "2026-06-14", today = today)
 
-        assertEquals(LocalDate.of(2026, 6, 16), result)
+        assertNull(result)
     }
 
     @Test

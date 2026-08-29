@@ -588,6 +588,8 @@
     <string name="reminder_schedule_edit">Zmień termin i godzinę</string>
     <string name="reminder_title_label">Tytuł</string>
     <string name="reminder_due_date_label">Data terminu</string>
+    <string name="reminder_date_unset">Wybierz datę</string>
+    <string name="reminder_options_require_date">Najpierw wybierz datę terminu.</string>
     <string name="reminder_time_label">Godzina powiadomienia</string>
     <string name="reminder_offset_title">Przypomnienie</string>
     <string name="reminder_option_none">Bez przypomnienia</string>

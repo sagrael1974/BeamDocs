@@ -30,7 +30,7 @@ import java.time.ZoneId
  */
 @Stable
 class ReminderSheetState internal constructor(
-    initialDueDate: LocalDate,
+    initialDueDate: LocalDate?,
     initialReminderTime: LocalTime,
     initialOption: DocumentReminderOption,
     chosenOption: DocumentReminderOption?,
@@ -44,7 +44,7 @@ class ReminderSheetState internal constructor(
     /** The local date [now] falls on. The earliest date a due-date picker may offer. */
     val today: LocalDate get() = now.atZone(zone).toLocalDate()
 
-    var dueDate: LocalDate by mutableStateOf(initialDueDate)
+    var dueDate: LocalDate? by mutableStateOf(initialDueDate)
         private set
     var reminderTime: LocalTime by mutableStateOf(initialReminderTime)
         private set
@@ -67,21 +67,30 @@ class ReminderSheetState internal constructor(
     var showDatePicker: Boolean by mutableStateOf(false)
     var showTimePicker: Boolean by mutableStateOf(false)
 
-    val dueDateIso: String get() = dueDate.toReminderIsoDate()
+    val dueDateIso: String? get() = dueDate?.toReminderIsoDate()
+
+    val hasDueDate: Boolean get() = dueDate != null
 
     val reminderTimeIso: String get() = reminderTime.toReminderIsoTime()
 
     val options: List<ReminderOptionAvailability> by derivedStateOf {
-        ReminderSchedulePolicy.availability(
-            dueDate = dueDateIso,
-            reminderTime = reminderTimeIso,
-            now = now,
-            zone = zone
-        )
+        if (dueDate == null) {
+            DocumentReminderOption.entries.map { option ->
+                ReminderOptionAvailability(option = option, isAvailable = false)
+            }
+        } else {
+            ReminderSchedulePolicy.availability(
+                dueDate = dueDateIso,
+                reminderTime = reminderTimeIso,
+                now = now,
+                zone = zone
+            )
+        }
     }
 
     /** A row the user tapped. Their answer, including an explicit "no reminder". */
     fun onOptionSelected(option: DocumentReminderOption) {
+        if (!hasDueDate) return
         chosenOption = option
         reminderOption = option
     }
@@ -109,6 +118,7 @@ class ReminderSheetState internal constructor(
      * selection falls back - and the caller declines the save so the choice is made again.
      */
     fun confirmSelection(): Boolean {
+        if (!hasDueDate) return false
         val chosen = reminderOption
         now = clock.instant()
         resolveSelection()
@@ -146,15 +156,15 @@ class ReminderSheetState internal constructor(
  * caller that needs a fixed clock - a test, a preview - passes one instead of working around the
  * system default.
  *
- * [initialDueDate] receives today, because each sheet starts from a different date: Detail opens on
- * the stored date or today, the review opens on the OCR candidate or tomorrow.
+ * [initialDueDate] may be null for a new manual reminder. Existing reminders and strong OCR
+ * candidates reopen with their saved or proposed calendar day.
  */
 @Composable
 fun rememberReminderSheetState(
     initialReminderTimeIso: String?,
     initialOption: DocumentReminderOption?,
     clock: Clock = SystemDefaultZoneClock,
-    initialDueDate: (today: LocalDate) -> LocalDate
+    initialDueDate: (today: LocalDate) -> LocalDate?
 ): ReminderSheetState {
     val now: Instant = remember(clock) { clock.instant() }
     val today: LocalDate = remember(now, clock) { now.atZone(clock.zone).toLocalDate() }
@@ -166,7 +176,7 @@ fun rememberReminderSheetState(
             initialReminderTime = reminderTime,
             initialOption = ReminderSchedulePolicy.resolveSelection(
                 current = initialOption,
-                dueDate = startDueDate.toReminderIsoDate(),
+                dueDate = startDueDate?.toReminderIsoDate(),
                 reminderTime = reminderTime.toReminderIsoTime(),
                 now = now,
                 zone = clock.zone
