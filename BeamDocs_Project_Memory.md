@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-08-25
+Last updated: 2026-08-28
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -17,8 +17,8 @@ repo. It should stay compact. Use:
 - Git history for detailed historical implementation notes.
 
 Do not write every update everywhere:
-- Small fixes normally need only code changes and a commit when Rafael asks for
-  one.
+- Small fixes normally need only code changes and a commit; see the Git
+  Discipline section of `AGENTS.md` for when an agent commits on its own.
 - Meaningful product, behavior, UX or technical decisions belong in this file.
 - Reusable UI-system decisions belong in `BeamDocs_UI_System.md`.
 - Security/privacy architecture decisions belong in
@@ -134,9 +134,9 @@ Current product decisions:
   filter and selection before applying the requested list filter, so Home,
   Foldery and Ulubione do not leak list state into each other. Home `Zobacz
   wszystkie` enters `ALL`. `Ostatnie` means the top 10 newest committed
-  documents, not a rolling 7-day window; Home renders the top 6 inline, while
+  documents, not a rolling 7-day window; Home renders the top 7 inline, while
   the full `RECENT` drill-down and Foldery badge use the same top-10 policy.
-  Home `Zobacz wszystkie` appears only when more than 6 committed documents
+  Home `Zobacz wszystkie` appears only when more than 7 committed documents
   exist and opens the full `ALL` document list.
 - Recent PDF cards share one repeated `HomeDocumentCard` visual contract across
   Home, Ulubione, Foldery/search lists and other saved-document list surfaces.
@@ -760,6 +760,15 @@ Current product decisions:
   when no Smart suggestion is shown. The list may display that date and sort by
   it; missing or invalid values fall back to the immutable added timestamp.
   This changes neither OCR extraction nor the Room schema.
+- SAF PDF imports enforce the existing 50 MiB policy while copying the
+  untrusted input stream into app storage, not only during subsequent PDF
+  validation. A missing or false provider-reported size cannot create an
+  oversized partial file; the partial destination is deleted and the import
+  follows the existing `PDF_TOO_LARGE` outcome.
+- For official letters and contracts, the local title extractor can recognize
+  allowlisted regulation/terms headings from the first six OCR header lines.
+  This is a rule-based local suggestion only: it does not add cloud processing,
+  raw OCR diagnostics or automatic renaming.
 - Smart Naming defaults to a privacy-first Private mode. Suggested names may
   use document date, localized type, safe issuer and safe known title, but must
   not include extracted document numbers or amounts in Private mode. Smart
