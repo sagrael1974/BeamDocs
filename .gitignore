@@ -49,6 +49,8 @@ __pycache__/
 /theme_*
 /audit_package*
 /scanner*.zip
+/bugreport-*.zip
+/tmp/
 /*.py
 /deep-research-report.md
 /design/*.html
