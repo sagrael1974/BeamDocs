@@ -506,6 +506,9 @@
     <string name="reminder_schedule_edit">Modifica data e ora</string>
     <string name="reminder_title_label">Titolo</string>
     <string name="reminder_due_date_label">Scadenza</string>
+    <string name="reminder_summary_due_date_label">Scadenza</string>
+    <string name="reminder_summary_notification_label">Notifica</string>
+    <string name="reminder_summary_notification_time">%1$s alle %2$s</string>
     <string name="reminder_date_unset">Seleziona una data</string>
     <string name="reminder_options_require_date">Seleziona prima una scadenza.</string>
     <string name="reminder_time_label">Ora della notifica</string>

@@ -491,6 +491,9 @@
     <string name="reminder_schedule_edit">Alterar data e hora</string>
     <string name="reminder_title_label">T&#237;tulo</string>
     <string name="reminder_due_date_label">Data limite</string>
+    <string name="reminder_summary_due_date_label">Data limite</string>
+    <string name="reminder_summary_notification_label">Notifica&#231;&#227;o</string>
+    <string name="reminder_summary_notification_time">%1$s &#224;s %2$s</string>
     <string name="reminder_date_unset">Selecionar data</string>
     <string name="reminder_options_require_date">Primeiro seleciona uma data limite.</string>
     <string name="reminder_time_label">Hora da notificação</string>

@@ -35,6 +35,8 @@ object BeamIcons {
     val PagesStack: ImageVector get() = BeamDocumentIcons.PagesStack
     val Search: ImageVector get() = BeamDocumentIcons.Search
     val Reminder: ImageVector get() = BeamDocumentIcons.Reminder
+    val DueDate: ImageVector get() = BeamDocumentIcons.DueDate
+    val NotificationTime: ImageVector get() = BeamDocumentIcons.NotificationTime
 
     val MoreVertical: ImageVector get() = BeamActionIcons.MoreVertical
     val MoreHorizontal: ImageVector get() = BeamActionIcons.MoreHorizontal

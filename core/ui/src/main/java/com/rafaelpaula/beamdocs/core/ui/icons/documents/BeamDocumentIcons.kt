@@ -31,6 +31,18 @@ internal object BeamDocumentIcons {
         moveTo(6f, 8f); curveTo(6f, 4.7f, 8.7f, 2.5f, 12f, 2.5f); curveTo(15.3f, 2.5f, 18f, 4.7f, 18f, 8f); verticalLineTo(15.5f); lineTo(20f, 17.5f); horizontalLineTo(4f); lineTo(6f, 15.5f); close()
         moveTo(9.5f, 20f); curveTo(10f, 21f, 11f, 21.5f, 12f, 21.5f); curveTo(13f, 21.5f, 14f, 21f, 14.5f, 20f)
     }
+
+    val DueDate = outlineIcon("BeamDueDate") {
+        moveTo(5f, 5.5f); horizontalLineTo(19f); verticalLineTo(19.5f); horizontalLineTo(5f); close()
+        moveTo(8.5f, 3.5f); verticalLineTo(7.5f)
+        moveTo(15.5f, 3.5f); verticalLineTo(7.5f)
+        moveTo(5f, 9.5f); horizontalLineTo(19f)
+    }
+
+    val NotificationTime = outlineIcon("BeamNotificationTime") {
+        moveTo(12f, 3.5f); curveTo(16.7f, 3.5f, 20.5f, 7.3f, 20.5f, 12f); curveTo(20.5f, 16.7f, 16.7f, 20.5f, 12f, 20.5f); curveTo(7.3f, 20.5f, 3.5f, 16.7f, 3.5f, 12f); curveTo(3.5f, 7.3f, 7.3f, 3.5f, 12f, 3.5f); close()
+        moveTo(12f, 7f); verticalLineTo(12f); lineTo(15.5f, 14f)
+    }
 }
 
 private fun outlineIcon(name: String, block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit): ImageVector =

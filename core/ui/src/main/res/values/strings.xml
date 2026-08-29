@@ -583,6 +583,9 @@
     <string name="reminder_schedule_edit">Change date and time</string>
     <string name="reminder_title_label">Title</string>
     <string name="reminder_due_date_label">Due date</string>
+    <string name="reminder_summary_due_date_label">Due date</string>
+    <string name="reminder_summary_notification_label">Notification</string>
+    <string name="reminder_summary_notification_time">%1$s at %2$s</string>
     <string name="reminder_date_unset">Select date</string>
     <string name="reminder_options_require_date">Select a due date first.</string>
     <string name="reminder_time_label">Notification time</string>

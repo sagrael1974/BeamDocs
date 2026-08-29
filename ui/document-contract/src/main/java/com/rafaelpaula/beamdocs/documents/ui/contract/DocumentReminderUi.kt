@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,13 +11,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SelectableDates
@@ -35,8 +39,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -117,7 +123,7 @@ fun ReminderScheduleSummary(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = BeamColors.current.surfaceMuted,
+        color = BeamColors.current.surfaceRaised,
         shape = RoundedCornerShape(BeamRadius.md)
     ) {
         Column(
@@ -125,14 +131,22 @@ fun ReminderScheduleSummary(
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             ReminderScheduleSummaryValue(
-                label = stringResource(R.string.reminder_due_date_label),
+                icon = BeamIcons.DueDate,
+                label = stringResource(R.string.reminder_summary_due_date_label),
                 value = dueDate.formatLocalizedDate()
             )
             ReminderScheduleSummaryValue(
-                label = stringResource(R.string.reminder_offset_title),
-                value = stringResource(reminderOption.labelRes()),
-                supportingValue = reminderTime.formatLocalizedTime()
-                    .takeIf { reminderOption != DocumentReminderOption.NONE }
+                icon = BeamIcons.NotificationTime,
+                label = stringResource(R.string.reminder_summary_notification_label),
+                value = if (reminderOption == DocumentReminderOption.NONE) {
+                    stringResource(reminderOption.labelRes())
+                } else {
+                    stringResource(
+                        R.string.reminder_summary_notification_time,
+                        stringResource(reminderOption.labelRes()),
+                        reminderTime.formatLocalizedTime()
+                    )
+                }
             )
         }
     }
@@ -140,28 +154,42 @@ fun ReminderScheduleSummary(
 
 @Composable
 private fun ReminderScheduleSummaryValue(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    value: String,
-    supportingValue: String? = null
+    value: String
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = BeamColors.current.textSub
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = BeamColors.current.text,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        supportingValue?.let {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .background(BeamColors.current.surfaceMuted, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = BeamColors.current.primary
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        ) {
             Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = BeamColors.current.textSub
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = BeamColors.current.text,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = BeamColors.current.textSub,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
