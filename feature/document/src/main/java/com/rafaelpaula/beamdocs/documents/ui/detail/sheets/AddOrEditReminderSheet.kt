@@ -11,11 +11,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -27,9 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
@@ -40,9 +36,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderOptionRow
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderScheduleSummary
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetPickers
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetState
-import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
-import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedTime
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberReminderSheetState
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderScheduleControls
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,7 +103,7 @@ internal fun AddOrEditReminderSheet(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
-                ReminderScheduleRows(state = state)
+                ReminderScheduleControls(state = state)
                 ReminderOffsetOptions(
                     options = state.options,
                     selected = state.reminderOption,
@@ -170,25 +165,6 @@ internal data class DetailReminderDraft(
     val source: DocumentReminderSource
 )
 
-/** The due date and the notification time, each opening its own picker. */
-@Composable
-private fun ReminderScheduleRows(state: ReminderSheetState) {
-    val formattedDueDate = state.dueDate
-        ?.let { dueDate -> remember(dueDate) { dueDate.formatLocalizedDate() } }
-        ?: stringResource(R.string.reminder_date_unset)
-    val formattedTime = remember(state.reminderTime) { state.reminderTime.formatLocalizedTime() }
-    ReminderValueRow(
-        label = stringResource(R.string.reminder_due_date_label),
-        value = formattedDueDate,
-        onClick = { state.showDatePicker = true }
-    )
-    ReminderValueRow(
-        label = stringResource(R.string.reminder_time_label),
-        value = formattedTime,
-        onClick = { state.showTimePicker = true }
-    )
-}
-
 /**
  * The offset options. An option whose moment has already passed stays visible
  * but disabled, so the sheet explains the gap instead of hiding it.
@@ -224,52 +200,6 @@ private fun ReminderOffsetOptions(
                 onClick = { onSelect(entry.option) },
                 enabled = entry.isAvailable
             )
-        }
-    }
-}
-
-/** A tappable value row; tapping anywhere on it opens the matching picker. */
-@Composable
-private fun ReminderValueRow(
-    label: String,
-    value: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        color = BeamColors.current.surfaceMuted,
-        shape = RoundedCornerShape(BeamRadius.md)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = BeamUi.minTouchTarget)
-                .padding(BeamUi.space12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Icon(
-                imageVector = BeamIcons.Reminder,
-                contentDescription = null,
-                tint = BeamColors.current.primary
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = BeamColors.current.text,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BeamColors.current.textSub
-                )
-            }
         }
     }
 }

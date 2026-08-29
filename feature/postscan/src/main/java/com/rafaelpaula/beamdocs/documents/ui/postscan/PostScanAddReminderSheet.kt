@@ -1,10 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -13,12 +11,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -33,9 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
@@ -46,8 +40,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderScheduleSummary
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetPickers
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderSheetState
 import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedDate
-import com.rafaelpaula.beamdocs.documents.ui.contract.formatLocalizedTime
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberReminderSheetState
+import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderScheduleControls
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -123,7 +117,7 @@ internal fun AddReminderSheet(
                     maxLines = 2,
                     isError = hasTriedSave && !isTitleValid
                 )
-                ReminderScheduleRows(state = state)
+                ReminderScheduleControls(state = state)
                 ReminderOffsetOptions(
                     options = state.options,
                     selected = state.reminderOption,
@@ -171,25 +165,6 @@ internal fun AddReminderSheet(
     ReminderSheetPickers(state = state)
 }
 
-/** The due date and the notification time, each opening its own picker. */
-@Composable
-private fun ReminderScheduleRows(state: ReminderSheetState) {
-    val formattedDueDate = state.dueDate
-        ?.let { dueDate -> remember(dueDate) { dueDate.formatLocalizedDate() } }
-        ?: stringResource(R.string.reminder_date_unset)
-    val formattedTime = remember(state.reminderTime) { state.reminderTime.formatLocalizedTime() }
-    ReminderValueRow(
-        label = stringResource(R.string.reminder_due_date_label),
-        value = formattedDueDate,
-        onClick = { state.showDatePicker = true }
-    )
-    ReminderValueRow(
-        label = stringResource(R.string.reminder_time_label),
-        value = formattedTime,
-        onClick = { state.showTimePicker = true }
-    )
-}
-
 /** Only an existing reminder can be removed, so the row is absent while one is being created. */
 @Composable
 private fun ReminderDeleteAction(
@@ -223,53 +198,6 @@ private fun ReminderSheetHeader(isEditing: Boolean) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-/** A tappable value row; tapping anywhere on it opens the matching picker. */
-@Composable
-private fun ReminderValueRow(
-    label: String,
-    value: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        shape = RoundedCornerShape(BeamRadius.md)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(BeamUi.space12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Icon(
-                imageVector = BeamIcons.Reminder,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Icon(
-                imageVector = BeamIcons.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
 
