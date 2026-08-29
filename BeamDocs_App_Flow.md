@@ -52,7 +52,7 @@ graph TD
     Paywall["Paywall"]
 
     Welcome -->|"Zacznij za darmo marks seen"| Home
-    Home -->|"Center Skanuj action"| Scanner
+    Home -->|"Right-side Skanuj action"| Scanner
     Home -->|"Skanuj long-press: Importuj PDF menu item"| Import
     Home -->|"Open document"| Detail
     Home -->|"Long-press document: multi-select"| BulkActions
@@ -66,7 +66,7 @@ graph TD
     Folders -->|"Create / rename / delete folder"| Folders
     Favorites -->|"Open document"| Detail
     Favorites -->|"Search / multi-select"| Favorites
-    Favorites -->|"Center Skanuj action"| Scanner
+    Favorites -->|"Right-side Skanuj action"| Scanner
 
     Scanner -->|"Cancelled"| Home
     Scanner -->|"Success"| SaveDoc
@@ -131,7 +131,8 @@ First launch may show `Poznaj BeamDocs` before Start:
 
 Start is the scanner hub and first screen:
 
-- expose scan through the embedded center `Skanuj` button in the bottom shell
+- expose scan through the separate right-side `Skanuj` action beside the
+  bottom-navigation pill
 - keep tap on `Skanuj` as immediate normal scan; a long-press opens an anchored
   import menu and PDF import starts only after the user taps `Importuj PDF`
   inside that menu
@@ -157,11 +158,11 @@ Start is the scanner hub and first screen:
   gradient without a new explicit product/design decision
 - do not show the overdue/upcoming saved reminder widget on Start; saved
   reminders are an organization concern owned by Foldery
-- use the bottom shell order `Start`, `Foldery`, `Skanuj`, `Ulubione`,
-  `Ustawienia`; only `Start`, `Foldery`, `Ulubione` and `Ustawienia` are
-  selectable destinations
-- keep normal scan as a one-tap center shell action when the top-level shell is
-  visible; `Skanuj` is not a route, not a tab and not selected
+- use the bottom-navigation pill order `Start`, `Foldery`, `Ulubione`,
+  `Ustawienia`, with a separate right-side `Skanuj` action; only the four
+  destinations are selectable
+- keep normal scan as a one-tap right-side shell action when the top-level
+  shell is visible; `Skanuj` is not a route, not a tab and not selected
 - keep full folder management in Foldery
 - keep signing contextual, not as a competing Home dock action
 - keep Start lighter than Foldery, but preserve saved-document basics: tap
@@ -200,7 +201,8 @@ Foldery is the top-level organization surface:
 Selection mode:
 
 - top bar shows selected count and clear action
-- selection is modal: hide the normal bottom shell, including center Scan, while it is active
+- selection is modal: hide the normal bottom shell, including the right-side
+  Scan action, while it is active
 - replace the normal bottom shell with a bulk-action bar in the same full-width
   bottom position as bottom navigation; do not repeat the selected count there
 - Delete stays protected by confirmation or undo behavior
@@ -289,8 +291,11 @@ leftovers do not stay hidden forever.
 PDF guard note from 2026-05-25, updated 2026-08-02: after any scan/import PDF
 is copied into app storage, BeamDocs validates that the file can be opened, has
 at least one page, is at most 50 MB and has at most 150 pages before creating
-thumbnails, DB rows or OCR work. Invalid files are deleted and surfaced as
-localized import/save errors. Signing keeps a separate 30-page safety cap.
+thumbnails, DB rows or OCR work. PDF bytes from an untrusted SAF URI are also
+bounded to 50 MB while copying into app storage; provider metadata cannot
+bypass that limit. Invalid files and partial oversized copies are deleted and
+surfaced as localized import/save errors. Signing keeps a separate 30-page
+safety cap.
 Bitmap OCR is not a rejection cap: a document longer than `MAX_OCR_PAGES`
 (40) is OCR'd for its first 40 pages instead of being rejected — the head of a
 document carries the text needed to name, categorize and find it — and the
@@ -314,7 +319,7 @@ validation. Do not use `EXTRA_INITIAL_URI` as a product fix for Android
 DocumentsUI remembering its last folder; device pickers may ignore it or loosen
 the visible file filter. On Start, import should stay discoverable through the
 empty-state secondary CTA, contextual overflow where the screen already has a
-natural action menu, and the center `Skanuj` long-press/custom accessibility
+natural action menu, and the right-side `Skanuj` long-press/custom accessibility
 action. It must not compete with tap-to-scan and must not require a separate
 global `+`.
 
@@ -568,6 +573,9 @@ same three rows and follow the same rules:
 
 - A document owns exactly one reminder. Reopening a sheet edits the existing
   record; it never adds a second one.
+- A new manual reminder starts with no due date. Save stays disabled until the
+  user selects a calendar day; the picker opens on the current local month with
+  no day selected. An existing record or one strong OCR candidate may prefill it.
 - The notification time is stored as `HH:mm` and defaults to 09:00 when absent.
   An unusable stored value is shown and scheduled as 09:00 rather than as a
   reminder that can never fire.

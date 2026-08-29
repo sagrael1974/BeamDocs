@@ -10,6 +10,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,6 +47,27 @@ class ReminderSheetStateTest {
         val state = state(initialReminderTimeIso = "not-a-time")
 
         assertEquals(LocalTime.of(9, 0), state.reminderTime)
+    }
+
+    @Test
+    fun `a new manual reminder without a date blocks save and offset choices`() {
+        val state = state(initialReminderTimeIso = null, initialDueDate = null)
+
+        assertFalse(state.hasDueDate)
+        assertNull(state.dueDateIso)
+        assertTrue(state.options.none { it.isAvailable })
+        assertFalse(state.confirmSelection())
+    }
+
+    @Test
+    fun `choosing a date enables scheduling choices for a new reminder`() {
+        val state = state(initialReminderTimeIso = null, initialDueDate = null)
+
+        state.onDueDatePicked(dueDate)
+
+        assertTrue(state.hasDueDate)
+        assertEquals(dueDate.toString(), state.dueDateIso)
+        assertTrue(state.options.any { it.isAvailable })
     }
 
     @Test
@@ -209,7 +231,7 @@ class ReminderSheetStateTest {
         initialReminderTimeIso: String?,
         initialOption: DocumentReminderOption = DocumentReminderOption.ONE_DAY,
         chosenOption: DocumentReminderOption? = initialOption,
-        initialDueDate: LocalDate = dueDate,
+        initialDueDate: LocalDate? = dueDate,
         clock: Clock = Clock.fixed(now, zone)
     ): ReminderSheetState = ReminderSheetState(
         initialDueDate = initialDueDate,

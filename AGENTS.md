@@ -280,12 +280,44 @@ Do not claim success if verification failed or was not run.
 
 ## Git Discipline
 
+The point of these rules is that any slice can be undone with one command.
+Uncommitted work cannot be, and that is the failure this section exists to
+prevent.
+
+### Before starting
+
+- Run `git status --short`. If Rafael has uncommitted changes in a file the
+  slice will touch, stop and ask him to commit them first. Work of his and work
+  of yours in one file makes `git checkout` unusable for either.
+- Implementation work happens on `codex/<topic>`, never directly on `main`. If
+  the branch does not exist yet, create it before the first edit.
+
+### While working
+
+- **On a `codex/*` branch, commit each finished slice without being asked.** A
+  slice that verifies is a commit, even if the wider task is unfinished. On
+  `main`, commit only when Rafael asks.
+- Keep commits small and scoped; stage explicit paths, never `git commit -a`.
+- `git commit -- <paths>` commits the working tree at those paths and discards
+  what is staged there. Never use it after `git rm --cached` or `git add -p`.
+  When the index is the point, commit the index with a plain `git commit`.
+- Run `git diff --cached --stat` before committing and check the list matches
+  what the message promises.
 - Do not stage, clean, format, revert or overwrite unrelated user changes.
-- Commit only when Rafael asks.
-- Keep commits small and scoped.
 - Do not include IDE files, build outputs, QA screenshots, generated archives or
-  temporary files unless explicitly requested.
-- Before final response, check changed files and scoped diff.
+  temporary files. A large binary swept in by a wide `git add` is a defect, not
+  noise - see the ignore rules for `/qa*`, `/tmp/` and `/bugreport-*.zip`.
+
+### Finishing a slice
+
+- Before the final response, check changed files and the scoped diff.
+- Offer a PR rather than merging to `main` yourself. The PR diff is where
+  Rafael reviews code he did not write, and it is the only review surface left.
+- After Rafael confirms a device QA pass, offer to tag the verified commit
+  `device-ok/<yyyy-mm-dd>` and push the tag. Defects here surface on hardware,
+  so a known-good build must stay findable.
+- A branch that is merged or abandoned gets deleted, locally and on `origin`.
+  Keep a superseded line of work as `archive/codex/<original-name>`.
 
 ## Final Response
 

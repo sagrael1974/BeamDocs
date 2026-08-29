@@ -583,9 +583,16 @@
     <string name="smart_no_strong_suggestion">Brak mocnej propozycji</string>
     <string name="smart_create_folder">Utwórz folder</string>
     <string name="reminder_sheet_title">Dodaj termin</string>
+    <string name="reminder_edit_title">Edytuj termin</string>
     <string name="reminder_sheet_body">Zapisz lokalny termin dla tego dokumentu. BeamDocs może przypomnieć około dzień wcześniej.</string>
+    <string name="reminder_schedule_edit">Zmień termin i godzinę</string>
     <string name="reminder_title_label">Tytuł</string>
     <string name="reminder_due_date_label">Data terminu</string>
+    <string name="reminder_summary_due_date_label">Termin</string>
+    <string name="reminder_summary_notification_label">Powiadomienie</string>
+    <string name="reminder_summary_notification_time">%1$s o %2$s</string>
+    <string name="reminder_date_unset">Wybierz datę</string>
+    <string name="reminder_options_require_date">Najpierw wybierz datę terminu.</string>
     <string name="reminder_time_label">Godzina powiadomienia</string>
     <string name="reminder_offset_title">Przypomnienie</string>
     <string name="reminder_option_none">Bez przypomnienia</string>

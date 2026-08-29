@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,13 +11,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SelectableDates
@@ -35,8 +39,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -107,17 +113,105 @@ fun ReminderOptionRow(
     }
 }
 
+/** A read-only summary separates the current schedule from the controls that change it. */
+@Composable
+fun ReminderScheduleSummary(
+    dueDate: LocalDate,
+    reminderTime: LocalTime,
+    reminderOption: DocumentReminderOption,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = BeamColors.current.surfaceRaised,
+        shape = RoundedCornerShape(BeamRadius.md)
+    ) {
+        Column(
+            modifier = Modifier.padding(BeamUi.space16),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            ReminderScheduleSummaryValue(
+                icon = BeamIcons.DueDate,
+                label = stringResource(R.string.reminder_summary_due_date_label),
+                value = dueDate.formatLocalizedDate()
+            )
+            ReminderScheduleSummaryValue(
+                icon = BeamIcons.NotificationTime,
+                label = stringResource(R.string.reminder_summary_notification_label),
+                value = if (reminderOption == DocumentReminderOption.NONE) {
+                    stringResource(reminderOption.labelRes())
+                } else {
+                    stringResource(
+                        R.string.reminder_summary_notification_time,
+                        stringResource(reminderOption.labelRes()),
+                        reminderTime.formatLocalizedTime()
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReminderScheduleSummaryValue(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    value: String
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .background(BeamColors.current.surfaceMuted, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = BeamColors.current.primary
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = BeamColors.current.text,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = BeamColors.current.textSub,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderDatePickerDialog(
-    selectedDate: LocalDate,
+    selectedDate: LocalDate?,
     minDate: LocalDate,
     onDismiss: () -> Unit,
     onConfirm: (LocalDate) -> Unit
 ) {
     val minDateMillis = remember(minDate) { minDate.toUtcDatePickerMillis() }
     val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = selectedDate.coerceAtLeast(minDate).toUtcDatePickerMillis(),
+        initialSelectedDateMillis = selectedDate
+            ?.coerceAtLeast(minDate)
+            ?.toUtcDatePickerMillis(),
+        initialDisplayedMonthMillis = selectedDate
+            ?.coerceAtLeast(minDate)
+            ?.toUtcDatePickerMillis()
+            ?: minDateMillis,
         selectableDates = remember(minDateMillis) {
             object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean =
@@ -130,9 +224,9 @@ fun ReminderDatePickerDialog(
         onConfirm = {
             val picked = datePickerState.selectedDateMillis
                 ?.toLocalDateFromUtcDatePickerMillis()
-                ?: selectedDate
-            onConfirm(picked)
-        }
+            if (picked != null) onConfirm(picked)
+        },
+        confirmEnabled = datePickerState.selectedDateMillis != null
     ) {
         DatePicker(state = datePickerState)
     }
@@ -187,6 +281,7 @@ fun ReminderTimePickerDialog(
 private fun ReminderPickerDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
+    confirmEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
     BasicAlertDialog(
@@ -206,6 +301,7 @@ private fun ReminderPickerDialog(
                 ReminderPickerSurface(
                     onDismiss = onDismiss,
                     onConfirm = onConfirm,
+                    confirmEnabled = confirmEnabled,
                     content = content
                 )
             }
@@ -218,6 +314,7 @@ private fun ReminderPickerDialog(
 private fun ReminderPickerSurface(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
+    confirmEnabled: Boolean,
     content: @Composable () -> Unit
 ) {
     val colors = DatePickerDefaults.colors()
@@ -243,7 +340,7 @@ private fun ReminderPickerSurface(
                 TextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.cancel))
                 }
-                TextButton(onClick = onConfirm) {
+                TextButton(onClick = onConfirm, enabled = confirmEnabled) {
                     Text(stringResource(R.string.confirm))
                 }
             }

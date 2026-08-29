@@ -146,6 +146,12 @@ Out of scope unless explicitly approved:
   cleanup.
 - Temporary files must be scoped, named safely, cleaned after success/failure
   and excluded from broad sharing.
+- PDFs imported from a SAF/content URI are untrusted streams. Enforce
+  `PdfProcessingPolicy.MAX_PDF_FILE_BYTES` while copying into app storage;
+  `statSize`, MIME type and display-name checks are useful preflight signals,
+  not an authorization to write unbounded bytes. On a limit breach, delete the
+  partial destination, surface the typed too-large outcome and log only a safe
+  reason code.
 - PDF normalization and A4-copy operations are document-processing storage
   work: readable inputs and rasterized temp outputs must remain app-private, be
   validated before commit, be deleted on failure, and report only safe reason

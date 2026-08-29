@@ -486,9 +486,16 @@
     <string name="post_scan_action_discard">Ignorer</string>
     <string name="post_scan_due_date_add">Ajouter une &#233;ch&#233;ance</string>
     <string name="reminder_sheet_title">Ajouter une &#233;ch&#233;ance</string>
+    <string name="reminder_edit_title">Modifier l’&#233;ch&#233;ance</string>
     <string name="reminder_sheet_body">Enregistrez une &#233;ch&#233;ance locale pour ce document. BeamDocs peut vous rappeler environ un jour avant.</string>
+    <string name="reminder_schedule_edit">Modifier la date et l’heure</string>
     <string name="reminder_title_label">Titre</string>
     <string name="reminder_due_date_label">&#201;ch&#233;ance</string>
+    <string name="reminder_summary_due_date_label">&#201;ch&#233;ance</string>
+    <string name="reminder_summary_notification_label">Notification</string>
+    <string name="reminder_summary_notification_time">%1$s &#224; %2$s</string>
+    <string name="reminder_date_unset">S&#233;lectionner une date</string>
+    <string name="reminder_options_require_date">S&#233;lectionne d’abord une &#233;ch&#233;ance.</string>
     <string name="reminder_time_label">Heure de la notification</string>
     <string name="reminder_offset_title">Rappel</string>
     <string name="reminder_option_none">Aucun rappel</string>
