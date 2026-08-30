@@ -572,6 +572,8 @@ object BeamUi {
     val chipPaddingHorizontal = 10.dp
     val chipPaddingVertical = 6.dp
     val smartIconContainer = 32.dp
+    /** Decorative circle behind the icon in a reminder schedule summary value. */
+    val reminderSummaryIconContainer = 48.dp
     val settingsProIconContainer = 48.dp
     val settingsProIconRadius = 14.dp
     val settingsProCardPadding = 16.dp
