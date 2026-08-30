@@ -114,6 +114,7 @@ private fun DocumentsEmptyContent(
             binding.filters.searchQuery.isNotBlank() -> HomeSearchResultsContent(
             documents = emptyList(),
             selectedIds = selectedIds,
+            remindersByDocumentId = emptyMap(),
             search = binding.homeSearchBinding(state),
             filters = binding.filters,
             layout = layout,
@@ -187,6 +188,7 @@ private fun DocumentsSuccessContent(
         modes.isHomeInlineSearchActive -> HomeSearchResultsContent(
             documents = success.documents,
             selectedIds = selectedIds,
+            remindersByDocumentId = remindersByDocumentId,
             search = binding.homeSearchBinding(state),
             filters = binding.filters,
             layout = layout,

@@ -1,6 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteFolderConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderOptionsBottomSheet
@@ -33,6 +36,18 @@ internal fun DocumentsRouteDialogs(
                 state.documentsToDelete = null
             },
             onDismiss = { state.documentsToDelete = null }
+        )
+    }
+    state.reminderToDelete?.let { reminder ->
+        BeamDestructiveConfirmDialog(
+            title = stringResource(R.string.reminder_delete_title),
+            message = stringResource(R.string.reminder_delete_body, reminder.title),
+            confirmLabel = stringResource(R.string.reminder_delete),
+            onConfirm = {
+                onAction(DocumentsAction.DeleteReminder(reminder.reminderId))
+                state.reminderToDelete = null
+            },
+            onDismiss = { state.reminderToDelete = null }
         )
     }
     state.optionsFolder?.let { (folder, count) ->

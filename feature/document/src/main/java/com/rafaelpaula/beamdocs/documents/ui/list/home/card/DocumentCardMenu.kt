@@ -30,6 +30,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 /**
  * A card always owns one 48 dp menu slot. Selection only changes its
@@ -38,6 +39,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 @Composable
 internal fun DocumentTrailingSlot(
     document: DocumentUiModel,
+    reminder: DocumentReminderUiModel?,
     selectionActive: Boolean,
     onAction: (DocumentsAction) -> Unit,
     onMenuExpandedChange: (Boolean) -> Unit
@@ -49,6 +51,7 @@ internal fun DocumentTrailingSlot(
     ) {
         HomeDocumentMenu(
             document = document,
+            reminder = reminder,
             onAction = onAction,
             onExpandedChange = onMenuExpandedChange,
             enabled = actionVisible,
@@ -64,6 +67,7 @@ internal fun DocumentTrailingSlot(
 @Composable
 internal fun HomeDocumentMenu(
     document: DocumentUiModel,
+    reminder: DocumentReminderUiModel?,
     onAction: (DocumentsAction) -> Unit,
     onExpandedChange: (Boolean) -> Unit = {},
     enabled: Boolean = true,
@@ -110,6 +114,7 @@ internal fun HomeDocumentMenu(
         ) {
             DocumentCardMenuItems(
                 document = document,
+                reminder = reminder,
                 onAction = { action ->
                     showMenu = false
                     onAction(action)
@@ -122,6 +127,7 @@ internal fun HomeDocumentMenu(
 @Composable
 private fun DocumentCardMenuItems(
     document: DocumentUiModel,
+    reminder: DocumentReminderUiModel?,
     onAction: (DocumentsAction) -> Unit
 ) {
     if (!document.isSignedCopy) {
@@ -133,9 +139,18 @@ private fun DocumentCardMenuItems(
     }
     BeamMenuRow(
         icon = BeamIcons.Reminder,
-        label = stringResource(R.string.post_scan_action_add_reminder),
+        label = stringResource(
+            if (reminder == null) R.string.reminder_sheet_title else R.string.reminder_edit_title
+        ),
         onClick = { onAction(DocumentsAction.AddReminderClick(document.id)) }
     )
+    if (reminder != null) {
+        BeamMenuRow(
+            icon = BeamIcons.Close,
+            label = stringResource(R.string.reminder_delete),
+            onClick = { onAction(DocumentsAction.DeleteReminderClick(reminder)) }
+        )
+    }
     BeamMenuRow(
         icon = BeamIcons.Folder,
         label = stringResource(R.string.detail_action_move_short),

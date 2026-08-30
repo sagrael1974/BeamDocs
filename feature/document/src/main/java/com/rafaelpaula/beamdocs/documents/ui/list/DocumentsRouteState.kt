@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 /**
  * Route-local state that outlives a single event: the pending folder and delete confirmations, plus
@@ -22,6 +23,7 @@ internal class DocumentsRouteState {
     var folderToRename by mutableStateOf<FolderItem?>(null)
     var optionsFolder by mutableStateOf<Pair<FolderItem, Int>?>(null)
     var documentsToDelete by mutableStateOf<List<Long>?>(null)
+    var reminderToDelete by mutableStateOf<DocumentReminderUiModel?>(null)
 
     var bulkMoveRequestVersion by mutableStateOf(0)
         private set
