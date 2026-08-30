@@ -10,8 +10,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
 data class PostScanReviewNavigation(
     val onNavigateBack: () -> Unit,
     val onNavigateToDocuments: () -> Unit,
-    val onNavigateToPaywall: (source: String) -> Unit,
-    val onNavigateToSignDocument: (documentId: Long) -> Unit
+    val onNavigateToPaywall: (source: String) -> Unit
 )
 
 /** What the host wants to hear about while the review runs. */

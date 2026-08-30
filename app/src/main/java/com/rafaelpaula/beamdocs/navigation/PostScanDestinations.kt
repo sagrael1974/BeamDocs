@@ -57,19 +57,6 @@ internal fun NavGraphBuilder.postScanDestinations(graph: AppNavGraphContext) {
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
-                },
-                // Post-scan "Sign now": the review already saved the document, so hand
-                // off to Detail with signing armed rather than to the standalone signing
-                // screen. Signing then happens on the same in-place surface as everywhere
-                // else, and leaving it drops the user on the document, not on a dead end.
-                onNavigateToSignDocument = { documentId ->
-                    beginDocumentDetailFadeNavigation(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = documentId,
-                        startSigning = true,
-                        popUpToDocuments = true
-                    )
                 }
             ),
             lifecycle = PostScanReviewLifecycle(
@@ -109,16 +96,6 @@ internal fun NavGraphBuilder.postScanDestinations(graph: AppNavGraphContext) {
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
-                },
-                // Same handoff as the non-session post-scan route above.
-                onNavigateToSignDocument = { documentId ->
-                    beginDocumentDetailFadeNavigation(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = documentId,
-                        startSigning = true,
-                        popUpToDocuments = true
-                    )
                 }
             ),
             lifecycle = PostScanReviewLifecycle(

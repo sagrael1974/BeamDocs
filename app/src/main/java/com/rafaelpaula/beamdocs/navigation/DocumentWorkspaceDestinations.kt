@@ -86,7 +86,6 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
                 detailChromeVisible =
                     documentTransitionCoordinator.chromeState != DocumentFlowChromeState.ExitingDetail,
                 openReminderSheet = documentTransitionCoordinator.shouldOpenReminderSheet(id),
-                startSigning = documentTransitionCoordinator.shouldStartSigning(id),
                 thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
                 routeTelemetryKey = backStackEntry.id,
                 routeEnteredAtMillis = routeEnteredAtMillis
@@ -115,25 +114,17 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
                         launchSingleTop = true
                     }
                 },
-                onSignedCopySaved = { signedId, cameFromPostScan ->
+                onSignedCopySaved = { signedId ->
                     // Confirmation is shown on the destination, not on the (torn-down)
                     // signing surface — carry it across the navigation as a one-shot.
                     documentTransitionCoordinator.requestSignedCopyToast(signedId)
-                    if (cameFromPostScan) {
-                        // Scan-to-sign: the work is done, land back on the documents list.
-                        navController.navigate(Routes.DOCUMENTS) {
-                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                            launchSingleTop = true
-                        }
-                    } else {
-                        // In-detail signing: swap the viewer to the freshly signed copy.
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = signedId,
-                            popUpToDocuments = true
-                        )
-                    }
+                    // Swap the viewer to the freshly signed copy.
+                    beginDocumentDetailFadeNavigation(
+                        navController = navController,
+                        documentTransitionCoordinator = documentTransitionCoordinator,
+                        documentId = signedId,
+                        popUpToDocuments = true
+                    )
                 }
             ),
             callbacks = DocumentDetailRouteCallbacks(
@@ -143,9 +134,6 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
                 },
                 onOpenReminderSheetConsumed = { documentId ->
                     documentTransitionCoordinator.consumeReminderSheetRequest(documentId)
-                },
-                onStartSigningConsumed = { documentId ->
-                    documentTransitionCoordinator.consumeSigningRequest(documentId)
                 }
             )
         )

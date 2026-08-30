@@ -140,8 +140,7 @@ fun DocumentDetailRoute(
             thumbnailHandoff = args.thumbnailHandoff,
             isPreparingShare = isPreparingShare,
             detailChromeVisible = args.detailChromeVisible,
-            openReminderSheet = args.openReminderSheet,
-            startSigning = args.startSigning
+            openReminderSheet = args.openReminderSheet
         ),
         viewerCallbacks = DocumentDetailViewerCallbacks(
             onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
@@ -189,7 +188,6 @@ private fun detailScreenActions(
     onNavigateBack = navigation.onNavigateBack,
     onAction = viewModel::onAction,
     onOpenReminderSheetConsumed = { callbacks.onOpenReminderSheetConsumed(documentId) },
-    onStartSigningConsumed = { callbacks.onStartSigningConsumed(documentId) },
     onSignedCopySaved = navigation.onSignedCopySaved,
     onNavigateToSigningCapacityPaywall = {
         navigation.onNavigateToPaywall(PaywallSource.DOCUMENT_LIMIT)

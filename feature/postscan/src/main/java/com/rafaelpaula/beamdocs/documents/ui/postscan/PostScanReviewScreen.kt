@@ -206,11 +206,6 @@ private fun PostScanReviewEvents(
                     handleOpen(context, event.uiModel, controller, shareManager)
                 is DocumentDetailEvent.PrintDocument ->
                     handlePrint(context, event.uiModel, controller, shareManager)
-                is DocumentDetailEvent.NavigateToSignDocument -> {
-                    DebugTimelineLogger.mark("postscan.event.navigate_sign")
-                    progress.isSaving = false
-                    navigation.onNavigateToSignDocument(event.documentId)
-                }
                 is DocumentDetailEvent.NavigateToPaywall -> {
                     DebugTimelineLogger.mark("postscan.event.navigate_paywall")
                     progress.isSaving = false

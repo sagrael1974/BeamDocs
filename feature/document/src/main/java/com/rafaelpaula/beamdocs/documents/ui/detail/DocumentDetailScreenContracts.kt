@@ -21,8 +21,7 @@ data class DocumentDetailScreenState(
     val thumbnailHandoff: DocumentThumbnailHandoff? = null,
     val isPreparingShare: Boolean = false,
     val detailChromeVisible: Boolean = true,
-    val openReminderSheet: Boolean = false,
-    val startSigning: Boolean = false
+    val openReminderSheet: Boolean = false
 )
 
 /** Viewer paging callbacks; the screen owns none of this state itself. */
@@ -62,7 +61,6 @@ data class DocumentDetailScreenActions(
     val onNavigateBack: () -> Unit,
     val onAction: (DocumentDetailAction) -> Unit,
     val onOpenReminderSheetConsumed: () -> Unit = {},
-    val onStartSigningConsumed: () -> Unit = {},
-    val onSignedCopySaved: (newDocumentId: Long, cameFromPostScan: Boolean) -> Unit = { _, _ -> },
+    val onSignedCopySaved: (newDocumentId: Long) -> Unit = {},
     val onNavigateToSigningCapacityPaywall: () -> Unit = {}
 )

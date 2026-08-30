@@ -47,12 +47,12 @@ internal data class DocumentDetailContentCallbacks(
 
 /**
  * What leaves the content. `onSignedCopySaved` is terminal signing success; the
- * host decides where it lands, which differs for a post-scan signing run.
+ * host decides where it lands.
  */
 @Stable
 internal data class DocumentDetailContentActions(
     val onSharePress: () -> Unit,
-    val onSignedCopySaved: (newDocumentId: Long, cameFromPostScan: Boolean) -> Unit,
+    val onSignedCopySaved: (newDocumentId: Long) -> Unit,
     val onNavigateToSigningCapacityPaywall: () -> Unit,
     val onAction: (DocumentDetailAction) -> Unit
 )
