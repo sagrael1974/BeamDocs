@@ -46,6 +46,10 @@
     <string name="reminder_delete_title">¿Eliminar fecha?</string>
     <string name="reminder_delete_body">Esto elimina “%1$s” de BeamDocs y cancela su recordatorio local si está programado.</string>
     <string name="reminder_deleted">Fecha eliminada</string>
+    <plurals name="cd_home_reminders_bar_count">
+        <item quantity="one">%d fecha pendiente</item>
+        <item quantity="other">%d fechas pendientes</item>
+    </plurals>
     <string name="document_date">Fecha del documento: %1$s</string>
     <string name="sort_document_date_desc">Fecha del documento: más reciente primero</string>
     <string name="sort_document_date_asc">Fecha del documento: más antigua primero</string>

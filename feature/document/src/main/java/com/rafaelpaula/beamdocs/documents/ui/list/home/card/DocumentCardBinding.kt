@@ -51,10 +51,33 @@ internal data class DocumentCardCallbacks(
  * property of this type, never an extra parameter beside it. A new member requires an entry in
  * BeamDocs_UI_System.md.
  */
-internal enum class DocumentCardPresentation(val showsFavoriteMarker: Boolean) {
+internal enum class DocumentCardPresentation(
+    val showsFavoriteMarker: Boolean,
+    val menuScope: DocumentCardMenuScope
+) {
     /** Home, Folders, search: the favorite state still carries information. */
-    Standard(showsFavoriteMarker = true),
+    Standard(showsFavoriteMarker = true, menuScope = DocumentCardMenuScope.Full),
 
     /** Favorites: every document is a favorite, so the marker would be noise. */
-    FavoritesList(showsFavoriteMarker = false)
+    FavoritesList(showsFavoriteMarker = false, menuScope = DocumentCardMenuScope.Full),
+
+    /** The due-date screen, which hosts the reminder actions and nothing else. */
+    RemindersList(showsFavoriteMarker = true, menuScope = DocumentCardMenuScope.Reminder)
+}
+
+/**
+ * How much of the card menu a surface can honour.
+ *
+ * The full menu is not a property of the card but of its host: signing, moving,
+ * sharing and deleting need the dialogs, the folder sheet and the platform share
+ * plumbing that live on `DocumentsRoute`. A surface outside that route can only
+ * offer what it can actually carry out - a menu item that silently does nothing
+ * is worse than an absent one.
+ */
+internal enum class DocumentCardMenuScope {
+    /** Every action; the host is `DocumentsRoute`. */
+    Full,
+
+    /** Only the two due-date actions. */
+    Reminder
 }

@@ -41,6 +41,7 @@ internal fun DocumentTrailingSlot(
     document: DocumentUiModel,
     reminder: DocumentReminderUiModel?,
     selectionActive: Boolean,
+    presentation: DocumentCardPresentation,
     onAction: (DocumentsAction) -> Unit,
     onMenuExpandedChange: (Boolean) -> Unit
 ) {
@@ -52,6 +53,7 @@ internal fun DocumentTrailingSlot(
         HomeDocumentMenu(
             document = document,
             reminder = reminder,
+            presentation = presentation,
             onAction = onAction,
             onExpandedChange = onMenuExpandedChange,
             enabled = actionVisible,
@@ -68,6 +70,7 @@ internal fun DocumentTrailingSlot(
 internal fun HomeDocumentMenu(
     document: DocumentUiModel,
     reminder: DocumentReminderUiModel?,
+    presentation: DocumentCardPresentation = DocumentCardPresentation.Standard,
     onAction: (DocumentsAction) -> Unit,
     onExpandedChange: (Boolean) -> Unit = {},
     enabled: Boolean = true,
@@ -115,6 +118,7 @@ internal fun HomeDocumentMenu(
             DocumentCardMenuItems(
                 document = document,
                 reminder = reminder,
+                scope = presentation.menuScope,
                 onAction = { action ->
                     showMenu = false
                     onAction(action)
@@ -128,9 +132,10 @@ internal fun HomeDocumentMenu(
 private fun DocumentCardMenuItems(
     document: DocumentUiModel,
     reminder: DocumentReminderUiModel?,
+    scope: DocumentCardMenuScope,
     onAction: (DocumentsAction) -> Unit
 ) {
-    if (!document.isSignedCopy) {
+    if (scope == DocumentCardMenuScope.Full && !document.isSignedCopy) {
         BeamMenuRow(
             icon = BeamIcons.Signature,
             label = stringResource(R.string.action_sign_now),
@@ -151,6 +156,7 @@ private fun DocumentCardMenuItems(
             onClick = { onAction(DocumentsAction.DeleteReminderClick(reminder)) }
         )
     }
+    if (scope != DocumentCardMenuScope.Full) return
     BeamMenuRow(
         icon = BeamIcons.Folder,
         label = stringResource(R.string.detail_action_move_short),

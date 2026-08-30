@@ -172,7 +172,8 @@ class DocumentsListStreams @Inject constructor(
                     documents = finalDocs,
                     homeViewCounts = homeViewCounts,
                     homeReminders = homeReminderUiModels,
-                    allReminders = allReminderUiModels
+                    allReminders = allReminderUiModels,
+                    reminderDocumentsById = mapped.associateBy { it.id }
                 )
             }
             logUiStateTiming(

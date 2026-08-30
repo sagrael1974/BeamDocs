@@ -178,6 +178,13 @@ Rules:
   `BeamSubsectionHeader` for grouped-menu and subgroup labels such as Settings,
   Reminders and Foldery. Do not promote every titled group to the primary
   section-header treatment.
+- `BeamTopLevelHeader` has an optional leading `navigationIcon` slot beside its
+  trailing `action` slot. A nested route that scrolls its header inside the list -
+  the due-date screen is the one today - uses it for the back arrow instead of
+  swapping in a `TopAppBar`. There is no separate title-plus-back header in
+  `core:ui`, and `DocumentsTopBar` is bound to selection, search and overflow, so
+  it is not a template. Leave the slot unset on a genuine top-level destination:
+  a back arrow on a bottom-nav tab is wrong.
 - Use `titleLarge` outside these shared headers for app bars, document titles and
   genuinely important cards.
 - Document names should generally allow two lines before ellipsizing.
@@ -694,13 +701,27 @@ Ulubione:
   Detail banner colors (`successCont` / `onSuccessCont`) so the same state speaks
   the same language on both surfaces; favorite uses the neutral pill container
   with `badgeFavoriteContent`.
-- The document card has two named presentation variants, `Standard` (Home,
-  Foldery, search) and `FavoritesList` (Ulubione). `FavoritesList` omits the
-  favorite marker: on Ulubione every document is a favorite, so a star on every
-  card is noise. A difference between surfaces MUST be a property of
-  `DocumentCardPresentation`, never an extra parameter passed beside it, and a
-  new member requires an entry here. Without that rule the enum becomes a bag of
-  per-screen exceptions.
+- The document card has three named presentation variants: `Standard` (Home,
+  Foldery, search), `FavoritesList` (Ulubione) and `RemindersList` (the due-date
+  screen). `FavoritesList` omits the favorite marker: on Ulubione every document
+  is a favorite, so a star on every card is noise. A difference between surfaces
+  MUST be a property of `DocumentCardPresentation`, never an extra parameter
+  passed beside it, and a new member requires an entry here. Without that rule
+  the enum becomes a bag of per-screen exceptions.
+- A presentation also carries its menu scope. The card's full menu is not a
+  property of the card but of its host: signing, moving to a folder, sharing and
+  deleting resolve on `DocumentsRoute`, together with the dialogs, the folder
+  sheet and the platform share plumbing. `RemindersList` therefore narrows the
+  menu to the two due-date actions, and disables long-press selection, because
+  the due-date screen hosts neither the other actions nor the selection chrome. A
+  menu entry that renders and does nothing is worse than an absent one - before
+  putting a shared card on a new surface, check which of its actions that route
+  can actually carry out.
+- The due-date screen renders document cards, not a bespoke row. Its group header
+  carries the status (`Overdue` / `Upcoming` / `Later`) and the card's pill
+  carries the compact date; neither is repeated in the row. The card shows the
+  document's current name rather than the reminder title, which is only a
+  snapshot of that name taken when the due date was saved.
 - Folder metadata and page count should remain functionally distinct at a
   glance: render the folder/category as the neutral folder pill, and render page
   count as textual metadata rather than a second neighboring icon pill.

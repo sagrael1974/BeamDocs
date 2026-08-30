@@ -19,6 +19,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.content.FoldersRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeSearchResultsContent
+import com.rafaelpaula.beamdocs.documents.ui.reminders.activeHomeReminderCount
 
 /** Cross-fades between the loading, empty, loaded and error surfaces of the documents screen. */
 @Composable
@@ -135,7 +136,9 @@ private fun DocumentsEmptyContent(
             data = HomeRootData(
                 documents = emptyList(),
                 counts = HomeViewCounts(),
-                remindersByDocumentId = emptyMap()
+                remindersByDocumentId = emptyMap(),
+                activeReminderCount = 0,
+                nextReminder = null
             ),
             selectedIds = selectedIds,
             search = binding.homeSearchBinding(state),
@@ -158,12 +161,20 @@ private fun DocumentsSuccessContent(
     val remindersByDocumentId = remember(success.allReminders) {
         success.allReminders.associateBy { it.documentId }
     }
+    // The count comes from every reminder, the date from the capped home preview:
+    // `homeReminders` takes only the first three, so reading the count off it would
+    // stop at 3. Both helpers filter the same overdue-or-upcoming set.
+    val activeReminderCount = remember(success.allReminders) {
+        activeHomeReminderCount(success.allReminders)
+    }
     when {
         modes.showHomeDashboard -> HomeRootContent(
             data = HomeRootData(
                 documents = success.documents,
                 counts = success.homeViewCounts,
-                remindersByDocumentId = remindersByDocumentId
+                remindersByDocumentId = remindersByDocumentId,
+                activeReminderCount = activeReminderCount,
+                nextReminder = success.homeReminders.firstOrNull()
             ),
             selectedIds = selectedIds,
             search = binding.homeSearchBinding(state),

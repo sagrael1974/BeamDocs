@@ -101,6 +101,16 @@ internal fun HomeSingleDocumentDashboard(
                 modifier = Modifier.padding(top = HOME_HEADER_TO_RECENT_SECTION_SPACING)
             )
         }
+        data.nextReminder?.let { next ->
+            item {
+                HomeReminderSummaryBar(
+                    activeCount = data.activeReminderCount,
+                    nextReminder = next,
+                    onClick = callbacks.onViewAllRemindersClick,
+                    modifier = Modifier.padding(top = HOME_HEADER_TO_RECENT_SECTION_SPACING)
+                )
+            }
+        }
         item {
             RecentDocumentsSection(
                 data = recent,
@@ -139,6 +149,13 @@ internal fun HomePopulatedDashboard(
             importAction = importAction
         )
         HomeInlineSearchRow(search = search)
+        data.nextReminder?.let { next ->
+            HomeReminderSummaryBar(
+                activeCount = data.activeReminderCount,
+                nextReminder = next,
+                onClick = callbacks.onViewAllRemindersClick
+            )
+        }
         RecentDocumentsSection(
             data = recent,
             layout = homeRecentLayout(

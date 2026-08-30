@@ -18,6 +18,10 @@
     <string name="reminder_delete_title">Termin löschen?</string>
     <string name="reminder_delete_body">Entfernt „%1$s” aus BeamDocs und bricht die lokale Erinnerung ab, falls eine geplant ist.</string>
     <string name="reminder_deleted">Termin gelöscht</string>
+    <plurals name="cd_home_reminders_bar_count">
+        <item quantity="one">%d offener Termin</item>
+        <item quantity="other">%d offene Termine</item>
+    </plurals>
     <string name="loading">Wird geladen…</string>
     <string name="saving">Wird gespeichert…</string>
     <string name="search_documents_pro">Dokumente durchsuchen</string>

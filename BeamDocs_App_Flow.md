@@ -57,6 +57,7 @@ graph TD
     Home -->|"Open document"| Detail
     Home -->|"Long-press document: multi-select"| BulkActions
     Folders -->|"Reminders widget"| Reminders
+    Home -->|"Due-date summary bar"| Reminders
     Home -->|"Bottom nav: Foldery"| Folders
     Home -->|"Bottom nav: Ulubione"| Favorites
     Home -->|"Bottom nav: Ustawienia"| Settings
@@ -82,7 +83,9 @@ graph TD
     Review -->|"60-document capacity reached"| Paywall
 
     Reminders -->|"Open reminded document"| Detail
+    Reminders -->|"Card menu: edit due date"| Detail
     Reminders -->|"Delete reminder"| Reminders
+    Reminders -->|"Back arrow / system back"| Home
 
     Detail -->|"PDF workspace"| Detail
     Detail -->|"Overflow: Open externally"| Detail
@@ -156,8 +159,21 @@ Start is the scanner hub and first screen:
   on populated Start; Scan and Import are owned by the shell/top affordances
 - do not reintroduce the removed carousel, encryption/trust card or global
   gradient without a new explicit product/design decision
-- do not show the overdue/upcoming saved reminder widget on Start; saved
-  reminders are an organization concern owned by Foldery
+- **supersedes 2026-08-30** - Start shows a single-line due-date summary bar:
+  a bell, the count of active (overdue plus upcoming) due dates, the most urgent
+  one's status and compact date, and a tap into the full list. The earlier rule
+  read `do not show the overdue/upcoming saved reminder widget on Start; saved
+  reminders are an organization concern owned by Foldery`. What that rule
+  forbade - a card section repeating documents Start already lists - still
+  stands, and the bar is deliberately not it: every document with a due date
+  already carries its pill in the recent list, so a second card would show the
+  same document twice on one screen. What changed is the entry point. With the
+  Foldery shortcut as the only way in, seeing what was due meant leaving the tab
+  you were on, and Start rendered no signal that anything was due at all. The
+  count must come from every active due date, never from the capped home
+  preview list
+- do not turn that bar into a list: no reminder rows, no document cards and no
+  per-reminder actions on Start. It is an aggregate and an entry, nothing more
 - use the bottom-navigation pill order `Start`, `Foldery`, `Ulubione`,
   `Ustawienia`, with a separate right-side `Skanuj` action; only the four
   destinations are selectable
@@ -555,15 +571,32 @@ Saving a reminder while system notifications are disabled remains valid. The
 reminder UI must offer a clear recovery path to request or enable BeamDocs
 notifications; do not present this only as a missing Settings category.
 
-Saved reminders are visible from Foldery through the `Przypomnienia` widget and
-its `Zobacz wszystkie` action. Start does not render an overdue/upcoming
-reminder widget. The Foldery bottom-nav item does not show a saved-reminder
-clock badge; Przypomnienia remain a full screen, not a top-level bottom-nav
-destination in the redesign target. The full reminders list groups saved
-reminders into Overdue, Upcoming and Later, sorts each group by `dueDate`, opens
-the linked document on tap, and can delete a reminder with best-effort
-cancellation of its scheduled WorkManager reminder. Status is calculated from
-the local device calendar date, not reminder permission or WorkManager state.
+Saved reminders have two entries: the Foldery `Przypomnienia` widget with its
+`Zobacz wszystkie` action, and the Start due-date summary bar. The Foldery
+bottom-nav item does not show a saved-reminder clock badge; Przypomnienia remain
+a full screen, not a top-level bottom-nav destination in the redesign target.
+The full reminders list groups saved reminders into Overdue, Upcoming and Later,
+sorts each group by `dueDate`, opens the linked document on tap, and can delete a
+reminder with best-effort cancellation of its scheduled WorkManager reminder.
+Status is calculated from the local device calendar date, not reminder permission
+or WorkManager state.
+
+Przypomnienia is a nested route with the shell, not a fullscreen task. Its route
+carries the same optional `?origin=` argument the filtered document list uses, so
+the bottom nav stays visible and keeps the tab the user came from lit; each host
+passes its own origin (Start, the filtered list's forwarded origin, Foldery,
+Ulubione). The scrolled header carries a back arrow through the shared header's
+`navigationIcon` slot - the screen used to offer no way out but the system
+gesture. Because the route is nested and not top level, system back pops normally
+instead of moving the task to the background, and the scan action is present the
+way it is on any other nested list route.
+
+Each reminder renders as the shared document card. Its menu is narrowed to
+editing and removing the due date, because the other card actions resolve on
+`DocumentsRoute` and this route does not pass through it; long-press selection is
+off for the same reason. Removing a due date still asks for confirmation before
+it deletes. The empty state offers a way into the document list rather than only
+stating that nothing is saved.
 
 #### Reminder scheduling semantics
 

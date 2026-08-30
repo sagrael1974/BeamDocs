@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
@@ -83,6 +84,38 @@ class DocumentCardReminderMenuInstrumentedTest {
         assertEquals(listOf(DocumentsAction.DeleteReminderClick(reminder)), actions)
     }
 
+    /**
+     * The due-date screen is not `DocumentsRoute`: it has no move sheet, no share
+     * plumbing and no delete dialog. Every entry the menu offers there has to be one
+     * that screen can actually carry out.
+     */
+    @Test
+    fun onTheRemindersScreenTheMenuOffersOnlyTheDueDateActions() {
+        composeRule.setContent {
+            CardScene(
+                reminder = reminder(),
+                onAction = {},
+                presentation = DocumentCardPresentation.RemindersList
+            )
+        }
+
+        openMenu()
+
+        composeRule.onNodeWithText(editLabel).assertIsDisplayed()
+        composeRule.onNodeWithText(deleteLabel).assertIsDisplayed()
+        listOf(
+            R.string.action_sign_now,
+            R.string.detail_action_move_short,
+            R.string.action_add_to_favorites,
+            R.string.action_share,
+            R.string.action_delete
+        ).forEach { labelRes ->
+            composeRule
+                .onNodeWithText(composeRule.activity.getString(labelRes))
+                .assertDoesNotExist()
+        }
+    }
+
     private fun openMenu() {
         composeRule
             .onNodeWithContentDescription(
@@ -95,7 +128,8 @@ class DocumentCardReminderMenuInstrumentedTest {
     @Composable
     private fun CardScene(
         reminder: DocumentReminderUiModel?,
-        onAction: (DocumentsAction) -> Unit
+        onAction: (DocumentsAction) -> Unit,
+        presentation: DocumentCardPresentation = DocumentCardPresentation.Standard
     ) {
         ScannerAppTheme {
             HomeDocumentCard(
@@ -105,7 +139,8 @@ class DocumentCardReminderMenuInstrumentedTest {
                     onLongClick = {},
                     onAction = onAction
                 ),
-                reminder = reminder
+                reminder = reminder,
+                presentation = presentation
             )
         }
     }

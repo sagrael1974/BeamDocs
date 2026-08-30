@@ -17,7 +17,9 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 internal data class HomeRootData(
     val documents: List<DocumentUiModel>,
     val counts: HomeViewCounts,
-    val remindersByDocumentId: Map<Long, DocumentReminderUiModel>
+    val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
+    val activeReminderCount: Int,
+    val nextReminder: DocumentReminderUiModel?
 )
 
 /**
@@ -40,7 +42,9 @@ internal fun HomeRootContent(
             documents = data.documents,
             remindersByDocumentId = data.remindersByDocumentId,
             selectedIds = selectedIds,
-            totalDocumentCount = data.counts.all
+            totalDocumentCount = data.counts.all,
+            activeReminderCount = data.activeReminderCount,
+            nextReminder = data.nextReminder
         ),
         search = search,
         callbacks = HomeDashboardCallbacks(
@@ -61,6 +65,9 @@ internal fun HomeRootContent(
             onClearSelection = { callbacks.onAction(DocumentsAction.ClearSelection) },
             onViewAllDocumentsClick = {
                 callbacks.onAction(DocumentsAction.ViewAllDocumentsClick)
+            },
+            onViewAllRemindersClick = {
+                callbacks.onAction(DocumentsAction.ViewAllRemindersClick)
             },
             onScanClick = { callbacks.onAction(DocumentsAction.ScanClick) }
         ),

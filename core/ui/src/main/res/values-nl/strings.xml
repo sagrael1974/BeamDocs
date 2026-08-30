@@ -46,6 +46,10 @@
     <string name="reminder_delete_title">Datum verwijderen?</string>
     <string name="reminder_delete_body">Hiermee wordt “%1$s” uit BeamDocs verwijderd en wordt de lokale herinnering geannuleerd als die is gepland.</string>
     <string name="reminder_deleted">Datum verwijderd</string>
+    <plurals name="cd_home_reminders_bar_count">
+        <item quantity="one">%d openstaande datum</item>
+        <item quantity="other">%d openstaande datums</item>
+    </plurals>
     <string name="document_date">Documentdatum: %1$s</string>
     <string name="sort_document_date_desc">Documentdatum: nieuwste eerst</string>
     <string name="sort_document_date_asc">Documentdatum: oudste eerst</string>
