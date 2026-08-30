@@ -20,7 +20,6 @@ import com.rafaelpaula.beamdocs.navigation.NavGraph
 import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkIntent
 import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkRequests
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -53,6 +52,10 @@ class MainActivity : AppCompatActivity() {
     lateinit var reminderDeepLinkRequests: ReminderDeepLinkRequests
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before super: the window is painted from the DayNight theme as the activity is
+        // created, so the app's own light/dark choice has to reach AppCompat first. Applying
+        // it any later would flash the system theme through a recreate - a language change.
+        val initialThemeMode = AppNightMode.applyPersisted(this)
         val onCreateStartedAt = System.currentTimeMillis()
         DebugTimelineLogger.mark(
             "activity.on_create.start",
@@ -103,7 +106,10 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
             }
-            val themeMode by settingsRepository.themeModeFlow.collectAsState(initial = ThemeMode.SYSTEM)
+            val themeMode by settingsRepository.themeModeFlow.collectAsState(initial = initialThemeMode)
+            LaunchedEffect(themeMode) {
+                AppNightMode.remember(this@MainActivity, themeMode)
+            }
 
             ScannerAppTheme(themeMode = themeMode) {
                 // Composition root binds the signing feature into the document host,
