@@ -39,7 +39,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -164,7 +163,7 @@ private fun ReminderScheduleSummaryValue(
     ) {
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(BeamUi.reminderSummaryIconContainer)
                 .background(BeamColors.current.surfaceMuted, CircleShape),
             contentAlignment = Alignment.Center
         ) {
