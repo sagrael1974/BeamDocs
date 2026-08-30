@@ -83,6 +83,33 @@ class DocumentReminderUiModelTest {
         assertEquals(2, activeHomeReminderCount(reminders))
     }
 
+    /**
+     * The home summary bar reads its count here and its date from
+     * [upcomingHomeReminders]. Both had to come from different helpers: the preview
+     * list is capped, so a count taken off it would silently stop at three.
+     */
+    @Test
+    fun `home active reminder count is not capped by the home preview limit`() {
+        val sevenDocuments = (1L..7L).map { id -> document(id = id, name = "Doc $id") }
+        val reminders = buildReminderUiModels(
+            reminders = listOf(
+                reminder("overdue-1", 1, "2026-06-01"),
+                reminder("overdue-2", 2, "2026-06-05"),
+                reminder("today", 3, "2026-06-07"),
+                reminder("tomorrow", 4, "2026-06-08"),
+                reminder("upcoming-1", 5, "2026-06-10"),
+                reminder("upcoming-2", 6, "2026-06-12"),
+                reminder("upcoming-3", 7, "2026-06-14")
+            ),
+            documents = sevenDocuments,
+            today = today
+        )
+
+        assertEquals(3, upcomingHomeReminders(reminders).size)
+        assertEquals(7, activeHomeReminderCount(reminders))
+        assertEquals("overdue-1", upcomingHomeReminders(reminders).first().reminderId)
+    }
+
     @Test
     fun `home mapping can keep reminder when document is outside recent slice`() {
         val reminders = buildReminderUiModels(

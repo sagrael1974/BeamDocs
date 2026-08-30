@@ -38,7 +38,9 @@ class HomeDashboardDataTest {
             documents = documentIds.map(::document),
             remindersByDocumentId = emptyMap(),
             selectedIds = setOf(documentIds.first()),
-            totalDocumentCount = documentIds.size
+            totalDocumentCount = documentIds.size,
+            activeReminderCount = 0,
+            nextReminder = null
         )
 
     private fun document(id: Long): DocumentUiModel =

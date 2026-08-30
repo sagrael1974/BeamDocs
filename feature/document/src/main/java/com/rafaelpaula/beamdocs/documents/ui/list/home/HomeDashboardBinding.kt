@@ -20,7 +20,9 @@ internal data class HomeDashboardData(
     val documents: List<DocumentUiModel>,
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     val selectedIds: Set<Long>,
-    val totalDocumentCount: Int
+    val totalDocumentCount: Int,
+    val activeReminderCount: Int,
+    val nextReminder: DocumentReminderUiModel?
 )
 
 /** Everything the home dashboard reports back to the route. */
@@ -34,6 +36,7 @@ internal data class HomeDashboardCallbacks(
     val thumbnails: ThumbnailCallbacks,
     val onClearSelection: () -> Unit,
     val onViewAllDocumentsClick: () -> Unit,
+    val onViewAllRemindersClick: () -> Unit,
     val onScanClick: () -> Unit
 )
 
