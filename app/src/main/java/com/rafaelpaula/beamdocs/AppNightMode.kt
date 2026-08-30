@@ -20,24 +20,30 @@ internal object AppNightMode {
     private const val KEY_THEME_MODE = "theme_mode"
 
     /**
-     * Reads the mirrored mode and hands it to AppCompat. Call before `super.onCreate`: applying
-     * it once the activity is running would make AppCompat recreate it again.
+     * Hands the mirrored mode to AppCompat.
+     *
+     * Call it from [android.app.Application.onCreate]. AppCompat resolves the night mode in
+     * `attachBaseContext`, which runs before the activity's `onCreate`, and the window
+     * background is taken from the theme right there: a mode handed over any later reaches the
+     * resources but not the window that has already been painted.
      */
-    fun applyPersisted(context: Context): ThemeMode {
-        val stored = prefs(context).getString(KEY_THEME_MODE, null)
-        val mode = stored?.let { name -> runCatching { ThemeMode.valueOf(name) }.getOrNull() }
-            ?: ThemeMode.SYSTEM
-        val target = mode.toNightMode()
+    fun applyPersisted(context: Context) {
+        val target = persistedMode(context).toNightMode()
         if (AppCompatDelegate.getDefaultNightMode() != target) {
             AppCompatDelegate.setDefaultNightMode(target)
         }
-        return mode
+    }
+
+    /** The mirrored preference, or [ThemeMode.SYSTEM] until one has been recorded. */
+    fun persistedMode(context: Context): ThemeMode {
+        val stored = prefs(context).getString(KEY_THEME_MODE, null) ?: return ThemeMode.SYSTEM
+        return runCatching { ThemeMode.valueOf(stored) }.getOrDefault(ThemeMode.SYSTEM)
     }
 
     /**
-     * Records the current preference for the next activity creation. It deliberately does not
-     * apply it: the running activity already recolors itself through Compose, and pushing the
-     * mode into AppCompat here would restart the screen under the user.
+     * Records the current preference for the next process start. It deliberately does not apply
+     * it: the running activity already recolors itself through Compose, and pushing the mode
+     * into AppCompat here would restart the screen under the user.
      */
     fun remember(context: Context, mode: ThemeMode) {
         prefs(context)

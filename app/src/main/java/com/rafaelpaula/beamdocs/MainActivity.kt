@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.content.ComponentCallbacks2
@@ -51,11 +52,21 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var reminderDeepLinkRequests: ReminderDeepLinkRequests
 
+    /**
+     * AppCompat resolves the night mode here, and the framework paints the window from the
+     * theme moments later - both before [onCreate]. The chosen light/dark mode therefore has to
+     * be in place by now, or every activity creation, a language change included, briefly shows
+     * the system theme instead of the app's own.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        AppNightMode.applyPersisted(newBase)
+        super.attachBaseContext(newBase)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Before super: the window is painted from the DayNight theme as the activity is
-        // created, so the app's own light/dark choice has to reach AppCompat first. Applying
-        // it any later would flash the system theme through a recreate - a language change.
-        val initialThemeMode = AppNightMode.applyPersisted(this)
+        // attachBaseContext already applied it; read back only so the first composition starts
+        // from the chosen theme instead of waiting for DataStore to answer.
+        val initialThemeMode = AppNightMode.persistedMode(this)
         val onCreateStartedAt = System.currentTimeMillis()
         DebugTimelineLogger.mark(
             "activity.on_create.start",
