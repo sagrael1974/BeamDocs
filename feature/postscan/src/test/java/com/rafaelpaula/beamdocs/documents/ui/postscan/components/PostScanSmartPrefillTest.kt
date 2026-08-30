@@ -47,7 +47,7 @@ class PostScanSmartPrefillTest {
             contentSource.contains("onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true }")
         )
         // The document info is on the screen, not behind an overflow entry.
-        assertTrue(formColumnSource.contains("PostScanDetailsCard("))
+        assertTrue(formColumnSource.contains("PostScanReviewSummary("))
         assertTrue(contentSource.contains("onNameChange = { draft.name = it }"))
         // The strip has exactly one destination, and it is the Smart sheet.
         assertTrue(formColumnSource.contains("onOpenSheet = actions.onOpenSmartSheet"))
