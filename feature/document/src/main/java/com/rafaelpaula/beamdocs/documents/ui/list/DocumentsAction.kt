@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 /**
  * All user actions from DocumentsScreen funneled through a single sealed class.
@@ -25,6 +26,8 @@ sealed class DocumentsAction {
     data class SearchQueryChanged(val query: String) : DocumentsAction()
     data class SetQuickFilter(val filter: QuickFilter?) : DocumentsAction()
     data class DeleteReminder(val reminderId: String) : DocumentsAction()
+    /** Asks for the confirmation; [DeleteReminder] is what the answered dialog sends. */
+    data class DeleteReminderClick(val reminder: DocumentReminderUiModel) : DocumentsAction()
     
     // Selection & Folders
     data class ToggleSelection(val id: Long) : DocumentsAction()

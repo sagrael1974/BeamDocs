@@ -866,6 +866,15 @@ Current product decisions:
   WorkManager only - no exact alarms, no snooze, no repeats, no catch-up.
   `BeamDocs_App_Flow.md` owns the flow semantics; the privacy boundary lives in
   `BeamDocs_Security_Privacy_Architecture.md`.
+- The document card overflow menu is due-date aware as of 2026-08-30. With no
+  saved due date it offers `Termin hinzufugen`/add; with one it offers edit and
+  a separate remove entry. Removing from a card is a request: the route confirms
+  with the shared destructive dialog before the ViewModel deletes, the same
+  two-step shape document and folder deletes use. The card menu uses the
+  `Termin` vocabulary of the due-date screens (`reminder_sheet_title`,
+  `reminder_edit_title`, `reminder_delete`); the Detail action rail keeps the
+  short `Erinnern` label plus its attention marker, because a four-slot rail
+  cannot carry the longer noun phrase.
 - BeamDocs now has a dedicated privacy-first trust-layer baseline:
   privacy-safe logging/types, operational URI boundaries, hardened SAF export
   and FileProvider sharing, `SecureDocumentStore`, encrypted local storage for

@@ -60,6 +60,7 @@ internal fun rememberDocumentsRoutePlatform(): DocumentsRoutePlatform {
 internal fun rememberDocumentsRouteActionHandler(
     chrome: DocumentsRouteChrome,
     navigation: DocumentsRouteNavigation,
+    state: DocumentsRouteState,
     viewModel: DocumentsViewModel
 ): (DocumentsAction) -> Unit {
     val haptic = LocalHapticFeedback.current
@@ -81,6 +82,10 @@ internal fun rememberDocumentsRouteActionHandler(
                 navigation.onNavigateToDetail(action.document.id, action.document.thumbnailUri)
             }
             is DocumentsAction.AddReminderClick -> navigation.onNavigateToDocumentReminder(action.id)
+            is DocumentsAction.DeleteReminderClick -> {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                state.reminderToDelete = action.reminder
+            }
             is DocumentsAction.ViewAllRemindersClick -> navigation.onNavigateToReminders()
             is DocumentsAction.SettingsClick -> navigation.onNavigateToSettings()
             is DocumentsAction.ViewAllDocumentsClick ->

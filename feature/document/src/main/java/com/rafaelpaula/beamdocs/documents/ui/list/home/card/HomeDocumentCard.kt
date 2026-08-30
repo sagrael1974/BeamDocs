@@ -128,6 +128,7 @@ internal fun HomeDocumentRow(
             )
             DocumentTrailingSlot(
                 document = document,
+                reminder = reminder,
                 selectionActive = isSelectionMode,
                 onAction = callbacks.onAction,
                 onMenuExpandedChange = callbacks.onMenuExpandedChange

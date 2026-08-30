@@ -16,12 +16,14 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
 import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineDocumentSearchRow
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeTopBar
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 /** Home root while an inline search query is active: home header, search field, plain results. */
 @Composable
 internal fun HomeSearchResultsContent(
     documents: List<DocumentUiModel>,
     selectedIds: Set<Long>,
+    remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     search: InlineSearchBinding,
     filters: DocumentsFilterBinding,
     layout: DocumentsListLayout,
@@ -52,6 +54,7 @@ internal fun HomeSearchResultsContent(
             filters = filters,
             layout = layout,
             callbacks = callbacks,
+            remindersByDocumentId = remindersByDocumentId,
             modifier = Modifier.weight(1f)
         )
     }
