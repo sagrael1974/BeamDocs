@@ -20,7 +20,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -127,7 +126,7 @@ private fun BoxScope.SessionPreviewPageIndicator(pageCount: Int) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = BeamIcons.Search,
+                imageVector = BeamIcons.PdfDocument,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconSm),
                 tint = MaterialTheme.colorScheme.inverseOnSurface
@@ -142,72 +141,6 @@ private fun BoxScope.SessionPreviewPageIndicator(pageCount: Int) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-    }
-}
-
-/**
- * The review's action row, rendered disabled: while the session is finalizing the
- * user sees where the actions will be instead of an empty screen, but none of
- * them can run against a document that does not exist yet.
- */
-@Composable
-internal fun DisabledSessionActions() {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            DisabledActionButton(
-                label = stringResource(R.string.post_scan_action_share),
-                icon = { Icon(BeamIcons.Share, contentDescription = null) },
-                modifier = Modifier.weight(1f)
-            )
-            DisabledActionButton(
-                label = stringResource(R.string.post_scan_action_print),
-                icon = { Icon(BeamIcons.Print, contentDescription = null) },
-                modifier = Modifier.weight(1f)
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            DisabledActionButton(
-                label = stringResource(R.string.save_sign_later),
-                icon = { Icon(BeamIcons.Signature, contentDescription = null) },
-                modifier = Modifier.weight(1f)
-            )
-            DisabledActionButton(
-                label = stringResource(R.string.post_scan_action_document_info),
-                icon = { Icon(BeamIcons.PdfDocument, contentDescription = null) },
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun DisabledActionButton(
-    label: String,
-    icon: @Composable () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    OutlinedButton(
-        onClick = {},
-        enabled = false,
-        modifier = modifier.heightIn(min = BeamUi.minTouchTarget)
-    ) {
-        icon()
-        Spacer(Modifier.width(BeamUi.space8))
-        Text(
-            text = label,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
     }
 }
 

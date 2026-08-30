@@ -43,7 +43,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.DisabledSessionActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSessionDiscardDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionButtonLabel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionPreviewCard
@@ -326,8 +325,6 @@ private fun PostScanSessionBody(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
-        DisabledSessionActions()
 
         if (uiState.mode == PostScanReviewSessionMode.FinalizeFailed) {
             Button(
