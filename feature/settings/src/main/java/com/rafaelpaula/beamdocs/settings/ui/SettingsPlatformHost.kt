@@ -20,8 +20,6 @@ data class SettingsPlatformHost(
     val openPrivacyPolicy: () -> Unit,
     /** Opens this app's store listing, falling back to the web listing when no store handles it. */
     val openStoreListing: () -> Unit,
-    /** Re-creates the hosting activity so a language change takes effect. */
-    val recreateActivity: () -> Unit,
 )
 
 /** The outcome of the system credential confirmation, as reported by the shell. */
