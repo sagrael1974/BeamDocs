@@ -10,7 +10,18 @@ sealed class DocumentsUiState {
         val documents: List<DocumentUiModel>,
         val homeViewCounts: HomeViewCounts = HomeViewCounts(),
         val homeReminders: List<DocumentReminderUiModel> = emptyList(),
-        val allReminders: List<DocumentReminderUiModel> = emptyList()
+        val allReminders: List<DocumentReminderUiModel> = emptyList(),
+        /**
+         * Every document a reminder can point at, keyed by id.
+         *
+         * The due-date screen renders document cards, and [documents] is filtered
+         * by whatever view the user was in before opening it. This map is built
+         * from the unfiltered library instead, so a card is available for every
+         * reminder regardless of the filter left behind. Only the library stream
+         * fills it; the home stream maps a preview slice, where it would be
+         * incomplete and unread.
+         */
+        val reminderDocumentsById: Map<Long, DocumentUiModel> = emptyMap()
     ) : DocumentsUiState()
     data class Error(@StringRes val messageRes: Int) : DocumentsUiState()
 }

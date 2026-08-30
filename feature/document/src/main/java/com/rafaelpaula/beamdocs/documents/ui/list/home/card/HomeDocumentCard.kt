@@ -130,6 +130,7 @@ internal fun HomeDocumentRow(
                 document = document,
                 reminder = reminder,
                 selectionActive = isSelectionMode,
+                presentation = presentation,
                 onAction = callbacks.onAction,
                 onMenuExpandedChange = callbacks.onMenuExpandedChange
             )

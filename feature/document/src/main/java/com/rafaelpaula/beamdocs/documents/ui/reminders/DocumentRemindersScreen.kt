@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -37,10 +39,12 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamSubsectionHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
+import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -48,6 +52,8 @@ fun DocumentRemindersRoute(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     hostSnackbar: Boolean = true,
     onNavigateToDetail: (Long) -> Unit,
+    onNavigateToDocumentReminder: (Long) -> Unit,
+    onNavigateToDocumentList: () -> Unit,
     onBack: () -> Unit,
     viewModel: DocumentsViewModel = hiltViewModel()
 ) {
@@ -74,8 +80,16 @@ fun DocumentRemindersRoute(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
         hostSnackbar = hostSnackbar,
-        onBack = onBack,
-        onReminderClick = { onNavigateToDetail(it.documentId) },
+        navigation = ReminderScreenNavigation(
+            onOpenDocument = onNavigateToDetail,
+            onEditReminder = onNavigateToDocumentReminder,
+            onBrowseDocuments = onNavigateToDocumentList,
+            onBack = onBack
+        ),
+        thumbnails = ThumbnailCallbacks(
+            onRequest = viewModel::requestThumbnail,
+            onLoadFailed = viewModel::onThumbnailLoadFailed
+        ),
         onDeleteReminder = { viewModel.onAction(DocumentsAction.DeleteReminder(it.reminderId)) }
     )
 }
@@ -85,11 +99,14 @@ private fun DocumentRemindersScreen(
     uiState: DocumentsUiState,
     snackbarHostState: SnackbarHostState,
     hostSnackbar: Boolean,
-    onBack: () -> Unit,
-    onReminderClick: (DocumentReminderUiModel) -> Unit,
+    navigation: ReminderScreenNavigation,
+    thumbnails: ThumbnailCallbacks,
     onDeleteReminder: (DocumentReminderUiModel) -> Unit
 ) {
     var reminderToDelete by remember { mutableStateOf<DocumentReminderUiModel?>(null) }
+    val documentsById = (uiState as? DocumentsUiState.Success)
+        ?.reminderDocumentsById
+        .orEmpty()
 
     Scaffold(
         snackbarHost = {
@@ -100,72 +117,49 @@ private fun DocumentRemindersScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         when (uiState) {
-            DocumentsUiState.Loading -> {
-                EmptyReminderListContent(
-                    padding = padding,
-                    loading = true,
-                    onBack = onBack
+            DocumentsUiState.Loading -> EmptyReminderListContent(
+                padding = padding,
+                loading = true,
+                navigation = navigation
+            )
+            is DocumentsUiState.Error -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(BeamUi.space32),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(uiState.messageRes),
+                    color = MaterialTheme.colorScheme.error
                 )
             }
-            is DocumentsUiState.Error -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(BeamUi.space32),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(uiState.messageRes),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-            DocumentsUiState.Empty -> {
-                EmptyReminderListContent(
-                    padding = padding,
-                    loading = false,
-                    onBack = onBack
-                )
-            }
-            is DocumentsUiState.Success -> {
-                val groups = groupedReminders(uiState.allReminders)
-                if (groups.isEmpty()) {
-                    EmptyReminderListContent(
-                        padding = padding,
-                        loading = false,
-                        onBack = onBack
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding),
-                        contentPadding = PaddingValues(BeamUi.space16),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-                    ) {
-                        item {
-                            RemindersHeader(onBack = onBack)
-                        }
-                        groups.forEach { group ->
-                            item(key = group.group.name) {
-                                ReminderGroupSection(
-                                    group = group,
-                                    onReminderClick = onReminderClick,
-                                    onDeleteClick = { reminderToDelete = it }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            DocumentsUiState.Empty -> EmptyReminderListContent(
+                padding = padding,
+                loading = false,
+                navigation = navigation
+            )
+            is DocumentsUiState.Success -> ReminderGroupsContent(
+                groups = groupedReminders(uiState.allReminders),
+                documentsById = documentsById,
+                padding = padding,
+                navigation = navigation,
+                thumbnails = thumbnails,
+                onDeleteRequested = { reminderToDelete = it }
+            )
         }
     }
 
     reminderToDelete?.let { reminder ->
         BeamDestructiveConfirmDialog(
             title = stringResource(R.string.reminder_delete_title),
-            message = stringResource(R.string.reminder_delete_body, reminder.title),
+            // The stored reminder title is a snapshot of the document name taken when
+            // the due date was saved; the card next to this dialog shows the current
+            // one, so name the document the user is actually looking at.
+            message = stringResource(
+                R.string.reminder_delete_body,
+                documentsById[reminder.documentId]?.listTitle ?: reminder.title
+            ),
             confirmLabel = stringResource(R.string.reminder_delete),
             onConfirm = {
                 onDeleteReminder(reminder)
@@ -177,10 +171,51 @@ private fun DocumentRemindersScreen(
 }
 
 @Composable
+private fun ReminderGroupsContent(
+    groups: List<ReminderGroupUiModel>,
+    documentsById: Map<Long, DocumentUiModel>,
+    padding: PaddingValues,
+    navigation: ReminderScreenNavigation,
+    thumbnails: ThumbnailCallbacks,
+    onDeleteRequested: (DocumentReminderUiModel) -> Unit
+) {
+    if (groups.isEmpty()) {
+        EmptyReminderListContent(
+            padding = padding,
+            loading = false,
+            navigation = navigation
+        )
+        return
+    }
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(padding),
+        contentPadding = PaddingValues(BeamUi.space16),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+    ) {
+        item {
+            RemindersHeader(onBack = navigation.onBack)
+        }
+        groups.forEach { group ->
+            item(key = group.group.name) {
+                ReminderGroupSection(
+                    group = group,
+                    documentsById = documentsById,
+                    navigation = navigation,
+                    thumbnails = thumbnails,
+                    onDeleteRequested = onDeleteRequested
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun EmptyReminderListContent(
     padding: PaddingValues,
     loading: Boolean,
-    onBack: () -> Unit
+    navigation: ReminderScreenNavigation
 ) {
     LazyColumn(
         modifier = Modifier
@@ -190,7 +225,7 @@ private fun EmptyReminderListContent(
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
         item {
-            RemindersHeader(onBack = onBack)
+            RemindersHeader(onBack = navigation.onBack)
         }
         item {
             if (loading) {
@@ -201,7 +236,7 @@ private fun EmptyReminderListContent(
                     CircularProgressIndicator()
                 }
             } else {
-                EmptyReminderList()
+                EmptyReminderList(onBrowseDocuments = navigation.onBrowseDocuments)
             }
         }
     }
@@ -227,44 +262,67 @@ private fun RemindersHeader(onBack: () -> Unit) {
     )
 }
 
+/**
+ * The group header carries the status and the card's pill carries the date, so
+ * the row itself no longer states either - the old flat row said both, on top of
+ * the group heading already saying one of them.
+ */
 @Composable
 private fun ReminderGroupSection(
     group: ReminderGroupUiModel,
-    onReminderClick: (DocumentReminderUiModel) -> Unit,
-    onDeleteClick: (DocumentReminderUiModel) -> Unit
+    documentsById: Map<Long, DocumentUiModel>,
+    navigation: ReminderScreenNavigation,
+    thumbnails: ThumbnailCallbacks,
+    onDeleteRequested: (DocumentReminderUiModel) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {
         BeamSubsectionHeader(
             title = stringResource(group.group.titleRes),
             modifier = Modifier.padding(horizontal = BeamUi.space4)
         )
-        Spacer(Modifier.height(BeamUi.space8))
-        group.reminders.forEachIndexed { index, reminder ->
-            ReminderListRow(
-                reminder = reminder,
-                onClick = { onReminderClick(reminder) },
-                showDelete = true,
-                onDeleteClick = { onDeleteClick(reminder) },
-                last = index == group.reminders.lastIndex
-            )
+        group.reminders.forEach { reminder ->
+            // A reminder row is cascade-deleted with its document, so a missing entry
+            // is not a state the user can reach. The guard is cheap insurance against
+            // a partially mapped stream, not a known case.
+            documentsById[reminder.documentId]?.let { document ->
+                ReminderDocumentCard(
+                    document = document,
+                    reminder = reminder,
+                    navigation = navigation,
+                    thumbnails = thumbnails,
+                    onDeleteRequested = onDeleteRequested
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun EmptyReminderList(modifier: Modifier = Modifier) {
-    Box(
+private fun EmptyReminderList(
+    onBrowseDocuments: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
         modifier = modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .padding(BeamUi.space32),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = stringResource(R.string.reminders_empty),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
+        Spacer(Modifier.height(BeamUi.space16))
+        Button(
+            onClick = onBrowseDocuments,
+            modifier = Modifier.height(BeamUi.minTouchTarget)
+        ) {
+            Text(stringResource(R.string.empty_folder_view_all_documents))
+        }
     }
 }

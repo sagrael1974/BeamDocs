@@ -411,7 +411,10 @@ internal fun NavGraphBuilder.documentListDestinations(
                 defaultValue = null
             }
         )
-    ) {
+    ) { backStackEntry ->
+        val remindersOrigin =
+            DocumentListOrigin.fromRouteKey(backStackEntry.arguments?.getString("origin"))
+                ?: DocumentListOrigin.Start
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         TopLevelDestination(shellPadding) {
             DocumentRemindersRoute(
@@ -423,6 +426,21 @@ internal fun NavGraphBuilder.documentListDestinations(
                         documentTransitionCoordinator = documentTransitionCoordinator,
                         documentId = id
                     )
+                },
+                onNavigateToDocumentReminder = { id ->
+                    beginDocumentDetailFadeNavigation(
+                        navController = navController,
+                        documentTransitionCoordinator = documentTransitionCoordinator,
+                        documentId = id,
+                        openReminder = true
+                    )
+                },
+                onNavigateToDocumentList = {
+                    navController.navigate(
+                        Routes.documentList(DocumentListFilter.ALL, remindersOrigin)
+                    ) {
+                        launchSingleTop = true
+                    }
                 },
                 onBack = { navController.popBackStack() },
                 viewModel = documentsViewModel
