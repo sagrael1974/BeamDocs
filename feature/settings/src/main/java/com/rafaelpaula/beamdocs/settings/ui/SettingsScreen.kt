@@ -150,8 +150,9 @@ private fun SettingsScreenOverlays(
                 } else {
                     LocaleListCompat.forLanguageTags(lang)
                 }
+                // setApplicationLocales restarts the activity itself. Restarting it a second
+                // time here only doubled the gap the user sees as a black blink.
                 AppCompatDelegate.setApplicationLocales(appLocale)
-                platform.recreateActivity()
                 state.languageSheetVisible = false
             },
             onDismiss = { state.languageSheetVisible = false }

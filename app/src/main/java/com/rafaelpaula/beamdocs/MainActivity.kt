@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.content.ComponentCallbacks2
@@ -20,7 +21,6 @@ import com.rafaelpaula.beamdocs.navigation.NavGraph
 import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkIntent
 import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkRequests
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -52,7 +52,21 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var reminderDeepLinkRequests: ReminderDeepLinkRequests
 
+    /**
+     * AppCompat resolves the night mode here, and the framework paints the window from the
+     * theme moments later - both before [onCreate]. The chosen light/dark mode therefore has to
+     * be in place by now, or every activity creation, a language change included, briefly shows
+     * the system theme instead of the app's own.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        AppNightMode.applyPersisted(newBase)
+        super.attachBaseContext(newBase)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // attachBaseContext already applied it; read back only so the first composition starts
+        // from the chosen theme instead of waiting for DataStore to answer.
+        val initialThemeMode = AppNightMode.persistedMode(this)
         val onCreateStartedAt = System.currentTimeMillis()
         DebugTimelineLogger.mark(
             "activity.on_create.start",
@@ -103,7 +117,10 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
             }
-            val themeMode by settingsRepository.themeModeFlow.collectAsState(initial = ThemeMode.SYSTEM)
+            val themeMode by settingsRepository.themeModeFlow.collectAsState(initial = initialThemeMode)
+            LaunchedEffect(themeMode) {
+                AppNightMode.remember(this@MainActivity, themeMode)
+            }
 
             ScannerAppTheme(themeMode = themeMode) {
                 // Composition root binds the signing feature into the document host,

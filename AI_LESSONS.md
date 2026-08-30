@@ -43,3 +43,9 @@ the lesson once the owner document and an automated gate make it redundant.
 - A dual-read migration can create a registry row on first read. Any operation
   that consumes or deletes the legacy artifact must retire that row in the same
   ownership boundary; test the legacy branch, not only the typed-ref path.
+- A visible flash or blink is a timing defect, and reading the code guesses at
+  it twice as fast as measuring settles it. When a device is reachable, capture
+  `adb shell screenrecord`, split it with `ffmpeg` and read per-frame
+  luminance; pair it with `logcat` for the window and lifecycle marks. Black
+  frames with a surviving PID mean an activity relaunch with no starting
+  window, not a wrong theme colour.

@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import android.app.Activity
 import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -74,7 +73,6 @@ internal fun rememberSettingsPlatformHost(
                     )
                 }
             },
-            recreateActivity = { (context as? Activity)?.recreate() },
         )
     }
 }
