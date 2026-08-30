@@ -32,7 +32,6 @@ data class PostScanReviewSaveRequest(
     val name: String,
     val folderId: Long?,
     val requiresSignature: Boolean,
-    val signNow: Boolean,
     val visibleSuggestedName: String?,
     val proposedFolderName: String?,
     val folderSuggestionName: String?,
@@ -43,9 +42,6 @@ data class PostScanReviewSaveRequest(
 /** What the review can do. Every entry is served by the route. */
 data class PostScanReviewActions(
     val onBack: () -> Unit,
-    val onRetryOcr: () -> Unit,
-    val onShare: () -> Unit,
-    val onPrint: () -> Unit,
     val onDiscard: () -> Unit,
     val onSave: (PostScanReviewSaveRequest) -> Unit,
     val onCreateFolder: (name: String) -> Unit,
@@ -77,7 +73,6 @@ internal fun PostScanReviewSaveRequest.toAction() = DocumentDetailAction.SavePos
     name = name,
     folderId = folderId,
     requiresSignature = requiresSignature,
-    signNow = signNow,
     folderSuggestionName = folderSuggestionName,
     proposedFolderName = proposedFolderName,
     visibleSuggestedName = visibleSuggestedName,

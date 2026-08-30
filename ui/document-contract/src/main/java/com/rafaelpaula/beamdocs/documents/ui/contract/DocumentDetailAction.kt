@@ -90,7 +90,6 @@ sealed class DocumentDetailAction {
         val name: String,
         val folderId: Long?,
         val requiresSignature: Boolean,
-        val signNow: Boolean,
         /**
          * When [folderId] is null but the Smart flow proposed a folder name that
          * does not yet exist locally, this carries that proposed name so the

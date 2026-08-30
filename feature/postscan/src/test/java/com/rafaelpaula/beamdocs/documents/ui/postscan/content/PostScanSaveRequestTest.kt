@@ -102,18 +102,9 @@ class PostScanSaveRequestTest {
         assertNull(request.folderSuggestionName)
     }
 
-    @Test
-    fun `signing keeps the same request shape as a plain save`() {
-        val request = saveRequest(draftName = "Invoice 2026", signNow = true)
-
-        assertEquals(true, request.signNow)
-        assertEquals(false, request.requiresSignature)
-    }
-
     private fun saveRequest(
         draftName: String,
         selectedFolderId: Long? = null,
-        signNow: Boolean = false,
         suggestion: PostScanSmartSuggestion = suggestion(),
         smartSuggestionState: PostScanSmartSuggestionState = PostScanSmartSuggestionState.None,
         smartSheetDecision: PostScanSheetDecision = PostScanSheetDecision.None,
@@ -124,7 +115,6 @@ class PostScanSaveRequestTest {
         draftName = draftName,
         selectedFolderId = selectedFolderId,
         requiresSignature = false,
-        signNow = signNow,
         smart = PostScanReviewSmart(suggestion = suggestion, nameIsLearnedTitle = false),
         presentation = presentation(suggestion),
         smartSuggestionState = smartSuggestionState,

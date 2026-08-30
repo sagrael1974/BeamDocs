@@ -57,11 +57,7 @@ class DocumentDetailPostScanActions @Inject constructor(
         val result = postScanReviewCommands.save(inputFor(doc, action))
         when (result) {
             is PostScanReviewResult.Saved -> {
-                if (action.signNow) {
-                    events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
-                } else {
-                    events.send(DocumentDetailEvent.PostScanReviewSaved)
-                }
+                events.send(DocumentDetailEvent.PostScanReviewSaved)
                 recordSaveLearning(
                     scope = scope,
                     doc = doc,

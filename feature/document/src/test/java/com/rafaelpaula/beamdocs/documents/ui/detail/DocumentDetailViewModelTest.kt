@@ -132,8 +132,7 @@ class DocumentDetailViewModelTest {
         val action = DocumentDetailAction.SavePostScanReview(
             name = "Scan",
             folderId = null,
-            requiresSignature = false,
-            signNow = false
+            requiresSignature = false
         )
         viewModel.onAction(action)
         runCurrent()
@@ -210,8 +209,7 @@ class DocumentDetailViewModelTest {
             DocumentDetailAction.SavePostScanReview(
                 name = "Scan",
                 folderId = null,
-                requiresSignature = false,
-                signNow = false
+                requiresSignature = false
             )
         )
         runCurrent()
@@ -245,7 +243,6 @@ class DocumentDetailViewModelTest {
                 name = "Edited scan",
                 folderId = null,
                 requiresSignature = false,
-                signNow = false,
                 nameOutcome = SmartOutcome.CORRECTED
             )
         )
@@ -607,7 +604,6 @@ class DocumentDetailViewModelTest {
                 name = "Scan",
                 folderId = null,
                 requiresSignature = false,
-                signNow = false,
                 proposedFolderName = "Inne"
             )
         )
@@ -652,7 +648,6 @@ class DocumentDetailViewModelTest {
                 name = "Invoice",
                 folderId = null,
                 requiresSignature = false,
-                signNow = false,
                 proposedFolderName = null
             )
         )
@@ -697,7 +692,6 @@ class DocumentDetailViewModelTest {
                 name = "Invoice",
                 folderId = 8L,
                 requiresSignature = false,
-                signNow = false,
                 proposedFolderName = null
             )
         )
@@ -745,7 +739,6 @@ class DocumentDetailViewModelTest {
                 name = "Invoice",
                 folderId = 12L,
                 requiresSignature = false,
-                signNow = false,
                 proposedFolderName = "Faktury"
             )
         )
@@ -780,8 +773,7 @@ class DocumentDetailViewModelTest {
             DocumentDetailAction.SavePostScanReview(
                 name = "Manual title",
                 folderId = null,
-                requiresSignature = false,
-                signNow = false
+                requiresSignature = false
             )
         )
         runCurrent()
@@ -826,7 +818,6 @@ class DocumentDetailViewModelTest {
                 name = "Invoice 2026",
                 folderId = 8L,
                 requiresSignature = false,
-                signNow = false,
                 visibleSuggestedName = "Invoice 2026",
                 folderSuggestionName = "Invoices",
                 nameOutcome = SmartOutcome.CONFIRMED,
@@ -1130,7 +1121,6 @@ class DocumentDetailViewModelTest {
                         name = "Invoice 2026",
                         folderId = null,
                         requiresSignature = false,
-                        signNow = false,
                         visibleSuggestedName = "Invoice 2026",
                         nameOutcome = case.outcome
                     )
@@ -1186,7 +1176,6 @@ class DocumentDetailViewModelTest {
                     name = "Invoice 2026",
                     folderId = null,
                     requiresSignature = false,
-                    signNow = false,
                     folderSuggestionName = "Invoices",
                     visibleSuggestedName = "Invoice 2026",
                     nameOutcome = SmartOutcome.CONFIRMED,

@@ -68,13 +68,6 @@
     <string name="ocr_status_no_text_body">BeamDocs heeft geen leesbare tekst gevonden. Je kunt OCR opnieuw proberen of dit document handmatig organiseren.</string>
     <string name="ocr_status_failed_body">Tekstherkenning kon deze scan niet lezen. Probeer OCR opnieuw of ga handmatig verder.</string>
     <string name="ocr_retry">OCR opnieuw proberen</string>
-    <string name="ocr_continue_manually">Handmatig doorgaan</string>
-    <string name="ocr_recovery_no_text_title">Geen leesbare tekst gevonden</string>
-    <string name="ocr_recovery_no_text_body">Je kunt de scan nog steeds opslaan en organiseren. Probeer OCR opnieuw als het document tekst zou moeten bevatten, of stel naam en map handmatig in.</string>
-    <string name="ocr_recovery_failed_title">Tekstherkenning vraagt aandacht</string>
-    <string name="ocr_recovery_failed_body">OCR is niet voltooid voor dit document. Je kunt het nu opnieuw proberen of naam en map handmatig instellen.</string>
-    <string name="ocr_recovery_partial_title">Een deel van de tekst is gelezen</string>
-    <string name="ocr_recovery_partial_body">BeamDocs heeft tekstfragmenten gevonden, maar Smart-suggesties wachten op betrouwbaardere OCR. Je kunt OCR opnieuw proberen of handmatig doorgaan.</string>
     <string name="confirm">Bevestigen</string>
     <string name="retry">Opnieuw proberen</string>
     <string name="back">Terug</string>
@@ -356,7 +349,6 @@
     <string name="import_pdf">PDF importeren</string>
     <string name="scanner_loading">Scanner voorbereiden…</string>
     <string name="import_original_unchanged">Het originele bestand blijft ongewijzigd. BeamDocs bewaart een lokale kopie.</string>
-    <string name="save_sign_later">Opslaan en later ondertekenen</string>
     <string name="quick_filter_recent">Recent</string>
     <string name="quick_filter_this_month">Deze maand</string>
     <string name="quick_filter_invoices">Facturen</string>

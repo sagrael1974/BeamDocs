@@ -238,13 +238,6 @@
     <string name="ocr_status_no_text_body">BeamDocs did not find readable text. You can retry OCR or keep organizing this document manually.</string>
     <string name="ocr_status_failed_body">Text recognition could not read this scan. Try OCR again or continue manually.</string>
     <string name="ocr_retry">Retry OCR</string>
-    <string name="ocr_continue_manually">Continue manually</string>
-    <string name="ocr_recovery_no_text_title">No readable text found</string>
-    <string name="ocr_recovery_no_text_body">The scan can still be saved and organized. Retry OCR if the page should contain selectable text, or continue with a manual name and folder.</string>
-    <string name="ocr_recovery_failed_title">Text recognition needs attention</string>
-    <string name="ocr_recovery_failed_body">OCR did not finish for this document. You can retry it now or keep the name and folder manually.</string>
-    <string name="ocr_recovery_partial_title">Some text was read</string>
-    <string name="ocr_recovery_partial_body">BeamDocs found partial text, but Smart suggestions are paused until OCR is reliable. You can retry OCR or continue manually.</string>
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
     <string name="ocr_text_show">Show OCR text</string>
     <string name="ocr_text_chip_label">OCR text</string>
@@ -376,7 +369,6 @@
     <!-- PDF Signatures -->
     <string name="sign_document_action">Sign document</string>
     <string name="sign_document_action_short">Sign</string>
-    <string name="post_scan_action_save_and_sign">Save &amp; sign</string>
     <string name="sign_document_title">Sign document</string>
     <string name="add_signature_prompt">Add your signature to sign this PDF locally.</string>
     <string name="signature_first_time_body">Scan it or choose a photo once. Your signature and PDF stay on this device.</string>
@@ -540,7 +532,6 @@
     <string name="import_pdf">Import PDF</string>
     <string name="scanner_loading">Preparing scanner…</string>
     <string name="import_original_unchanged">The original file stays unchanged. BeamDocs saves a local copy.</string>
-    <string name="save_sign_later">Save and sign later</string>
     <string name="signed_status">Signed</string>
 
     <plurals name="documents_deleted">

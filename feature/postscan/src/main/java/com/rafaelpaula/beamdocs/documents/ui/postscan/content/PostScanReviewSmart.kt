@@ -198,7 +198,6 @@ internal fun postScanSaveRequest(
     draftName: String,
     selectedFolderId: Long?,
     requiresSignature: Boolean,
-    signNow: Boolean,
     smart: PostScanReviewSmart,
     presentation: PostScanReviewPresentation,
     smartSuggestionState: PostScanSmartSuggestionState,
@@ -235,7 +234,6 @@ internal fun postScanSaveRequest(
         name = draftName.trim(),
         folderId = selectedFolderId,
         requiresSignature = requiresSignature,
-        signNow = signNow,
         visibleSuggestedName = suggestion.name,
         // Folder creation is an explicit Smart-sheet action. Saving must never
         // create a folder as a side effect.

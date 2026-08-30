@@ -174,14 +174,13 @@ private fun PostScanReviewForm(
     sheets: PostScanReviewSheetStates,
     presentation: PostScanReviewPresentation
 ) {
-    val saveReview: (Boolean, Boolean) -> Unit = { requiresSignature, signNow ->
+    val saveReview: (Boolean) -> Unit = { requiresSignature ->
         if (!state.isSaving) {
             actions.onSave(
                 postScanSaveRequest(
                     draftName = draft.name,
                     selectedFolderId = draft.selectedFolderId,
                     requiresSignature = requiresSignature,
-                    signNow = signNow,
                     smart = presentation.smart,
                     presentation = presentation,
                     smartSuggestionState = draft.smartSuggestionState,
@@ -242,7 +241,7 @@ private fun PostScanReviewForm(
             onNameChange = { draft.name = it },
             onFolderClick = { overlays.showFolderPicker = true },
             onDueDateClick = openReminderForDueDate,
-            onSave = { saveReview(false, false) },
+            onSave = { saveReview(false) },
             onDiscard = actions.onRequestDiscardConfirmation
         ),
         smartStripFocusRequester = overlays.smartStripFocusRequester

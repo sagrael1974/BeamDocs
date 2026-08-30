@@ -261,9 +261,6 @@ private fun rememberPostScanReviewActions(
                     controller.onAction(DocumentDetailAction.BackClick)
                 }
             },
-            onRetryOcr = { controller.onAction(DocumentDetailAction.RetryOcr) },
-            onShare = { controller.onAction(DocumentDetailAction.ShareClick) },
-            onPrint = { controller.onAction(DocumentDetailAction.PrintClick) },
             onDiscard = {
                 if (!progress.isBusy) {
                     progress.startLeaving()
@@ -274,9 +271,7 @@ private fun rememberPostScanReviewActions(
             onSave = { request ->
                 if (!progress.isBusy) {
                     progress.isSaving = true
-                    if (!request.signNow) {
-                        lifecycle.onExitStarted()
-                    }
+                    lifecycle.onExitStarted()
                     controller.onAction(request.toAction())
                 }
             },
