@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.ErrorContent
@@ -45,14 +44,7 @@ internal fun PostScanReviewScreen(
                     draftName = draftName,
                     baselineName = document?.displayName
                 ),
-                showActions = document != null,
-                onBack = actions.onBack,
-                onAddReminder = {
-                    sheets.openReminderSheet(null, DocumentReminderSource.MANUAL)
-                },
-                onPrint = actions.onPrint,
-                onDocumentInfo = { sheets.showDetailsSheet = true },
-                onDiscard = actions.onRequestDiscardConfirmation
+                onBack = actions.onBack
             )
         },
         snackbarHost = {

@@ -10,8 +10,10 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanPreviewViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewScreenState
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanAutoApplyPolicy
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestionState
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanDocumentInfoFolderPresentation
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartStateForSuggestionAvailability
 
 /**
@@ -93,14 +95,6 @@ internal fun PostScanReviewContent(
         draft = draft,
         overlays = overlays,
         presentation = presentation
-    )
-
-    PostScanReviewPreviewOverlays(
-        document = document,
-        actions = actions,
-        draft = draft,
-        overlays = overlays,
-        preview = preview
     )
 }
 
@@ -207,6 +201,11 @@ private fun PostScanReviewForm(
             } ?: DocumentReminderSource.MANUAL
         )
     }
+    val folderPresentation = postScanDocumentInfoFolderPresentation(
+        state = draft.smartSuggestionState,
+        selectedFolderName = presentation.selectedFolder?.name,
+        proposedFolderName = presentation.suggestedFolderName
+    )
     PostScanReviewFormColumn(
         state = PostScanReviewFormState(
             document = document,
@@ -217,13 +216,15 @@ private fun PostScanReviewForm(
             suggestion = presentation.smart.suggestion,
             smartNameApplied = draft.smartNameAutoApplied || draft.smartNameConfirmed,
             stripProposedFolderName = presentation.stripProposedFolderName,
-            showOcrRecovery = overlays.showOcrRecovery,
-            dueDateValue = presentation.dueDateValue,
-            dueDateIsSuggested = presentation.dueDateIsSuggested
+            info = PostScanDocumentInfo(
+                name = draft.name,
+                selectedFolderName = folderPresentation.selectedFolderName,
+                proposedFolderName = folderPresentation.proposedFolderName,
+                dueDateValue = presentation.dueDateValue,
+                dueDateIsSuggested = presentation.dueDateIsSuggested
+            )
         ),
         actions = PostScanReviewFormActions(
-            onOpenFullPreview = { overlays.showFullPreview = true },
-            onOpenOcrTextViewer = { overlays.showOcrTextViewer = true },
             onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true },
             // Name only: the strip's CTA is a decision about the name, so the
             // folder keeps whatever the user picked and stays undecided.
@@ -233,11 +234,13 @@ private fun PostScanReviewForm(
                     draft.smartNameConfirmed = true
                 }
             },
-            onRetryOcr = actions.onRetryOcr,
-            onContinueOcrManually = { overlays.showOcrRecovery = false },
-            onShare = actions.onShare,
-            onAddReminder = { sheets.openReminderSheet(null, DocumentReminderSource.MANUAL) },
-            onSign = { saveReview(false, true) },
+            // Editing in place is picked up at save time: a corrected
+            // auto-applied name lands as CORRECTED, an untouched proposal as
+            // IGNORED_IMPLICIT (postScanFieldOutcome), so no flag is needed
+            // here. The baseline guard in the auto-apply effect keeps Smart from
+            // overwriting the edit.
+            onNameChange = { draft.name = it },
+            onFolderClick = { overlays.showFolderPicker = true },
             onDueDateClick = openReminderForDueDate,
             onSave = { saveReview(false, false) },
             onDiscard = actions.onRequestDiscardConfirmation

@@ -9,13 +9,13 @@ import androidx.compose.runtime.setValue
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 
 /**
- * The two sheets the review's own chrome can open: the overflow menu reaches the
- * reminder sheet and the document info, so their visibility is hoisted above the
- * review content rather than living inside it.
+ * The reminder sheet's visibility and prefill. It is hoisted above the review
+ * content because the screen's own chrome used to open it too; the details card
+ * is its only entry point now, but the reminder draft still outlives a
+ * recomposition of the body.
  */
 @Stable
 internal class PostScanReviewSheetStates {
-    var showDetailsSheet by mutableStateOf(false)
     var showReminderSheet by mutableStateOf(false)
         private set
     var reminderPrefillDate by mutableStateOf<String?>(null)

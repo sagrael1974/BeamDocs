@@ -1,30 +1,23 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
 import androidx.compose.runtime.Composable
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.AddReminderSheet
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewActions
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfoActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanFolderOverlayActions
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewOverlayActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestionState
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanDocumentInfoFolderPresentation
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanRejectSuggestionPatch
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.DiscardScanDialog
-import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanDetailsSheet
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanFolderOverlays
-import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanPreviewOverlays
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanSmartSuggestionSheet
 
 /**
- * Everything the review shows on top of the form: the folder overlays, the two
- * sheets, the discard dialog and the preview surfaces. None of them decides
+ * Everything the review shows on top of the form: the folder overlays, the
+ * reminder and Smart sheets and the discard dialog. None of them decides
  * anything on its own - each writes back into the draft it was handed.
  */
 @Composable
@@ -71,9 +64,7 @@ internal fun PostScanReviewOverlays(
         document = document,
         actions = actions,
         sheets = sheets,
-        draft = draft,
-        overlays = overlays,
-        presentation = presentation
+        draft = draft
     )
 
     PostScanReviewSmartSheet(
@@ -97,15 +88,13 @@ internal fun PostScanReviewOverlays(
     }
 }
 
-/** The reminder sheet and the document info, both reachable from the overflow menu. */
+/** The reminder sheet, opened from the due-date row of the details card. */
 @Composable
 private fun PostScanReviewInfoSheets(
     document: DocumentDetailUiModel,
     actions: PostScanReviewActions,
     sheets: PostScanReviewSheetStates,
-    draft: PostScanReviewDraftStates,
-    overlays: PostScanReviewOverlayStates,
-    presentation: PostScanReviewPresentation
+    draft: PostScanReviewDraftStates
 ) {
     if (sheets.showReminderSheet) {
         AddReminderSheet(
@@ -124,47 +113,6 @@ private fun PostScanReviewInfoSheets(
                 draft.selectedDueDateIso = reminderDraft.dueDate
                 sheets.dismissReminderSheet()
             }
-        )
-    }
-
-    if (sheets.showDetailsSheet) {
-        val folderPresentation = postScanDocumentInfoFolderPresentation(
-            state = draft.smartSuggestionState,
-            selectedFolderName = presentation.selectedFolder?.name,
-            proposedFolderName = presentation.suggestedFolderName
-        )
-        PostScanDetailsSheet(
-            info = PostScanDocumentInfo(
-                name = draft.name,
-                selectedFolderName = folderPresentation.selectedFolderName,
-                proposedFolderName = folderPresentation.proposedFolderName,
-                dueDateValue = presentation.dueDateValue,
-                dueDateIsSuggested = presentation.dueDateIsSuggested
-            ),
-            actions = PostScanDocumentInfoActions(
-                onNameChange = {
-                    // Editing outside the sheet is picked up at save time: a
-                    // corrected auto-applied name lands as CORRECTED, an untouched
-                    // proposal as IGNORED_IMPLICIT (postScanFieldOutcome), so no
-                    // flag is needed here. The baseline guard in the auto-apply
-                    // effect keeps Smart from overwriting the edit.
-                    draft.name = it
-                },
-                onFolderClick = {
-                    sheets.showDetailsSheet = false
-                    overlays.showFolderPicker = true
-                },
-                onDueDateClick = {
-                    sheets.showDetailsSheet = false
-                    sheets.openReminderSheet(
-                        presentation.visibleDueDateSuggestion?.dueDate,
-                        presentation.visibleDueDateSuggestion?.let {
-                            DocumentReminderSource.OCR_SUGGESTED
-                        } ?: DocumentReminderSource.MANUAL
-                    )
-                }
-            ),
-            onDismiss = { sheets.showDetailsSheet = false }
         )
     }
 }
@@ -235,32 +183,6 @@ private fun PostScanReviewSmartSheet(
                 overlays.showSmartSuggestionSheet = false
                 runCatching { overlays.smartStripFocusRequester.requestFocus() }
             }
-        )
-    )
-}
-
-/** The full-page preview and the recognized-text viewer. */
-@Composable
-internal fun PostScanReviewPreviewOverlays(
-    document: DocumentDetailUiModel,
-    actions: PostScanReviewActions,
-    draft: PostScanReviewDraftStates,
-    overlays: PostScanReviewOverlayStates,
-    preview: PostScanReviewPreview
-) {
-    PostScanPreviewOverlays(
-        document = document,
-        title = draft.name.ifBlank { document.displayName },
-        previewBitmap = preview.bitmap,
-        isPreviewLoading = preview.isLoading,
-        showFullPreview = overlays.showFullPreview,
-        showOcrTextViewer = overlays.showOcrTextViewer,
-        actions = PostScanPreviewOverlayActions(
-            onDismissFullPreview = { overlays.showFullPreview = false },
-            onDismissOcrTextViewer = { overlays.showOcrTextViewer = false },
-            onShare = actions.onShare,
-            onPrint = actions.onPrint,
-            onRetryOcr = actions.onRetryOcr
         )
     )
 }

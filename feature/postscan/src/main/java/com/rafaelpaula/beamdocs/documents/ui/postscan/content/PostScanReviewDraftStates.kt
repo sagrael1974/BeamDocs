@@ -79,10 +79,7 @@ internal fun rememberPostScanReviewDraftStates(
 internal class PostScanReviewOverlayStates(
     folderPickerState: MutableState<Boolean>,
     createFolderDialogState: MutableState<Boolean>,
-    fullPreviewState: MutableState<Boolean>,
-    ocrTextViewerState: MutableState<Boolean>,
     smartSuggestionSheetState: MutableState<Boolean>,
-    ocrRecoveryState: MutableState<Boolean>,
     /**
      * Focus returns here when the Smart sheet closes, so TalkBack lands back on
      * the strip it was opened from, not at the top of the screen (SS9).
@@ -91,17 +88,13 @@ internal class PostScanReviewOverlayStates(
 ) {
     var showFolderPicker by folderPickerState
     var showCreateFolderDialog by createFolderDialogState
-    var showFullPreview by fullPreviewState
-    var showOcrTextViewer by ocrTextViewerState
     var showSmartSuggestionSheet by smartSuggestionSheetState
-    var showOcrRecovery by ocrRecoveryState
 }
 
 /**
  * Same rule as the draft: each overlay keeps its original key. The folder
- * overlays and the full preview survive a document reload, the text viewer and
- * the Smart sheet close when the reviewed document changes, and the OCR recovery
- * banner returns whenever the OCR status does.
+ * overlays survive a document reload, the Smart sheet closes when the reviewed
+ * document changes.
  */
 @Composable
 internal fun rememberPostScanReviewOverlayStates(
@@ -109,9 +102,6 @@ internal fun rememberPostScanReviewOverlayStates(
 ): PostScanReviewOverlayStates = PostScanReviewOverlayStates(
     folderPickerState = remember { mutableStateOf(false) },
     createFolderDialogState = remember { mutableStateOf(false) },
-    fullPreviewState = remember { mutableStateOf(false) },
-    ocrTextViewerState = remember(document.id) { mutableStateOf(false) },
     smartSuggestionSheetState = remember(document.id) { mutableStateOf(false) },
-    ocrRecoveryState = remember(document.id, document.ocrStatus) { mutableStateOf(true) },
     smartStripFocusRequester = remember(document.id) { FocusRequester() }
 )

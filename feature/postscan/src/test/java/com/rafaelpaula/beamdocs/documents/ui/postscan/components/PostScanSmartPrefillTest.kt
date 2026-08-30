@@ -26,13 +26,9 @@ class PostScanSmartPrefillTest {
 
     @Test
     fun `post scan review separates document info from smart suggestion sheet`() {
-        // The screen owns the document info, the review body owns the Smart sheet
-        // and the strip that opens it lives in the form column, so the wiring
-        // spans four files.
-        val screenContentSource = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
-                "PostScanReviewScreenContent.kt"
-        )
+        // The document info is the screen's own details card, the review body owns
+        // the Smart sheet, and the strip that opens it lives in the form column,
+        // so the wiring spans three files.
         val overlayStatesSource = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
                 "content/PostScanReviewDraftStates.kt"
@@ -50,7 +46,9 @@ class PostScanSmartPrefillTest {
         assertTrue(
             contentSource.contains("onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true }")
         )
-        assertTrue(screenContentSource.contains("onDocumentInfo = { sheets.showDetailsSheet = true }"))
+        // The document info is on the screen, not behind an overflow entry.
+        assertTrue(formColumnSource.contains("PostScanDetailsCard("))
+        assertTrue(contentSource.contains("onNameChange = { draft.name = it }"))
         // The strip has exactly one destination, and it is the Smart sheet.
         assertTrue(formColumnSource.contains("onOpenSheet = actions.onOpenSmartSheet"))
         assertFalse(formColumnSource.contains("onDocumentInfo"))

@@ -34,7 +34,9 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanToolRail
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDetailsCard
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfoActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PreviewBox
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanBottomBarHeight
@@ -66,19 +68,10 @@ fun PostScanReviewHandoffSurface(
                         )
                     }
                 },
-                actions = {
-                    IconButton(onClick = {}) {
-                        Icon(
-                            imageVector = BeamIcons.MoreHorizontal,
-                            contentDescription = stringResource(R.string.post_scan_more_actions)
-                        )
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = palette.bg,
                     titleContentColor = palette.text,
-                    navigationIconContentColor = palette.text,
-                    actionIconContentColor = palette.text
+                    navigationIconContentColor = palette.text
                 )
             )
         },
@@ -112,14 +105,25 @@ fun PostScanReviewHandoffSurface(
                         PreviewBox(
                             document = handoffDocument(pageCount),
                             height = previewHeight,
-                            pageBitmap = bitmap,
-                            onClick = {}
+                            pageBitmap = bitmap
                         )
-                        PostScanToolRail(
-                            onShare = {},
-                            onAdd = {},
-                            onSign = {},
-                            canSign = true
+                        // The curtain has no document yet, so the card carries the
+                        // same placeholder the top bar does. It is drawn anyway:
+                        // leaving it out would make the card pop in the moment the
+                        // real review takes over.
+                        PostScanDetailsCard(
+                            info = PostScanDocumentInfo(
+                                name = stringResource(R.string.post_scan_review_short_title),
+                                selectedFolderName = null,
+                                proposedFolderName = null,
+                                dueDateValue = null,
+                                dueDateIsSuggested = false
+                            ),
+                            actions = PostScanDocumentInfoActions(
+                                onNameChange = {},
+                                onFolderClick = {},
+                                onDueDateClick = {}
+                            )
                         )
                         Spacer(Modifier.height(BeamUi.space8))
                     }

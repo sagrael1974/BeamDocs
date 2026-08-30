@@ -1,12 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,13 +25,9 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.contract.needsRecovery
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.InlineOcrRecovery
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDueDateRow
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDetailsCard
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfoActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestion
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanToolRail
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PreviewBox
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SmartReviewStrip
@@ -44,6 +40,11 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPreview
  * on the post-scan screen itself, as opposed to the sheets and dialogs layered
  * over it. It owns no state: every value it draws is computed by
  * `PostScanReviewContent`, and every interaction leaves through a callback.
+ *
+ * Post-scan is a one-decision screen: preview, the three values Save writes, then
+ * Save or Discard. Anything Detail covers better — sharing, signing, the OCR
+ * status and its text, the full viewer — belongs there, on a document that
+ * already exists.
  */
 @Composable
 internal fun PostScanReviewFormColumn(
@@ -51,7 +52,6 @@ internal fun PostScanReviewFormColumn(
     actions: PostScanReviewFormActions,
     smartStripFocusRequester: FocusRequester
 ) {
-    val palette = postScanPalette()
     BeamAdaptiveContent { metrics ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             // Compute the preview from the height left for scrolling content once
@@ -66,7 +66,13 @@ internal fun PostScanReviewFormColumn(
             )
 
             Column(
-                modifier = Modifier.fillMaxSize()
+                // The name is edited on the screen now, not inside a sheet that
+                // lifts itself. The activity is edge-to-edge with adjustResize,
+                // which resizes the window but applies no insets, so without this
+                // the keyboard covers the sticky Save bar.
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding()
             ) {
                 PostScanReviewScrollColumn(
                     state = state,
@@ -112,10 +118,7 @@ private fun PostScanReviewScrollColumn(
         PreviewBox(
             document = document,
             height = previewHeight,
-            pageBitmap = state.previewBitmap,
-            onClick = actions.onOpenFullPreview,
-            showTextChip = !document.extractedText.isNullOrBlank(),
-            onTextClick = actions.onOpenOcrTextViewer
+            pageBitmap = state.previewBitmap
         )
 
         if (state.stripRole == PostScanSmartStripRole.Smart) {
@@ -134,34 +137,16 @@ private fun PostScanReviewScrollColumn(
             )
         }
 
-        if (document.ocrStatus.needsRecovery && state.showOcrRecovery) {
-            InlineOcrRecovery(
-                status = document.ocrStatus,
-                hasReadableText = !document.extractedText.isNullOrBlank(),
-                onRetry = actions.onRetryOcr,
-                onContinueManually = actions.onContinueOcrManually
+        // The three values Save actually writes, on the screen rather than behind
+        // an overflow entry: this card is the review, not a detail of it.
+        PostScanDetailsCard(
+            info = state.info,
+            actions = PostScanDocumentInfoActions(
+                onNameChange = actions.onNameChange,
+                onFolderClick = actions.onFolderClick,
+                onDueDateClick = actions.onDueDateClick
             )
-        }
-
-        PostScanToolRail(
-            onShare = actions.onShare,
-            // F6: the bell-icon "Remind" action must open the reminder sheet, not
-            // Dokumentinfo.
-            onAdd = actions.onAddReminder,
-            // "Sign now" saves + opens signing, but no longer flags the doc for the
-            // removed "to sign" queue (requiresSignature stays a dormant,
-            // always-false column).
-            onSign = actions.onSign,
-            canSign = state.isNameValid
         )
-
-        if (state.dueDateValue != null) {
-            PostScanDueDateRow(
-                dueDateValue = state.dueDateValue,
-                dueDateIsSuggested = state.dueDateIsSuggested,
-                onClick = actions.onDueDateClick
-            )
-        }
 
         if (document.sourceType == SOURCE_TYPE_IMPORT) {
             Text(

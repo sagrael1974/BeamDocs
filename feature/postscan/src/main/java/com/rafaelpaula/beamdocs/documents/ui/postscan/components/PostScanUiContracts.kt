@@ -1,9 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 /**
- * What the document info shows. The same four values feed the info sheet and the
- * card inside it, so they travel as one thing rather than as eight arguments
- * repeated across two signatures.
+ * What the details card shows: the three values Save writes, plus whether the
+ * due date came from a Smart suggestion. They travel as one thing rather than as
+ * five arguments repeated across every signature between the review body and the
+ * card.
  */
 data class PostScanDocumentInfo(
     val name: String,
@@ -13,7 +14,7 @@ data class PostScanDocumentInfo(
     val dueDateIsSuggested: Boolean
 )
 
-/** The three edits reachable from the document info. */
+/** The three edits the details card offers. */
 data class PostScanDocumentInfoActions(
     val onNameChange: (String) -> Unit,
     val onFolderClick: () -> Unit,
@@ -31,15 +32,6 @@ data class PostScanFolderOverlayActions(
     val onDismissFolderPicker: () -> Unit,
     val onCreateFolder: (String) -> Unit,
     val onDismissCreateFolderDialog: () -> Unit
-)
-
-/** What the read-only preview surfaces can do. Neither touches the draft. */
-data class PostScanPreviewOverlayActions(
-    val onDismissFullPreview: () -> Unit,
-    val onDismissOcrTextViewer: () -> Unit,
-    val onShare: () -> Unit,
-    val onPrint: () -> Unit,
-    val onRetryOcr: () -> Unit
 )
 
 /** What the Smart sheet is asked to present. */
