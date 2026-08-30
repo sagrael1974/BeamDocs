@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-08-28
+Last updated: 2026-08-30
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -875,6 +875,21 @@ Current product decisions:
   `reminder_edit_title`, `reminder_delete`); the Detail action rail keeps the
   short `Erinnern` label plus its attention marker, because a four-slot rail
   cannot carry the longer noun phrase.
+- Przypomnienia stopped being a dead end on 2026-08-30. It was reachable only
+  from the Foldery shortcut, classified as a fullscreen task (no bottom nav) and
+  drawn with a top-level header that carried no back arrow, so the system gesture
+  was the only way out. It is now a nested route with the shell, carrying the
+  same `?origin=` argument the filtered document list uses so the tab the user
+  came from stays lit, and its header has a back arrow. Start gained a
+  single-line due-date summary bar as a second entry - a count and the most
+  urgent date, never a list. This supersedes the older `no reminder widget on
+  Start` rule; `BeamDocs_App_Flow.md` records why and what still stands.
+- The due-date screen renders the shared document card instead of a bespoke flat
+  row, with the menu narrowed to the two due-date actions. The narrowing is not
+  cosmetic: the other card actions resolve on `DocumentsRoute`, which that screen
+  never passes through, so a full menu would have rendered entries that did
+  nothing. Before putting a shared card on a new surface, check which of its
+  actions the host route can carry out - `BeamDocs_UI_System.md` owns the rule.
 - BeamDocs now has a dedicated privacy-first trust-layer baseline:
   privacy-safe logging/types, operational URI boundaries, hardened SAF export
   and FileProvider sharing, `SecureDocumentStore`, encrypted local storage for
