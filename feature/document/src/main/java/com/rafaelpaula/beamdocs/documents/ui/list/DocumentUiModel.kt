@@ -47,10 +47,38 @@ data class DocumentUiModel(
     val thumbnailGeneration: Int = 0
 )
 
-private val dateFormatter = SimpleDateFormat("d. MMM yyyy", Locale.getDefault())
-private val documentDateFormatter = SimpleDateFormat("d. MMM yyyy", Locale.getDefault()).apply {
-    timeZone = TimeZone.getTimeZone("UTC")
+/**
+ * A `SimpleDateFormat` freezes the locale it was built with. A language change no longer
+ * restarts the process - the activity handles the configuration change in place - so a formatter
+ * held for the lifetime of the process has to notice that the default locale moved, or it keeps
+ * printing month names in the language the user just left.
+ */
+private class LocaleAwareDateFormat(
+    private val pattern: String,
+    private val timeZone: TimeZone? = null
+) {
+    private var locale: Locale? = null
+    private var delegate: SimpleDateFormat? = null
+
+    /** Synchronized because `SimpleDateFormat` is not thread safe and this instance is shared. */
+    @Synchronized
+    fun format(date: Date): String {
+        val current = Locale.getDefault()
+        val formatter = delegate?.takeIf { locale == current } ?: SimpleDateFormat(pattern, current)
+            .also { rebuilt ->
+                timeZone?.let { rebuilt.timeZone = it }
+                locale = current
+                delegate = rebuilt
+            }
+        return formatter.format(date)
+    }
 }
+
+private val dateFormatter = LocaleAwareDateFormat("d. MMM yyyy")
+private val documentDateFormatter = LocaleAwareDateFormat(
+    pattern = "d. MMM yyyy",
+    timeZone = TimeZone.getTimeZone("UTC")
+)
 
 fun DocumentItem.toUiModel(): DocumentUiModel {
     val displayName = DisplayNameFormatter.fromPdfFileName(fileName)
