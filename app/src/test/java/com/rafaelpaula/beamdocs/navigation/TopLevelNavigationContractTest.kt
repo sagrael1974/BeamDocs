@@ -176,12 +176,60 @@ class TopLevelNavigationContractTest {
     }
 
     @Test
+    fun `reminders keep the shell and follow the origin tab`() {
+        assertEquals(
+            ShellPresentation.NestedWithShell,
+            shellPresentationForRoute(Routes.DOCUMENT_REMINDERS)
+        )
+        assertEquals(
+            BottomDestination.Start,
+            selectedBottomDestinationForRoute(Routes.DOCUMENT_REMINDERS, DocumentListOrigin.Start)
+        )
+        assertEquals(
+            BottomDestination.Folders,
+            selectedBottomDestinationForRoute(Routes.DOCUMENT_REMINDERS, DocumentListOrigin.Folders)
+        )
+        assertEquals(
+            BottomDestination.Favorites,
+            selectedBottomDestinationForRoute(
+                Routes.DOCUMENT_REMINDERS,
+                DocumentListOrigin.Favorites
+            )
+        )
+        assertEquals(
+            BottomDestination.Start,
+            selectedBottomDestinationForRoute(Routes.DOCUMENT_REMINDERS, null)
+        )
+    }
+
+    @Test
+    fun `reminders route carries the origin argument`() {
+        assertEquals("documents/reminders?origin={origin}", Routes.DOCUMENT_REMINDERS)
+        assertEquals(
+            "documents/reminders?origin=start",
+            Routes.documentReminders(DocumentListOrigin.Start)
+        )
+        assertEquals(
+            "documents/reminders?origin=folders",
+            Routes.documentReminders(DocumentListOrigin.Folders)
+        )
+        assertEquals(
+            "documents/reminders?origin=favorites",
+            Routes.documentReminders(DocumentListOrigin.Favorites)
+        )
+    }
+
+    @Test
     fun `shell presentation hides bottom shell on task routes`() {
         assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.DOCUMENTS))
         assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.FOLDERS))
         assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.FAVORITES))
         assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.SETTINGS))
         assertEquals(ShellPresentation.NestedWithShell, shellPresentationForRoute(Routes.DOCUMENT_LIST))
+        assertEquals(
+            ShellPresentation.NestedWithShell,
+            shellPresentationForRoute(Routes.DOCUMENT_REMINDERS)
+        )
 
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.PDF_VIEWER))
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.DOCUMENT_DETAIL))

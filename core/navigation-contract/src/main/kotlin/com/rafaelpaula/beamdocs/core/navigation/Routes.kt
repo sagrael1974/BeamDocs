@@ -12,7 +12,7 @@ object Routes {
     const val SETTINGS_PRIVACY = "settings/privacy"
     const val SETTINGS_BACKUP = "settings/backup"
     const val SETTINGS_SIGNATURE = "settings/signature"
-    const val DOCUMENT_REMINDERS = "documents/reminders"
+    const val DOCUMENT_REMINDERS = "documents/reminders?origin={origin}"
     const val DOCUMENT_DETAIL = "documentDetail/{id}"
     const val PDF_VIEWER = "pdfViewer/{id}"
     const val POST_SCAN_REVIEW = "postScanReview/{id}"
@@ -25,6 +25,9 @@ object Routes {
         filter: DocumentListFilter,
         origin: DocumentListOrigin = DocumentListOrigin.Start
     ) = "documents/list/${filter.routeKey}?origin=${origin.routeKey}"
+    fun documentReminders(
+        origin: DocumentListOrigin = DocumentListOrigin.Start
+    ) = "documents/reminders?origin=${origin.routeKey}"
     fun pdfViewer(id: Long) = "pdfViewer/$id"
     fun postScanReview(id: Long) = "postScanReview/$id"
     fun postScanReviewSession(sessionId: String) = "postScanReview/session/$sessionId"

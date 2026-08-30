@@ -33,7 +33,8 @@ internal val topLevelRoutes: Set<String> = BottomDestination.entries
 
 internal fun shellPresentationForRoute(route: String?): ShellPresentation = when {
     route in topLevelRoutes -> ShellPresentation.TopLevel
-    route == Routes.DOCUMENT_LIST -> ShellPresentation.NestedWithShell
+    route == Routes.DOCUMENT_LIST || route == Routes.DOCUMENT_REMINDERS ->
+        ShellPresentation.NestedWithShell
     else -> ShellPresentation.TaskFullscreen
 }
 
@@ -41,7 +42,8 @@ internal fun selectedBottomDestinationForRoute(
     route: String?,
     documentListOrigin: DocumentListOrigin?
 ): BottomDestination? = when {
-    route == Routes.DOCUMENT_LIST -> documentListOrigin.toBottomDestination()
+    route == Routes.DOCUMENT_LIST || route == Routes.DOCUMENT_REMINDERS ->
+        documentListOrigin.toBottomDestination()
     else -> BottomDestination.fromRoute(route)
 }
 

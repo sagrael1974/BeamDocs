@@ -106,7 +106,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                         )
                     },
                     onNavigateToReminders = {
-                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                        navController.navigate(Routes.documentReminders(DocumentListOrigin.Start)) {
                             launchSingleTop = true
                         }
                     },
@@ -219,7 +219,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                         )
                     },
                     onNavigateToReminders = {
-                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                        navController.navigate(Routes.documentReminders(origin)) {
                             launchSingleTop = true
                         }
                     },
@@ -298,7 +298,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                         )
                     },
                     onNavigateToReminders = {
-                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                        navController.navigate(Routes.documentReminders(DocumentListOrigin.Folders)) {
                             launchSingleTop = true
                         }
                     },
@@ -381,7 +381,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                         )
                     },
                     onNavigateToReminders = {
-                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                        navController.navigate(Routes.documentReminders(DocumentListOrigin.Favorites)) {
                             launchSingleTop = true
                         }
                     },
@@ -402,7 +402,16 @@ internal fun NavGraphBuilder.documentListDestinations(
         }
     }
 
-    composable(Routes.DOCUMENT_REMINDERS) {
+    composable(
+        route = Routes.DOCUMENT_REMINDERS,
+        arguments = listOf(
+            navArgument("origin") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) {
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         TopLevelDestination(shellPadding) {
             DocumentRemindersRoute(
@@ -415,6 +424,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                         documentId = id
                     )
                 },
+                onBack = { navController.popBackStack() },
                 viewModel = documentsViewModel
             )
         }
