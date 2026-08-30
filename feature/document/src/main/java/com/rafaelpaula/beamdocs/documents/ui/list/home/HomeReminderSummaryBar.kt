@@ -110,13 +110,17 @@ internal fun HomeReminderSummaryBar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            // Not cleared from the semantics tree even though the bar's own
+            // contentDescription already spells the count out in words. The
+            // explicit description on the merging parent is what TalkBack reads,
+            // so clearing this changed nothing for a screen reader while making
+            // the one number on the bar impossible to assert on.
             Text(
                 text = activeCount.toString(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = palette.text,
-                maxLines = 1,
-                modifier = Modifier.clearAndSetSemantics {}
+                maxLines = 1
             )
             Icon(
                 imageVector = BeamIcons.ChevronRight,
