@@ -119,6 +119,24 @@ class DocumentReminderUiModelTest {
         assertEquals(listOf("later"), groups[2].reminders.map { it.reminderId })
     }
 
+    @Test
+    fun `compact due date drops the current year and keeps a two digit year otherwise`() {
+        val reminders = buildReminderUiModels(
+            reminders = listOf(
+                reminder("this-year", 1, "2026-08-30"),
+                reminder("next-year", 2, "2027-08-30"),
+                reminder("last-year", 3, "2025-01-05")
+            ),
+            documents = documents,
+            today = today
+        )
+
+        assertEquals(
+            listOf("30.08", "30.08.27", "05.01.25"),
+            reminders.map { it.compactDueDate }
+        )
+    }
+
     private fun reminder(id: String, documentId: Long, dueDate: String) = DocumentReminder(
         reminderId = id,
         documentId = documentId,

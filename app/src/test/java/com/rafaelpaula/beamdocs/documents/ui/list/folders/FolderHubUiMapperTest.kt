@@ -180,6 +180,7 @@ class FolderHubUiMapperTest {
             documentName = "Document $documentId",
             dueDateIso = "2026-06-09",
             formattedDueDate = "Jun 9, 2026",
+            compactDueDate = "09.06",
             status = status
         )
 

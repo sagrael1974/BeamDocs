@@ -184,7 +184,7 @@ private fun DocumentReminderPill(reminder: DocumentReminderUiModel) {
     DocumentMetadataPill(
         leadingIcon = BeamIcons.Reminder,
         contentDescription = reminder.formattedDueDate,
-        text = reminder.formattedDueDate,
+        text = reminder.compactDueDate,
         containerColor = if (isOverdue) palette.overdueContainer else palette.badgeDeadlineContainer,
         contentColor = if (isOverdue) palette.overdueContent else palette.badgeDeadlineContent,
         borderColor = if (isOverdue) {

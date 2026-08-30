@@ -43,6 +43,7 @@ class ReminderListRowTest {
         documentName = documentName,
         dueDateIso = "2026-08-09",
         formattedDueDate = "9 Aug 2026",
+        compactDueDate = "09.08",
         status = ReminderStatus.TODAY
     )
 }

@@ -8,6 +8,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
+import java.util.Locale
 
 data class DocumentReminderUiModel(
     val reminderId: String,
@@ -16,6 +17,8 @@ data class DocumentReminderUiModel(
     val documentName: String,
     val dueDateIso: String,
     val formattedDueDate: String,
+    /** Locale-independent short form for compact surfaces: `30.08`, or `30.08.27` in another year. */
+    val compactDueDate: String,
     val status: ReminderStatus
 )
 
@@ -61,6 +64,7 @@ fun buildReminderUiModels(
                 documentName = document?.displayName.orEmpty(),
                 dueDateIso = reminder.dueDate,
                 formattedDueDate = dueDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+                compactDueDate = dueDate.toCompactDueDate(today),
                 status = dueDate.toReminderStatus(today)
             )
         }
@@ -99,6 +103,18 @@ private fun homeReminderComparator(): Comparator<DocumentReminderUiModel> =
 
 private fun DocumentReminderUiModel.isActiveHomeReminder(): Boolean =
     status.group == ReminderGroup.OVERDUE || status.group == ReminderGroup.UPCOMING
+
+private val compactDueDateFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd.MM", Locale.ROOT)
+private val compactDueDateWithYearFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd.MM.yy", Locale.ROOT)
+
+private fun LocalDate.toCompactDueDate(today: LocalDate): String =
+    if (year == today.year) {
+        format(compactDueDateFormatter)
+    } else {
+        format(compactDueDateWithYearFormatter)
+    }
 
 private fun LocalDate.toReminderStatus(today: LocalDate): ReminderStatus =
     when {
