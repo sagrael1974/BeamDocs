@@ -25,25 +25,14 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSu
 internal class PostScanReviewDraftStates(
     nameState: MutableState<String>,
     folderIdState: MutableState<Long?>,
-    nameAutoAppliedState: MutableState<Boolean>,
-    nameConfirmedState: MutableState<Boolean>,
-    folderAutoAppliedState: MutableState<Boolean>,
-    sheetDecisionState: MutableState<PostScanSheetDecision>,
+    nameDecisionState: MutableState<PostScanSheetDecision>,
+    folderDecisionState: MutableState<PostScanSheetDecision>,
     suggestionVisibilityState: MutableState<PostScanSmartSuggestionState>
 ) {
     var name by nameState
     var selectedFolderId by folderIdState
-    var smartNameAutoApplied by nameAutoAppliedState
-
-    /**
-     * The user applied the suggested name from the strip's own CTA. A name-only
-     * counterpart to [smartSheetDecision]: a deliberate tap is a real
-     * confirmation of the *name*, and must not be recorded as a decision about
-     * the folder the user never touched.
-     */
-    var smartNameConfirmed by nameConfirmedState
-    var smartFolderAutoApplied by folderAutoAppliedState
-    var smartSheetDecision by sheetDecisionState
+    var smartNameDecision by nameDecisionState
+    var smartFolderDecision by folderDecisionState
     var smartSuggestionState by suggestionVisibilityState
 }
 
@@ -62,10 +51,8 @@ internal fun rememberPostScanReviewDraftStates(
     folderIdState = remember(document.id, document.folderId) {
         mutableStateOf(document.folderId)
     },
-    nameAutoAppliedState = remember(document.id) { mutableStateOf(false) },
-    nameConfirmedState = remember(document.id) { mutableStateOf(false) },
-    folderAutoAppliedState = remember(document.id) { mutableStateOf(false) },
-    sheetDecisionState = remember(document.id) { mutableStateOf(PostScanSheetDecision.None) },
+    nameDecisionState = remember(document.id) { mutableStateOf(PostScanSheetDecision.None) },
+    folderDecisionState = remember(document.id) { mutableStateOf(PostScanSheetDecision.None) },
     suggestionVisibilityState = remember(document.id) {
         mutableStateOf(PostScanSmartSuggestionState.None)
     }

@@ -16,12 +16,10 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiPolicy
 import com.rafaelpaula.beamdocs.documents.ui.contract.categoryFolderName
 import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSaveRequest
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanAutoApplyPolicy
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestion
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestionState
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanAllowsProposedFolder
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanFieldOutcome
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPolicyAllowsStrip
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartStripRole
@@ -103,13 +101,9 @@ internal data class PostScanReviewPresentation(
     val smart: PostScanReviewSmart,
     val selectedFolder: FolderItem?,
     val suggestedFolderName: String?,
-    val autoSelectableFolderId: Long?,
     val stripRole: PostScanSmartStripRole,
     val hasVisibleSmartSuggestion: Boolean
 ) {
-    /** The strip only ever offers a folder while none is picked. */
-    val stripProposedFolderName: String?
-        get() = suggestedFolderName.takeIf { selectedFolder == null }
 }
 
 /**
@@ -123,7 +117,7 @@ internal fun postScanReviewPresentation(
     folders: List<FolderItem>,
     selectedFolderId: Long?,
     smartSuggestionState: PostScanSmartSuggestionState,
-    smartSheetDecision: PostScanSheetDecision
+    smartNameDecision: PostScanSheetDecision
 ): PostScanReviewPresentation {
     val suggestion = smart.suggestion
     // Slice 7: the same persisted-suggestion visibility gate as Detail, so a
@@ -145,14 +139,13 @@ internal fun postScanReviewPresentation(
     return PostScanReviewPresentation(
         smart = smart,
         selectedFolder = folders.firstOrNull { it.id == selectedFolderId },
-        suggestedFolderName = suggestion.folderName
-            ?.takeIf { postScanAllowsProposedFolder(smartSuggestionState) },
-        autoSelectableFolderId = PostScanAutoApplyPolicy
-            .postScanAutoSelectableFolderId(suggestion, folders),
-        // One strip, two presentation states, one destination (the Smart sheet).
+        // Folder-only suggestions do not alter PostScan metadata. A proposed
+        // folder remains available in the name-review sheet but is never
+        // selected or created without an explicit choice.
+        suggestedFolderName = null,
         stripRole = postScanSmartStripRole(
             state = smartSuggestionState,
-            sheetDecision = smartSheetDecision,
+            sheetDecision = smartNameDecision,
             policyAllowsStrip = postScanPolicyAllowsStrip(
                 policyShouldShow = smartUiDecision.shouldShow,
                 ocrDone = document.ocrStatus == OcrStatus.DONE,
@@ -160,12 +153,9 @@ internal fun postScanReviewPresentation(
                 keptPrivate = suggestion.namePrivacyKeptPrivate,
                 nameIsLearnedTitle = smart.nameIsLearnedTitle
             ),
-            hasSuggestionOrAnalyzing = suggestion.hasAnything ||
-                suggestion.isAnalyzing ||
-                suggestion.namePrivacyKeptPrivate
+            hasSuggestionOrAnalyzing = suggestion.name != null
         ),
-        hasVisibleSmartSuggestion = suggestion.hasAnything ||
-            suggestion.namePrivacyKeptPrivate
+        hasVisibleSmartSuggestion = suggestion.name != null
     )
 }
 
@@ -181,34 +171,23 @@ internal fun postScanSaveRequest(
     smart: PostScanReviewSmart,
     presentation: PostScanReviewPresentation,
     smartSuggestionState: PostScanSmartSuggestionState,
-    smartSheetDecision: PostScanSheetDecision,
-    smartNameAutoApplied: Boolean,
-    smartNameConfirmed: Boolean,
-    smartFolderAutoApplied: Boolean
+    smartNameDecision: PostScanSheetDecision,
+    smartFolderDecision: PostScanSheetDecision
 ): PostScanReviewSaveRequest {
     val suggestion = smart.suggestion
-    // Accepting the name from the strip is a confirmation of the name and of
-    // nothing else, so it is folded into the name's decision only. Folding it
-    // into [smartSheetDecision] would teach the folder learner a choice the user
-    // never made.
-    val nameDecision = if (smartNameConfirmed) {
-        PostScanSheetDecision.Confirmed
-    } else {
-        smartSheetDecision
-    }
     val nameOutcome = postScanFieldOutcome(
         hadVisibleSuggestion = suggestion.name != null,
-        autoApplied = smartNameAutoApplied,
-        sheetDecision = nameDecision,
+        autoApplied = false,
+        sheetDecision = smartNameDecision,
         draftMatchesSuggestion = suggestion.name != null &&
             draftName.trim() == suggestion.name.trim()
     )
     val folderOutcome = postScanFieldOutcome(
-        hadVisibleSuggestion = suggestion.folderName != null,
-        autoApplied = smartFolderAutoApplied,
-        sheetDecision = smartSheetDecision,
-        draftMatchesSuggestion = selectedFolderId != null &&
-            selectedFolderId == presentation.autoSelectableFolderId
+        hadVisibleSuggestion = suggestion.folderName != null &&
+            smartFolderDecision != PostScanSheetDecision.None,
+        autoApplied = false,
+        sheetDecision = smartFolderDecision,
+        draftMatchesSuggestion = false
     )
     return PostScanReviewSaveRequest(
         name = draftName.trim(),

@@ -131,30 +131,22 @@ private fun PostScanReviewScrollColumn(
         )
 
         if (state.stripRole == PostScanSmartStripRole.Smart) {
-            // One strip: whether Smart auto-named the document or only proposes a
-            // value, the whole strip and its single text action open the Smart
-            // sheet. Never Dokumentinfo (F2), never inline folder creation (F14).
             SmartReviewStrip(
                 modifier = Modifier.focusRequester(smartStripFocusRequester),
-                isAnalyzing = state.suggestion.isAnalyzing,
-                nameApplied = state.smartNameApplied,
-                suggestedName = state.suggestion.name,
-                proposedFolderName = state.stripProposedFolderName,
-                keptPrivate = state.suggestion.namePrivacyKeptPrivate,
-                onOpenSheet = actions.onOpenSmartSheet,
-                onApplyName = actions.onApplySmartName
+                onOpenSheet = actions.onOpenSmartSheet
+            )
+        } else {
+            // A pending name review deliberately replaces the metadata rows.
+            // Once it is accepted or rejected, users return to the ordinary
+            // editable name and folder rows.
+            PostScanReviewSummary(
+                info = state.info,
+                actions = PostScanDocumentInfoActions(
+                    onNameChange = actions.onNameChange,
+                    onFolderClick = actions.onFolderClick
+                )
             )
         }
-
-        // The values Save actually writes, on the screen rather than behind an
-        // overflow entry: this is the review, not a detail of it.
-        PostScanReviewSummary(
-            info = state.info,
-            actions = PostScanDocumentInfoActions(
-                onNameChange = actions.onNameChange,
-                onFolderClick = actions.onFolderClick
-            )
-        )
 
         if (document.sourceType == SOURCE_TYPE_IMPORT) {
             Text(

@@ -53,6 +53,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartFolderOption
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +70,6 @@ internal fun PostScanSmartSuggestionSheet(
     val keyboardController = LocalSoftwareKeyboardController.current
     val initialFolderOption = remember(proposedFolderName, input.selectedFolderId) {
         when {
-            !proposedFolderName.isNullOrBlank() -> PostScanSmartFolderOption.Proposed
             input.selectedFolderId != null ->
                 PostScanSmartFolderOption.Existing(input.selectedFolderId)
             else -> PostScanSmartFolderOption.NoFolder
@@ -89,22 +89,24 @@ internal fun PostScanSmartSuggestionSheet(
             selectedFolderOption == PostScanSmartFolderOption.NoFolder
         )
     val confirm = {
-        val explicitNoFolder = selectedFolderOption == PostScanSmartFolderOption.NoFolder
-        val createProposedFolder = selectedFolderOption == PostScanSmartFolderOption.Proposed &&
-            input.canCreateProposedFolder
         val resolvedFolderId = when (val opt = selectedFolderOption) {
             is PostScanSmartFolderOption.Existing -> opt.folderId
             PostScanSmartFolderOption.NoFolder,
             PostScanSmartFolderOption.Proposed -> null
         }
         val nameEdited = draftName.trim() != initialDraftName.trim()
-        val folderEdited = selectedFolderOption != initialFolderOption
+        val folderDecision = when {
+            selectedFolderOption == initialFolderOption -> PostScanSheetDecision.None
+            selectedFolderOption == PostScanSmartFolderOption.Proposed -> PostScanSheetDecision.Confirmed
+            else -> PostScanSheetDecision.Corrected
+        }
         actions.onConfirm(
             draftName.trim(),
             resolvedFolderId,
-            explicitNoFolder,
-            createProposedFolder,
-            nameEdited || folderEdited
+            if (nameEdited) PostScanSheetDecision.Corrected else PostScanSheetDecision.Confirmed,
+            folderDecision,
+            selectedFolderOption == PostScanSmartFolderOption.Proposed &&
+                input.canCreateProposedFolder
         )
     }
     val listItemColors = ListItemDefaults.colors(

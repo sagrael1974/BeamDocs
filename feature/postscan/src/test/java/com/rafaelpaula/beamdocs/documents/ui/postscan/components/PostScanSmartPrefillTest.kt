@@ -55,7 +55,7 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
-    fun `the smart strip can apply the suggested name without opening the sheet`() {
+    fun `the smart strip only opens the review sheet`() {
         val formColumnSource = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
                 "content/PostScanReviewFormColumn.kt"
@@ -65,21 +65,19 @@ class PostScanSmartPrefillTest {
                 "content/PostScanReviewContent.kt"
         )
 
-        assertTrue(formColumnSource.contains("onApplyName = actions.onApplySmartName"))
-        assertTrue(contentSource.contains("draft.smartNameConfirmed = true"))
+        assertFalse(formColumnSource.contains("onApplyName = actions.onApplySmartName"))
+        assertFalse(contentSource.contains("draft.smartNameConfirmed = true"))
     }
 
     @Test
-    fun `a late OCR result never moves the draft once saving has started`() {
+    fun `a late OCR result never auto applies into the draft`() {
         val contentSource = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
                 "content/PostScanReviewContent.kt"
         )
 
-        // Save snapshots the draft name at the tap; auto-apply must not move it
-        // afterwards, or the title would show a name the save is not writing.
-        assertTrue(contentSource.contains("if (isSaving) return@LaunchedEffect"))
-        assertTrue(contentSource.contains("isSaving = state.isSaving"))
+        assertFalse(contentSource.contains("PostScanSmartAutoApplyEffect"))
+        assertFalse(contentSource.contains("PostScanAutoApplyPolicy"))
     }
 
     @Test
@@ -404,14 +402,12 @@ class PostScanSmartPrefillTest {
                 "content/PostScanReviewOverlays.kt"
         )
 
-        // Rejecting reverts the draft AND ignores the suggestion (both keys) so it
-        // does not return in Detail.
+        // Rejecting the name leaves a possible folder proposal undecided.
         assertTrue(source.contains("DocumentDetailAction.IgnoreSmartSuggestion("))
         assertTrue(source.contains("suggestedName = suggestedName"))
-        // The raw suggested folder name, not the one the visibility gate filtered.
         assertTrue(
             overlaysSource.contains(
-                "actions.onIgnoreSmartSuggestion(suggestion.folderName, suggestion.name)"
+                "actions.onIgnoreSmartSuggestion(null, suggestion.name)"
             )
         )
         assertTrue(

@@ -48,9 +48,9 @@ data class PostScanSmartSheetActions(
     val onConfirm: (
         name: String,
         folderId: Long?,
-        explicitNoFolder: Boolean,
-        createProposedFolder: Boolean,
-        corrected: Boolean
+        nameDecision: PostScanSheetDecision,
+        folderDecision: PostScanSheetDecision,
+        createProposedFolder: Boolean
     ) -> Unit,
     val onReject: () -> Unit,
     val onDismiss: () -> Unit

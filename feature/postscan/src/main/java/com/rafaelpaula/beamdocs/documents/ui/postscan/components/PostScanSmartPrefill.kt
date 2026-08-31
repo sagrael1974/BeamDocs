@@ -156,7 +156,7 @@ internal enum class PostScanSmartStripRole { Hidden, Smart }
  * leaves [None] (Slice 3 §5). Consumed by outcome computation (Slice 3) and the
  * sheet's three actions (Slice 6).
  */
-internal enum class PostScanSheetDecision { None, Confirmed, Corrected, Rejected }
+enum class PostScanSheetDecision { None, Confirmed, Corrected, Rejected }
 
 /**
  * Maps one field's review state to its [SmartOutcome] (Slice 3 §4).

@@ -568,7 +568,8 @@
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Select folder</string>
     <string name="smart_auto_prefill_title">Automatically suggested</string>
-    <string name="smart_postscan_title">BeamDocs found suggestions</string>
+    <string name="smart_postscan_title">BeamDocs has a name suggestion</string>
+    <string name="smart_postscan_banner_body">Review it before saving.</string>
     <string name="smart_no_strong_suggestion">No strong suggestion</string>
     <string name="smart_create_folder">Create folder</string>
     <string name="reminder_sheet_title">Add due date</string>

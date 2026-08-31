@@ -17,10 +17,6 @@ internal data class PostScanReviewFormState(
     val isSaving: Boolean,
     val isNameValid: Boolean,
     val stripRole: PostScanSmartStripRole,
-    val suggestion: PostScanSmartSuggestion,
-    /** The suggested name is in the draft — auto-applied or accepted from the strip. */
-    val smartNameApplied: Boolean,
-    val stripProposedFolderName: String?,
     /** Name and folder are the values the review saves. */
     val info: PostScanDocumentInfo
 )
@@ -28,7 +24,6 @@ internal data class PostScanReviewFormState(
 /** Every way out of the review body. */
 internal data class PostScanReviewFormActions(
     val onOpenSmartSheet: () -> Unit,
-    val onApplySmartName: () -> Unit,
     val onNameChange: (String) -> Unit,
     val onFolderClick: () -> Unit,
     val onSave: () -> Unit,

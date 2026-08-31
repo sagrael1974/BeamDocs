@@ -8,7 +8,6 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanPreviewViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewScreenState
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanAutoApplyPolicy
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestionState
@@ -42,7 +41,7 @@ internal fun PostScanReviewContent(
         folders = state.folders,
         selectedFolderId = draft.selectedFolderId,
         smartSuggestionState = draft.smartSuggestionState,
-        smartSheetDecision = draft.smartSheetDecision
+        smartNameDecision = draft.smartNameDecision
     )
 
     LaunchedEffect(state.createdFolderId) {
@@ -58,14 +57,6 @@ internal fun PostScanReviewContent(
             hasVisibleSuggestion = presentation.hasVisibleSmartSuggestion
         )
     }
-
-    PostScanSmartAutoApplyEffect(
-        document = document,
-        folders = state.folders,
-        draft = draft,
-        presentation = presentation,
-        isSaving = state.isSaving
-    )
 
     PostScanReviewForm(
         document = document,
@@ -86,66 +77,6 @@ internal fun PostScanReviewContent(
         overlays = overlays,
         presentation = presentation
     )
-}
-
-/**
- * Slice 5 SS1-3 (decision A). Auto-apply writes only what the policy allows: the
- * name when analysis carries a recognized type + issuer + date/number (or a
- * learned title, principle 5), and the folder only when it matches an existing
- * one (never creates). Everything is compared to the stable baseline, so a late
- * OCR completion still applies as long as the user has not touched the field, and
- * a user edit or a sheet decision freezes it.
- */
-@Composable
-private fun PostScanSmartAutoApplyEffect(
-    document: DocumentDetailUiModel,
-    folders: List<FolderItem>,
-    draft: PostScanReviewDraftStates,
-    presentation: PostScanReviewPresentation,
-    isSaving: Boolean
-) {
-    val suggestion = presentation.smart.suggestion
-    LaunchedEffect(suggestion, folders, draft.smartSuggestionState) {
-        // Save takes its name from the draft at the moment of the tap, so an OCR
-        // result that lands afterwards is already too late to be saved. Applying
-        // it anyway would move the draft — and with it the title — to a name the
-        // save is not writing. The suggestion is not lost: Detail offers it on
-        // the stored document.
-        if (isSaving) return@LaunchedEffect
-        if (draft.smartSuggestionState == PostScanSmartSuggestionState.Dismissed) {
-            return@LaunchedEffect
-        }
-        if (draft.smartSheetDecision != PostScanSheetDecision.None) return@LaunchedEffect
-        val suggestedName = suggestion.name
-        if (
-            !draft.smartNameAutoApplied &&
-            suggestedName != null &&
-            draft.name == document.displayName
-        ) {
-            val applyName = PostScanAutoApplyPolicy.postScanShouldAutoApplyName(
-                suggestion = suggestion,
-                autoApplyEnabled = PostScanAutoApplyPolicy.AUTO_APPLY_ENABLED,
-                nameIsLearnedTitle = presentation.smart.nameIsLearnedTitle,
-                isRecognizedType = document.analysisType != null,
-                hasIssuer = document.analysisIssuer != null,
-                hasDate = document.analysisDate != null
-            )
-            if (applyName) {
-                draft.name = suggestedName
-                draft.smartNameAutoApplied = true
-            }
-        }
-        if (
-            !draft.smartFolderAutoApplied &&
-            draft.selectedFolderId == document.folderId &&
-            draft.smartSuggestionState != PostScanSmartSuggestionState.ExplicitNoFolder
-        ) {
-            presentation.autoSelectableFolderId?.let {
-                draft.selectedFolderId = it
-                draft.smartFolderAutoApplied = true
-            }
-        }
-    }
 }
 
 /**
@@ -173,10 +104,8 @@ private fun PostScanReviewForm(
                     smart = presentation.smart,
                     presentation = presentation,
                     smartSuggestionState = draft.smartSuggestionState,
-                    smartSheetDecision = draft.smartSheetDecision,
-                    smartNameAutoApplied = draft.smartNameAutoApplied,
-                    smartNameConfirmed = draft.smartNameConfirmed,
-                    smartFolderAutoApplied = draft.smartFolderAutoApplied
+                    smartNameDecision = draft.smartNameDecision,
+                    smartFolderDecision = draft.smartFolderDecision
                 )
             )
         }
@@ -193,9 +122,6 @@ private fun PostScanReviewForm(
             isSaving = state.isSaving,
             isNameValid = draft.name.isNotBlank(),
             stripRole = presentation.stripRole,
-            suggestion = presentation.smart.suggestion,
-            smartNameApplied = draft.smartNameAutoApplied || draft.smartNameConfirmed,
-            stripProposedFolderName = presentation.stripProposedFolderName,
             info = PostScanDocumentInfo(
                 name = draft.name,
                 selectedFolderName = folderPresentation.selectedFolderName,
@@ -204,19 +130,6 @@ private fun PostScanReviewForm(
         ),
         actions = PostScanReviewFormActions(
             onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true },
-            // Name only: the strip's CTA is a decision about the name, so the
-            // folder keeps whatever the user picked and stays undecided.
-            onApplySmartName = {
-                presentation.smart.suggestion.name?.let { suggested ->
-                    draft.name = suggested
-                    draft.smartNameConfirmed = true
-                }
-            },
-            // Editing in place is picked up at save time: a corrected
-            // auto-applied name lands as CORRECTED, an untouched proposal as
-            // IGNORED_IMPLICIT (postScanFieldOutcome), so no flag is needed
-            // here. The baseline guard in the auto-apply effect keeps Smart from
-            // overwriting the edit.
             onNameChange = { draft.name = it },
             onFolderClick = { overlays.showFolderPicker = true },
             onSave = { saveReview(false) },

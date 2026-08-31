@@ -9,7 +9,6 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDe
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestionState
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanRejectSuggestionPatch
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.DiscardScanDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanFolderOverlays
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanSmartSuggestionSheet
@@ -40,7 +39,6 @@ internal fun PostScanReviewOverlays(
                 // the session state (Dismissed / ExplicitNoFolder) blocks folder
                 // auto-apply, and the save-time outcome reflects the user's pick.
                 draft.selectedFolderId = folderId
-                draft.smartFolderAutoApplied = false
                 draft.smartSuggestionState = if (folderId == null) {
                     PostScanSmartSuggestionState.ExplicitNoFolder
                 } else {
@@ -94,7 +92,7 @@ private fun PostScanReviewSmartSheet(
     PostScanSmartSuggestionSheet(
         input = PostScanSmartSheetInput(
             suggestedName = suggestion.name,
-            proposedFolderName = presentation.stripProposedFolderName,
+            proposedFolderName = suggestion.folderName,
             canCreateProposedFolder = presentation.smart.isProposedNewFolder,
             currentName = draft.name,
             selectedFolderId = draft.selectedFolderId,
@@ -104,19 +102,13 @@ private fun PostScanReviewSmartSheet(
         actions = PostScanSmartSheetActions(
             // Apply: keep or fix. Corrected when the user edited the name or
             // folder inside the sheet.
-            onConfirm = { draftName, folderId, explicitNoFolder, createProposedFolder, corrected ->
+            onConfirm = { draftName, folderId, nameDecision, folderDecision, createProposedFolder ->
                 draft.name = draftName
                 draft.selectedFolderId = folderId
-                draft.smartSheetDecision = if (corrected) {
-                    PostScanSheetDecision.Corrected
-                } else {
-                    PostScanSheetDecision.Confirmed
-                }
-                if (explicitNoFolder) {
-                    draft.smartSuggestionState = PostScanSmartSuggestionState.ExplicitNoFolder
-                }
+                draft.smartNameDecision = nameDecision
+                draft.smartFolderDecision = folderDecision
                 if (createProposedFolder) {
-                    presentation.stripProposedFolderName?.let(actions.onCreateFolder)
+                    suggestion.folderName?.let(actions.onCreateFolder)
                 }
                 overlays.showSmartSuggestionSheet = false
                 runCatching { overlays.smartStripFocusRequester.requestFocus() }
@@ -125,18 +117,11 @@ private fun PostScanReviewSmartSheet(
             // fingerprint (both keys) so the suggestion does not return in Detail.
             // A permanent effect, distinct from cancel.
             onReject = {
-                val patch = postScanRejectSuggestionPatch(
-                    baselineName = document.displayName,
-                    baselineFolderId = document.folderId
-                )
-                draft.name = patch.name
-                draft.selectedFolderId = patch.folderId
-                draft.smartNameAutoApplied = false
-                draft.smartNameConfirmed = false
-                draft.smartFolderAutoApplied = false
-                draft.smartSheetDecision = PostScanSheetDecision.Rejected
+                draft.name = document.displayName
+                draft.smartNameDecision = PostScanSheetDecision.Rejected
                 draft.smartSuggestionState = PostScanSmartSuggestionState.Dismissed
-                actions.onIgnoreSmartSuggestion(suggestion.folderName, suggestion.name)
+                // Rejecting the name must not decide a possible folder proposal.
+                actions.onIgnoreSmartSuggestion(null, suggestion.name)
                 overlays.showSmartSuggestionSheet = false
                 runCatching { overlays.smartStripFocusRequester.requestFocus() }
             },

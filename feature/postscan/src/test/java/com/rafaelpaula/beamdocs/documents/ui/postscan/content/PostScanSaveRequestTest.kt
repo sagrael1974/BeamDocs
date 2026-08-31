@@ -18,22 +18,22 @@ import org.junit.Test
 class PostScanSaveRequestTest {
 
     @Test
-    fun `an untouched auto-applied name is accepted in silence`() {
+    fun `an accepted name is recorded as confirmed`() {
         val request = saveRequest(
             draftName = "Invoice 2026",
-            smartNameAutoApplied = true
+            smartNameDecision = PostScanSheetDecision.Confirmed
         )
 
         assertEquals("Invoice 2026", request.name)
-        assertEquals(SmartOutcome.AUTO_APPLIED_UNREVIEWED, request.nameOutcome)
+        assertEquals(SmartOutcome.CONFIRMED, request.nameOutcome)
         assertEquals("Invoice 2026", request.visibleSuggestedName)
     }
 
     @Test
-    fun `an edited auto-applied name is corrected, not ignored`() {
+    fun `an edited name is recorded as corrected`() {
         val request = saveRequest(
             draftName = "Rechnung Mai",
-            smartNameAutoApplied = true
+            smartNameDecision = PostScanSheetDecision.Corrected
         )
 
         assertEquals(SmartOutcome.CORRECTED, request.nameOutcome)
@@ -42,31 +42,21 @@ class PostScanSaveRequestTest {
     @Test
     fun `a suggestion shown and left alone is silenced, never rejected`() {
         val request = saveRequest(
-            draftName = "Scan 2026-07-30",
-            smartNameAutoApplied = false
+            draftName = "Scan 2026-07-30"
         )
 
         assertEquals(SmartOutcome.IGNORED_IMPLICIT, request.nameOutcome)
     }
 
     @Test
-    fun `a name accepted from the strip is a confirmation, not silent acceptance`() {
+    fun `accepting a name leaves an unselected folder undecided`() {
         val request = saveRequest(
             draftName = "Invoice 2026",
-            smartNameConfirmed = true
+            smartNameDecision = PostScanSheetDecision.Confirmed
         )
 
         assertEquals(SmartOutcome.CONFIRMED, request.nameOutcome)
-    }
-
-    @Test
-    fun `accepting the name from the strip decides nothing about the folder`() {
-        val request = saveRequest(
-            draftName = "Invoice 2026",
-            smartNameConfirmed = true
-        )
-
-        assertEquals(SmartOutcome.IGNORED_IMPLICIT, request.folderOutcome)
+        assertEquals(SmartOutcome.NONE, request.folderOutcome)
     }
 
     @Test
@@ -80,12 +70,13 @@ class PostScanSaveRequestTest {
     fun `a rejected suggestion carries the folder fingerprint but creates no folder`() {
         val request = saveRequest(
             draftName = "Scan 2026-07-30",
-            smartSheetDecision = PostScanSheetDecision.Rejected,
+            smartNameDecision = PostScanSheetDecision.Rejected,
+            smartFolderDecision = PostScanSheetDecision.None,
             smartSuggestionState = PostScanSmartSuggestionState.Dismissed
         )
 
-        assertEquals(SmartOutcome.REJECTED, request.folderOutcome)
-        assertEquals("Rechnungen", request.folderSuggestionName)
+        assertEquals(SmartOutcome.NONE, request.folderOutcome)
+        assertNull(request.folderSuggestionName)
         // Lazy folder creation is gated: a rejected suggestion must not resurrect
         // the folder at save time.
         assertNull(request.proposedFolderName)
@@ -107,10 +98,8 @@ class PostScanSaveRequestTest {
         selectedFolderId: Long? = null,
         suggestion: PostScanSmartSuggestion = suggestion(),
         smartSuggestionState: PostScanSmartSuggestionState = PostScanSmartSuggestionState.None,
-        smartSheetDecision: PostScanSheetDecision = PostScanSheetDecision.None,
-        smartNameAutoApplied: Boolean = false,
-        smartNameConfirmed: Boolean = false,
-        smartFolderAutoApplied: Boolean = false
+        smartNameDecision: PostScanSheetDecision = PostScanSheetDecision.None,
+        smartFolderDecision: PostScanSheetDecision = PostScanSheetDecision.None
     ) = postScanSaveRequest(
         draftName = draftName,
         selectedFolderId = selectedFolderId,
@@ -118,10 +107,8 @@ class PostScanSaveRequestTest {
         smart = PostScanReviewSmart(suggestion = suggestion, nameIsLearnedTitle = false),
         presentation = presentation(suggestion),
         smartSuggestionState = smartSuggestionState,
-        smartSheetDecision = smartSheetDecision,
-        smartNameAutoApplied = smartNameAutoApplied,
-        smartNameConfirmed = smartNameConfirmed,
-        smartFolderAutoApplied = smartFolderAutoApplied
+        smartNameDecision = smartNameDecision,
+        smartFolderDecision = smartFolderDecision
     )
 
     private fun suggestion(
@@ -138,8 +125,7 @@ class PostScanSaveRequestTest {
     private fun presentation(suggestion: PostScanSmartSuggestion) = PostScanReviewPresentation(
         smart = PostScanReviewSmart(suggestion = suggestion, nameIsLearnedTitle = false),
         selectedFolder = null,
-        suggestedFolderName = suggestion.folderName,
-        autoSelectableFolderId = null,
+        suggestedFolderName = null,
         stripRole = PostScanSmartStripRole.Smart,
         hasVisibleSmartSuggestion = suggestion.hasAnything
     )
