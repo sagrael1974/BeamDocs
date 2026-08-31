@@ -479,7 +479,6 @@
     <string name="post_scan_action_more">Más</string>
     <string name="post_scan_action_document_info">Información del documento</string>
     <string name="post_scan_action_discard">Descartar</string>
-    <string name="post_scan_due_date_add">A&#241;adir fecha</string>
     <string name="reminder_sheet_title">A&#241;adir fecha</string>
     <string name="reminder_edit_title">Editar fecha</string>
     <string name="reminder_sheet_body">Guarda una fecha local para este documento. BeamDocs puede avisarte aproximadamente un d&#237;a antes.</string>

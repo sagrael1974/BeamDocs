@@ -494,7 +494,6 @@
     <string name="post_scan_action_more">Altro</string>
     <string name="post_scan_action_document_info">Info documento</string>
     <string name="post_scan_action_discard">Scarta</string>
-    <string name="post_scan_due_date_add">Aggiungi scadenza</string>
     <string name="reminder_sheet_title">Aggiungi scadenza</string>
     <string name="reminder_edit_title">Modifica scadenza</string>
     <string name="reminder_sheet_body">Salva una scadenza locale per questo documento. BeamDocs pu&#242; ricordartela circa un giorno prima.</string>

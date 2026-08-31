@@ -69,7 +69,7 @@
     <string name="document_date">Dokumentdatum: %1$s</string>
     <string name="sort_document_date_desc">Dokumentdatum: neueste zuerst</string>
     <string name="sort_document_date_asc">Dokumentdatum: &#228;lteste zuerst</string>
-    <string name="post_scan_review_short_title">Prüfen</string>
+    <string name="post_scan_review_short_title">Dokument prüfen</string>
     <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
     <string name="detail_action_open_externally">Extern öffnen</string>
@@ -564,7 +564,6 @@
     <string name="post_scan_action_add_reminder">Erinnern</string>
     <string name="post_scan_action_document_info">Dokumentinfo</string>
     <string name="post_scan_action_discard">Verwerfen</string>
-    <string name="post_scan_due_date_add">Termin hinzufügen</string>
     <string name="post_scan_more_actions">Weitere Aktionen</string>
     <string name="post_scan_preview_hint">Tippen, um die Vorschau zu öffnen</string>
     <string name="post_scan_discard_title">Scan verwerfen?</string>

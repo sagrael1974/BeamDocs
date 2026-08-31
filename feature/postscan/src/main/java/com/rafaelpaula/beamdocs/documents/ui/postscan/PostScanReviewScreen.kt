@@ -25,9 +25,6 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.handleOpen
 import com.rafaelpaula.beamdocs.documents.ui.contract.handlePrint
 import com.rafaelpaula.beamdocs.documents.ui.contract.handleShare
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
-import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
-import com.rafaelpaula.beamdocs.documents.ui.contract.onSaveRequested
-import com.rafaelpaula.beamdocs.documents.ui.contract.showReminderSavedSnackbar
 
 private fun DocumentDetailUiState.timelineName(): String = when (this) {
     DocumentDetailUiState.Loading -> "Loading"
@@ -40,7 +37,6 @@ fun PostScanReviewRoute(
     documentId: Long,
     navigation: PostScanReviewNavigation,
     controller: DocumentDetailController,
-    reminderNotificationHost: ReminderNotificationHost,
     lifecycle: PostScanReviewLifecycle = PostScanReviewLifecycle(),
     preSaveHeaderSeed: PreSaveHeaderRecognitionSeed? = null,
     previewViewModel: PostScanPreviewViewModel = hiltViewModel()
@@ -69,8 +65,7 @@ fun PostScanReviewRoute(
         navigation = navigation,
         lifecycle = lifecycle,
         progress = progress,
-        snackbarHostState = snackbarHostState,
-        reminderNotificationHost = reminderNotificationHost
+        snackbarHostState = snackbarHostState
     )
 
     BackHandler(enabled = isPending) { progress.showExitDiscardDialog = true }
@@ -88,8 +83,7 @@ fun PostScanReviewRoute(
             controller = controller,
             lifecycle = lifecycle,
             progress = progress,
-            isPending = isPending,
-            reminderNotificationHost = reminderNotificationHost
+            isPending = isPending
         ),
         snackbarHostState = snackbarHostState,
         previewViewModel = previewViewModel
@@ -166,8 +160,7 @@ private fun PostScanReviewEvents(
     navigation: PostScanReviewNavigation,
     lifecycle: PostScanReviewLifecycle,
     progress: PostScanReviewProgress,
-    snackbarHostState: SnackbarHostState,
-    reminderNotificationHost: ReminderNotificationHost
+    snackbarHostState: SnackbarHostState
 ) {
     val context = LocalContext.current
     val shareManager = rememberShareManager(context)
@@ -222,12 +215,6 @@ private fun PostScanReviewEvents(
                 }
                 is DocumentDetailEvent.FolderCreated ->
                     progress.createdFolderId = event.folderId
-                is DocumentDetailEvent.ReminderSaved -> showReminderSavedSnackbar(
-                    context = context,
-                    snackbarHostState = snackbarHostState,
-                    notification = event.notification,
-                    host = reminderNotificationHost
-                )
                 else -> Unit
             }
         }
@@ -244,10 +231,9 @@ private fun rememberPostScanReviewActions(
     controller: DocumentDetailController,
     lifecycle: PostScanReviewLifecycle,
     progress: PostScanReviewProgress,
-    isPending: Boolean,
-    reminderNotificationHost: ReminderNotificationHost
+    isPending: Boolean
 ): PostScanReviewActions {
-    return remember(controller, lifecycle, progress, isPending, reminderNotificationHost) {
+    return remember(controller, lifecycle, progress, isPending) {
         PostScanReviewActions(
             onBack = {
                 if (isPending) {
@@ -287,24 +273,6 @@ private fun rememberPostScanReviewActions(
                         suggestedName = suggestedName
                     )
                 )
-            },
-            onSaveReminder = { draft ->
-                reminderNotificationHost.onSaveRequested(draft.reminderOption) { notification ->
-                    controller.onAction(
-                        DocumentDetailAction.AddDocumentReminder(
-                            existingReminderId = draft.existingReminderId,
-                            title = draft.title,
-                            dueDate = draft.dueDate,
-                            reminderTime = draft.reminderTime,
-                            reminderOption = draft.reminderOption,
-                            source = draft.source,
-                            notification = notification
-                        )
-                    )
-                }
-            },
-            onDeleteReminder = { reminderId ->
-                controller.onAction(DocumentDetailAction.DeleteDocumentReminder(reminderId))
             },
             onRequestDiscardConfirmation = { progress.showExitDiscardDialog = true },
             onDismissDiscardConfirmation = { progress.showExitDiscardDialog = false },

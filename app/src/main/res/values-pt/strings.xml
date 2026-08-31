@@ -391,7 +391,6 @@
     <string name="post_scan_action_more">Mais</string>
     <string name="post_scan_action_document_info">Informações do documento</string>
     <string name="post_scan_action_discard">Descartar</string>
-    <string name="post_scan_due_date_add">Adicionar data</string>
     <string name="reminder_sheet_title">Lembrete</string>
     <string name="reminder_sheet_body">Guarde um lembrete local para este documento. O BeamDocs pode lembrar cerca de um dia antes.</string>
     <string name="reminder_title_label">T&#237;tulo</string>

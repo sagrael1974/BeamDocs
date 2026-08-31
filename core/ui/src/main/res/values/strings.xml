@@ -549,14 +549,13 @@
     <string name="action_sign_now">Sign</string>
 
     <!-- Post-Scan Review -->
-    <string name="post_scan_review_short_title">Review</string>
+    <string name="post_scan_review_short_title">Review document</string>
     <string name="post_scan_action_share">Share</string>
     <string name="post_scan_action_print">Print</string>
     <string name="post_scan_action_more">More</string>
     <string name="post_scan_action_add_reminder">Remind</string>
     <string name="post_scan_action_document_info">Document info</string>
     <string name="post_scan_action_discard">Discard</string>
-    <string name="post_scan_due_date_add">Add due date</string>
     <string name="post_scan_more_actions">More actions</string>
     <string name="post_scan_preview_hint">Tap to open preview</string>
     <string name="post_scan_discard_title">Discard scan?</string>

@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.postscan.AddReminderSheet
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanFolderOverlayActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
@@ -17,7 +16,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanSmartSugges
 
 /**
  * Everything the review shows on top of the form: the folder overlays, the
- * reminder and Smart sheets and the discard dialog. None of them decides
+ * Smart sheet and the discard dialog. None of them decides
  * anything on its own - each writes back into the draft it was handed.
  */
 @Composable
@@ -26,7 +25,6 @@ internal fun PostScanReviewOverlays(
     folders: List<FolderItem>,
     showDiscardDialog: Boolean,
     actions: PostScanReviewActions,
-    sheets: PostScanReviewSheetStates,
     draft: PostScanReviewDraftStates,
     overlays: PostScanReviewOverlayStates,
     presentation: PostScanReviewPresentation
@@ -60,13 +58,6 @@ internal fun PostScanReviewOverlays(
         )
     )
 
-    PostScanReviewInfoSheets(
-        document = document,
-        actions = actions,
-        sheets = sheets,
-        draft = draft
-    )
-
     PostScanReviewSmartSheet(
         document = document,
         folders = folders,
@@ -83,35 +74,6 @@ internal fun PostScanReviewOverlays(
             onConfirm = {
                 actions.onDismissDiscardConfirmation()
                 actions.onDiscard()
-            }
-        )
-    }
-}
-
-/** The reminder sheet, opened from the due-date row of the details card. */
-@Composable
-private fun PostScanReviewInfoSheets(
-    document: DocumentDetailUiModel,
-    actions: PostScanReviewActions,
-    sheets: PostScanReviewSheetStates,
-    draft: PostScanReviewDraftStates
-) {
-    if (sheets.showReminderSheet) {
-        AddReminderSheet(
-            defaultTitle = draft.name.ifBlank { document.displayName },
-            initialDueDate = sheets.reminderPrefillDate,
-            source = sheets.reminderSource,
-            existingReminder = document.reminder,
-            onDismiss = sheets::dismissReminderSheet,
-            onDelete = { reminderId ->
-                actions.onDeleteReminder(reminderId)
-                draft.selectedDueDateIso = null
-                sheets.dismissReminderSheet()
-            },
-            onSave = { reminderDraft ->
-                actions.onSaveReminder(reminderDraft)
-                draft.selectedDueDateIso = reminderDraft.dueDate
-                sheets.dismissReminderSheet()
             }
         )
     }

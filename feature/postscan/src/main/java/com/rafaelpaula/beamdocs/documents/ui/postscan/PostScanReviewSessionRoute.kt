@@ -42,7 +42,6 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
-import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSessionDiscardDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionButtonLabel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionPreviewCard
@@ -52,7 +51,6 @@ fun PostScanReviewSessionRoute(
     sessionId: String,
     navigation: PostScanReviewNavigation,
     reviewController: DocumentDetailController,
-    reminderNotificationHost: ReminderNotificationHost,
     lifecycle: PostScanReviewLifecycle = PostScanReviewLifecycle(),
     onHandoffPreviewReady: (bitmap: Bitmap, pageCount: Int) -> Unit = { _, _ -> },
     viewModel: PostScanReviewSessionViewModel = hiltViewModel()
@@ -96,8 +94,7 @@ fun PostScanReviewSessionRoute(
                 onReady = reportReady
             ),
             preSaveHeaderSeed = uiState.preSaveHeaderRecognition.toSeed(finalizedDocumentId),
-            controller = reviewController,
-            reminderNotificationHost = reminderNotificationHost
+            controller = reviewController
         )
         return
     }

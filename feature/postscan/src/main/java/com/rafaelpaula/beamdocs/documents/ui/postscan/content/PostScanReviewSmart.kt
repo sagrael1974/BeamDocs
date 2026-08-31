@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -27,9 +26,6 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanFieldOu
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPolicyAllowsStrip
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartSuggestion
-import com.rafaelpaula.beamdocs.documents.ui.postscan.toDisplayDueDate
-
-private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
 
 /**
  * What Smart proposes for this document, independent of the draft. Every field
@@ -109,11 +105,7 @@ internal data class PostScanReviewPresentation(
     val suggestedFolderName: String?,
     val autoSelectableFolderId: Long?,
     val stripRole: PostScanSmartStripRole,
-    val hasVisibleSmartSuggestion: Boolean,
-    val visibleDueDateSuggestion: DocumentDueDateCandidate?,
-    val dueDateValue: String?,
-    /** True only while the shown date is still the analysis suggestion, not a pick. */
-    val dueDateIsSuggested: Boolean
+    val hasVisibleSmartSuggestion: Boolean
 ) {
     /** The strip only ever offers a folder while none is picked. */
     val stripProposedFolderName: String?
@@ -131,12 +123,9 @@ internal fun postScanReviewPresentation(
     folders: List<FolderItem>,
     selectedFolderId: Long?,
     smartSuggestionState: PostScanSmartSuggestionState,
-    smartSheetDecision: PostScanSheetDecision,
-    selectedDueDateIso: String?
+    smartSheetDecision: PostScanSheetDecision
 ): PostScanReviewPresentation {
     val suggestion = smart.suggestion
-    val visibleDueDateSuggestion = document.dueDateCandidate
-        ?.takeIf { it.confidence >= VISIBLE_DUE_DATE_CONFIDENCE }
     // Slice 7: the same persisted-suggestion visibility gate as Detail, so a
     // suggestion the user already ignored/accepted (matching fingerprint) does not
     // reappear here.
@@ -176,16 +165,7 @@ internal fun postScanReviewPresentation(
                 suggestion.namePrivacyKeptPrivate
         ),
         hasVisibleSmartSuggestion = suggestion.hasAnything ||
-            suggestion.namePrivacyKeptPrivate,
-        visibleDueDateSuggestion = visibleDueDateSuggestion,
-        // The persisted reminder sits between the draft echo and the analysis suggestion: the echo
-        // shows an edit before the write lands, and the reminder keeps the row after a reload.
-        dueDateValue = selectedDueDateIso?.toDisplayDueDate()
-            ?: document.reminder?.formattedDueDate
-            ?: visibleDueDateSuggestion?.dueDate?.toDisplayDueDate(),
-        dueDateIsSuggested = selectedDueDateIso == null &&
-            document.reminder == null &&
-            visibleDueDateSuggestion != null
+            suggestion.namePrivacyKeptPrivate
     )
 }
 

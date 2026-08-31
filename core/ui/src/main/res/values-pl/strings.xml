@@ -17,7 +17,7 @@
     <string name="detail_file_type">Typ</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">Rozmiar</string>
-    <string name="post_scan_review_short_title">Przegląd</string>
+    <string name="post_scan_review_short_title">Sprawdź dokument</string>
     <string name="post_scan_save">Zapisz dokument</string>
     <string name="open_pdf">Otwórz PDF</string>
     <string name="detail_action_open_externally">Otwórz zewnętrznie</string>
@@ -563,7 +563,6 @@
     <string name="post_scan_action_add_reminder">Przypomnij</string>
     <string name="post_scan_action_document_info">Informacje o dokumencie</string>
     <string name="post_scan_action_discard">Odrzuć</string>
-    <string name="post_scan_due_date_add">Dodaj termin</string>
     <string name="post_scan_more_actions">Więcej akcji</string>
     <string name="post_scan_preview_hint">Dotknij, aby otworzyć podgląd</string>
     <string name="post_scan_discard_title">Odrzucić skan?</string>

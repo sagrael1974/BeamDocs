@@ -14,7 +14,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSu
 
 /**
  * The whole review draft (Slice 5 §7): the two edited fields plus the three
- * decision flags and the due date the reminder sheet writes back.
+ * decision flags.
  *
  * The holder keeps [MutableState] references rather than plain values, so every
  * field keeps the exact `remember` key it had while these were separate
@@ -29,8 +29,7 @@ internal class PostScanReviewDraftStates(
     nameConfirmedState: MutableState<Boolean>,
     folderAutoAppliedState: MutableState<Boolean>,
     sheetDecisionState: MutableState<PostScanSheetDecision>,
-    suggestionVisibilityState: MutableState<PostScanSmartSuggestionState>,
-    dueDateIsoState: MutableState<String?>
+    suggestionVisibilityState: MutableState<PostScanSmartSuggestionState>
 ) {
     var name by nameState
     var selectedFolderId by folderIdState
@@ -46,7 +45,6 @@ internal class PostScanReviewDraftStates(
     var smartFolderAutoApplied by folderAutoAppliedState
     var smartSheetDecision by sheetDecisionState
     var smartSuggestionState by suggestionVisibilityState
-    var selectedDueDateIso by dueDateIsoState
 }
 
 /**
@@ -70,8 +68,7 @@ internal fun rememberPostScanReviewDraftStates(
     sheetDecisionState = remember(document.id) { mutableStateOf(PostScanSheetDecision.None) },
     suggestionVisibilityState = remember(document.id) {
         mutableStateOf(PostScanSmartSuggestionState.None)
-    },
-    dueDateIsoState = remember(document.id) { mutableStateOf<String?>(null) }
+    }
 )
 
 /** Which overlay of the review is open. Visibility only - no decision lives here. */

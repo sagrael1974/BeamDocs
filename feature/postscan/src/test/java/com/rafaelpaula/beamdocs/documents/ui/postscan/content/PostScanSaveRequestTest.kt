@@ -141,9 +141,6 @@ class PostScanSaveRequestTest {
         suggestedFolderName = suggestion.folderName,
         autoSelectableFolderId = null,
         stripRole = PostScanSmartStripRole.Smart,
-        hasVisibleSmartSuggestion = suggestion.hasAnything,
-        visibleDueDateSuggestion = null,
-        dueDateValue = null,
-        dueDateIsSuggested = false
+        hasVisibleSmartSuggestion = suggestion.hasAnything
     )
 }

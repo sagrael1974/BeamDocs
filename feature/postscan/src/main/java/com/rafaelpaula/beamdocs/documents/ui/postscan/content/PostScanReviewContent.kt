@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanPreviewViewModel
@@ -26,9 +25,7 @@ internal fun PostScanReviewContent(
     document: DocumentDetailUiModel,
     state: PostScanReviewScreenState,
     actions: PostScanReviewActions,
-    sheets: PostScanReviewSheetStates,
-    previewViewModel: PostScanPreviewViewModel,
-    onDraftNameChanged: (name: String) -> Unit
+    previewViewModel: PostScanPreviewViewModel
 ) {
     val draft = rememberPostScanReviewDraftStates(document)
     val overlays = rememberPostScanReviewOverlayStates(document)
@@ -45,13 +42,8 @@ internal fun PostScanReviewContent(
         folders = state.folders,
         selectedFolderId = draft.selectedFolderId,
         smartSuggestionState = draft.smartSuggestionState,
-        smartSheetDecision = draft.smartSheetDecision,
-        selectedDueDateIso = draft.selectedDueDateIso
+        smartSheetDecision = draft.smartSheetDecision
     )
-
-    LaunchedEffect(document.id, draft.name) {
-        onDraftNameChanged(draft.name)
-    }
 
     LaunchedEffect(state.createdFolderId) {
         val folderId = state.createdFolderId ?: return@LaunchedEffect
@@ -82,7 +74,6 @@ internal fun PostScanReviewContent(
         actions = actions,
         draft = draft,
         overlays = overlays,
-        sheets = sheets,
         presentation = presentation
     )
 
@@ -91,7 +82,6 @@ internal fun PostScanReviewContent(
         folders = state.folders,
         showDiscardDialog = state.showDiscardDialog,
         actions = actions,
-        sheets = sheets,
         draft = draft,
         overlays = overlays,
         presentation = presentation
@@ -171,7 +161,6 @@ private fun PostScanReviewForm(
     actions: PostScanReviewActions,
     draft: PostScanReviewDraftStates,
     overlays: PostScanReviewOverlayStates,
-    sheets: PostScanReviewSheetStates,
     presentation: PostScanReviewPresentation
 ) {
     val saveReview: (Boolean) -> Unit = { requiresSignature ->
@@ -192,14 +181,6 @@ private fun PostScanReviewForm(
             )
         }
     }
-    val openReminderForDueDate: () -> Unit = {
-        sheets.openReminderSheet(
-            presentation.visibleDueDateSuggestion?.dueDate,
-            presentation.visibleDueDateSuggestion?.let {
-                DocumentReminderSource.OCR_SUGGESTED
-            } ?: DocumentReminderSource.MANUAL
-        )
-    }
     val folderPresentation = postScanDocumentInfoFolderPresentation(
         state = draft.smartSuggestionState,
         selectedFolderName = presentation.selectedFolder?.name,
@@ -218,9 +199,7 @@ private fun PostScanReviewForm(
             info = PostScanDocumentInfo(
                 name = draft.name,
                 selectedFolderName = folderPresentation.selectedFolderName,
-                proposedFolderName = folderPresentation.proposedFolderName,
-                dueDateValue = presentation.dueDateValue,
-                dueDateIsSuggested = presentation.dueDateIsSuggested
+                proposedFolderName = folderPresentation.proposedFolderName
             )
         ),
         actions = PostScanReviewFormActions(
@@ -240,7 +219,6 @@ private fun PostScanReviewForm(
             // overwriting the edit.
             onNameChange = { draft.name = it },
             onFolderClick = { overlays.showFolderPicker = true },
-            onDueDateClick = openReminderForDueDate,
             onSave = { saveReview(false) },
             onDiscard = actions.onRequestDiscardConfirmation
         ),

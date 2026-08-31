@@ -7,10 +7,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -20,9 +16,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.ErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.LoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSnackbarHost
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewTopBar
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanReviewTopBarTitle
 import com.rafaelpaula.beamdocs.documents.ui.postscan.content.PostScanReviewContent
-import com.rafaelpaula.beamdocs.documents.ui.postscan.content.rememberPostScanReviewSheetStates
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,17 +27,10 @@ internal fun PostScanReviewScreen(
     previewViewModel: PostScanPreviewViewModel
 ) {
     val palette = postScanPalette()
-    val sheets = rememberPostScanReviewSheetStates()
-    val document = (state.uiState as? DocumentDetailUiState.Success)?.document
-    var draftName by remember(document?.id) { mutableStateOf<String?>(null) }
     Scaffold(
         containerColor = palette.bg,
         topBar = {
             PostScanReviewTopBar(
-                recognizedName = postScanReviewTopBarTitle(
-                    draftName = draftName,
-                    baselineName = document?.displayName
-                ),
                 onBack = actions.onBack
             )
         },
@@ -75,9 +62,7 @@ internal fun PostScanReviewScreen(
                     document = current.document,
                     state = state,
                     actions = actions,
-                    sheets = sheets,
-                    previewViewModel = previewViewModel,
-                    onDraftNameChanged = { name -> draftName = name }
+                    previewViewModel = previewViewModel
                 )
             }
         }

@@ -55,26 +55,6 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
-    fun `post scan review propagates the live draft title into the scaffold`() {
-        val contentSource = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
-                "content/PostScanReviewContent.kt"
-        )
-        val screenContentSource = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
-                "PostScanReviewScreenContent.kt"
-        )
-
-        assertTrue(contentSource.contains("onDraftNameChanged(draft.name)"))
-        assertTrue(screenContentSource.contains("onDraftNameChanged = { name -> draftName = name }"))
-        // The title is the name Save would write, never an unapplied suggestion.
-        assertTrue(
-            screenContentSource.contains("baselineName = document?.displayName")
-        )
-        assertFalse(screenContentSource.contains("preSaveHeaderSuggestedName ="))
-    }
-
-    @Test
     fun `the smart strip can apply the suggested name without opening the sheet`() {
         val formColumnSource = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +

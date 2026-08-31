@@ -21,11 +21,7 @@ internal data class PostScanReviewFormState(
     /** The suggested name is in the draft — auto-applied or accepted from the strip. */
     val smartNameApplied: Boolean,
     val stripProposedFolderName: String?,
-    /**
-     * Name, folder and due date — the three values Save writes. They travel as
-     * the card's own contract because the card is now on the screen rather than
-     * inside the document-info sheet.
-     */
+    /** Name and folder are the values the review saves. */
     val info: PostScanDocumentInfo
 )
 
@@ -35,7 +31,6 @@ internal data class PostScanReviewFormActions(
     val onApplySmartName: () -> Unit,
     val onNameChange: (String) -> Unit,
     val onFolderClick: () -> Unit,
-    val onDueDateClick: () -> Unit,
     val onSave: () -> Unit,
     val onDiscard: () -> Unit
 )

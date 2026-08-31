@@ -3,8 +3,6 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,13 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
@@ -121,15 +116,11 @@ fun PostScanReviewHandoffSurface(
                         info = PostScanDocumentInfo(
                             name = stringResource(R.string.post_scan_review_short_title),
                             selectedFolderName = null,
-                            proposedFolderName = null,
-                            dueDateValue = null,
-                            dueDateIsSuggested = false
+                            proposedFolderName = null
                         ),
-                        showSuggestionMarkers = false,
                         actions = PostScanDocumentInfoActions(
                             onNameChange = {},
-                            onFolderClick = {},
-                            onDueDateClick = {}
+                            onFolderClick = {}
                         )
                     )
                     Spacer(Modifier.height(BeamUi.space8))
@@ -160,7 +151,7 @@ private fun handoffDocument(pageCount: Int): DocumentDetailUiModel =
 
 /**
  * The curtain's copy of the Save bar. It has to match [PostScanReviewFormColumn]'s
- * pill, geometry included: this surface is the freeze-frame the real review fades
+ * action geometry included: this surface is the freeze-frame the real review fades
  * in behind.
  */
 @Composable
@@ -169,8 +160,6 @@ private fun HandoffSaveBar(
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
-    val palette = postScanPalette()
-    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -181,21 +170,11 @@ private fun HandoffSaveBar(
                 bottom = BeamUi.space12 + bottomPadding
             )
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(BeamElevation.raised, shellShape, clip = false)
-                .background(palette.surface, shellShape)
-                .border(BeamUi.borderHairline, palette.borderSoft, shellShape)
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            SaveActions(
-                isNameValid = true,
-                isSaving = false,
-                onSave = {},
-                onDiscard = {}
-            )
-        }
+        SaveActions(
+            isNameValid = true,
+            isSaving = false,
+            onSave = {},
+            onDiscard = {}
+        )
     }
 }

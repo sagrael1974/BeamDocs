@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,14 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,7 +26,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfoActions
@@ -154,13 +150,9 @@ private fun PostScanReviewScrollColumn(
         // overflow entry: this is the review, not a detail of it.
         PostScanReviewSummary(
             info = state.info,
-            // The strip already announces a live suggestion; the marker only
-            // speaks when the strip has gone quiet.
-            showSuggestionMarkers = state.stripRole == PostScanSmartStripRole.Hidden,
             actions = PostScanDocumentInfoActions(
                 onNameChange = actions.onNameChange,
-                onFolderClick = actions.onFolderClick,
-                onDueDateClick = actions.onDueDateClick
+                onFolderClick = actions.onFolderClick
             )
         )
 
@@ -175,9 +167,8 @@ private fun PostScanReviewScrollColumn(
 }
 
 /**
- * Save and Discard on a floating pill, the shape the rest of the app already
- * stands on. The full-width slab it replaced used the heaviest shadow in the
- * system on a surface colour that reads as a separate block over the screen.
+ * Save and discard sit directly on the review canvas so the sticky actions stay
+ * clear without forming a second visual container below the form.
  */
 @Composable
 private fun PostScanSaveBar(
@@ -189,8 +180,6 @@ private fun PostScanSaveBar(
     onDiscard: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = postScanPalette()
-    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -201,21 +190,11 @@ private fun PostScanSaveBar(
                 bottom = BeamUi.space12 + bottomPadding
             )
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(BeamElevation.raised, shellShape, clip = false)
-                .background(palette.surface, shellShape)
-                .border(BeamUi.borderHairline, palette.borderSoft, shellShape)
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            SaveActions(
-                isNameValid = isNameValid,
-                isSaving = isSaving,
-                onSave = onSave,
-                onDiscard = onDiscard
-            )
-        }
+        SaveActions(
+            isNameValid = isNameValid,
+            isSaving = isSaving,
+            onSave = onSave,
+            onDiscard = onDiscard
+        )
     }
 }

@@ -1,20 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -115,18 +106,7 @@ private fun SaveButton(
         onClick = onSave,
         enabled = isNameValid && !isSaving,
         modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
-        shape = RoundedCornerShape(BeamRadius.pill)
     ) {
-        if (isSaving) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(BeamUi.iconMd),
-                strokeWidth = BeamUi.borderThin * 2,
-                color = MaterialTheme.colorScheme.onPrimary
-            )
-        } else {
-            Icon(BeamIcons.Check, contentDescription = null)
-        }
-        Spacer(Modifier.width(BeamUi.space8))
         Text(
             text = stringResource(if (isSaving) R.string.saving else R.string.post_scan_save),
             fontWeight = FontWeight.SemiBold,

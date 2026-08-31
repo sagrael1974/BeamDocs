@@ -479,7 +479,6 @@
     <string name="post_scan_action_more">Plus</string>
     <string name="post_scan_action_document_info">Infos du document</string>
     <string name="post_scan_action_discard">Ignorer</string>
-    <string name="post_scan_due_date_add">Ajouter une &#233;ch&#233;ance</string>
     <string name="reminder_sheet_title">Ajouter une &#233;ch&#233;ance</string>
     <string name="reminder_edit_title">Modifier l’&#233;ch&#233;ance</string>
     <string name="reminder_sheet_body">Enregistrez une &#233;ch&#233;ance locale pour ce document. BeamDocs peut vous rappeler environ un jour avant.</string>

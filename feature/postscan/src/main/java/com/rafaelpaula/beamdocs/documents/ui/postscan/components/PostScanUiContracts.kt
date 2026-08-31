@@ -1,24 +1,19 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 /**
- * What the details card shows: the three values Save writes, plus whether the
- * due date came from a Smart suggestion. They travel as one thing rather than as
- * five arguments repeated across every signature between the review body and the
- * card.
+ * What the review shows: the two values Save writes. They travel as one thing
+ * rather than as repeated arguments between the review body and the rows.
  */
 data class PostScanDocumentInfo(
     val name: String,
     val selectedFolderName: String?,
-    val proposedFolderName: String?,
-    val dueDateValue: String?,
-    val dueDateIsSuggested: Boolean
+    val proposedFolderName: String?
 )
 
 /** The three edits the details card offers. */
 data class PostScanDocumentInfoActions(
     val onNameChange: (String) -> Unit,
-    val onFolderClick: () -> Unit,
-    val onDueDateClick: () -> Unit
+    val onFolderClick: () -> Unit
 )
 
 /**
