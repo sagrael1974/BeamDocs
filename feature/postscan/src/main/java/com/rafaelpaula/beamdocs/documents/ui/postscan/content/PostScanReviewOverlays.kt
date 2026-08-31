@@ -35,15 +35,10 @@ internal fun PostScanReviewOverlays(
         selectedFolderId = draft.selectedFolderId,
         actions = PostScanFolderOverlayActions(
             onPickFolder = { folderId ->
-                // Manual folder choice ends the Smart folder flow for this review:
-                // the session state (Dismissed / ExplicitNoFolder) blocks folder
-                // auto-apply, and the save-time outcome reflects the user's pick.
+                // Folder choice and Smart name review are independent. In
+                // particular, the normal picker must not dismiss a pending name
+                // banner before the user has accepted or rejected that name.
                 draft.selectedFolderId = folderId
-                draft.smartSuggestionState = if (folderId == null) {
-                    PostScanSmartSuggestionState.ExplicitNoFolder
-                } else {
-                    PostScanSmartSuggestionState.Dismissed
-                }
                 overlays.showFolderPicker = false
             },
             onCreateFolderClick = {

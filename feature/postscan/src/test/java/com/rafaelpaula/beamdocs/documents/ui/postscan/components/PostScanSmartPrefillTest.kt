@@ -81,6 +81,20 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
+    fun `manual folder picker does not dismiss an unresolved Smart name review`() {
+        val overlaysSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "content/PostScanReviewOverlays.kt"
+        )
+        val pickerBlock = overlaysSource.substringAfter("onPickFolder = { folderId ->")
+            .substringBefore("onCreateFolderClick")
+
+        assertTrue(pickerBlock.contains("draft.selectedFolderId = folderId"))
+        assertFalse(pickerBlock.contains("draft.smartSuggestionState"))
+        assertFalse(pickerBlock.contains("draft.smartNameDecision"))
+    }
+
+    @Test
     fun `post scan smart sheet exposes name folder apply cancel and ignore controls`() {
         // The sheet now owns its own file, so the whole file is the sheet.
         val sheetSource = source(
