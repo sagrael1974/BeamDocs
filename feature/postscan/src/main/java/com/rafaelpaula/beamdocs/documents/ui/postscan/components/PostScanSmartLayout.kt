@@ -31,9 +31,15 @@ internal fun postScanPreviewHeight(
 }
 
 /**
- * Approximate height of the sticky bottom Save bar, subtracted from the full
- * height before computing the preview. At very large font scale the Save and
- * Discard buttons stack, so the bar is taller.
+ * Approximate height the Save bar occupies at the bottom of the screen. It is
+ * subtracted from the full height before computing the preview, and it is also
+ * the bottom padding the scrolling content reserves — the bar floats over that
+ * content, so anything under it would otherwise be unreachable.
+ *
+ * At very large font scale the Save and Discard buttons stack, so the bar is
+ * taller. The pill's own padding and the margins that keep it off the screen
+ * edges are part of the height: leaving them out overestimates the room left for
+ * the preview.
  */
 internal fun postScanBottomBarHeight(policy: BeamUi.AdaptivePolicy): Dp {
     val actionsHeight = if (policy.useStackedActionCta) {
@@ -41,6 +47,7 @@ internal fun postScanBottomBarHeight(policy: BeamUi.AdaptivePolicy): Dp {
     } else {
         BeamUi.minTouchTarget
     }
-    val verticalPadding = BeamUi.space8 * 2f + policy.bottomBarContentPadding
-    return actionsHeight + verticalPadding
+    val pillPadding = BeamUi.space8 * 2f
+    val outerMargin = BeamUi.space8 + BeamUi.space12 + policy.bottomBarContentPadding
+    return actionsHeight + pillPadding + outerMargin
 }

@@ -168,18 +168,12 @@ internal fun beginDocumentDetailFadeNavigation(
     documentTransitionCoordinator: DocumentTransitionCoordinator,
     documentId: Long,
     openReminder: Boolean = false,
-    startSigning: Boolean = false,
     popUpToDocuments: Boolean = false
 ) {
     if (openReminder) {
         documentTransitionCoordinator.requestReminderSheet(documentId)
     } else {
         documentTransitionCoordinator.clearReminderSheetRequest()
-    }
-    if (startSigning) {
-        documentTransitionCoordinator.requestSigning(documentId)
-    } else {
-        documentTransitionCoordinator.clearSigningRequest()
     }
     documentTransitionCoordinator.beginDetailEntry()
     navController.navigate(Routes.documentDetail(documentId)) {

@@ -42,7 +42,7 @@
     <string name="error_signing_too_many_pages">Signieren unterstützt PDFs mit bis zu 30 Seiten.</string>
 
     <!-- Document Detail -->
-    <string name="post_scan_review_short_title">Prüfen</string>
+    <string name="post_scan_review_short_title">Dokument prüfen</string>
     <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
     <string name="action_share">Teilen</string>
@@ -185,13 +185,6 @@
     <string name="ocr_status_no_text_body">BeamDocs hat keinen lesbaren Text gefunden. Du kannst OCR erneut versuchen oder das Dokument manuell organisieren.</string>
     <string name="ocr_status_failed_body">Die Texterkennung konnte diesen Scan nicht lesen. Versuche OCR erneut oder fahre manuell fort.</string>
     <string name="ocr_retry">OCR erneut versuchen</string>
-    <string name="ocr_continue_manually">Manuell fortfahren</string>
-    <string name="ocr_recovery_no_text_title">Kein lesbarer Text gefunden</string>
-    <string name="ocr_recovery_no_text_body">Du kannst den Scan trotzdem speichern und organisieren. Versuche OCR erneut, wenn das Dokument Text enthalten sollte, oder lege Name und Ordner manuell fest.</string>
-    <string name="ocr_recovery_failed_title">Texterkennung braucht Aufmerksamkeit</string>
-    <string name="ocr_recovery_failed_body">OCR wurde für dieses Dokument nicht abgeschlossen. Du kannst es erneut versuchen oder Name und Ordner manuell festlegen.</string>
-    <string name="ocr_recovery_partial_title">Ein Teil des Textes wurde gelesen</string>
-    <string name="ocr_recovery_partial_body">BeamDocs hat Textfragmente gefunden, aber Smart-Vorschläge warten auf zuverlässigeres OCR. Du kannst OCR erneut versuchen oder manuell fortfahren.</string>
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
     <string name="ocr_text_show">OCR-Text anzeigen</string>
     <string name="ocr_text_copy_all">Gesamten Text kopieren</string>
@@ -398,7 +391,6 @@
     <string name="import_pdf">PDF importieren</string>
     <string name="scanner_loading">Scanner wird vorbereitet…</string>
     <string name="import_original_unchanged">Die Originaldatei bleibt unverändert. BeamDocs speichert eine lokale Kopie.</string>
-    <string name="save_sign_later">Speichern und später unterschreiben</string>
     <string name="quick_filter_recent">Letzte</string>
     <string name="quick_filter_this_month">Diesen Monat</string>
     <string name="quick_filter_invoices">Rechnungen</string>
@@ -419,7 +411,6 @@
     <string name="post_scan_action_add_reminder">Erinnern</string>
     <string name="post_scan_action_document_info">Dokumentinfo</string>
     <string name="post_scan_action_discard">Verwerfen</string>
-    <string name="post_scan_due_date_add">Termin hinzufügen</string>
     <string name="post_scan_more_actions">Weitere Aktionen</string>
     <string name="post_scan_preview_hint">Tippen, um die Vorschau zu öffnen</string>
     <string name="post_scan_discard_title">Scan verwerfen?</string>

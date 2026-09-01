@@ -3,14 +3,12 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,7 +36,10 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 
-/** The page the post-scan preview renders. It is a thumbnail, not a pager. */
+/**
+ * The page the post-scan preview renders. It is a thumbnail, not a pager, and it
+ * is not a control: the full viewer lives in Detail, on a saved document.
+ */
 internal const val PostScanPreviewPageIndex = 0
 
 /**
@@ -50,12 +51,9 @@ internal const val PostScanPreviewPageNumber = PostScanPreviewPageIndex + 1
 @Composable
 internal fun PreviewBox(
     document: DocumentDetailUiModel,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = BeamUi.Preview.postScanHeight,
-    pageBitmap: Bitmap? = null,
-    showTextChip: Boolean = false,
-    onTextClick: () -> Unit = {}
+    pageBitmap: Bitmap? = null
 ) {
     val palette = postScanPalette()
     Box(
@@ -63,8 +61,7 @@ internal fun PreviewBox(
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(BeamRadius.lg))
-            .background(palette.surfaceVar)
-            .clickable(onClick = onClick),
+            .background(palette.surfaceVar),
         contentAlignment = Alignment.Center
     ) {
         if (pageBitmap != null) {
@@ -116,7 +113,7 @@ internal fun PreviewBox(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = BeamIcons.Search,
+                    imageVector = BeamIcons.PdfDocument,
                     contentDescription = null,
                     modifier = Modifier.size(BeamUi.iconSm),
                     tint = palette.onPreviewOverlay
@@ -130,38 +127,6 @@ internal fun PreviewBox(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-        }
-        if (showTextChip) {
-            Surface(
-                onClick = onTextClick,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(BeamUi.space8)
-                    .heightIn(min = BeamUi.minTouchTarget),
-                shape = RoundedCornerShape(BeamRadius.pill),
-                color = palette.previewOverlay
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.PdfDocument,
-                        contentDescription = null,
-                        modifier = Modifier.size(BeamUi.iconSm),
-                        tint = palette.onPreviewOverlay
-                    )
-                    Spacer(Modifier.width(BeamUi.space4))
-                    androidx.compose.material3.Text(
-                        text = stringResource(R.string.detail_section_text),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.onPreviewOverlay,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }

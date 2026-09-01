@@ -13,6 +13,9 @@ enum class SmartOutcome {
     /** No visible suggestion existed for this field. */
     NONE,
 
+    /** A visible pre-save suggestion was not reviewed before saving. */
+    DEFERRED,
+
     /** Auto-applied, and the user took no decision on it. */
     AUTO_APPLIED_UNREVIEWED,
 
@@ -51,21 +54,6 @@ sealed class DocumentDetailAction {
     data class SeedPreSaveHeaderRecognition(
         val seed: PreSaveHeaderRecognitionSeed
     ) : DocumentDetailAction()
-    data class ApplySuggestedName(val name: String) : DocumentDetailAction()
-
-    /** Direct apply of a high-confidence suggested name from a visible CTA. */
-    data class ApplySmartName(val name: String) : DocumentDetailAction()
-
-    /**
-     * Direct apply of a high-confidence folder proposal. [category] is only
-     * non-null when the user explicitly confirmed it (e.g. in the review
-     * dialog); the plain CTA passes null and leaves the category untouched.
-     */
-    data class ApplySmartFolder(
-        val folderName: String,
-        val category: String? = null
-    ) : DocumentDetailAction()
-
     /** User reviewed/edited the suggestion and confirmed this exact set. */
     data class ApplySmartEditedSuggestion(
         val name: String,
@@ -90,7 +78,10 @@ sealed class DocumentDetailAction {
         val name: String,
         val folderId: Long?,
         val requiresSignature: Boolean,
-        val signNow: Boolean,
+        /** High-confidence staged-header category used only for folder preference learning. */
+        val folderLearningCategory: String? = null,
+        /** A correction-memory rule is demoted only when its folder was visible in the review. */
+        val visibleFolderMemoryRuleId: String? = null,
         /**
          * When [folderId] is null but the Smart flow proposed a folder name that
          * does not yet exist locally, this carries that proposed name so the

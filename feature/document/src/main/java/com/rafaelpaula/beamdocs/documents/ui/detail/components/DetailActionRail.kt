@@ -105,9 +105,7 @@ internal fun DetailDocumentControlPanel(
             Box(modifier = Modifier.padding(horizontal = BeamUi.space20)) {
                 DetailSmartSuggestionRow(
                     presentation = smartDecision.presentation,
-                    onReview = actions.onReviewSmartSuggestion,
-                    onApplyName = actions.onApplySmartName,
-                    onApplyFolder = actions.onApplySmartFolder
+                    onReview = actions.onReviewSmartSuggestion
                 )
             }
         }

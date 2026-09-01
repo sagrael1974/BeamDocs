@@ -195,74 +195,21 @@ private fun SmartStripActionButton(
     }
 }
 
-/**
- * The single PostScan Smart strip (Slice 5 §4). One destination for review, plus
- * one direct name action:
- *  - [nameApplied] → "Smart named it" with an `Ändern` action,
- *  - a name still only proposed → `Diesen Namen verwenden` ([onApplyName]) with
- *    `Prüfen` beside it,
- *  - folder-only or kept-private → `Prüfen` alone,
- *  - [isAnalyzing] → an analysing placeholder with no action.
- *
- * [onApplyName] exists because the review has no inline name field: without it
- * the only way to accept a proposed name is to open the sheet, which reads as
- * "the name is already set" and silently saves the original one instead. It
- * applies the name only — the folder stays a sheet decision.
- *
- * Everything else still opens the Smart sheet ([onOpenSheet]) — never
- * Dokumentinfo (F2), and there is no inline folder-create action (F14). Only
- * user-facing name/folder values show; category/type stays an internal signal.
- */
+/** A small, intentional entry point to review a safe name suggestion. */
 @Composable
 internal fun SmartReviewStrip(
-    isAnalyzing: Boolean,
-    nameApplied: Boolean,
-    suggestedName: String?,
-    proposedFolderName: String?,
-    keptPrivate: Boolean,
     onOpenSheet: () -> Unit,
-    onApplyName: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val userFacingSuggestion = suggestedName ?: proposedFolderName
-    if (!isAnalyzing && !keptPrivate && userFacingSuggestion == null) return
-
-    val label = when {
-        isAnalyzing -> stringResource(R.string.smart_analyzing_title)
-        nameApplied -> stringResource(R.string.smart_auto_prefill_title)
-        else -> stringResource(R.string.smart_postscan_title)
-    }
-    val value = when {
-        isAnalyzing -> stringResource(R.string.smart_analyzing_body)
-        keptPrivate -> stringResource(R.string.smart_name_kept_private)
-        else -> userFacingSuggestion ?: return
-    }
-    val reviewAction = SmartStripAction(
-        label = stringResource(R.string.smart_row_action_review),
-        onClick = onOpenSheet
-    )
-    val offersName = !nameApplied && !keptPrivate && suggestedName != null
-    val action: SmartStripAction? = when {
-        isAnalyzing -> null
-        nameApplied -> SmartStripAction(
-            label = stringResource(R.string.smart_row_action_rename),
-            onClick = onOpenSheet
-        )
-        offersName -> SmartStripAction(
-            label = stringResource(R.string.smart_row_action_use_name),
-            onClick = onApplyName
-        )
-        else -> reviewAction
-    }
-    val secondaryAction = reviewAction.takeIf { !isAnalyzing && offersName }
-
     SmartStrip(
         modifier = modifier,
         icon = BeamIcons.Sparkle,
-        label = label,
-        value = value,
-        action = action,
-        secondaryAction = secondaryAction,
+        label = stringResource(R.string.smart_postscan_title),
+        value = stringResource(R.string.smart_postscan_banner_body),
+        action = SmartStripAction(
+            label = stringResource(R.string.smart_row_action_review),
+            onClick = onOpenSheet
+        ),
         onClick = onOpenSheet
     )
 }

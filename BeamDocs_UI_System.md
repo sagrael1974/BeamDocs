@@ -741,10 +741,18 @@ PostScanReview:
 - Save document is the only sticky primary CTA.
 - Quick actions should be visible or discoverable without competing with Save.
 - OCR status must never block preview, share, print, discard or save.
+- A safe Smart name uses a compact banner with one textual `Sprawdź` action and
+  replaces the name/folder rows until reviewed. It is not an apply CTA.
+- The review sheet is the only place to confirm, edit or reject a Smart name or
+  choose an optional folder. At 150% and 200% font scale its actions wrap or
+  stack; no label may be clipped.
 
 Document Detail:
 
 - PDF preview is the dominant object.
+- Smart suggestions are a low-chrome review entry. Every presentation variant,
+  including folder-only, opens the same review sheet rather than applying a
+  name or folder directly from the banner.
 - The final preview-first Detail target uses one screen and a persistent
   in-layout OCR panel owned by `DocumentViewer`, not a full-screen OCR dialog
   or a separate conditionally-created sheet.

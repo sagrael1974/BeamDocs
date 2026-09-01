@@ -188,6 +188,13 @@ Current product decisions:
   `PendingScanSession` scan/import flows, OCR is intentionally queued only
   after `Save document` commits the hidden pending row, so first-review
   rendering and immediate save are not competing with OCR work.
+- Smart name review is explicit. An unresolved pre-save header proposal saved
+  from PostScanReview is `DEFERRED`: the base name is committed without Smart
+  fingerprints, local shadow telemetry or clearing Smart metadata. The
+  first-page header result is transient and never becomes saved Smart metadata;
+  Detail can surface a proposal only after full OCR satisfies the usual policy.
+  Detail banners always open the review sheet, including folder-only proposals;
+  direct name/folder apply actions are not part of the flow.
 - Normal scans default to a fast local PDF path after ML Kit output is copied
   into app storage. BeamDocs inspects the saved ML Kit PDF for diagnostics and,
   when it already satisfies the portrait A4 policy, records that in safe timing
@@ -1171,6 +1178,13 @@ PostScanReview:
   `Skierowanie`/`Referral`; they may be used in the suggested name with a safe
   date, but patient names, issuers, addresses, access codes, barcodes, document
   IDs, medical details and other raw OCR/entity values must not enter the name.
+- A folder-only Smart proposal is visible in PostScan's Folder row and opens the
+  existing review sheet; it never selects or creates a folder without a user
+  decision. The correction-memory rule id travels to save only when that folder
+  proposal was rendered, so an unrelated manual move cannot weaken learned
+  memory. If full OCR is still pending, a high-confidence staged-header category
+  may record the selected folder in category preference memory; issuer-specific
+  correction memory still waits for full OCR.
 - PostScanReview now supports local document reminder drafts. The overflow menu
   includes `Przypomnij`; the modal sheet saves a pending reminder draft that
   commits only with `Save document` and is deleted with `Discard`. Strong OCR

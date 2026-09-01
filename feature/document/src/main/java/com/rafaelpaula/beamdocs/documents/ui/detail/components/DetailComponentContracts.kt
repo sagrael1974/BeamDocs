@@ -27,8 +27,6 @@ internal data class DetailControlPanelActions(
     val onSign: () -> Unit,
     val onReminder: () -> Unit,
     val onMore: () -> Unit,
-    val onApplySmartName: (String) -> Unit,
-    val onApplySmartFolder: (String) -> Unit,
     val onReviewSmartSuggestion: () -> Unit
 )
 

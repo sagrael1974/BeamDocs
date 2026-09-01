@@ -26,13 +26,9 @@ class PostScanSmartPrefillTest {
 
     @Test
     fun `post scan review separates document info from smart suggestion sheet`() {
-        // The screen owns the document info, the review body owns the Smart sheet
-        // and the strip that opens it lives in the form column, so the wiring
-        // spans four files.
-        val screenContentSource = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
-                "PostScanReviewScreenContent.kt"
-        )
+        // The document info is the screen's own details card, the review body owns
+        // the Smart sheet, and the strip that opens it lives in the form column,
+        // so the wiring spans three files.
         val overlayStatesSource = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
                 "content/PostScanReviewDraftStates.kt"
@@ -50,34 +46,16 @@ class PostScanSmartPrefillTest {
         assertTrue(
             contentSource.contains("onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true }")
         )
-        assertTrue(screenContentSource.contains("onDocumentInfo = { sheets.showDetailsSheet = true }"))
+        // The document info is on the screen, not behind an overflow entry.
+        assertTrue(formColumnSource.contains("PostScanReviewSummary("))
+        assertTrue(contentSource.contains("onNameChange = { draft.name = it }"))
         // The strip has exactly one destination, and it is the Smart sheet.
         assertTrue(formColumnSource.contains("onOpenSheet = actions.onOpenSmartSheet"))
         assertFalse(formColumnSource.contains("onDocumentInfo"))
     }
 
     @Test
-    fun `post scan review propagates the live draft title into the scaffold`() {
-        val contentSource = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
-                "content/PostScanReviewContent.kt"
-        )
-        val screenContentSource = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
-                "PostScanReviewScreenContent.kt"
-        )
-
-        assertTrue(contentSource.contains("onDraftNameChanged(draft.name)"))
-        assertTrue(screenContentSource.contains("onDraftNameChanged = { name -> draftName = name }"))
-        // The title is the name Save would write, never an unapplied suggestion.
-        assertTrue(
-            screenContentSource.contains("baselineName = document?.displayName")
-        )
-        assertFalse(screenContentSource.contains("preSaveHeaderSuggestedName ="))
-    }
-
-    @Test
-    fun `the smart strip can apply the suggested name without opening the sheet`() {
+    fun `the smart strip only opens the review sheet`() {
         val formColumnSource = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
                 "content/PostScanReviewFormColumn.kt"
@@ -87,21 +65,33 @@ class PostScanSmartPrefillTest {
                 "content/PostScanReviewContent.kt"
         )
 
-        assertTrue(formColumnSource.contains("onApplyName = actions.onApplySmartName"))
-        assertTrue(contentSource.contains("draft.smartNameConfirmed = true"))
+        assertFalse(formColumnSource.contains("onApplyName = actions.onApplySmartName"))
+        assertFalse(contentSource.contains("draft.smartNameConfirmed = true"))
     }
 
     @Test
-    fun `a late OCR result never moves the draft once saving has started`() {
+    fun `a late OCR result never auto applies into the draft`() {
         val contentSource = source(
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
                 "content/PostScanReviewContent.kt"
         )
 
-        // Save snapshots the draft name at the tap; auto-apply must not move it
-        // afterwards, or the title would show a name the save is not writing.
-        assertTrue(contentSource.contains("if (isSaving) return@LaunchedEffect"))
-        assertTrue(contentSource.contains("isSaving = state.isSaving"))
+        assertFalse(contentSource.contains("PostScanSmartAutoApplyEffect"))
+        assertFalse(contentSource.contains("PostScanAutoApplyPolicy"))
+    }
+
+    @Test
+    fun `manual folder picker does not dismiss an unresolved Smart name review`() {
+        val overlaysSource = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/" +
+                "content/PostScanReviewOverlays.kt"
+        )
+        val pickerBlock = overlaysSource.substringAfter("onPickFolder = { folderId ->")
+            .substringBefore("onCreateFolderClick")
+
+        assertTrue(pickerBlock.contains("draft.selectedFolderId = folderId"))
+        assertFalse(pickerBlock.contains("draft.smartSuggestionState"))
+        assertFalse(pickerBlock.contains("draft.smartNameDecision"))
     }
 
     @Test
@@ -426,14 +416,12 @@ class PostScanSmartPrefillTest {
                 "content/PostScanReviewOverlays.kt"
         )
 
-        // Rejecting reverts the draft AND ignores the suggestion (both keys) so it
-        // does not return in Detail.
+        // Rejecting the name leaves a possible folder proposal undecided.
         assertTrue(source.contains("DocumentDetailAction.IgnoreSmartSuggestion("))
         assertTrue(source.contains("suggestedName = suggestedName"))
-        // The raw suggested folder name, not the one the visibility gate filtered.
         assertTrue(
             overlaysSource.contains(
-                "actions.onIgnoreSmartSuggestion(suggestion.folderName, suggestion.name)"
+                "actions.onIgnoreSmartSuggestion(null, suggestion.name)"
             )
         )
         assertTrue(
@@ -602,33 +590,33 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
-    fun `auto-applied and still matching with no sheet decision is unreviewed`() {
+    fun `an unresolved suggestion is deferred regardless of a matching draft`() {
         assertEquals(
-            SmartOutcome.AUTO_APPLIED_UNREVIEWED,
+            SmartOutcome.DEFERRED,
             outcome(autoApplied = true, sheetDecision = PostScanSheetDecision.None, draftMatches = true)
         )
     }
 
     @Test
-    fun `auto-applied then edited outside the sheet is corrected`() {
+    fun `an unresolved suggestion is deferred regardless of draft edits`() {
         assertEquals(
-            SmartOutcome.CORRECTED,
+            SmartOutcome.DEFERRED,
             outcome(autoApplied = true, sheetDecision = PostScanSheetDecision.None, draftMatches = false)
         )
     }
 
     @Test
-    fun `not auto-applied but draft matches is unreviewed`() {
+    fun `a matching draft is not implicit consent`() {
         assertEquals(
-            SmartOutcome.AUTO_APPLIED_UNREVIEWED,
+            SmartOutcome.DEFERRED,
             outcome(autoApplied = false, sheetDecision = PostScanSheetDecision.None, draftMatches = true)
         )
     }
 
     @Test
-    fun `shown, not used, no decision is implicit ignore`() {
+    fun `shown but not reviewed is deferred`() {
         assertEquals(
-            SmartOutcome.IGNORED_IMPLICIT,
+            SmartOutcome.DEFERRED,
             outcome(autoApplied = false, sheetDecision = PostScanSheetDecision.None, draftMatches = false)
         )
     }

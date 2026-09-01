@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
 import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestion
 
@@ -16,27 +17,15 @@ internal data class PostScanReviewFormState(
     val isSaving: Boolean,
     val isNameValid: Boolean,
     val stripRole: PostScanSmartStripRole,
-    val suggestion: PostScanSmartSuggestion,
-    /** The suggested name is in the draft — auto-applied or accepted from the strip. */
-    val smartNameApplied: Boolean,
-    val stripProposedFolderName: String?,
-    val showOcrRecovery: Boolean,
-    val dueDateValue: String?,
-    val dueDateIsSuggested: Boolean
+    /** Name and folder are the values the review saves. */
+    val info: PostScanDocumentInfo
 )
 
 /** Every way out of the review body. */
 internal data class PostScanReviewFormActions(
-    val onOpenFullPreview: () -> Unit,
-    val onOpenOcrTextViewer: () -> Unit,
     val onOpenSmartSheet: () -> Unit,
-    val onApplySmartName: () -> Unit,
-    val onRetryOcr: () -> Unit,
-    val onContinueOcrManually: () -> Unit,
-    val onShare: () -> Unit,
-    val onAddReminder: () -> Unit,
-    val onSign: () -> Unit,
-    val onDueDateClick: () -> Unit,
+    val onNameChange: (String) -> Unit,
+    val onFolderClick: () -> Unit,
     val onSave: () -> Unit,
     val onDiscard: () -> Unit
 )

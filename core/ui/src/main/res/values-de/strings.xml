@@ -69,7 +69,7 @@
     <string name="document_date">Dokumentdatum: %1$s</string>
     <string name="sort_document_date_desc">Dokumentdatum: neueste zuerst</string>
     <string name="sort_document_date_asc">Dokumentdatum: &#228;lteste zuerst</string>
-    <string name="post_scan_review_short_title">Prüfen</string>
+    <string name="post_scan_review_short_title">Dokument prüfen</string>
     <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
     <string name="detail_action_open_externally">Extern öffnen</string>
@@ -243,13 +243,6 @@
     <string name="ocr_status_no_text_body">BeamDocs hat keinen lesbaren Text gefunden. Du kannst OCR erneut versuchen oder das Dokument manuell organisieren.</string>
     <string name="ocr_status_failed_body">Die Texterkennung konnte diesen Scan nicht lesen. Versuche OCR erneut oder fahre manuell fort.</string>
     <string name="ocr_retry">OCR erneut versuchen</string>
-    <string name="ocr_continue_manually">Manuell fortfahren</string>
-    <string name="ocr_recovery_no_text_title">Kein lesbarer Text gefunden</string>
-    <string name="ocr_recovery_no_text_body">Du kannst den Scan trotzdem speichern und organisieren. Versuche OCR erneut, wenn das Dokument Text enthalten sollte, oder lege Name und Ordner manuell fest.</string>
-    <string name="ocr_recovery_failed_title">Texterkennung braucht Aufmerksamkeit</string>
-    <string name="ocr_recovery_failed_body">OCR wurde für dieses Dokument nicht abgeschlossen. Du kannst es erneut versuchen oder Name und Ordner manuell festlegen.</string>
-    <string name="ocr_recovery_partial_title">Ein Teil des Textes wurde gelesen</string>
-    <string name="ocr_recovery_partial_body">BeamDocs hat Textfragmente gefunden, aber Smart-Vorschläge warten auf zuverlässigeres OCR. Du kannst OCR erneut versuchen oder manuell fortfahren.</string>
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
     <string name="ocr_text_show">OCR-Text anzeigen</string>
     <string name="ocr_text_chip_label">OCR-Text</string>
@@ -384,7 +377,6 @@
     <!-- PDF Signatures -->
     <string name="sign_document_action">Dokument signieren</string>
     <string name="sign_document_action_short">Signieren</string>
-    <string name="post_scan_action_save_and_sign">Speichern &amp; signieren</string>
     <string name="sign_document_title">Dokument signieren</string>
     <string name="add_signature_prompt">Füge deine Unterschrift hinzu, um dieses PDF lokal zu signieren.</string>
     <string name="signature_first_time_body">Scanne sie oder wähle einmal ein Foto. Unterschrift und PDF bleiben auf diesem Gerät.</string>
@@ -552,7 +544,6 @@
     <string name="scan_pages_remaining">%1$d von %2$d kostenlosen Scan-Seiten in diesem Monat übrig</string>
     <string name="scanner_loading">Scanner wird vorbereitet…</string>
     <string name="import_original_unchanged">Die Originaldatei bleibt unverändert. BeamDocs speichert eine lokale Kopie.</string>
-    <string name="save_sign_later">Speichern und später unterschreiben</string>
     <string name="quick_filter_recent">Letzte</string>
     <string name="quick_filter_this_month">Diesen Monat</string>
     <string name="quick_filter_invoices">Rechnungen</string>
@@ -573,7 +564,6 @@
     <string name="post_scan_action_add_reminder">Erinnern</string>
     <string name="post_scan_action_document_info">Dokumentinfo</string>
     <string name="post_scan_action_discard">Verwerfen</string>
-    <string name="post_scan_due_date_add">Termin hinzufügen</string>
     <string name="post_scan_more_actions">Weitere Aktionen</string>
     <string name="post_scan_preview_hint">Tippen, um die Vorschau zu öffnen</string>
     <string name="post_scan_discard_title">Scan verwerfen?</string>
@@ -586,7 +576,8 @@
     <string name="review_folder_label">Ordner</string>
     <string name="review_folder_picker_title">Ordner auswählen</string>
     <string name="smart_auto_prefill_title">Automatisch vorgeschlagen</string>
-    <string name="smart_postscan_title">BeamDocs hat Vorschl&#228;ge gefunden</string>
+    <string name="smart_postscan_title">BeamDocs hat einen Namensvorschlag</string>
+    <string name="smart_postscan_banner_body">Vor dem Speichern prüfen.</string>
     <string name="smart_no_strong_suggestion">Kein starker Vorschlag</string>
     <string name="smart_create_folder">Ordner erstellen</string>
     <string name="reminder_sheet_title">Termin hinzufügen</string>

@@ -62,7 +62,12 @@ class DocumentDetailFolderCommands @Inject constructor(
     }
 
     private suspend fun applyMove(input: FolderLearningInput) {
-        recordFolderLearning.moveAndRecord(input, demoteBeforeMove = false)
+        // This is the generic overflow move, not a response to a visible Smart
+        // proposal. Its rule id must never reach the learner as a demotion cue.
+        recordFolderLearning.moveAndRecord(
+            input.copy(preferredFolderMemoryRuleId = null),
+            demoteBeforeMove = false
+        )
     }
 
     private suspend fun runFolderCommand(
@@ -96,7 +101,8 @@ sealed interface DetailFolderCommandResult {
  */
 internal fun DocumentDetailUiModel.toFolderLearningInput(
     category: String?,
-    selectedFolderId: Long?
+    selectedFolderId: Long?,
+    visibleFolderMemoryRuleId: String? = null
 ) = FolderLearningInput(
     documentId = id,
     category = category,
@@ -105,5 +111,5 @@ internal fun DocumentDetailUiModel.toFolderLearningInput(
     confidence = analysisConfidence,
     selectedFolderId = selectedFolderId,
     preferredFolderId = preferredFolderId,
-    preferredFolderMemoryRuleId = preferredFolderMemoryRuleId
+    preferredFolderMemoryRuleId = visibleFolderMemoryRuleId
 )

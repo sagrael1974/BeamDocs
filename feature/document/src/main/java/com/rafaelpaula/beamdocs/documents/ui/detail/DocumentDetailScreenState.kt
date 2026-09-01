@@ -51,10 +51,8 @@ internal class DocumentDetailOverlayState {
  *
  * Signing happens on the detail screen itself (no separate destination):
  * [signingMode] flips the bottom slot and overlays the interactive signature
- * onto the same shared PDF viewer. [signingCameFromPostScan] records which
- * intent armed the session — post-scan "Save & sign" returns to the documents
- * list on success, in-detail signing swaps the viewer to the signed copy — and
- * [showSignatureSources] drives the draw/saved/gallery/photo picker.
+ * onto the same shared PDF viewer, and [showSignatureSources] drives the
+ * draw/saved/gallery/photo picker.
  *
  * Remembered with the document id as key, as the three originals were: a new
  * document must not inherit an armed signing session.
@@ -62,6 +60,5 @@ internal class DocumentDetailOverlayState {
 @Stable
 internal class DocumentDetailSigningState {
     var signingMode by mutableStateOf(false)
-    var signingCameFromPostScan by mutableStateOf(false)
     var showSignatureSources by mutableStateOf(false)
 }

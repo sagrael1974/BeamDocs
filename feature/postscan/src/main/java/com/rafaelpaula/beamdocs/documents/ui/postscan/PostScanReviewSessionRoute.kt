@@ -42,8 +42,6 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
-import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.DisabledSessionActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSessionDiscardDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionButtonLabel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionPreviewCard
@@ -53,7 +51,6 @@ fun PostScanReviewSessionRoute(
     sessionId: String,
     navigation: PostScanReviewNavigation,
     reviewController: DocumentDetailController,
-    reminderNotificationHost: ReminderNotificationHost,
     lifecycle: PostScanReviewLifecycle = PostScanReviewLifecycle(),
     onHandoffPreviewReady: (bitmap: Bitmap, pageCount: Int) -> Unit = { _, _ -> },
     viewModel: PostScanReviewSessionViewModel = hiltViewModel()
@@ -97,8 +94,7 @@ fun PostScanReviewSessionRoute(
                 onReady = reportReady
             ),
             preSaveHeaderSeed = uiState.preSaveHeaderRecognition.toSeed(finalizedDocumentId),
-            controller = reviewController,
-            reminderNotificationHost = reminderNotificationHost
+            controller = reviewController
         )
         return
     }
@@ -124,9 +120,6 @@ private fun PostScanReviewNavigation.completingSession(
     onNavigateToDocuments = { viewModel.completeFinalizedReview(onNavigateToDocuments) },
     onNavigateToPaywall = { source ->
         viewModel.completeFinalizedReview { onNavigateToPaywall(source) }
-    },
-    onNavigateToSignDocument = { documentId ->
-        viewModel.completeFinalizedReview { onNavigateToSignDocument(documentId) }
     }
 )
 
@@ -326,8 +319,6 @@ private fun PostScanSessionBody(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
-        DisabledSessionActions()
 
         if (uiState.mode == PostScanReviewSessionMode.FinalizeFailed) {
             Button(

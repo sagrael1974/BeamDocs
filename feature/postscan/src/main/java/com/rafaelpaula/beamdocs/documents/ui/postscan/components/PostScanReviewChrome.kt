@@ -15,32 +15,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
-import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanOverflowMenu
 
-/** The review's top bar. The overflow menu only exists once the document loaded. */
+/**
+ * The review's top bar stays neutral: the editable document name belongs in the
+ * review form, so it is never repeated in the app bar.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PostScanReviewTopBar(
-    recognizedName: String?,
-    showActions: Boolean,
-    onBack: () -> Unit,
-    onAddReminder: () -> Unit,
-    onPrint: () -> Unit,
-    onDocumentInfo: () -> Unit,
-    onDiscard: () -> Unit
+    onBack: () -> Unit
 ) {
     val palette = postScanPalette()
     TopAppBar(
         title = {
             Text(
-                text = recognizedName ?: stringResource(R.string.post_scan_review_short_title),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = stringResource(R.string.post_scan_review_short_title)
             )
         },
         navigationIcon = {
@@ -51,16 +44,6 @@ internal fun PostScanReviewTopBar(
                 )
             }
         },
-        actions = {
-            if (showActions) {
-                PostScanOverflowMenu(
-                    onAddReminder = onAddReminder,
-                    onPrint = onPrint,
-                    onDocumentInfo = onDocumentInfo,
-                    onDiscard = onDiscard
-                )
-            }
-        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = palette.bg,
             titleContentColor = palette.text,
@@ -68,24 +51,6 @@ internal fun PostScanReviewTopBar(
         )
     )
 }
-
-/**
- * The name the review would save right now — the draft, or the document's own
- * name before anything was applied.
- *
- * Deliberately *not* a place for an unapplied Smart suggestion. The review has no
- * inline name field, so this title is the only name the user sees; showing a
- * recognized-but-unapplied name here made the screen promise a rename that Save
- * never performed. A suggestion is offered by the Smart strip, and only becomes
- * the title once it has actually been applied to the draft.
- */
-internal fun postScanReviewTopBarTitle(
-    draftName: String?,
-    baselineName: String?
-): String? = draftName.cleanTopBarTitle() ?: baselineName.cleanTopBarTitle()
-
-private fun String?.cleanTopBarTitle(): String? =
-    this?.trim()?.takeIf { it.isNotEmpty() }
 
 /**
  * The sticky Save bar is scaffold content, not `bottomBar`, so the Scaffold

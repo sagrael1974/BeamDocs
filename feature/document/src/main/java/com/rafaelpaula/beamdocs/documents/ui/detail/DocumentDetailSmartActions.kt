@@ -20,21 +20,6 @@ class DocumentDetailSmartActions @Inject constructor(
     private val errorTracker: ErrorTracker
 ) {
 
-    suspend fun applySmartName(
-        events: DocumentDetailEventEmitter,
-        doc: DocumentDetailUiModel,
-        name: String
-    ) = smartOrganization.applySmartName(doc, name)
-        .emitOutcome(events, "apply_smart_name_failed")
-
-    suspend fun applySmartFolder(
-        events: DocumentDetailEventEmitter,
-        doc: DocumentDetailUiModel,
-        folderName: String,
-        category: String?
-    ) = smartOrganization.applySmartFolder(doc, folderName, category)
-        .emitOutcome(events, "apply_smart_folder_failed")
-
     suspend fun applyEditedSuggestion(
         events: DocumentDetailEventEmitter,
         doc: DocumentDetailUiModel,
@@ -58,18 +43,6 @@ class DocumentDetailSmartActions @Inject constructor(
             events = events,
             failureCode = "ignore_smart_suggestion_failed",
             failureMessage = null,
-            appliedEvent = null
-        )
-
-    suspend fun applySuggestedName(
-        events: DocumentDetailEventEmitter,
-        doc: DocumentDetailUiModel,
-        name: String
-    ) = smartOrganization.applySuggestedName(doc, name)
-        .emitOutcome(
-            events = events,
-            failureCode = "rename_document_failed",
-            failureMessage = R.string.error_rename_failed,
             appliedEvent = null
         )
 

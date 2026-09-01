@@ -81,7 +81,11 @@ class DocumentSmartOrganizationCommands @Inject constructor(
                 proposed
             ) ?: return@runCommand SmartOrganizationResult.NoOp
             recordFolderLearning.moveAndRecord(
-                doc.toFolderLearningInput(effectiveCategory, targetFolderId),
+                doc.toFolderLearningInput(
+                    category = effectiveCategory,
+                    selectedFolderId = targetFolderId,
+                    visibleFolderMemoryRuleId = doc.preferredFolderMemoryRuleId
+                ),
                 demoteBeforeMove = true
             )
             if (category != null && category != doc.category) {
@@ -139,7 +143,11 @@ class DocumentSmartOrganizationCommands @Inject constructor(
 
         if (targetFolderId != null) {
             recordFolderLearning.moveAndRecord(
-                doc.toFolderLearningInput(effectiveCategory, targetFolderId),
+                doc.toFolderLearningInput(
+                    category = effectiveCategory,
+                    selectedFolderId = targetFolderId,
+                    visibleFolderMemoryRuleId = doc.preferredFolderMemoryRuleId
+                ),
                 demoteBeforeMove = true
             )
         }

@@ -156,16 +156,14 @@ internal enum class PostScanSmartStripRole { Hidden, Smart }
  * leaves [None] (Slice 3 §5). Consumed by outcome computation (Slice 3) and the
  * sheet's three actions (Slice 6).
  */
-internal enum class PostScanSheetDecision { None, Confirmed, Corrected, Rejected }
+enum class PostScanSheetDecision { None, Confirmed, Corrected, Rejected }
 
 /**
  * Maps one field's review state to its [SmartOutcome] (Slice 3 §4).
  *
  * Same rules for name and folder. Merely opening the sheet is not consent:
  * [PostScanSheetDecision.None] means no sheet decision was taken, so the outcome
- * falls back to what auto-apply and the draft imply. Seeing a suggestion and not
- * using it is silenced ([IGNORED_IMPLICIT]) but never punished as a full reject
- * (principle 8).
+ * is a transient deferral. Saving it must not persist a Smart decision.
  */
 internal fun postScanFieldOutcome(
     hadVisibleSuggestion: Boolean,
@@ -178,16 +176,7 @@ internal fun postScanFieldOutcome(
         PostScanSheetDecision.Confirmed -> SmartOutcome.CONFIRMED
         PostScanSheetDecision.Corrected -> SmartOutcome.CORRECTED
         PostScanSheetDecision.Rejected -> SmartOutcome.REJECTED
-        PostScanSheetDecision.None -> when {
-            // Auto-applied and still matching: accepted in silence.
-            autoApplied && draftMatchesSuggestion -> SmartOutcome.AUTO_APPLIED_UNREVIEWED
-            // Auto-applied but the draft was edited elsewhere (e.g. Dokumentinfo).
-            autoApplied -> SmartOutcome.CORRECTED
-            // Not auto-applied, draft happens to equal it: still silent acceptance.
-            draftMatchesSuggestion -> SmartOutcome.AUTO_APPLIED_UNREVIEWED
-            // Shown, not used, no decision: silence it without a hard reject.
-            else -> SmartOutcome.IGNORED_IMPLICIT
-        }
+        PostScanSheetDecision.None -> SmartOutcome.DEFERRED
     }
 }
 

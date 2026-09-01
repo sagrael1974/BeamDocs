@@ -31,8 +31,6 @@ internal class DocumentTransitionCoordinator : ViewModel() {
 
     private var pendingReminderSheetDocumentId: Long? by mutableStateOf(null)
 
-    private var pendingSigningDocumentId: Long? by mutableStateOf(null)
-
     private var pendingSignedCopyToastDocumentId: Long? by mutableStateOf(null)
 
     private var placedSourceThumbnailKeys: Set<DocumentSharedKey> by mutableStateOf(emptySet())
@@ -45,7 +43,6 @@ internal class DocumentTransitionCoordinator : ViewModel() {
         this.thumbnailHandoff = thumbnailHandoff
         reverseTransitionUsesSharedThumbnail = false
         pendingReminderSheetDocumentId = null
-        pendingSigningDocumentId = null
         chromeState = DocumentFlowChromeState.EnteringDetail
     }
 
@@ -117,32 +114,10 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     }
 
     /**
-     * Post-scan "Sign now" saves the document and then hands off to Detail, which
-     * owns the only signing surface. This carries the "arm signing on arrival"
-     * intent across that navigation, the same one-shot way the reminder sheet does.
-     */
-    fun requestSigning(documentId: Long) {
-        pendingSigningDocumentId = documentId
-    }
-
-    fun shouldStartSigning(documentId: Long): Boolean =
-        pendingSigningDocumentId == documentId
-
-    fun consumeSigningRequest(documentId: Long) {
-        if (pendingSigningDocumentId == documentId) {
-            pendingSigningDocumentId = null
-        }
-    }
-
-    fun clearSigningRequest() {
-        pendingSigningDocumentId = null
-    }
-
-    /**
      * A signed copy was just saved. The confirmation snackbar belongs on the destination
-     * the user lands on (documents list after post-scan, the signed copy in detail) — not
-     * on the signing surface that is being torn down — so it rides across the navigation
-     * as a one-shot, the same way [requestSigning] carries the "arm signing" intent.
+     * the user lands on (the signed copy in detail) — not on the signing surface that
+     * is being torn down — so it rides across the navigation as a one-shot, the same
+     * way the reminder-sheet request does.
      */
     fun requestSignedCopyToast(documentId: Long) {
         pendingSignedCopyToastDocumentId = documentId

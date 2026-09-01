@@ -11,13 +11,6 @@
     <string name="ocr_status_no_text_body">O BeamDocs não encontrou texto legível. Você pode tentar o OCR novamente ou organizar o documento manualmente.</string>
     <string name="ocr_status_failed_body">O reconhecimento de texto não conseguiu ler este scan. Tente o OCR novamente ou continue manualmente.</string>
     <string name="ocr_retry">Repetir OCR</string>
-    <string name="ocr_continue_manually">Continuar manualmente</string>
-    <string name="ocr_recovery_no_text_title">Nenhum texto legível encontrado</string>
-    <string name="ocr_recovery_no_text_body">Você ainda pode salvar e organizar o scan. Tente o OCR novamente se o documento deveria conter texto, ou defina nome e pasta manualmente.</string>
-    <string name="ocr_recovery_failed_title">O reconhecimento de texto precisa de atenção</string>
-    <string name="ocr_recovery_failed_body">O OCR não terminou para este documento. Você pode tentar novamente agora ou manter nome e pasta manualmente.</string>
-    <string name="ocr_recovery_partial_title">Parte do texto foi lida</string>
-    <string name="ocr_recovery_partial_body">O BeamDocs encontrou fragmentos de texto, mas as sugestões Smart aguardam um OCR mais confiável. Você pode tentar o OCR novamente ou continuar manualmente.</string>
     <string name="no_documents_title">Nenhum documento</string>
     <string name="loading">Carregando…</string>
     <string name="saving">Salvando…</string>
@@ -306,7 +299,6 @@
     <string name="no_folder">Sem pasta</string>
     <string name="sign_document_action">Assinar documento</string>
     <string name="sign_document_action_short">Assinar</string>
-    <string name="post_scan_action_save_and_sign">Salvar e assinar</string>
     <string name="sign_document_title">Assinar documento</string>
     <string name="add_signature_prompt">Adicione sua assinatura para assinar este PDF localmente.</string>
     <string name="signature_saved_locally">Assinatura salva carregada. Arraste para ajustar a posição.</string>
@@ -432,7 +424,6 @@
     <string name="import_pdf">Importar PDF</string>
     <string name="scanner_loading">Preparando scanner…</string>
     <string name="import_original_unchanged">O arquivo original permanece inalterado. BeamDocs salva uma cópia local.</string>
-    <string name="save_sign_later">Salvar e assinar mais tarde</string>
     <string name="quick_filter_recent">Recentes</string>
     <string name="quick_filter_this_month">Este mês</string>
     <string name="quick_filter_invoices">Faturas</string>
@@ -488,7 +479,6 @@
     <string name="post_scan_action_more">Mais</string>
     <string name="post_scan_action_document_info">Informações do documento</string>
     <string name="post_scan_action_discard">Descartar</string>
-    <string name="post_scan_due_date_add">Adicionar data</string>
     <string name="reminder_sheet_title">Adicionar data</string>
     <string name="reminder_edit_title">Editar data</string>
     <string name="reminder_sheet_body">Guarde uma data local para este documento. O BeamDocs pode lembrar cerca de um dia antes.</string>

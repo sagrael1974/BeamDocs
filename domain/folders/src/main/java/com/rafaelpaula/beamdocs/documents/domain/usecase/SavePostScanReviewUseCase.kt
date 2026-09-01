@@ -44,7 +44,7 @@ class SavePostScanReviewUseCase @Inject constructor(
             }
             recordSmartOutcome(input.documentId, input.nameOutcome, input.nameOutcomeFingerprintKeys)
             recordSmartOutcome(input.documentId, input.folderOutcome, input.folderOutcomeFingerprintKeys)
-            if (input.nameOutcome != PostScanSmartOutcome.NONE || input.folderOutcome != PostScanSmartOutcome.NONE) {
+            if (input.nameOutcome.isResolved || input.folderOutcome.isResolved) {
                 documentsRepository.updateSmartMetadata(input.documentId, input.category, null)
             }
 
@@ -89,7 +89,7 @@ class SavePostScanReviewUseCase @Inject constructor(
         outcome: PostScanSmartOutcome,
         fingerprintKeys: List<String>
     ) {
-        if (outcome == PostScanSmartOutcome.NONE) return
+        if (!outcome.isResolved) return
         when (outcome) {
             PostScanSmartOutcome.AUTO_APPLIED_UNREVIEWED,
             PostScanSmartOutcome.CONFIRMED ->
@@ -98,7 +98,8 @@ class SavePostScanReviewUseCase @Inject constructor(
             PostScanSmartOutcome.CORRECTED,
             PostScanSmartOutcome.REJECTED ->
                 fingerprintKeys.forEach { settingsRepository.recordSmartSuggestionIgnored(documentId, it) }
-            PostScanSmartOutcome.NONE -> Unit
+            PostScanSmartOutcome.NONE,
+            PostScanSmartOutcome.DEFERRED -> Unit
         }
         outcome.shadowEvent()?.let(smartNamingShadowStatsRecorder::recordEvent)
     }
@@ -115,7 +116,8 @@ class SavePostScanReviewUseCase @Inject constructor(
         PostScanSmartOutcome.IGNORED_IMPLICIT -> SmartNamingShadowEvent.AUTO_IGNORED
         PostScanSmartOutcome.CORRECTED -> SmartNamingShadowEvent.EDITED
         PostScanSmartOutcome.REJECTED -> SmartNamingShadowEvent.IGNORED
-        PostScanSmartOutcome.NONE -> null
+        PostScanSmartOutcome.NONE,
+        PostScanSmartOutcome.DEFERRED -> null
     }
 }
 
@@ -152,9 +154,13 @@ sealed interface PostScanReviewResult {
 
 enum class PostScanSmartOutcome {
     NONE,
+    DEFERRED,
     AUTO_APPLIED_UNREVIEWED,
     IGNORED_IMPLICIT,
     CONFIRMED,
     CORRECTED,
     REJECTED
 }
+
+private val PostScanSmartOutcome.isResolved: Boolean
+    get() = this != PostScanSmartOutcome.NONE && this != PostScanSmartOutcome.DEFERRED

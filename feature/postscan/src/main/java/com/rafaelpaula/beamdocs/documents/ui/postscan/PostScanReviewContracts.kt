@@ -10,8 +10,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
 data class PostScanReviewNavigation(
     val onNavigateBack: () -> Unit,
     val onNavigateToDocuments: () -> Unit,
-    val onNavigateToPaywall: (source: String) -> Unit,
-    val onNavigateToSignDocument: (documentId: Long) -> Unit
+    val onNavigateToPaywall: (source: String) -> Unit
 )
 
 /** What the host wants to hear about while the review runs. */
@@ -32,7 +31,8 @@ data class PostScanReviewSaveRequest(
     val name: String,
     val folderId: Long?,
     val requiresSignature: Boolean,
-    val signNow: Boolean,
+    val folderLearningCategory: String? = null,
+    val visibleFolderMemoryRuleId: String? = null,
     val visibleSuggestedName: String?,
     val proposedFolderName: String?,
     val folderSuggestionName: String?,
@@ -43,16 +43,11 @@ data class PostScanReviewSaveRequest(
 /** What the review can do. Every entry is served by the route. */
 data class PostScanReviewActions(
     val onBack: () -> Unit,
-    val onRetryOcr: () -> Unit,
-    val onShare: () -> Unit,
-    val onPrint: () -> Unit,
     val onDiscard: () -> Unit,
     val onSave: (PostScanReviewSaveRequest) -> Unit,
     val onCreateFolder: (name: String) -> Unit,
     val onFolderCreatedConsumed: () -> Unit,
     val onIgnoreSmartSuggestion: (proposedFolderName: String?, suggestedName: String?) -> Unit,
-    val onSaveReminder: (draft: PostScanReminderDraft) -> Unit,
-    val onDeleteReminder: (reminderId: String) -> Unit,
     val onRequestDiscardConfirmation: () -> Unit,
     val onDismissDiscardConfirmation: () -> Unit,
     val onReady: () -> Unit
@@ -77,7 +72,8 @@ internal fun PostScanReviewSaveRequest.toAction() = DocumentDetailAction.SavePos
     name = name,
     folderId = folderId,
     requiresSignature = requiresSignature,
-    signNow = signNow,
+    folderLearningCategory = folderLearningCategory,
+    visibleFolderMemoryRuleId = visibleFolderMemoryRuleId,
     folderSuggestionName = folderSuggestionName,
     proposedFolderName = proposedFolderName,
     visibleSuggestedName = visibleSuggestedName,

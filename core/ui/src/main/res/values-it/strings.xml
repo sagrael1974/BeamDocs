@@ -79,13 +79,6 @@
     <string name="ocr_status_no_text_body">BeamDocs non ha trovato testo leggibile. Puoi riprovare l?OCR o organizzare il documento manualmente.</string>
     <string name="ocr_status_failed_body">Il riconoscimento del testo non ha potuto leggere questa scansione. Riprova l?OCR o continua manualmente.</string>
     <string name="ocr_retry">Riprova OCR</string>
-    <string name="ocr_continue_manually">Continua manualmente</string>
-    <string name="ocr_recovery_no_text_title">Nessun testo leggibile trovato</string>
-    <string name="ocr_recovery_no_text_body">Puoi comunque salvare e organizzare la scansione. Riprova l?OCR se il documento dovrebbe contenere testo oppure imposta nome e cartella manualmente.</string>
-    <string name="ocr_recovery_failed_title">Il riconoscimento del testo richiede attenzione</string>
-    <string name="ocr_recovery_failed_body">L?OCR non è terminato per questo documento. Puoi riprovare ora o impostare nome e cartella manualmente.</string>
-    <string name="ocr_recovery_partial_title">Parte del testo è stata letta</string>
-    <string name="ocr_recovery_partial_body">BeamDocs ha trovato frammenti di testo, ma i suggerimenti Smart attendono un OCR più affidabile. Puoi riprovare l?OCR o continuare manualmente.</string>
     <string name="back">Indietro</string>
     <string name="confirm">Conferma</string>
     <string name="retry">Riprova</string>
@@ -321,7 +314,6 @@
     <string name="no_folder">Nessuna cartella</string>
     <string name="sign_document_action">Firma documento</string>
     <string name="sign_document_action_short">Firma</string>
-    <string name="post_scan_action_save_and_sign">Salva e firma</string>
     <string name="sign_document_title">Firma documento</string>
     <string name="add_signature_prompt">Aggiungi la tua firma per firmare questo PDF localmente.</string>
     <string name="signature_saved_locally">Firma salvata caricata. Trascinala per regolare la posizione.</string>
@@ -447,7 +439,6 @@
     <string name="import_pdf">Importa PDF</string>
     <string name="scanner_loading">Preparazione scanner…</string>
     <string name="import_original_unchanged">Il file originale resta invariato. BeamDocs salva una copia locale.</string>
-    <string name="save_sign_later">Salva e firma più tardi</string>
     <string name="quick_filter_recent">Recenti</string>
     <string name="quick_filter_this_month">Questo mese</string>
     <string name="quick_filter_invoices">Fatture</string>
@@ -503,7 +494,6 @@
     <string name="post_scan_action_more">Altro</string>
     <string name="post_scan_action_document_info">Info documento</string>
     <string name="post_scan_action_discard">Scarta</string>
-    <string name="post_scan_due_date_add">Aggiungi scadenza</string>
     <string name="reminder_sheet_title">Aggiungi scadenza</string>
     <string name="reminder_edit_title">Modifica scadenza</string>
     <string name="reminder_sheet_body">Salva una scadenza locale per questo documento. BeamDocs pu&#242; ricordartela circa un giorno prima.</string>

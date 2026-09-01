@@ -94,6 +94,26 @@ class SavePostScanReviewUseCaseTest {
     }
 
     @Test
+    fun `deferred name suggestion commits without Smart persistence side effects`() = runTest {
+        whenever(documentsRepository.commitPendingDocumentWithinLimit(7L, DocumentCreationLimit.Free()))
+            .thenReturn(DocumentCreationResult.Committed(7L))
+        whenever(remindersRepository.getDocumentReminders(7L)).thenReturn(emptyList())
+
+        val result = useCase(
+            input(
+                proposedFolderName = null,
+                nameOutcome = PostScanSmartOutcome.DEFERRED,
+                folderOutcome = PostScanSmartOutcome.NONE
+            )
+        )
+
+        assertTrue(result is PostScanReviewResult.Saved)
+        verify(settingsRepository, never()).recordSmartSuggestionAccepted(any(), any())
+        verify(settingsRepository, never()).recordSmartSuggestionIgnored(any(), any())
+        verify(documentsRepository, never()).updateSmartMetadata(any(), any(), any())
+    }
+
+    @Test
     fun `returns failed when a critical write fails`() = runTest {
         doThrow(IllegalStateException("write failed"))
             .whenever(documentsRepository)
@@ -107,7 +127,9 @@ class SavePostScanReviewUseCaseTest {
 
     private fun input(
         folderId: Long? = null,
-        proposedFolderName: String? = "Invoices"
+        proposedFolderName: String? = "Invoices",
+        nameOutcome: PostScanSmartOutcome = PostScanSmartOutcome.CONFIRMED,
+        folderOutcome: PostScanSmartOutcome = PostScanSmartOutcome.CONFIRMED
     ) = PostScanReviewInput(
         documentId = 7L,
         currentName = "Scan",
@@ -119,8 +141,8 @@ class SavePostScanReviewUseCaseTest {
         folderId = folderId,
         requiresSignature = true,
         proposedFolderName = proposedFolderName,
-        nameOutcome = PostScanSmartOutcome.CONFIRMED,
-        folderOutcome = PostScanSmartOutcome.CONFIRMED,
+        nameOutcome = nameOutcome,
+        folderOutcome = folderOutcome,
         nameOutcomeFingerprintKeys = listOf("name-key"),
         folderOutcomeFingerprintKeys = listOf("folder-key"),
         folderLearning = FolderLearningInput(

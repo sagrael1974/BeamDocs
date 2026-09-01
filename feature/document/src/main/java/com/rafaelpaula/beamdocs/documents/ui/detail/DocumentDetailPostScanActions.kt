@@ -57,11 +57,7 @@ class DocumentDetailPostScanActions @Inject constructor(
         val result = postScanReviewCommands.save(inputFor(doc, action))
         when (result) {
             is PostScanReviewResult.Saved -> {
-                if (action.signNow) {
-                    events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
-                } else {
-                    events.send(DocumentDetailEvent.PostScanReviewSaved)
-                }
+                events.send(DocumentDetailEvent.PostScanReviewSaved)
                 recordSaveLearning(
                     scope = scope,
                     doc = doc,
@@ -128,7 +124,11 @@ class DocumentDetailPostScanActions @Inject constructor(
             doc,
             listOfNotNull(action.folderSuggestionName ?: action.proposedFolderName)
         ),
-        folderLearning = doc.toFolderLearningInput(doc.category, selectedFolderId = null),
+        folderLearning = doc.toFolderLearningInput(
+            category = action.folderLearningCategory ?: doc.category,
+            selectedFolderId = null,
+            visibleFolderMemoryRuleId = action.visibleFolderMemoryRuleId
+        ),
         creationLimit = checkDocumentCreationCapacity.resolveLimit()
     )
 
@@ -155,6 +155,7 @@ class DocumentDetailPostScanActions @Inject constructor(
 
     private fun SmartOutcome.toPostScanSmartOutcome(): PostScanSmartOutcome = when (this) {
         SmartOutcome.NONE -> PostScanSmartOutcome.NONE
+        SmartOutcome.DEFERRED -> PostScanSmartOutcome.DEFERRED
         SmartOutcome.AUTO_APPLIED_UNREVIEWED -> PostScanSmartOutcome.AUTO_APPLIED_UNREVIEWED
         SmartOutcome.IGNORED_IMPLICIT -> PostScanSmartOutcome.IGNORED_IMPLICIT
         SmartOutcome.CONFIRMED -> PostScanSmartOutcome.CONFIRMED

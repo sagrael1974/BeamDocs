@@ -173,9 +173,7 @@ private fun rememberInPlaceSigningSession(
             currentPageIndex = state.previewPdfState.visiblePage,
             snackbarHostState = holders.snackbarHostState,
             onExit = { signing.signingMode = false },
-            onSignedCopySaved = { newId ->
-                actions.onSignedCopySaved(newId, signing.signingCameFromPostScan)
-            },
+            onSignedCopySaved = actions.onSignedCopySaved,
             onNavigateToCapacityPaywall = actions.onNavigateToSigningCapacityPaywall
         )
     } else {
@@ -379,19 +377,11 @@ private fun ColumnScope.DetailBottomSlot(
             onSign = {
                 if (signingUi != null) {
                     viewerState.collapseOcr()
-                    // In-detail signing returns to the signed copy, not home.
-                    signing.signingCameFromPostScan = false
                     signing.signingMode = true
                 }
             },
             onReminder = { overlays.showReminderSheet = true },
             onMore = { overlays.showOverflowSheet = true },
-            onApplySmartName = { name ->
-                actions.onAction(DocumentDetailAction.ApplySmartName(name))
-            },
-            onApplySmartFolder = { folderName ->
-                actions.onAction(DocumentDetailAction.ApplySmartFolder(folderName))
-            },
             onReviewSmartSuggestion = { overlays.showSmartEditSheet = true }
         ),
         modifier = Modifier

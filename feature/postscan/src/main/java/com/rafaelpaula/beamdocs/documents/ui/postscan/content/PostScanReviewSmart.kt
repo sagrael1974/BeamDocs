@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -17,7 +16,6 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiPolicy
 import com.rafaelpaula.beamdocs.documents.ui.contract.categoryFolderName
 import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSaveRequest
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanAutoApplyPolicy
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestion
@@ -27,9 +25,6 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanFieldOu
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPolicyAllowsStrip
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartSuggestion
-import com.rafaelpaula.beamdocs.documents.ui.postscan.toDisplayDueDate
-
-private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
 
 /**
  * What Smart proposes for this document, independent of the draft. Every field
@@ -39,6 +34,11 @@ private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
 internal data class PostScanReviewSmart(
     val suggestion: PostScanSmartSuggestion,
     val isProposedNewFolder: Boolean = false,
+    /**
+     * A high-confidence staged-header category may back the category preference
+     * when the user saves before full OCR has populated the document row.
+     */
+    val folderLearningCategory: String? = null,
     /**
      * The learned title is the user's own prior decision (principle 5): highest
      * trust, and it bypasses both the auto-apply gate and the Slice 7 visibility
@@ -96,10 +96,28 @@ internal fun rememberPostScanReviewSmart(
     return PostScanReviewSmart(
         suggestion = suggestion,
         isProposedNewFolder = document.proposedNewFolderCategoryKey != null,
+        folderLearningCategory = preSaveHeaderFolderLearningCategory(
+            categoryKey = preSaveHeaderResult?.categoryKey,
+            isHighConfidence = preSaveHeaderCanAutoFill,
+            ocrStatus = document.ocrStatus
+        ),
         nameIsLearnedTitle = suggestion.name != null &&
             suggestion.name == document.learnedTitleProposal?.trim() &&
             document.canAutoPrefillLearnedTitle
     )
+}
+
+/**
+ * The staged header may fill the category-preference gap only before full OCR
+ * resolves the document. Once OCR reaches a terminal state, its category is
+ * authoritative and must not be replaced by a retained header result.
+ */
+internal fun preSaveHeaderFolderLearningCategory(
+    categoryKey: String?,
+    isHighConfidence: Boolean,
+    ocrStatus: OcrStatus
+): String? = categoryKey?.takeIf {
+    isHighConfidence && (ocrStatus == OcrStatus.PENDING || ocrStatus == OcrStatus.PROCESSING)
 }
 
 /** How the draft and the suggestion together present the review right now. */
@@ -107,17 +125,11 @@ internal data class PostScanReviewPresentation(
     val smart: PostScanReviewSmart,
     val selectedFolder: FolderItem?,
     val suggestedFolderName: String?,
-    val autoSelectableFolderId: Long?,
+    /** Rule whose folder suggestion is currently rendered in this review. */
+    val visibleFolderMemoryRuleId: String?,
     val stripRole: PostScanSmartStripRole,
-    val hasVisibleSmartSuggestion: Boolean,
-    val visibleDueDateSuggestion: DocumentDueDateCandidate?,
-    val dueDateValue: String?,
-    /** True only while the shown date is still the analysis suggestion, not a pick. */
-    val dueDateIsSuggested: Boolean
+    val hasVisibleSmartSuggestion: Boolean
 ) {
-    /** The strip only ever offers a folder while none is picked. */
-    val stripProposedFolderName: String?
-        get() = suggestedFolderName.takeIf { selectedFolder == null }
 }
 
 /**
@@ -131,12 +143,9 @@ internal fun postScanReviewPresentation(
     folders: List<FolderItem>,
     selectedFolderId: Long?,
     smartSuggestionState: PostScanSmartSuggestionState,
-    smartSheetDecision: PostScanSheetDecision,
-    selectedDueDateIso: String?
+    smartNameDecision: PostScanSheetDecision
 ): PostScanReviewPresentation {
     val suggestion = smart.suggestion
-    val visibleDueDateSuggestion = document.dueDateCandidate
-        ?.takeIf { it.confidence >= VISIBLE_DUE_DATE_CONFIDENCE }
     // Slice 7: the same persisted-suggestion visibility gate as Detail, so a
     // suggestion the user already ignored/accepted (matching fingerprint) does not
     // reappear here.
@@ -153,17 +162,25 @@ internal fun postScanReviewPresentation(
             acceptedFingerprintKeys = document.acceptedSmartFingerprintKeys
         )
     )
+    val canShowFolderProposal = document.ocrStatus != OcrStatus.DONE ||
+        smartUiDecision.folder.isVisible
     return PostScanReviewPresentation(
         smart = smart,
         selectedFolder = folders.firstOrNull { it.id == selectedFolderId },
+        // A proposal stays visibly distinct from a selected folder. It opens the
+        // existing review sheet and is never selected or created implicitly.
         suggestedFolderName = suggestion.folderName
-            ?.takeIf { postScanAllowsProposedFolder(smartSuggestionState) },
-        autoSelectableFolderId = PostScanAutoApplyPolicy
-            .postScanAutoSelectableFolderId(suggestion, folders),
-        // One strip, two presentation states, one destination (the Smart sheet).
+            ?.takeIf { selectedFolderId == null }
+            ?.takeIf { postScanAllowsProposedFolder(smartSuggestionState) }
+            ?.takeIf { canShowFolderProposal },
+        visibleFolderMemoryRuleId = document.preferredFolderMemoryRuleId
+            ?.takeIf { suggestion.folderName != null }
+            ?.takeIf { selectedFolderId == null }
+            ?.takeIf { postScanAllowsProposedFolder(smartSuggestionState) }
+            ?.takeIf { canShowFolderProposal },
         stripRole = postScanSmartStripRole(
             state = smartSuggestionState,
-            sheetDecision = smartSheetDecision,
+            sheetDecision = smartNameDecision,
             policyAllowsStrip = postScanPolicyAllowsStrip(
                 policyShouldShow = smartUiDecision.shouldShow,
                 ocrDone = document.ocrStatus == OcrStatus.DONE,
@@ -176,16 +193,7 @@ internal fun postScanReviewPresentation(
                 suggestion.namePrivacyKeptPrivate
         ),
         hasVisibleSmartSuggestion = suggestion.hasAnything ||
-            suggestion.namePrivacyKeptPrivate,
-        visibleDueDateSuggestion = visibleDueDateSuggestion,
-        // The persisted reminder sits between the draft echo and the analysis suggestion: the echo
-        // shows an edit before the write lands, and the reminder keeps the row after a reload.
-        dueDateValue = selectedDueDateIso?.toDisplayDueDate()
-            ?: document.reminder?.formattedDueDate
-            ?: visibleDueDateSuggestion?.dueDate?.toDisplayDueDate(),
-        dueDateIsSuggested = selectedDueDateIso == null &&
-            document.reminder == null &&
-            visibleDueDateSuggestion != null
+            suggestion.namePrivacyKeptPrivate
     )
 }
 
@@ -198,44 +206,33 @@ internal fun postScanSaveRequest(
     draftName: String,
     selectedFolderId: Long?,
     requiresSignature: Boolean,
-    signNow: Boolean,
     smart: PostScanReviewSmart,
     presentation: PostScanReviewPresentation,
     smartSuggestionState: PostScanSmartSuggestionState,
-    smartSheetDecision: PostScanSheetDecision,
-    smartNameAutoApplied: Boolean,
-    smartNameConfirmed: Boolean,
-    smartFolderAutoApplied: Boolean
+    smartNameDecision: PostScanSheetDecision,
+    smartFolderDecision: PostScanSheetDecision
 ): PostScanReviewSaveRequest {
     val suggestion = smart.suggestion
-    // Accepting the name from the strip is a confirmation of the name and of
-    // nothing else, so it is folded into the name's decision only. Folding it
-    // into [smartSheetDecision] would teach the folder learner a choice the user
-    // never made.
-    val nameDecision = if (smartNameConfirmed) {
-        PostScanSheetDecision.Confirmed
-    } else {
-        smartSheetDecision
-    }
     val nameOutcome = postScanFieldOutcome(
         hadVisibleSuggestion = suggestion.name != null,
-        autoApplied = smartNameAutoApplied,
-        sheetDecision = nameDecision,
+        autoApplied = false,
+        sheetDecision = smartNameDecision,
         draftMatchesSuggestion = suggestion.name != null &&
             draftName.trim() == suggestion.name.trim()
     )
     val folderOutcome = postScanFieldOutcome(
-        hadVisibleSuggestion = suggestion.folderName != null,
-        autoApplied = smartFolderAutoApplied,
-        sheetDecision = smartSheetDecision,
-        draftMatchesSuggestion = selectedFolderId != null &&
-            selectedFolderId == presentation.autoSelectableFolderId
+        hadVisibleSuggestion = suggestion.folderName != null &&
+            smartFolderDecision != PostScanSheetDecision.None,
+        autoApplied = false,
+        sheetDecision = smartFolderDecision,
+        draftMatchesSuggestion = false
     )
     return PostScanReviewSaveRequest(
         name = draftName.trim(),
         folderId = selectedFolderId,
         requiresSignature = requiresSignature,
-        signNow = signNow,
+        folderLearningCategory = smart.folderLearningCategory,
+        visibleFolderMemoryRuleId = presentation.visibleFolderMemoryRuleId,
         visibleSuggestedName = suggestion.name,
         // Folder creation is an explicit Smart-sheet action. Saving must never
         // create a folder as a side effect.

@@ -22,8 +22,7 @@ private const val POST_SCAN_READY_FRAME_DELAY_COUNT = 3
 
 /** The rendered first page of the staged document, or what is still missing. */
 internal data class PostScanReviewPreview(
-    val bitmap: Bitmap?,
-    val isLoading: Boolean
+    val bitmap: Bitmap?
 )
 
 /**
@@ -43,6 +42,8 @@ internal fun rememberPostScanReviewPreview(
 ): PostScanReviewPreview {
     val previewPdfPath = document.pdfPath
     var previewBitmap by remember(document.id, previewPdfPath) { mutableStateOf<Bitmap?>(null) }
+    // Not drawn anywhere: the preview box falls back to the thumbnail or the PDF
+    // icon while a render is in flight. It gates the retry loop below.
     var isPreviewLoading by remember(document.id, previewPdfPath) { mutableStateOf(false) }
     var previewAttemptFinished by remember(document.id, previewPdfPath) { mutableStateOf(false) }
     // F11: retry counter (0-based) fed into the render effect's keys, so a failed
@@ -99,5 +100,5 @@ internal fun rememberPostScanReviewPreview(
         onReady()
     }
 
-    return PostScanReviewPreview(bitmap = previewBitmap, isLoading = isPreviewLoading)
+    return PostScanReviewPreview(bitmap = previewBitmap)
 }

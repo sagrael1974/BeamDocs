@@ -179,18 +179,6 @@ class DocumentDetailViewModel @Inject constructor(
                 smartActions.forgetCorrectionsForIssuer(eventEmitter, doc)
             }
 
-            is DocumentDetailAction.ApplySuggestedName -> withDoc { doc ->
-                smartActions.applySuggestedName(eventEmitter, doc, action.name)
-            }
-
-            is DocumentDetailAction.ApplySmartName -> withDoc { doc ->
-                smartActions.applySmartName(eventEmitter, doc, action.name)
-            }
-
-            is DocumentDetailAction.ApplySmartFolder -> withDoc { doc ->
-                smartActions.applySmartFolder(eventEmitter, doc, action.folderName, action.category)
-            }
-
             is DocumentDetailAction.ApplySmartEditedSuggestion -> withDoc { doc ->
                 val result = smartActions.applyEditedSuggestion(eventEmitter, doc, action)
                 if (result == SmartOrganizationResult.Applied) {

@@ -16,14 +16,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,8 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +49,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartFolderOption
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +66,6 @@ internal fun PostScanSmartSuggestionSheet(
     val keyboardController = LocalSoftwareKeyboardController.current
     val initialFolderOption = remember(proposedFolderName, input.selectedFolderId) {
         when {
-            !proposedFolderName.isNullOrBlank() -> PostScanSmartFolderOption.Proposed
             input.selectedFolderId != null ->
                 PostScanSmartFolderOption.Existing(input.selectedFolderId)
             else -> PostScanSmartFolderOption.NoFolder
@@ -89,22 +85,24 @@ internal fun PostScanSmartSuggestionSheet(
             selectedFolderOption == PostScanSmartFolderOption.NoFolder
         )
     val confirm = {
-        val explicitNoFolder = selectedFolderOption == PostScanSmartFolderOption.NoFolder
-        val createProposedFolder = selectedFolderOption == PostScanSmartFolderOption.Proposed &&
-            input.canCreateProposedFolder
         val resolvedFolderId = when (val opt = selectedFolderOption) {
             is PostScanSmartFolderOption.Existing -> opt.folderId
             PostScanSmartFolderOption.NoFolder,
             PostScanSmartFolderOption.Proposed -> null
         }
         val nameEdited = draftName.trim() != initialDraftName.trim()
-        val folderEdited = selectedFolderOption != initialFolderOption
+        val folderDecision = when {
+            selectedFolderOption == initialFolderOption -> PostScanSheetDecision.None
+            selectedFolderOption == PostScanSmartFolderOption.Proposed -> PostScanSheetDecision.Confirmed
+            else -> PostScanSheetDecision.Corrected
+        }
         actions.onConfirm(
             draftName.trim(),
             resolvedFolderId,
-            explicitNoFolder,
-            createProposedFolder,
-            nameEdited || folderEdited
+            if (nameEdited) PostScanSheetDecision.Corrected else PostScanSheetDecision.Confirmed,
+            folderDecision,
+            selectedFolderOption == PostScanSmartFolderOption.Proposed &&
+                input.canCreateProposedFolder
         )
     }
     val listItemColors = ListItemDefaults.colors(
@@ -339,61 +337,5 @@ private fun SmartSheetDecisionButtons(
             .heightIn(min = BeamUi.minTouchTarget)
     ) {
         Text(stringResource(R.string.cancel))
-    }
-}
-
-@Composable
-private fun PostScanSmartFolderOptionRow(
-    label: String,
-    supportingText: String?,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    colors: ListItemColors,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    val palette = BeamColors.current
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { this.selected = selected },
-        onClick = onClick,
-        enabled = enabled,
-        color = if (selected) palette.secondaryCont else Color.Transparent
-    ) {
-        ListItem(
-            headlineContent = {
-                Text(
-                    text = label,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                )
-            },
-            supportingContent = supportingText?.let {
-                {
-                    Text(
-                        text = it,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            },
-            leadingContent = {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (selected) palette.secondary else palette.textSub
-                )
-            },
-            trailingContent = {
-                RadioButton(
-                    selected = selected,
-                    onClick = onClick,
-                    enabled = enabled
-                )
-            },
-            colors = colors
-        )
     }
 }

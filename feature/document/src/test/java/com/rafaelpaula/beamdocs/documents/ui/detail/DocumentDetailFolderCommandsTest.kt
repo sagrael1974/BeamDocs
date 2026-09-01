@@ -62,7 +62,7 @@ class DocumentDetailFolderCommandsTest {
     }
 
     @Test
-    fun `an explicit move demotes the corrected rule only after the move`() = runTest {
+    fun `an explicit move does not demote a rule that was not reviewed`() = runTest {
         commands.move(
             learningInput(
                 selectedFolderId = 9L,
@@ -71,10 +71,8 @@ class DocumentDetailFolderCommandsTest {
             )
         )
 
-        inOrder(documentsRepository, correctionMemoryRepository) {
-            verify(documentsRepository).moveDocumentsToFolder(listOf(DOCUMENT_ID), 9L)
-            verify(correctionMemoryRepository).demoteRule(eq("rule-1"), any())
-        }
+        verify(documentsRepository).moveDocumentsToFolder(listOf(DOCUMENT_ID), 9L)
+        verify(correctionMemoryRepository, never()).demoteRule(any(), any())
     }
 
     @Test
