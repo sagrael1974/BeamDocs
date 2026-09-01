@@ -438,7 +438,9 @@ class DocumentIntelligenceBenchmarkTest {
     }
 
     private fun performanceGatesEnabled(): Boolean =
-        System.getProperty(PERFORMANCE_GATES_PROPERTY, "true").toBoolean()
+        System.getenv(PERFORMANCE_GATES_ENVIRONMENT)
+            ?.toBoolean()
+            ?: System.getProperty(PERFORMANCE_GATES_PROPERTY, "true").toBoolean()
 
     private enum class ModelAgreement {
         NO_SIGNAL,
@@ -477,6 +479,7 @@ class DocumentIntelligenceBenchmarkTest {
         private const val MIN_DEGRADED_CASES = 3
         private const val MAX_P95_LATENCY_MILLIS = 25.0
         private const val PERFORMANCE_GATES_PROPERTY = "beamdocs.performanceGatesEnabled"
+        private const val PERFORMANCE_GATES_ENVIRONMENT = "BEAMDOCS_PERFORMANCE_GATES_ENABLED"
         private val NEW_LANGUAGE_CODES = setOf("fr", "es", "it", "pt", "nl")
         private val REQUIRED_NEW_LANGUAGE_TYPES = setOf(
             DocumentType.INVOICE,

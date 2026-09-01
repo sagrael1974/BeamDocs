@@ -164,7 +164,9 @@ class DocumentIntelligenceCorpusGateTest {
     }
 
     private fun performanceGatesEnabled(): Boolean =
-        System.getProperty(PERFORMANCE_GATES_PROPERTY, "true").toBoolean()
+        System.getenv(PERFORMANCE_GATES_ENVIRONMENT)
+            ?.toBoolean()
+            ?: System.getProperty(PERFORMANCE_GATES_PROPERTY, "true").toBoolean()
 
     private data class CorpusRow(
         val case: DocumentIntelligenceManifestCase,
@@ -189,6 +191,7 @@ class DocumentIntelligenceCorpusGateTest {
         private const val MIN_ENTITY_HIT_PERCENT = 0.75f
         private const val MAX_SMART_P95_MILLIS = 25.0
         private const val PERFORMANCE_GATES_PROPERTY = "beamdocs.performanceGatesEnabled"
+        private const val PERFORMANCE_GATES_ENVIRONMENT = "BEAMDOCS_PERFORMANCE_GATES_ENABLED"
         private const val NANOS_PER_MILLI = 1_000_000.0
     }
 }

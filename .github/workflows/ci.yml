@@ -49,9 +49,9 @@ jobs:
       - name: Run unit tests in every module
         # GitHub-hosted runners cannot provide stable microbenchmark timing.
         # Functional corpus checks still run; local performance gates remain enabled by default.
-        run: >-
-          ./gradlew --no-daemon -Dbeamdocs.performanceGatesEnabled=false
-          testDebugUnitTest test --console=plain
+        env:
+          BEAMDOCS_PERFORMANCE_GATES_ENABLED: "false"
+        run: ./gradlew --no-daemon testDebugUnitTest test --console=plain
 
       - name: Run Android lint
         run: ./gradlew --no-daemon :app:lintDebug --console=plain
