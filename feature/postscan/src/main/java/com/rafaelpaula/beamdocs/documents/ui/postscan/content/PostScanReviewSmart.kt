@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDe
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestion
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestionState
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanAllowsProposedFolder
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanFieldOutcome
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPolicyAllowsStrip
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartStripRole
@@ -33,6 +34,11 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartSu
 internal data class PostScanReviewSmart(
     val suggestion: PostScanSmartSuggestion,
     val isProposedNewFolder: Boolean = false,
+    /**
+     * A high-confidence staged-header category may back the category preference
+     * when the user saves before full OCR has populated the document row.
+     */
+    val folderLearningCategory: String? = null,
     /**
      * The learned title is the user's own prior decision (principle 5): highest
      * trust, and it bypasses both the auto-apply gate and the Slice 7 visibility
@@ -90,6 +96,9 @@ internal fun rememberPostScanReviewSmart(
     return PostScanReviewSmart(
         suggestion = suggestion,
         isProposedNewFolder = document.proposedNewFolderCategoryKey != null,
+        folderLearningCategory = preSaveHeaderResult
+            ?.categoryKey
+            ?.takeIf { preSaveHeaderCanAutoFill },
         nameIsLearnedTitle = suggestion.name != null &&
             suggestion.name == document.learnedTitleProposal?.trim() &&
             document.canAutoPrefillLearnedTitle
@@ -101,6 +110,8 @@ internal data class PostScanReviewPresentation(
     val smart: PostScanReviewSmart,
     val selectedFolder: FolderItem?,
     val suggestedFolderName: String?,
+    /** Rule whose folder suggestion is currently rendered in this review. */
+    val visibleFolderMemoryRuleId: String?,
     val stripRole: PostScanSmartStripRole,
     val hasVisibleSmartSuggestion: Boolean
 ) {
@@ -136,13 +147,22 @@ internal fun postScanReviewPresentation(
             acceptedFingerprintKeys = document.acceptedSmartFingerprintKeys
         )
     )
+    val canShowFolderProposal = document.ocrStatus != OcrStatus.DONE ||
+        smartUiDecision.folder.isVisible
     return PostScanReviewPresentation(
         smart = smart,
         selectedFolder = folders.firstOrNull { it.id == selectedFolderId },
-        // Folder-only suggestions do not alter PostScan metadata. A proposed
-        // folder remains available in the name-review sheet but is never
-        // selected or created without an explicit choice.
-        suggestedFolderName = null,
+        // A proposal stays visibly distinct from a selected folder. It opens the
+        // existing review sheet and is never selected or created implicitly.
+        suggestedFolderName = suggestion.folderName
+            ?.takeIf { selectedFolderId == null }
+            ?.takeIf { postScanAllowsProposedFolder(smartSuggestionState) }
+            ?.takeIf { canShowFolderProposal },
+        visibleFolderMemoryRuleId = document.preferredFolderMemoryRuleId
+            ?.takeIf { suggestion.folderName != null }
+            ?.takeIf { selectedFolderId == null }
+            ?.takeIf { postScanAllowsProposedFolder(smartSuggestionState) }
+            ?.takeIf { canShowFolderProposal },
         stripRole = postScanSmartStripRole(
             state = smartSuggestionState,
             sheetDecision = smartNameDecision,
@@ -153,9 +173,12 @@ internal fun postScanReviewPresentation(
                 keptPrivate = suggestion.namePrivacyKeptPrivate,
                 nameIsLearnedTitle = smart.nameIsLearnedTitle
             ),
-            hasSuggestionOrAnalyzing = suggestion.name != null
+            hasSuggestionOrAnalyzing = suggestion.hasAnything ||
+                suggestion.isAnalyzing ||
+                suggestion.namePrivacyKeptPrivate
         ),
-        hasVisibleSmartSuggestion = suggestion.name != null
+        hasVisibleSmartSuggestion = suggestion.hasAnything ||
+            suggestion.namePrivacyKeptPrivate
     )
 }
 
@@ -193,6 +216,8 @@ internal fun postScanSaveRequest(
         name = draftName.trim(),
         folderId = selectedFolderId,
         requiresSignature = requiresSignature,
+        folderLearningCategory = smart.folderLearningCategory,
+        visibleFolderMemoryRuleId = presentation.visibleFolderMemoryRuleId,
         visibleSuggestedName = suggestion.name,
         // Folder creation is an explicit Smart-sheet action. Saving must never
         // create a folder as a side effect.

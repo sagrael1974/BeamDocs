@@ -78,6 +78,10 @@ sealed class DocumentDetailAction {
         val name: String,
         val folderId: Long?,
         val requiresSignature: Boolean,
+        /** High-confidence staged-header category used only for folder preference learning. */
+        val folderLearningCategory: String? = null,
+        /** A correction-memory rule is demoted only when its folder was visible in the review. */
+        val visibleFolderMemoryRuleId: String? = null,
         /**
          * When [folderId] is null but the Smart flow proposed a folder name that
          * does not yet exist locally, this carries that proposed name so the

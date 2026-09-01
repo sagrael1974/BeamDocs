@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestion
@@ -93,6 +95,49 @@ class PostScanSaveRequestTest {
         assertNull(request.folderSuggestionName)
     }
 
+    @Test
+    fun `high confidence header category is carried for immediate folder preference learning`() {
+        val request = postScanSaveRequest(
+            draftName = "Scan 2026-07-30",
+            selectedFolderId = 8L,
+            requiresSignature = false,
+            smart = PostScanReviewSmart(
+                suggestion = suggestion(),
+                folderLearningCategory = "invoice",
+                nameIsLearnedTitle = false
+            ),
+            presentation = presentation(suggestion()),
+            smartSuggestionState = PostScanSmartSuggestionState.Suggested,
+            smartNameDecision = PostScanSheetDecision.None,
+            smartFolderDecision = PostScanSheetDecision.None
+        )
+
+        assertEquals("invoice", request.folderLearningCategory)
+    }
+
+    @Test
+    fun `folder only proposal stays visible and carries the rendered memory rule`() {
+        val presentation = postScanReviewPresentation(
+            document = document(
+                preferredFolderId = 8L,
+                preferredFolderName = "Invoices",
+                preferredFolderMemoryRuleId = "folder-rule"
+            ),
+            smart = PostScanReviewSmart(
+                suggestion = suggestion(name = null, folderName = "Invoices"),
+                nameIsLearnedTitle = false
+            ),
+            folders = emptyList(),
+            selectedFolderId = null,
+            smartSuggestionState = PostScanSmartSuggestionState.Suggested,
+            smartNameDecision = PostScanSheetDecision.None
+        )
+
+        assertEquals("Invoices", presentation.suggestedFolderName)
+        assertEquals("folder-rule", presentation.visibleFolderMemoryRuleId)
+        assertEquals(PostScanSmartStripRole.Smart, presentation.stripRole)
+    }
+
     private fun saveRequest(
         draftName: String,
         selectedFolderId: Long? = null,
@@ -126,7 +171,27 @@ class PostScanSaveRequestTest {
         smart = PostScanReviewSmart(suggestion = suggestion, nameIsLearnedTitle = false),
         selectedFolder = null,
         suggestedFolderName = null,
+        visibleFolderMemoryRuleId = null,
         stripRole = PostScanSmartStripRole.Smart,
         hasVisibleSmartSuggestion = suggestion.hasAnything
+    )
+
+    private fun document(
+        preferredFolderId: Long?,
+        preferredFolderName: String?,
+        preferredFolderMemoryRuleId: String?
+    ) = DocumentDetailUiModel(
+        id = 7L,
+        fileName = "Scan.pdf",
+        displayName = "Scan",
+        formattedDate = "30 Jul 2026",
+        pageCount = 1,
+        thumbnailUri = null,
+        fileUri = "",
+        ocrStatus = OcrStatus.PENDING,
+        extractedText = null,
+        preferredFolderId = preferredFolderId,
+        preferredFolderName = preferredFolderName,
+        preferredFolderMemoryRuleId = preferredFolderMemoryRuleId
     )
 }

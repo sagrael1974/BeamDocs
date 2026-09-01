@@ -124,7 +124,11 @@ class DocumentDetailPostScanActions @Inject constructor(
             doc,
             listOfNotNull(action.folderSuggestionName ?: action.proposedFolderName)
         ),
-        folderLearning = doc.toFolderLearningInput(doc.category, selectedFolderId = null),
+        folderLearning = doc.toFolderLearningInput(
+            category = action.folderLearningCategory ?: doc.category,
+            selectedFolderId = null,
+            visibleFolderMemoryRuleId = action.visibleFolderMemoryRuleId
+        ),
         creationLimit = checkDocumentCreationCapacity.resolveLimit()
     )
 

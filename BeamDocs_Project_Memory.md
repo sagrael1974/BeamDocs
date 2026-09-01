@@ -1178,6 +1178,13 @@ PostScanReview:
   `Skierowanie`/`Referral`; they may be used in the suggested name with a safe
   date, but patient names, issuers, addresses, access codes, barcodes, document
   IDs, medical details and other raw OCR/entity values must not enter the name.
+- A folder-only Smart proposal is visible in PostScan's Folder row and opens the
+  existing review sheet; it never selects or creates a folder without a user
+  decision. The correction-memory rule id travels to save only when that folder
+  proposal was rendered, so an unrelated manual move cannot weaken learned
+  memory. If full OCR is still pending, a high-confidence staged-header category
+  may record the selected folder in category preference memory; issuer-specific
+  correction memory still waits for full OCR.
 - PostScanReview now supports local document reminder drafts. The overflow menu
   includes `Przypomnij`; the modal sheet saves a pending reminder draft that
   commits only with `Save document` and is deleted with `Discard`. Strong OCR
