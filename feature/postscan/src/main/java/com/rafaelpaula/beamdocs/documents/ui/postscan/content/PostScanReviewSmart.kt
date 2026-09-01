@@ -96,13 +96,28 @@ internal fun rememberPostScanReviewSmart(
     return PostScanReviewSmart(
         suggestion = suggestion,
         isProposedNewFolder = document.proposedNewFolderCategoryKey != null,
-        folderLearningCategory = preSaveHeaderResult
-            ?.categoryKey
-            ?.takeIf { preSaveHeaderCanAutoFill },
+        folderLearningCategory = preSaveHeaderFolderLearningCategory(
+            categoryKey = preSaveHeaderResult?.categoryKey,
+            isHighConfidence = preSaveHeaderCanAutoFill,
+            ocrStatus = document.ocrStatus
+        ),
         nameIsLearnedTitle = suggestion.name != null &&
             suggestion.name == document.learnedTitleProposal?.trim() &&
             document.canAutoPrefillLearnedTitle
     )
+}
+
+/**
+ * The staged header may fill the category-preference gap only before full OCR
+ * resolves the document. Once OCR reaches a terminal state, its category is
+ * authoritative and must not be replaced by a retained header result.
+ */
+internal fun preSaveHeaderFolderLearningCategory(
+    categoryKey: String?,
+    isHighConfidence: Boolean,
+    ocrStatus: OcrStatus
+): String? = categoryKey?.takeIf {
+    isHighConfidence && (ocrStatus == OcrStatus.PENDING || ocrStatus == OcrStatus.PROCESSING)
 }
 
 /** How the draft and the suggestion together present the review right now. */

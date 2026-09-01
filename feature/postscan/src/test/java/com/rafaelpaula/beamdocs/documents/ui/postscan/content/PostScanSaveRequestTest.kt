@@ -116,6 +116,40 @@ class PostScanSaveRequestTest {
     }
 
     @Test
+    fun `high confidence header category teaches only while full OCR is pending`() {
+        assertEquals(
+            "invoice",
+            preSaveHeaderFolderLearningCategory(
+                categoryKey = "invoice",
+                isHighConfidence = true,
+                ocrStatus = OcrStatus.PENDING
+            )
+        )
+        assertEquals(
+            "invoice",
+            preSaveHeaderFolderLearningCategory(
+                categoryKey = "invoice",
+                isHighConfidence = true,
+                ocrStatus = OcrStatus.PROCESSING
+            )
+        )
+    }
+
+    @Test
+    fun `high confidence header category does not override terminal OCR`() {
+        listOf(OcrStatus.DONE, OcrStatus.NO_TEXT, OcrStatus.FAILED).forEach { status ->
+            assertNull(
+                "Header category must not replace terminal OCR for $status",
+                preSaveHeaderFolderLearningCategory(
+                    categoryKey = "invoice",
+                    isHighConfidence = true,
+                    ocrStatus = status
+                )
+            )
+        }
+    }
+
+    @Test
     fun `folder only proposal stays visible and carries the rendered memory rule`() {
         val presentation = postScanReviewPresentation(
             document = document(
