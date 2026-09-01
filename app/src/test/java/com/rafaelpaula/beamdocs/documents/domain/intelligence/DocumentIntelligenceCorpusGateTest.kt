@@ -96,7 +96,11 @@ class DocumentIntelligenceCorpusGateTest {
         )
 
         val p95Millis = rows.map { it.elapsedMillis }.p95()
-        assertTrue("Smart corpus p95 too slow: $p95Millis ms", p95Millis <= MAX_SMART_P95_MILLIS)
+        if (performanceGatesEnabled()) {
+            assertTrue("Smart corpus p95 too slow: $p95Millis ms", p95Millis <= MAX_SMART_P95_MILLIS)
+        } else {
+            println("Smart corpus p95: $p95Millis ms (performance gate disabled)")
+        }
     }
 
     private fun evaluate(case: DocumentIntelligenceManifestCase): CorpusRow {
@@ -159,6 +163,9 @@ class DocumentIntelligenceCorpusGateTest {
         return sorted[index]
     }
 
+    private fun performanceGatesEnabled(): Boolean =
+        System.getProperty(PERFORMANCE_GATES_PROPERTY, "true").toBoolean()
+
     private data class CorpusRow(
         val case: DocumentIntelligenceManifestCase,
         val result: DocumentAnalysisResult,
@@ -181,6 +188,7 @@ class DocumentIntelligenceCorpusGateTest {
         private const val MIN_NON_DEGRADED_QUALITY_SCORE = 45
         private const val MIN_ENTITY_HIT_PERCENT = 0.75f
         private const val MAX_SMART_P95_MILLIS = 25.0
+        private const val PERFORMANCE_GATES_PROPERTY = "beamdocs.performanceGatesEnabled"
         private const val NANOS_PER_MILLI = 1_000_000.0
     }
 }
