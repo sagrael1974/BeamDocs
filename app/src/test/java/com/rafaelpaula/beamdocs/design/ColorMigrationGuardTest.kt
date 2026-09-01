@@ -48,7 +48,7 @@ class ColorMigrationGuardTest {
         )
         assertDoesNotContain(smartSuggestion, "palette.primary")
         assertDoesNotContain(smartSuggestion, "MaterialTheme.colorScheme.primary")
-        assertContains(smartSuggestion, "palette.secondaryCont")
+        assertContains(smartSuggestion, "BeamColors.current.secondary")
         assertContains(smartSuggestion, "palette.secondary")
 
         // The extracted `DetailOcrSection` is gone; the detail screen renders OCR

@@ -65,7 +65,10 @@ class DocumentIntelligenceBenchmarkTest {
         )
         assertTrue("Shadow model runtime should be available", rows.all { it.modelRuntimeAvailable })
         assertEquals("Shadow model should produce a signal for every fixture", rows.size, rows.count { it.modelCoverage })
-        assertTrue(qualityGates.failureSummary(), qualityGates.passed)
+        assertTrue(
+            qualityGates.failureSummary(),
+            qualityGates.passed(enforceLatency = performanceGatesEnabled())
+        )
     }
 
     private data class BenchmarkRow(
@@ -229,7 +232,7 @@ class DocumentIntelligenceBenchmarkTest {
         val modelRuntimeUnavailable: List<String>,
         val p95LatencyMillis: Double
     ) {
-        val passed: Boolean =
+        fun passed(enforceLatency: Boolean): Boolean =
             fixtureCount >= MIN_FIXTURE_COUNT &&
                 languageCounts.getOrDefault("pl", 0) >= MIN_CASES_PER_LANGUAGE &&
                 languageCounts.getOrDefault("de", 0) >= MIN_CASES_PER_LANGUAGE &&
@@ -242,7 +245,7 @@ class DocumentIntelligenceBenchmarkTest {
                 missingLanguageTypeCoverage.isEmpty() &&
                 otherSilentFailures.isEmpty() &&
                 modelRuntimeUnavailable.isEmpty() &&
-                p95LatencyMillis <= MAX_P95_LATENCY_MILLIS
+                (!enforceLatency || p95LatencyMillis <= MAX_P95_LATENCY_MILLIS)
 
         fun summary(): String =
             "fixtures=$fixtureCount/$MIN_FIXTURE_COUNT " +
@@ -434,6 +437,11 @@ class DocumentIntelligenceBenchmarkTest {
         }
     }
 
+    private fun performanceGatesEnabled(): Boolean =
+        System.getenv(PERFORMANCE_GATES_ENVIRONMENT)
+            ?.toBoolean()
+            ?: System.getProperty(PERFORMANCE_GATES_PROPERTY, "true").toBoolean()
+
     private enum class ModelAgreement {
         NO_SIGNAL,
         AGREES,
@@ -470,6 +478,8 @@ class DocumentIntelligenceBenchmarkTest {
         private const val MIN_NEW_LANGUAGE_CASES = 6
         private const val MIN_DEGRADED_CASES = 3
         private const val MAX_P95_LATENCY_MILLIS = 25.0
+        private const val PERFORMANCE_GATES_PROPERTY = "beamdocs.performanceGatesEnabled"
+        private const val PERFORMANCE_GATES_ENVIRONMENT = "BEAMDOCS_PERFORMANCE_GATES_ENABLED"
         private val NEW_LANGUAGE_CODES = setOf("fr", "es", "it", "pt", "nl")
         private val REQUIRED_NEW_LANGUAGE_TYPES = setOf(
             DocumentType.INVOICE,

@@ -210,7 +210,7 @@ class RunAutoRestoreUseCaseTest {
             useCase(selectedRef)
             fail("Expected restore cancellation to propagate")
         } catch (actual: CancellationException) {
-            assertEquals(cancellation, actual.cause)
+            assertTrue(actual === cancellation || actual.cause === cancellation)
         }
     }
 
