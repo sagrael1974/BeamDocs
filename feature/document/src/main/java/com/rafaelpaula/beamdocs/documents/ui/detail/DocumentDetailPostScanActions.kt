@@ -151,6 +151,7 @@ class DocumentDetailPostScanActions @Inject constructor(
 
     private fun SmartOutcome.toPostScanSmartOutcome(): PostScanSmartOutcome = when (this) {
         SmartOutcome.NONE -> PostScanSmartOutcome.NONE
+        SmartOutcome.DEFERRED -> PostScanSmartOutcome.DEFERRED
         SmartOutcome.AUTO_APPLIED_UNREVIEWED -> PostScanSmartOutcome.AUTO_APPLIED_UNREVIEWED
         SmartOutcome.IGNORED_IMPLICIT -> PostScanSmartOutcome.IGNORED_IMPLICIT
         SmartOutcome.CONFIRMED -> PostScanSmartOutcome.CONFIRMED

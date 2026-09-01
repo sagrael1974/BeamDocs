@@ -57,28 +57,21 @@ import java.util.Locale
  * Above which font scale the CTA moves below the text instead of sharing the
  * baseline row, so a long label can never push the action off screen.
  */
-private const val SmartRowStackedFontScale = 1.5f
-
 /**
  * Low, single-action Smart suggestion row.
  *
- * Tapping the row itself always opens review – it never applies anything.
- * Only the visible CTA may perform a direct action, and only for the
- * high-confidence single-field variants.
+ * Every Smart suggestion opens the same review sheet. Applying a name or folder
+ * is never a direct banner action.
  */
 @Composable
 internal fun DetailSmartSuggestionRow(
     presentation: SmartPresentation,
     onReview: () -> Unit,
-    onApplyName: (String) -> Unit,
-    onApplyFolder: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val content = smartRowContent(
         presentation = presentation,
-        onReview = onReview,
-        onApplyName = onApplyName,
-        onApplyFolder = onApplyFolder
+        onReview = onReview
     ) ?: return
     val palette = BeamColors.current
     val stacked = LocalDensity.current.fontScale >= SmartRowStackedFontScale
@@ -126,6 +119,7 @@ internal fun DetailSmartSuggestionRow(
     }
 }
 
+private const val SmartRowStackedFontScale = 1.5f
 @Composable
 private fun SmartRowText(
     label: String?,
@@ -151,7 +145,6 @@ private fun SmartRowText(
         )
     }
 }
-
 @Composable
 private fun SmartRowAction(label: String, onClick: () -> Unit) {
     TextButton(
@@ -178,22 +171,20 @@ private class SmartRowContent(
 @Composable
 private fun smartRowContent(
     presentation: SmartPresentation,
-    onReview: () -> Unit,
-    onApplyName: (String) -> Unit,
-    onApplyFolder: (String) -> Unit
+    onReview: () -> Unit
 ): SmartRowContent? = when (presentation) {
     is SmartPresentation.ApplyName -> SmartRowContent(
         label = stringResource(R.string.smart_row_suggested_name),
         value = presentation.name,
-        ctaLabel = stringResource(R.string.smart_row_action_rename),
-        ctaAction = { onApplyName(presentation.name) }
+        ctaLabel = stringResource(R.string.smart_row_action_review),
+        ctaAction = onReview
     )
 
     is SmartPresentation.ApplyFolder -> SmartRowContent(
         label = stringResource(R.string.smart_row_suggested_folder),
         value = presentation.folderName,
-        ctaLabel = stringResource(R.string.smart_row_action_move),
-        ctaAction = { onApplyFolder(presentation.folderName) }
+        ctaLabel = stringResource(R.string.smart_row_action_review),
+        ctaAction = onReview
     )
 
     SmartPresentation.ReviewCombined -> SmartRowContent(
@@ -395,89 +386,4 @@ private fun SmartEditActions(
         }
     }
 }
-
-@Composable
-private fun SmartFolderChoiceGroup(
-    selectedFolderName: String?,
-    options: List<Pair<String?, String>>,
-    onSelect: (String?) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-        Text(
-            text = stringResource(R.string.smart_folder),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold
-        )
-        options.forEach { (key, label) ->
-            SmartFolderChoiceRow(
-                label = label,
-                selected = selectedFolderName == key,
-                onClick = { onSelect(key) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun SmartFolderChoiceRow(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val palette = BeamColors.current
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = BeamUi.minTouchTarget),
-        shape = RoundedCornerShape(BeamRadius.md),
-        color = if (selected) palette.secondaryCont else palette.surface,
-        contentColor = if (selected) palette.onSecondaryCont else palette.text,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) palette.secondary else palette.borderSoft
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space10),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = BeamIcons.Folder,
-                contentDescription = null,
-                tint = if (selected) palette.secondary else palette.iconSecondary,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(Modifier.width(BeamUi.space10))
-            Text(
-                text = label,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.width(BeamUi.space8))
-            Surface(
-                shape = RoundedCornerShape(BeamRadius.pill),
-                color = if (selected) palette.secondary else androidx.compose.ui.graphics.Color.Transparent,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (selected) palette.secondary else palette.outline
-                ),
-                modifier = Modifier.size(24.dp)
-            ) {
-                if (selected) {
-                    Icon(
-                        imageVector = BeamIcons.Check,
-                        contentDescription = null,
-                        tint = palette.onSecondary,
-                        modifier = Modifier.padding(4.dp)
-                    )
-                }
-            }
-        }
-    }
-}
+// The sheet remains the only confirmation surface for Smart suggestions.

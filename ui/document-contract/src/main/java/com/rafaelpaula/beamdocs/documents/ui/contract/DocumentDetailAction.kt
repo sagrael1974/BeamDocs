@@ -13,6 +13,9 @@ enum class SmartOutcome {
     /** No visible suggestion existed for this field. */
     NONE,
 
+    /** A visible pre-save suggestion was not reviewed before saving. */
+    DEFERRED,
+
     /** Auto-applied, and the user took no decision on it. */
     AUTO_APPLIED_UNREVIEWED,
 
@@ -51,21 +54,6 @@ sealed class DocumentDetailAction {
     data class SeedPreSaveHeaderRecognition(
         val seed: PreSaveHeaderRecognitionSeed
     ) : DocumentDetailAction()
-    data class ApplySuggestedName(val name: String) : DocumentDetailAction()
-
-    /** Direct apply of a high-confidence suggested name from a visible CTA. */
-    data class ApplySmartName(val name: String) : DocumentDetailAction()
-
-    /**
-     * Direct apply of a high-confidence folder proposal. [category] is only
-     * non-null when the user explicitly confirmed it (e.g. in the review
-     * dialog); the plain CTA passes null and leaves the category untouched.
-     */
-    data class ApplySmartFolder(
-        val folderName: String,
-        val category: String? = null
-    ) : DocumentDetailAction()
-
     /** User reviewed/edited the suggestion and confirmed this exact set. */
     data class ApplySmartEditedSuggestion(
         val name: String,

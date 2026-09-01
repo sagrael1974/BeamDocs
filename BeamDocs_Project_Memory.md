@@ -188,6 +188,13 @@ Current product decisions:
   `PendingScanSession` scan/import flows, OCR is intentionally queued only
   after `Save document` commits the hidden pending row, so first-review
   rendering and immediate save are not competing with OCR work.
+- Smart name review is explicit. An unresolved pre-save header proposal saved
+  from PostScanReview is `DEFERRED`: the base name is committed without Smart
+  fingerprints, local shadow telemetry or clearing Smart metadata. The
+  first-page header result is transient and never becomes saved Smart metadata;
+  Detail can surface a proposal only after full OCR satisfies the usual policy.
+  Detail banners always open the review sheet, including folder-only proposals;
+  direct name/folder apply actions are not part of the flow.
 - Normal scans default to a fast local PDF path after ML Kit output is copied
   into app storage. BeamDocs inspects the saved ML Kit PDF for diagnostics and,
   when it already satisfies the portrait A4 policy, records that in safe timing

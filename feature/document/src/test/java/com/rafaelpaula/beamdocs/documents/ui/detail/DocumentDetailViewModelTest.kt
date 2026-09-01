@@ -402,7 +402,7 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
-    fun `apply suggested name uses atomic smart rename without separate source update`() = runTest(dispatcher) {
+    fun `manual rename uses one atomic rename without a separate source update`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
             fileName = "Scan.pdf",
@@ -421,11 +421,11 @@ class DocumentDetailViewModelTest {
 
         viewModel.loadDocument(7L)
         runCurrent()
-        viewModel.onAction(DocumentDetailAction.ApplySuggestedName("Smart name"))
+        viewModel.onAction(DocumentDetailAction.RenameConfirm("Smart name"))
         runCurrent()
 
         assertEquals(
-            listOf(RenameCall(7L, "Smart name", DocumentNameSource.SMART_APPLIED)),
+            listOf(RenameCall(7L, "Smart name", DocumentNameSource.USER)),
             documentsRepository.renameCalls
         )
         assertEquals(emptyList<Pair<Long, DocumentNameSource>>(), documentsRepository.nameSourceUpdates)
@@ -869,7 +869,13 @@ class DocumentDetailViewModelTest {
 
         viewModel.loadDocument(7L)
         runCurrent()
-        viewModel.onAction(DocumentDetailAction.ApplySmartName("Invoice 2026"))
+        viewModel.onAction(
+            DocumentDetailAction.ApplySmartEditedSuggestion(
+                name = "Invoice 2026",
+                category = "invoice",
+                folderName = null
+            )
+        )
         runCurrent()
 
         assertEquals(
@@ -890,7 +896,7 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
-    fun `apply smart folder moves document without touching name or category`() = runTest(dispatcher) {
+    fun `manual folder move leaves Smart metadata untouched`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
             fileName = "Invoice.pdf",
@@ -918,7 +924,7 @@ class DocumentDetailViewModelTest {
 
         viewModel.loadDocument(7L)
         runCurrent()
-        viewModel.onAction(DocumentDetailAction.ApplySmartFolder(folderName = "Invoices"))
+        viewModel.onAction(DocumentDetailAction.MoveToFolder(folderId = 8L))
         runCurrent()
 
         assertEquals(listOf(8L), documentsRepository.movedFolderIds)
@@ -928,12 +934,7 @@ class DocumentDetailViewModelTest {
             documentsRepository.smartMetadataUpdates
         )
         assertEquals(listOf("invoice" to 8L), foldersRepository.recordedFolderPreferences)
-        assertEquals(
-            setOf(
-                SmartSuggestionFingerprint.forFolder("Invoices", 0.91f).storageKey()
-            ),
-            settingsRepository.acceptedSmartKeys[7L].orEmpty()
-        )
+        assertEquals(emptySet<String>(), settingsRepository.acceptedSmartKeys[7L].orEmpty())
     }
 
     @Test
@@ -965,15 +966,16 @@ class DocumentDetailViewModelTest {
         viewModel.loadDocument(7L)
         runCurrent()
         viewModel.onAction(
-            DocumentDetailAction.ApplySmartFolder(folderName = "Invoices", category = "invoice")
+            DocumentDetailAction.ApplySmartEditedSuggestion(
+                name = "Scan",
+                category = "invoice",
+                folderName = "Invoices"
+            )
         )
         runCurrent()
 
         assertEquals(listOf(8L), documentsRepository.movedFolderIds)
-        assertEquals(
-            listOf(Triple(7L, "invoice", "Invoice 2026" as String?)),
-            documentsRepository.smartMetadataUpdates
-        )
+        assertEquals(listOf(Triple(7L, "invoice", null as String?)), documentsRepository.smartMetadataUpdates)
     }
 
     @Test

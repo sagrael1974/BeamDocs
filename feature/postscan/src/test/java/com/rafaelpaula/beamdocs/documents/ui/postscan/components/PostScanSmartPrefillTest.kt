@@ -590,33 +590,33 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
-    fun `auto-applied and still matching with no sheet decision is unreviewed`() {
+    fun `an unresolved suggestion is deferred regardless of a matching draft`() {
         assertEquals(
-            SmartOutcome.AUTO_APPLIED_UNREVIEWED,
+            SmartOutcome.DEFERRED,
             outcome(autoApplied = true, sheetDecision = PostScanSheetDecision.None, draftMatches = true)
         )
     }
 
     @Test
-    fun `auto-applied then edited outside the sheet is corrected`() {
+    fun `an unresolved suggestion is deferred regardless of draft edits`() {
         assertEquals(
-            SmartOutcome.CORRECTED,
+            SmartOutcome.DEFERRED,
             outcome(autoApplied = true, sheetDecision = PostScanSheetDecision.None, draftMatches = false)
         )
     }
 
     @Test
-    fun `not auto-applied but draft matches is unreviewed`() {
+    fun `a matching draft is not implicit consent`() {
         assertEquals(
-            SmartOutcome.AUTO_APPLIED_UNREVIEWED,
+            SmartOutcome.DEFERRED,
             outcome(autoApplied = false, sheetDecision = PostScanSheetDecision.None, draftMatches = true)
         )
     }
 
     @Test
-    fun `shown, not used, no decision is implicit ignore`() {
+    fun `shown but not reviewed is deferred`() {
         assertEquals(
-            SmartOutcome.IGNORED_IMPLICIT,
+            SmartOutcome.DEFERRED,
             outcome(autoApplied = false, sheetDecision = PostScanSheetDecision.None, draftMatches = false)
         )
     }

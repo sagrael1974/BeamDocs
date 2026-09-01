@@ -500,7 +500,7 @@ PostScanReview is a check-decide-save screen:
 - optionally add a local document due date when a real reminder is needed
 - accept or ignore one strong OCR due-date suggestion when available
 - open detected OCR text from a contextual chip on the preview
-- see calm Smart/OCR name and folder suggestions applied in-place when trusted
+- review a safe Smart name suggestion before applying or rejecting it
 - save intentionally
 
 OCR runs in the background and must not block the user from saving or discarding.
@@ -518,12 +518,15 @@ confident recognition when analysis confidence supports it. Medium-confidence
 results should read as possible suggestions; pending/processing states should
 say that OCR is still running.
 
-Smart/OCR name and folder suggestions can auto-fill only the pending review
-state. They must be visible immediately, reversible through a compact Undo
-affordance, editable through the details sheet, and committed only by Save
-document. If the user chooses Sign from PostScanReview, BeamDocs first saves the
-pending review with its current metadata and then continues into the signing
-flow.
+In PostScanReview a safe name suggestion replaces the metadata rows with a
+small review banner. `Sprawdź` opens the review sheet; name and folder decisions
+remain independent and no folder is created by Save. Saving an unresolved
+pre-save suggestion is `DEFERRED`: it uses the base name and records no Smart
+fingerprint, shadow telemetry or Smart-metadata clear. The temporary first-page
+OCR result is never persisted as a saved suggestion; Detail may show a banner
+only after full OCR produces one under the normal policy. In Detail every Smart
+banner opens the review sheet, including a folder-only proposal; it has no
+direct apply action.
 
 Pre-save header suggestions are provisional. Full OCR may replace a pre-save
 auto-filled name or proposed folder when the user has not edited that field

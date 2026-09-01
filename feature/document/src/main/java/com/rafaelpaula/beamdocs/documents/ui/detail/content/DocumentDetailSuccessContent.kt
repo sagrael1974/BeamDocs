@@ -382,12 +382,6 @@ private fun ColumnScope.DetailBottomSlot(
             },
             onReminder = { overlays.showReminderSheet = true },
             onMore = { overlays.showOverflowSheet = true },
-            onApplySmartName = { name ->
-                actions.onAction(DocumentDetailAction.ApplySmartName(name))
-            },
-            onApplySmartFolder = { folderName ->
-                actions.onAction(DocumentDetailAction.ApplySmartFolder(folderName))
-            },
             onReviewSmartSuggestion = { overlays.showSmartEditSheet = true }
         ),
         modifier = Modifier

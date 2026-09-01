@@ -40,12 +40,12 @@ class PostScanSaveRequestTest {
     }
 
     @Test
-    fun `a suggestion shown and left alone is silenced, never rejected`() {
+    fun `a suggestion shown and left alone is deferred`() {
         val request = saveRequest(
             draftName = "Scan 2026-07-30"
         )
 
-        assertEquals(SmartOutcome.IGNORED_IMPLICIT, request.nameOutcome)
+        assertEquals(SmartOutcome.DEFERRED, request.nameOutcome)
     }
 
     @Test
