@@ -1002,6 +1002,9 @@ After coding a UI slice:
 - Do not create a full shared component library before repeated production use.
 - Do not make Home a generic file manager or marketing landing page.
 - Do not add hardcoded user-facing strings.
+- Do not declare a string key in a feature module or in `:app` when
+  `:core:ui` already declares it. Point the import at `core.ui.R` instead;
+  a duplicate key does not override the canon, it hides it.
 - Do not add local colors, spacing or typography when existing tokens fit.
 - Do not make one-off responsive branches when `BeamUi.AdaptivePolicy` or a
   shared layout primitive can own the behavior.

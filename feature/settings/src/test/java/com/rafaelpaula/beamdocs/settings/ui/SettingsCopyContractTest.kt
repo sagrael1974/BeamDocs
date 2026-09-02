@@ -111,10 +111,11 @@ class SettingsCopyContractTest {
         localeDirectories().forEach { directory ->
             val values = stringsOf(directory)
             assertNotNull("version is missing from ${directory.name}", values["version"])
-            val build = values["version_build"] ?: error("version_build is missing from ${directory.name}")
+            val build = values["version_with_build"]
+                ?: error("version_with_build is missing from ${directory.name}")
             assertTrue(
-                "version_build must format the build number in ${directory.name}: $build",
-                build.contains("%1\$d")
+                "version_with_build must format the build number in ${directory.name}: $build",
+                build.contains("%2\$d")
             )
         }
     }
@@ -145,18 +146,16 @@ class SettingsCopyContractTest {
         val ACTIVE_LOCALE_DIRECTORIES = listOf(
             "values", "values-de", "values-es", "values-fr", "values-it", "values-nl", "values-pl", "values-pt"
         )
+        // The App Lock row states its value through app_lock_desc; the old app_lock_state_on/off
+        // pair was deleted in S2.7 once nothing rendered it, and the guard above keeps it out.
         val STATE_KEYS = listOf(
             "settings_my_signature_state_saved",
-            "settings_my_signature_state_none",
-            "app_lock_state_on",
-            "app_lock_state_off"
+            "settings_my_signature_state_none"
         )
-        // The footer is one localized sentence per locale, not a runtime concatenation, and the
-        // Debug/QA rows have their own section label instead of sitting under Privacy & Security.
+        // The footer is one localized sentence per locale, not a runtime concatenation. The
+        // Debug/QA and About section labels went with the compact information architecture.
         val STRUCTURE_KEYS = listOf(
             "privacy_trust_footer",
-            "settings_debug_qa_section",
-            "settings_about_beamdocs",
             "settings_privacy_protection",
             "screenshots_allowed_title",
             "screenshots_allowed_desc",

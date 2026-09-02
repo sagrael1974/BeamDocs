@@ -64,7 +64,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -381,8 +380,8 @@ private fun BeamDocsCenterScanAction(
 ) {
     val palette = BeamColors.current
     val haptic = LocalHapticFeedback.current
-    val scanDocumentLabel = stringResource(R.string.cd_scan_fab)
-    val importPdfLabel = stringResource(R.string.import_pdf)
+    val scanDocumentLabel = stringResource(CoreUiR.string.cd_scan_fab)
+    val importPdfLabel = stringResource(CoreUiR.string.import_pdf)
     val importItemFocusRequester = remember { FocusRequester() }
     LaunchedEffect(importMenuExpanded) {
         if (importMenuExpanded) {
@@ -548,9 +547,9 @@ private val bottomDestinations = listOf(
 
 private val BottomDestination.labelRes: Int
     get() = when (this) {
-        BottomDestination.Start -> R.string.bottom_nav_home
-        BottomDestination.Folders -> R.string.folders
-        BottomDestination.Favorites -> R.string.favorites
+        BottomDestination.Start -> CoreUiR.string.bottom_nav_home
+        BottomDestination.Folders -> CoreUiR.string.folders
+        BottomDestination.Favorites -> CoreUiR.string.favorites
         BottomDestination.Settings -> CoreUiR.string.settings
     }
 

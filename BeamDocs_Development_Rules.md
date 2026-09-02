@@ -544,6 +544,18 @@ code.
 ## Localization And Accessibility
 
 - Do not hard-code user-facing strings.
+- `:core:ui` owns every shared string resource. A feature module reads it
+  through `com.rafaelpaula.beamdocs.core.ui.R`; it does not redeclare the key.
+- `:app` may declare a key only when the layer gate bars a `core.ui.R` import
+  or when the manifest is the only consumer. Today that is exactly
+  `reminder_notification_title` and `app_name`.
+- A key declared in two resource modules is a defect, not an override: the
+  app module silently wins the merge, so the `:core:ui` text never ships.
+- Every locale a module declares must translate that module's whole default
+  key set. A missing translation needs a baseline entry naming an owner, a
+  reason and a removal plan; the baseline is currently empty.
+- `translatable="false"` excuses a key from translation, never from
+  ownership.
 - Preserve existing localization keys unless renaming is explicitly scoped.
 - Test or reason about long Polish and German strings.
 - Minimum touch target is 48dp.
@@ -566,6 +578,7 @@ code.
 | Export/share/FileProvider | Targeted tests or manual smoke plus manifest/provider review. |
 | Backup/restore | Wrong-password, tamper, corruption and no-partial-commit tests where relevant. |
 | UI layout | Compile plus screenshot/device QA when practical, especially PL/DE 150%/200%. |
+| String resources | `:app:testDebugUnitTest --tests "*localization*"` covers both halves of the gate: completeness/orphans per module and cross-module duplicates. Add device QA when visible text changes. |
 | Privacy/security | Leak checks for raw URI/path/password/OCR/entity values where practical. |
 | Release/store-production candidate | Verify fake Pro entitlements and hidden toggles are removed/gated, debug-only screenshot/Pro QA toggles are release-invisible, debug-only model/runtime assets are excluded, release permissions/dependencies match Data Safety, and run the scoped release build/checks. |
 | Pre-RC release-first slice | Run the slice-specific gate, inspect scoped diff, keep unrelated parked changes untouched, commit only real slice changes, and push after each completed slice when requested. |

@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.paywall.ui
 
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -19,7 +20,7 @@ class PaywallContentTest {
             listOf(
                 R.string.paywall_value_unlimited_documents,
                 R.string.paywall_value_existing_documents,
-                R.string.paywall_value_local_private
+                CoreUiR.string.paywall_value_local_private
             ),
             content.benefits.map(PaywallBenefit::titleRes)
         )

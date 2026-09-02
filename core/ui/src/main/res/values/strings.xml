@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BeamDocs</string>
 
     <!-- Documents Screen -->
     <string name="no_documents_title">No documents yet</string>
     <string name="loading">Loading…</string>
     <string name="saving">Saving…</string>
     <string name="search_documents_pro">Search documents</string>
-    <string name="bottom_nav_home">Home</string>
+    <string name="bottom_nav_home">Start</string>
     <string name="folders">Folders</string>
     <string name="favorites">Favorites</string>
     <string name="action_add_to_favorites">Add to favorites</string>
@@ -45,8 +44,8 @@
     <string name="recent_documents">Recent Documents</string>
     <string name="all_documents">All Documents</string>
     <string name="view_all">View All</string>
-    <string name="reminders_screen_title">Due dates</string>
-    <string name="reminders_empty">No saved due dates.</string>
+    <string name="reminders_screen_title">Reminders</string>
+    <string name="reminders_empty">No saved reminders.</string>
     <string name="reminder_group_overdue">Overdue</string>
     <string name="reminder_group_upcoming">Upcoming</string>
     <string name="reminder_group_later">Later</string>
@@ -55,10 +54,10 @@
     <string name="reminder_status_tomorrow">Tomorrow</string>
     <string name="reminder_status_upcoming">Upcoming</string>
     <string name="reminder_status_later">Later</string>
-    <string name="reminder_delete">Delete due date</string>
-    <string name="reminder_delete_title">Delete due date?</string>
-    <string name="reminder_delete_body">This removes “%1$s” from BeamDocs and cancels its local reminder if one is scheduled.</string>
-    <string name="reminder_deleted">Due date deleted</string>
+    <string name="reminder_delete">Delete reminder</string>
+    <string name="reminder_delete_title">Delete reminder?</string>
+    <string name="reminder_delete_body">This clears the due date for “%1$s” and cancels its notification.</string>
+    <string name="reminder_deleted">Reminder deleted</string>
     <plurals name="cd_home_reminders_bar_count">
         <item quantity="one">%d open due date</item>
         <item quantity="other">%d open due dates</item>
@@ -142,7 +141,7 @@
     <string name="cd_clear_selection">Clear selection</string>
     <string name="cd_move_to_folder">Move to folder or create folder</string>
     <string name="cd_delete_selected">Delete selected documents</string>
-    <string name="cd_document_options">Document quick actions menu</string>
+    <string name="cd_document_options">Document options</string>
     <string name="cd_document_selected">Selected</string>
     <string name="cd_paywall_close">Close paywall</string>
     <string name="cd_search_clear">Clear search</string>
@@ -157,14 +156,10 @@
     <string name="theme_dark">Dark</string>
     <string name="choose_theme">Choose Theme</string>
     <string name="about">About</string>
-    <string name="settings_about_beamdocs">About BeamDocs</string>
     <string name="version">Version</string>
-    <string name="version_build">Build %1$d</string>
     <string name="version_with_build">%1$s (Build %2$d)</string>
     <string name="privacy_policy">Privacy Policy</string>
-    <string name="privacy_policy_desc">Read our privacy policy</string>
     <string name="rate_app">Rate App</string>
-    <string name="rate_app_desc">Leave a review on Google Play</string>
     <string name="cd_back">Navigate back</string>
     <string name="premium_free">Free Version</string>
     <string name="upgrade_to_pro">Upgrade to PRO</string>
@@ -197,6 +192,8 @@
     <string name="empty_welcome_title_prefix">Your first document starts with</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Scan, save, and manage documents quickly and securely.</string>
+    <string name="empty_welcome_badge_format" translatable="false">PDF</string>
+    <string name="empty_welcome_badge_status">Ready</string>
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
@@ -257,7 +254,6 @@
     <string name="detail_meta_no_text">No text</string>
     <string name="detail_ocr_show_recognized_text">Show recognized text</string>
     <string name="ocr_text_empty_body">No recognized text is available for this document yet.</string>
-    <string name="detail_section_text">Text</string>
     <string name="detail_action_move_short">Move to folder</string>
     <string name="move_to_folder">Move to folder</string>
     <string name="documents_moved_to">documents moved to</string>
@@ -301,8 +297,6 @@
     <string name="privacy_share_to_apps">Sharing to other apps</string>
     <string name="privacy_share_to_apps_desc">When you open or share a PDF with email, cloud storage, or another app, that action happens outside BeamDocs and is always your choice.</string>
     <string name="app_lock_title">App Lock</string>
-    <string name="app_lock_state_on">On</string>
-    <string name="app_lock_state_off">Off</string>
     <string name="app_lock_desc">Require your device lock after BeamDocs has been in the background for a short time.</string>
     <string name="app_lock_device_lock_required">Set up a device screen lock first. BeamDocs uses Android’s device lock and does not create a separate PIN.</string>
     <string name="app_lock_prompt_title">Unlock BeamDocs</string>
@@ -340,7 +334,6 @@
     <string name="category_folder_other">Other</string>
 
     <!-- Smart Organization -->
-    <string name="smart_name_kept_private">Kept private</string>
     <string name="smart_name_privacy_note">BeamDocs left sensitive details out of the suggested name.</string>
     <string name="smart_proposed_folder">Proposed folder</string>
     <string name="smart_apply">Apply</string>
@@ -350,19 +343,13 @@
     <string name="smart_edit_context">BeamDocs recognized the name and folder locally.</string>
     <string name="smart_postscan_sheet_body">BeamDocs recognized the name and folder locally.</string>
     <string name="smart_no_folder_option_body">Save without a folder for now.</string>
-    <string name="smart_detected_type_value">Type: %1$s</string>
     <string name="smart_row_suggested_name">Suggested name</string>
     <string name="smart_row_suggested_folder">Suggested folder</string>
     <string name="smart_row_suggestions_found">BeamDocs found suggestions</string>
     <string name="smart_row_suggestion_to_review">Suggestion to review</string>
     <string name="smart_row_action_review">Review</string>
-    <string name="smart_row_action_rename">Change</string>
-    <string name="smart_row_action_use_name">Use this name</string>
-    <string name="smart_row_action_move">Move</string>
     <string name="smart_row_open_review">Review suggestion</string>
-    <string name="smart_category">Category</string>
     <string name="smart_folder">Folder</string>
-    <string name="smart_analyzing_title">BeamDocs is analyzing this document</string>
     <string name="smart_analyzing_body">OCR is running. Suggestions will appear here when the text is ready.</string>
     <string name="no_folder">No folder</string>
 
@@ -377,7 +364,6 @@
     <string name="signature_field_found">Signature field found. You can still adjust it.</string>
     <string name="scan_signature">Scan</string>
     <string name="pick_signature">Photo</string>
-    <string name="change_signature_photo">Change</string>
     <string name="use_saved_signature">Use saved</string>
     <string name="save_signed_copy">Save signed copy</string>
     <string name="signature_error_save">Could not save signature.</string>
@@ -400,7 +386,6 @@
     <string name="settings_my_signature_desc">Local signature for PDFs.</string>
     <string name="settings_my_signature_state_saved">Signature saved</string>
     <string name="settings_my_signature_state_none">No signature saved</string>
-    <string name="settings_documents_section">Documents</string>
     <string name="smart_naming_mode_title">Smart document naming</string>
     <string name="smart_naming_mode_choose">Choose smart naming mode</string>
     <string name="smart_naming_mode_private">Private</string>
@@ -410,7 +395,6 @@
     <string name="smart_naming_mode_note">This only sets the naming policy for future Smart Naming V2 suggestions.</string>
     <string name="settings_privacy_security_section">Privacy &amp; Security</string>
     <string name="settings_privacy_protection">How BeamDocs protects your data</string>
-    <string name="settings_document_protection">Document protection</string>
     <string name="screenshots_allowed_title">Allow screenshots</string>
     <string name="screenshots_allowed_desc">Enables screenshots and screen recording</string>
     <string name="screenshots_allowed_dialog_title">Allow screenshots?</string>
@@ -418,9 +402,7 @@
     <string name="screenshots_allowed_dialog_confirm">Allow</string>
     <string name="qa_pro_access_title">Enable Pro access</string>
     <string name="qa_pro_access_desc">Temporary debug switch for QA. Unlocks Pro gates in this session only.</string>
-    <string name="settings_debug_qa_section">Debug / QA</string>
     <string name="settings_data_backup_desc">Encrypted recovery and PDF copies</string>
-    <string name="settings_signature_section_title">Saved signature</string>
     <string name="settings_signature_private_title">Local and private</string>
     <string name="settings_signature_saved_local">Signature saved</string>
     <string name="premium_status_saved_locally">Stored locally on this device</string>
@@ -435,8 +417,8 @@
     <string name="backup_beamdocs_recommended">Recommended</string>
     <string name="backup_beamdocs_desc">Create an encrypted copy of your documents and folders that you can recover after reinstalling the app.</string>
     <string name="backup_beamdocs_last_title">Last backup</string>
-    <string name="backup_beamdocs_create_action">Create Backup BeamDocs</string>
-    <string name="backup_beamdocs_restore_action">Restore from Backup BeamDocs</string>
+    <string name="backup_beamdocs_create_action">Create backup</string>
+    <string name="backup_beamdocs_restore_action">Restore from backup</string>
     <string name="backup_shared_folder_title">Backup folder</string>
     <string name="backup_advanced_section">Advanced</string>
     <string name="backup_pdf_copies_title">PDF copies to folder</string>
@@ -457,16 +439,8 @@
     <string name="backup_folder_saved_backup_started">Folder saved. Backup started.</string>
     <string name="backup_folder_saved_auto_enabled">Folder saved. Auto backup enabled.</string>
     <string name="backup_folder_access_lost">Access lost. Choose the folder again.</string>
-    <string name="backup_now_action">Back up now</string>
     <string name="backup_running">Backing up</string>
-    <string name="backup_status_title">Current backup</string>
-    <string name="backup_auto_enable_title">Enable auto-backup</string>
-    <string name="backup_folder_title">Backup folder</string>
     <string name="backup_android_folder_note">Android may block writes in Google Drive folders. Choose a local folder for safer backups.</string>
-    <string name="backup_manual_choose_folder_desc">Choose a folder and back up now.</string>
-    <string name="backup_manual_access_lost_desc">Access to %1$s was lost. Choose the folder again.</string>
-    <string name="backup_manual_folder_desc">Folder: %1$s. Last: %2$s</string>
-    <string name="backup_auto_title">Auto backup</string>
     <string name="backup_auto_choose_folder_first">Choose a folder to enable automatic copies.</string>
     <string name="backup_auto_access_lost_desc">Access lost. Choose the folder again to enable.</string>
     <string name="backup_auto_disabled_folder_desc">Off. Folder: %1$s.</string>
@@ -477,9 +451,6 @@
     <string name="backup_last_completed">Completed: %1$d PDF(s) copied</string>
     <string name="backup_last_completed_with_issues">Completed with issues: %1$d copied, %2$d skipped, %3$d failed</string>
     <string name="backup_last_failed">Failed</string>
-    <string name="restore_auto_title">Restore from backup</string>
-    <string name="restore_auto_desc">Restore PDFs from a manual or automatic backup as new copies.</string>
-    <string name="restore_auto_choose_folder">Restore</string>
     <string name="restore_auto_preview_title">Backup preview</string>
     <string name="restore_auto_preview_loading">Checking files in the backup…</string>
     <string name="restore_auto_copy_notice">Restore creates new document copies and does not change your current library.</string>
@@ -495,33 +466,29 @@
     <string name="restore_auto_no_manifest">No backup found. Choose the main backup folder, a Manual session folder, or an Auto month folder, not a folder with PDFs only.</string>
     <string name="restore_auto_refresh_required">The backup changed. Refresh the preview before restoring.</string>
     <string name="restore_auto_result_summary">Restored %1$d, skipped %2$d, failed %3$d</string>
-    <string name="encrypted_backup_title">Backup BeamDocs</string>
-    <string name="encrypted_backup_desc">Create or restore a password-protected BeamDocs backup (.bdbak). BeamDocs does not upload your documents.</string>
-    <string name="encrypted_backup_create_action">Create Backup BeamDocs</string>
+    <string name="encrypted_backup_create_action">Create backup</string>
     <string name="encrypted_backup_password_title">Protect this backup</string>
     <string name="encrypted_backup_password_body">Choose a password for this local backup file. BeamDocs cannot recover it if you forget it.</string>
     <string name="encrypted_backup_password_label">Backup password</string>
     <string name="encrypted_backup_password_hint">Use at least 8 characters. Keep it somewhere safe.</string>
-    <string name="encrypted_backup_creating">Creating Backup BeamDocs</string>
-    <string name="encrypted_backup_finished">Backup BeamDocs created.</string>
-    <string name="encrypted_backup_finished_with_issues">Backup BeamDocs created, but some PDFs were skipped.</string>
-    <string name="encrypted_backup_no_documents">No documents available for Backup BeamDocs.</string>
-    <string name="encrypted_backup_too_many_documents">This library has too many documents to fit in one BeamDocs backup.</string>
-    <string name="encrypted_backup_document_too_large">One document is too large to include in a BeamDocs backup.</string>
-    <string name="encrypted_backup_library_too_large">This library is too large to fit in one BeamDocs backup.</string>
+    <string name="encrypted_backup_finished">Backup created.</string>
+    <string name="encrypted_backup_finished_with_issues">Backup created, but some PDFs were skipped.</string>
+    <string name="encrypted_backup_no_documents">No documents available for a backup.</string>
+    <string name="encrypted_backup_too_many_documents">This library has too many documents to fit in one backup.</string>
+    <string name="encrypted_backup_document_too_large">One document is too large to include in a backup.</string>
+    <string name="encrypted_backup_library_too_large">This library is too large to fit in one backup.</string>
     <string name="encrypted_backup_not_enough_space">Not enough free space to create the backup. Free up space and try again.</string>
     <string name="encrypted_backup_folder_unavailable">The backup folder is not available. Choose the folder again.</string>
-    <string name="encrypted_backup_failed">Backup BeamDocs failed. Try another destination and check storage access.</string>
+    <string name="encrypted_backup_failed">Backup failed. Try another destination and check storage access.</string>
     <string name="encrypted_backup_password_confirm_label">Repeat password</string>
     <string name="encrypted_backup_password_mismatch">The passwords do not match.</string>
-    <string name="encrypted_backup_last_never">No BeamDocs backup yet.</string>
+    <string name="encrypted_backup_last_never">No backup yet.</string>
     <string name="encrypted_backup_last_completed">Last backup: %1$s, %2$d documents.</string>
     <string name="encrypted_backup_last_completed_with_issues">Last backup: %1$s, %2$d documents, %3$d skipped.</string>
     <string name="encrypted_backup_last_failed">Last attempt failed: %1$s.</string>
     <string name="encrypted_restore_action">Restore .bdbak</string>
     <string name="encrypted_restore_password_title">Unlock backup</string>
     <string name="encrypted_restore_password_body">Enter the backup password. Restored documents are added as new copies.</string>
-    <string name="encrypted_restore_running">Restoring Backup BeamDocs</string>
     <string name="encrypted_restore_finished">Restore finished. Restored documents were added as new copies. If your Free library is now over its limit, new scans require Pro.</string>
     <string name="encrypted_restore_finished_with_issues">Restore finished with some failed documents. Restored documents were added as new copies. If your Free library is now over its limit, new scans require Pro.</string>
     <string name="encrypted_restore_wrong_password">Could not unlock this backup. Check the password and try again.</string>
@@ -567,16 +534,14 @@
     <string name="review_document_name_label">Document name</string>
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Select folder</string>
-    <string name="smart_auto_prefill_title">Automatically suggested</string>
     <string name="smart_postscan_title">BeamDocs has a name suggestion</string>
     <string name="smart_postscan_banner_body">Review it before saving.</string>
     <string name="smart_no_strong_suggestion">No strong suggestion</string>
     <string name="smart_create_folder">Create folder</string>
-    <string name="reminder_sheet_title">Add due date</string>
-    <string name="reminder_edit_title">Edit due date</string>
-    <string name="reminder_sheet_body">Save a local due date for this document. BeamDocs can remind you about a day before.</string>
+    <string name="reminder_sheet_title">Add reminder</string>
+    <string name="reminder_edit_title">Edit reminder</string>
+    <string name="reminder_sheet_body">Set a due date for this document and choose when BeamDocs notifies you. Everything stays on this device.</string>
     <string name="reminder_schedule_edit">Change date and time</string>
-    <string name="reminder_title_label">Title</string>
     <string name="reminder_due_date_label">Due date</string>
     <string name="reminder_summary_due_date_label">Due date</string>
     <string name="reminder_summary_notification_label">Notification</string>
@@ -584,20 +549,18 @@
     <string name="reminder_date_unset">Select date</string>
     <string name="reminder_options_require_date">Select a due date first.</string>
     <string name="reminder_time_label">Notification time</string>
-    <string name="reminder_offset_title">Reminder</string>
-    <string name="reminder_option_none">No reminder</string>
+    <string name="reminder_offset_title">Notification</string>
+    <string name="reminder_option_none">No notification</string>
     <string name="reminder_option_same_day">On due date</string>
     <string name="reminder_option_one_day">One day before</string>
     <string name="reminder_option_three_days">3 days before</string>
     <string name="reminder_option_seven_days">7 days before</string>
     <string name="reminder_option_unavailable">This time has already passed</string>
-    <string name="reminder_save">Save due date</string>
-    <string name="reminder_saved">Due date saved</string>
-    <string name="reminder_saved_notifications_off">Due date saved. System notifications are off for BeamDocs.</string>
-    <string name="reminder_saved_permission_denied">Due date saved. BeamDocs is not allowed to send notifications.</string>
-    <string name="reminder_saved_channel_off">Due date saved. The due-date notification category is off.</string>
-    <string name="reminder_ocr_suggestion_title">Possible due date</string>
-    <string name="reminder_notification_title">Document due date</string>
+    <string name="reminder_save">Save reminder</string>
+    <string name="reminder_saved">Reminder saved</string>
+    <string name="reminder_saved_notifications_off">Reminder saved. System notifications are off for BeamDocs.</string>
+    <string name="reminder_saved_permission_denied">Reminder saved. BeamDocs is not allowed to send notifications.</string>
+    <string name="reminder_saved_channel_off">Reminder saved. The “Document reminders” category is off.</string>
     <string name="detail_a4_copy_success">A4 copy created. The original stayed unchanged.</string>
     <string name="detail_a4_copy_error">Could not create A4 copy.</string>
     <string name="search_empty_for_query">No results for: %1$s</string>
@@ -629,7 +592,7 @@
     <string name="correction_memory_forget_issuer_confirm">Forget pattern</string>
     <string name="correction_memory_forget_issuer_done">Learned pattern forgotten.</string>
     <string name="folders_organize_screen_title">Organize</string>
-    <string name="folders_inbox_label">INBOX</string>
+    <string name="folders_inbox_label">Inbox</string>
     <string name="folders_unfiled_title">Unfiled</string>
     <string name="folders_shortcut_unfiled_title">Unsorted</string>
     <string name="folders_shortcut_reminders_title">Due dates</string>
