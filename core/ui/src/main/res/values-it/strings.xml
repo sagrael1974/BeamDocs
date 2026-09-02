@@ -92,6 +92,7 @@
     <string name="error_signing_too_many_pages">La firma supporta PDF fino a 30 pagine.</string>
     <string name="signature_preview_unavailable_title">Anteprima non disponibile</string>
     <string name="signature_preview_unavailable_body">Al momento non è possibile mostrare questo PDF per la firma. Il file originale non è stato modificato.</string>
+    <string name="signature_success_title">Copia firmata salvata</string>
     <string name="signature_unavailable_too_many_pages_title">Troppe pagine da firmare</string>
     <string name="signature_unavailable_too_many_pages_body">Questo PDF ha %1$d pagine. La firma supporta fino a %2$d pagine. Il file originale non è stato modificato.</string>
     <string name="signature_unavailable_too_large_title">PDF troppo grande</string>
@@ -215,6 +216,8 @@
     <string name="privacy_local_only">Solo elaborazione locale</string>
     <string name="privacy_trust_footer">I tuoi documenti vengono elaborati solo su questo dispositivo</string>
     <string name="post_scan_review_short_title">Rivedi</string>
+    <string name="post_scan_action_share">Condividi</string>
+    <string name="post_scan_action_print">Stampa</string>
     <string name="post_scan_save">Salva documento</string>
     <string name="cd_clear_selection">Cancella selezione</string>
     <string name="cd_move_to_folder">Sposta nella cartella</string>
@@ -259,6 +262,7 @@
     <string name="selection_count">%d selezionati</string>
     <string name="ocr_text_show">Mostra testo OCR</string>
     <string name="ocr_text_chip_label">Testo OCR</string>
+    <string name="ocr_text_copy_all">Copia tutto il testo</string>
     <string name="ocr_text_copied">Testo OCR copiato</string>
     <string name="ocr_text_title">Testo riconosciuto</string>
     <string name="ocr_text_empty_body">Non è ancora disponibile testo riconosciuto per questo documento.</string>
@@ -278,6 +282,13 @@
     <string name="app_lock_title">Blocco app</string>
     <string name="app_lock_state_on">Attivo</string>
     <string name="app_lock_state_off">Non attivo</string>
+    <string name="app_lock_desc">Richiede il blocco del dispositivo dopo che BeamDocs è rimasto brevemente in background.</string>
+    <string name="app_lock_device_lock_required">Configura prima un blocco schermo sul dispositivo. BeamDocs usa il blocco del dispositivo Android e non crea un PIN separato.</string>
+    <string name="app_lock_prompt_title">Sblocca BeamDocs</string>
+    <string name="app_lock_prompt_body">Usa il blocco del dispositivo per continuare.</string>
+    <string name="app_lock_locked_title">BeamDocs è bloccato</string>
+    <string name="app_lock_locked_body">Usa il blocco del dispositivo per visualizzare di nuovo i documenti.</string>
+    <string name="app_lock_unlock_action">Sblocca</string>
     <string name="category_invoice">Fattura</string>
     <string name="category_contract">Contratto</string>
     <string name="category_receipt">Ricevuta</string>
@@ -308,6 +319,7 @@
     <string name="smart_apply">Applica</string>
     <string name="smart_ignore">Ignora</string>
     <string name="smart_edit_title">Modifica suggerimento</string>
+    <string name="smart_edit_context">BeamDocs ha riconosciuto localmente il nome e la cartella.</string>
     <string name="smart_category">Categoria</string>
     <string name="smart_folder">Cartella</string>
     <string name="smart_analyzing_title">BeamDocs sta analizzando questo documento</string>
@@ -317,6 +329,7 @@
     <string name="sign_document_action_short">Firma</string>
     <string name="sign_document_title">Firma documento</string>
     <string name="add_signature_prompt">Aggiungi la tua firma per firmare questo PDF localmente.</string>
+    <string name="signature_first_time_body">Digitalizzala o scegli una foto una sola volta. La firma e il PDF restano su questo dispositivo.</string>
     <string name="signature_saved_locally">Firma salvata caricata. Trascinala per regolare la posizione.</string>
     <string name="signature_field_found">Campo firma trovato. Puoi ancora regolarlo.</string>
     <string name="scan_signature">Scansiona</string>
@@ -335,6 +348,7 @@
     <string name="draw_signature_color_blue">Blu</string>
     <string name="draw_signature_save">Usa la firma</string>
     <string name="cd_draw_signature_area">Area di disegno della firma</string>
+    <string name="share_signed_copy">Condividi copia</string>
     <string name="signature_error_document">Documento non disponibile.</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d documento</item>
@@ -491,6 +505,7 @@
     <string name="correction_memory_forget_issuer_done">Modello appreso dimenticato.</string>
     <string name="smart_postscan_title">Suggerito da BeamDocs</string>
     <string name="post_scan_more_actions">Altre azioni</string>
+    <string name="post_scan_preview_hint">Tocca per aprire l’anteprima</string>
     <string name="post_scan_action_add_reminder">Ricorda</string>
     <string name="post_scan_action_more">Altro</string>
     <string name="post_scan_action_document_info">Info documento</string>

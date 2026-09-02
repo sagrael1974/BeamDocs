@@ -92,6 +92,7 @@
     <string name="error_signing_too_many_pages">Ondertekenen ondersteunt PDF’s tot 30 pagina’s.</string>
     <string name="signature_preview_unavailable_title">Voorbeeld niet beschikbaar</string>
     <string name="signature_preview_unavailable_body">Deze PDF kan momenteel niet worden weergegeven om te ondertekenen. Het originele bestand is niet gewijzigd.</string>
+    <string name="signature_success_title">Ondertekende kopie opgeslagen</string>
     <string name="signature_unavailable_too_many_pages_title">Te veel pagina’s om te ondertekenen</string>
     <string name="signature_unavailable_too_many_pages_body">Deze PDF heeft %1$d pagina’s. Ondertekenen ondersteunt tot %2$d pagina’s. Het originele bestand is niet gewijzigd.</string>
     <string name="signature_unavailable_too_large_title">PDF te groot</string>
@@ -216,6 +217,8 @@
     <string name="privacy_local_only">Alleen lokale verwerking</string>
     <string name="privacy_trust_footer">Je documenten worden alleen op dit apparaat verwerkt</string>
     <string name="post_scan_review_short_title">Controleren</string>
+    <string name="post_scan_action_share">Delen</string>
+    <string name="post_scan_action_print">Afdrukken</string>
     <string name="post_scan_save">Document opslaan</string>
     <string name="cd_clear_selection">Selectie wissen</string>
     <string name="cd_move_to_folder">Naar map verplaatsen</string>
@@ -251,6 +254,7 @@
     <string name="selection_count">%d geselecteerd</string>
     <string name="ocr_text_show">OCR-tekst tonen</string>
     <string name="ocr_text_chip_label">OCR-tekst</string>
+    <string name="ocr_text_copy_all">Alle tekst kopiëren</string>
     <string name="ocr_text_copied">OCR-tekst gekopieerd</string>
     <string name="ocr_text_title">Herkende tekst</string>
     <string name="ocr_text_empty_body">Er is nog geen herkende tekst beschikbaar voor dit document.</string>
@@ -270,6 +274,13 @@
     <string name="app_lock_title">App-vergrendeling</string>
     <string name="app_lock_state_on">Aan</string>
     <string name="app_lock_state_off">Uit</string>
+    <string name="app_lock_desc">Vereist de apparaatvergrendeling nadat BeamDocs korte tijd op de achtergrond heeft gestaan.</string>
+    <string name="app_lock_device_lock_required">Stel eerst schermvergrendeling in op uw apparaat. BeamDocs gebruikt de apparaatvergrendeling van Android en maakt geen aparte pincode aan.</string>
+    <string name="app_lock_prompt_title">BeamDocs ontgrendelen</string>
+    <string name="app_lock_prompt_body">Gebruik de apparaatvergrendeling om door te gaan.</string>
+    <string name="app_lock_locked_title">BeamDocs is vergrendeld</string>
+    <string name="app_lock_locked_body">Gebruik de apparaatvergrendeling om uw documenten weer te bekijken.</string>
+    <string name="app_lock_unlock_action">Ontgrendelen</string>
     <string name="category_invoice">Factuur</string>
     <string name="category_contract">Contract</string>
     <string name="category_receipt">Bon</string>
@@ -300,6 +311,7 @@
     <string name="smart_apply">Toepassen</string>
     <string name="smart_ignore">Negeren</string>
     <string name="smart_edit_title">Suggestie bewerken</string>
+    <string name="smart_edit_context">BeamDocs heeft de naam en map lokaal herkend.</string>
     <string name="smart_category">Categorie</string>
     <string name="smart_folder">Map</string>
     <string name="smart_analyzing_title">BeamDocs analyseert dit document</string>
@@ -309,6 +321,7 @@
     <string name="sign_document_action_short">Ondertekenen</string>
     <string name="sign_document_title">Document ondertekenen</string>
     <string name="add_signature_prompt">Voeg je handtekening toe om deze PDF lokaal te ondertekenen.</string>
+    <string name="signature_first_time_body">Scan deze of kies één keer een foto. Uw handtekening en pdf blijven op dit apparaat.</string>
     <string name="signature_saved_locally">Opgeslagen handtekening geladen. Sleep om de positie aan te passen.</string>
     <string name="signature_field_found">Handtekeningveld gevonden. Je kunt het nog aanpassen.</string>
     <string name="scan_signature">Scannen</string>
@@ -327,6 +340,7 @@
     <string name="draw_signature_color_blue">Blauw</string>
     <string name="draw_signature_save">Handtekening gebruiken</string>
     <string name="cd_draw_signature_area">Tekengebied voor handtekening</string>
+    <string name="share_signed_copy">Kopie delen</string>
     <string name="signature_error_document">Document niet beschikbaar.</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d document</item>
@@ -483,6 +497,7 @@
     <string name="correction_memory_forget_issuer_done">Geleerd patroon vergeten.</string>
     <string name="smart_postscan_title">Voorgesteld door BeamDocs</string>
     <string name="post_scan_more_actions">Meer acties</string>
+    <string name="post_scan_preview_hint">Tik om voorbeeld te openen</string>
     <string name="post_scan_action_add_reminder">Herinner</string>
     <string name="post_scan_action_more">Meer</string>
     <string name="post_scan_action_document_info">Documentinfo</string>
