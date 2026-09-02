@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BeamDocs</string>
 
     <!-- Documents Screen -->
     <string name="no_documents_title">Aucun document</string>
@@ -520,7 +519,6 @@
     <string name="reminder_saved_permission_denied">&#201;ch&#233;ance enregistr&#233;e. BeamDocs n\'est pas autoris&#233; &#224; envoyer des notifications.</string>
     <string name="reminder_saved_channel_off">&#201;ch&#233;ance enregistr&#233;e. La cat&#233;gorie de notifications d\'&#233;ch&#233;ance est d&#233;sactiv&#233;e.</string>
     <string name="reminder_ocr_suggestion_title">&#201;ch&#233;ance possible</string>
-    <string name="reminder_notification_title">Rappel de document</string>
     <string name="folders_inbox_label">BOÎTE</string>
     <string name="folders_unfiled_title">Sans dossier</string>
     <string name="folders_shortcut_unfiled_title">Sans dossier</string>

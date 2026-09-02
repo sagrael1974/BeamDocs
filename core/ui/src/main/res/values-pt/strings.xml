@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BeamDocs</string>
 
     <!-- Documents Screen -->
     <string name="ocr_status_failed">OCR falhou</string>
@@ -520,7 +519,6 @@
     <string name="reminder_saved_permission_denied">Data guardada. O BeamDocs n&#227;o tem permiss&#227;o para enviar notifica&#231;&#245;es.</string>
     <string name="reminder_saved_channel_off">A data foi guardada. A categoria de notifica&#231;&#245;es de prazos est&#225; desativada.</string>
     <string name="reminder_ocr_suggestion_title">Poss&#237;vel data limite</string>
-    <string name="reminder_notification_title">Lembrete do documento</string>
     <string name="folders_inbox_label">ENTRADA</string>
     <string name="folders_unfiled_title">Sem pasta</string>
     <string name="folders_shortcut_unfiled_title">Sem pasta</string>

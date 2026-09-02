@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BeamDocs</string>
 
     <!-- Documents Screen -->
     <string name="no_documents_title">Brak dokumentów</string>
@@ -605,7 +604,6 @@
     <string name="reminder_saved_permission_denied">Termin zapisany. BeamDocs nie ma zgody na wysy&#322;anie powiadomie&#324;.</string>
     <string name="reminder_saved_channel_off">Termin zapisany. Kategoria powiadomie&#324; o terminach jest wy&#322;&#261;czona.</string>
     <string name="reminder_ocr_suggestion_title">Możliwy termin</string>
-    <string name="reminder_notification_title">Przypomnienie o dokumencie</string>
     <string name="detail_a4_copy_success">Kopia A4 została utworzona. Oryginał pozostał bez zmian.</string>
     <string name="detail_a4_copy_error">Nie udało się utworzyć kopii A4.</string>
     <string name="search_empty_for_query">Brak wyników dla: %1$s</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BeamDocs</string>
 
     <!-- Documents Screen -->
     <string name="no_documents_title">No documents yet</string>
@@ -599,7 +598,6 @@
     <string name="reminder_saved_permission_denied">Due date saved. BeamDocs is not allowed to send notifications.</string>
     <string name="reminder_saved_channel_off">Due date saved. The due-date notification category is off.</string>
     <string name="reminder_ocr_suggestion_title">Possible due date</string>
-    <string name="reminder_notification_title">Document reminder</string>
     <string name="detail_a4_copy_success">A4 copy created. The original stayed unchanged.</string>
     <string name="detail_a4_copy_error">Could not create A4 copy.</string>
     <string name="search_empty_for_query">No results for: %1$s</string>

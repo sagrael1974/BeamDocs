@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BeamDocs</string>
 
     <!-- Documents Screen -->
     <string name="no_documents_title">Nog geen documenten</string>
@@ -522,7 +521,6 @@
     <string name="reminder_saved_permission_denied">Datum opgeslagen. BeamDocs mag geen meldingen versturen.</string>
     <string name="reminder_saved_channel_off">Datum opgeslagen. De meldingscategorie voor vervaldatums is uitgeschakeld.</string>
     <string name="reminder_ocr_suggestion_title">Mogelijke vervaldatum</string>
-    <string name="reminder_notification_title">Documentherinnering</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Zonder map</string>
     <string name="folders_shortcut_unfiled_title">Zonder map</string>

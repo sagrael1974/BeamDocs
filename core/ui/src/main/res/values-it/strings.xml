@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BeamDocs</string>
 
     <!-- Documents Screen -->
     <string name="no_documents_title">Nessun documento</string>
@@ -522,7 +521,6 @@
     <string name="reminder_saved_permission_denied">Scadenza salvata. BeamDocs non ha l\'autorizzazione per inviare notifiche.</string>
     <string name="reminder_saved_channel_off">Scadenza salvata. La categoria di notifiche per le scadenze &#232; disattivata.</string>
     <string name="reminder_ocr_suggestion_title">Possibile scadenza</string>
-    <string name="reminder_notification_title">Promemoria documento</string>
     <string name="folders_inbox_label">IN ARRIVO</string>
     <string name="folders_unfiled_title">Senza cartella</string>
     <string name="folders_shortcut_unfiled_title">Senza cartella</string>

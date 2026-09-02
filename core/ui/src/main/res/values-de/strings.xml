@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BeamDocs</string>
     <string name="recent_documents">Letzte Dokumente</string>
     <string name="all_documents">Alle Dokumente</string>
     <string name="view_all">Alle anzeigen</string>
@@ -592,7 +591,6 @@
     <string name="reminder_saved_permission_denied">Termin gespeichert. BeamDocs darf keine Benachrichtigungen senden.</string>
     <string name="reminder_saved_channel_off">Termin gespeichert. Die Kategorie f&#252;r Termin-Benachrichtigungen ist deaktiviert.</string>
     <string name="reminder_ocr_suggestion_title">Möglicher Termin</string>
-    <string name="reminder_notification_title">Dokumenterinnerung</string>
     <string name="detail_a4_copy_success">A4-Kopie erstellt. Das Original blieb unverändert.</string>
     <string name="detail_a4_copy_error">A4-Kopie konnte nicht erstellt werden.</string>
     <string name="search_empty_for_query">Keine Ergebnisse für: %1$s</string>
