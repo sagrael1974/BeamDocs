@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
@@ -442,6 +443,9 @@ class PendingScanDocumentRegistrarAndroidTest {
             artifactRefs = DocumentArtifactRefs(locators = locators, registry = registry),
             autoBackupScheduler = object : AutoBackupScheduler {
                 override fun enqueueNewPdf(documentId: Long) = Unit
+            },
+            documentDeleter = object : DocumentDeleter {
+                override suspend fun delete(documentId: Long) = Unit
             },
             dispatchers = dispatchers
         )

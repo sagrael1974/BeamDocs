@@ -1,0 +1,347 @@
+package com.rafaelpaula.beamdocs.documents.data.artifact
+
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
+import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
+import com.rafaelpaula.beamdocs.core.file.EncryptedLegacyDeletionIntentStore
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenLegacyDeletionIntent
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * The deletion order, proved without a device.
+ *
+ * `RoomDocumentDeletionStoreTest` proves the transaction is atomic — only SQLite can. What is left
+ * is everything around it: that the snapshot is taken before the row is written, that each of the
+ * three artifact kinds takes its own disposal route, and that a crash or a cancellation at any
+ * point leaves work that is recoverable rather than lost.
+ */
+class DocumentDeletionCoordinatorTest {
+
+    private val root = Files.createTempDirectory("beamdocs-deletion").toFile()
+    private val documents = File(root, "Documents").also { it.mkdirs() }
+    private val outside = File(root, "Outside").also { it.mkdirs() }
+    private val layout = FakeLayout(listOf(documents), File(root, "LegacyDeletionIntents"))
+    private val policy = LegacyDeletionTargetPolicy(layout)
+    private val intentStore =
+        EncryptedLegacyDeletionIntentStore(layout, policy, DocumentEnvelopeCipher(StaticKey))
+
+    private val snapshots = FakeSnapshots()
+    private val deletionStore = RecordingDeletionStore()
+    private val documentStore = FakeDocumentStore()
+    private val journalStore = FakeJournalStore()
+    private val legacyRecords = FakeLegacyRecords()
+
+    private var mintedIds = 0
+    private val coordinator = DocumentDeletionCoordinator(
+        snapshots = snapshots,
+        deletionStore = deletionStore,
+        intentStore = intentStore,
+        journalRecovery = ArtifactCommitJournalRecovery(
+            journal = journalStore,
+            documentStore = documentStore,
+            dispatchers = dispatchers()
+        ),
+        legacyRecovery = LegacyArtifactDeletionRecovery(
+            records = legacyRecords,
+            intentStore = intentStore,
+            targetPolicy = policy,
+            documentStore = documentStore,
+            dispatchers = dispatchers()
+        ),
+        documentStore = documentStore,
+        newIntentId = { "intent%010d".format(++mintedIds) }
+    )
+
+    @Test
+    fun `a document that is already gone writes nothing`() = runTest {
+        coordinator.delete(DOCUMENT_ID)
+
+        assertTrue(deletionStore.commits.isEmpty())
+        assertTrue(documentStore.deleted.isEmpty())
+    }
+
+    @Test
+    fun `a typed artifact is journalled in the transaction and its file removed afterwards`() =
+        runTest {
+            val pdf = pdf("typed.pdf")
+            documentStore.pathsByStorageKey[STORAGE_KEY] = pdf.absolutePath
+            snapshots.snapshot = snapshot(
+                typed = listOf(TypedArtifactDeletion(PDF_REF, STORAGE_KEY))
+            )
+
+            coordinator.delete(DOCUMENT_ID)
+
+            val commit = deletionStore.commits.single()
+            assertEquals(1, commit.typedArtifacts.size)
+            assertTrue(commit.legacyIntents.isEmpty())
+            assertFalse(pdf.exists())
+        }
+
+    @Test
+    fun `a legacy artifact gets a durable intent before the transaction and is swept after it`() =
+        runTest {
+            val pdf = pdf("legacy.pdf")
+            snapshots.snapshot = snapshot(
+                legacy = listOf(
+                    LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, pdf.absolutePath, null)
+                )
+            )
+
+            coordinator.delete(DOCUMENT_ID)
+
+            val commit = deletionStore.commits.single()
+            assertEquals(1, commit.legacyIntents.size)
+            // The payload existed before the transaction ran: that is what makes the sweep possible
+            // after a kill, and the sweep in the tail is what makes it immediate when there is none.
+            assertTrue(deletionStore.payloadExistedAtCommit)
+            assertFalse(pdf.exists())
+        }
+
+    @Test
+    fun `every OCR value goes to deleteTextArtifact and none to deleteArtifact`() = runTest {
+        val ocrValues = listOf("inline text", "/secure/layout.bdtxt", "{\"entities\":[]}")
+        snapshots.snapshot = snapshot(ocr = ocrValues)
+
+        coordinator.delete(DOCUMENT_ID)
+
+        assertEquals(ocrValues, documentStore.textDeleted)
+        assertTrue(documentStore.deleted.isEmpty())
+    }
+
+    @Test
+    fun `a locator outside the allowed roots is never journalled and its file is left alone`() =
+        runTest {
+            val stray = File(outside, "foreign.pdf").also { it.writeText("pdf") }
+            snapshots.snapshot = snapshot(
+                legacy = listOf(
+                    LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, stray.absolutePath, null)
+                )
+            )
+
+            coordinator.delete(DOCUMENT_ID)
+
+            assertTrue(deletionStore.commits.single().legacyIntents.isEmpty())
+            assertTrue(stray.exists())
+            assertTrue(documentStore.deleted.isEmpty())
+        }
+
+    @Test
+    fun `a failed transaction takes the prepared payload back and leaves the file`() = runTest {
+        val pdf = pdf("legacy.pdf")
+        snapshots.snapshot = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, pdf.absolutePath, null))
+        )
+        deletionStore.failWith = IllegalStateException("constraint")
+
+        val thrown = runCatching { coordinator.delete(DOCUMENT_ID) }.exceptionOrNull()
+
+        assertTrue(thrown is IllegalStateException)
+        assertTrue(pdf.exists())
+        // Nothing may look like work a crash left behind, because the document is still there.
+        assertFalse(File(layout.payloadDir(), "intent0000000002.bdintent").exists())
+    }
+
+    @Test
+    fun `a cancelled caller still gets its files swept`() = runTest {
+        val pdf = pdf("typed.pdf")
+        documentStore.pathsByStorageKey[STORAGE_KEY] = pdf.absolutePath
+        snapshots.snapshot = snapshot(
+            typed = listOf(TypedArtifactDeletion(PDF_REF, STORAGE_KEY)),
+            ocr = listOf("inline text")
+        )
+        // The caller's job dies the moment the transaction commits: everything after that point
+        // runs only because the tail is NonCancellable.
+        deletionStore.cancelAfterCommit = true
+
+        val job = launch { coordinator.delete(DOCUMENT_ID) }
+        job.join()
+
+        assertTrue(job.isCancelled)
+        assertFalse(pdf.exists())
+        assertEquals(listOf("inline text"), documentStore.textDeleted)
+    }
+
+    @Test
+    fun `the snapshot is read before the transaction, never after it`() = runTest {
+        snapshots.snapshot = snapshot(ocr = listOf("inline text"))
+
+        coordinator.delete(DOCUMENT_ID)
+
+        assertEquals(listOf("snapshot", "commit"), snapshots.order + deletionStore.order)
+    }
+
+    private fun pdf(name: String) = File(documents, name).also { it.writeText("pdf") }
+
+    private fun snapshot(
+        typed: List<TypedArtifactDeletion> = emptyList(),
+        legacy: List<LegacyArtifactTarget> = emptyList(),
+        ocr: List<String> = emptyList()
+    ) = DocumentDeletionSnapshot(
+        documentId = DOCUMENT_ID,
+        typedArtifacts = typed,
+        legacyArtifacts = legacy,
+        ocrTextValues = ocr
+    )
+
+    private fun dispatchers(): CoroutineDispatchers {
+        val dispatcher = UnconfinedTestDispatcher()
+        return CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
+    }
+
+    private class FakeLayout(
+        private val roots: List<File>,
+        private val payloads: File
+    ) : LegacyDeletionStorageLayout {
+        override fun legacyRoots(): List<File> = roots
+        override fun payloadDir(): File = payloads
+    }
+
+    private class FakeSnapshots : DocumentDeletionSnapshotReader {
+        var snapshot: DocumentDeletionSnapshot? = null
+        val order = mutableListOf<String>()
+
+        override suspend fun snapshot(documentId: Long): DocumentDeletionSnapshot? {
+            order += "snapshot"
+            return snapshot
+        }
+    }
+
+    private inner class RecordingDeletionStore : DocumentDeletionStore {
+        val commits = mutableListOf<DocumentDeletionCommit>()
+        val order = mutableListOf<String>()
+        var failWith: Throwable? = null
+        var cancelAfterCommit = false
+        var payloadExistedAtCommit = false
+
+        override suspend fun commitDeletion(
+            commit: DocumentDeletionCommit
+        ): DocumentDeletionOutcome {
+            order += "commit"
+            payloadExistedAtCommit = commit.legacyIntents.all { intent ->
+                File(layout.payloadDir(), "${intent.intentId}.bdintent").isFile
+            } && commit.legacyIntents.isNotEmpty()
+            failWith?.let { throw it }
+            commits += commit
+            commit.legacyIntents.forEach { intent ->
+                legacyRecords.open += OpenLegacyDeletionIntent(
+                    intentId = intent.intentId,
+                    kind = intent.kind.token,
+                    artifactId = intent.artifactId,
+                    createdAt = 0L
+                )
+            }
+            if (cancelAfterCommit) currentCoroutineContext().cancel()
+            return DocumentDeletionOutcome(
+                typedArtifactsRetired = commit.typedArtifacts.size,
+                legacyIntentsOpened = commit.legacyIntents.size,
+                unexpectedTransitions = 0
+            )
+        }
+    }
+
+    private class FakeJournalStore : ArtifactCommitJournalStore {
+        override suspend fun due(dueBefore: Long, limit: Int) = emptyList<OpenCommitIntent>()
+        override suspend fun deferredCount(dueBefore: Long) = 0
+        override suspend fun openCount() = 0
+        override suspend fun isReferencedByOwner(encodedRef: String) = false
+        override suspend fun retire(artifactId: String, updatedAt: Long) =
+            ArtifactRetireOutcome.RETIRED
+
+        override suspend fun close(intentId: String, artifactId: String) = Unit
+    }
+
+    private class FakeLegacyRecords : LegacyDeletionRecords {
+        val open = mutableListOf<OpenLegacyDeletionIntent>()
+        override suspend fun pending(limit: Int) = open.take(limit)
+        override suspend fun openCount() = open.size
+        override suspend fun close(intentId: String) = open.removeAll { it.intentId == intentId }
+        override suspend fun locatorsNaming(fileName: String) = emptyList<String>()
+        override suspend fun retireMigrationPending(artifactId: String, kind: ArtifactKind) = true
+        override suspend fun deleteEscrowLocator(artifactId: String) = Unit
+    }
+
+    private class FakeDocumentStore : SecureDocumentStore {
+        val deleted = mutableListOf<String>()
+        val textDeleted = mutableListOf<String>()
+        val pathsByStorageKey = mutableMapOf<String, String>()
+
+        override fun artifactPath(storageKey: String, kind: ArtifactKind): String? =
+            pathsByStorageKey[storageKey]
+
+        override fun exists(path: String): Boolean = File(path).exists()
+
+        override fun deleteArtifact(path: String) {
+            deleted += path
+            File(path).delete()
+        }
+
+        override fun deleteTextArtifact(ref: String?) {
+            ref?.let { textDeleted += it }
+        }
+
+        override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = unsupported()
+        override fun securePdf(plainPdfPath: String): String? = unsupported()
+        override fun <T> withReadablePdf(
+            pdfPath: String,
+            purpose: ReadablePdfPurpose,
+            block: (File) -> T
+        ): T? = unsupported()
+
+        override suspend fun <T> withReadablePdfSuspending(
+            pdfPath: String,
+            purpose: ReadablePdfPurpose,
+            block: suspend (File) -> T
+        ): T? = unsupported()
+
+        override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? =
+            unsupported()
+
+        override fun isSecurePath(path: String): Boolean = unsupported()
+        override fun validatePdf(pdfPath: String): PdfValidationResult = unsupported()
+        override fun generateThumbnail(pdfPath: String): String? = unsupported()
+        override fun renamePdf(currentPath: String, newName: String): String? = unsupported()
+        override fun createDocumentFile(fileName: String): File = unsupported()
+
+        private fun unsupported(): Nothing =
+            throw AssertionError("Deletion must not reach this member.")
+    }
+
+    private object StaticKey : DocumentEncryptionKeyProvider {
+        private val key = SecretKeySpec(ByteArray(32) { index -> index.toByte() }, "AES")
+        override fun getOrCreateKey(): SecretKey = key
+    }
+
+    private companion object {
+        const val DOCUMENT_ID = 7L
+        const val STORAGE_KEY = "dpdf/22222222-2222-4222-8222-222222222222"
+        val PDF_REF = ArtifactKind.DOCUMENT_PDF.refOf(
+            ArtifactId("22222222-2222-4222-8222-222222222222")
+        )
+    }
+}

@@ -31,11 +31,15 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifac
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionCoordinator
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionSnapshotReader
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionSnapshotReader
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomLegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
@@ -342,6 +346,18 @@ abstract class RepositoryModule {
     abstract fun bindLegacyDeletionRecords(
         impl: RoomLegacyDeletionRecords
     ): LegacyDeletionRecords
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentDeletionSnapshotReader(
+        impl: RoomDocumentDeletionSnapshotReader
+    ): DocumentDeletionSnapshotReader
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentDeleter(
+        impl: DocumentDeletionCoordinator
+    ): DocumentDeleter
 
     @Binds
     @Singleton

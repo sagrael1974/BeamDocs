@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
@@ -62,6 +63,7 @@ class DocumentsRepositoryImplTest {
     private lateinit var artifactPaths: DocumentArtifactPaths
     private lateinit var artifactRefs: DocumentArtifactRefs
     private lateinit var autoBackupScheduler: AutoBackupScheduler
+    private lateinit var documentDeleter: DocumentDeleter
     private lateinit var repository: DocumentsRepositoryImpl
 
     @Before
@@ -86,6 +88,7 @@ class DocumentsRepositoryImplTest {
         )
         artifactRefs = DocumentArtifactRefs(locators = locators, registry = registry)
         autoBackupScheduler = mock()
+        documentDeleter = mock()
         whenever(documentStore.exists(any())).thenAnswer { invocation ->
             File(invocation.arguments[0] as String).exists()
         }
@@ -107,6 +110,7 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
+            documentDeleter = documentDeleter,
             dispatchers = testDispatchers()
         )
     }
@@ -350,6 +354,7 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
+            documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
         val entity = DocumentEntity(
@@ -530,6 +535,7 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
+            documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
         whenever(documentStore.readableThumbnailPath("secure/first.bdthumb")).thenReturn("cache/readable-first.jpg")
@@ -746,31 +752,19 @@ class DocumentsRepositoryImplTest {
         verify(registry, never()).mintPendingMigration(any())
     }
 
+    /**
+     * What each artifact is, and in which order it is removed, now belongs to
+     * `DocumentDeletionCoordinator` — see `DocumentDeletionCoordinatorTest`. The repository must not
+     * keep a second copy of that decision, so what is left to assert here is that it delegates and
+     * removes nothing itself.
+     */
     @Test
-    fun `deleteDocument deletes the artifacts a ref column points at`() = runTest {
-        val pdfRef = DocumentPdfRef(ArtifactId("33333333-3333-4333-8333-333333333333"))
-        val thumbnailRef = DocumentThumbnailRef(ArtifactId("44444444-4444-4444-8444-444444444444"))
-        val entity = DocumentEntity(
-            id = 1L,
-            fileName = "test",
-            fileUri = ArtifactRefCodec.encode(pdfRef),
-            thumbnailUri = ArtifactRefCodec.encode(thumbnailRef),
-            createdAt = 0L,
-            pageCount = 1
-        )
-        whenever(dao.getById(1L)).thenReturn(entity)
-        whenever(registry.recordOf(pdfRef))
-            .thenReturn(pendingRecord(pdfRef, ArtifactOwnerType.DOCUMENT_PDF, "1"))
-        whenever(registry.recordOf(thumbnailRef))
-            .thenReturn(pendingRecord(thumbnailRef, ArtifactOwnerType.DOCUMENT_THUMBNAIL, "1"))
-        whenever(escrowDao.pendingLocator(pdfRef.id.value)).thenReturn("path/to/file.pdf")
-        whenever(escrowDao.pendingLocator(thumbnailRef.id.value)).thenReturn("path/to/thumb.jpg")
-
+    fun `deleteDocument delegates and deletes no artifact of its own`() = runTest {
         repository.deleteDocument(1L)
 
-        verify(documentStore).deleteArtifact("path/to/file.pdf")
-        verify(documentStore).deleteArtifact("path/to/thumb.jpg")
-        verify(dao).deleteById(1L)
+        verify(documentDeleter).delete(1L)
+        verify(documentStore, never()).deleteArtifact(any())
+        verify(dao, never()).deleteById(any())
     }
 
     @Test
@@ -880,6 +874,7 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
+            documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
         whenever(dao.getAllSnapshot()).thenReturn(emptyList())
@@ -952,6 +947,7 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
+            documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
         val entity = DocumentEntity(
@@ -1100,21 +1096,6 @@ class DocumentsRepositoryImplTest {
         verify(autoBackupScheduler, never()).enqueueNewPdf(any())
     }
 
-    @Test
-    fun `deleteDocument deletes files and database entry`() = runTest {
-        val id = 1L
-        val fileUri = "path/to/file.pdf"
-        val thumbUri = "path/to/thumb.jpg"
-        val entity = DocumentEntity(id, "test", fileUri, thumbUri, 0L, 1)
-
-        whenever(dao.getById(id)).thenReturn(entity)
-
-        repository.deleteDocument(id)
-
-        verify(documentStore).deleteArtifact(fileUri)
-        verify(documentStore).deleteArtifact(thumbUri)
-        verify(dao).deleteById(id)
-    }
 
     @Test
     fun `deleteDocument runs storage and database work on io dispatcher`() = runTest {
@@ -1126,6 +1107,7 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
+            documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
         whenever(dao.getById(1L)).thenReturn(null)
@@ -1135,49 +1117,6 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
     }
 
-    @Test
-    fun `deleteDocument deletes secure OCR artifact refs before database entry`() = runTest {
-        val id = 1L
-        val entity = DocumentEntity(id, "test", "path/to/file.pdf", null, 0L, 1)
-        whenever(dao.getById(id)).thenReturn(entity)
-        whenever(artifactDao.getByDocumentId(id)).thenReturn(
-            DocumentOcrArtifactEntity(
-                documentId = id,
-                status = DocumentOcrArtifactStatus.READY,
-                artifactVersion = 1,
-                layoutVersion = 1,
-                readingOrderVersion = 1,
-                derivedTextVersion = 1,
-                qualitySummaryJson = "secure-quality-ref",
-                layoutJson = "secure-layout-ref",
-                extractedTextSnapshot = "secure-text-ref",
-                createdAt = 1L,
-                updatedAt = 1L
-            )
-        )
-        whenever(dao.getOcrDerivedCacheByDocumentId(id)).thenReturn(
-            DocumentOcrDerivedCacheEntity(
-                documentId = id,
-                sourceLayoutHash = "layout-hash",
-                entityExtractorVersion = 1,
-                segmenterVersion = 1,
-                intelligenceVersion = 1,
-                entitiesJson = "secure-entities-ref",
-                segmentsJson = "secure-segments-ref",
-                createdAt = 1L,
-                updatedAt = 1L
-            )
-        )
-
-        repository.deleteDocument(id)
-
-        verify(documentStore).deleteTextArtifact("secure-quality-ref")
-        verify(documentStore).deleteTextArtifact("secure-layout-ref")
-        verify(documentStore).deleteTextArtifact("secure-text-ref")
-        verify(documentStore).deleteTextArtifact("secure-entities-ref")
-        verify(documentStore).deleteTextArtifact("secure-segments-ref")
-        verify(dao).deleteById(id)
-    }
 
     @Test
     fun `cleanupPendingDocumentsOlderThan deletes pending files and returns ids`() = runTest {
@@ -1194,10 +1133,9 @@ class DocumentsRepositoryImplTest {
 
         val deletedIds = repository.cleanupPendingDocumentsOlderThan(1_000L)
 
-        verify(documentStore).deleteArtifact("path/to/draft.pdf")
-        verify(documentStore).deleteArtifact("path/to/draft.jpg")
+        verify(documentDeleter).delete(10L)
         verify(documentStore).cleanupExpiredCaches()
-        verify(dao).deleteById(10L)
+        verify(documentStore, never()).deleteArtifact(any())
         org.junit.Assert.assertEquals(listOf(10L), deletedIds)
     }
 
@@ -1211,6 +1149,7 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
+            documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
         whenever(dao.getPendingOlderThan(1_000L)).thenReturn(emptyList())
@@ -1445,6 +1384,7 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             artifactRefs = artifactRefs,
             autoBackupScheduler = autoBackupScheduler,
+            documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
         whenever(artifactDao.getByDocumentId(7L)).thenReturn(
