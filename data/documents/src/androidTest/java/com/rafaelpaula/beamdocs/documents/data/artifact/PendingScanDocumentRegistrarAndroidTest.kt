@@ -97,11 +97,7 @@ class PendingScanDocumentRegistrarAndroidTest {
         )
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
         registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-        val locators = LegacyArtifactLocatorResolver(
-            registry = registry,
-            locatorDao = database.legacyArtifactLocatorDao(),
-            dispatchers = dispatchers
-        )
+        val locators = LegacyArtifactLocatorResolver(registry = registry)
         val storagePaths = ArtifactStoragePathResolver(registry, documentStore)
         val readPaths = ArtifactReadPathResolver(
             locators = locators,
@@ -430,11 +426,7 @@ class PendingScanDocumentRegistrarAndroidTest {
      */
     private fun documentsRepository(): DocumentsRepositoryImpl {
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
-        val locators = LegacyArtifactLocatorResolver(
-            registry = registry,
-            locatorDao = database.legacyArtifactLocatorDao(),
-            dispatchers = dispatchers
-        )
+        val locators = LegacyArtifactLocatorResolver(registry = registry)
         val readPaths = ArtifactReadPathResolver(
             locators = locators,
             materializedPaths = ArtifactStoragePathResolver(registry, documentStore),

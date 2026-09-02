@@ -38,7 +38,6 @@ class DocumentArtifactRefsTest {
     private val sessionId = "session-1"
 
     private val dao: ArtifactRegistryDao = mock()
-    private val locatorDao: LegacyArtifactLocatorDao = mock()
 
     private fun refs(scheduler: TestCoroutineScheduler): DocumentArtifactRefs {
         val dispatcher = StandardTestDispatcher(scheduler)
@@ -50,11 +49,7 @@ class DocumentArtifactRefsTest {
             clock = { NOW }
         )
         return DocumentArtifactRefs(
-            locators = LegacyArtifactLocatorResolver(
-                registry = registry,
-                locatorDao = locatorDao,
-                dispatchers = dispatchers
-            ),
+            locators = LegacyArtifactLocatorResolver(registry = registry),
             registry = registry
         )
     }

@@ -10,8 +10,6 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
-import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,16 +22,11 @@ class LegacyArtifactLocatorResolverTest {
     private val id = ArtifactId("3f1a6b2c-9d4e-4a7b-8c1d-0e2f3a4b5c6d")
     private val pdfRef = DocumentPdfRef(id)
     private val registry: ArtifactRegistry = mock()
-    private val locatorDao: LegacyArtifactLocatorDao = mock()
     private val escrowDao: ArtifactEscrowDao = mock()
 
     private fun resolver(scheduler: kotlinx.coroutines.test.TestCoroutineScheduler) =
         LegacyArtifactLocatorResolver(
             registry = registry,
-            locatorDao = locatorDao,
-            dispatchers = StandardTestDispatcher(scheduler).let {
-                CoroutineDispatchers(main = it, io = it, default = it)
-            },
             escrowDao = escrowDao
         )
 

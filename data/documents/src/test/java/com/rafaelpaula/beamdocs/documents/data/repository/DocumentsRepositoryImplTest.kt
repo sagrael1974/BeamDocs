@@ -27,7 +27,6 @@ import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializati
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -59,7 +58,6 @@ class DocumentsRepositoryImplTest {
     private lateinit var artifactDao: DocumentOcrArtifactDao
     private lateinit var documentStore: SecureDocumentStore
     private lateinit var registry: ArtifactRegistry
-    private lateinit var locatorDao: LegacyArtifactLocatorDao
     private lateinit var escrowDao: ArtifactEscrowDao
     private lateinit var artifactPaths: DocumentArtifactPaths
     private lateinit var artifactRefs: DocumentArtifactRefs
@@ -72,13 +70,10 @@ class DocumentsRepositoryImplTest {
         artifactDao = mock()
         documentStore = mock()
         registry = mock()
-        locatorDao = mock()
         escrowDao = mock()
         val materializationScheduler: ArtifactMaterializationScheduler = mock()
         val locators = LegacyArtifactLocatorResolver(
             registry = registry,
-            locatorDao = locatorDao,
-            dispatchers = testDispatchers(),
             escrowDao = escrowDao
         )
         artifactPaths = DocumentArtifactPaths(
@@ -697,7 +692,6 @@ class DocumentsRepositoryImplTest {
             )
         )
         whenever(registry.recordOf(ref)).thenReturn(pendingRecord(ref, ArtifactOwnerType.DOCUMENT_PDF, "1"))
-        whenever(locatorDao.documentPdf(1L)).thenReturn("secure/viewer.bdpdf")
 
         val result = repository.getDocument(1L)
 
