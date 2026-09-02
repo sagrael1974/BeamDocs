@@ -32,8 +32,8 @@
     <string name="favorites_empty_body">Los documentos marcados con una estrella apareceran aqui.</string>
     <string name="documents_header">Documentos</string>
     <string name="view_all">Ver todo</string>
-    <string name="reminders_screen_title">Fechas</string>
-    <string name="reminders_empty">No hay fechas guardadas.</string>
+    <string name="reminders_screen_title">Recordatorios</string>
+    <string name="reminders_empty">No hay recordatorios guardados.</string>
     <string name="reminder_group_overdue">Vencidas</string>
     <string name="reminder_group_upcoming">Próximas</string>
     <string name="reminder_group_later">Más tarde</string>
@@ -215,7 +215,7 @@
     <string name="cd_clear_selection">Borrar selección</string>
     <string name="cd_move_to_folder">Mover a carpeta</string>
     <string name="cd_delete_selected">Eliminar documentos seleccionados</string>
-    <string name="cd_document_options">Menu de acciones rapidas del documento</string>
+    <string name="cd_document_options">Opciones del documento</string>
     <string name="cd_document_selected">Seleccionado</string>
     <string name="cd_paywall_close">Cerrar pantalla de suscripción</string>
     <string name="cd_search_clear">Borrar búsqueda</string>
@@ -505,7 +505,7 @@
     <string name="reminder_saved_permission_denied">Fecha guardada. BeamDocs no tiene permiso para enviar notificaciones.</string>
     <string name="reminder_saved_channel_off">Fecha guardada. La categor&#237;a de notificaciones de vencimiento est&#225; desactivada.</string>
     <string name="reminder_ocr_suggestion_title">Posible fecha l&#237;mite</string>
-    <string name="reminder_notification_title">Fecha de documento</string>
+    <string name="reminder_notification_title">Recordatorio de documento</string>
     <string name="folders_inbox_label">ENTRADA</string>
     <string name="folders_unfiled_title">Sin carpeta</string>
     <string name="folders_shortcut_unfiled_title">Sin carpeta</string>

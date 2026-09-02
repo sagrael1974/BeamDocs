@@ -40,8 +40,8 @@
     <string name="favorites_empty_body">Documentos marcados com estrela aparecerao aqui.</string>
     <string name="documents_header">Documentos</string>
     <string name="view_all">Ver tudo</string>
-    <string name="reminders_screen_title">Datas</string>
-    <string name="reminders_empty">Nenhuma data guardada.</string>
+    <string name="reminders_screen_title">Lembretes</string>
+    <string name="reminders_empty">Nenhum lembrete guardado.</string>
     <string name="reminder_group_overdue">Atrasadas</string>
     <string name="reminder_group_upcoming">Próximas</string>
     <string name="reminder_group_later">Mais tarde</string>
@@ -215,7 +215,7 @@
     <string name="cd_clear_selection">Limpar seleção</string>
     <string name="cd_move_to_folder">Mover para pasta</string>
     <string name="cd_delete_selected">Excluir documentos selecionados</string>
-    <string name="cd_document_options">Menu de acoes rapidas do documento</string>
+    <string name="cd_document_options">Opções do documento</string>
     <string name="cd_document_selected">Selecionado</string>
     <string name="cd_paywall_close">Fechar tela de assinatura</string>
     <string name="cd_search_clear">Limpar pesquisa</string>
@@ -505,7 +505,7 @@
     <string name="reminder_saved_permission_denied">Data guardada. O BeamDocs n&#227;o tem permiss&#227;o para enviar notifica&#231;&#245;es.</string>
     <string name="reminder_saved_channel_off">A data foi guardada. A categoria de notifica&#231;&#245;es de prazos est&#225; desativada.</string>
     <string name="reminder_ocr_suggestion_title">Poss&#237;vel data limite</string>
-    <string name="reminder_notification_title">Data do documento</string>
+    <string name="reminder_notification_title">Lembrete do documento</string>
     <string name="folders_inbox_label">ENTRADA</string>
     <string name="folders_unfiled_title">Sem pasta</string>
     <string name="folders_shortcut_unfiled_title">Sem pasta</string>

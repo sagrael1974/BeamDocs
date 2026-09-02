@@ -4,8 +4,8 @@
     <string name="recent_documents">Letzte Dokumente</string>
     <string name="all_documents">Alle Dokumente</string>
     <string name="view_all">Alle anzeigen</string>
-    <string name="reminders_screen_title">Termine</string>
-    <string name="reminders_empty">Keine gespeicherten Termine.</string>
+    <string name="reminders_screen_title">Erinnerungen</string>
+    <string name="reminders_empty">Keine gespeicherten Erinnerungen.</string>
     <string name="reminder_group_overdue">Überfällig</string>
     <string name="reminder_group_upcoming">Anstehend</string>
     <string name="reminder_group_later">Später</string>
@@ -135,7 +135,7 @@
     <string name="cd_clear_selection">Auswahl aufheben</string>
     <string name="cd_move_to_folder">In Ordner verschieben oder Ordner erstellen</string>
     <string name="cd_delete_selected">Ausgewählte Dokumente löschen</string>
-    <string name="cd_document_options">Menü für schnelle Dokumentaktionen</string>
+    <string name="cd_document_options">Dokumentoptionen</string>
     <string name="cd_document_selected">Ausgewählt</string>
     <string name="cd_paywall_close">Paywall schließen</string>
     <string name="cd_search_clear">Suche leeren</string>
@@ -606,7 +606,7 @@
     <string name="reminder_saved_permission_denied">Termin gespeichert. BeamDocs darf keine Benachrichtigungen senden.</string>
     <string name="reminder_saved_channel_off">Termin gespeichert. Die Kategorie f&#252;r Termin-Benachrichtigungen ist deaktiviert.</string>
     <string name="reminder_ocr_suggestion_title">Möglicher Termin</string>
-    <string name="reminder_notification_title">Dokumenttermin</string>
+    <string name="reminder_notification_title">Dokumenterinnerung</string>
     <string name="detail_a4_copy_success">A4-Kopie erstellt. Das Original blieb unverändert.</string>
     <string name="detail_a4_copy_error">A4-Kopie konnte nicht erstellt werden.</string>
     <string name="search_empty_for_query">Keine Ergebnisse für: %1$s</string>

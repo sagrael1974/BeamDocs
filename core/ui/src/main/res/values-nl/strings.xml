@@ -23,7 +23,7 @@
     <string name="recent_documents">Recente documenten</string>
     <string name="all_documents">Alle</string>
     <string name="search_documents_pro">Documenten zoeken</string>
-    <string name="bottom_nav_home">Home</string>
+    <string name="bottom_nav_home">Start</string>
     <string name="folders">Mappen</string>
     <string name="favorites">Favorieten</string>
     <string name="action_add_to_favorites">Toevoegen aan favorieten</string>
@@ -32,8 +32,8 @@
     <string name="favorites_empty_body">Documenten met een ster verschijnen hier.</string>
     <string name="documents_header">Documenten</string>
     <string name="view_all">Alles weergeven</string>
-    <string name="reminders_screen_title">Datums</string>
-    <string name="reminders_empty">Geen opgeslagen datums.</string>
+    <string name="reminders_screen_title">Herinneringen</string>
+    <string name="reminders_empty">Geen opgeslagen herinneringen.</string>
     <string name="reminder_group_overdue">Te laat</string>
     <string name="reminder_group_upcoming">Aankomend</string>
     <string name="reminder_group_later">Later</string>
@@ -220,7 +220,7 @@
     <string name="cd_clear_selection">Selectie wissen</string>
     <string name="cd_move_to_folder">Naar map verplaatsen</string>
     <string name="cd_delete_selected">Geselecteerde documenten verwijderen</string>
-    <string name="cd_document_options">Menu voor snelle documentacties</string>
+    <string name="cd_document_options">Documentopties</string>
     <string name="cd_document_selected">Geselecteerd</string>
     <string name="cd_paywall_close">Abonnementsscherm sluiten</string>
     <string name="cd_search_clear">Zoekopdracht wissen</string>
@@ -512,7 +512,7 @@
     <string name="reminder_saved_permission_denied">Datum opgeslagen. BeamDocs mag geen meldingen versturen.</string>
     <string name="reminder_saved_channel_off">Datum opgeslagen. De meldingscategorie voor vervaldatums is uitgeschakeld.</string>
     <string name="reminder_ocr_suggestion_title">Mogelijke vervaldatum</string>
-    <string name="reminder_notification_title">Documentdatum</string>
+    <string name="reminder_notification_title">Documentherinnering</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Zonder map</string>
     <string name="folders_shortcut_unfiled_title">Zonder map</string>

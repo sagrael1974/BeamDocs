@@ -23,7 +23,7 @@
     <string name="recent_documents">Documenti recenti</string>
     <string name="all_documents">Tutti</string>
     <string name="search_documents_pro">Cerca documenti</string>
-    <string name="bottom_nav_home">Home</string>
+    <string name="bottom_nav_home">Inizio</string>
     <string name="folders">Cartelle</string>
     <string name="favorites">Preferiti</string>
     <string name="action_add_to_favorites">Aggiungi ai preferiti</string>
@@ -32,8 +32,8 @@
     <string name="favorites_empty_body">I documenti contrassegnati con una stella appariranno qui.</string>
     <string name="documents_header">Documenti</string>
     <string name="view_all">Vedi tutti</string>
-    <string name="reminders_screen_title">Scadenze</string>
-    <string name="reminders_empty">Nessuna scadenza salvata.</string>
+    <string name="reminders_screen_title">Promemoria</string>
+    <string name="reminders_empty">Nessun promemoria salvato.</string>
     <string name="reminder_group_overdue">Scadute</string>
     <string name="reminder_group_upcoming">Imminenti</string>
     <string name="reminder_group_later">Più tardi</string>
@@ -219,7 +219,7 @@
     <string name="cd_clear_selection">Cancella selezione</string>
     <string name="cd_move_to_folder">Sposta nella cartella</string>
     <string name="cd_delete_selected">Elimina documenti selezionati</string>
-    <string name="cd_document_options">Menu azioni rapide documento</string>
+    <string name="cd_document_options">Opzioni documento</string>
     <string name="cd_document_selected">Selezionato</string>
     <string name="cd_paywall_close">Chiudi schermata abbonamento</string>
     <string name="cd_search_clear">Cancella ricerca</string>
@@ -520,8 +520,8 @@
     <string name="reminder_saved_permission_denied">Scadenza salvata. BeamDocs non ha l\'autorizzazione per inviare notifiche.</string>
     <string name="reminder_saved_channel_off">Scadenza salvata. La categoria di notifiche per le scadenze &#232; disattivata.</string>
     <string name="reminder_ocr_suggestion_title">Possibile scadenza</string>
-    <string name="reminder_notification_title">Scadenza documento</string>
-    <string name="folders_inbox_label">INBOX</string>
+    <string name="reminder_notification_title">Promemoria documento</string>
+    <string name="folders_inbox_label">IN ARRIVO</string>
     <string name="folders_unfiled_title">Senza cartella</string>
     <string name="folders_shortcut_unfiled_title">Senza cartella</string>
     <string name="folders_shortcut_reminders_title">Promemoria</string>

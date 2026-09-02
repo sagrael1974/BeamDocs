@@ -45,8 +45,8 @@
     <string name="favorites_empty_body">Dokumenty oznaczone gwiazdką pojawią się tutaj.</string>
     <string name="documents_header">Dokumenty</string>
     <string name="view_all">Zobacz wszystkie</string>
-    <string name="reminders_screen_title">Terminy</string>
-    <string name="reminders_empty">Brak zapisanych terminów.</string>
+    <string name="reminders_screen_title">Przypomnienia</string>
+    <string name="reminders_empty">Brak przypomnień.</string>
     <string name="reminder_group_overdue">Po terminie</string>
     <string name="reminder_group_upcoming">Nadchodzące</string>
     <string name="reminder_group_later">Później</string>
@@ -153,7 +153,7 @@
     <string name="cd_clear_selection">Wyczyść zaznaczenie</string>
     <string name="cd_move_to_folder">Przenieś do folderu lub utwórz folder</string>
     <string name="cd_delete_selected">Usuń zaznaczone dokumenty</string>
-    <string name="cd_document_options">Menu szybkich akcji dokumentu</string>
+    <string name="cd_document_options">Opcje dokumentu</string>
     <string name="cd_document_selected">Zaznaczony</string>
     <string name="cd_paywall_close">Zamknij ekran subskrypcji</string>
     <string name="cd_search_clear">Wyczyść wyszukiwanie</string>
@@ -605,7 +605,7 @@
     <string name="reminder_saved_permission_denied">Termin zapisany. BeamDocs nie ma zgody na wysy&#322;anie powiadomie&#324;.</string>
     <string name="reminder_saved_channel_off">Termin zapisany. Kategoria powiadomie&#324; o terminach jest wy&#322;&#261;czona.</string>
     <string name="reminder_ocr_suggestion_title">Możliwy termin</string>
-    <string name="reminder_notification_title">Termin dokumentu</string>
+    <string name="reminder_notification_title">Przypomnienie o dokumencie</string>
     <string name="detail_a4_copy_success">Kopia A4 została utworzona. Oryginał pozostał bez zmian.</string>
     <string name="detail_a4_copy_error">Nie udało się utworzyć kopii A4.</string>
     <string name="search_empty_for_query">Brak wyników dla: %1$s</string>
@@ -637,7 +637,7 @@
     <string name="correction_memory_forget_issuer_confirm">Zapomnij wzorzec</string>
     <string name="correction_memory_forget_issuer_done">Nauczony wzorzec usunięty.</string>
     <string name="folders_organize_screen_title">Organizuj</string>
-    <string name="folders_inbox_label">INBOX</string>
+    <string name="folders_inbox_label">Skrzynka</string>
     <string name="folders_unfiled_title">Bez folderu</string>
     <string name="folders_shortcut_unfiled_title">Bez folderu</string>
     <string name="folders_shortcut_reminders_title">Przypomnienia</string>

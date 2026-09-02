@@ -32,8 +32,8 @@
     <string name="favorites_empty_body">Les documents favoris apparaitront ici.</string>
     <string name="documents_header">Documents</string>
     <string name="view_all">Tout voir</string>
-    <string name="reminders_screen_title">Échéances</string>
-    <string name="reminders_empty">Aucune échéance enregistrée.</string>
+    <string name="reminders_screen_title">Rappels</string>
+    <string name="reminders_empty">Aucun rappel enregistré.</string>
     <string name="reminder_group_overdue">En retard</string>
     <string name="reminder_group_upcoming">À venir</string>
     <string name="reminder_group_later">Plus tard</string>
@@ -215,7 +215,7 @@
     <string name="cd_clear_selection">Effacer la sélection</string>
     <string name="cd_move_to_folder">Déplacer vers le dossier</string>
     <string name="cd_delete_selected">Supprimer les documents sélectionnés</string>
-    <string name="cd_document_options">Menu des actions rapides du document</string>
+    <string name="cd_document_options">Options du document</string>
     <string name="cd_document_selected">Sélectionné</string>
     <string name="cd_paywall_close">Fermer l\'écran d\'abonnement</string>
     <string name="cd_search_clear">Effacer la recherche</string>
@@ -505,7 +505,7 @@
     <string name="reminder_saved_permission_denied">&#201;ch&#233;ance enregistr&#233;e. BeamDocs n\'est pas autoris&#233; &#224; envoyer des notifications.</string>
     <string name="reminder_saved_channel_off">&#201;ch&#233;ance enregistr&#233;e. La cat&#233;gorie de notifications d\'&#233;ch&#233;ance est d&#233;sactiv&#233;e.</string>
     <string name="reminder_ocr_suggestion_title">&#201;ch&#233;ance possible</string>
-    <string name="reminder_notification_title">&#201;ch&#233;ance de document</string>
+    <string name="reminder_notification_title">Rappel de document</string>
     <string name="folders_inbox_label">BOÎTE</string>
     <string name="folders_unfiled_title">Sans dossier</string>
     <string name="folders_shortcut_unfiled_title">Sans dossier</string>

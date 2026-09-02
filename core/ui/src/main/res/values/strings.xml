@@ -7,7 +7,7 @@
     <string name="loading">Loading…</string>
     <string name="saving">Saving…</string>
     <string name="search_documents_pro">Search documents</string>
-    <string name="bottom_nav_home">Home</string>
+    <string name="bottom_nav_home">Start</string>
     <string name="folders">Folders</string>
     <string name="favorites">Favorites</string>
     <string name="action_add_to_favorites">Add to favorites</string>
@@ -45,8 +45,8 @@
     <string name="recent_documents">Recent Documents</string>
     <string name="all_documents">All Documents</string>
     <string name="view_all">View All</string>
-    <string name="reminders_screen_title">Due dates</string>
-    <string name="reminders_empty">No saved due dates.</string>
+    <string name="reminders_screen_title">Reminders</string>
+    <string name="reminders_empty">No saved reminders.</string>
     <string name="reminder_group_overdue">Overdue</string>
     <string name="reminder_group_upcoming">Upcoming</string>
     <string name="reminder_group_later">Later</string>
@@ -142,7 +142,7 @@
     <string name="cd_clear_selection">Clear selection</string>
     <string name="cd_move_to_folder">Move to folder or create folder</string>
     <string name="cd_delete_selected">Delete selected documents</string>
-    <string name="cd_document_options">Document quick actions menu</string>
+    <string name="cd_document_options">Document options</string>
     <string name="cd_document_selected">Selected</string>
     <string name="cd_paywall_close">Close paywall</string>
     <string name="cd_search_clear">Clear search</string>
@@ -599,7 +599,7 @@
     <string name="reminder_saved_permission_denied">Due date saved. BeamDocs is not allowed to send notifications.</string>
     <string name="reminder_saved_channel_off">Due date saved. The due-date notification category is off.</string>
     <string name="reminder_ocr_suggestion_title">Possible due date</string>
-    <string name="reminder_notification_title">Document due date</string>
+    <string name="reminder_notification_title">Document reminder</string>
     <string name="detail_a4_copy_success">A4 copy created. The original stayed unchanged.</string>
     <string name="detail_a4_copy_error">Could not create A4 copy.</string>
     <string name="search_empty_for_query">No results for: %1$s</string>
@@ -631,7 +631,7 @@
     <string name="correction_memory_forget_issuer_confirm">Forget pattern</string>
     <string name="correction_memory_forget_issuer_done">Learned pattern forgotten.</string>
     <string name="folders_organize_screen_title">Organize</string>
-    <string name="folders_inbox_label">INBOX</string>
+    <string name="folders_inbox_label">Inbox</string>
     <string name="folders_unfiled_title">Unfiled</string>
     <string name="folders_shortcut_unfiled_title">Unsorted</string>
     <string name="folders_shortcut_reminders_title">Due dates</string>
