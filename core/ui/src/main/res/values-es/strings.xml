@@ -162,6 +162,7 @@
     <string name="empty_welcome_title_prefix">Tu primer documento empieza con</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Escanea, guarda y gestiona documentos de forma rápida y segura.</string>
+    <string name="empty_welcome_badge_status">Listo</string>
 
     <!-- Language -->
     <string name="language">Idioma</string>

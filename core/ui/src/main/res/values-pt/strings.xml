@@ -162,6 +162,7 @@
     <string name="empty_welcome_title_prefix">Seu primeiro documento começa com</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Digitalize, salve e gerencie documentos com rapidez e segurança.</string>
+    <string name="empty_welcome_badge_status">Pronto</string>
 
     <!-- Language -->
     <string name="language">Idioma</string>

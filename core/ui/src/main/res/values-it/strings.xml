@@ -166,6 +166,7 @@
     <string name="empty_welcome_title_prefix">Il primo documento inizia con</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Scansiona, salva e gestisci i documenti in modo rapido e sicuro.</string>
+    <string name="empty_welcome_badge_status">Pronto</string>
 
     <!-- Language -->
     <string name="language">Lingua</string>

@@ -167,6 +167,7 @@
     <string name="empty_welcome_title_prefix">Je eerste document begint met</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Scan, bewaar en beheer documenten snel en veilig.</string>
+    <string name="empty_welcome_badge_status">Klaar</string>
 
     <!-- Language -->
     <string name="language">Taal</string>

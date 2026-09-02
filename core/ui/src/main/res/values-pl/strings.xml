@@ -208,6 +208,7 @@
     <string name="empty_welcome_title_prefix">Pierwszy dokument zaczyna się</string>
     <string name="empty_welcome_title_accent">od skanu</string>
     <string name="empty_welcome_body">Skanuj, zapisuj i zarządzaj dokumentami szybko i bezpiecznie.</string>
+    <string name="empty_welcome_badge_status">Gotowe</string>
     <string name="home_folder_hint_title">Organizuj w folderach</string>
     <string name="home_next_step_hint">Przytrzymaj dokument, a potem stuknij ikonę folderu.</string>
     <string name="filtered_empty_message">Nie znaleziono dokumentów w tym widoku.</string>

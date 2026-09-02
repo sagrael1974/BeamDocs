@@ -133,6 +133,7 @@ private fun BeamPageOverlaySurfaceSample(background: Color) {
         contentAlignment = Alignment.Center
     ) {
         BeamPageOverlaySurface(onClick = {}) {
+            // Preview-only label: this sample is reachable from @Preview alone, so it is not localized.
             Text(text = "Go to last page", style = BeamType.chipLabel, maxLines = 1)
         }
     }

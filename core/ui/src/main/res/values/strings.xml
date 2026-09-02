@@ -197,6 +197,8 @@
     <string name="empty_welcome_title_prefix">Your first document starts with</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Scan, save, and manage documents quickly and securely.</string>
+    <string name="empty_welcome_badge_format" translatable="false">PDF</string>
+    <string name="empty_welcome_badge_status">Ready</string>
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
