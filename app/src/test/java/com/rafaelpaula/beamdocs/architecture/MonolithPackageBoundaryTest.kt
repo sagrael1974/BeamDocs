@@ -179,6 +179,12 @@ class MonolithPackageBoundaryTest {
                 reason = "The app-owned AppLockGate remains in a legacy core.security package while it renders the lock screen with shared core UI tokens.",
                 removalPlan = "Move the App Lock Compose gate to an app UI package when the legacy app-owned core package is split.",
             ),
+            KnownMonolithBoundaryDebt(
+                baselineLine = "core-imports-feature-ui|app/src/main/java/com/rafaelpaula/beamdocs/core/security/AppLockGate.kt|com.rafaelpaula.beamdocs.core.security|com.rafaelpaula.beamdocs.core.ui.R",
+                owner = "App Lock platform boundary",
+                reason = "The app_lock_* strings are canonical in :core:ui, so the same legacy core.security package now reads the shared R alongside the shared UI tokens above.",
+                removalPlan = "Move the App Lock Compose gate to an app UI package when the legacy app-owned core package is split.",
+            ),
         )
 
         fun includedModules(): List<String> =

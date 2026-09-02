@@ -18,7 +18,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.security.AppLockUiState
 import com.rafaelpaula.beamdocs.core.security.AppLockViewModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager

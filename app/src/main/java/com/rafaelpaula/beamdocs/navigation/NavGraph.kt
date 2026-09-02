@@ -37,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.file.PdfHandoffRenderCoordinator
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
@@ -295,7 +296,7 @@ internal fun ScanFlowShell(
     val message = when {
         stage.isReviewHandoffStage() && handoffPreview == null -> reviewPreparationMessage
         else -> when (scanFlowShellMessage(stage)) {
-            ScanFlowShellMessage.ScannerLoading -> stringResource(R.string.scanner_loading)
+            ScanFlowShellMessage.ScannerLoading -> stringResource(CoreUiR.string.scanner_loading)
             null -> null
         }
     }

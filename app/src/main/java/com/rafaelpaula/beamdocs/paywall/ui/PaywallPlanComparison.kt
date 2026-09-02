@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -42,11 +43,11 @@ internal fun PaywallTrustBlock() {
             verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             Text(
-                text = stringResource(R.string.paywall_trust_title),
+                text = stringResource(CoreUiR.string.paywall_trust_title),
                 style = BeamType.cardTitle,
                 fontWeight = FontWeight.SemiBold
             )
-            Text(text = stringResource(R.string.paywall_trust_body), style = BeamType.cardMeta)
+            Text(text = stringResource(CoreUiR.string.paywall_trust_body), style = BeamType.cardMeta)
         }
     }
 }
@@ -55,13 +56,13 @@ internal fun PaywallTrustBlock() {
 internal fun PaywallPlanComparison() {
     Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
         Text(
-            text = stringResource(R.string.paywall_compare_title),
+            text = stringResource(CoreUiR.string.paywall_compare_title),
             style = BeamType.cardTitle,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.SemiBold
         )
         PaywallPlanCard(
-            titleRes = R.string.paywall_free_title,
+            titleRes = CoreUiR.string.paywall_free_title,
             subtitleRes = R.string.paywall_free_capacity,
             features = listOf(
                 R.string.paywall_free_feature_all_tools,
@@ -73,7 +74,7 @@ internal fun PaywallPlanComparison() {
             highlighted = false
         )
         PaywallPlanCard(
-            titleRes = R.string.paywall_pro_title,
+            titleRes = CoreUiR.string.paywall_pro_title,
             subtitleRes = R.string.paywall_pro_capacity,
             features = listOf(
                 R.string.paywall_pro_feature_everything_in_free,
@@ -118,7 +119,7 @@ private fun PaywallPlanCard(
                         contentColor = palette.onSecondary
                     ) {
                         Text(
-                            text = stringResource(R.string.paywall_recommended),
+                            text = stringResource(CoreUiR.string.paywall_recommended),
                             style = BeamType.caption,
                             modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space4)
                         )

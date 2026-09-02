@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.paywall.ui
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 
@@ -39,8 +40,8 @@ internal fun paywallContentFor(source: String): PaywallContent {
         ),
         PaywallBenefit(
             PaywallBenefitKind.Privacy,
-            R.string.paywall_value_local_private,
-            R.string.paywall_value_local_private_body
+            CoreUiR.string.paywall_value_local_private,
+            CoreUiR.string.paywall_value_local_private_body
         )
     )
 
