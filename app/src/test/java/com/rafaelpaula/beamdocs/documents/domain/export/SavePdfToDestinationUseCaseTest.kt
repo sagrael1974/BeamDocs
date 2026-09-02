@@ -187,8 +187,6 @@ class SavePdfToDestinationUseCaseTest {
         override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = emptyList()
         override suspend fun commitPendingDocument(id: Long) = Unit
         override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
-        @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
-        override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = emptyFlow()
         override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) = Unit
         override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean) = Unit
         override suspend fun updateFavorite(id: Long, isFavorite: Boolean) = Unit

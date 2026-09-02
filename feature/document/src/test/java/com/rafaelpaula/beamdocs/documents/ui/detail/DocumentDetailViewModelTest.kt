@@ -1774,8 +1774,6 @@ private class FakeDocumentsRepository(
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
         ocrStatuses += status
     }
-    @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
-    override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
         movedFolderIds += folderId
     }
