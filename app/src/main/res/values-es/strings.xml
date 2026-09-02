@@ -7,10 +7,6 @@
     <string name="preparing_review_import">Preparando PDF para revisar…</string>
     <string name="preparing_review_taking_longer">Seguimos preparando el documento…</string>
 
-    <!-- Privacy & Transparency -->
-    <string name="settings_import_pdf_title">Añadir PDF de este dispositivo</string>
-    <string name="settings_import_pdf_desc">Elige un PDF existente y guarda una copia local en BeamDocs.</string>
-
     <!-- Analysis Summary -->
     <string name="reminder_notification_channel_name">Recordatorios de documentos</string>
     <string name="reminder_notification_title">Recordatorio de documento</string>

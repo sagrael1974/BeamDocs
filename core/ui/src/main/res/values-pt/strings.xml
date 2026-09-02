@@ -135,14 +135,10 @@
     <string name="theme_dark">Escuro</string>
     <string name="choose_theme">Escolher tema</string>
     <string name="about">Sobre</string>
-    <string name="settings_about_beamdocs">Sobre o BeamDocs</string>
     <string name="version">Versão</string>
-    <string name="version_build">Compilação %1$d</string>
     <string name="version_with_build">%1$s (compilação %2$d)</string>
     <string name="privacy_policy">Política de privacidade</string>
-    <string name="privacy_policy_desc">Leia nossa política de privacidade</string>
     <string name="rate_app">Avaliar aplicativo</string>
-    <string name="rate_app_desc">Deixe uma avaliação no Google Play</string>
     <string name="cd_back">Voltar</string>
     <string name="premium_free">Versão Gratuita</string>
     <string name="upgrade_to_pro">Mudar para PRO</string>
@@ -250,7 +246,6 @@
     <string name="ocr_text_copied">Texto OCR copiado</string>
     <string name="ocr_text_title">Texto reconhecido</string>
     <string name="ocr_text_empty_body">Ainda não há texto reconhecido para este documento.</string>
-    <string name="detail_section_text">Texto</string>
     <string name="detail_action_move_short">Mover para pasta</string>
     <string name="move_to_folder">Mover para pasta</string>
     <string name="privacy">Privacidade</string>
@@ -264,8 +259,6 @@
     <string name="privacy_share_to_apps">Compartilhar com outros apps</string>
     <string name="privacy_share_to_apps_desc">Quando você abre ou compartilha um PDF por e-mail, armazenamento em nuvem ou outro app, essa ação acontece fora do BeamDocs e é sempre sua escolha.</string>
     <string name="app_lock_title">Bloqueio do app</string>
-    <string name="app_lock_state_on">Ativado</string>
-    <string name="app_lock_state_off">Desativado</string>
     <string name="app_lock_desc">Exige o bloqueio do dispositivo depois que o BeamDocs fica em segundo plano por pouco tempo.</string>
     <string name="app_lock_device_lock_required">Configure primeiro um bloqueio de tela no dispositivo. O BeamDocs usa o bloqueio do dispositivo do Android e não cria um PIN separado.</string>
     <string name="app_lock_prompt_title">Desbloquear o BeamDocs</string>
@@ -297,16 +290,13 @@
     <string name="category_folder_car">Carro</string>
     <string name="category_folder_work">Trabalho</string>
     <string name="category_folder_other">Outros</string>
-    <string name="smart_name_kept_private">Mantido privado</string>
     <string name="smart_name_privacy_note">O BeamDocs deixou detalhes sensíveis fora do nome sugerido.</string>
     <string name="smart_proposed_folder">Pasta proposta</string>
     <string name="smart_apply">Aplicar</string>
     <string name="smart_ignore">Ignorar</string>
     <string name="smart_edit_title">Editar sugestão</string>
     <string name="smart_edit_context">O BeamDocs reconheceu o nome e a pasta localmente.</string>
-    <string name="smart_category">Categoria</string>
     <string name="smart_folder">Pasta</string>
-    <string name="smart_analyzing_title">BeamDocs está analisando este documento</string>
     <string name="smart_analyzing_body">OCR em andamento. As sugestões aparecerão aqui quando o texto estiver pronto.</string>
     <string name="no_folder">Sem pasta</string>
     <string name="sign_document_action">Assinar documento</string>
@@ -318,7 +308,6 @@
     <string name="signature_field_found">Campo de assinatura encontrado. Você ainda pode ajustar.</string>
     <string name="scan_signature">Digitalizar</string>
     <string name="pick_signature">Foto</string>
-    <string name="change_signature_photo">Alterar</string>
     <string name="use_saved_signature">Usar salva</string>
     <string name="save_signed_copy">Salvar cópia assinada</string>
     <string name="signature_error_save">Não foi possível salvar a assinatura.</string>
@@ -352,7 +341,6 @@
     <string name="settings_my_signature_desc">Assinatura local para PDFs.</string>
     <string name="settings_my_signature_state_saved">Assinatura salva</string>
     <string name="settings_my_signature_state_none">Nenhuma assinatura salva</string>
-    <string name="settings_documents_section">Documentos</string>
     <string name="smart_naming_mode_title">Nomes inteligentes de documentos</string>
     <string name="smart_naming_mode_choose">Escolher modo de nome inteligente</string>
     <string name="smart_naming_mode_private">Privado</string>
@@ -362,7 +350,6 @@
     <string name="smart_naming_mode_note">Isto define apenas a política de nomes para futuras sugestões do Smart Naming V2.</string>
     <string name="settings_privacy_security_section">Privacidade e segurança</string>
     <string name="settings_privacy_protection">Como o BeamDocs protege seus dados</string>
-    <string name="settings_document_protection">Proteção de documentos</string>
     <string name="screenshots_allowed_title">Permitir capturas</string>
     <string name="screenshots_allowed_desc">Permite capturas e gravação de tela</string>
     <string name="screenshots_allowed_dialog_title">Permitir capturas?</string>
@@ -370,9 +357,7 @@
     <string name="screenshots_allowed_dialog_confirm">Permitir</string>
     <string name="qa_pro_access_title">Ativar acesso Pro</string>
     <string name="qa_pro_access_desc">Alternador temporário de debug para QA. Desbloqueia recursos Pro apenas nesta sessão.</string>
-    <string name="settings_debug_qa_section">Debug / QA</string>
     <string name="settings_data_backup_desc">Recuperação criptografada e cópias PDF</string>
-    <string name="settings_signature_section_title">Assinatura salva</string>
     <string name="settings_signature_private_title">Local e privada</string>
     <string name="settings_signature_saved_local">Assinatura salva</string>
     <string name="signature_local_private_note">O BeamDocs mantém a assinatura local e cria uma nova cópia assinada.</string>
@@ -388,11 +373,7 @@
     <string name="backup_folder_selected">Pasta de backup salva. Execute agora o primeiro backup.</string>
     <string name="backup_choose_folder_first">Escolha primeiro uma pasta de backup.</string>
     <string name="backup_folder_access_lost">Acesso perdido. Escolha a pasta novamente.</string>
-    <string name="backup_now_action">Fazer backup</string>
     <string name="backup_running">Backup em andamento</string>
-    <string name="backup_status_title">Backup atual</string>
-    <string name="backup_auto_enable_title">Ativar backup automático</string>
-    <string name="backup_folder_title">Pasta de backup</string>
     <string name="backup_android_folder_note">O Android pode bloquear gravações em pastas do Google Drive. Escolha uma pasta local para backups mais confiáveis.</string>
     <string name="backup_folder_display_fallback">Pasta selecionada</string>
     <string name="backup_change_folder">Alterar pasta</string>
@@ -401,13 +382,9 @@
     <string name="backup_folder_changed">Pasta de backup alterada.</string>
     <string name="backup_folder_saved_backup_started">Pasta salva. Backup iniciado.</string>
     <string name="backup_folder_saved_auto_enabled">Pasta salva. Backup automático ativado.</string>
-    <string name="backup_manual_choose_folder_desc">Escolha uma pasta e faça backup.</string>
-    <string name="backup_manual_access_lost_desc">Acesso a %1$s perdido. Escolha a pasta novamente.</string>
-    <string name="backup_manual_folder_desc">Pasta: %1$s. Último: %2$s</string>
     <string name="backup_auto_access_lost_desc">Acesso perdido. Escolha a pasta novamente para ativar.</string>
     <string name="backup_auto_disabled_folder_desc">Desativado. Pasta: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Ativado. Pasta: %1$s.</string>
-    <string name="backup_auto_title">Backup automático</string>
     <string name="backup_auto_choose_folder_first">Escolha uma pasta para cópias automáticas.</string>
     <string name="backup_finished">Backup concluído.</string>
     <string name="backup_failed">O backup falhou. Verifique o acesso à pasta e tente novamente.</string>
@@ -415,9 +392,6 @@
     <string name="backup_last_completed">Concluído: %1$d PDF(s) copiado(s)</string>
     <string name="backup_last_completed_with_issues">Concluído com problemas: %1$d copiados, %2$d ignorados, %3$d falharam</string>
     <string name="backup_last_failed">Falhou</string>
-    <string name="restore_auto_title">Restaurar do backup</string>
-    <string name="restore_auto_desc">Restaure PDFs de um backup manual ou automático como novas cópias.</string>
-    <string name="restore_auto_choose_folder">Restaurar</string>
     <string name="restore_auto_preview_title">Prévia do backup</string>
     <string name="restore_auto_preview_loading">Verificando os arquivos do backup…</string>
     <string name="restore_auto_copy_notice">A restauração cria novas cópias e não altera sua biblioteca atual.</string>
@@ -454,7 +428,6 @@
     <string name="review_document_name_label">Nome do documento</string>
     <string name="review_folder_label">Pasta</string>
     <string name="review_folder_picker_title">Selecionar pasta</string>
-    <string name="smart_auto_prefill_title">Sugerido automaticamente</string>
     <string name="smart_no_strong_suggestion">Sem sugestão forte</string>
     <string name="smart_create_folder">Criar pasta</string>
     <string name="detail_a4_copy_success">Cópia A4 criada. O original ficou inalterado.</string>
@@ -498,7 +471,6 @@
     <string name="reminder_edit_title">Editar data</string>
     <string name="reminder_sheet_body">Guarde uma data local para este documento. O BeamDocs pode lembrar cerca de um dia antes.</string>
     <string name="reminder_schedule_edit">Alterar data e hora</string>
-    <string name="reminder_title_label">T&#237;tulo</string>
     <string name="reminder_due_date_label">Data limite</string>
     <string name="reminder_summary_due_date_label">Data limite</string>
     <string name="reminder_summary_notification_label">Notifica&#231;&#227;o</string>
@@ -518,7 +490,6 @@
     <string name="reminder_saved_notifications_off">Data guardada. As notifica&#231;&#245;es do sistema est&#227;o desativadas para o BeamDocs.</string>
     <string name="reminder_saved_permission_denied">Data guardada. O BeamDocs n&#227;o tem permiss&#227;o para enviar notifica&#231;&#245;es.</string>
     <string name="reminder_saved_channel_off">A data foi guardada. A categoria de notifica&#231;&#245;es de prazos est&#225; desativada.</string>
-    <string name="reminder_ocr_suggestion_title">Poss&#237;vel data limite</string>
     <string name="folders_inbox_label">ENTRADA</string>
     <string name="folders_unfiled_title">Sem pasta</string>
     <string name="folders_shortcut_unfiled_title">Sem pasta</string>
@@ -583,14 +554,11 @@
     <string name="backup_pdf_copy_now_action">Criar cópias PDF agora</string>
     <string name="backup_pdf_restore_action">Restaurar PDFs da pasta</string>
     <string name="backup_auto_initial_full_pending">Ativadas, mas a primeira cópia PDF completa ainda não foi feita.</string>
-    <string name="encrypted_backup_title">Backup BeamDocs</string>
-    <string name="encrypted_backup_desc">Crie ou restaure uma cópia BeamDocs protegida por senha (.bdbak). O BeamDocs não envia seus documentos.</string>
     <string name="encrypted_backup_create_action">Criar Backup BeamDocs</string>
     <string name="encrypted_backup_password_title">Proteja este backup</string>
     <string name="encrypted_backup_password_body">Escolha uma senha para este arquivo de backup local. O BeamDocs não pode recuperá-la se você esquecer.</string>
     <string name="encrypted_backup_password_label">Senha do backup</string>
     <string name="encrypted_backup_password_hint">Use pelo menos 8 caracteres. Guarde-a em um local seguro.</string>
-    <string name="encrypted_backup_creating">Criando o Backup BeamDocs</string>
     <string name="encrypted_backup_finished">Backup BeamDocs criado.</string>
     <string name="encrypted_backup_finished_with_issues">Backup BeamDocs criado, mas alguns PDFs foram ignorados.</string>
     <string name="encrypted_backup_no_documents">Não há documentos disponíveis para o Backup BeamDocs.</string>
@@ -609,7 +577,6 @@
     <string name="encrypted_restore_action">Restaurar .bdbak</string>
     <string name="encrypted_restore_password_title">Desbloquear backup</string>
     <string name="encrypted_restore_password_body">Digite a senha do backup. Os documentos restaurados são adicionados como novas cópias.</string>
-    <string name="encrypted_restore_running">Restaurando o Backup BeamDocs</string>
     <string name="encrypted_restore_finished">Restauração concluída. Os documentos restaurados foram adicionados como novas cópias. Se a sua biblioteca Free agora exceder o limite, novos escaneamentos exigirão o Pro.</string>
     <string name="encrypted_restore_finished_with_issues">Restauração concluída com alguns documentos com falha. Os documentos restaurados foram adicionados como novas cópias. Se a sua biblioteca Free agora exceder o limite, novos escaneamentos exigirão o Pro.</string>
     <string name="encrypted_restore_wrong_password">Não foi possível desbloquear este backup. Verifique a senha e tente novamente.</string>

@@ -494,16 +494,6 @@ class StringResourceContractTest {
         LocalizationGap(
             module = "core:ui",
             resourceType = "string",
-            key = "smart_detected_type_value",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "smart-organization",
-            reason =
-                "Dead key kept only by a PostScanSmartPrefillTest assertion; scheduled for deletion.",
-            removalPlan = "S2.7 deletes the key; it has no production reader.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
             key = "smart_no_folder_option_body",
             locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
             owner = "smart-organization",
@@ -544,37 +534,7 @@ class StringResourceContractTest {
         LocalizationGap(
             module = "core:ui",
             resourceType = "string",
-            key = "smart_row_action_move",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "smart-organization",
-            reason =
-                "Smart Organization row and post-scan copy landed after the last translation pass.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "smart_row_action_rename",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "smart-organization",
-            reason =
-                "Smart Organization row and post-scan copy landed after the last translation pass.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
             key = "smart_row_action_review",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "smart-organization",
-            reason =
-                "Smart Organization row and post-scan copy landed after the last translation pass.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "smart_row_action_use_name",
             locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
             owner = "smart-organization",
             reason =

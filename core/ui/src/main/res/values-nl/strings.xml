@@ -135,19 +135,13 @@
     <string name="theme_dark">Donker</string>
     <string name="choose_theme">Thema kiezen</string>
     <string name="about">Over de app</string>
-    <string name="settings_about_beamdocs">Over BeamDocs</string>
     <string name="version">Versie</string>
-    <string name="version_build">Build %1$d</string>
     <string name="version_with_build">%1$s (build %2$d)</string>
     <string name="privacy_policy">Privacybeleid</string>
-    <string name="privacy_policy_desc">Lees ons privacybeleid</string>
     <string name="rate_app">App beoordelen</string>
-    <string name="rate_app_desc">Laat een review achter op Google Play</string>
     <string name="cd_back">Terug</string>
     <string name="premium_free">Gratis versie</string>
     <string name="upgrade_to_pro">Upgrade naar PRO</string>
-
-    <!-- Paywall -->
 
     <!-- Upsell -->
     <string name="upsell_snackbar_action">PRO</string>
@@ -252,7 +246,6 @@
     <string name="ocr_text_copied">OCR-tekst gekopieerd</string>
     <string name="ocr_text_title">Herkende tekst</string>
     <string name="ocr_text_empty_body">Er is nog geen herkende tekst beschikbaar voor dit document.</string>
-    <string name="detail_section_text">Tekst</string>
     <string name="detail_action_move_short">Naar map verplaatsen</string>
     <string name="move_to_folder">Naar map verplaatsen</string>
     <string name="privacy">Privacy</string>
@@ -266,8 +259,6 @@
     <string name="privacy_share_to_apps">Delen met andere apps</string>
     <string name="privacy_share_to_apps_desc">Wanneer je een PDF opent of deelt met e-mail, cloudopslag of een andere app, gebeurt dat buiten BeamDocs en is het altijd jouw keuze.</string>
     <string name="app_lock_title">App-vergrendeling</string>
-    <string name="app_lock_state_on">Aan</string>
-    <string name="app_lock_state_off">Uit</string>
     <string name="app_lock_desc">Vereist de apparaatvergrendeling nadat BeamDocs korte tijd op de achtergrond heeft gestaan.</string>
     <string name="app_lock_device_lock_required">Stel eerst schermvergrendeling in op uw apparaat. BeamDocs gebruikt de apparaatvergrendeling van Android en maakt geen aparte pincode aan.</string>
     <string name="app_lock_prompt_title">BeamDocs ontgrendelen</string>
@@ -299,16 +290,13 @@
     <string name="category_folder_car">Auto</string>
     <string name="category_folder_work">Werk</string>
     <string name="category_folder_other">Overig</string>
-    <string name="smart_name_kept_private">Prive gehouden</string>
     <string name="smart_name_privacy_note">BeamDocs liet gevoelige details weg uit de voorgestelde naam.</string>
     <string name="smart_proposed_folder">Voorgestelde map</string>
     <string name="smart_apply">Toepassen</string>
     <string name="smart_ignore">Negeren</string>
     <string name="smart_edit_title">Suggestie bewerken</string>
     <string name="smart_edit_context">BeamDocs heeft de naam en map lokaal herkend.</string>
-    <string name="smart_category">Categorie</string>
     <string name="smart_folder">Map</string>
-    <string name="smart_analyzing_title">BeamDocs analyseert dit document</string>
     <string name="smart_analyzing_body">OCR wordt uitgevoerd. Suggesties verschijnen hier zodra de tekst klaar is.</string>
     <string name="no_folder">Geen map</string>
     <string name="sign_document_action">Document ondertekenen</string>
@@ -320,7 +308,6 @@
     <string name="signature_field_found">Handtekeningveld gevonden. Je kunt het nog aanpassen.</string>
     <string name="scan_signature">Scannen</string>
     <string name="pick_signature">Foto</string>
-    <string name="change_signature_photo">Wijzigen</string>
     <string name="use_saved_signature">Gebruik opgeslagen</string>
     <string name="save_signed_copy">Ondertekende kopie opslaan</string>
     <string name="signature_error_save">Handtekening kon niet worden opgeslagen.</string>
@@ -354,7 +341,6 @@
     <string name="settings_my_signature_desc">Lokale handtekening voor PDF\'s.</string>
     <string name="settings_my_signature_state_saved">Handtekening opgeslagen</string>
     <string name="settings_my_signature_state_none">Geen handtekening opgeslagen</string>
-    <string name="settings_documents_section">Documenten</string>
     <string name="smart_naming_mode_title">Slimme documentnamen</string>
     <string name="smart_naming_mode_choose">Kies slimme naamgevingsmodus</string>
     <string name="smart_naming_mode_private">Privé</string>
@@ -364,7 +350,6 @@
     <string name="smart_naming_mode_note">Dit stelt alleen het naamgevingsbeleid in voor toekomstige Smart Naming V2-suggesties.</string>
     <string name="settings_privacy_security_section">Privacy en beveiliging</string>
     <string name="settings_privacy_protection">Hoe BeamDocs je gegevens beschermt</string>
-    <string name="settings_document_protection">Documentbescherming</string>
     <string name="screenshots_allowed_title">Screenshots toestaan</string>
     <string name="screenshots_allowed_desc">Staat screenshots en schermopname toe</string>
     <string name="screenshots_allowed_dialog_title">Screenshots toestaan?</string>
@@ -372,9 +357,7 @@
     <string name="screenshots_allowed_dialog_confirm">Toestaan</string>
     <string name="qa_pro_access_title">Pro-toegang inschakelen</string>
     <string name="qa_pro_access_desc">Tijdelijke debugschakelaar voor QA. Ontgrendelt Pro-poorten alleen in deze sessie.</string>
-    <string name="settings_debug_qa_section">Debug / QA</string>
     <string name="settings_data_backup_desc">Versleuteld herstel en pdf-kopieën</string>
-    <string name="settings_signature_section_title">Opgeslagen handtekening</string>
     <string name="settings_signature_private_title">Lokaal en privé</string>
     <string name="settings_signature_saved_local">Handtekening opgeslagen</string>
     <string name="signature_local_private_note">BeamDocs bewaart de handtekening lokaal en maakt een nieuwe ondertekende kopie.</string>
@@ -390,11 +373,7 @@
     <string name="backup_folder_selected">Back-upmap opgeslagen. Voer nu de eerste back-up uit.</string>
     <string name="backup_choose_folder_first">Kies eerst een back-upmap.</string>
     <string name="backup_folder_access_lost">Toegang verloren. Kies de map opnieuw.</string>
-    <string name="backup_now_action">Back-up maken</string>
     <string name="backup_running">Back-up loopt</string>
-    <string name="backup_status_title">Actuele back-up</string>
-    <string name="backup_auto_enable_title">Auto-back-up inschakelen</string>
-    <string name="backup_folder_title">Back-upmap</string>
     <string name="backup_android_folder_note">Android kan schrijven in Google Drive-mappen blokkeren. Kies een lokale map voor betrouwbaardere back-ups.</string>
     <string name="backup_folder_display_fallback">Geselecteerde map</string>
     <string name="backup_change_folder">Map wijzigen</string>
@@ -403,13 +382,9 @@
     <string name="backup_folder_changed">Back-upmap gewijzigd.</string>
     <string name="backup_folder_saved_backup_started">Map opgeslagen. Back-up gestart.</string>
     <string name="backup_folder_saved_auto_enabled">Map opgeslagen. Automatische back-up ingeschakeld.</string>
-    <string name="backup_manual_choose_folder_desc">Kies een map en maak een back-up.</string>
-    <string name="backup_manual_access_lost_desc">Toegang tot %1$s verloren. Kies de map opnieuw.</string>
-    <string name="backup_manual_folder_desc">Map: %1$s. Laatste: %2$s</string>
     <string name="backup_auto_access_lost_desc">Toegang verloren. Kies de map opnieuw om in te schakelen.</string>
     <string name="backup_auto_disabled_folder_desc">Uit. Map: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Aan. Map: %1$s.</string>
-    <string name="backup_auto_title">Automatische back-up</string>
     <string name="backup_auto_choose_folder_first">Kies een map voor automatische kopieën.</string>
     <string name="backup_finished">Back-up voltooid.</string>
     <string name="backup_failed">Back-up mislukt. Controleer de maptoegang en probeer opnieuw.</string>
@@ -417,9 +392,6 @@
     <string name="backup_last_completed">Voltooid: %1$d PDF\'s gekopieerd</string>
     <string name="backup_last_completed_with_issues">Voltooid met problemen: %1$d gekopieerd, %2$d overgeslagen, %3$d mislukt</string>
     <string name="backup_last_failed">Mislukt</string>
-    <string name="restore_auto_title">Herstellen uit back-up</string>
-    <string name="restore_auto_desc">Herstel PDF\'s uit een handmatige of automatische back-up als nieuwe kopieën.</string>
-    <string name="restore_auto_choose_folder">Herstellen</string>
     <string name="restore_auto_preview_title">Back-upvoorbeeld</string>
     <string name="restore_auto_preview_loading">Bestanden van de back-up controleren…</string>
     <string name="restore_auto_copy_notice">Herstellen maakt nieuwe documentkopieën en wijzigt je huidige bibliotheek niet.</string>
@@ -456,7 +428,6 @@
     <string name="review_document_name_label">Documentnaam</string>
     <string name="review_folder_label">Map</string>
     <string name="review_folder_picker_title">Map kiezen</string>
-    <string name="smart_auto_prefill_title">Automatisch voorgesteld</string>
     <string name="smart_no_strong_suggestion">Geen sterk voorstel</string>
     <string name="smart_create_folder">Map maken</string>
     <string name="detail_a4_copy_success">A4-kopie gemaakt. Het origineel bleef ongewijzigd.</string>
@@ -500,7 +471,6 @@
     <string name="reminder_edit_title">Datum bewerken</string>
     <string name="reminder_sheet_body">Bewaar een lokale datum voor dit document. BeamDocs kan je ongeveer een dag eerder herinneren.</string>
     <string name="reminder_schedule_edit">Datum en tijd wijzigen</string>
-    <string name="reminder_title_label">Titel</string>
     <string name="reminder_due_date_label">Vervaldatum</string>
     <string name="reminder_summary_due_date_label">Vervaldatum</string>
     <string name="reminder_summary_notification_label">Melding</string>
@@ -520,7 +490,6 @@
     <string name="reminder_saved_notifications_off">Datum opgeslagen. Systeemmeldingen zijn uitgeschakeld voor BeamDocs.</string>
     <string name="reminder_saved_permission_denied">Datum opgeslagen. BeamDocs mag geen meldingen versturen.</string>
     <string name="reminder_saved_channel_off">Datum opgeslagen. De meldingscategorie voor vervaldatums is uitgeschakeld.</string>
-    <string name="reminder_ocr_suggestion_title">Mogelijke vervaldatum</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Zonder map</string>
     <string name="folders_shortcut_unfiled_title">Zonder map</string>
@@ -585,14 +554,11 @@
     <string name="backup_pdf_copy_now_action">Nu PDF-kopieën maken</string>
     <string name="backup_pdf_restore_action">PDF’s uit map herstellen</string>
     <string name="backup_auto_initial_full_pending">Aan, maar de eerste volledige PDF-kopie is nog niet gemaakt.</string>
-    <string name="encrypted_backup_title">Backup BeamDocs</string>
-    <string name="encrypted_backup_desc">Maak of herstel een met een wachtwoord beveiligde BeamDocs-kopie (.bdbak). BeamDocs uploadt je documenten niet.</string>
     <string name="encrypted_backup_create_action">Backup BeamDocs maken</string>
     <string name="encrypted_backup_password_title">Deze back-up beveiligen</string>
     <string name="encrypted_backup_password_body">Kies een wachtwoord voor dit lokale back-upbestand. BeamDocs kan het niet herstellen als u het vergeet.</string>
     <string name="encrypted_backup_password_label">Back-upwachtwoord</string>
     <string name="encrypted_backup_password_hint">Gebruik minstens 8 tekens. Bewaar het op een veilige plek.</string>
-    <string name="encrypted_backup_creating">Backup BeamDocs maken</string>
     <string name="encrypted_backup_finished">Backup BeamDocs gemaakt.</string>
     <string name="encrypted_backup_finished_with_issues">Backup BeamDocs gemaakt, maar sommige PDF’s zijn overgeslagen.</string>
     <string name="encrypted_backup_no_documents">Geen documenten beschikbaar voor Backup BeamDocs.</string>
@@ -611,7 +577,6 @@
     <string name="encrypted_restore_action">.bdbak herstellen</string>
     <string name="encrypted_restore_password_title">Back-up ontgrendelen</string>
     <string name="encrypted_restore_password_body">Voer het back-upwachtwoord in. Herstelde documenten worden als nieuwe kopieën toegevoegd.</string>
-    <string name="encrypted_restore_running">Backup BeamDocs herstellen</string>
     <string name="encrypted_restore_finished">Herstellen voltooid. Herstelde documenten zijn als nieuwe kopieën toegevoegd. Als je Free-bibliotheek nu boven de limiet zit, heb je Pro nodig voor nieuwe scans.</string>
     <string name="encrypted_restore_finished_with_issues">Herstellen voltooid met enkele mislukte documenten. Herstelde documenten zijn als nieuwe kopieën toegevoegd. Als je Free-bibliotheek nu boven de limiet zit, heb je Pro nodig voor nieuwe scans.</string>
     <string name="encrypted_restore_wrong_password">Deze back-up kon niet worden ontgrendeld. Controleer het wachtwoord en probeer het opnieuw.</string>

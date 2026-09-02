@@ -7,10 +7,6 @@
     <string name="preparing_review_import">Préparation du PDF pour vérification…</string>
     <string name="preparing_review_taking_longer">Le document est encore en préparation…</string>
 
-    <!-- Privacy & Transparency -->
-    <string name="settings_import_pdf_title">Ajouter un PDF de cet appareil</string>
-    <string name="settings_import_pdf_desc">Choisissez un PDF existant et gardez une copie locale BeamDocs.</string>
-
     <!-- Analysis Summary -->
     <string name="reminder_notification_channel_name">Rappels de documents</string>
     <string name="reminder_notification_title">Rappel de document</string>

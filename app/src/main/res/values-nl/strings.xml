@@ -7,10 +7,6 @@
     <string name="preparing_review_import">PDF voorbereiden voor controle…</string>
     <string name="preparing_review_taking_longer">Document wordt nog voorbereid…</string>
 
-    <!-- Privacy & Transparency -->
-    <string name="settings_import_pdf_title">PDF van dit apparaat toevoegen</string>
-    <string name="settings_import_pdf_desc">Kies een bestaande PDF en bewaar een lokale BeamDocs-kopie.</string>
-
     <!-- Analysis Summary -->
     <string name="reminder_notification_channel_name">Documentherinneringen</string>
     <string name="reminder_notification_title">Documentherinnering</string>

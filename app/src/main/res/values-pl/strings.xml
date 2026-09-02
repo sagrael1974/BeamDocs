@@ -8,8 +8,6 @@
     <string name="preparing_review_taking_longer">Nadal przygotowujemy dokument…</string>
 
     <!-- PDF Signatures -->
-    <string name="settings_import_pdf_title">Dodaj PDF z urządzenia</string>
-    <string name="settings_import_pdf_desc">Wybierz istniejący PDF i zapisz lokalną kopię w BeamDocs.</string>
 
     <string name="reminder_notification_channel_name">Przypomnienia dokumentów</string>
     <string name="reminder_notification_title">Przypomnienie o dokumencie</string>
