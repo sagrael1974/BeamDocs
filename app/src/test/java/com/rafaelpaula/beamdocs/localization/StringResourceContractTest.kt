@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.localization
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -101,6 +102,41 @@ class StringResourceContractTest {
         }
     }
 
+    @Test
+    fun theGateReportsAGapItIsGiven() {
+        val translated = ResourceKey(resourceType = "string", name = "detail_title")
+        val untranslated = ResourceKey(resourceType = "plurals", name = "ocr_word_count")
+
+        val module = ResourceModule(
+            name = "core:ui",
+            defaultKeys = setOf(translated, untranslated),
+            declaredKeys = setOf(translated, untranslated),
+            localized = mapOf("values-es" to setOf(translated)),
+        )
+
+        assertEquals(listOf("core:ui | values-es | plurals | ocr_word_count"), module.gapLines())
+        assertEquals(emptyList<String>(), module.orphanLines())
+    }
+
+    @Test
+    fun theGateReportsAnOrphanItIsGiven() {
+        val kept = ResourceKey(resourceType = "string", name = "detail_title")
+        val dropped = ResourceKey(resourceType = "string", name = "smart_detected_type_value")
+
+        val module = ResourceModule(
+            name = "core:ui",
+            defaultKeys = setOf(kept),
+            declaredKeys = setOf(kept),
+            localized = mapOf("values-pl" to setOf(kept, dropped)),
+        )
+
+        assertEquals(
+            listOf("core:ui | values-pl | string | smart_detected_type_value"),
+            module.orphanLines(),
+        )
+        assertEquals(emptyList<String>(), module.gapLines())
+    }
+
     private data class LocalizationGap(
         val module: String,
         val resourceType: String,
@@ -121,392 +157,13 @@ class StringResourceContractTest {
     companion object {
 
         /**
-         * Missing translations that predate this gate. Grouped by key; each entry
-         * expands to one line per locale, matched exactly against the resources.
+         * Missing translations, grouped by key; each entry expands to one line
+         * per locale and is matched exactly against the resources.
          *
-         * S2.9 backfills these. Until then the gate stops the set from growing.
+         * S2.9 closed every entry, so the list is empty and the gate now demands
+         * a complete translation of every module's default key set. A new gap has
+         * to be argued for here before it can land.
          */
-        private val localizationBaseline = listOf(
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_body",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_cd_available_free",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_cd_available_pro",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_cd_limited_free",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_chip_encrypted_storage",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_chip_local_device",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_chip_no_account",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_cta_first_run",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_cta_settings",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_app_lock",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_backup_restore",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_cleanup",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_encrypted_storage",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_folders_search",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_import_pdf",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_local_ocr",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_local_processing",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_saved_documents",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_scan_pdf",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_share_print",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_sign",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_feature_smart",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_limit_free",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_limit_pro",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_plan_free_short",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_plan_pro_short",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_privacy_body",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_privacy_title",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_section_limit",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_section_organization",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_section_privacy",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_section_scan_pdf",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_settings_title",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_status_free_body",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_status_free_title",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_status_pro_body",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_status_pro_title",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        LocalizationGap(
-            module = "core:ui",
-            resourceType = "string",
-            key = "welcome_value_title",
-            locales = setOf("values-es", "values-fr", "values-it", "values-nl", "values-pt"),
-            owner = "welcome-value-screen",
-            reason =
-                "Value screen shipped English-only outside en/de/pl; the copy is still under product review.",
-            removalPlan = "S2.9 backfills the missing es/fr/it/nl/pt translations.",
-        ),
-        )
+        private val localizationBaseline = emptyList<LocalizationGap>()
     }
 }
