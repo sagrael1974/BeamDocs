@@ -590,9 +590,9 @@
     <string name="encrypted_backup_title">Backup BeamDocs</string>
     <string name="encrypted_backup_desc">Maak of herstel een met een wachtwoord beveiligde BeamDocs-kopie (.bdbak). BeamDocs uploadt je documenten niet.</string>
     <string name="encrypted_backup_create_action">Backup BeamDocs maken</string>
-    <string name="encrypted_backup_password_title">Deze kopie beveiligen</string>
-    <string name="encrypted_backup_password_body">Kies een wachtwoord voor dit lokale bestand. BeamDocs kan het niet herstellen als je het vergeet.</string>
-    <string name="encrypted_backup_password_label">Wachtwoord voor kopie</string>
+    <string name="encrypted_backup_password_title">Deze back-up beveiligen</string>
+    <string name="encrypted_backup_password_body">Kies een wachtwoord voor dit lokale back-upbestand. BeamDocs kan het niet herstellen als u het vergeet.</string>
+    <string name="encrypted_backup_password_label">Back-upwachtwoord</string>
     <string name="encrypted_backup_password_hint">Gebruik minstens 8 tekens. Bewaar het op een veilige plek.</string>
     <string name="encrypted_backup_creating">Backup BeamDocs maken</string>
     <string name="encrypted_backup_finished">Backup BeamDocs gemaakt.</string>
@@ -611,12 +611,12 @@
     <string name="encrypted_backup_last_completed_with_issues">Laatste kopie: %1$s, %2$d documenten, %3$d overgeslagen.</string>
     <string name="encrypted_backup_last_failed">Laatste poging mislukt: %1$s.</string>
     <string name="encrypted_restore_action">.bdbak herstellen</string>
-    <string name="encrypted_restore_password_title">Kopie ontgrendelen</string>
-    <string name="encrypted_restore_password_body">Voer het wachtwoord van de kopie in. Herstelde documenten worden als nieuwe kopieën toegevoegd.</string>
+    <string name="encrypted_restore_password_title">Back-up ontgrendelen</string>
+    <string name="encrypted_restore_password_body">Voer het back-upwachtwoord in. Herstelde documenten worden als nieuwe kopieën toegevoegd.</string>
     <string name="encrypted_restore_running">Backup BeamDocs herstellen</string>
     <string name="encrypted_restore_finished">Herstellen voltooid. Herstelde documenten zijn als nieuwe kopieën toegevoegd. Als je Free-bibliotheek nu boven de limiet zit, heb je Pro nodig voor nieuwe scans.</string>
     <string name="encrypted_restore_finished_with_issues">Herstellen voltooid met enkele mislukte documenten. Herstelde documenten zijn als nieuwe kopieën toegevoegd. Als je Free-bibliotheek nu boven de limiet zit, heb je Pro nodig voor nieuwe scans.</string>
-    <string name="encrypted_restore_wrong_password">Deze kopie kon niet worden ontgrendeld. Controleer het wachtwoord en probeer het opnieuw.</string>
-    <string name="encrypted_restore_empty_archive">Deze kopie bevat geen herstelbare documenten.</string>
+    <string name="encrypted_restore_wrong_password">Deze back-up kon niet worden ontgrendeld. Controleer het wachtwoord en probeer het opnieuw.</string>
+    <string name="encrypted_restore_empty_archive">Deze back-up bevat geen herstelbare documenten.</string>
     <string name="encrypted_restore_failed">Herstellen mislukt. De huidige bibliotheek is niet overschreven.</string>
 </resources>

@@ -590,9 +590,9 @@
     <string name="encrypted_backup_title">Backup BeamDocs</string>
     <string name="encrypted_backup_desc">Crea o ripristina una copia BeamDocs protetta da password (.bdbak). BeamDocs non carica i tuoi documenti.</string>
     <string name="encrypted_backup_create_action">Crea Backup BeamDocs</string>
-    <string name="encrypted_backup_password_title">Proteggi questa copia</string>
-    <string name="encrypted_backup_password_body">Scegli una password per questo file locale. BeamDocs non può recuperarla se la dimentichi.</string>
-    <string name="encrypted_backup_password_label">Password della copia</string>
+    <string name="encrypted_backup_password_title">Proteggi questo backup</string>
+    <string name="encrypted_backup_password_body">Scegli una password per questo file di backup locale. BeamDocs non può recuperarla se la dimentichi.</string>
+    <string name="encrypted_backup_password_label">Password del backup</string>
     <string name="encrypted_backup_password_hint">Usa almeno 8 caratteri. Conservala in un luogo sicuro.</string>
     <string name="encrypted_backup_creating">Creazione del Backup BeamDocs</string>
     <string name="encrypted_backup_finished">Backup BeamDocs creato.</string>
@@ -611,12 +611,12 @@
     <string name="encrypted_backup_last_completed_with_issues">Ultima copia: %1$s, %2$d documenti, %3$d saltati.</string>
     <string name="encrypted_backup_last_failed">Ultimo tentativo non riuscito: %1$s.</string>
     <string name="encrypted_restore_action">Ripristina .bdbak</string>
-    <string name="encrypted_restore_password_title">Sblocca la copia</string>
-    <string name="encrypted_restore_password_body">Inserisci la password della copia. I documenti ripristinati verranno aggiunti come nuove copie.</string>
+    <string name="encrypted_restore_password_title">Sblocca backup</string>
+    <string name="encrypted_restore_password_body">Inserisci la password del backup. I documenti ripristinati vengono aggiunti come nuove copie.</string>
     <string name="encrypted_restore_running">Ripristino del Backup BeamDocs</string>
     <string name="encrypted_restore_finished">Ripristino completato. I documenti ripristinati sono stati aggiunti come nuove copie. Se la libreria Free supera ora il limite, per le nuove scansioni serve Pro.</string>
     <string name="encrypted_restore_finished_with_issues">Ripristino completato con alcuni documenti non riusciti. I documenti ripristinati sono stati aggiunti come nuove copie. Se la libreria Free supera ora il limite, per le nuove scansioni serve Pro.</string>
-    <string name="encrypted_restore_wrong_password">Impossibile sbloccare questa copia. Controlla la password e riprova.</string>
-    <string name="encrypted_restore_empty_archive">Questa copia non contiene documenti ripristinabili.</string>
+    <string name="encrypted_restore_wrong_password">Non è stato possibile sbloccare questo backup. Controlla la password e riprova.</string>
+    <string name="encrypted_restore_empty_archive">Questo backup non contiene documenti ripristinabili.</string>
     <string name="encrypted_restore_failed">Ripristino non riuscito. La libreria attuale non è stata sovrascritta.</string>
 </resources>

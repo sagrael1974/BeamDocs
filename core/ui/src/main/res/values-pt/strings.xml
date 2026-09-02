@@ -588,9 +588,9 @@
     <string name="encrypted_backup_title">Backup BeamDocs</string>
     <string name="encrypted_backup_desc">Crie ou restaure uma cópia BeamDocs protegida por senha (.bdbak). O BeamDocs não envia seus documentos.</string>
     <string name="encrypted_backup_create_action">Criar Backup BeamDocs</string>
-    <string name="encrypted_backup_password_title">Proteger esta cópia</string>
-    <string name="encrypted_backup_password_body">Escolha uma senha para este arquivo local. O BeamDocs não pode recuperá-la se você esquecê-la.</string>
-    <string name="encrypted_backup_password_label">Senha da cópia</string>
+    <string name="encrypted_backup_password_title">Proteja este backup</string>
+    <string name="encrypted_backup_password_body">Escolha uma senha para este arquivo de backup local. O BeamDocs não pode recuperá-la se você esquecer.</string>
+    <string name="encrypted_backup_password_label">Senha do backup</string>
     <string name="encrypted_backup_password_hint">Use pelo menos 8 caracteres. Guarde-a em um local seguro.</string>
     <string name="encrypted_backup_creating">Criando o Backup BeamDocs</string>
     <string name="encrypted_backup_finished">Backup BeamDocs criado.</string>
@@ -609,12 +609,12 @@
     <string name="encrypted_backup_last_completed_with_issues">Última cópia: %1$s, %2$d documentos, %3$d ignorados.</string>
     <string name="encrypted_backup_last_failed">Última tentativa falhou: %1$s.</string>
     <string name="encrypted_restore_action">Restaurar .bdbak</string>
-    <string name="encrypted_restore_password_title">Desbloquear cópia</string>
-    <string name="encrypted_restore_password_body">Digite a senha da cópia. Os documentos restaurados serão adicionados como novas cópias.</string>
+    <string name="encrypted_restore_password_title">Desbloquear backup</string>
+    <string name="encrypted_restore_password_body">Digite a senha do backup. Os documentos restaurados são adicionados como novas cópias.</string>
     <string name="encrypted_restore_running">Restaurando o Backup BeamDocs</string>
     <string name="encrypted_restore_finished">Restauração concluída. Os documentos restaurados foram adicionados como novas cópias. Se a sua biblioteca Free agora exceder o limite, novos escaneamentos exigirão o Pro.</string>
     <string name="encrypted_restore_finished_with_issues">Restauração concluída com alguns documentos com falha. Os documentos restaurados foram adicionados como novas cópias. Se a sua biblioteca Free agora exceder o limite, novos escaneamentos exigirão o Pro.</string>
-    <string name="encrypted_restore_wrong_password">Não foi possível desbloquear esta cópia. Verifique a senha e tente novamente.</string>
-    <string name="encrypted_restore_empty_archive">Esta cópia não contém documentos restauráveis.</string>
+    <string name="encrypted_restore_wrong_password">Não foi possível desbloquear este backup. Verifique a senha e tente novamente.</string>
+    <string name="encrypted_restore_empty_archive">Este backup não contém documentos restauráveis.</string>
     <string name="encrypted_restore_failed">A restauração falhou. A biblioteca atual não foi sobrescrita.</string>
 </resources>

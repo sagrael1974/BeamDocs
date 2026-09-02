@@ -481,9 +481,9 @@
     <string name="encrypted_backup_title">Backup BeamDocs</string>
     <string name="encrypted_backup_desc">Erstelle oder stelle eine passwortgesch&#252;tzte BeamDocs-Kopie (.bdbak) wieder her. BeamDocs l&#228;dt deine Dokumente nicht hoch.</string>
     <string name="encrypted_backup_create_action">Backup BeamDocs erstellen</string>
-    <string name="encrypted_backup_password_title">Diese Kopie sch&#252;tzen</string>
-    <string name="encrypted_backup_password_body">W&#228;hle ein Passwort f&#252;r diese lokale Kopie. BeamDocs kann es nicht wiederherstellen, wenn du es vergisst.</string>
-    <string name="encrypted_backup_password_label">Passwort f&#252;r die Kopie</string>
+    <string name="encrypted_backup_password_title">Dieses Backup sch&#252;tzen</string>
+    <string name="encrypted_backup_password_body">W&#228;hle ein Passwort f&#252;r diese lokale Backup-Datei. BeamDocs kann es nicht wiederherstellen, wenn du es vergisst.</string>
+    <string name="encrypted_backup_password_label">Backup-Passwort</string>
     <string name="encrypted_backup_password_hint">Verwende mindestens 8 Zeichen. Bewahre es sicher auf.</string>
     <string name="encrypted_backup_creating">Backup BeamDocs wird erstellt</string>
     <string name="encrypted_backup_finished">Backup BeamDocs erstellt.</string>
@@ -502,13 +502,13 @@
     <string name="encrypted_backup_last_completed_with_issues">Letzte Kopie: %1$s, %2$d Dokumente, %3$d &#252;bersprungen.</string>
     <string name="encrypted_backup_last_failed">Letzter Versuch fehlgeschlagen: %1$s.</string>
     <string name="encrypted_restore_action">.bdbak wiederherstellen</string>
-    <string name="encrypted_restore_password_title">Kopie entsperren</string>
-    <string name="encrypted_restore_password_body">Gib das Passwort f&#252;r die Kopie ein. Wiederhergestellte Dokumente werden als neue Kopien hinzugef&#252;gt.</string>
+    <string name="encrypted_restore_password_title">Backup entsperren</string>
+    <string name="encrypted_restore_password_body">Gib das Backup-Passwort ein. Wiederhergestellte Dokumente werden als neue Kopien hinzugef&#252;gt.</string>
     <string name="encrypted_restore_running">Backup BeamDocs wird wiederhergestellt</string>
     <string name="encrypted_restore_finished">Wiederherstellung abgeschlossen. Dokumente wurden als neue Kopien hinzugef&#252;gt. Wenn deine Free-Bibliothek jetzt &#252;ber dem Limit liegt, brauchst du f&#252;r neue Scans Pro.</string>
     <string name="encrypted_restore_finished_with_issues">Wiederherstellung mit einigen fehlgeschlagenen Dokumenten abgeschlossen. Dokumente wurden als neue Kopien hinzugef&#252;gt. Wenn deine Free-Bibliothek jetzt &#252;ber dem Limit liegt, brauchst du f&#252;r neue Scans Pro.</string>
-    <string name="encrypted_restore_wrong_password">Diese Kopie konnte nicht entsperrt werden. Pr&#252;fe das Passwort und versuche es erneut.</string>
-    <string name="encrypted_restore_empty_archive">Diese Kopie enth&#228;lt keine wiederherstellbaren Dokumente.</string>
+    <string name="encrypted_restore_wrong_password">Dieses Backup konnte nicht entsperrt werden. Pr&#252;fe das Passwort und versuche es erneut.</string>
+    <string name="encrypted_restore_empty_archive">Dieses Backup enth&#228;lt keine wiederherstellbaren Dokumente.</string>
     <string name="encrypted_restore_failed">Wiederherstellung fehlgeschlagen. Die aktuelle Bibliothek wurde nicht &#252;berschrieben.</string>
 
     <string name="backup_beamdocs_title">Backup BeamDocs</string>

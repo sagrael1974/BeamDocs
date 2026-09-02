@@ -588,8 +588,8 @@
     <string name="encrypted_backup_title">Backup BeamDocs</string>
     <string name="encrypted_backup_desc">Crea o restaura una copia de BeamDocs protegida con contraseña (.bdbak). BeamDocs no sube tus documentos.</string>
     <string name="encrypted_backup_create_action">Crear Backup BeamDocs</string>
-    <string name="encrypted_backup_password_title">Proteger esta copia</string>
-    <string name="encrypted_backup_password_body">Elige una contraseña para este archivo local. BeamDocs no puede recuperarla si la olvidas.</string>
+    <string name="encrypted_backup_password_title">Protege esta copia de seguridad</string>
+    <string name="encrypted_backup_password_body">Elige una contraseña para este archivo de copia local. BeamDocs no puede recuperarla si la olvidas.</string>
     <string name="encrypted_backup_password_label">Contraseña de la copia</string>
     <string name="encrypted_backup_password_hint">Usa al menos 8 caracteres. Guárdala en un lugar seguro.</string>
     <string name="encrypted_backup_creating">Creando Backup BeamDocs</string>
@@ -609,8 +609,8 @@
     <string name="encrypted_backup_last_completed_with_issues">Última copia: %1$s, %2$d documentos, %3$d omitidos.</string>
     <string name="encrypted_backup_last_failed">Último intento fallido: %1$s.</string>
     <string name="encrypted_restore_action">Restaurar .bdbak</string>
-    <string name="encrypted_restore_password_title">Desbloquear copia</string>
-    <string name="encrypted_restore_password_body">Introduce la contraseña de la copia. Los documentos restaurados se añadirán como copias nuevas.</string>
+    <string name="encrypted_restore_password_title">Desbloquear copia de seguridad</string>
+    <string name="encrypted_restore_password_body">Introduce la contraseña de la copia. Los documentos restaurados se agregan como copias nuevas.</string>
     <string name="encrypted_restore_running">Restaurando Backup BeamDocs</string>
     <string name="encrypted_restore_finished">Restauración finalizada. Los documentos restaurados se añadieron como copias nuevas. Si tu biblioteca Free supera ahora el límite, necesitarás Pro para nuevos escaneos.</string>
     <string name="encrypted_restore_finished_with_issues">Restauración finalizada con algunos documentos fallidos. Los documentos restaurados se añadieron como copias nuevas. Si tu biblioteca Free supera ahora el límite, necesitarás Pro para nuevos escaneos.</string>
