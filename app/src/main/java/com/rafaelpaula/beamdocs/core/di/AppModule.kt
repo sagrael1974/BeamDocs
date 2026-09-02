@@ -25,13 +25,16 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomSmartSummaryCl
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerReferenceDao
 import com.rafaelpaula.beamdocs.documents.data.artifact.A4CopyRegistrar
 import com.rafaelpaula.beamdocs.documents.data.artifact.PendingScanDocumentRegistrar
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
@@ -191,6 +194,10 @@ object DatabaseModule {
         db.legacyArtifactLocatorDao()
 
     @Provides
+    fun provideLegacyArtifactDeleteIntentDao(db: AppDatabase): LegacyArtifactDeleteIntentDao =
+        db.legacyArtifactDeleteIntentDao()
+
+    @Provides
     fun provideArtifactCommitJournalDao(db: AppDatabase): ArtifactCommitJournalDao =
         db.artifactCommitJournalDao()
 
@@ -321,6 +328,12 @@ abstract class RepositoryModule {
     abstract fun bindArtifactCommitStore(
         impl: RoomArtifactCommitStore
     ): ArtifactCommitStore
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentDeletionStore(
+        impl: RoomDocumentDeletionStore
+    ): DocumentDeletionStore
 
     @Binds
     @Singleton

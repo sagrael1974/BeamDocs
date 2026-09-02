@@ -81,14 +81,33 @@ class RoomArtifactRegistry internal constructor(
         ref: ArtifactRef,
         to: ArtifactState
     ): ArtifactTransitionResult = withContext(dispatchers.io) {
-        applyTransition(ref, to) { record, target, now ->
-            dao.updateState(
-                artifactId = ref.id.value,
-                fromState = record.state.name,
-                toState = target.name,
-                updatedAt = now
-            )
-        }
+        applyStateUpdate(ref, to)
+    }
+
+    /**
+     * [updateState] without the dispatcher hop, for a caller already inside a Room transaction.
+     *
+     * Everywhere else this class owns the IO dispatcher, as the registry contract requires. Inside
+     * `withTransaction` that same hop is the bug: it leaves the transaction's own dispatcher and the
+     * write loses its binding to the transaction. So the hop is dropped here and only here, and the
+     * caller is responsible for already being on the transaction. The decision is unchanged —
+     * `ArtifactStateMachine` still makes it, and the compare-and-set still guards the source state.
+     */
+    internal suspend fun updateStateWithinTransaction(
+        ref: ArtifactRef,
+        to: ArtifactState
+    ): ArtifactTransitionResult = applyStateUpdate(ref, to)
+
+    private suspend fun applyStateUpdate(
+        ref: ArtifactRef,
+        to: ArtifactState
+    ): ArtifactTransitionResult = applyTransition(ref, to) { record, target, now ->
+        dao.updateState(
+            artifactId = ref.id.value,
+            fromState = record.state.name,
+            toState = target.name,
+            updatedAt = now
+        )
     }
 
     override suspend fun markMaterialized(ref: ArtifactRef, storageKey: String): ArtifactTransitionResult =
