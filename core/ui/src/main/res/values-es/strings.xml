@@ -13,6 +13,9 @@
     <string name="pdf_viewer_page_indicator">%1$d de %2$d</string>
     <string name="pdf_viewer_page_indicator_a11y">Página %1$d de %2$d</string>
     <string name="pdf_viewer_error">No se pudo abrir este PDF.</string>
+    <string name="pdf_preview_error_open_failed">BeamDocs no pudo mostrar la vista previa. Prueba a abrir el PDF desde el menú.</string>
+    <string name="pdf_preview_error_missing">El archivo local del documento ya no está disponible.</string>
+    <string name="pdf_preview_error_corrupted">Este PDF parece dañado. El registro del documento guardado no ha cambiado.</string>
     <string name="action_share">Compartir</string>
     <string name="share">Compartir</string>
     <string name="rename">Renombrar</string>
@@ -49,12 +52,21 @@
         <item quantity="one">%d fecha pendiente</item>
         <item quantity="other">%d fechas pendientes</item>
     </plurals>
+    <string name="document_added_date">Añadido: %1$s</string>
     <string name="document_date">Fecha del documento: %1$s</string>
     <string name="sort_document_date_desc">Fecha del documento: más reciente primero</string>
     <string name="sort_document_date_asc">Fecha del documento: más antigua primero</string>
     <plurals name="page_count">
         <item quantity="one">%d página</item>
         <item quantity="other">%d páginas</item>
+    </plurals>
+    <plurals name="cd_page_count">
+        <item quantity="one">%d página</item>
+        <item quantity="other">%d páginas</item>
+    </plurals>
+    <plurals name="ocr_word_count">
+        <item quantity="one">%d palabra</item>
+        <item quantity="other">%d palabras</item>
     </plurals>
 
     <!-- Rename Dialog -->
@@ -237,14 +249,27 @@
     <string name="empty_folder_view_all_documents">Mostrar todos los documentos</string>
     <string name="empty_receipts_documents">No hay recibos en esta vista.</string>
     <string name="empty_recent_documents">No hay documentos recientes.</string>
+    <string name="empty_unassigned_documents">Todos los documentos tienen carpeta.</string>
     <string name="empty_this_month_documents">No hay documentos de este mes.</string>
     <string name="empty_invoices_documents">No se encontraron facturas.</string>
     <string name="selection_count">%d seleccionados</string>
     <string name="ocr_text_show">Mostrar texto OCR</string>
     <string name="ocr_text_chip_label">Texto OCR</string>
     <string name="ocr_text_copy_all">Copiar todo el texto</string>
+    <string name="document_text_panel_copy">Copiar</string>
+    <string name="ocr_text_share_text">Compartir texto</string>
+    <string name="ocr_text_more_actions">Más</string>
+    <string name="ocr_text_info">Información de OCR</string>
     <string name="ocr_text_copied">Texto OCR copiado</string>
     <string name="ocr_text_title">Texto reconocido</string>
+    <string name="ocr_panel_expand">Expandir</string>
+    <string name="ocr_panel_collapse">Contraer</string>
+    <string name="ocr_panel_close">Cerrar</string>
+    <string name="detail_meta_text_detected">Texto detectado</string>
+    <string name="detail_meta_ocr_running">OCR en curso</string>
+    <string name="detail_meta_ocr_failed">OCR fallido</string>
+    <string name="detail_meta_no_text">Sin texto</string>
+    <string name="detail_ocr_show_recognized_text">Mostrar texto reconocido</string>
     <string name="ocr_text_empty_body">Todavía no hay texto reconocido para este documento.</string>
     <string name="detail_action_move_short">Mover a carpeta</string>
     <string name="move_to_folder">Mover a carpeta</string>
@@ -294,8 +319,17 @@
     <string name="smart_proposed_folder">Carpeta propuesta</string>
     <string name="smart_apply">Aplicar</string>
     <string name="smart_ignore">Ignorar</string>
+    <string name="smart_reject_suggestion">Rechazar sugerencia</string>
     <string name="smart_edit_title">Editar sugerencia</string>
     <string name="smart_edit_context">BeamDocs reconoció el nombre y la carpeta localmente.</string>
+    <string name="smart_postscan_sheet_body">BeamDocs reconoció el nombre y la carpeta localmente.</string>
+    <string name="smart_no_folder_option_body">Guardar sin carpeta por ahora.</string>
+    <string name="smart_row_suggested_name">Nombre sugerido</string>
+    <string name="smart_row_suggested_folder">Carpeta sugerida</string>
+    <string name="smart_row_suggestions_found">BeamDocs encontró sugerencias</string>
+    <string name="smart_row_suggestion_to_review">Sugerencia por revisar</string>
+    <string name="smart_row_action_review">Revisar</string>
+    <string name="smart_row_open_review">Revisar sugerencia</string>
     <string name="smart_folder">Carpeta</string>
     <string name="smart_analyzing_body">OCR está en curso. Las sugerencias aparecerán aquí cuando el texto esté listo.</string>
     <string name="no_folder">Sin carpeta</string>
@@ -329,6 +363,11 @@
     </plurals>
     <string name="scan_ready_to_review">Escaneo listo para revisar</string>
     <string name="import_ready_to_review">PDF listo para revisar</string>
+    <string name="detail_title">Detalles</string>
+    <string name="detail_created_at">Creado</string>
+    <string name="detail_file_type">Tipo</string>
+    <string name="detail_file_type_pdf">PDF</string>
+    <string name="detail_file_size">Tamaño</string>
     <string name="post_scan_discard_title">¿Descartar escaneo?</string>
     <string name="post_scan_discard_body">Este escaneo no se guardará en BeamDocs.</string>
     <string name="post_scan_discard_confirm">Descartar escaneo</string>
@@ -460,7 +499,9 @@
     <string name="correction_memory_forget_issuer_body">BeamDocs eliminará las correcciones locales aprendidas de tipo, nombre y carpeta para este emisor. Los demás emisores no cambiarán.</string>
     <string name="correction_memory_forget_issuer_confirm">Olvidar patrón</string>
     <string name="correction_memory_forget_issuer_done">Patrón aprendido olvidado.</string>
+    <string name="folders_organize_screen_title">Organizar</string>
     <string name="smart_postscan_title">Sugerido por BeamDocs</string>
+    <string name="smart_postscan_banner_body">Revísalo antes de guardar.</string>
     <string name="post_scan_more_actions">M&#225;s acciones</string>
     <string name="post_scan_preview_hint">Toca para abrir la vista previa</string>
     <string name="post_scan_action_add_reminder">Recordar</string>
@@ -515,14 +556,20 @@
     <string name="folder_pin">Fijar carpeta</string>
     <string name="folder_unpin">Desfijar carpeta</string>
     <string name="folder_pinned">Fijada</string>
+    <string name="folder_empty_root_meta">Vacía</string>
     <string name="folder_pinned_to_top">Carpeta fijada</string>
     <string name="folder_unpinned_from_top">Carpeta desfijada</string>
     <string name="folder_pin_limit_reached">Puedes fijar hasta 4 carpetas. Desfija una para fijar otra.</string>
     <string name="cd_folder_options">Opciones de carpeta</string>
+    <string name="cd_create_folder">Crear carpeta nueva</string>
     <string name="folders_your_folders_section">Tus carpetas</string>
     <string name="folders_search_results_title">Resultados</string>
     <string name="folder_filter_sort">Ordenar y filtrar carpetas</string>
     <string name="folder_filter_state_active">Vista personalizada</string>
+    <plurals name="folders_active_filters_status">
+        <item quantity="one">%1$d filtro activo · Restablecer</item>
+        <item quantity="other">%1$d filtros activos · Restablecer</item>
+    </plurals>
     <string name="folder_sort_filter_sheet_title">Ordenar y filtrar</string>
     <string name="folder_sort_filter_section_sort">Ordenar</string>
     <string name="folder_sort_filter_section_show">Mostrar</string>

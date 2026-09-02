@@ -13,6 +13,9 @@
     <string name="pdf_viewer_page_indicator">%1$d van %2$d</string>
     <string name="pdf_viewer_page_indicator_a11y">Pagina %1$d van %2$d</string>
     <string name="pdf_viewer_error">Deze PDF kon niet worden geopend.</string>
+    <string name="pdf_preview_error_open_failed">BeamDocs kon het voorbeeld niet tonen. Probeer de PDF via het menu te openen.</string>
+    <string name="pdf_preview_error_missing">Het lokale documentbestand is niet meer beschikbaar.</string>
+    <string name="pdf_preview_error_corrupted">Deze PDF lijkt beschadigd. Het opgeslagen document blijft ongewijzigd.</string>
     <string name="action_share">Delen</string>
     <string name="share">Delen</string>
     <string name="rename">Hernoemen</string>
@@ -49,12 +52,21 @@
         <item quantity="one">%d openstaande datum</item>
         <item quantity="other">%d openstaande datums</item>
     </plurals>
+    <string name="document_added_date">Toegevoegd: %1$s</string>
     <string name="document_date">Documentdatum: %1$s</string>
     <string name="sort_document_date_desc">Documentdatum: nieuwste eerst</string>
     <string name="sort_document_date_asc">Documentdatum: oudste eerst</string>
     <plurals name="page_count">
         <item quantity="one">%d pagina</item>
         <item quantity="other">%d pagina\'s</item>
+    </plurals>
+    <plurals name="cd_page_count">
+        <item quantity="one">%d pagina</item>
+        <item quantity="other">%d pagina\'s</item>
+    </plurals>
+    <plurals name="ocr_word_count">
+        <item quantity="one">%d woord</item>
+        <item quantity="other">%d woorden</item>
     </plurals>
 
     <!-- Rename Dialog -->
@@ -237,14 +249,27 @@
     <string name="empty_folder_view_all_documents">Alle documenten tonen</string>
     <string name="empty_receipts_documents">Geen bonnen in deze weergave.</string>
     <string name="empty_recent_documents">Geen recente documenten.</string>
+    <string name="empty_unassigned_documents">Alle documenten hebben een map.</string>
     <string name="empty_this_month_documents">Geen documenten van deze maand.</string>
     <string name="empty_invoices_documents">Geen facturen gevonden.</string>
     <string name="selection_count">%d geselecteerd</string>
     <string name="ocr_text_show">OCR-tekst tonen</string>
     <string name="ocr_text_chip_label">OCR-tekst</string>
     <string name="ocr_text_copy_all">Alle tekst kopiëren</string>
+    <string name="document_text_panel_copy">Kopiëren</string>
+    <string name="ocr_text_share_text">Tekst delen</string>
+    <string name="ocr_text_more_actions">Meer</string>
+    <string name="ocr_text_info">OCR-informatie</string>
     <string name="ocr_text_copied">OCR-tekst gekopieerd</string>
     <string name="ocr_text_title">Herkende tekst</string>
+    <string name="ocr_panel_expand">Uitvouwen</string>
+    <string name="ocr_panel_collapse">Samenvouwen</string>
+    <string name="ocr_panel_close">Sluiten</string>
+    <string name="detail_meta_text_detected">Tekst gevonden</string>
+    <string name="detail_meta_ocr_running">OCR loopt</string>
+    <string name="detail_meta_ocr_failed">OCR mislukt</string>
+    <string name="detail_meta_no_text">Geen tekst</string>
+    <string name="detail_ocr_show_recognized_text">Herkende tekst tonen</string>
     <string name="ocr_text_empty_body">Er is nog geen herkende tekst beschikbaar voor dit document.</string>
     <string name="detail_action_move_short">Naar map verplaatsen</string>
     <string name="move_to_folder">Naar map verplaatsen</string>
@@ -294,8 +319,17 @@
     <string name="smart_proposed_folder">Voorgestelde map</string>
     <string name="smart_apply">Toepassen</string>
     <string name="smart_ignore">Negeren</string>
+    <string name="smart_reject_suggestion">Suggestie afwijzen</string>
     <string name="smart_edit_title">Suggestie bewerken</string>
     <string name="smart_edit_context">BeamDocs heeft de naam en map lokaal herkend.</string>
+    <string name="smart_postscan_sheet_body">BeamDocs heeft de naam en map lokaal herkend.</string>
+    <string name="smart_no_folder_option_body">Voorlopig zonder map opslaan.</string>
+    <string name="smart_row_suggested_name">Voorgestelde naam</string>
+    <string name="smart_row_suggested_folder">Voorgestelde map</string>
+    <string name="smart_row_suggestions_found">BeamDocs heeft suggesties gevonden</string>
+    <string name="smart_row_suggestion_to_review">Suggestie om te bekijken</string>
+    <string name="smart_row_action_review">Bekijken</string>
+    <string name="smart_row_open_review">Suggestie bekijken</string>
     <string name="smart_folder">Map</string>
     <string name="smart_analyzing_body">OCR wordt uitgevoerd. Suggesties verschijnen hier zodra de tekst klaar is.</string>
     <string name="no_folder">Geen map</string>
@@ -329,6 +363,11 @@
     </plurals>
     <string name="scan_ready_to_review">Scan klaar om te controleren</string>
     <string name="import_ready_to_review">PDF klaar om te controleren</string>
+    <string name="detail_title">Details</string>
+    <string name="detail_created_at">Gemaakt</string>
+    <string name="detail_file_type">Type</string>
+    <string name="detail_file_type_pdf">PDF</string>
+    <string name="detail_file_size">Bestandsgrootte</string>
     <string name="post_scan_discard_title">Scan verwerpen?</string>
     <string name="post_scan_discard_body">Deze scan wordt niet opgeslagen in BeamDocs.</string>
     <string name="post_scan_discard_confirm">Scan verwerpen</string>
@@ -460,7 +499,9 @@
     <string name="correction_memory_forget_issuer_body">BeamDocs verwijdert lokaal geleerde correcties voor type, naam en map van deze uitgever. Andere uitgevers blijven ongewijzigd.</string>
     <string name="correction_memory_forget_issuer_confirm">Patroon vergeten</string>
     <string name="correction_memory_forget_issuer_done">Geleerd patroon vergeten.</string>
+    <string name="folders_organize_screen_title">Ordenen</string>
     <string name="smart_postscan_title">Voorgesteld door BeamDocs</string>
+    <string name="smart_postscan_banner_body">Controleer het voordat je opslaat.</string>
     <string name="post_scan_more_actions">Meer acties</string>
     <string name="post_scan_preview_hint">Tik om voorbeeld te openen</string>
     <string name="post_scan_action_add_reminder">Herinner</string>
@@ -515,14 +556,20 @@
     <string name="folder_pin">Map vastzetten</string>
     <string name="folder_unpin">Map losmaken</string>
     <string name="folder_pinned">Vastgezet</string>
+    <string name="folder_empty_root_meta">Leeg</string>
     <string name="folder_pinned_to_top">Map vastgezet</string>
     <string name="folder_unpinned_from_top">Map losgemaakt</string>
     <string name="folder_pin_limit_reached">Je kunt maximaal 4 mappen vastzetten. Maak er een los om een andere vast te zetten.</string>
     <string name="cd_folder_options">Mapopties</string>
+    <string name="cd_create_folder">Nieuwe map maken</string>
     <string name="folders_your_folders_section">Je mappen</string>
     <string name="folders_search_results_title">Resultaten</string>
     <string name="folder_filter_sort">Mappen sorteren en filteren</string>
     <string name="folder_filter_state_active">Weergave aangepast</string>
+    <plurals name="folders_active_filters_status">
+        <item quantity="one">%1$d filter actief · Herstellen</item>
+        <item quantity="other">%1$d filters actief · Herstellen</item>
+    </plurals>
     <string name="folder_sort_filter_sheet_title">Sorteren en filteren</string>
     <string name="folder_sort_filter_section_sort">Sorteren</string>
     <string name="folder_sort_filter_section_show">Tonen</string>

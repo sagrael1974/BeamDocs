@@ -13,6 +13,9 @@
     <string name="pdf_viewer_page_indicator">%1$d sur %2$d</string>
     <string name="pdf_viewer_page_indicator_a11y">Page %1$d sur %2$d</string>
     <string name="pdf_viewer_error">Impossible d’ouvrir ce PDF.</string>
+    <string name="pdf_preview_error_open_failed">BeamDocs n\'a pas pu afficher l\'aperçu. Essayez d\'ouvrir le PDF depuis le menu.</string>
+    <string name="pdf_preview_error_missing">Le fichier local du document n\'est plus disponible.</string>
+    <string name="pdf_preview_error_corrupted">Ce PDF semble endommagé. L\'enregistrement du document reste inchangé.</string>
     <string name="action_share">Partager</string>
     <string name="share">Partager</string>
     <string name="rename">Renommer</string>
@@ -49,12 +52,21 @@
         <item quantity="one">%d échéance ouverte</item>
         <item quantity="other">%d échéances ouvertes</item>
     </plurals>
+    <string name="document_added_date">Ajouté : %1$s</string>
     <string name="document_date">Date du document : %1$s</string>
     <string name="sort_document_date_desc">Date du document : plus récente d\'abord</string>
     <string name="sort_document_date_asc">Date du document : plus ancienne d\'abord</string>
     <plurals name="page_count">
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
+    </plurals>
+    <plurals name="cd_page_count">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <plurals name="ocr_word_count">
+        <item quantity="one">%d mot</item>
+        <item quantity="other">%d mots</item>
     </plurals>
 
     <!-- Rename Dialog -->
@@ -237,14 +249,27 @@
     <string name="empty_folder_view_all_documents">Afficher tous les documents</string>
     <string name="empty_receipts_documents">Aucun reçu dans cette vue.</string>
     <string name="empty_recent_documents">Aucun document récent.</string>
+    <string name="empty_unassigned_documents">Tous les documents ont un dossier.</string>
     <string name="empty_this_month_documents">Aucun document de ce mois.</string>
     <string name="empty_invoices_documents">Aucune facture trouvée.</string>
     <string name="selection_count">%d sélectionnés</string>
     <string name="ocr_text_show">Afficher le texte OCR</string>
     <string name="ocr_text_chip_label">Texte OCR</string>
     <string name="ocr_text_copy_all">Copier tout le texte</string>
+    <string name="document_text_panel_copy">Copier</string>
+    <string name="ocr_text_share_text">Partager le texte</string>
+    <string name="ocr_text_more_actions">Plus</string>
+    <string name="ocr_text_info">Informations sur l\'OCR</string>
     <string name="ocr_text_copied">Texte OCR copié</string>
     <string name="ocr_text_title">Texte reconnu</string>
+    <string name="ocr_panel_expand">Développer</string>
+    <string name="ocr_panel_collapse">Réduire</string>
+    <string name="ocr_panel_close">Fermer</string>
+    <string name="detail_meta_text_detected">Texte détecté</string>
+    <string name="detail_meta_ocr_running">OCR en cours</string>
+    <string name="detail_meta_ocr_failed">Échec de l\'OCR</string>
+    <string name="detail_meta_no_text">Aucun texte</string>
+    <string name="detail_ocr_show_recognized_text">Afficher le texte reconnu</string>
     <string name="ocr_text_empty_body">Aucun texte reconnu n’est encore disponible pour ce document.</string>
     <string name="detail_action_move_short">Déplacer vers le dossier</string>
     <string name="move_to_folder">Déplacer vers le dossier</string>
@@ -294,8 +319,17 @@
     <string name="smart_proposed_folder">Dossier proposé</string>
     <string name="smart_apply">Appliquer</string>
     <string name="smart_ignore">Ignorer</string>
+    <string name="smart_reject_suggestion">Refuser la suggestion</string>
     <string name="smart_edit_title">Modifier la suggestion</string>
     <string name="smart_edit_context">BeamDocs a reconnu le nom et le dossier localement.</string>
+    <string name="smart_postscan_sheet_body">BeamDocs a reconnu le nom et le dossier localement.</string>
+    <string name="smart_no_folder_option_body">Enregistrer sans dossier pour l\'instant.</string>
+    <string name="smart_row_suggested_name">Nom suggéré</string>
+    <string name="smart_row_suggested_folder">Dossier suggéré</string>
+    <string name="smart_row_suggestions_found">BeamDocs a trouvé des suggestions</string>
+    <string name="smart_row_suggestion_to_review">Suggestion à vérifier</string>
+    <string name="smart_row_action_review">Vérifier</string>
+    <string name="smart_row_open_review">Vérifier la suggestion</string>
     <string name="smart_folder">Dossier</string>
     <string name="smart_analyzing_body">L’OCR est en cours. Les suggestions apparaîtront ici lorsque le texte sera prêt.</string>
     <string name="no_folder">Aucun dossier</string>
@@ -329,6 +363,11 @@
     </plurals>
     <string name="scan_ready_to_review">Scan prêt à vérifier</string>
     <string name="import_ready_to_review">PDF prêt à vérifier</string>
+    <string name="detail_title">Détails</string>
+    <string name="detail_created_at">Créé le</string>
+    <string name="detail_file_type">Type</string>
+    <string name="detail_file_type_pdf">PDF</string>
+    <string name="detail_file_size">Taille du fichier</string>
     <string name="post_scan_discard_title">Ignorer ce scan ?</string>
     <string name="post_scan_discard_body">Ce scan ne sera pas enregistré dans BeamDocs.</string>
     <string name="post_scan_discard_confirm">Ignorer le scan</string>
@@ -460,7 +499,9 @@
     <string name="correction_memory_forget_issuer_body">BeamDocs supprimera les corrections locales apprises pour le type, le nom et le dossier de cet émetteur. Les autres émetteurs restent inchangés.</string>
     <string name="correction_memory_forget_issuer_confirm">Oublier le modèle</string>
     <string name="correction_memory_forget_issuer_done">Modèle appris oublié.</string>
+    <string name="folders_organize_screen_title">Organiser</string>
     <string name="smart_postscan_title">Sugg&#233;r&#233; par BeamDocs</string>
+    <string name="smart_postscan_banner_body">Vérifiez avant d\'enregistrer.</string>
     <string name="post_scan_more_actions">Plus d\'actions</string>
     <string name="post_scan_preview_hint">Touchez pour ouvrir l’aperçu</string>
     <string name="post_scan_action_add_reminder">Rappeler</string>
@@ -515,14 +556,20 @@
     <string name="folder_pin">Épingler le dossier</string>
     <string name="folder_unpin">Désépingler le dossier</string>
     <string name="folder_pinned">Épinglé</string>
+    <string name="folder_empty_root_meta">Vide</string>
     <string name="folder_pinned_to_top">Dossier épinglé</string>
     <string name="folder_unpinned_from_top">Dossier désépinglé</string>
     <string name="folder_pin_limit_reached">Vous pouvez épingler jusqu’à 4 dossiers. Désépinglez-en un pour en épingler un autre.</string>
     <string name="cd_folder_options">Options du dossier</string>
+    <string name="cd_create_folder">Créer un nouveau dossier</string>
     <string name="folders_your_folders_section">Vos dossiers</string>
     <string name="folders_search_results_title">Résultats</string>
     <string name="folder_filter_sort">Trier et filtrer les dossiers</string>
     <string name="folder_filter_state_active">Vue personnalisée</string>
+    <plurals name="folders_active_filters_status">
+        <item quantity="one">%1$d filtre actif · Réinitialiser</item>
+        <item quantity="other">%1$d filtres actifs · Réinitialiser</item>
+    </plurals>
     <string name="folder_sort_filter_sheet_title">Trier et filtrer</string>
     <string name="folder_sort_filter_section_sort">Tri</string>
     <string name="folder_sort_filter_section_show">Afficher</string>
