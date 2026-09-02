@@ -149,8 +149,6 @@
     <string name="upgrade_to_pro">Passa a PRO</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Scansiona più pagine\nin un unico PDF</string>
-    <string name="paywall_benefit_private">Resta privato — tutto rimane sul tuo dispositivo</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_action">PRO</string>
@@ -228,25 +226,14 @@
     <string name="cd_search_clear">Cancella ricerca</string>
     <string name="cd_signature_preview">Anteprima firma</string>
     <string name="upgrade_to_pro_desc">Free include tutte le funzioni fino a 60 documenti. Pro offre documenti illimitati.</string>
-    <string name="paywall_subtitle">Organizza le scansioni più rapidamente, in privato, su questo dispositivo.</string>
-    <string name="paywall_pro_feature_search_sort">Ordinamento avanzato e flussi più rapidi</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Consigliato</string>
     <string name="paywall_compare_title">Free resta utile. Pro rimuove i limiti.</string>
     <string name="paywall_purchase_note">Acquisto unico. Accesso a vita.</string>
     <string name="paywall_footer_v6">Acquisto unico - nessun abbonamento</string>
-    <string name="paywall_title_general">Fai di più con i documenti</string>
-    <string name="paywall_body_general">Più scansioni, firme PDF locali, Smart Organization e ricerca più rapida. Privato su questo dispositivo.</string>
-    <string name="paywall_body_folder_limit">Free include fino a 3 cartelle. Pro sblocca cartelle illimitate e organizzazione più rapida.</string>
-    <string name="paywall_title_search">Gestisci più velocemente librerie grandi</string>
-    <string name="paywall_body_search">Free include la ricerca OCR locale di base. Pro aggiunge ordinamento avanzato, Smart Organization e flussi più rapidi per librerie più grandi.</string>
-    <string name="paywall_value_smart_organization">Organizza più velocemente</string>
-    <string name="paywall_value_smart_organization_body">Nomi, categorie e cartelle smart riducono l’ordinamento manuale.</string>
-    <string name="paywall_value_text_search">Lavora più velocemente su larga scala</string>
     <string name="paywall_value_local_private">Privato sul dispositivo</string>
     <string name="paywall_value_local_private_body">Documenti, testo OCR e firme restano locali salvo quando condividi un PDF.</string>
-    <string name="paywall_value_multi_page_body">Combina più pagine scansionate in un PDF pulito.</string>
     <string name="paywall_trust_title">Creato per documenti locali</string>
     <string name="paywall_trust_body">BeamDocs non richiede un cloud documenti per scansioni, OCR, organizzazione o firme. I file restano su questo dispositivo salvo quando li condividi.</string>
     <string name="home_folder_hint_title">Organizza in cartelle</string>

@@ -149,9 +149,6 @@
     <string name="upgrade_to_pro">Upgrade naar PRO</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Scan meerdere pagina\'s\nin één PDF</string>
-    <string name="paywall_benefit_multi">Combineer uw bonnen in één PDF</string>
-    <string name="paywall_benefit_private">Blijf privé — alles blijft op uw apparaat</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_action">PRO</string>
@@ -229,8 +226,6 @@
     <string name="cd_search_clear">Zoekopdracht wissen</string>
     <string name="cd_signature_preview">Voorvertoning handtekening</string>
     <string name="upgrade_to_pro_desc">Free bevat alle functies tot 60 documenten. Pro biedt onbeperkte documenten.</string>
-    <string name="paywall_subtitle">Organiseer scans sneller, privé, op dit apparaat.</string>
-    <string name="paywall_benefit_smart">Slimme namen, categorieën en mapsuggesties</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Aanbevolen</string>

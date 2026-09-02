@@ -71,6 +71,22 @@ android {
     }
 }
 
+// `StringResourceContractTest` walks every module's `values*/strings.xml` from the
+// repository root, so those files are inputs of this task even though Gradle cannot
+// infer that from the test source set. Without this, a commit that touches only
+// translations leaves the task UP-TO-DATE and the localization gate never runs -
+// exactly the class of commit it exists to police.
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        fileTree(rootDir) {
+            include("**/src/main/res/values*/strings.xml")
+            exclude("**/build/**")
+        }
+    )
+        .withPropertyName("localizationStringResources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:navigation-contract"))

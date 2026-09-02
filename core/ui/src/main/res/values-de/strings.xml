@@ -164,24 +164,12 @@
     <string name="upgrade_to_pro_desc">Free enthält alle Funktionen bis zu 60 Dokumente. Pro bietet unbegrenzte Dokumente.</string>
 
     <!-- Paywall -->
-    <string name="paywall_subtitle">Scans schneller organisieren, privat auf diesem Gerät.</string>
-    <string name="paywall_benefit_smart">Smarte Namen, Kategorien und Ordnervorschläge</string>
-    <string name="paywall_benefit_private">Privat bleiben – alles bleibt auf deinem Gerät</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Empfohlen</string>
     <string name="paywall_compare_title">Free bleibt nutzbar. Pro entfernt Limits.</string>
     <string name="paywall_purchase_note">Einmaliger Kauf. Dauerhafter Zugriff.</string>
     <string name="paywall_footer_v6">Einmaliger Kauf - kein Abo</string>
-    <string name="paywall_body_general">Mehr Scans, lokale PDF-Signaturen, Smart Organization und schnellere Suche. Privat auf diesem Gerät.</string>
-    <string name="paywall_body_scan_limit">Free enthält 20 gescannte Seiten pro Monat. Pro schaltet unbegrenztes Scannen und mehrseitige PDFs frei.</string>
-    <string name="paywall_body_signature">Speichere deine Signatur auf diesem Gerät und erstelle signierte Kopien. Das Original-PDF bleibt unverändert.</string>
-    <string name="paywall_body_folder_limit">Free enthält bis zu 3 Ordner. Pro schaltet unbegrenzte Ordner und schnelleres Organisieren frei.</string>
-    <string name="paywall_title_search">Große Bibliotheken schneller verwalten</string>
-    <string name="paywall_body_search">Free enthält einfache lokale OCR-Textsuche. Pro ergänzt erweiterte Sortierung, Smart Organization und schnellere Workflows für größere Dokumentbibliotheken.</string>
-    <string name="paywall_value_pdf_signatures_body">Erstelle signierte Kopien, ohne das Originaldokument zu ändern.</string>
-    <string name="paywall_value_smart_organization_body">Smarte Namen, Kategorien und Ordnervorschläge reduzieren manuelle Sortierung.</string>
-    <string name="paywall_value_text_search_body">Nutze Smart Organization und erweiterte Sortierung, wenn deine lokale Bibliothek wächst.</string>
     <string name="paywall_value_local_private">Privat auf dem Gerät</string>
     <string name="paywall_value_local_private_body">Dokumente, OCR-Text und Signaturen bleiben lokal, außer du teilst ein PDF selbst.</string>
     <string name="paywall_trust_title">Für lokale Dokumente gebaut</string>
@@ -371,7 +359,6 @@
 
     <!-- Smart Suggestions -->
     <string name="no_documents_title">Noch keine Dokumente</string>
-    <string name="free_folder_limit_reached">Free enthält bis zu %d Ordner. Upgrade auf PRO für unbegrenzte Ordner.</string>
     <string name="privacy_local_only">Nur lokale Verarbeitung</string>
     <string name="privacy_trust_footer">Deine Dokumente werden nur auf diesem Gerät verarbeitet</string>
 
@@ -542,7 +529,6 @@
     <string name="signing_trust_original_stays">Das Original bleibt unverändert. BeamDocs erstellt eine signierte Kopie.</string>
     <string name="scan_paper_document">Dokument scannen</string>
     <string name="import_pdf">PDF importieren</string>
-    <string name="scan_pages_remaining">%1$d von %2$d kostenlosen Scan-Seiten in diesem Monat übrig</string>
     <string name="scanner_loading">Scanner wird vorbereitet…</string>
     <string name="import_original_unchanged">Die Originaldatei bleibt unverändert. BeamDocs speichert eine lokale Kopie.</string>
     <string name="quick_filter_recent">Letzte</string>
