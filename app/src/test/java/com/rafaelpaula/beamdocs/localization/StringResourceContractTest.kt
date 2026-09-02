@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.localization
 
-import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -8,10 +7,6 @@ import org.junit.Test
  * Half A of the string-resource gate: every module that ships resources must
  * translate its whole default key set into every locale it declares, and must
  * not carry a translation whose default key is gone.
- *
- * Names only. The value regex used by `BackupSettingsCopyContractTest` cannot be
- * reused here: it stops at the first `<`, so it drops multi-line values and any
- * value containing `<xliff:g>`. This gate never looks at a value.
  *
  * `translatable="false"` entries are excluded on both sides — a key marked
  * untranslatable is not a gap in `values-es`.
@@ -23,14 +18,14 @@ import org.junit.Test
  * `FeaturePlatformBoundaryBaseline` uses for its pattern ids — so the owner,
  * reason and removal plan are stated once per key rather than five times.
  *
- * Half B (no cross-module duplicate keys) arrives with S2.8, once `:app` has
- * stopped shadowing `:core:ui`.
+ * Half B lives in `CrossModuleStringOwnershipTest`; both read the same walk
+ * from `ResourceInventory`.
  */
 class StringResourceContractTest {
 
     @Test
     fun everyLocaleTranslatesTheWholeDefaultKeySetBeyondBaseline() {
-        val actual = resourceModules().flatMap { module -> module.gapLines() }.toSortedSet()
+        val actual = ResourceInventory.modules().flatMap { module -> module.gapLines() }.toSortedSet()
         val expected = localizationBaseline.flatMapTo(sortedSetOf(), LocalizationGap::baselineLines)
         val added = actual - expected
         val removed = expected - actual
@@ -58,7 +53,7 @@ class StringResourceContractTest {
 
     @Test
     fun noLocaleKeepsATranslationWhoseDefaultKeyIsGone() {
-        val orphans = resourceModules().flatMap { module -> module.orphanLines() }.sorted()
+        val orphans = ResourceInventory.modules().flatMap { module -> module.orphanLines() }.sorted()
 
         assertTrue(
             buildString {
@@ -88,7 +83,7 @@ class StringResourceContractTest {
 
     @Test
     fun theGateActuallyReadsResources() {
-        val modules = resourceModules()
+        val modules = ResourceInventory.modules()
 
         assertTrue(
             "The gate found no resource modules; the repository walk is broken, not the resources.",
@@ -104,25 +99,6 @@ class StringResourceContractTest {
                 module.localized.isNotEmpty(),
             )
         }
-    }
-
-    private data class ResourceKey(val resourceType: String, val name: String)
-
-    private class ResourceModule(
-        val name: String,
-        val defaultKeys: Set<ResourceKey>,
-        val localized: Map<String, Set<ResourceKey>>,
-    ) {
-        fun gapLines(): List<String> = localized.flatMap { (locale, keys) ->
-            (defaultKeys - keys).map { key -> line(locale, key) }
-        }
-
-        fun orphanLines(): List<String> = localized.flatMap { (locale, keys) ->
-            (keys - defaultKeys).map { key -> line(locale, key) }
-        }
-
-        private fun line(locale: String, key: ResourceKey): String =
-            "$name | $locale | ${key.resourceType} | ${key.name}"
     }
 
     private data class LocalizationGap(
@@ -142,67 +118,7 @@ class StringResourceContractTest {
                 "reason=$reason, removalPlan=$removalPlan"
     }
 
-    private fun resourceModules(): List<ResourceModule> =
-        repositoryRoot.walkTopDown()
-            .onEnter { directory -> directory.name !in SkippedDirectories }
-            .filter { directory ->
-                directory.isDirectory &&
-                    directory.name == "res" &&
-                    directory.invariantPath.contains("/src/main/")
-            }
-            .mapNotNull { resourceDirectory ->
-                val defaults = resourceDirectory.resolve("values").resolve("strings.xml")
-                if (!defaults.isFile) return@mapNotNull null
-                val localized = resourceDirectory.listFiles()
-                    .orEmpty()
-                    .filter { directory -> directory.isDirectory && directory.name.startsWith("values-") }
-                    .mapNotNull { directory ->
-                        val file = directory.resolve("strings.xml")
-                        if (file.isFile) directory.name to resourceKeysIn(file) else null
-                    }
-                    .toMap()
-                ResourceModule(
-                    name = moduleNameOf(resourceDirectory),
-                    defaultKeys = resourceKeysIn(defaults),
-                    localized = localized,
-                )
-            }
-            .sortedBy(ResourceModule::name)
-            .toList()
-
-    private fun moduleNameOf(resourceDirectory: File): String =
-        resourceDirectory.invariantPath
-            .removePrefix(repositoryRoot.invariantPath)
-            .trim('/')
-            .substringBefore("/src/main/")
-            .replace('/', ':')
-
-    private fun resourceKeysIn(file: File): Set<ResourceKey> =
-        ResourceTagRegex.findAll(file.readText())
-            .mapNotNull { match ->
-                val tag = match.value
-                if (NotTranslatableRegex.containsMatchIn(tag)) return@mapNotNull null
-                val name = NameRegex.find(tag)?.groupValues?.get(1) ?: return@mapNotNull null
-                ResourceKey(resourceType = match.groupValues[1], name = name)
-            }
-            .toSet()
-
-    private val File.invariantPath: String
-        get() = path.replace(File.separatorChar, '/')
-
     companion object {
-        private val SkippedDirectories = setOf("build", ".git", ".gradle", ".idea", "worktrees")
-
-        private val ResourceTagRegex = Regex("""<(string|plurals)\b[^>]*>""")
-        private val NameRegex = Regex("""\bname="([^"]+)"""")
-        private val NotTranslatableRegex = Regex("""\btranslatable\s*=\s*"false"""")
-
-        private val repositoryRoot: File = generateSequence(
-            File(checkNotNull(System.getProperty("user.dir"))).absoluteFile
-        ) { parent ->
-            parent.parentFile
-        }.filterNotNull()
-            .first { root -> root.resolve("settings.gradle.kts").isFile }
 
         /**
          * Missing translations that predate this gate. Grouped by key; each entry
