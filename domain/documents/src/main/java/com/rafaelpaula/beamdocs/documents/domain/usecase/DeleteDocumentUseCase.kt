@@ -1,0 +1,37 @@
+package com.rafaelpaula.beamdocs.documents.domain.usecase
+
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import javax.inject.Inject
+
+/**
+ * The single way a document is deleted, from anywhere.
+ *
+ * `BeamDocs_App_Flow.md` requires that an explicit discard or delete cancels the document's OCR
+ * work before its file is removed. Four call sites implemented that rule, three of them by hand and
+ * two of them not at all — the ordinary delete in Detail and the orphan delete cancelled nothing,
+ * which left an OCR worker running against a document that no longer existed. That is not an
+ * inconsistency to tidy up; it is the race the rest of this work exists to close.
+ *
+ * The rule therefore lives here, once. Cancellation comes first: a worker that starts after the
+ * deletion has begun would write artifacts nothing owns.
+ *
+ * It sits in the domain layer because `:data:documents` may not depend on the OCR scheduler, and
+ * the rule may not live below the contract that states it. Both dependencies are contracts of this
+ * module's own layer.
+ */
+class DeleteDocumentUseCase @Inject constructor(
+    private val documentsRepository: DocumentsRepository,
+    private val ocrScheduler: OcrScheduler
+) {
+    /** Deletes [documentId] and everything it owns, cancelling its OCR work first. */
+    suspend operator fun invoke(documentId: Long) {
+        ocrScheduler.cancel(documentId)
+        documentsRepository.deleteDocument(documentId)
+    }
+
+    /** The same operation for a batch, so a multi-select does not re-implement the order. */
+    suspend operator fun invoke(documentIds: Collection<Long>) {
+        documentIds.forEach { invoke(it) }
+    }
+}

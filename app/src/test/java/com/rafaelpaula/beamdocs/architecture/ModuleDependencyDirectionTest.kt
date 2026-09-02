@@ -95,6 +95,38 @@ class ModuleDependencyDirectionTest {
         )
     }
 
+    /**
+     * `BeamDocs_App_Flow.md` requires that deleting a document cancels its OCR work first. That rule
+     * used to be re-implemented at every entry — and two of them (Detail's ordinary delete and the
+     * orphan delete) simply did not implement it, which left a worker running against a document
+     * that no longer existed.
+     *
+     * It now lives in `DeleteDocumentUseCase`, once. This test is what keeps it there: a new call
+     * site that reaches for the repository directly would silently re-open the same race.
+     */
+    @Test
+    fun documentDeletionGoesThroughTheSingleUseCase() {
+        val violations = productionKotlinFiles()
+            .filterNot { file -> file.sourceKey() in documentDeletionOwners }
+            // SAF has a deleteDocument of its own, so the call alone is not enough: a file that
+            // means *this* one has to import the contract that declares it.
+            .filter { file -> DOCUMENTS_REPOSITORY_IMPORT in importsIn(file) }
+            .filter { file -> deleteDocumentCallPattern.containsMatchIn(file.readText()) }
+            .map { file -> file.sourceKey() }
+            .sorted()
+
+        assertTrue(
+            buildString {
+                appendLine("Deleting a document goes through DeleteDocumentUseCase, which cancels")
+                appendLine("its OCR work first (BeamDocs_App_Flow.md). Only these may call the")
+                appendLine("repository member directly:")
+                documentDeletionOwners.sorted().forEach { appendLine("- $it") }
+                violations.forEach { appendLine(it) }
+            },
+            violations.isEmpty(),
+        )
+    }
+
     @Test
     fun domainProductionSourcesStayJvmPure() {
         val violations = includedModules()
@@ -814,6 +846,21 @@ class ModuleDependencyDirectionTest {
                 )
             }
         }
+        val deleteDocumentCallPattern = Regex("""\.deleteDocument\s*\(""")
+
+        const val DOCUMENTS_REPOSITORY_IMPORT =
+            "com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository"
+
+        /**
+         * The contract that declares it, the implementation that performs it, and the one use case
+         * that owns the OCR-cancel-first rule.
+         */
+        val documentDeletionOwners = setOf(
+            "domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/repository/DocumentsRepository.kt",
+            "domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/usecase/DeleteDocumentUseCase.kt",
+            "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt",
+        )
+
         const val DOCUMENT_LIST_PACKAGE = "com.rafaelpaula.beamdocs.documents.ui.list"
         val documentListRouteEntryPoints = setOf(
             "$DOCUMENT_LIST_PACKAGE.DocumentsRoute",

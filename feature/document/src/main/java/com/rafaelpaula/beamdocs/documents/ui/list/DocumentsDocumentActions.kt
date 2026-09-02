@@ -2,9 +2,9 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import javax.inject.Inject
 
 /**
@@ -17,7 +17,7 @@ import javax.inject.Inject
  */
 class DocumentsDocumentActions @Inject constructor(
     private val repository: DocumentsRepository,
-    private val ocrScheduler: OcrScheduler,
+    private val deleteDocument: DeleteDocumentUseCase,
     private val deleteDocumentReminder: DeleteDocumentReminderUseCase,
     private val errorTracker: ErrorTracker
 ) {
@@ -87,10 +87,7 @@ class DocumentsDocumentActions @Inject constructor(
     ) {
         if (ids.isEmpty()) return
         try {
-            ids.forEach { id ->
-                ocrScheduler.cancel(id)
-                repository.deleteDocument(id)
-            }
+            deleteDocument(ids)
             onDeleted(ids)
             events.send(DocumentsEvent.DocumentsDeleted(ids.size))
         } catch (e: Exception) {

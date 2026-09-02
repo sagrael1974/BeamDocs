@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -25,7 +26,7 @@ class DiscardPendingScanSessionUseCaseTest {
     private val useCase = DiscardPendingScanSessionUseCase(
         pendingScanSessionRepository = sessionRepository,
         documentsRepository = documentsRepository,
-        ocrScheduler = ocrScheduler,
+        deleteDocument = DeleteDocumentUseCase(documentsRepository, ocrScheduler),
         finalizeScheduler = finalizeScheduler
     )
 
@@ -37,7 +38,9 @@ class DiscardPendingScanSessionUseCaseTest {
 
         assertEquals(DiscardPendingScanSessionResult.Discarded, result)
         verify(finalizeScheduler).cancel("session-1")
-        verify(documentsRepository).deletePendingDocumentForSession("session-1")
+        // No document row was ever written for this session, so there is nothing to delete and
+        // nothing to cancel — but the id has to be looked up before that can be known.
+        verify(documentsRepository).getPendingDocumentIdForSession("session-1")
         verify(documentsRepository, never()).deleteDocument(any())
         verify(ocrScheduler, never()).cancel(any())
         verify(sessionRepository).updateStatus(
@@ -65,7 +68,7 @@ class DiscardPendingScanSessionUseCaseTest {
         verify(finalizeScheduler).cancel("session-1")
         verify(ocrScheduler).cancel(42L)
         verify(documentsRepository).deleteDocument(42L)
-        verify(documentsRepository, never()).deletePendingDocumentForSession(any())
+        verify(documentsRepository, never()).getPendingDocumentIdForSession(any())
         verify(sessionRepository).deleteSession("session-1")
     }
 
