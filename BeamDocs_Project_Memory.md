@@ -1595,6 +1595,28 @@ Conversation with Rafael should continue in Polish unless he asks otherwise.
 Rafael may test the app in German; German UI text does not mean the conversation
 language should change.
 
+String resources live in `:core:ui`, which is the canon for every shared
+key. Two keys are `:app`-owned by necessity: `reminder_notification_title`
+(its consumer sits in a data package the layer gate bars from a `core.ui.R`
+import) and `app_name` (referenced only from the manifest). A gate in
+`app/src/test/.../localization/` holds both halves of that contract, and
+all eight locales are complete.
+
+Two copy decisions supersede the S2.2 canonization pass:
+
+- **Backup naming.** "Backup BeamDocs" is the section heading in
+  Settings, and only that. The controls and messages inside the section say
+  plain "backup": repeating the product name under its own heading adds
+  nothing. The name is kept where it works -- the section title, which
+  separates it from the PDF-copies section; `backup_pdf_copies_desc`, which
+  contrasts the two; and `encrypted_backup_password_body`, where BeamDocs is
+  the actor rather than a label.
+- **Reminder vocabulary.** Three words, one role each: a *reminder* is the
+  whole thing the user adds, edits and deletes; a *due date* is the date it
+  carries; a *notification* is the alert it fires early. A straight rename
+  would have lied, because `DocumentReminderOption.NONE` is always
+  available and a due date can be saved with no alert at all.
+
 Localization rules:
 - Do not tie model behavior to localized labels.
 - Use stable document type/category/folder keys for logic.
