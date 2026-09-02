@@ -1,0 +1,171 @@
+package com.rafaelpaula.beamdocs.core.file
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
+
+class EncryptedLegacyDeletionIntentStoreTest {
+
+    private val root = Files.createTempDirectory("beamdocs-legacy-intents").toFile()
+    private val documents = File(root, "Documents").also { it.mkdirs() }
+    private val outside = File(root, "Outside").also { it.mkdirs() }
+    private val payloadDir = File(root, "LegacyDeletionIntents")
+    private val layout = FakeLayout(legacyRoots = listOf(documents), payloadDir = payloadDir)
+    private val store = EncryptedLegacyDeletionIntentStore(
+        layout = layout,
+        targetPolicy = LegacyDeletionTargetPolicy(layout),
+        cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+    )
+
+    @Test
+    fun `prepare then read returns the canonical target`() {
+        val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
+
+        assertEquals(
+            LegacyDeletionIntentPrepareResult.Prepared,
+            store.prepare(INTENT_ID, pdf.absolutePath)
+        )
+        val result = store.read(INTENT_ID)
+
+        assertTrue(result is LegacyDeletionIntentReadResult.Readable)
+        assertEquals(pdf.canonicalFile, (result as LegacyDeletionIntentReadResult.Readable).target)
+    }
+
+    @Test
+    fun `payload holds no plaintext locator`() {
+        val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
+        store.prepare(INTENT_ID, pdf.absolutePath)
+
+        val bytes = payloadFile().readBytes()
+
+        assertFalse(String(bytes, Charsets.ISO_8859_1).contains("scan.pdf"))
+        assertFalse(String(bytes, Charsets.ISO_8859_1).contains(documents.name))
+    }
+
+    @Test
+    fun `prepare leaves nothing behind for a locator outside the roots`() {
+        val stray = File(outside, "secret.pdf").also { it.writeText("pdf") }
+
+        assertEquals(
+            LegacyDeletionIntentPrepareResult.Quarantined,
+            store.prepare(INTENT_ID, stray.absolutePath)
+        )
+        assertFalse(payloadFile().exists())
+    }
+
+    @Test
+    fun `prepare refuses an id that could escape the payload directory`() {
+        val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
+
+        assertEquals(
+            LegacyDeletionIntentPrepareResult.Failed,
+            store.prepare("../../escape", pdf.absolutePath)
+        )
+        assertEquals(LegacyDeletionIntentReadResult.Missing, store.read("../../escape"))
+    }
+
+    @Test
+    fun `read reports a missing payload`() {
+        assertEquals(LegacyDeletionIntentReadResult.Missing, store.read(INTENT_ID))
+    }
+
+    @Test
+    fun `read reports a tampered payload as corrupt`() {
+        val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
+        store.prepare(INTENT_ID, pdf.absolutePath)
+        val payload = payloadFile()
+        payload.writeBytes(payload.readBytes().also { it[it.lastIndex] = (it.last() + 1).toByte() })
+
+        assertEquals(LegacyDeletionIntentReadResult.Corrupt, store.read(INTENT_ID))
+    }
+
+    @Test
+    fun `read reports a foreign payload as corrupt`() {
+        payloadDir.mkdirs()
+        payloadFile().writeText("not an envelope at all")
+
+        assertEquals(LegacyDeletionIntentReadResult.Corrupt, store.read(INTENT_ID))
+    }
+
+    @Test
+    fun `read quarantines a target that left the allowed roots`() {
+        val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
+        store.prepare(INTENT_ID, pdf.absolutePath)
+        // The same payload, read by a store whose roots no longer cover it.
+        val narrowedLayout = FakeLayout(
+            legacyRoots = listOf(File(root, "Thumbnails").also { it.mkdirs() }),
+            payloadDir = payloadDir
+        )
+        val narrowedStore = EncryptedLegacyDeletionIntentStore(
+            layout = narrowedLayout,
+            targetPolicy = LegacyDeletionTargetPolicy(narrowedLayout),
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+
+        assertEquals(LegacyDeletionIntentReadResult.Quarantined, narrowedStore.read(INTENT_ID))
+    }
+
+    @Test
+    fun `read never accepts a payload written under another key`() {
+        val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
+        store.prepare(INTENT_ID, pdf.absolutePath)
+        val otherKeyStore = EncryptedLegacyDeletionIntentStore(
+            layout = layout,
+            targetPolicy = LegacyDeletionTargetPolicy(layout),
+            cipher = DocumentEnvelopeCipher(OtherStaticKeyProvider)
+        )
+
+        // GCM cannot tell a wrong key from a tampered payload, so this is Corrupt by design.
+        // What matters is that it is never Readable: a failed decrypt may not delete a file.
+        assertEquals(LegacyDeletionIntentReadResult.Corrupt, otherKeyStore.read(INTENT_ID))
+    }
+
+    @Test
+    fun `discard removes the payload and is idempotent`() {
+        val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
+        store.prepare(INTENT_ID, pdf.absolutePath)
+
+        store.discard(INTENT_ID)
+        store.discard(INTENT_ID)
+
+        assertFalse(payloadFile().exists())
+        assertEquals(LegacyDeletionIntentReadResult.Missing, store.read(INTENT_ID))
+    }
+
+    @Test
+    fun `prepare leaves no staging file behind`() {
+        val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
+        store.prepare(INTENT_ID, pdf.absolutePath)
+
+        assertFalse(File(payloadDir, "$INTENT_ID.bdintent.part").exists())
+    }
+
+    @Test
+    fun `readable result redacts its target`() {
+        val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
+        store.prepare(INTENT_ID, pdf.absolutePath)
+
+        assertFalse(store.read(INTENT_ID).toString().contains("scan.pdf"))
+    }
+
+    private fun payloadFile() = File(payloadDir, "$INTENT_ID.bdintent")
+
+    private object StaticKeyProvider : DocumentEncryptionKeyProvider {
+        private val key = SecretKeySpec(ByteArray(32) { index -> index.toByte() }, "AES")
+        override fun getOrCreateKey(): SecretKey = key
+    }
+
+    private object OtherStaticKeyProvider : DocumentEncryptionKeyProvider {
+        private val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
+        override fun getOrCreateKey(): SecretKey = key
+    }
+
+    private companion object {
+        const val INTENT_ID = "0123456789abcdef"
+    }
+}

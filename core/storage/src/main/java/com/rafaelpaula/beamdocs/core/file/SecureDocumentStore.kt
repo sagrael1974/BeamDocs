@@ -134,3 +134,15 @@ object SecureTextArtifactNaming {
     const val DIRECTORY = "SecureTextArtifacts"
     const val EXTENSION = "bdtxt"
 }
+
+/**
+ * Directory names of the encrypted document layout.
+ *
+ * The store that writes them is not their only reader: the legacy deletion path has to know which
+ * directories a stored locator may point into, and a second copy of these names there would be a
+ * second place to update when the layout moves.
+ */
+object SecureDocumentNaming {
+    const val DOCUMENTS_DIRECTORY = "SecureDocuments"
+    const val THUMBNAILS_DIRECTORY = "SecureThumbnails"
+}

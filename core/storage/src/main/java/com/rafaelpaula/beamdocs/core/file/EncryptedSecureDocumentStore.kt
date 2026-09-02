@@ -934,8 +934,8 @@ class EncryptedSecureDocumentStore @Inject constructor(
     }
 
     private companion object {
-        const val SECURE_DOCUMENTS_DIR = "SecureDocuments"
-        const val SECURE_THUMBNAILS_DIR = "SecureThumbnails"
+        val SECURE_DOCUMENTS_DIR = SecureDocumentNaming.DOCUMENTS_DIRECTORY
+        val SECURE_THUMBNAILS_DIR = SecureDocumentNaming.THUMBNAILS_DIRECTORY
         val SECURE_TEXT_ARTIFACTS_DIR = SecureTextArtifactNaming.DIRECTORY
         const val READABLE_CACHE_DIR = "SecureDocumentRead"
         const val READABLE_THUMBNAIL_CACHE_DIR = "SecureThumbnailRead"

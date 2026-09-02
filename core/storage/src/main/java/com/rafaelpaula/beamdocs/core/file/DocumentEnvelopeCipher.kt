@@ -1,9 +1,12 @@
 package com.rafaelpaula.beamdocs.core.file
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.io.OutputStream
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.CipherInputStream
@@ -62,12 +65,31 @@ class DocumentEnvelopeCipher @Inject constructor(
 
     /** Decrypts [inputFile] into [outputFile], dispatching on the on-disk format (v1 or v2). */
     fun decrypt(inputFile: File, outputFile: File) {
+        outputFile.parentFile?.mkdirs()
+        FileOutputStream(outputFile).use { output -> decryptInto(inputFile, output) }
+    }
+
+    /**
+     * Encrypts [plaintext] into [outputFile] in the v2 envelope format without ever writing the
+     * plaintext to disk. For small secrets only; bulk artifacts stream through [encrypt].
+     */
+    fun encryptBytes(plaintext: ByteArray, outputFile: File) {
+        ByteArrayInputStream(plaintext).use { input -> encryptV2Stream(input, outputFile) }
+    }
+
+    /**
+     * Decrypts [inputFile] into memory, the read-side counterpart of [encryptBytes]. The plaintext
+     * never reaches the filesystem, so it is bounded by the caller's own payload size.
+     */
+    fun decryptBytes(inputFile: File): ByteArray =
+        ByteArrayOutputStream().also { output -> decryptInto(inputFile, output) }.toByteArray()
+
+    private fun decryptInto(inputFile: File, output: OutputStream) {
         FileInputStream(inputFile).use { rawInput ->
             val magic = rawInput.readExact(MAGIC_BYTES)
-            outputFile.parentFile?.mkdirs()
             when {
-                magic.contentEquals(HEADER_V1) -> decryptV1Body(rawInput, outputFile)
-                magic.contentEquals(HEADER_V2) -> decryptV2Body(rawInput, outputFile)
+                magic.contentEquals(HEADER_V1) -> decryptV1Body(rawInput, output)
+                magic.contentEquals(HEADER_V2) -> decryptV2Body(rawInput, output)
                 else -> error("unsupported_document_envelope")
             }
         }
@@ -134,16 +156,14 @@ class DocumentEnvelopeCipher @Inject constructor(
         }
     }
 
-    private fun decryptV1Body(rawInput: InputStream, outputFile: File) {
+    private fun decryptV1Body(rawInput: InputStream, output: OutputStream) {
         val nonce = rawInput.readExact(NONCE_BYTES)
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
             init(Cipher.DECRYPT_MODE, keyProvider.getOrCreateKey(), GCMParameterSpec(TAG_BITS, nonce))
             updateAAD(HEADER_V1)
         }
         CipherInputStream(rawInput, cipher).use { decryptedInput ->
-            FileOutputStream(outputFile).use { output ->
-                decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
-            }
+            decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
         }
     }
 
@@ -154,6 +174,10 @@ class DocumentEnvelopeCipher @Inject constructor(
      * (see class KDoc / envelope plan stage E0). Exposed for unit tests until E1 wires it in.
      */
     internal fun encryptV2(inputFile: File, outputFile: File) {
+        FileInputStream(inputFile).use { input -> encryptV2Stream(input, outputFile) }
+    }
+
+    private fun encryptV2Stream(input: InputStream, outputFile: File) {
         val dekBytes = ByteArray(DEK_BYTES).also { SecureRandom().nextBytes(it) }
         try {
             // Wrap the DEK with the Keystore key. AAD_wrap = HEADER || dekNonce.
@@ -175,15 +199,13 @@ class DocumentEnvelopeCipher @Inject constructor(
             contentCipher.updateAAD(aadContent(dekNonce, wrappedDek, contentNonce))
 
             outputFile.parentFile?.mkdirs()
-            FileInputStream(inputFile).use { input ->
-                FileOutputStream(outputFile).use { rawOutput ->
-                    rawOutput.write(HEADER_V2)
-                    rawOutput.write(dekNonce)
-                    rawOutput.write(wrappedDek)
-                    rawOutput.write(contentNonce)
-                    CipherOutputStream(rawOutput, contentCipher).use { encryptedOutput ->
-                        input.copyTo(encryptedOutput, bufferSize = IO_BUFFER_BYTES)
-                    }
+            FileOutputStream(outputFile).use { rawOutput ->
+                rawOutput.write(HEADER_V2)
+                rawOutput.write(dekNonce)
+                rawOutput.write(wrappedDek)
+                rawOutput.write(contentNonce)
+                CipherOutputStream(rawOutput, contentCipher).use { encryptedOutput ->
+                    input.copyTo(encryptedOutput, bufferSize = IO_BUFFER_BYTES)
                 }
             }
         } finally {
@@ -191,7 +213,7 @@ class DocumentEnvelopeCipher @Inject constructor(
         }
     }
 
-    private fun decryptV2Body(rawInput: InputStream, outputFile: File) {
+    private fun decryptV2Body(rawInput: InputStream, output: OutputStream) {
         val dekNonce = rawInput.readExact(NONCE_BYTES)
         val wrappedDek = rawInput.readExact(WRAPPED_DEK_BYTES)
         val contentNonce = rawInput.readExact(NONCE_BYTES)
@@ -209,9 +231,7 @@ class DocumentEnvelopeCipher @Inject constructor(
                 updateAAD(aadContent(dekNonce, wrappedDek, contentNonce))
             }
             CipherInputStream(rawInput, contentCipher).use { decryptedInput ->
-                FileOutputStream(outputFile).use { output ->
-                    decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
-                }
+                decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
             }
         } finally {
             dekBytes.fill(0)
