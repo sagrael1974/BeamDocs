@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -650,6 +651,71 @@ class AppDatabaseMigrationTest {
             assertTrue(cursor.moveToFirst())
             assertEquals("only", cursor.getString(0))
             assertTrue(cursor.isNull(1))
+        }
+    }
+
+    @Test
+    fun migrate29To30CreatesLegacyDeleteIntentsWithNoLocatorColumn() {
+        helper.createDatabase(TEST_DB, 29).apply {
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            30,
+            true,
+            AppDatabase.MIGRATION_29_30
+        )
+
+        val columns = mutableSetOf<String>()
+        db.query("PRAGMA table_info(`legacy_artifact_delete_intents`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) {
+                columns += cursor.getString(nameIndex)
+            }
+        }
+        assertEquals(setOf("intentId", "kind", "artifactId", "createdAt"), columns)
+
+        db.query("PRAGMA index_list(`legacy_artifact_delete_intents`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            val indexes = mutableSetOf<String>()
+            while (cursor.moveToNext()) {
+                indexes += cursor.getString(nameIndex)
+            }
+            assertTrue(indexes.contains("index_legacy_artifact_delete_intents_createdAt"))
+        }
+    }
+
+    @Test
+    fun legacyDeleteIntentRowHoldsNoPlaintextLocator() {
+        helper.createDatabase(TEST_DB, 29).apply {
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            30,
+            true,
+            AppDatabase.MIGRATION_29_30
+        )
+
+        // The row a deletion writes: a random id, a kind token, nothing that names a file.
+        db.execSQL(
+            """
+            INSERT INTO legacy_artifact_delete_intents (intentId, kind, artifactId, createdAt)
+            VALUES ('0123456789abcdef', 'dpdf', NULL, 42)
+            """.trimIndent()
+        )
+
+        // Every value the table can hold, concatenated: no path, no extension, no directory.
+        db.query(
+            "SELECT intentId || '|' || kind || '|' || IFNULL(artifactId, '') " +
+                "FROM legacy_artifact_delete_intents"
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            val stored = cursor.getString(0)
+            assertFalse(stored.contains("/"))
+            assertFalse(stored.contains(".pdf"))
+            assertFalse(stored.contains("Documents"))
         }
     }
 
