@@ -1,0 +1,242 @@
+package com.rafaelpaula.beamdocs.documents.data.local.artifact
+
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentReadResult
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Finishes the deletion of pre-registry artifacts whose owning document row is already gone.
+ *
+ * `RoomDocumentDeletionStore` writes the intent in the same transaction that removes the document,
+ * so a surviving intent means one thing only: the file was never confirmed deleted. This takes it
+ * from there, and is safe to run again at any point — every step is idempotent and every failure
+ * leaves the intent for the next pass.
+ *
+ * Four rules hold for every intent, and the tests pin each one:
+ *
+ * 1. **The locator is read once, immediately before it is used.** It comes from
+ *    [LegacyDeletionIntentStore], never from the database, and only a `Readable` result may lead to
+ *    a deletion. A decryption failure is never read as consent.
+ * 2. **A file another document still points at is not deleted.** The comparison is between
+ *    canonical targets, not raw strings, because `file://` and `./` aliases name the same file.
+ * 3. **Nothing closes before the file's absence is confirmed.** The store swallows its own IO
+ *    failures, so the only honest confirmation is asking the filesystem again.
+ * 4. **No locator reaches a log, a counter or an exception.** The report is counts only.
+ *
+ * Unlike commit recovery there is no grace window: a commit may still be in flight when its journal
+ * row is read, but a deletion intent is only ever written by a transaction that has already
+ * removed the document. There is nothing to race with.
+ */
+@Singleton
+class LegacyArtifactDeletionRecovery @Inject constructor(
+    private val records: LegacyDeletionRecords,
+    private val intentStore: LegacyDeletionIntentStore,
+    private val targetPolicy: LegacyDeletionTargetPolicy,
+    private val documentStore: SecureDocumentStore,
+    private val dispatchers: CoroutineDispatchers
+) {
+
+    suspend fun runPending(limit: Int = DEFAULT_BATCH_SIZE): LegacyDeletionRecoveryReport =
+        withContext(dispatchers.io) {
+            require(limit > 0) { "Recovery batch size must be positive." }
+            try {
+                runPass(limit)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                LegacyDeletionRecoveryReport.UNREADABLE
+            }
+        }
+
+    private suspend fun runPass(limit: Int): LegacyDeletionRecoveryReport {
+        var deleted = 0
+        var shared = 0
+        var alreadyGone = 0
+        var quarantined = 0
+        var retryable = 0
+
+        records.pending(limit).forEach { intent ->
+            when (sweep(intent)) {
+                Outcome.DELETED -> deleted++
+                Outcome.SHARED -> shared++
+                Outcome.ALREADY_GONE -> alreadyGone++
+                Outcome.QUARANTINED -> quarantined++
+                Outcome.RETRYABLE -> retryable++
+            }
+        }
+
+        return LegacyDeletionRecoveryReport(
+            deleted = deleted,
+            shared = shared,
+            alreadyGone = alreadyGone,
+            quarantined = quarantined,
+            retryable = retryable,
+            remaining = records.openCount()
+        )
+    }
+
+    private suspend fun sweep(intent: OpenLegacyDeletionIntent): Outcome = try {
+        sweepOne(intent)
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        Outcome.RETRYABLE
+    }
+
+    private suspend fun sweepOne(intent: OpenLegacyDeletionIntent): Outcome {
+        val kind = ArtifactKind.fromToken(intent.kind)
+        return when (val payload = intentStore.read(intent.intentId)) {
+            // A kind that does not decode leaves no registry record to finalize, but the target is
+            // known and still ours to remove: the file is the part that matters.
+            is LegacyDeletionIntentReadResult.Readable ->
+                deleteAndClose(intent, payload.target, kind)
+
+            // No payload: either it was never written, or an earlier pass already removed it after
+            // confirming the file was gone. Both mean there is nothing left to delete.
+            LegacyDeletionIntentReadResult.Missing -> {
+                finalizeRegistry(intent, kind)
+                close(intent)
+                Outcome.ALREADY_GONE
+            }
+
+            // Transient. The intent stays untouched so the next pass can try again.
+            LegacyDeletionIntentReadResult.KeyUnavailable -> Outcome.RETRYABLE
+
+            // The payload is unreadable or its target is not one we may delete. Neither is consent
+            // to delete anything, and neither is a reason to forget the intent: it stays, counted.
+            LegacyDeletionIntentReadResult.Corrupt,
+            LegacyDeletionIntentReadResult.Quarantined -> Outcome.QUARANTINED
+        }
+    }
+
+    private suspend fun deleteAndClose(
+        intent: OpenLegacyDeletionIntent,
+        target: File,
+        kind: ArtifactKind?
+    ): Outcome {
+        if (isStillOwned(target)) {
+            // Another document points at the same file. Its owner is gone, so the intent is done,
+            // but the file belongs to someone else now.
+            close(intent)
+            return Outcome.SHARED
+        }
+
+        if (!deleteConfirmed(target)) return Outcome.RETRYABLE
+        if (!finalizeRegistry(intent, kind)) return Outcome.RETRYABLE
+        close(intent)
+        return Outcome.DELETED
+    }
+
+    /**
+     * The store reports no IO failure of its own, so the absence of the file is the only evidence
+     * the deletion worked. A file that is still there leaves the intent open.
+     */
+    private fun deleteConfirmed(target: File): Boolean {
+        val path = target.absolutePath
+        if (!documentStore.exists(path)) return true
+        documentStore.deleteArtifact(path)
+        return !documentStore.exists(path)
+    }
+
+    private suspend fun isStillOwned(target: File): Boolean =
+        records.locatorsNaming(target.name).any { locator ->
+            targetPolicy.canonicalTargetOf(locator) == target
+        }
+
+    /**
+     * Carries the deleted owner's `MIGRATION_PENDING` record to `DELETED` and drops the escrow
+     * locator that pointed at the file we just removed. Both are skipped when the document had no
+     * registry record at all, which is the common pre-registry case.
+     */
+    private suspend fun finalizeRegistry(
+        intent: OpenLegacyDeletionIntent,
+        kind: ArtifactKind?
+    ): Boolean {
+        val artifactId = intent.artifactId ?: return true
+        if (kind == null) return true
+        if (!records.retireMigrationPending(artifactId, kind)) return false
+        records.deleteEscrowLocator(artifactId)
+        return true
+    }
+
+    /**
+     * Payload first, row second. A kill in between leaves an intent whose next read is `Missing`,
+     * which closes cleanly; the other order would leave a payload nothing points at.
+     */
+    private suspend fun close(intent: OpenLegacyDeletionIntent) {
+        intentStore.discard(intent.intentId)
+        records.close(intent.intentId)
+    }
+
+    private enum class Outcome { DELETED, SHARED, ALREADY_GONE, QUARANTINED, RETRYABLE }
+
+    companion object {
+        const val DEFAULT_BATCH_SIZE = 24
+    }
+}
+
+/** Internal boundary: makes the sweep policy testable without Room. */
+interface LegacyDeletionRecords {
+    suspend fun pending(limit: Int): List<OpenLegacyDeletionIntent>
+
+    suspend fun openCount(): Int
+
+    suspend fun close(intentId: String): Boolean
+
+    /** Raw locators of living documents that could name a file called [fileName]. */
+    suspend fun locatorsNaming(fileName: String): List<String>
+
+    /** `MIGRATION_PENDING` -> `DELETED` through the state machine. `false` means try again later. */
+    suspend fun retireMigrationPending(artifactId: String, kind: ArtifactKind): Boolean
+
+    /** Drops the escrow locator of an artifact whose file is confirmed gone. */
+    suspend fun deleteEscrowLocator(artifactId: String)
+}
+
+/** One open deletion intent. It names no file: [intentId] resolves to the locator, elsewhere. */
+class OpenLegacyDeletionIntent(
+    val intentId: String,
+    val kind: String,
+    val artifactId: String?,
+    val createdAt: Long
+) {
+    override fun toString(): String = "OpenLegacyDeletionIntent(redacted)"
+}
+
+/**
+ * Counts only. A locator never appears here, which is why the quarantined cases are a number and
+ * not a list of what was refused.
+ */
+data class LegacyDeletionRecoveryReport(
+    val deleted: Int,
+    /** Files another living document still points at. The intent closed; the file stayed. */
+    val shared: Int,
+    /** Intents whose payload was already gone. Nothing to delete, so they closed. */
+    val alreadyGone: Int,
+    /** Unreadable payloads and targets outside the allowed roots. Kept, never deleted. */
+    val quarantined: Int,
+    val retryable: Int,
+    val remaining: Int
+) {
+    val needsRetry: Boolean get() = retryable > 0 || remaining > 0
+
+    companion object {
+        /** The intent table could not be read: nothing was swept, so a later pass must come back. */
+        val UNREADABLE = LegacyDeletionRecoveryReport(
+            deleted = 0,
+            shared = 0,
+            alreadyGone = 0,
+            quarantined = 0,
+            retryable = 1,
+            remaining = 0
+        )
+    }
+}

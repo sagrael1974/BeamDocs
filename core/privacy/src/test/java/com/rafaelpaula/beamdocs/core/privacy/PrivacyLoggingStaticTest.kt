@@ -37,6 +37,8 @@ class PrivacyLoggingStaticTest {
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/EncryptedSecureDocumentStore.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/LegacyDeletionIntentStore.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/LegacyDeletionTargetPolicy.kt",
+            "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/LegacyArtifactDeletionRecovery.kt",
+            "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/RoomLegacyDeletionRecords.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/PdfPageRenderer.kt",
             "data/ocr/src/main/java/com/rafaelpaula/beamdocs/ocr/data/OcrManager.kt",
             "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/AutoBackupManifestWriter.kt",

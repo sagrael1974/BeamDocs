@@ -28,4 +28,21 @@ interface ArtifactOwnerReferenceDao {
             "WHERE layoutJson = :ref OR extractedTextSnapshot = :ref OR qualitySummaryJson = :ref)"
     )
     suspend fun ocrArtifactsReference(ref: String): Boolean
+
+    /**
+     * Raw PDF and thumbnail locators of living documents whose value ends in [fileNameSuffix].
+     *
+     * The legacy deletion path needs to know whether another document still points at the same
+     * file, and a raw string match is not enough: `file://`, `./` and `../` aliases all name the
+     * same target. So this only narrows the field — the caller canonicalizes each candidate through
+     * `LegacyDeletionTargetPolicy` and compares the results. Over-matching is harmless (a wildcard
+     * in a file name only widens the candidate set); under-matching would not be, which is why the
+     * suffix is the file name rather than the directory.
+     */
+    @Query(
+        "SELECT fileUri FROM documents WHERE fileUri LIKE '%' || :fileNameSuffix " +
+            "UNION " +
+            "SELECT thumbnailUri FROM documents WHERE thumbnailUri LIKE '%' || :fileNameSuffix"
+    )
+    suspend fun documentLocatorsNaming(fileNameSuffix: String): List<String>
 }

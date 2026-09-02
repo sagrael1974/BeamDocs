@@ -34,7 +34,9 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomLegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
@@ -334,6 +336,12 @@ abstract class RepositoryModule {
     abstract fun bindDocumentDeletionStore(
         impl: RoomDocumentDeletionStore
     ): DocumentDeletionStore
+
+    @Binds
+    @Singleton
+    abstract fun bindLegacyDeletionRecords(
+        impl: RoomLegacyDeletionRecords
+    ): LegacyDeletionRecords
 
     @Binds
     @Singleton
