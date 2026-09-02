@@ -46,9 +46,9 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val artifactPaths: DocumentArtifactPaths,
     private val artifactRefs: DocumentArtifactRefs,
     private val autoBackupScheduler: AutoBackupScheduler,
-    private val dispatchers: CoroutineDispatchers,
-    private val privacyLogger: PrivacyLogger = PrivacyLogger()
+    private val dispatchers: CoroutineDispatchers
 ) : DocumentsRepository {
+    private val privacyLogger: PrivacyLogger = PrivacyLogger()
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
         dao.getAll().map { list ->
