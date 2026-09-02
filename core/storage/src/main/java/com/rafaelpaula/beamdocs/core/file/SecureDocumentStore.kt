@@ -102,11 +102,6 @@ enum class ReadablePdfPurpose {
     BACKUP,
     OCR,
     POST_SCAN_PREVIEW,
-    @Deprecated(
-        message = "Use VIEWER_SESSION. PREVIEW_RENDER remains as a legacy alias until the next storage cleanup.",
-        replaceWith = ReplaceWith("ReadablePdfPurpose.VIEWER_SESSION")
-    )
-    PREVIEW_RENDER,
     VIEWER_SESSION,
     SIGNING,
     SHARE,
