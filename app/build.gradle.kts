@@ -27,8 +27,9 @@ val scanPdfOptimizationEnabled = providers.gradleProperty("beamdocs.scanPdfOptim
  *     A partially configured signing setup silently producing an unsigned artifact
  *     is how an unsigned build reaches a store listing.
  *
- * No value is ever echoed: the failure message names the missing *keys*, never
- * what was read.
+ * Nothing read is ever echoed. A failure message names the *keys* involved -
+ * never a value, and never the resolved keystore path, which carries the
+ * account name.
  */
 private object SigningKeys {
     const val STORE_FILE = "beamdocs.signing.storeFile"
@@ -84,11 +85,14 @@ val releaseSigning: ReleaseSigning? = run {
     }
 
     val storeFile = rootProject.file(values.getValue(SigningKeys.STORE_FILE)!!)
-    // Mode 3b: a keystore was named but is not there.
+    // Mode 3b: a keystore was named but is not there. The resolved path is not
+    // printed - it carries the account name, and the project bans file paths in
+    // logs. The developer supplied the value and can read it back themselves.
     if (!storeFile.isFile) {
         throw GradleException(
-            "Release signing points at a keystore that does not exist: " +
-                "${SigningKeys.STORE_FILE} resolves to ${storeFile.absolutePath}."
+            "Release signing names a keystore that is not on disk. Check " +
+                "${SigningKeys.STORE_FILE}; a relative value resolves against " +
+                "the repository root."
         )
     }
 
