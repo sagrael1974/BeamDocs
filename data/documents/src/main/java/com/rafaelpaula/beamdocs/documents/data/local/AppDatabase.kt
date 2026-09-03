@@ -15,7 +15,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEn
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryMigration
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentEntity
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingArtifactLocatorEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingSmartSummaryCleanupEntity
@@ -50,7 +49,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun documentCorrectionPreferenceDao(): DocumentCorrectionPreferenceDao
     abstract fun pendingScanSessionDao(): PendingScanSessionDao
     abstract fun artifactRegistryDao(): ArtifactRegistryDao
-    abstract fun legacyArtifactLocatorDao(): LegacyArtifactLocatorDao
     abstract fun artifactCommitJournalDao(): ArtifactCommitJournalDao
     abstract fun artifactOwnerReferenceDao(): ArtifactOwnerReferenceDao
     abstract fun artifactEscrowDao(): ArtifactEscrowDao
