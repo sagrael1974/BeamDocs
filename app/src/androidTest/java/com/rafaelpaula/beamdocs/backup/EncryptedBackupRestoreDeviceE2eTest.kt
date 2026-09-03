@@ -37,6 +37,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
@@ -229,6 +230,12 @@ class EncryptedBackupRestoreDeviceE2eTest {
             artifactRefs = DocumentArtifactRefs(locators, registry),
             autoBackupScheduler = object : AutoBackupScheduler {
                 override fun enqueueNewPdf(documentId: Long) = Unit
+            },
+            // Nothing in a backup or a restore deletes a document. A no-op would let a future case
+            // that does reach this pass while deleting nothing, so it fails instead.
+            documentDeleter = object : DocumentDeleter {
+                override suspend fun delete(documentId: Long) =
+                    error("Backup and restore must not delete document $documentId.")
             },
             dispatchers = dispatchers
         )
