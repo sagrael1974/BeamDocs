@@ -1,0 +1,62 @@
+package com.rafaelpaula.beamdocs.core.di
+
+import android.content.Context
+import com.rafaelpaula.beamdocs.BuildConfig
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.core.platform.AppVersionInfo
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+
+/**
+ * Android platform singletons and process-wide values: system services, the PDF
+ * file manager, the dispatcher set and the build's own version info.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object PlatformModule {
+
+    @Provides
+    @Singleton
+    fun providePdfFileManager(
+        @ApplicationContext context: Context,
+        privacyLogger: PrivacyLogger
+    ): PdfFileManager =
+        PdfFileManager(context, privacyLogger)
+
+    @Provides
+    @Singleton
+    fun provideContentResolver(@ApplicationContext context: Context): android.content.ContentResolver =
+        context.contentResolver
+
+    @Provides
+    @Singleton
+    fun provideWorkManager(@ApplicationContext context: Context): androidx.work.WorkManager =
+        androidx.work.WorkManager.getInstance(context)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Provides
+    @Singleton
+    fun provideCoroutineDispatchers(): CoroutineDispatchers =
+        CoroutineDispatchers(
+            main = Dispatchers.Main,
+            io = Dispatchers.IO,
+            default = Dispatchers.Default,
+            renderer = Dispatchers.Default.limitedParallelism(2)
+        )
+
+    @Provides
+    @Singleton
+    fun provideAppVersionInfo(): AppVersionInfo =
+        AppVersionInfo(
+            versionName = BuildConfig.VERSION_NAME,
+            versionCode = BuildConfig.VERSION_CODE
+        )
+}
