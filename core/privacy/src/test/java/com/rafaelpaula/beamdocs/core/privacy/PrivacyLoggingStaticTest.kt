@@ -39,6 +39,8 @@ class PrivacyLoggingStaticTest {
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/PreparedMigrationJournal.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/ReadableThumbnailCache.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/ReadableCacheKey.kt",
+            "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/ReadablePdfCache.kt",
+            "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/ReadablePdfMaterializeTiming.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/LegacyDeletionTargetPolicy.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/LegacyArtifactDeletionRecovery.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/RoomLegacyDeletionRecords.kt",

@@ -1,16 +1,12 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
-import android.os.Trace
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
-import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
-import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.util.concurrent.CountDownLatch
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,9 +18,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
     private val cipher: DocumentEnvelopeCipher,
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) : SecureDocumentStore, SecureDocumentMigrationStore {
-    private val readablePdfCacheLock = Any()
-    private val readablePdfCacheBySecurePath = mutableMapOf<String, ReadablePdfCacheEntry>()
-    private val readablePdfInflightBySecurePath = mutableMapOf<String, ReadablePdfInflight>()
     private val migrationJournal = PreparedMigrationJournal(context.filesDir)
     private val thumbnailCache = ReadableThumbnailCache(
         cacheDir = context.cacheDir,
@@ -33,15 +26,20 @@ class EncryptedSecureDocumentStore @Inject constructor(
         ttlMillis = READABLE_CACHE_TTL_MILLIS,
         cleanupThrottleMillis = READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS
     )
+    private val pdfCache = ReadablePdfCache(
+        cacheDir = context.cacheDir,
+        cipher = cipher,
+        privacyLogger = privacyLogger,
+        ttlMillis = READABLE_CACHE_TTL_MILLIS,
+        copyBufferBytes = READABLE_CACHE_COPY_BUFFER_BYTES,
+        onCacheSwept = thumbnailCache::pruneStaleEntries
+    )
 
     private val secureDocumentsDir: File
         get() = File(context.filesDir, SECURE_DOCUMENTS_DIR).also { it.mkdirs() }
 
-    private val readableCacheDir: File
-        get() = File(context.cacheDir, READABLE_CACHE_DIR).also { it.mkdirs() }
-
     override fun cleanupExpiredCaches() {
-        cleanupReadableCache(expiredOnly = true)
+        pdfCache.cleanupExpired()
         thumbnailCache.cleanupExpired()
     }
 
@@ -56,7 +54,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val encryptedFile = createSecureDocumentFile(plainFile.nameWithoutExtension)
         return runCatching {
             cipher.encrypt(plainFile, encryptedFile)
-            seedReadablePdfCacheFromPlaintext(plainFile, encryptedFile)
+            pdfCache.seedFromPlaintext(plainFile, encryptedFile)
             if (!plainFile.delete()) {
                 encryptedFile.delete()
                 return null
@@ -73,7 +71,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         purpose: ReadablePdfPurpose,
         block: (File) -> T
     ): T? {
-        val readablePdf = prepareReadablePdf(pdfPath, purpose, forceTempCopy = false) ?: return null
+        val readablePdf = pdfCache.prepare(pdfPath, purpose, forceTempCopy = false) ?: return null
         return try {
             block(readablePdf.file)
         } finally {
@@ -86,7 +84,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         purpose: ReadablePdfPurpose,
         block: suspend (File) -> T
     ): T? {
-        val readablePdf = prepareReadablePdf(pdfPath, purpose, forceTempCopy = false) ?: return null
+        val readablePdf = pdfCache.prepare(pdfPath, purpose, forceTempCopy = false) ?: return null
         return try {
             block(readablePdf.file)
         } finally {
@@ -98,161 +96,12 @@ class EncryptedSecureDocumentStore @Inject constructor(
         pdfPath: String,
         purpose: ReadablePdfPurpose
     ): ReadablePdfScope? {
-        val readableFile = prepareReusableReadablePdf(pdfPath, purpose) ?: return null
+        val readableFile = pdfCache.prepareReusable(pdfPath, purpose) ?: return null
         return ReadablePdfScope(readableFile)
     }
 
     override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? {
-        return prepareReusableReadablePdf(pdfPath, purpose)
-    }
-
-    private fun prepareReadablePdf(
-        pdfPath: String,
-        purpose: ReadablePdfPurpose,
-        forceTempCopy: Boolean
-    ): PreparedReadablePdf? {
-        val startedAt = System.currentTimeMillis()
-        cleanupReadableCache(expiredOnly = true)
-        val storedFile = File(pdfPath)
-        if (!storedFile.exists() || !storedFile.isFile || !storedFile.canRead()) {
-            logPdfMaterializeTiming(
-                startedAt = startedAt,
-                purpose = purpose,
-                status = "source_unavailable",
-                encrypted = false,
-                fileSizeBytes = null
-            )
-            return null
-        }
-        val encrypted = cipher.isEncrypted(storedFile)
-        if (!forceTempCopy) {
-            if (!encrypted) {
-                logPdfMaterializeTiming(
-                    startedAt = startedAt,
-                    purpose = purpose,
-                    status = "cache_hit",
-                    encrypted = false,
-                    fileSizeBytes = storedFile.length()
-                )
-                return PreparedReadablePdf(storedFile, deleteOnClose = false)
-            }
-            return prepareReusableReadablePdf(pdfPath, purpose)
-                ?.let { readableFile -> PreparedReadablePdf(readableFile, deleteOnClose = false) }
-        }
-
-        val readableFile = createReadableTempFile(storedFile)
-        return runCatching {
-            if (encrypted) {
-                cipher.decrypt(storedFile, readableFile)
-            } else {
-                storedFile.copyTo(readableFile, overwrite = true)
-            }
-            logPdfMaterializeTiming(
-                startedAt,
-                purpose,
-                status = if (encrypted) "decrypted" else "cache_hit",
-                encrypted = encrypted,
-                fileSizeBytes = storedFile.length()
-            )
-            PreparedReadablePdf(readableFile, deleteOnClose = true)
-        }.onFailure {
-            readableFile.delete()
-            privacyLogger.error(SafeErrorCode.of("secure_document_materialize_failed"))
-            logPdfMaterializeTiming(startedAt, purpose, status = "failed", encrypted = encrypted, fileSizeBytes = storedFile.length())
-        }.getOrNull()
-    }
-
-    private fun prepareReusableReadablePdf(pdfPath: String, purpose: ReadablePdfPurpose): File? {
-        val startedAt = System.currentTimeMillis()
-        cleanupReadableCache(expiredOnly = true)
-        val storedFile = File(pdfPath)
-        if (!storedFile.exists() || !storedFile.isFile || !storedFile.canRead()) {
-            logPdfMaterializeTiming(startedAt, purpose, status = "source_unavailable", encrypted = false, fileSizeBytes = null)
-            return null
-        }
-        val encrypted = cipher.isEncrypted(storedFile)
-        if (!encrypted) {
-            logPdfMaterializeTiming(startedAt, purpose, status = "cache_hit", encrypted = false, fileSizeBytes = storedFile.length())
-            return storedFile
-        }
-        val fingerprint = storedFile.readablePdfFingerprint(secure = true)
-        val cacheFile = createReusableReadablePdfCacheFile(storedFile)
-        val inFlight = synchronized(readablePdfCacheLock) {
-            traceStorageSection("PdfCache.Read.IO") {
-                reusableReadablePdfLocked(storedFile, fingerprint, cacheFile)
-            }?.let { readableFile ->
-                logPdfMaterializeTiming(startedAt, purpose, status = "cache_hit", encrypted = true, fileSizeBytes = storedFile.length())
-                return readableFile
-            }
-
-            readablePdfInflightBySecurePath[storedFile.absolutePath]
-                ?.takeIf { entry -> entry.fingerprint == fingerprint }
-                ?: ReadablePdfInflight(fingerprint).also { entry ->
-                    readablePdfInflightBySecurePath[storedFile.absolutePath] = entry
-                }
-        }
-        if (inFlight.ownerThread() != Thread.currentThread()) {
-            if (!inFlight.await()) {
-                logPdfMaterializeTiming(startedAt, purpose, status = "failed", encrypted = true, fileSizeBytes = storedFile.length())
-                return null
-            }
-            synchronized(readablePdfCacheLock) {
-                traceStorageSection("PdfCache.Read.IO") {
-                    reusableReadablePdfLocked(storedFile, fingerprint, cacheFile)
-                }?.let { readableFile ->
-                    logPdfMaterializeTiming(
-                        startedAt,
-                        purpose,
-                        status = "waited_for_inflight",
-                        encrypted = true,
-                        fileSizeBytes = storedFile.length()
-                    )
-                    return readableFile
-                }
-            }
-            logPdfMaterializeTiming(startedAt, purpose, status = "failed", encrypted = true, fileSizeBytes = storedFile.length())
-            return null
-        }
-
-        logPdfMaterializeTiming(startedAt, purpose, status = "cache_miss", encrypted = true, fileSizeBytes = storedFile.length())
-        val result = runCatching {
-            traceStorageSection("PdfCache.Write.IO") {
-                cacheFile.parentFile?.mkdirs()
-                val tempFile = File(cacheFile.parentFile, "${cacheFile.nameWithoutExtension}-${UUID.randomUUID()}.tmp")
-                try {
-                    cipher.decrypt(storedFile, tempFile)
-                    tempFile.renameTo(cacheFile).also { renamed ->
-                        if (!renamed) tempFile.copyTo(cacheFile, overwrite = true)
-                    }
-                } finally {
-                    tempFile.delete()
-                }
-            }
-            cacheFile.setLastModified(System.currentTimeMillis())
-            synchronized(readablePdfCacheLock) {
-                readablePdfCacheBySecurePath[storedFile.absolutePath] = ReadablePdfCacheEntry(
-                    file = cacheFile,
-                    fingerprint = fingerprint
-                )
-            }
-            logPdfMaterializeTiming(startedAt, purpose, status = "decrypted", encrypted = true, fileSizeBytes = storedFile.length())
-            cacheFile
-        }.onFailure {
-            cacheFile.delete()
-            synchronized(readablePdfCacheLock) {
-                readablePdfCacheBySecurePath.remove(storedFile.absolutePath)
-            }
-            privacyLogger.error(SafeErrorCode.of("secure_document_materialize_failed"))
-            logPdfMaterializeTiming(startedAt, purpose, status = "failed", encrypted = true, fileSizeBytes = storedFile.length())
-        }.getOrNull()
-
-        synchronized(readablePdfCacheLock) {
-            if (readablePdfInflightBySecurePath[storedFile.absolutePath] === inFlight) {
-                readablePdfInflightBySecurePath.remove(storedFile.absolutePath)
-            }
-            inFlight.complete()
-        }
-        return result
+        return pdfCache.prepareReusable(pdfPath, purpose)
     }
 
     override fun isSecurePath(path: String): Boolean =
@@ -311,7 +160,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
     }
 
     private fun reEncryptV1ToV2(v1File: File, destinationV2File: File) {
-        val tempPlain = createReadableTempFile(v1File)
+        val tempPlain = pdfCache.newTempFileFor(v1File)
         try {
             cipher.decrypt(v1File, tempPlain)
             cipher.encrypt(tempPlain, destinationV2File)
@@ -482,7 +331,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val newFile = createSecureDocumentFile(newName.removeSuffix(".pdf"))
         return runCatching {
             if (currentFile.renameTo(newFile)) {
-                migrateReadablePdfCacheAfterRename(currentFile, newFile)
+                pdfCache.onArtifactRenamed(currentFile, newFile)
                 newFile.absolutePath
             } else {
                 null
@@ -499,84 +348,8 @@ class EncryptedSecureDocumentStore @Inject constructor(
         runCatching { file.takeIf { it.exists() }?.delete() }
             .onFailure { privacyLogger.error(SafeErrorCode.of("secure_document_delete_failed")) }
         if (wasSecure) {
-            cleanupReadableCacheForDeletedArtifact(file)
+            pdfCache.forgetDeletedArtifact(file)
             thumbnailCache.forgetDeletedArtifact(file)
-        }
-    }
-
-    private fun createReadableTempFile(source: File): File {
-        val safeBase = FileNamingUtils.sanitizePdfFileName(source.nameWithoutExtension)
-            .removeSuffix(".pdf")
-            .ifBlank { "document" }
-        return File(readableCacheDir, "$safeBase-${UUID.randomUUID()}.pdf")
-    }
-
-    private fun createReusableReadablePdfCacheFile(source: File): File =
-        File(readableCacheDir, "pdf-${source.absolutePath.readableCacheKey()}.pdf")
-
-    private fun reusableReadablePdfLocked(
-        source: File,
-        fingerprint: ReadablePdfFingerprint,
-        cacheFile: File
-    ): File? {
-        val cutoff = System.currentTimeMillis() - READABLE_CACHE_TTL_MILLIS
-        val cached = readablePdfCacheBySecurePath[source.absolutePath]
-            ?.takeIf { entry ->
-                entry.fingerprint == fingerprint &&
-                    entry.file == cacheFile &&
-                    entry.file.exists() &&
-                    entry.file.isFile &&
-                    entry.file.canRead() &&
-                    entry.file.lastModified() >= cutoff
-            }
-            ?: return null
-        cached.file.setLastModified(System.currentTimeMillis())
-        return cached.file
-    }
-
-    private fun seedReadablePdfCacheFromPlaintext(plainFile: File, secureFile: File) {
-        val startedAt = System.currentTimeMillis()
-        if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) return
-        if (!secureFile.exists() || !secureFile.isFile || !secureFile.canRead()) return
-
-        val fingerprint = secureFile.readablePdfFingerprint(secure = true)
-        val cacheFile = createReusableReadablePdfCacheFile(secureFile)
-        synchronized(readablePdfCacheLock) {
-            runCatching {
-                cacheFile.parentFile?.mkdirs()
-                val tempFile = File(cacheFile.parentFile, "${cacheFile.nameWithoutExtension}-${UUID.randomUUID()}.tmp")
-                try {
-                    plainFile.copyTo(tempFile, overwrite = true, bufferSize = READABLE_CACHE_COPY_BUFFER_BYTES)
-                    tempFile.renameTo(cacheFile).also { renamed ->
-                        if (!renamed) tempFile.copyTo(cacheFile, overwrite = true, bufferSize = READABLE_CACHE_COPY_BUFFER_BYTES)
-                    }
-                } finally {
-                    tempFile.delete()
-                }
-                cacheFile.setLastModified(System.currentTimeMillis())
-                readablePdfCacheBySecurePath[secureFile.absolutePath] = ReadablePdfCacheEntry(
-                    file = cacheFile,
-                    fingerprint = fingerprint
-                )
-                logPdfMaterializeTiming(
-                    startedAt,
-                    ReadablePdfPurpose.POST_SCAN_PREVIEW,
-                    status = "seeded",
-                    encrypted = true,
-                    fileSizeBytes = secureFile.length()
-                )
-            }.onFailure {
-                cacheFile.delete()
-                readablePdfCacheBySecurePath.remove(secureFile.absolutePath)
-                privacyLogger.debug(SafeErrorCode.of("secure_pdf_cache_seed_failed"))
-                logPdfMaterializeTiming(
-                    startedAt,
-                    ReadablePdfPurpose.POST_SCAN_PREVIEW,
-                    status = "failed",
-                    encrypted = true,
-                    fileSizeBytes = secureFile.length()
-                )
-            }
         }
     }
 
@@ -619,89 +392,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
         return File(dir, uniqueName)
     }
 
-    private fun cleanupReadableCache(expiredOnly: Boolean) {
-        val cutoff = System.currentTimeMillis() - READABLE_CACHE_TTL_MILLIS
-        readableCacheDir.listFiles()
-            ?.filter { file ->
-                file.isFile &&
-                    file.extension.equals("pdf", ignoreCase = true) &&
-                    (!expiredOnly || file.lastModified() < cutoff)
-            }
-            ?.forEach { file -> runCatching { file.delete() } }
-        synchronized(readablePdfCacheLock) {
-            readablePdfCacheBySecurePath.entries.removeAll { (_, entry) ->
-                !entry.file.exists() ||
-                    !entry.file.isFile ||
-                    (expiredOnly && entry.file.lastModified() < cutoff)
-            }
-            readablePdfInflightBySecurePath.entries.removeAll { (path, entry) ->
-                path !in readablePdfCacheBySecurePath && entry.isComplete
-            }
-        }
-        thumbnailCache.pruneStaleEntries()
-    }
-
-    private fun cleanupReadableCacheForDeletedArtifact(source: File) {
-        val cacheFile = createReusableReadablePdfCacheFile(source)
-        runCatching { cacheFile.takeIf { it.exists() }?.delete() }
-        synchronized(readablePdfCacheLock) {
-            readablePdfCacheBySecurePath.remove(source.absolutePath)
-            readablePdfInflightBySecurePath.remove(source.absolutePath)
-        }
-    }
-
-    private fun migrateReadablePdfCacheAfterRename(oldSource: File, newSource: File) {
-        val newFingerprint = newSource.readablePdfFingerprint(secure = true)
-        val newCacheFile = createReusableReadablePdfCacheFile(newSource)
-        synchronized(readablePdfCacheLock) {
-            val oldEntry = readablePdfCacheBySecurePath.remove(oldSource.absolutePath)
-            readablePdfInflightBySecurePath.remove(oldSource.absolutePath)
-            if (oldEntry == null || !oldEntry.file.exists() || !oldEntry.file.isFile) return
-
-            runCatching {
-                newCacheFile.parentFile?.mkdirs()
-                if (oldEntry.file != newCacheFile) {
-                    oldEntry.file.renameTo(newCacheFile).also { renamed ->
-                        if (!renamed) {
-                            oldEntry.file.copyTo(newCacheFile, overwrite = true, bufferSize = READABLE_CACHE_COPY_BUFFER_BYTES)
-                            oldEntry.file.delete()
-                        }
-                    }
-                }
-                newCacheFile.setLastModified(System.currentTimeMillis())
-                readablePdfCacheBySecurePath[newSource.absolutePath] = ReadablePdfCacheEntry(
-                    file = newCacheFile,
-                    fingerprint = newFingerprint
-                )
-            }.onFailure {
-                newCacheFile.delete()
-                readablePdfCacheBySecurePath.remove(newSource.absolutePath)
-                privacyLogger.debug(SafeErrorCode.of("secure_pdf_cache_rename_migrate_failed"))
-            }
-        }
-    }
-
-    private fun logPdfMaterializeTiming(
-        startedAt: Long,
-        purpose: ReadablePdfPurpose,
-        status: String,
-        encrypted: Boolean,
-        fileSizeBytes: Long?,
-        pageCount: Int? = null
-    ) {
-        privacyLogger.debug(
-            SafeErrorCode.of("secure_pdf_materialize_timing"),
-            readablePdfMaterializeTimingMetadata(
-                durationMs = System.currentTimeMillis() - startedAt,
-                purpose = purpose,
-                status = status,
-                encrypted = encrypted,
-                fileSizeBytes = fileSizeBytes,
-                pageCount = pageCount
-            )
-        )
-    }
-
     private fun createSecureDocumentFile(baseName: String): File {
         val safePdfName = FileNamingUtils.sanitizePdfFileName(baseName)
         val safeBaseName = safePdfName.removeSuffix(".pdf").ifBlank { "document" }
@@ -715,7 +405,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val SECURE_DOCUMENTS_DIR = SecureDocumentNaming.DOCUMENTS_DIRECTORY
         val SECURE_THUMBNAILS_DIR = SecureDocumentNaming.THUMBNAILS_DIRECTORY
         val SECURE_TEXT_ARTIFACTS_DIR = SecureTextArtifactNaming.DIRECTORY
-        const val READABLE_CACHE_DIR = "SecureDocumentRead"
         const val SECURE_DOCUMENT_EXTENSION = "bdpdf"
         const val SECURE_THUMBNAIL_EXTENSION = "bdthumb"
         val SECURE_TEXT_ARTIFACT_EXTENSION = SecureTextArtifactNaming.EXTENSION
@@ -723,103 +412,5 @@ class EncryptedSecureDocumentStore @Inject constructor(
         const val READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS = 30 * 1000L
         const val READABLE_CACHE_COPY_BUFFER_BYTES = 256 * 1024
         val STORAGE_KEY_PATTERN = Regex("[a-z0-9-]{1,96}")
-    }
-}
-
-private data class ReadablePdfCacheEntry(
-    val file: File,
-    val fingerprint: ReadablePdfFingerprint
-)
-
-private class ReadablePdfInflight(
-    val fingerprint: ReadablePdfFingerprint,
-    private val owner: Thread = Thread.currentThread()
-) {
-    private val completed = CountDownLatch(1)
-
-    val isComplete: Boolean
-        get() = completed.count == 0L
-
-    fun ownerThread(): Thread = owner
-
-    fun await(): Boolean {
-        return runCatching {
-            completed.await()
-            true
-        }.getOrElse { throwable ->
-            if (throwable is InterruptedException) {
-                Thread.currentThread().interrupt()
-            }
-            false
-        }
-    }
-
-    fun complete() {
-        completed.countDown()
-    }
-}
-
-private data class PreparedReadablePdf(
-    val file: File,
-    val deleteOnClose: Boolean
-)
-
-private data class ReadablePdfFingerprint(
-    val length: Long,
-    val secure: Boolean
-)
-
-private fun File.readablePdfFingerprint(secure: Boolean): ReadablePdfFingerprint =
-    ReadablePdfFingerprint(
-        length = length(),
-        secure = secure
-    )
-
-internal fun readablePdfMaterializeTimingMetadata(
-    durationMs: Long,
-    purpose: ReadablePdfPurpose,
-    status: String,
-    encrypted: Boolean,
-    fileSizeBytes: Long?,
-    pageCount: Int? = null
-): PrivacyMetadata =
-    PrivacyMetadata.of(
-        "durationMs" to PrivacySafeString.count(durationMs),
-        "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
-        "status" to PrivacySafeString.safe(status),
-        "encrypted" to PrivacySafeString.flag(encrypted),
-        "fileSizeBucket" to PrivacySafeString.safe(fileSizeBytes.toRoundedFileSizeBucket()),
-        "pageCount" to PrivacySafeString.count(pageCount ?: 0),
-        "dispatcher" to PrivacySafeString.safe("io")
-    )
-
-private fun Long?.toRoundedFileSizeBucket(): String =
-    when {
-        this == null -> "unknown"
-        this <= 0L -> "0b"
-        this < 64L * 1024L -> "lt_64kb"
-        this < 1024L * 1024L -> "64kb_1mb"
-        this < 10L * 1024L * 1024L -> "1mb_10mb"
-        this < 50L * 1024L * 1024L -> "10mb_50mb"
-        else -> "50mb_plus"
-    }
-
-private inline fun <T> traceStorageSection(name: String, block: () -> T): T {
-    val tracing = try {
-        Trace.beginSection(name)
-        true
-    } catch (_: Throwable) {
-        false
-    }
-    return try {
-        block()
-    } finally {
-        if (tracing) {
-            try {
-                Trace.endSection()
-            } catch (_: Throwable) {
-                // Local JVM tests do not provide Android tracing.
-            }
-        }
     }
 }

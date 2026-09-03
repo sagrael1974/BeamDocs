@@ -406,31 +406,6 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
-    fun `secure pdf materialize timing metadata avoids raw source values`() {
-        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
-        val sensitiveToken = "PrivateTitleOcrContent"
-        val source = root.resolve("$sensitiveToken.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
-        val metadata = readablePdfMaterializeTimingMetadata(
-            durationMs = 12L,
-            purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW,
-            status = "seeded",
-            encrypted = true,
-            fileSizeBytes = source.length(),
-            pageCount = 2
-        ).asLogString()
-
-        assertTrue(metadata.contains("durationMs=12"))
-        assertTrue(metadata.contains("purpose=post_scan_preview"))
-        assertTrue(metadata.contains("status=seeded"))
-        assertTrue(metadata.contains("fileSizeBucket=lt_64kb"))
-        assertTrue(metadata.contains("pageCount=2"))
-        assertFalse(metadata.contains(root.absolutePath))
-        assertFalse(metadata.contains(source.name))
-        assertFalse(metadata.contains(sensitiveToken))
-        assertFalse(metadata.contains("content://"))
-    }
-
-    @Test
     fun `expired readable pdf cache is materialized again`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {
