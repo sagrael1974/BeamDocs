@@ -41,7 +41,6 @@ interface DocumentsRepository {
         request: DocumentCreationRequest,
         limit: DocumentCreationLimit
     ): DocumentCreationResult = DocumentCreationResult.LimitReached
-    suspend fun deletePendingDocumentForSession(pendingSessionId: String): Long? = null
     suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
     suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long>
     suspend fun saveSignedCopy(

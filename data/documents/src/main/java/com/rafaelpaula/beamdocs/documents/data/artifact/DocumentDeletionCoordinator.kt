@@ -13,6 +13,15 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
+ * The one way a document is deleted. It exists so callers depend on the operation rather than on
+ * [DocumentDeletionCoordinator]'s five collaborators.
+ */
+interface DocumentDeleter {
+    /** Deletes [documentId] and everything it owns. A document that is already gone is a no-op. */
+    suspend fun delete(documentId: Long)
+}
+
+/**
  * Deletes one document in the only order that survives a process death.
  *
  * The order it replaces removed the files first and the row second, so a kill in between left a
@@ -37,15 +46,6 @@ import javax.inject.Singleton
  * a stored artifact's locator or the text inline, and `deleteTextArtifact` is the one member that
  * takes both.
  */
-/**
- * The one way a document is deleted. It exists so callers depend on the operation rather than on
- * [DocumentDeletionCoordinator]'s five collaborators.
- */
-interface DocumentDeleter {
-    /** Deletes [documentId] and everything it owns. A document that is already gone is a no-op. */
-    suspend fun delete(documentId: Long)
-}
-
 @Singleton
 class DocumentDeletionCoordinator internal constructor(
     private val snapshots: DocumentDeletionSnapshotReader,

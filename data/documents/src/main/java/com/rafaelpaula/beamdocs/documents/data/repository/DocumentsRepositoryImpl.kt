@@ -231,12 +231,6 @@ class DocumentsRepositoryImpl @Inject constructor(
         limit = limit
     )
 
-    override suspend fun deletePendingDocumentForSession(pendingSessionId: String): Long? {
-        val entity = dao.getPendingBySessionId(pendingSessionId) ?: return null
-        deleteDocument(entity.id)
-        return entity.id
-    }
-
     override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? =
         dao.getPendingBySessionId(pendingSessionId)?.id
 
