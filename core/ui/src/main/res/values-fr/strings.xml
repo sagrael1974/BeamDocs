@@ -276,7 +276,7 @@
     <string name="privacy">Confidentialité</string>
     <string name="privacy_summary_desc">Comment BeamDocs stocke et traite vos documents</string>
     <string name="privacy_beamdocs_title">Vos documents restent avec vous</string>
-    <string name="privacy_beamdocs_body_short">Les sections ci-dessous expliquent où vos documents sont conservés et quand quelque chose quitte BeamDocs.</string>
+    <string name="privacy_beamdocs_body_short">Vos documents, scans et textes OCR restent sur cet appareil. Ci-dessous, vous pouvez voir ce que BeamDocs conserve et quand les fichiers quittent l\'application.</string>
     <string name="privacy_local_storage">Stockage local</string>
     <string name="privacy_local_storage_desc">Les scans, miniatures, texte OCR, dossiers et choix Smart Organization sont stockés dans l’espace de BeamDocs sur cet appareil.</string>
     <string name="privacy_no_cloud">Pas de cloud de documents</string>
@@ -500,7 +500,7 @@
     <string name="correction_memory_forget_issuer_confirm">Oublier le modèle</string>
     <string name="correction_memory_forget_issuer_done">Modèle appris oublié.</string>
     <string name="folders_organize_screen_title">Organiser</string>
-    <string name="smart_postscan_title">Sugg&#233;r&#233; par BeamDocs</string>
+    <string name="smart_postscan_title">Nom de document suggéré</string>
     <string name="smart_postscan_banner_body">Vérifiez avant d\'enregistrer.</string>
     <string name="post_scan_more_actions">Plus d\'actions</string>
     <string name="post_scan_preview_hint">Touchez pour ouvrir l’aperçu</string>
@@ -538,7 +538,7 @@
     <string name="folders_unfiled_subtitle">Documents à classer</string>
     <string name="folders_empty_no_documents_title">Commencez à organiser vos documents</string>
     <string name="folders_empty_with_documents_title">Vous n’avez pas encore de dossiers</string>
-    <string name="folders_empty_body">Créez un dossier pour commencer à organiser votre bibliothèque locale.</string>
+    <string name="folders_empty_body">Créez un dossier pour organiser vos documents.</string>
     <string name="folders_empty_body_with_documents">Vos documents sans dossier restent visibles ici. Créez un dossier quand vous voulez les organiser.</string>
     <string name="folders_empty_create_first_folder">Créer le premier dossier</string>
     <string name="folder_search_placeholder">Rechercher des dossiers et documents</string>
@@ -662,8 +662,8 @@
     <string name="encrypted_restore_action">Restaurer .bdbak</string>
     <string name="encrypted_restore_password_title">Déverrouiller la sauvegarde</string>
     <string name="encrypted_restore_password_body">Saisissez le mot de passe de sauvegarde. Les documents restaurés sont ajoutés comme nouvelles copies.</string>
-    <string name="encrypted_restore_finished">Restauration terminée. Les documents restaurés ont été ajoutés comme nouvelles copies. Si ta bibliothèque Free dépasse maintenant la limite, les nouveaux scans nécessitent Pro.</string>
-    <string name="encrypted_restore_finished_with_issues">Restauration terminée avec certains documents en échec. Les documents restaurés ont été ajoutés comme nouvelles copies. Si ta bibliothèque Free dépasse maintenant la limite, les nouveaux scans nécessitent Pro.</string>
+    <string name="encrypted_restore_finished">Restauration terminée. Les documents restaurés ont été ajoutés comme nouvelles copies.</string>
+    <string name="encrypted_restore_finished_with_issues">Restauration terminée avec certains documents en échec. Les documents restaurés ont été ajoutés comme nouvelles copies.</string>
     <string name="encrypted_restore_wrong_password">Impossible de déverrouiller cette sauvegarde. Vérifiez le mot de passe et réessayez.</string>
     <string name="encrypted_restore_empty_archive">Cette sauvegarde ne contient aucun document restaurable.</string>
     <string name="encrypted_restore_failed">Échec de la restauration. La bibliothèque actuelle n’a pas été remplacée.</string>

@@ -276,7 +276,7 @@
     <string name="privacy">Privacidade</string>
     <string name="privacy_summary_desc">Como o BeamDocs armazena e processa seus documentos</string>
     <string name="privacy_beamdocs_title">Seus documentos ficam com você</string>
-    <string name="privacy_beamdocs_body_short">As seções abaixo explicam onde seus documentos ficam e quando algo sai do BeamDocs.</string>
+    <string name="privacy_beamdocs_body_short">Seus documentos, digitalizações e texto de OCR ficam neste dispositivo. Abaixo você vê o que o BeamDocs guarda e quando os arquivos saem do app.</string>
     <string name="privacy_local_storage">Armazenamento local</string>
     <string name="privacy_local_storage_desc">Digitalizações, miniaturas, texto OCR, pastas e escolhas do Smart Organization são armazenados no espaço do app BeamDocs neste dispositivo.</string>
     <string name="privacy_no_cloud">Sem nuvem de documentos</string>
@@ -500,7 +500,7 @@
     <string name="correction_memory_forget_issuer_confirm">Esquecer padrão</string>
     <string name="correction_memory_forget_issuer_done">Padrão aprendido esquecido.</string>
     <string name="folders_organize_screen_title">Organizar</string>
-    <string name="smart_postscan_title">Sugerido pelo BeamDocs</string>
+    <string name="smart_postscan_title">Nome de documento sugerido</string>
     <string name="smart_postscan_banner_body">Confira antes de salvar.</string>
     <string name="post_scan_more_actions">Mais a&#231;&#245;es</string>
     <string name="post_scan_preview_hint">Toque para abrir a pré-visualização</string>
@@ -538,7 +538,7 @@
     <string name="folders_unfiled_subtitle">Documentos para atribuir</string>
     <string name="folders_empty_no_documents_title">Comece a organizar documentos</string>
     <string name="folders_empty_with_documents_title">Você ainda não tem pastas</string>
-    <string name="folders_empty_body">Crie uma pasta para começar a organizar sua biblioteca local.</string>
+    <string name="folders_empty_body">Crie uma pasta para organizar seus documentos.</string>
     <string name="folders_empty_body_with_documents">Documentos sem pasta continuam visíveis aqui. Crie uma pasta quando quiser organizá-los.</string>
     <string name="folders_empty_create_first_folder">Criar primeira pasta</string>
     <string name="folder_search_placeholder">Buscar pastas e documentos</string>
@@ -662,8 +662,8 @@
     <string name="encrypted_restore_action">Restaurar .bdbak</string>
     <string name="encrypted_restore_password_title">Desbloquear backup</string>
     <string name="encrypted_restore_password_body">Digite a senha do backup. Os documentos restaurados são adicionados como novas cópias.</string>
-    <string name="encrypted_restore_finished">Restauração concluída. Os documentos restaurados foram adicionados como novas cópias. Se a sua biblioteca Free agora exceder o limite, novos escaneamentos exigirão o Pro.</string>
-    <string name="encrypted_restore_finished_with_issues">Restauração concluída com alguns documentos com falha. Os documentos restaurados foram adicionados como novas cópias. Se a sua biblioteca Free agora exceder o limite, novos escaneamentos exigirão o Pro.</string>
+    <string name="encrypted_restore_finished">Restauração concluída. Os documentos restaurados foram adicionados como novas cópias.</string>
+    <string name="encrypted_restore_finished_with_issues">Restauração concluída com alguns documentos com falha. Os documentos restaurados foram adicionados como novas cópias.</string>
     <string name="encrypted_restore_wrong_password">Não foi possível desbloquear este backup. Verifique a senha e tente novamente.</string>
     <string name="encrypted_restore_empty_archive">Este backup não contém documentos restauráveis.</string>
     <string name="encrypted_restore_failed">A restauração falhou. A biblioteca atual não foi sobrescrita.</string>
