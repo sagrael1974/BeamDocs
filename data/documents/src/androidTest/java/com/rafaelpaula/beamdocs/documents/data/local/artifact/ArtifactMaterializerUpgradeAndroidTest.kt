@@ -117,7 +117,12 @@ class ArtifactMaterializerUpgradeAndroidTest {
             AppDatabase.MIGRATION_29_30
         ).close()
 
+        // The ladder above stops at 30 because 30 is where the materialisation this test is about
+        // finishes. Opening the database still has to reach the current version, the way the app
+        // does, so the remaining migrations come from the shared list rather than a second ladder
+        // that would need extending on every bump.
         val openedDatabase = Room.databaseBuilder(context, AppDatabase::class.java, TEST_DATABASE)
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
         database = openedDatabase
