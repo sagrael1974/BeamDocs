@@ -276,7 +276,7 @@
     <string name="privacy">Privacy</string>
     <string name="privacy_summary_desc">Come BeamDocs salva ed elabora i tuoi documenti</string>
     <string name="privacy_beamdocs_title">I tuoi documenti restano con te</string>
-    <string name="privacy_beamdocs_body_short">Le sezioni qui sotto spiegano dove sono conservati i tuoi documenti e quando qualcosa esce da BeamDocs.</string>
+    <string name="privacy_beamdocs_body_short">I tuoi documenti, le scansioni e il testo OCR restano su questo dispositivo. Qui sotto puoi vedere cosa conserva BeamDocs e quando i file escono dall\'app.</string>
     <string name="privacy_local_storage">Archiviazione locale</string>
     <string name="privacy_local_storage_desc">Scansioni, miniature, testo OCR, cartelle e scelte Smart Organization sono salvate nello spazio app BeamDocs su questo dispositivo.</string>
     <string name="privacy_no_cloud">Nessun cloud documenti</string>
@@ -500,7 +500,7 @@
     <string name="correction_memory_forget_issuer_confirm">Dimentica modello</string>
     <string name="correction_memory_forget_issuer_done">Modello appreso dimenticato.</string>
     <string name="folders_organize_screen_title">Organizza</string>
-    <string name="smart_postscan_title">Suggerito da BeamDocs</string>
+    <string name="smart_postscan_title">Nome documento suggerito</string>
     <string name="smart_postscan_banner_body">Controlla prima di salvare.</string>
     <string name="post_scan_more_actions">Altre azioni</string>
     <string name="post_scan_preview_hint">Tocca per aprire l’anteprima</string>
@@ -538,7 +538,7 @@
     <string name="folders_unfiled_subtitle">Documenti da assegnare</string>
     <string name="folders_empty_no_documents_title">Inizia a organizzare i documenti</string>
     <string name="folders_empty_with_documents_title">Non hai ancora cartelle</string>
-    <string name="folders_empty_body">Crea una cartella per iniziare a organizzare la tua libreria locale.</string>
+    <string name="folders_empty_body">Crea una cartella per organizzare i tuoi documenti.</string>
     <string name="folders_empty_body_with_documents">I documenti senza cartella restano visibili qui. Crea una cartella quando vuoi organizzarli.</string>
     <string name="folders_empty_create_first_folder">Crea la prima cartella</string>
     <string name="folder_search_placeholder">Cerca cartelle e documenti</string>
@@ -662,8 +662,8 @@
     <string name="encrypted_restore_action">Ripristina .bdbak</string>
     <string name="encrypted_restore_password_title">Sblocca backup</string>
     <string name="encrypted_restore_password_body">Inserisci la password del backup. I documenti ripristinati vengono aggiunti come nuove copie.</string>
-    <string name="encrypted_restore_finished">Ripristino completato. I documenti ripristinati sono stati aggiunti come nuove copie. Se la libreria Free supera ora il limite, per le nuove scansioni serve Pro.</string>
-    <string name="encrypted_restore_finished_with_issues">Ripristino completato con alcuni documenti non riusciti. I documenti ripristinati sono stati aggiunti come nuove copie. Se la libreria Free supera ora il limite, per le nuove scansioni serve Pro.</string>
+    <string name="encrypted_restore_finished">Ripristino completato. I documenti ripristinati sono stati aggiunti come nuove copie.</string>
+    <string name="encrypted_restore_finished_with_issues">Ripristino completato con alcuni documenti non riusciti. I documenti ripristinati sono stati aggiunti come nuove copie.</string>
     <string name="encrypted_restore_wrong_password">Non è stato possibile sbloccare questo backup. Controlla la password e riprova.</string>
     <string name="encrypted_restore_empty_archive">Questo backup non contiene documenti ripristinabili.</string>
     <string name="encrypted_restore_failed">Ripristino non riuscito. La libreria attuale non è stata sovrascritta.</string>

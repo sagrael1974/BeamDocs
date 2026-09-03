@@ -36,7 +36,7 @@
     <!-- Error Codes used in UI -->
     <string name="error_pro_limit_reached">Mehrseitiges Scannen ist eine PRO-Funktion. Upgrade auf PRO, um mehr Seiten zu scannen.</string>
     <string name="error_no_storage">Nicht genügend Speicherplatz auf dem Gerät. Gib Speicher frei und versuche es erneut.</string>
-    <string name="error_scan_failed">Scan konnte nicht abgeschlossen werden. Versuche es erneut, wenn der Scanner bereit ist.</string>
+    <string name="error_scan_failed">Scan konnte nicht abgeschlossen werden. Versuche es erneut.</string>
     <string name="error_save_failed">PDF konnte nicht gespeichert werden. Es wurde kein neues Dokument hinzugefügt.</string>
     <string name="error_pdf_unreadable">BeamDocs konnte diese PDF nicht lesen. Wähle eine andere PDF; die Originaldatei bleibt unverändert.</string>
     <string name="error_pdf_too_large">Diese PDF ist derzeit zu groß für BeamDocs. Wähle eine kleinere PDF.</string>
@@ -115,7 +115,7 @@
     <string name="back">Zurück</string>
 
     <!-- Error Messages -->
-    <string name="error_file_missing">Die lokale Dokumentdatei ist nicht verfügbar.</string>
+    <string name="error_file_missing">Die Dokumentdatei ist nicht verfügbar.</string>
     <string name="error_load_failed">Dokumente konnten nicht geladen werden.</string>
     <string name="error_rename_failed">Das Dokument konnte nicht umbenannt werden.</string>
     <string name="error_delete_failed">Das Dokument konnte nicht gelöscht werden.</string>
@@ -280,7 +280,7 @@
     <string name="privacy">Datenschutz</string>
     <string name="privacy_summary_desc">Wie BeamDocs deine Dokumente speichert und verarbeitet</string>
     <string name="privacy_beamdocs_title">Deine Dokumente bleiben bei dir</string>
-    <string name="privacy_beamdocs_body_short">Die Abschnitte unten erklären, wo deine Dokumente liegen und wann etwas BeamDocs verlässt.</string>
+    <string name="privacy_beamdocs_body_short">Deine Dokumente, Scans und OCR-Texte bleiben auf diesem Gerät. Unten siehst du, was BeamDocs speichert und wann Dateien die App verlassen.</string>
     <string name="privacy_local_storage">Lokale Speicherung</string>
     <string name="privacy_local_storage_desc">Scans, Vorschaubilder, OCR-Text, Ordner und Smart-Organization-Auswahlen werden im BeamDocs-App-Speicher auf diesem Gerät gespeichert.</string>
     <string name="privacy_no_cloud">Keine Dokumenten-Cloud</string>
@@ -470,8 +470,8 @@
     <string name="encrypted_restore_action">.bdbak wiederherstellen</string>
     <string name="encrypted_restore_password_title">Backup entsperren</string>
     <string name="encrypted_restore_password_body">Gib das Backup-Passwort ein. Wiederhergestellte Dokumente werden als neue Kopien hinzugef&#252;gt.</string>
-    <string name="encrypted_restore_finished">Wiederherstellung abgeschlossen. Dokumente wurden als neue Kopien hinzugef&#252;gt. Wenn deine Free-Bibliothek jetzt &#252;ber dem Limit liegt, brauchst du f&#252;r neue Scans Pro.</string>
-    <string name="encrypted_restore_finished_with_issues">Wiederherstellung mit einigen fehlgeschlagenen Dokumenten abgeschlossen. Dokumente wurden als neue Kopien hinzugef&#252;gt. Wenn deine Free-Bibliothek jetzt &#252;ber dem Limit liegt, brauchst du f&#252;r neue Scans Pro.</string>
+    <string name="encrypted_restore_finished">Wiederherstellung abgeschlossen. Dokumente wurden als neue Kopien hinzugefügt.</string>
+    <string name="encrypted_restore_finished_with_issues">Wiederherstellung mit einigen fehlgeschlagenen Dokumenten abgeschlossen. Dokumente wurden als neue Kopien hinzugefügt.</string>
     <string name="encrypted_restore_wrong_password">Dieses Backup konnte nicht entsperrt werden. Pr&#252;fe das Passwort und versuche es erneut.</string>
     <string name="encrypted_restore_empty_archive">Dieses Backup enth&#228;lt keine wiederherstellbaren Dokumente.</string>
     <string name="encrypted_restore_failed">Wiederherstellung fehlgeschlagen. Die aktuelle Bibliothek wurde nicht &#252;berschrieben.</string>
@@ -527,7 +527,7 @@
     <string name="review_document_name_label">Dokumentname</string>
     <string name="review_folder_label">Ordner</string>
     <string name="review_folder_picker_title">Ordner auswählen</string>
-    <string name="smart_postscan_title">BeamDocs hat einen Namensvorschlag</string>
+    <string name="smart_postscan_title">Vorgeschlagener Dokumentname</string>
     <string name="smart_postscan_banner_body">Vor dem Speichern prüfen.</string>
     <string name="smart_no_strong_suggestion">Kein starker Vorschlag</string>
     <string name="smart_create_folder">Ordner erstellen</string>
@@ -592,7 +592,7 @@
     <string name="folders_unfiled_subtitle">Dokumente zum Zuordnen</string>
     <string name="folders_empty_no_documents_title">Dokumente organisieren</string>
     <string name="folders_empty_with_documents_title">Du hast noch keine Ordner</string>
-    <string name="folders_empty_body">Erstelle einen Ordner, um deine lokale Bibliothek zu organisieren.</string>
+    <string name="folders_empty_body">Erstelle einen Ordner, um deine Dokumente zu ordnen.</string>
     <string name="folders_empty_body_with_documents">Dokumente ohne Ordner bleiben hier sichtbar. Erstelle einen Ordner, wenn du sie organisieren möchtest.</string>
     <string name="folders_empty_create_first_folder">Ersten Ordner erstellen</string>
     <string name="folder_search_placeholder">Ordner und Dokumente suchen</string>

@@ -110,7 +110,7 @@
     <string name="back">Wróć</string>
 
     <!-- Error Messages -->
-    <string name="error_scan_failed">Nie udało się ukończyć skanowania. Spróbuj ponownie, gdy skaner będzie gotowy.</string>
+    <string name="error_scan_failed">Nie udało się ukończyć skanowania. Spróbuj ponownie.</string>
     <string name="error_save_failed">Nie udało się zapisać PDF. Nie dodano nowego dokumentu.</string>
     <string name="error_pdf_unreadable">BeamDocs nie odczytał tego PDF. Wybierz inny PDF; oryginalny plik pozostaje bez zmian.</string>
     <string name="error_pdf_too_large">Ten PDF jest obecnie zbyt duży dla BeamDocs. Wybierz mniejszy PDF.</string>
@@ -131,7 +131,7 @@
     <string name="signature_shrink">Zmniejsz podpis</string>
     <string name="signature_overlay_state">Podpis, strona %1$d, %2$d%% od lewej, %3$d%% od góry</string>
     <string name="signature_importing">Przygotowywanie podpisu…</string>
-    <string name="error_file_missing">Lokalny plik dokumentu jest niedostępny.</string>
+    <string name="error_file_missing">Plik dokumentu jest niedostępny.</string>
     <string name="error_no_storage">Brak wolnego miejsca na urządzeniu. Zwolnij miejsce i spróbuj ponownie.</string>
     <string name="error_load_failed">Nie udało się załadować dokumentów.</string>
     <string name="error_rename_failed">Nie udało się zmienić nazwy dokumentu.</string>
@@ -293,7 +293,7 @@
     <string name="privacy">Prywatność</string>
     <string name="privacy_summary_desc">Jak BeamDocs przechowuje i przetwarza Twoje dokumenty</string>
     <string name="privacy_beamdocs_title">Twoje dokumenty zostają u Ciebie</string>
-    <string name="privacy_beamdocs_body_short">Sekcje poniżej wyjaśniają, gdzie są przechowywane Twoje dokumenty i kiedy cokolwiek opuszcza BeamDocs.</string>
+    <string name="privacy_beamdocs_body_short">Twoje dokumenty, skany i tekst OCR pozostają na tym urządzeniu. Poniżej sprawdzisz, co BeamDocs przechowuje i kiedy pliki opuszczają aplikację.</string>
     <string name="privacy_local_storage">Lokalne przechowywanie</string>
     <string name="privacy_local_storage_desc">Skany, miniatury, tekst OCR, foldery i wybory Smart Organization są zapisywane w pamięci aplikacji BeamDocs na tym urządzeniu.</string>
     <string name="privacy_no_cloud">Brak chmury dokumentów</string>
@@ -488,7 +488,7 @@
     <string name="encrypted_backup_library_too_large">Biblioteka jest za duża, aby zmieścić się w jednej kopii.</string>
     <string name="encrypted_backup_not_enough_space">Za mało wolnego miejsca w pamięci, aby utworzyć kopię. Zwolnij miejsce i spróbuj ponownie.</string>
     <string name="encrypted_backup_folder_unavailable">Brak dostępu do folderu kopii. Wybierz folder ponownie.</string>
-    <string name="encrypted_backup_failed">Tworzenie backupu nie powiodło się. Wybierz inne miejsce i sprawdź dostęp do pamięci.</string>
+    <string name="encrypted_backup_failed">Nie udało się utworzyć kopii zapasowej. Wybierz inne miejsce i sprawdź dostęp do pamięci.</string>
     <string name="encrypted_backup_password_confirm_label">Powtórz hasło</string>
     <string name="encrypted_backup_password_mismatch">Hasła nie są takie same.</string>
     <string name="encrypted_backup_last_never">Nie ma jeszcze kopii.</string>
@@ -498,8 +498,8 @@
     <string name="encrypted_restore_action">Przywróć .bdbak</string>
     <string name="encrypted_restore_password_title">Odblokuj backup</string>
     <string name="encrypted_restore_password_body">Wpisz hasło backupu. Przywrócone dokumenty zostaną dodane jako nowe kopie.</string>
-    <string name="encrypted_restore_finished">Przywracanie zakończone. Dokumenty dodano jako nowe kopie. Jeśli biblioteka przekroczyła limit Free, nowe skany będą wymagać Pro.</string>
-    <string name="encrypted_restore_finished_with_issues">Przywracanie zakończone z błędami części dokumentów. Przywrócone dokumenty dodano jako nowe kopie. Jeśli biblioteka przekroczyła limit Free, nowe skany będą wymagać Pro.</string>
+    <string name="encrypted_restore_finished">Przywracanie zakończone. Dokumenty dodano jako nowe kopie.</string>
+    <string name="encrypted_restore_finished_with_issues">Przywracanie zakończone z błędami części dokumentów. Przywrócone dokumenty dodano jako nowe kopie.</string>
     <string name="encrypted_restore_wrong_password">Nie udało się odblokować tego backupu. Sprawdź hasło i spróbuj ponownie.</string>
     <string name="encrypted_restore_empty_archive">Ten backup nie zawiera dokumentów do przywrócenia.</string>
     <string name="encrypted_restore_failed">Przywracanie kopii nie powiodło się. Obecna biblioteka nie została nadpisana.</string>
@@ -541,7 +541,7 @@
     <string name="review_document_name_label">Nazwa dokumentu</string>
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Wybierz folder</string>
-    <string name="smart_postscan_title">BeamDocs ma sugestię nazwy</string>
+    <string name="smart_postscan_title">Propozycja nazwy dokumentu</string>
     <string name="smart_postscan_banner_body">Sprawdź ją przed zapisaniem.</string>
     <string name="smart_no_strong_suggestion">Brak mocnej propozycji</string>
     <string name="smart_create_folder">Utwórz folder</string>
@@ -606,7 +606,7 @@
     <string name="folders_unfiled_subtitle">Dokumenty do przypisania</string>
     <string name="folders_empty_no_documents_title">Zacznij organizować dokumenty</string>
     <string name="folders_empty_with_documents_title">Nie masz jeszcze folderów</string>
-    <string name="folders_empty_body">Utwórz folder, aby zacząć porządkować lokalną bibliotekę.</string>
+    <string name="folders_empty_body">Utwórz folder, aby uporządkować dokumenty.</string>
     <string name="folders_empty_body_with_documents">Dokumenty bez folderu pozostają widoczne tutaj. Utwórz folder, gdy chcesz je uporządkować.</string>
     <string name="folders_empty_create_first_folder">Utwórz pierwszy folder</string>
     <string name="folder_search_placeholder">Szukaj folderów i dokumentów</string>

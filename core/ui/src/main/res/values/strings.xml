@@ -97,7 +97,7 @@
     <string name="back">Back</string>
 
     <!-- Error Messages -->
-    <string name="error_scan_failed">Could not complete the scan. Try again when the scanner is ready.</string>
+    <string name="error_scan_failed">Could not complete the scan. Try again.</string>
     <string name="error_save_failed">Could not save the PDF. No new document was added.</string>
     <string name="error_pdf_unreadable">BeamDocs could not read this PDF. Choose another PDF; the original file stays unchanged.</string>
     <string name="error_pdf_too_large">This PDF is too large for BeamDocs right now. Choose a smaller PDF.</string>
@@ -118,7 +118,7 @@
     <string name="signature_shrink">Shrink signature</string>
     <string name="signature_overlay_state">Signature, page %1$d, %2$d%% from left, %3$d%% from top</string>
     <string name="signature_importing">Preparing signature…</string>
-    <string name="error_file_missing">The local document file is unavailable.</string>
+    <string name="error_file_missing">The document file is unavailable.</string>
     <string name="error_no_storage">Not enough storage space on your device. Free up space and try again.</string>
     <string name="error_load_failed">Could not load documents.</string>
     <string name="error_rename_failed">Could not rename the document.</string>
@@ -289,7 +289,7 @@
     <string name="privacy">Privacy</string>
     <string name="privacy_summary_desc">How BeamDocs stores and processes your documents</string>
     <string name="privacy_beamdocs_title">Your documents stay with you</string>
-    <string name="privacy_beamdocs_body_short">The sections below explain where your documents are kept and when anything leaves BeamDocs.</string>
+    <string name="privacy_beamdocs_body_short">Your documents, scans and OCR text stay on this device. Below you can check what BeamDocs keeps and when files leave the app.</string>
     <string name="privacy_local_storage">Local storage</string>
     <string name="privacy_local_storage_desc">Scans, thumbnails, OCR text, folders, and Smart Organization choices are stored in BeamDocs app storage on this device.</string>
     <string name="privacy_no_cloud">No document cloud</string>
@@ -489,8 +489,8 @@
     <string name="encrypted_restore_action">Restore .bdbak</string>
     <string name="encrypted_restore_password_title">Unlock backup</string>
     <string name="encrypted_restore_password_body">Enter the backup password. Restored documents are added as new copies.</string>
-    <string name="encrypted_restore_finished">Restore finished. Restored documents were added as new copies. If your Free library is now over its limit, new scans require Pro.</string>
-    <string name="encrypted_restore_finished_with_issues">Restore finished with some failed documents. Restored documents were added as new copies. If your Free library is now over its limit, new scans require Pro.</string>
+    <string name="encrypted_restore_finished">Restore finished. Restored documents were added as new copies.</string>
+    <string name="encrypted_restore_finished_with_issues">Restore finished with some failed documents. Restored documents were added as new copies.</string>
     <string name="encrypted_restore_wrong_password">Could not unlock this backup. Check the password and try again.</string>
     <string name="encrypted_restore_empty_archive">This backup does not contain restorable documents.</string>
     <string name="encrypted_restore_failed">Restore failed. The current library was not overwritten.</string>
@@ -534,7 +534,7 @@
     <string name="review_document_name_label">Document name</string>
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Select folder</string>
-    <string name="smart_postscan_title">BeamDocs has a name suggestion</string>
+    <string name="smart_postscan_title">Suggested document name</string>
     <string name="smart_postscan_banner_body">Review it before saving.</string>
     <string name="smart_no_strong_suggestion">No strong suggestion</string>
     <string name="smart_create_folder">Create folder</string>
@@ -599,7 +599,7 @@
     <string name="folders_unfiled_subtitle">Documents to assign</string>
     <string name="folders_empty_no_documents_title">Start organizing documents</string>
     <string name="folders_empty_with_documents_title">No folders yet</string>
-    <string name="folders_empty_body">Create a folder to start organizing your local library.</string>
+    <string name="folders_empty_body">Create a folder to organize your documents.</string>
     <string name="folders_empty_body_with_documents">Your unfiled documents stay visible here. Create a folder when you are ready to organize them.</string>
     <string name="folders_empty_create_first_folder">Create first folder</string>
     <string name="folder_search_placeholder">Search folders and documents</string>
