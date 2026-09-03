@@ -24,10 +24,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
-import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,17 +42,13 @@ class FolderHubSearchStateHolderTest {
     }
 
     @Test
-    @Suppress("DEPRECATION")
     fun `one character query searches folders only and keeps document search below minimum`() = runTest(dispatcher) {
-        val documentsRepository = documentsRepository(
-            document(id = 1L, fileName = "Invoice One.pdf")
-        )
         val holder = createHolder(
             folders = listOf(
                 folder(id = 10L, name = "Rachunki"),
                 folder(id = 11L, name = "Praca")
             ),
-            documentsRepository = documentsRepository
+            documents = listOf(document(id = 1L, fileName = "Invoice One.pdf"))
         )
         val collection = keepSearchActive(holder)
 
@@ -67,7 +60,6 @@ class FolderHubSearchStateHolderTest {
         assertEquals("r", state.normalizedQuery)
         assertEquals(listOf(10L, 11L), state.folderResults.map { it.id })
         assertEquals(emptyList<Long>(), state.documentResults.map { it.id })
-        verify(documentsRepository, never()).searchDocuments(any(), any())
 
         collection.cancel()
     }
@@ -185,9 +177,9 @@ class FolderHubSearchStateHolderTest {
 
     private fun createHolder(
         folders: List<FolderItem> = emptyList(),
-        documents: List<DocumentItem> = emptyList(),
-        documentsRepository: DocumentsRepository = documentsRepository(*documents.toTypedArray())
+        documents: List<DocumentItem> = emptyList()
     ): FolderHubSearchStateHolder {
+        val documentsRepository = documentsRepository(*documents.toTypedArray())
         val foldersRepository = mock<FoldersRepository>()
         whenever(foldersRepository.getFolders()).thenReturn(MutableStateFlow(folders))
         return FolderHubSearchStateHolder(

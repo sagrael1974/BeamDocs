@@ -767,8 +767,6 @@ private class FakeDocumentsRepository(
     }
     override suspend fun commitPendingDocument(id: Long) = Unit
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
-    @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
-    override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
         documents.value = documents.value.map { document ->
             if (document.id in ids) {

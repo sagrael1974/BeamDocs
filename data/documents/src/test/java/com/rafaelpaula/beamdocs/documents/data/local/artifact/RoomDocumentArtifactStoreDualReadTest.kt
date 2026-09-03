@@ -40,7 +40,6 @@ class RoomDocumentArtifactStoreDualReadTest {
     private val legacyPath = "/data/SecureDocuments/invoice.bdpdf"
 
     private val registry: ArtifactRegistry = mock()
-    private val locatorDao: LegacyArtifactLocatorDao = mock()
     private val escrowDao: ArtifactEscrowDao = mock()
     private val documentStore: SecureDocumentStore = mock()
     private val materialization: ArtifactMaterializationScheduler = mock()
@@ -52,7 +51,7 @@ class RoomDocumentArtifactStoreDualReadTest {
             registry = registry,
             paths = ArtifactStoragePathResolver(registry, documentStore),
             readPaths = ArtifactReadPathResolver(
-                locators = LegacyArtifactLocatorResolver(registry, locatorDao, dispatchers, escrowDao),
+                locators = LegacyArtifactLocatorResolver(registry, escrowDao),
                 materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
                 materialization = materialization
             ),
@@ -136,7 +135,6 @@ class RoomDocumentArtifactStoreDualReadTest {
                 updatedAtMillis = 1L
             )
         )
-        whenever(locatorDao.documentPdf(7L)).thenReturn(null)
 
         assertEquals(
             ArtifactReadResult.Missing,

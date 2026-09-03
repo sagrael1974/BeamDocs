@@ -210,7 +210,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
         documentStore: EncryptedSecureDocumentStore
     ): DocumentsRepositoryImpl {
         val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-        val locators = LegacyArtifactLocatorResolver(registry, database.legacyArtifactLocatorDao(), dispatchers)
+        val locators = LegacyArtifactLocatorResolver(registry)
         val paths = DocumentArtifactPaths(
             locators = locators,
             readPaths = ArtifactReadPathResolver(

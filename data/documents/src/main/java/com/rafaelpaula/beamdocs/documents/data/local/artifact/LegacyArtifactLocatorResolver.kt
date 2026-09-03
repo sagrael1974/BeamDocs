@@ -4,7 +4,6 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
-import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -35,13 +34,12 @@ sealed interface ArtifactLocator {
  *   with refs and a build rolled back to legacy paths read the same database.
  * - [legacyValueOf] reads the private 26 → 27 escrow entry of a `MIGRATION_PENDING` row.
  *
- * **Dispatcher.** [classify] is pure string work and does no IO.
+ * **Dispatcher.** [classify] is pure string work and does no IO; [legacyValueOf] delegates its
+ * single query to Room, which moves it off the caller's thread itself.
  */
 @Singleton
 class LegacyArtifactLocatorResolver @Inject constructor(
     private val registry: ArtifactRegistry,
-    @Suppress("unused") private val locatorDao: LegacyArtifactLocatorDao,
-    @Suppress("unused") private val dispatchers: CoroutineDispatchers,
     private val escrowDao: ArtifactEscrowDao? = null
 ) {
 

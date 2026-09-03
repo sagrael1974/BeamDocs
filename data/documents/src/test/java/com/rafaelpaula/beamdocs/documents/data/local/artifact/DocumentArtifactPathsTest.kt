@@ -4,10 +4,8 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
-import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -19,15 +17,9 @@ class DocumentArtifactPathsTest {
     @Test
     fun `legacy document paths remain readable until artifact materialization finishes`() = runTest {
         val registry: ArtifactRegistry = mock()
-        val locatorDao: LegacyArtifactLocatorDao = mock()
         val store: SecureDocumentStore = mock()
         val scheduler: ArtifactMaterializationScheduler = mock()
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val resolver = LegacyArtifactLocatorResolver(
-            registry = registry,
-            locatorDao = locatorDao,
-            dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
-        )
+        val resolver = LegacyArtifactLocatorResolver(registry = registry)
         val paths = DocumentArtifactPaths(
             locators = resolver,
             readPaths = ArtifactReadPathResolver(
@@ -50,22 +42,12 @@ class DocumentArtifactPathsTest {
     @Test
     fun `ref-shaped inline OCR text without a registry owner remains inline`() = runTest {
         val registry: ArtifactRegistry = mock()
-        val locatorDao: LegacyArtifactLocatorDao = mock()
         val store: SecureDocumentStore = mock()
         val scheduler: ArtifactMaterializationScheduler = mock()
-        val dispatcher = StandardTestDispatcher(testScheduler)
         val paths = DocumentArtifactPaths(
-            locators = LegacyArtifactLocatorResolver(
-                registry = registry,
-                locatorDao = locatorDao,
-                dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
-            ),
+            locators = LegacyArtifactLocatorResolver(registry = registry),
             readPaths = ArtifactReadPathResolver(
-                locators = LegacyArtifactLocatorResolver(
-                    registry = registry,
-                    locatorDao = locatorDao,
-                    dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
-                ),
+                locators = LegacyArtifactLocatorResolver(registry = registry),
                 materializedPaths = ArtifactStoragePathResolver(registry, store),
                 materialization = scheduler
             )

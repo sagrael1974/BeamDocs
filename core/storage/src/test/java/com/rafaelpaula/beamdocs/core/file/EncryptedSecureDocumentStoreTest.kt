@@ -264,7 +264,7 @@ class EncryptedSecureDocumentStoreTest {
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
 
-        val viewerScope = requireNotNull(store.openReadablePdfScope(securePath, ReadablePdfPurpose.PREVIEW_RENDER))
+        val viewerScope = requireNotNull(store.openReadablePdfScope(securePath, ReadablePdfPurpose.VIEWER_SESSION))
         val viewerFile = viewerScope.file
 
         viewerScope.close()
@@ -351,41 +351,6 @@ class EncryptedSecureDocumentStoreTest {
             root.resolve("cache/SecureDocumentRead").list()?.toList().orEmpty()
         )
         verify(cipher, never()).decrypt(any(), any())
-    }
-
-    @Test
-    fun `legacy preview render purpose reuses viewer session cache`() {
-        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
-        val context = mock<Context> {
-            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
-            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
-        }
-        whenever(context.applicationContext).thenReturn(context)
-        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
-        val store = EncryptedSecureDocumentStore(
-            context = context,
-            pdfFileManager = mock(),
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
-        )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
-
-        val legacyScope = requireNotNull(store.openReadablePdfScope(securePath, ReadablePdfPurpose.PREVIEW_RENDER))
-        val legacyPath = legacyScope.file.absolutePath
-        legacyScope.close()
-        val viewerScope = requireNotNull(store.openReadablePdfScope(securePath, ReadablePdfPurpose.VIEWER_SESSION))
-        val viewerPath = viewerScope.file.absolutePath
-        viewerScope.close()
-        val legacyMetadata = readablePdfMaterializeTimingMetadata(
-            durationMs = 3L,
-            purpose = ReadablePdfPurpose.PREVIEW_RENDER,
-            status = "cache_hit",
-            encrypted = true,
-            fileSizeBytes = File(securePath).length()
-        ).asLogString()
-
-        assertEquals(legacyPath, viewerPath)
-        assertTrue(legacyMetadata.contains("purpose=viewer_session"))
-        assertFalse(legacyMetadata.contains("purpose=preview_render"))
     }
 
     @Test

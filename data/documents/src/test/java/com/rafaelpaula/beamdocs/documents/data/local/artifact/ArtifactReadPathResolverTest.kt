@@ -8,10 +8,8 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
-import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -38,18 +36,14 @@ class ArtifactReadPathResolverTest {
     private val materializedPath = "/data/SecureDocuments/$storageKey.bdpdf"
 
     private val registry: ArtifactRegistry = mock()
-    private val locatorDao: LegacyArtifactLocatorDao = mock()
     private val escrowDao: ArtifactEscrowDao = mock()
     private val documentStore: SecureDocumentStore = mock()
     private val materialization: ArtifactMaterializationScheduler = mock()
 
     private fun resolver(scheduler: TestCoroutineScheduler): ArtifactReadPathResolver {
-        val dispatcher = StandardTestDispatcher(scheduler)
         return ArtifactReadPathResolver(
             locators = LegacyArtifactLocatorResolver(
                 registry = registry,
-                locatorDao = locatorDao,
-                dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher),
                 escrowDao = escrowDao
             ),
             materializedPaths = ArtifactStoragePathResolver(registry, documentStore),

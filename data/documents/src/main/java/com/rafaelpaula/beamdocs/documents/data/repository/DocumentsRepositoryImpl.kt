@@ -399,22 +399,6 @@ class DocumentsRepositoryImpl @Inject constructor(
         )
     }
 
-    @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
-    override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> {
-        val tokens = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-        
-        // Use all documents flow and filter in memory for robust multi-word support
-        return dao.getAll().map { list ->
-            list.filter { entity ->
-                tokens.all { token ->
-                    val inFileName = entity.fileName.contains(token, ignoreCase = true)
-                    val inContent = includeContent && entity.extractedText?.contains(token, ignoreCase = true) == true
-                    inFileName || inContent
-                }
-            }.map { it.toDomain() }
-        }
-    }
-
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
         dao.updateDocumentsFolder(ids, folderId)
     }

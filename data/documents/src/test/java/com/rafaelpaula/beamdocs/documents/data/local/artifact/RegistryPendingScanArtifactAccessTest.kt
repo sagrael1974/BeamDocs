@@ -43,7 +43,6 @@ class RegistryPendingScanArtifactAccessTest {
     private val stagedOwner = ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_PDF, SESSION_ID)
 
     private val registry: ArtifactRegistry = mock()
-    private val locatorDao: LegacyArtifactLocatorDao = mock()
     private val escrowDao: ArtifactEscrowDao = mock()
     private val artifactStore: DocumentArtifactStore = mock()
     private val documentStore: SecureDocumentStore = mock()
@@ -51,7 +50,7 @@ class RegistryPendingScanArtifactAccessTest {
     private fun access(scheduler: TestCoroutineScheduler): RegistryPendingScanArtifactAccess {
         val dispatcher = StandardTestDispatcher(scheduler)
         val dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
-        val locators = LegacyArtifactLocatorResolver(registry, locatorDao, dispatchers, escrowDao)
+        val locators = LegacyArtifactLocatorResolver(registry, escrowDao)
         return RegistryPendingScanArtifactAccess(
             registry = registry,
             locators = locators,

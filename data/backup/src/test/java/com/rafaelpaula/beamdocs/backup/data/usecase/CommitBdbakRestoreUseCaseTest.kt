@@ -692,8 +692,6 @@ class CommitBdbakRestoreUseCaseTest {
         override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = unsupported()
         override suspend fun commitPendingDocument(id: Long): Unit = unsupported()
         override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus): Unit = unsupported()
-        @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
-        override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = unsupported()
         override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
         override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
         override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()

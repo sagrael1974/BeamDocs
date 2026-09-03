@@ -1018,11 +1018,7 @@ internal fun readablePdfMaterializeTimingMetadata(
         "dispatcher" to PrivacySafeString.safe("io")
     )
 
-private fun ReadablePdfPurpose.cachePurposeName(): String =
-    when (this) {
-        ReadablePdfPurpose.PREVIEW_RENDER -> ReadablePdfPurpose.VIEWER_SESSION.name.lowercase()
-        else -> name.lowercase()
-    }
+private fun ReadablePdfPurpose.cachePurposeName(): String = name.lowercase()
 
 private fun Long?.toRoundedFileSizeBucket(): String =
     when {

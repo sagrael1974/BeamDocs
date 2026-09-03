@@ -932,8 +932,6 @@ class OcrWorkProcessorTest {
         override suspend fun deleteDocument(id: Long): Unit = unsupported()
         override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = unsupported()
         override suspend fun commitPendingDocument(id: Long): Unit = unsupported()
-        @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
-        override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = unsupported()
         override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
         override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
         override suspend fun updateFavorite(id: Long, isFavorite: Boolean): Unit = unsupported()

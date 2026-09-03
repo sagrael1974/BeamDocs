@@ -24,7 +24,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJour
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
@@ -289,11 +288,7 @@ class PendingScanDocumentRegistrarTest {
      */
     private fun documentArtifactPaths(): DocumentArtifactPaths {
         val registry: ArtifactRegistry = mock()
-        val locators = LegacyArtifactLocatorResolver(
-            registry = registry,
-            locatorDao = mock<LegacyArtifactLocatorDao>(),
-            dispatchers = dispatchers()
-        )
+        val locators = LegacyArtifactLocatorResolver(registry = registry)
         return DocumentArtifactPaths(
             locators,
             ArtifactReadPathResolver(
