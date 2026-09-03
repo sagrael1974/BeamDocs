@@ -226,7 +226,16 @@ data class LegacyDeletionRecoveryReport(
     val retryable: Int,
     val remaining: Int
 ) {
-    val needsRetry: Boolean get() = retryable > 0 || remaining > 0
+    /** Intents this pass took off the table. Quarantined ones are not among them. */
+    val closed: Int get() = deleted + shared + alreadyGone
+
+    /**
+     * Retry while the sweep is still draining. A transient failure always earns another attempt,
+     * and so does a backlog the batch limit cut short. A pass that closed nothing does not: a
+     * quarantined intent stays open by design, so `remaining > 0` on its own would make the worker
+     * come back forever for payloads it has already refused.
+     */
+    val needsRetry: Boolean get() = retryable > 0 || (closed > 0 && remaining > 0)
 
     companion object {
         /** The intent table could not be read: nothing was swept, so a later pass must come back. */
