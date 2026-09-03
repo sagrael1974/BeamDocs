@@ -350,6 +350,15 @@ class DocumentsRepositoryImpl @Inject constructor(
         documentDeleter.delete(id)
     }
 
+    /**
+     * A multi-select is one call, not a loop over [deleteDocument]: the coordinator commits the
+     * whole selection in a single transaction, so a failure leaves every selected document in place
+     * instead of half of them gone.
+     */
+    override suspend fun deleteDocuments(ids: Collection<Long>) = withContext(dispatchers.io) {
+        documentDeleter.delete(ids)
+    }
+
     override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> =
         withContext(dispatchers.io) {
             documentStore.cleanupExpiredCaches()

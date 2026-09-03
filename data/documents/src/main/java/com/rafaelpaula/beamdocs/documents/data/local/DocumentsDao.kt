@@ -78,8 +78,8 @@ interface DocumentsDao {
     @Update
     suspend fun update(entity: DocumentEntity)
 
-    @Query("DELETE FROM documents WHERE id = :id")
-    suspend fun deleteById(id: Long)
+    @Query("DELETE FROM documents WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 
     @Query("SELECT * FROM documents WHERE isPending = 0 AND fileName LIKE '%' || :query || '%' ORDER BY createdAt DESC")
     fun searchByFileName(query: String): Flow<List<DocumentEntity>>

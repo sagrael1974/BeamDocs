@@ -689,6 +689,7 @@ class CommitBdbakRestoreUseCaseTest {
         ): Unit = unsupported()
         override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource): Unit = unsupported()
         override suspend fun deleteDocument(id: Long): Unit = unsupported()
+        override suspend fun deleteDocuments(ids: Collection<Long>): Unit = unsupported()
         override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = unsupported()
         override suspend fun commitPendingDocument(id: Long): Unit = unsupported()
         override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus): Unit = unsupported()

@@ -1759,6 +1759,7 @@ private class FakeDocumentsRepository(
     }
 
     override suspend fun deleteDocument(id: Long) = Unit
+    override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
     override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = emptyList()
     override suspend fun commitPendingDocument(id: Long) {
         commitPendingDocumentCalls += 1

@@ -19,10 +19,17 @@ import javax.inject.Singleton
 interface DocumentDeleter {
     /** Deletes [documentId] and everything it owns. A document that is already gone is a no-op. */
     suspend fun delete(documentId: Long)
+
+    /**
+     * Deletes [documentIds] as one operation. A multi-select is a batch, not a loop: the rows go
+     * in a single transaction, so a failure leaves every document the user selected still there.
+     * Ids that no longer exist are skipped; an empty selection is a no-op.
+     */
+    suspend fun delete(documentIds: Collection<Long>)
 }
 
 /**
- * Deletes one document in the only order that survives a process death.
+ * Deletes documents in the only order that survives a process death.
  *
  * The order it replaces removed the files first and the row second, so a kill in between left a
  * document row pointing at files that were already gone — and nothing anywhere said so. This does
@@ -38,7 +45,7 @@ interface DocumentDeleter {
  *    payload whose transaction never commits is discarded immediately; one that outlives an abrupt
  *    kill is swept later by the bounded orphan cleanup.
  * 3. **The transaction.** The journal rows, the registry transitions, the legacy intents and the
- *    document row land together or not at all.
+ *    document rows land together or not at all — for the whole batch, not per document.
  * 4. **The tail.** Files, in `NonCancellable`. A cancelled caller must not leave half the artifacts
  *    behind, and the `CancellationException` still reaches it afterwards.
  *
@@ -75,28 +82,31 @@ class DocumentDeletionCoordinator internal constructor(
         newIntentId = { UUID.randomUUID().toString() }
     )
 
-    override suspend fun delete(documentId: Long) {
-        val snapshot = snapshots.snapshot(documentId) ?: return
-        val journalIntentId = newIntentId()
-        val prepared = prepareLegacyIntents(snapshot)
+    override suspend fun delete(documentId: Long) = delete(listOf(documentId))
+
+    override suspend fun delete(documentIds: Collection<Long>) {
+        val planned = documentIds.distinct().mapNotNull { id -> plan(id) }
+        if (planned.isEmpty()) return
 
         try {
-            deletionStore.commitDeletion(
-                DocumentDeletionCommit(
-                    documentId = documentId,
-                    journalIntentId = journalIntentId,
-                    typedArtifacts = snapshot.typedArtifacts,
-                    legacyIntents = prepared.map { it.intent }
-                )
-            )
+            deletionStore.commitDeletion(planned.map(PlannedDeletion::commit))
         } catch (failure: Throwable) {
-            // The row is still there, so nothing may claim its artifacts. Take the payloads back
-            // before they can be mistaken for work left by a crash.
-            prepared.forEach { intentStore.discard(it.intent.intentId) }
+            // The rows are still there, so nothing may claim their artifacts. Take every payload
+            // back before it can be mistaken for work left by a crash — including the payloads of
+            // the documents that would have succeeded, because none of them was written.
+            planned.flatMap(PlannedDeletion::prepared)
+                .forEach { intentStore.discard(it.intent.intentId) }
             throw failure
         }
 
-        runTail(snapshot, journalIntentId, prepared.isNotEmpty())
+        runTail(planned)
+    }
+
+    /** Reads what one document owns and writes its payloads, before anything is committed. */
+    private suspend fun plan(documentId: Long): PlannedDeletion? {
+        val snapshot = snapshots.snapshot(documentId) ?: return null
+        val journalIntentId = newIntentId()
+        return PlannedDeletion(snapshot, journalIntentId, prepareLegacyIntents(snapshot))
     }
 
     /**
@@ -121,38 +131,54 @@ class DocumentDeletionCoordinator internal constructor(
         }
 
     /**
-     * The row is already gone, so nothing here may fail the caller. `NonCancellable` is what keeps a
-     * cancelled coroutine from leaving half the artifacts on disk; the journal and the intents cover
-     * the rest if the process dies mid-tail.
+     * The rows are already gone, so nothing here may fail the caller. `NonCancellable` is what keeps
+     * a cancelled coroutine from leaving half the artifacts on disk; the journal and the intents
+     * cover the rest if the process dies mid-tail.
+     *
+     * `runPending()` sweeps every open intent, not this batch's own, so a batch runs it once at the
+     * end rather than once per document.
      */
-    private suspend fun runTail(
-        snapshot: DocumentDeletionSnapshot,
-        journalIntentId: String,
-        hasLegacyWork: Boolean
-    ) {
+    private suspend fun runTail(planned: List<PlannedDeletion>) {
         withContext(NonCancellable) {
-            snapshot.typedArtifacts.forEach { artifact ->
-                // The journal already covers this if we die here; running it now is what makes the
-                // deletion feel immediate instead of waiting for a background pass.
-                runCatching {
-                    journalRecovery.retireReserved(
-                        OpenCommitIntent(
-                            intentId = journalIntentId,
-                            artifactId = artifact.ref.id.value,
-                            kind = artifact.ref.kind.token,
-                            storageKey = artifact.storageKey,
-                            createdAt = 0L
+            planned.forEach { deletion ->
+                deletion.snapshot.typedArtifacts.forEach { artifact ->
+                    // The journal already covers this if we die here; running it now is what makes
+                    // the deletion feel immediate instead of waiting for a background pass.
+                    runCatching {
+                        journalRecovery.retireReserved(
+                            OpenCommitIntent(
+                                intentId = deletion.journalIntentId,
+                                artifactId = artifact.ref.id.value,
+                                kind = artifact.ref.kind.token,
+                                storageKey = artifact.storageKey,
+                                createdAt = 0L
+                            )
                         )
-                    )
+                    }
+                }
+                deletion.snapshot.ocrTextValues.forEach { value ->
+                    runCatching { documentStore.deleteTextArtifact(value) }
                 }
             }
-            snapshot.ocrTextValues.forEach { value ->
-                runCatching { documentStore.deleteTextArtifact(value) }
-            }
-            if (hasLegacyWork) {
+            if (planned.any { it.prepared.isNotEmpty() }) {
                 runCatching { legacyRecovery.runPending() }
             }
         }
+    }
+
+    /** One document's share of the batch: what it owns, and what was written for it up front. */
+    private class PlannedDeletion(
+        val snapshot: DocumentDeletionSnapshot,
+        val journalIntentId: String,
+        val prepared: List<PreparedIntent>
+    ) {
+        val commit: DocumentDeletionCommit
+            get() = DocumentDeletionCommit(
+                documentId = snapshot.documentId,
+                journalIntentId = journalIntentId,
+                typedArtifacts = snapshot.typedArtifacts,
+                legacyIntents = prepared.map { it.intent }
+            )
     }
 
     private class PreparedIntent(val intent: LegacyArtifactDeleteIntent)

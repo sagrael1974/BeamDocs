@@ -61,12 +61,19 @@ class RoomDocumentDeletionStoreTest {
         database.close()
     }
 
+    /**
+     * Most cases here are about one document. The store takes a batch, so they say so once here
+     * rather than wrapping every commit at the call site.
+     */
+    private suspend fun commitOneDeletion(commit: DocumentDeletionCommit) =
+        store.commitDeletion(listOf(commit))
+
     @Test
     fun typedArtifactIsJournalledAndRetiredWhileTheRowDisappears() = runBlocking {
         val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
         val documentId = insertDocument(ref)
 
-        val outcome = store.commitDeletion(
+        val outcome = commitOneDeletion(
             DocumentDeletionCommit(
                 documentId = documentId,
                 journalIntentId = INTENT,
@@ -95,7 +102,7 @@ class RoomDocumentDeletionStoreTest {
                 val ref = registerArtifact(artifactId, sourceState)
                 val documentId = insertDocument(ref)
 
-                val outcome = store.commitDeletion(
+                val outcome = commitOneDeletion(
                     DocumentDeletionCommit(
                         documentId = documentId,
                         journalIntentId = "$INTENT-$index",
@@ -118,7 +125,7 @@ class RoomDocumentDeletionStoreTest {
         val ref = registerArtifact(PDF_ID, ArtifactState.DELETED)
         val documentId = insertDocument(ref)
 
-        val outcome = store.commitDeletion(
+        val outcome = commitOneDeletion(
             DocumentDeletionCommit(
                 documentId = documentId,
                 journalIntentId = INTENT,
@@ -137,7 +144,7 @@ class RoomDocumentDeletionStoreTest {
         val ref = ArtifactKind.DOCUMENT_PDF.refOf(ArtifactId(PDF_ID))
         val documentId = insertDocument(ref)
 
-        val outcome = store.commitDeletion(
+        val outcome = commitOneDeletion(
             DocumentDeletionCommit(
                 documentId = documentId,
                 journalIntentId = INTENT,
@@ -155,7 +162,7 @@ class RoomDocumentDeletionStoreTest {
         val ref = ArtifactKind.DOCUMENT_PDF.refOf(ArtifactId(PDF_ID))
         val documentId = insertDocument(ref)
 
-        store.commitDeletion(
+        commitOneDeletion(
             DocumentDeletionCommit(
                 documentId = documentId,
                 journalIntentId = INTENT,
@@ -190,7 +197,7 @@ class RoomDocumentDeletionStoreTest {
         )
 
         runCatching {
-            store.commitDeletion(
+            commitOneDeletion(
                 DocumentDeletionCommit(
                     documentId = documentId,
                     journalIntentId = INTENT,
@@ -206,6 +213,95 @@ class RoomDocumentDeletionStoreTest {
         assertEquals(
             ArtifactState.AVAILABLE.name,
             database.artifactRegistryDao().getById(PDF_ID)?.state
+        )
+    }
+
+    @Test
+    fun aBatchRemovesEveryRowInOneTransaction() = runBlocking {
+        val first = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
+        val second = registerArtifact(SECOND_PDF_ID, ArtifactState.AVAILABLE)
+        val firstId = insertDocument(first)
+        val secondId = insertDocument(second)
+
+        val outcome = store.commitDeletion(
+            listOf(
+                DocumentDeletionCommit(
+                    documentId = firstId,
+                    journalIntentId = INTENT,
+                    typedArtifacts = listOf(TypedArtifactDeletion(first, STORAGE_KEY)),
+                    legacyIntents = emptyList()
+                ),
+                DocumentDeletionCommit(
+                    documentId = secondId,
+                    journalIntentId = SECOND_INTENT,
+                    typedArtifacts = listOf(TypedArtifactDeletion(second, STORAGE_KEY)),
+                    legacyIntents = emptyList()
+                )
+            )
+        )
+
+        assertEquals(2, outcome.typedArtifactsRetired)
+        assertEquals(0, outcome.unexpectedTransitions)
+        assertNull(database.documentsDao().getById(firstId))
+        assertNull(database.documentsDao().getById(secondId))
+        assertEquals(2, database.artifactCommitJournalDao().openCount())
+        assertEquals(
+            ArtifactState.DELETED.name,
+            database.artifactRegistryDao().getById(PDF_ID)?.state
+        )
+        assertEquals(
+            ArtifactState.DELETED.name,
+            database.artifactRegistryDao().getById(SECOND_PDF_ID)?.state
+        )
+    }
+
+    /**
+     * The case a multi-select used to get wrong. One deletion per document meant a failure on the
+     * second left the first already gone; one transaction means the whole selection survives.
+     */
+    @Test
+    fun aBatchThatFailsOnOneDocumentLeavesEveryOtherRowInPlace() = runBlocking {
+        val first = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
+        val second = registerArtifact(SECOND_PDF_ID, ArtifactState.AVAILABLE)
+        val firstId = insertDocument(first)
+        val secondId = insertDocument(second)
+        // The same intent twice, in the second document: the duplicate insert aborts the batch.
+        val duplicated = LegacyArtifactDeleteIntent(
+            intentId = LEGACY_INTENT,
+            kind = ArtifactKind.DOCUMENT_PDF,
+            artifactId = null
+        )
+
+        runCatching {
+            store.commitDeletion(
+                listOf(
+                    DocumentDeletionCommit(
+                        documentId = firstId,
+                        journalIntentId = INTENT,
+                        typedArtifacts = listOf(TypedArtifactDeletion(first, STORAGE_KEY)),
+                        legacyIntents = emptyList()
+                    ),
+                    DocumentDeletionCommit(
+                        documentId = secondId,
+                        journalIntentId = SECOND_INTENT,
+                        typedArtifacts = listOf(TypedArtifactDeletion(second, STORAGE_KEY)),
+                        legacyIntents = listOf(duplicated, duplicated)
+                    )
+                )
+            )
+        }
+
+        assertNotNull(database.documentsDao().getById(firstId))
+        assertNotNull(database.documentsDao().getById(secondId))
+        assertEquals(0, database.artifactCommitJournalDao().openCount())
+        assertEquals(0, database.legacyArtifactDeleteIntentDao().openCount())
+        assertEquals(
+            ArtifactState.AVAILABLE.name,
+            database.artifactRegistryDao().getById(PDF_ID)?.state
+        )
+        assertEquals(
+            ArtifactState.AVAILABLE.name,
+            database.artifactRegistryDao().getById(SECOND_PDF_ID)?.state
         )
     }
 
@@ -236,8 +332,10 @@ class RoomDocumentDeletionStoreTest {
 
     private companion object {
         const val INTENT = "delete-intent-1"
+        const val SECOND_INTENT = "delete-intent-2"
         const val LEGACY_INTENT = "0123456789abcdef"
         const val PDF_ID = "00000000-0000-4000-8000-000000000001"
+        const val SECOND_PDF_ID = "00000000-0000-4000-8000-000000000002"
         const val STORAGE_KEY = "dpdf/00000000-0000-4000-8000-000000000001"
         const val NOW = 5_000L
     }

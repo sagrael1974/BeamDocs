@@ -65,6 +65,7 @@ interface DocumentsRepository {
     suspend fun renameDocumentWithNameSource(id: Long, newName: String, nameSource: DocumentNameSource)
     suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource)
     suspend fun deleteDocument(id: Long)
+    suspend fun deleteDocuments(ids: Collection<Long>)
     suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long>
     suspend fun commitPendingDocument(id: Long)
     suspend fun commitPendingDocumentWithinLimit(
