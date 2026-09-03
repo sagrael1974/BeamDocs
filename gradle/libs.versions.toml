@@ -100,6 +100,9 @@ androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomato
 # Test
 junit = { group = "junit", name = "junit", version = "4.13.2" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version = "1.2.1" }
+# The instrumentation runner itself. androidx-junit does not bring it, and a module that
+# declares AndroidJUnitRunner without it crashes the whole run before the first test.
+androidx-test-runner = { group = "androidx.test", name = "runner", version = "1.6.2" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version = "3.6.1" }
 mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockito" }
 mockito-kotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", version.ref = "mockitoKotlin" }

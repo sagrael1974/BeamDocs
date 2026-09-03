@@ -10,16 +10,20 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -38,18 +42,44 @@ class BottomNavigationInstrumentedTest {
         BottomNavigationTestRecorder.reset()
     }
 
+    // Every expected label is read from the same resource the bar renders. Spelling them out in
+    // English made the whole class fail on a Polish device, and one of them ("Options") had not
+    // matched the resource in any language for a long time without anything noticing.
+    private val startLabel get() = string(CoreUiR.string.bottom_nav_home)
+    private val foldersLabel get() = string(CoreUiR.string.folders)
+    private val favoritesLabel get() = string(CoreUiR.string.favorites)
+    private val settingsLabel get() = string(CoreUiR.string.settings)
+    private val scanDescription get() = string(CoreUiR.string.cd_scan_fab)
+    private val importPdfLabel get() = string(CoreUiR.string.import_pdf)
+
+    private fun string(id: Int): String = composeRule.activity.getString(id)
+
+    /**
+     * A destination is identifiable either way the bar can draw it. When the four labels do not fit
+     * - a wider language, a larger font scale, a narrower screen - the bar drops to icons and moves
+     * the label onto the icon's description. Asserting on the text alone would call that deliberate
+     * fallback a failure, which is what it did here on a Polish device.
+     */
+    private fun assertDestinationVisible(label: String) {
+        composeRule
+            .onAllNodes(hasText(label) or hasContentDescription(label))
+            .onFirst()
+            .assertIsDisplayed()
+    }
+
     @Test
     fun bottomNavigationRendersFourDestinationsPlusEmbeddedScanAction() {
         composeRule.setContent {
             BottomNavigationTestScene()
         }
 
-        composeRule.onNodeWithText("Start").assertIsDisplayed()
-        composeRule.onNodeWithText("Folders").assertIsDisplayed()
-        composeRule.onNodeWithText("Favorites").assertIsDisplayed()
-        composeRule.onNodeWithText("Options").assertIsDisplayed()
-        composeRule.onNodeWithText("Scan").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Scan document").assertIsDisplayed()
+        assertDestinationVisible(startLabel)
+        assertDestinationVisible(foldersLabel)
+        assertDestinationVisible(favoritesLabel)
+        assertDestinationVisible(settingsLabel)
+        // The scan action carries no label of its own - it is an icon with a description, and that
+        // description is the whole of what a screen reader gets.
+        composeRule.onNodeWithContentDescription(scanDescription).assertIsDisplayed()
     }
 
     @Test
@@ -58,7 +88,7 @@ class BottomNavigationInstrumentedTest {
             BottomNavigationTestScene()
         }
 
-        composeRule.onNodeWithContentDescription("Scan document").performTouchInput {
+        composeRule.onNodeWithContentDescription(scanDescription).performTouchInput {
             click()
         }
 
@@ -72,11 +102,11 @@ class BottomNavigationInstrumentedTest {
             BottomNavigationTestScene()
         }
 
-        composeRule.onNodeWithContentDescription("Scan document").performTouchInput {
+        composeRule.onNodeWithContentDescription(scanDescription).performTouchInput {
             longClick()
         }
 
-        composeRule.onNodeWithText("Import PDF").assertIsDisplayed()
+        composeRule.onNodeWithText(importPdfLabel).assertIsDisplayed()
         assertEquals(0, BottomNavigationTestRecorder.scanClicks.intValue)
         assertEquals(0, BottomNavigationTestRecorder.importClicks.intValue)
     }
@@ -87,18 +117,20 @@ class BottomNavigationInstrumentedTest {
             BottomNavigationTestScene()
         }
 
-        composeRule.runOnIdle {
-            val customActions = composeRule
-                .onNodeWithContentDescription("Scan document")
-                .fetchSemanticsNode()
-                .config
-                .getOrNull(SemanticsActions.CustomActions)
-                .orEmpty()
-            assertEquals(listOf("Import PDF"), customActions.map { it.label })
+        // fetchSemanticsNode synchronizes, so it cannot run inside runOnIdle. Only invoking the
+        // action needs the main thread.
+        val customActions = composeRule
+            .onNodeWithContentDescription(scanDescription)
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsActions.CustomActions)
+            .orEmpty()
+        assertEquals(listOf(importPdfLabel), customActions.map { it.label })
+        composeRule.runOnUiThread {
             assertTrue(customActions.single().action())
         }
 
-        composeRule.onNodeWithText("Import PDF").assertIsDisplayed()
+        composeRule.onNodeWithText(importPdfLabel).assertIsDisplayed()
         assertEquals(0, BottomNavigationTestRecorder.scanClicks.intValue)
         assertEquals(0, BottomNavigationTestRecorder.importClicks.intValue)
     }
@@ -109,14 +141,14 @@ class BottomNavigationInstrumentedTest {
             BottomNavigationTestScene()
         }
 
-        composeRule.onNodeWithContentDescription("Scan document").performTouchInput {
+        composeRule.onNodeWithContentDescription(scanDescription).performTouchInput {
             longClick()
         }
-        composeRule.onNodeWithText("Import PDF").performClick()
+        composeRule.onNodeWithText(importPdfLabel).performClick()
 
         assertEquals(0, BottomNavigationTestRecorder.scanClicks.intValue)
         assertEquals(1, BottomNavigationTestRecorder.importClicks.intValue)
-        composeRule.onAllNodesWithText("Import PDF").assertCountEquals(0)
+        composeRule.onAllNodesWithText(importPdfLabel).assertCountEquals(0)
     }
 
     @Test
@@ -125,16 +157,16 @@ class BottomNavigationInstrumentedTest {
             BottomNavigationTestScene()
         }
 
-        composeRule.onNodeWithContentDescription("Scan document").performTouchInput {
+        composeRule.onNodeWithContentDescription(scanDescription).performTouchInput {
             longClick()
         }
-        composeRule.onNodeWithText("Import PDF").assertIsDisplayed()
+        composeRule.onNodeWithText(importPdfLabel).assertIsDisplayed()
 
         composeRule.runOnIdle {
             BottomNavigationTestRecorder.dismissKey.intValue += 1
         }
 
-        composeRule.onAllNodesWithText("Import PDF").assertCountEquals(0)
+        composeRule.onAllNodesWithText(importPdfLabel).assertCountEquals(0)
         assertEquals(0, BottomNavigationTestRecorder.importClicks.intValue)
     }
 
@@ -144,21 +176,21 @@ class BottomNavigationInstrumentedTest {
             BottomNavigationTestScene(scanEnabled = false)
         }
 
-        composeRule.onNodeWithContentDescription("Scan document").performTouchInput {
+        composeRule.onNodeWithContentDescription(scanDescription).performTouchInput {
             click()
         }
-        composeRule.onNodeWithContentDescription("Scan document").performTouchInput {
+        composeRule.onNodeWithContentDescription(scanDescription).performTouchInput {
             longClick()
         }
 
         val customActions = composeRule
-            .onNodeWithContentDescription("Scan document")
+            .onNodeWithContentDescription(scanDescription)
             .fetchSemanticsNode()
             .config
             .getOrNull(SemanticsActions.CustomActions)
             .orEmpty()
         assertTrue(customActions.isEmpty())
-        composeRule.onAllNodesWithText("Import PDF").assertCountEquals(0)
+        composeRule.onAllNodesWithText(importPdfLabel).assertCountEquals(0)
         assertEquals(0, BottomNavigationTestRecorder.scanClicks.intValue)
         assertEquals(0, BottomNavigationTestRecorder.importClicks.intValue)
     }
