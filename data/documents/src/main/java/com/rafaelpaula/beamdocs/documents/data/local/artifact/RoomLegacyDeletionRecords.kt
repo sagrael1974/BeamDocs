@@ -33,6 +33,11 @@ class RoomLegacyDeletionRecords @Inject constructor(
             )
         }
 
+    override suspend fun markAttempted(intentIds: List<String>, at: Long) {
+        if (intentIds.isEmpty()) return
+        intentDao.markAttempted(intentIds, at)
+    }
+
     override suspend fun openCount(): Int = intentDao.openCount()
 
     override suspend fun allOpenIntentIds(): Set<String> = intentDao.allOpenIntentIds().toSet()

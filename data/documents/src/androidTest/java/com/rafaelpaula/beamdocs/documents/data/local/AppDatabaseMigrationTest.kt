@@ -719,6 +719,51 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate30To31MarksExistingIntentsUnattemptedAndReordersTheIndex() {
+        helper.createDatabase(TEST_DB, 30).apply {
+            execSQL(
+                """
+                INSERT INTO legacy_artifact_delete_intents (intentId, kind, artifactId, createdAt)
+                VALUES ('0123456789abcdef', 'dpdf', NULL, 42)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            31,
+            true,
+            AppDatabase.MIGRATION_30_31
+        )
+
+        // An intent written before the column existed has never been attempted, which is exactly
+        // the order it was already in: ahead of anything a pass has already looked at.
+        db.query(
+            "SELECT lastAttemptAt FROM legacy_artifact_delete_intents WHERE intentId = " +
+                "'0123456789abcdef'"
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0L, cursor.getLong(0))
+        }
+
+        val indexes = mutableSetOf<String>()
+        db.query("PRAGMA index_list(`legacy_artifact_delete_intents`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) {
+                indexes += cursor.getString(nameIndex)
+            }
+        }
+        assertTrue(
+            indexes.contains(
+                "index_legacy_artifact_delete_intents_lastAttemptAt_createdAt"
+            )
+        )
+        // The old index served an order nothing reads any more; leaving it would be dead weight.
+        assertFalse(indexes.contains("index_legacy_artifact_delete_intents_createdAt"))
+    }
+
     private fun SupportSQLiteDatabase.insertVersion27Reminder(
         reminderId: String,
         documentId: Long,

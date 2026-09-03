@@ -87,16 +87,29 @@ class LegacyArtifactDeletionRecovery internal constructor(
         var alreadyGone = 0
         var quarantined = 0
         var retryable = 0
+        val stillOpen = mutableListOf<String>()
 
         records.pending(limit).forEach { intent ->
             when (sweep(intent)) {
                 Outcome.DELETED -> deleted++
                 Outcome.SHARED -> shared++
                 Outcome.ALREADY_GONE -> alreadyGone++
-                Outcome.QUARANTINED -> quarantined++
-                Outcome.RETRYABLE -> retryable++
+                Outcome.QUARANTINED -> {
+                    quarantined++
+                    stillOpen += intent.intentId
+                }
+                Outcome.RETRYABLE -> {
+                    retryable++
+                    stillOpen += intent.intentId
+                }
             }
         }
+
+        // One write for the whole batch, after the sweep rather than inside it: an intent this
+        // pass could not close must not be able to hold the head of the next one. Both outcomes
+        // are marked, because a payload that never becomes readable and a file that never confirms
+        // deleted block the queue in exactly the same way.
+        markAttempted(stillOpen)
 
         return LegacyDeletionRecoveryReport(
             deleted = deleted,
@@ -108,6 +121,21 @@ class LegacyArtifactDeletionRecovery internal constructor(
             orphanPayloadsRemoved = sweepOrphanPayloads(),
             orphanTextArtifactsRemoved = sweepOrphanTextArtifacts(limit)
         )
+    }
+
+    /**
+     * Best-effort ordering mark. It must never fail the pass that earned it: the sweep already
+     * did its work, and a failed mark only costs the next pass its head start.
+     */
+    private suspend fun markAttempted(intentIds: List<String>) {
+        if (intentIds.isEmpty()) return
+        try {
+            records.markAttempted(intentIds, clock())
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            // Intentionally silent: the intents stay open and the next pass retries them anyway.
+        }
     }
 
     /**
@@ -283,6 +311,15 @@ interface LegacyDeletionRecords {
     suspend fun pending(limit: Int): List<OpenLegacyDeletionIntent>
 
     suspend fun openCount(): Int
+
+    /**
+     * Moves the intents a pass could not close behind the ones it never saw.
+     *
+     * They stay open and stay counted -- this is an ordering mark, not a close. Without it the
+     * oldest permanently unclosable intents would fill every batch and no later intent would be
+     * swept again.
+     */
+    suspend fun markAttempted(intentIds: List<String>, at: Long)
 
     suspend fun close(intentId: String): Boolean
 

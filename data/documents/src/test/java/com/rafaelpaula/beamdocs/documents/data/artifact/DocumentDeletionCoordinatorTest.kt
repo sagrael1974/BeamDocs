@@ -282,6 +282,7 @@ class DocumentDeletionCoordinatorTest {
     private class FakeLegacyRecords : LegacyDeletionRecords {
         val open = mutableListOf<OpenLegacyDeletionIntent>()
         override suspend fun pending(limit: Int) = open.take(limit)
+        override suspend fun markAttempted(intentIds: List<String>, at: Long) = Unit
         override suspend fun openCount() = open.size
         override suspend fun allOpenIntentIds() = open.map { it.intentId }.toSet()
 

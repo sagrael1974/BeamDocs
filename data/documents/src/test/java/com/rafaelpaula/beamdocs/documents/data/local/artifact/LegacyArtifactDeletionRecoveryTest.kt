@@ -238,6 +238,40 @@ class LegacyArtifactDeletionRecoveryTest {
 
     private fun pdf(name: String) = File(documents, name).also { it.writeText("pdf") }
 
+    @Test
+    fun `a permanently quarantined intent does not hold the head of the queue`() = runTest {
+        // The older intent can never close; the younger one is an ordinary deletion behind it.
+        prepareUnclosable(STUCK_INTENT, "secret.pdf")
+        records.open += intent(STUCK_INTENT, createdAt = 1L)
+        val pdf = pdf("scan.pdf")
+        prepare(INTENT, pdf)
+        records.open += intent(INTENT, createdAt = 2L)
+
+        // A batch of one is the whole point: it is the smallest queue the head can block.
+        val first = recovery.runPending(limit = 1)
+        assertEquals(1, first.quarantined)
+        assertTrue(pdf.exists())
+
+        val second = recovery.runPending(limit = 1)
+
+        assertEquals(1, second.deleted)
+        assertFalse(pdf.exists())
+        assertEquals(listOf(STUCK_INTENT), records.open.map { it.intentId })
+    }
+
+    @Test
+    fun `marking an unclosable intent leaves it open and counted`() = runTest {
+        prepareUnclosable(STUCK_INTENT, "secret.pdf")
+        records.open += intent(STUCK_INTENT, createdAt = 1L)
+
+        val report = recovery.runPending()
+
+        assertEquals(1, report.quarantined)
+        assertEquals(1, report.remaining)
+        assertEquals(1, records.open.size)
+        assertEquals(setOf(STUCK_INTENT), records.attempts.keys)
+    }
+
     private fun prepare(intentId: String, target: File) {
         assertEquals(
             LegacyDeletionIntentPrepareResult.Prepared,
@@ -247,12 +281,26 @@ class LegacyArtifactDeletionRecoveryTest {
 
     private fun payloadOf(intentId: String) = File(layout.payloadDir(), "$intentId.bdintent")
 
-    private fun intent(intentId: String, artifactId: String? = null) = OpenLegacyDeletionIntent(
+    private fun intent(
+        intentId: String,
+        artifactId: String? = null,
+        createdAt: Long = 0L
+    ) = OpenLegacyDeletionIntent(
         intentId = intentId,
         kind = ArtifactKind.DOCUMENT_PDF.token,
         artifactId = artifactId,
-        createdAt = 0L
+        createdAt = createdAt
     )
+
+    /** An intent that can never close: its target sits outside the roots recovery may touch. */
+    private fun prepareUnclosable(intentId: String, name: String) {
+        val stray = File(outside, name).also { it.writeText("pdf") }
+        val widePolicy = LegacyDeletionTargetPolicy(
+            FakeStorageLayout(listOf(documents, outside), layout.payloadDir(), textArtifacts)
+        )
+        EncryptedLegacyDeletionIntentStore(layout, widePolicy, cipher)
+            .prepare(intentId, stray.absolutePath)
+    }
 
     private fun testDispatchers(): CoroutineDispatchers {
         val dispatcher = UnconfinedTestDispatcher()
@@ -325,14 +373,26 @@ class LegacyArtifactDeletionRecoveryTest {
         assertFalse(report.needsRetry)
     }
 
+    /**
+     * Ordering is part of what is under test, so the fake reproduces the DAO's `ORDER BY
+     * lastAttemptAt ASC, createdAt ASC` rather than handing back insertion order. A fake that
+     * ignored the mark would let the head-of-line case pass on the unfixed code.
+     */
     private class FakeRecords : LegacyDeletionRecords {
         val open = mutableListOf<OpenLegacyDeletionIntent>()
+        val attempts = mutableMapOf<String, Long>()
         val locators = mutableListOf<String>()
         val retired = mutableListOf<String>()
         val escrowDropped = mutableListOf<String>()
         var refuseRetire = false
 
-        override suspend fun pending(limit: Int) = open.take(limit)
+        override suspend fun pending(limit: Int) = open
+            .sortedWith(compareBy({ attempts[it.intentId] ?: 0L }, { it.createdAt }))
+            .take(limit)
+
+        override suspend fun markAttempted(intentIds: List<String>, at: Long) {
+            intentIds.forEach { attempts[it] = at }
+        }
 
         override suspend fun openCount() = open.size
 
@@ -344,8 +404,10 @@ class LegacyArtifactDeletionRecoveryTest {
         override suspend fun existingDocumentIds(candidates: Set<Long>): Set<Long> =
             candidates intersect livingDocumentIds
 
-        override suspend fun close(intentId: String): Boolean =
-            open.removeAll { it.intentId == intentId }
+        override suspend fun close(intentId: String): Boolean {
+            attempts -= intentId
+            return open.removeAll { it.intentId == intentId }
+        }
 
         override suspend fun locatorsNaming(fileName: String): List<String> =
             locators.filter { it.endsWith(fileName) }
@@ -464,6 +526,7 @@ class LegacyArtifactDeletionRecoveryTest {
 
     private companion object {
         const val INTENT = "0123456789abcdef"
+        const val STUCK_INTENT = "fedcba9876543210"
         const val ARTIFACT_ID = "00000000-0000-4000-8000-000000000001"
         const val GRACE_WINDOW = 5L * 60L * 1_000L
     }
