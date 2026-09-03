@@ -59,8 +59,8 @@ switch ($Mode) {
         Run-Step "compile debug Kotlin" {
             Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
         }
-        Run-Step "unit test sources compile" {
-            Run-Gradle @("compileDebugUnitTestKotlin", "compileTestKotlin", "--console=plain")
+        Run-Step "test sources compile" {
+            Run-Gradle @("compileDebugUnitTestKotlin", "compileTestKotlin", "compileDebugAndroidTestKotlin", "--console=plain")
         }
         Run-Step "unit tests, every module" {
             Run-Gradle @("testDebugUnitTest", "test", "--console=plain")
@@ -109,8 +109,8 @@ switch ($Mode) {
         Run-Step "compile debug Kotlin" {
             Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
         }
-        Run-Step "unit test sources compile" {
-            Run-Gradle @("compileDebugUnitTestKotlin", "compileTestKotlin", "--console=plain")
+        Run-Step "test sources compile" {
+            Run-Gradle @("compileDebugUnitTestKotlin", "compileTestKotlin", "compileDebugAndroidTestKotlin", "--console=plain")
         }
         Run-Step "unit tests, every module" {
             Run-Gradle @("testDebugUnitTest", "test", "--console=plain")

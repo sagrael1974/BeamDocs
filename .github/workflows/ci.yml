@@ -68,10 +68,13 @@ jobs:
           ./gradlew --no-daemon :app:testDebugUnitTest
           --tests "com.rafaelpaula.beamdocs.architecture.*" --console=plain
 
-      - name: Compile all unit-test sources
+      - name: Compile all test sources
+        # Instrumentation sources too. Nothing else here compiles them, and an
+        # :app androidTest that stopped compiling stayed broken for weeks
+        # because every gate looked past it.
         run: >-
           ./gradlew --no-daemon compileDebugUnitTestKotlin compileTestKotlin
-          --console=plain
+          compileDebugAndroidTestKotlin --console=plain
 
       - name: Run unit tests in every module
         # GitHub-hosted runners cannot provide stable microbenchmark timing.
