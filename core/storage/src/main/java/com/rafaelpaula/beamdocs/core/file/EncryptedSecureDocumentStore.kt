@@ -10,7 +10,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
 import java.util.UUID
 import javax.inject.Inject
@@ -23,14 +22,17 @@ class EncryptedSecureDocumentStore @Inject constructor(
     private val cipher: DocumentEnvelopeCipher,
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) : SecureDocumentStore, SecureDocumentMigrationStore {
-    private val thumbnailCacheLock = Any()
-    private val readableThumbnailCacheBySecurePath = mutableMapOf<String, File>()
-    private val readableThumbnailLocksBySecurePath = mutableMapOf<String, Any>()
-    private var lastReadableThumbnailCacheCleanupAtMillis = 0L
     private val readablePdfCacheLock = Any()
     private val readablePdfCacheBySecurePath = mutableMapOf<String, ReadablePdfCacheEntry>()
     private val readablePdfInflightBySecurePath = mutableMapOf<String, ReadablePdfInflight>()
     private val migrationJournal = PreparedMigrationJournal(context.filesDir)
+    private val thumbnailCache = ReadableThumbnailCache(
+        cacheDir = context.cacheDir,
+        cipher = cipher,
+        privacyLogger = privacyLogger,
+        ttlMillis = READABLE_CACHE_TTL_MILLIS,
+        cleanupThrottleMillis = READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS
+    )
 
     private val secureDocumentsDir: File
         get() = File(context.filesDir, SECURE_DOCUMENTS_DIR).also { it.mkdirs() }
@@ -38,15 +40,9 @@ class EncryptedSecureDocumentStore @Inject constructor(
     private val readableCacheDir: File
         get() = File(context.cacheDir, READABLE_CACHE_DIR).also { it.mkdirs() }
 
-    private val readableThumbnailCacheDir: File
-        get() = File(context.cacheDir, READABLE_THUMBNAIL_CACHE_DIR).also { it.mkdirs() }
-
     override fun cleanupExpiredCaches() {
         cleanupReadableCache(expiredOnly = true)
-        cleanupReadableThumbnailCache(expiredOnly = true)
-        synchronized(thumbnailCacheLock) {
-            lastReadableThumbnailCacheCleanupAtMillis = System.currentTimeMillis()
-        }
+        thumbnailCache.cleanupExpired()
     }
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? =
@@ -436,21 +432,8 @@ class EncryptedSecureDocumentStore @Inject constructor(
             secureGeneratedThumbnail(plainThumbnail)
         }
 
-    override fun readableThumbnailPath(thumbnailPath: String): String {
-        val startedAt = System.currentTimeMillis()
-        val thumbnailFile = File(thumbnailPath)
-        if (!cipher.isEncrypted(thumbnailFile)) {
-            logThumbnailReadTiming(startedAt, status = "plain_reuse", cacheHit = true)
-            return thumbnailPath
-        }
-        cleanupReadableThumbnailCacheIfDue()
-        reusableReadableThumbnail(thumbnailFile)?.let { readableFile ->
-            logThumbnailReadTiming(startedAt, status = "cache", cacheHit = true)
-            return readableFile.absolutePath
-        }
-        return materializeReadableThumbnailSingleFlight(thumbnailFile, startedAt)
-            ?: thumbnailPath
-    }
+    override fun readableThumbnailPath(thumbnailPath: String): String =
+        thumbnailCache.readablePath(thumbnailPath)
 
     override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? {
         if (text.isBlank()) return null
@@ -517,7 +500,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             .onFailure { privacyLogger.error(SafeErrorCode.of("secure_document_delete_failed")) }
         if (wasSecure) {
             cleanupReadableCacheForDeletedArtifact(file)
-            cleanupReadableThumbnailCacheForDeletedArtifact(file)
+            thumbnailCache.forgetDeletedArtifact(file)
         }
     }
 
@@ -529,7 +512,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
     }
 
     private fun createReusableReadablePdfCacheFile(source: File): File =
-        File(readableCacheDir, "pdf-${source.absolutePath.stableCacheKey()}.pdf")
+        File(readableCacheDir, "pdf-${source.absolutePath.readableCacheKey()}.pdf")
 
     private fun reusableReadablePdfLocked(
         source: File,
@@ -597,61 +580,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
         }
     }
 
-    private fun createReadableThumbnailCacheFile(source: File): File {
-        val safeBase = FileNamingUtils.sanitizePdfFileName(source.nameWithoutExtension)
-            .removeSuffix(".pdf")
-            .ifBlank { "thumbnail" }
-        return File(readableThumbnailCacheDir, "$safeBase-${source.absolutePath.stableCacheKey()}.jpg")
-    }
-
-    private fun reusableReadableThumbnail(source: File): File? {
-        val cutoff = System.currentTimeMillis() - READABLE_CACHE_TTL_MILLIS
-        val cached = synchronized(thumbnailCacheLock) {
-            readableThumbnailCacheBySecurePath[source.absolutePath]
-                ?.takeIf { file -> file.exists() && file.isFile && file.canRead() && file.lastModified() >= cutoff }
-                ?: createReadableThumbnailCacheFile(source)
-                    .takeIf { file -> file.exists() && file.isFile && file.canRead() && file.lastModified() >= cutoff }
-                    ?.also { file -> readableThumbnailCacheBySecurePath[source.absolutePath] = file }
-        } ?: return null
-        cached.setLastModified(System.currentTimeMillis())
-        return cached
-    }
-
-    private fun materializeReadableThumbnailSingleFlight(source: File, startedAt: Long): String? {
-        val lock = synchronized(thumbnailCacheLock) {
-            readableThumbnailLocksBySecurePath.getOrPut(source.absolutePath) { Any() }
-        }
-        synchronized(lock) {
-            reusableReadableThumbnail(source)?.let { readableFile ->
-                logThumbnailReadTiming(startedAt, status = "cache_after_wait", cacheHit = true)
-                return readableFile.absolutePath
-            }
-            val readableFile = createReadableThumbnailCacheFile(source)
-            return runCatching {
-                cipher.decrypt(source, readableFile)
-                readableFile.setLastModified(System.currentTimeMillis())
-                synchronized(thumbnailCacheLock) {
-                    readableThumbnailCacheBySecurePath[source.absolutePath] = readableFile
-                }
-                logThumbnailReadTiming(startedAt, status = "decrypted", cacheHit = false)
-                readableFile.absolutePath
-            }.onFailure {
-                readableFile.delete()
-                synchronized(thumbnailCacheLock) {
-                    readableThumbnailCacheBySecurePath.remove(source.absolutePath)
-                }
-                privacyLogger.error(SafeErrorCode.of("secure_thumbnail_materialize_failed"))
-                logThumbnailReadTiming(startedAt, status = "failed", cacheHit = false)
-            }.also {
-                synchronized(thumbnailCacheLock) {
-                    if (readableThumbnailLocksBySecurePath[source.absolutePath] === lock) {
-                        readableThumbnailLocksBySecurePath.remove(source.absolutePath)
-                    }
-                }
-            }.getOrNull()
-        }
-    }
-
     private fun secureGeneratedThumbnail(plainThumbnailPath: String): String? {
         val plainFile = File(plainThumbnailPath)
         if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) return null
@@ -710,37 +638,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
                 path !in readablePdfCacheBySecurePath && entry.isComplete
             }
         }
-        synchronized(thumbnailCacheLock) {
-            readableThumbnailCacheBySecurePath.entries.removeAll { (_, file) -> !file.exists() }
-            readableThumbnailLocksBySecurePath.entries.removeAll { (path, _) ->
-                path !in readableThumbnailCacheBySecurePath && !File(path).exists()
-            }
-        }
-    }
-
-    private fun cleanupReadableThumbnailCache(expiredOnly: Boolean) {
-        val cutoff = System.currentTimeMillis() - READABLE_CACHE_TTL_MILLIS
-        readableThumbnailCacheDir.listFiles()
-            ?.filter { file ->
-                file.isFile &&
-                    file.extension.equals("jpg", ignoreCase = true) &&
-                    (!expiredOnly || file.lastModified() < cutoff)
-            }
-            ?.forEach { file -> runCatching { file.delete() } }
-    }
-
-    private fun cleanupReadableThumbnailCacheIfDue(nowMillis: Long = System.currentTimeMillis()) {
-        val shouldCleanup = synchronized(thumbnailCacheLock) {
-            if (nowMillis - lastReadableThumbnailCacheCleanupAtMillis >= READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS) {
-                lastReadableThumbnailCacheCleanupAtMillis = nowMillis
-                true
-            } else {
-                false
-            }
-        }
-        if (shouldCleanup) {
-            cleanupReadableThumbnailCache(expiredOnly = true)
-        }
+        thumbnailCache.pruneStaleEntries()
     }
 
     private fun cleanupReadableCacheForDeletedArtifact(source: File) {
@@ -749,19 +647,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
         synchronized(readablePdfCacheLock) {
             readablePdfCacheBySecurePath.remove(source.absolutePath)
             readablePdfInflightBySecurePath.remove(source.absolutePath)
-        }
-    }
-
-    private fun cleanupReadableThumbnailCacheForDeletedArtifact(source: File) {
-        synchronized(thumbnailCacheLock) {
-            readableThumbnailCacheBySecurePath.remove(source.absolutePath)
-                ?.let { file -> runCatching { file.takeIf { it.exists() }?.delete() } }
-            runCatching {
-                createReadableThumbnailCacheFile(source)
-                    .takeIf { file -> file.exists() }
-                    ?.delete()
-            }
-            readableThumbnailLocksBySecurePath.remove(source.absolutePath)
         }
     }
 
@@ -817,22 +702,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
         )
     }
 
-    private fun logThumbnailReadTiming(
-        startedAt: Long,
-        status: String,
-        cacheHit: Boolean
-    ) {
-        privacyLogger.debug(
-            SafeErrorCode.of("secure_thumbnail_read_timing"),
-            PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
-                "status" to PrivacySafeString.safe(status),
-                "cacheHit" to PrivacySafeString.flag(cacheHit),
-                "dispatcher" to PrivacySafeString.safe("io")
-            )
-        )
-    }
-
     private fun createSecureDocumentFile(baseName: String): File {
         val safePdfName = FileNamingUtils.sanitizePdfFileName(baseName)
         val safeBaseName = safePdfName.removeSuffix(".pdf").ifBlank { "document" }
@@ -847,7 +716,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val SECURE_THUMBNAILS_DIR = SecureDocumentNaming.THUMBNAILS_DIRECTORY
         val SECURE_TEXT_ARTIFACTS_DIR = SecureTextArtifactNaming.DIRECTORY
         const val READABLE_CACHE_DIR = "SecureDocumentRead"
-        const val READABLE_THUMBNAIL_CACHE_DIR = "SecureThumbnailRead"
         const val SECURE_DOCUMENT_EXTENSION = "bdpdf"
         const val SECURE_THUMBNAIL_EXTENSION = "bdthumb"
         val SECURE_TEXT_ARTIFACT_EXTENSION = SecureTextArtifactNaming.EXTENSION
@@ -954,9 +822,4 @@ private inline fun <T> traceStorageSection(name: String, block: () -> T): T {
             }
         }
     }
-}
-
-private fun String.stableCacheKey(): String {
-    val digest = MessageDigest.getInstance("SHA-256").digest(toByteArray(Charsets.UTF_8))
-    return digest.take(12).joinToString(separator = "") { byte -> "%02x".format(byte) }
 }

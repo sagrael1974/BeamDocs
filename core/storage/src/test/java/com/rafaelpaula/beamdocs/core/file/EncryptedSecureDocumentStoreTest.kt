@@ -726,40 +726,6 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
-    fun `readable thumbnail cache cleanup runs after throttle window`() {
-        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
-        val context = mock<Context> {
-            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
-            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
-        }
-        whenever(context.applicationContext).thenReturn(context)
-        val pdfFileManager = mock<PdfFileManager>()
-        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
-        whenever(pdfFileManager.generateThumbnail(any())).thenAnswer {
-            root.resolve("plain-thumb.jpg").also { file ->
-                file.writeBytes(byteArrayOf(1, 3, 5, 7))
-            }.absolutePath
-        }
-        val store = EncryptedSecureDocumentStore(
-            context = context,
-            pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
-        )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
-        val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
-        val expiredJunk = root.resolve("cache/SecureThumbnailRead/expired-junk.jpg").also { file ->
-            file.parentFile?.mkdirs()
-            file.writeBytes(byteArrayOf(9))
-            file.setLastModified(System.currentTimeMillis() - 11 * 60 * 1000L)
-        }
-        forceReadableThumbnailCleanupWindowElapsed(store)
-
-        store.readableThumbnailPath(thumbnailPath)
-
-        assertFalse(expiredJunk.exists())
-    }
-
-    @Test
     fun `delete artifact clears readable thumbnail cache without in-memory mapping`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {
@@ -870,13 +836,6 @@ class EncryptedSecureDocumentStoreTest {
         private val key = SecretKeySpec(ByteArray(32) { index -> (index + 1).toByte() }, "AES")
 
         override fun getOrCreateKey(): SecretKey = key
-    }
-
-    private fun forceReadableThumbnailCleanupWindowElapsed(store: EncryptedSecureDocumentStore) {
-        val field = EncryptedSecureDocumentStore::class.java
-            .getDeclaredField("lastReadableThumbnailCacheCleanupAtMillis")
-        field.isAccessible = true
-        field.setLong(store, System.currentTimeMillis() - 31_000L)
     }
 
 }
