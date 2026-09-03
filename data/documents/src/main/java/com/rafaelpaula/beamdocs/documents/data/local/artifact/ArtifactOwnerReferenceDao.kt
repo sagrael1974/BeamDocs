@@ -8,8 +8,8 @@ import androidx.room.Query
  *
  * This is the belt-and-braces half of commit recovery: a journal row that closes transactionally
  * with the owning write should never coexist with an owner reference, and recovery must never
- * delete an artifact a row does own. The columns listed here are exactly the ones
- * [LegacyArtifactLocatorDao] rewrites, so the two stay in step.
+ * delete an artifact a row does own. The columns listed here are exactly the owner columns the
+ * 26 -> 27 upgrade rewrote to refs, so the two stay in step.
  */
 @Dao
 interface ArtifactOwnerReferenceDao {

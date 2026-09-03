@@ -26,7 +26,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerRefer
 import com.rafaelpaula.beamdocs.documents.data.artifact.A4CopyRegistrar
 import com.rafaelpaula.beamdocs.documents.data.artifact.PendingScanDocumentRegistrar
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentDao
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
@@ -197,10 +196,6 @@ object DatabaseModule {
 
     @Provides
     fun provideArtifactRegistryDao(db: AppDatabase): ArtifactRegistryDao = db.artifactRegistryDao()
-
-    @Provides
-    fun provideLegacyArtifactLocatorDao(db: AppDatabase): LegacyArtifactLocatorDao =
-        db.legacyArtifactLocatorDao()
 
     @Provides
     fun provideLegacyArtifactDeleteIntentDao(db: AppDatabase): LegacyArtifactDeleteIntentDao =
