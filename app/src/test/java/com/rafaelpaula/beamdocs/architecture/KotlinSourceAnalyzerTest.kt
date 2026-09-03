@@ -345,6 +345,61 @@ class KotlinSourceAnalyzerTest {
         assertTrue(function.referencedTypes.contains("PendingArtifactLocatorEntity"))
     }
 
+    /**
+     * The shape a call-matching regex cannot see. `ids.forEach(repository::deleteDocument)` deletes
+     * every document in the list and contains no `.deleteDocument(` anywhere in the file.
+     */
+    @Test
+    fun aCallableReferenceIsAMemberUsageWithAReceiver() {
+        val model = analyze(
+            """
+            class Subject(private val repository: Repository) {
+                fun deleteAll(ids: List<Long>) = ids.forEach(repository::deleteDocument)
+            }
+            """
+        )
+
+        val usage = model.memberUsages.single { it.name == "deleteDocument" }
+        assertTrue(usage.isCallableReference)
+        assertEquals("repository", usage.receiver)
+    }
+
+    @Test
+    fun aQualifiedCallKeepsItsReceiverAndABareCallHasNone() {
+        val model = analyze(
+            """
+            class Subject(private val repository: Repository) {
+                suspend fun delete(id: Long) {
+                    repository.deleteDocument(id)
+                    deleteDocument(id)
+                }
+
+                private fun deleteDocument(id: Long) = Unit
+            }
+            """
+        )
+
+        val usages = model.memberUsages.filter { it.name == "deleteDocument" && !it.isCallableReference }
+        assertEquals(listOf("repository", null), usages.map { it.receiver })
+    }
+
+    @Test
+    fun importsAreReportedByFullyQualifiedName() {
+        val model = analyze(
+            """
+            package com.example
+
+            import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+
+            class Subject
+            """
+        )
+
+        assertTrue(
+            "com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository" in model.imports
+        )
+    }
+
     private fun analyze(source: String) =
         KotlinSourceAnalyzer.analyze(sourceKey = "Subject.kt", source = source.trimIndent())
 }

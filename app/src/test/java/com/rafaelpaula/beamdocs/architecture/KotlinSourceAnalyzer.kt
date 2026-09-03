@@ -13,12 +13,14 @@ import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnnotated
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtEscapeStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtPrimaryConstructor
@@ -46,12 +48,70 @@ internal object KotlinSourceAnalyzer {
         val lineStarts = lineStartsOf(normalized)
 
         return KotlinSourceModel(
+            sourceKey = sourceKey,
+            imports = importsIn(file),
             injectedConstructors = injectedConstructorsIn(sourceKey, file),
             composables = composablesIn(sourceKey, file, lineStarts),
             sqlStatements = sqlStatementsIn(sourceKey, file, lineStarts),
             roomFunctions = roomFunctionsIn(sourceKey, file),
+            memberUsages = memberUsagesIn(sourceKey, file, lineStarts),
         )
     }
+
+    private fun importsIn(file: KtFile): Set<String> =
+        file.importDirectives.mapNotNull { it.importedFqName?.asString() }.toSet()
+
+    /**
+     * Every place a named member is *used*: called as `receiver.name(...)` or `name(...)`, and
+     * referenced as `receiver::name` or `::name`.
+     *
+     * The callable reference is the half a text scanner always misses. `ids.forEach(repo::delete)`
+     * calls `delete` on every element and contains no `.delete(` anywhere, so a gate written as a
+     * call-shaped regex reads the file as clean. Both shapes are one usage here, told apart by
+     * [MemberUsage.isCallableReference] for gates that care.
+     *
+     * [MemberUsage.receiver] is source text, not a resolved type -- this analyzer parses, it does
+     * not resolve. A gate that needs to know *which* `deleteDocument` was called cannot learn it
+     * from here and must say so.
+     */
+    private fun memberUsagesIn(
+        sourceKey: String,
+        file: KtFile,
+        lineStarts: List<Int>,
+    ): List<MemberUsage> {
+        val calls = PsiTreeUtil.findChildrenOfType(file, KtCallExpression::class.java)
+            .mapNotNull { call ->
+                val name = (call.calleeExpression as? KtNameReferenceExpression)
+                    ?.getReferencedName()
+                    ?: return@mapNotNull null
+                MemberUsage(
+                    sourceKey = sourceKey,
+                    line = lineOf(call.textRange.startOffset, lineStarts),
+                    name = name,
+                    receiver = receiverTextOf(call),
+                    isCallableReference = false,
+                )
+            }
+        val references =
+            PsiTreeUtil.findChildrenOfType(file, KtCallableReferenceExpression::class.java)
+                .map { reference ->
+                    MemberUsage(
+                        sourceKey = sourceKey,
+                        line = lineOf(reference.textRange.startOffset, lineStarts),
+                        name = reference.callableReference.getReferencedName(),
+                        receiver = reference.receiverExpression?.text,
+                        isCallableReference = true,
+                    )
+                }
+        return calls + references
+    }
+
+    /** The `x` of `x.name(...)`, and nothing for a call with no explicit receiver. */
+    private fun receiverTextOf(call: KtCallExpression): String? =
+        (call.parent as? KtDotQualifiedExpression)
+            ?.takeIf { qualified -> qualified.selectorExpression === call }
+            ?.receiverExpression
+            ?.text
 
     /**
      * Every SQL statement written as a string literal, with its write target resolved.
@@ -276,10 +336,28 @@ internal object KotlinSourceAnalyzer {
 }
 
 internal data class KotlinSourceModel(
+    val sourceKey: String = "",
+    val imports: Set<String> = emptySet(),
     val injectedConstructors: List<InjectedConstructorDeclaration>,
     val composables: List<ComposableDeclaration>,
     val sqlStatements: List<SqlStatementDeclaration> = emptyList(),
     val roomFunctions: List<RoomFunctionDeclaration> = emptyList(),
+    val memberUsages: List<MemberUsage> = emptyList(),
+)
+
+/**
+ * One use of a named member: `receiver.name(...)`, `name(...)`, `receiver::name` or `::name`.
+ *
+ * [receiver] is the source text of the qualifier and `null` when there is none. It is deliberately
+ * not a type: this analyzer parses without resolution, so two different `deleteDocument` members
+ * are indistinguishable here and a gate that needs to tell them apart has to add its own evidence.
+ */
+internal data class MemberUsage(
+    val sourceKey: String,
+    val line: Int,
+    val name: String,
+    val receiver: String?,
+    val isCallableReference: Boolean,
 )
 
 /**
