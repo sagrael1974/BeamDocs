@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.core.file
 
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -154,12 +155,12 @@ class EncryptedLegacyDeletionIntentStoreTest {
     }
 
     @Test
-    fun `sweepOrphans removes a payload no open intent names`() {
+    fun `sweepOrphans removes a payload no open intent names`() = runTest {
         val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
         store.prepare(INTENT_ID, pdf.absolutePath)
         age(payloadFile())
 
-        val sweep = store.sweepOrphans(liveIntentIds = emptySet(), writtenBefore = CUTOFF)
+        val sweep = store.sweepOrphans(liveIntentIds = { emptySet() }, writtenBefore = CUTOFF)
 
         assertEquals(1, sweep.removed)
         assertFalse(payloadFile().exists())
@@ -168,12 +169,12 @@ class EncryptedLegacyDeletionIntentStoreTest {
     }
 
     @Test
-    fun `sweepOrphans keeps a payload an open intent still names`() {
+    fun `sweepOrphans keeps a payload an open intent still names`() = runTest {
         val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
         store.prepare(INTENT_ID, pdf.absolutePath)
         age(payloadFile())
 
-        val sweep = store.sweepOrphans(liveIntentIds = setOf(INTENT_ID), writtenBefore = CUTOFF)
+        val sweep = store.sweepOrphans(liveIntentIds = { setOf(INTENT_ID) }, writtenBefore = CUTOFF)
 
         assertEquals(0, sweep.removed)
         assertTrue(payloadFile().exists())
@@ -181,37 +182,37 @@ class EncryptedLegacyDeletionIntentStoreTest {
 
     /** The window between `prepare` and the transaction that publishes the intent. */
     @Test
-    fun `sweepOrphans keeps a payload younger than the cutoff`() {
+    fun `sweepOrphans keeps a payload younger than the cutoff`() = runTest {
         val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
         store.prepare(INTENT_ID, pdf.absolutePath)
 
-        val sweep = store.sweepOrphans(liveIntentIds = emptySet(), writtenBefore = CUTOFF)
+        val sweep = store.sweepOrphans(liveIntentIds = { emptySet() }, writtenBefore = CUTOFF)
 
         assertEquals(0, sweep.removed)
         assertTrue(payloadFile().exists())
     }
 
     @Test
-    fun `sweepOrphans removes the staging file of an interrupted write`() {
+    fun `sweepOrphans removes the staging file of an interrupted write`() = runTest {
         payloadDir.mkdirs()
         val staging = File(payloadDir, "$INTENT_ID.bdintent.part").also { it.writeText("half") }
         age(staging)
 
-        val sweep = store.sweepOrphans(liveIntentIds = emptySet(), writtenBefore = CUTOFF)
+        val sweep = store.sweepOrphans(liveIntentIds = { emptySet() }, writtenBefore = CUTOFF)
 
         assertEquals(1, sweep.removed)
         assertFalse(staging.exists())
     }
 
     @Test
-    fun `sweepOrphans leaves files it does not recognise alone`() {
+    fun `sweepOrphans leaves files it does not recognise alone`() = runTest {
         payloadDir.mkdirs()
         val foreign = File(payloadDir, "notes.txt").also { it.writeText("x") }
         val malformed = File(payloadDir, "short.bdintent").also { it.writeText("x") }
         age(foreign)
         age(malformed)
 
-        val sweep = store.sweepOrphans(liveIntentIds = emptySet(), writtenBefore = CUTOFF)
+        val sweep = store.sweepOrphans(liveIntentIds = { emptySet() }, writtenBefore = CUTOFF)
 
         assertEquals(0, sweep.removed)
         assertTrue(foreign.exists())
@@ -219,11 +220,39 @@ class EncryptedLegacyDeletionIntentStoreTest {
         assertTrue(malformed.exists())
     }
 
+    /**
+     * The reason [LegacyDeletionIntentStore.sweepOrphans] takes a function and not a set.
+     *
+     * The payload written while the callback runs is aged past the cutoff on purpose, so the grace
+     * window cannot be what saves it. It survives only because the directory was already listed
+     * before the open ids were asked for — which is exactly the intent published in the gap between
+     * `prepare` and the transaction. Read the ids first and this file is an orphan.
+     */
     @Test
-    fun `sweepOrphans reports nothing when the directory was never created`() {
+    fun `sweepOrphans lists the directory before it asks for the open ids`() = runTest {
+        val pdf = File(documents, "scan.pdf").also { it.writeText("pdf") }
+        store.prepare(INTENT_ID, pdf.absolutePath)
+        age(payloadFile())
+
+        val sweep = store.sweepOrphans(
+            liveIntentIds = {
+                store.prepare(LATE_INTENT_ID, pdf.absolutePath)
+                age(File(payloadDir, "$LATE_INTENT_ID.bdintent"))
+                emptySet()
+            },
+            writtenBefore = CUTOFF
+        )
+
+        assertEquals(1, sweep.removed)
+        assertFalse(payloadFile().exists())
+        assertTrue(File(payloadDir, "$LATE_INTENT_ID.bdintent").exists())
+    }
+
+    @Test
+    fun `sweepOrphans reports nothing when the directory was never created`() = runTest {
         assertEquals(
             LegacyDeletionOrphanSweep.NONE,
-            store.sweepOrphans(liveIntentIds = emptySet(), writtenBefore = CUTOFF)
+            store.sweepOrphans(liveIntentIds = { emptySet() }, writtenBefore = CUTOFF)
         )
     }
 
@@ -246,6 +275,7 @@ class EncryptedLegacyDeletionIntentStoreTest {
 
     private companion object {
         const val INTENT_ID = "0123456789abcdef"
+        const val LATE_INTENT_ID = "fedcba9876543210"
 
         /** Well in the past, so a file written by the test is always younger than it. */
         const val CUTOFF = 1_600_000_000_000L

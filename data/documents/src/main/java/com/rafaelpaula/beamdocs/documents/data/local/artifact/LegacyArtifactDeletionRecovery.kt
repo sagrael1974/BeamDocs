@@ -113,19 +113,24 @@ class LegacyArtifactDeletionRecovery internal constructor(
      * well still be in use -- but it is unreachable, and unreachable ciphertext of a path is exactly
      * what should not accumulate in `filesDir`.
      *
-     * Two things keep this off a live payload. The directory is listed before the open ids are
-     * read, so an intent published in between is in the id set even though its file was already on
-     * the list; and nothing younger than [graceWindowMillis] is touched at all, which covers the
-     * window between `prepare` and the commit that publishes it.
+     * Two things keep this off a live payload, and the first one only holds because the store
+     * owns the order: it lists the directory and then calls back for the open ids, so an intent
+     * published in between is in the id set even though its file was already on the list. Reading
+     * the ids here and passing them in would reverse that and leave only the second guard --
+     * nothing younger than [graceWindowMillis] is touched, which covers the window between
+     * `prepare` and the commit that publishes it.
      *
      * Failures here are not reported as retryable. A payload that could not be deleted is house-
      * keeping, not a broken deletion, and it must never be the reason the worker comes back.
      */
     private suspend fun sweepOrphanPayloads(): Int {
         val writtenBefore = clock() - graceWindowMillis
-        val liveIds = records.allOpenIntentIds()
-        return runCatching { intentStore.sweepOrphans(liveIds, writtenBefore).removed }
-            .getOrDefault(0)
+        return runCatching {
+            intentStore.sweepOrphans(
+                liveIntentIds = { records.allOpenIntentIds() },
+                writtenBefore = writtenBefore
+            ).removed
+        }.getOrDefault(0)
     }
 
     private suspend fun sweep(intent: OpenLegacyDeletionIntent): Outcome = try {

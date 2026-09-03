@@ -44,11 +44,19 @@ interface LegacyDeletionIntentStore {
      *
      * [prepare] runs before the deleting transaction, so a crash in between leaves a payload whose
      * intent was never published: nothing will ever read it, and nothing will ever discard it. The
-     * two guards are what keep this from eating a live one. [liveIntentIds] must be read *after*
-     * the payload directory is listed, so an intent published in between is still covered; and
-     * [writtenBefore] holds back anything young enough to belong to a transaction still in flight.
+     * two guards are what keep this from eating a live one.
+     *
+     * [liveIntentIds] is a function rather than a value because the order matters and only the
+     * implementation can hold it: the directory is listed first, and the open ids are read after.
+     * An intent published in between is then in the id set even though its file was already on the
+     * list. Passing the set in would invert that -- the ids would be read before the listing, and
+     * the payload of an intent published in the gap would be an orphan to this pass. [writtenBefore]
+     * would still hold it back, but a documented guard nobody can satisfy is worse than one guard.
      */
-    fun sweepOrphans(liveIntentIds: Set<String>, writtenBefore: Long): LegacyDeletionOrphanSweep
+    suspend fun sweepOrphans(
+        liveIntentIds: suspend () -> Set<String>,
+        writtenBefore: Long
+    ): LegacyDeletionOrphanSweep
 }
 
 /** Counts only, like every other report on this path: a payload name is a locator's shadow. */
@@ -174,18 +182,21 @@ class EncryptedLegacyDeletionIntentStore @Inject constructor(
         runCatching { File(payload.parentFile, payload.name + STAGING_SUFFIX).delete() }
     }
 
-    override fun sweepOrphans(
-        liveIntentIds: Set<String>,
+    override suspend fun sweepOrphans(
+        liveIntentIds: suspend () -> Set<String>,
         writtenBefore: Long
     ): LegacyDeletionOrphanSweep {
         val files = runCatching { layout.payloadDir().listFiles() }.getOrNull()
             ?: return LegacyDeletionOrphanSweep.NONE
+        // Read after the listing, never before: an intent published in the gap has to land in
+        // this set, or its freshly written payload reads as an orphan.
+        val live = liveIntentIds()
 
         var removed = 0
         var failed = 0
         files.forEach { file ->
             val intentId = intentIdOf(file.name) ?: return@forEach
-            if (intentId in liveIntentIds) return@forEach
+            if (intentId in live) return@forEach
             // A file whose age cannot be read is left alone: an unknown age is not an old one.
             val lastModified = runCatching { file.lastModified() }.getOrDefault(0L)
             if (lastModified == 0L || lastModified >= writtenBefore) return@forEach
