@@ -12,3 +12,9 @@ revision plan.
 3. **SAF token/URI boundary** — move the remaining feature-settings conversion
    of a persisted SAF token into the backup/platform boundary without exposing
    a raw URI to feature state or JVM-facing APIs.
+4. **Constructor dependency count** — seven classes sit at the 8/8 injected
+   parameter limit, `DocumentsViewModel` among them. This is a standing rule
+   rather than a task: split one **only** when a concrete slice needs an eighth
+   dependency, never pre-emptively. A class on the `PrivacyLoggingStaticTest`
+   path list must be edited there in the same commit, or the leak patterns stop
+   watching it.
