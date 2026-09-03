@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -10,6 +12,98 @@ plugins {
 val scanPdfOptimizationEnabled = providers.gradleProperty("beamdocs.scanPdfOptimizationEnabled")
     .map(String::toBoolean)
     .orElse(false)
+
+/**
+ * Release signing, resolved once at configuration time.
+ *
+ * Values come from `local.properties` first (gitignored, the developer machine)
+ * and from the environment second (CI). There are exactly three outcomes:
+ *
+ *  1. none of the four values present  -> unsigned build, deliberately. CI has no
+ *     keystore; an unsigned bundle still validates R8, the resource shrinker and
+ *     `src/release`, which is the whole point of building it there.
+ *  2. all four present and the keystore file exists -> signed build.
+ *  3. anything in between, or a named keystore that is not on disk -> hard failure.
+ *     A partially configured signing setup silently producing an unsigned artifact
+ *     is how an unsigned build reaches a store listing.
+ *
+ * Nothing read is ever echoed. A failure message names the *keys* involved -
+ * never a value, and never the resolved keystore path, which carries the
+ * account name.
+ */
+private object SigningKeys {
+    const val STORE_FILE = "beamdocs.signing.storeFile"
+    const val STORE_PASSWORD = "beamdocs.signing.storePassword"
+    const val KEY_ALIAS = "beamdocs.signing.keyAlias"
+    const val KEY_PASSWORD = "beamdocs.signing.keyPassword"
+
+    val all = listOf(STORE_FILE, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)
+
+    /** `beamdocs.signing.storeFile` -> `BEAMDOCS_SIGNING_STORE_FILE`. */
+    fun envNameOf(key: String): String = key
+        .replace(".", "_")
+        .replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "_")
+        .uppercase()
+}
+
+class ReleaseSigning(
+    val storeFile: File,
+    val storePassword: String,
+    val keyAlias: String,
+    val keyPassword: String,
+)
+
+val localProperties: Map<String, String> = run {
+    val file = rootProject.file("local.properties")
+    if (!file.isFile) return@run emptyMap()
+    val properties = Properties()
+    file.inputStream().use(properties::load)
+    properties.stringPropertyNames().associateWith(properties::getProperty)
+}
+
+fun signingValueOf(key: String): String? =
+    (localProperties[key] ?: System.getenv(SigningKeys.envNameOf(key)))
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+val releaseSigning: ReleaseSigning? = run {
+    val values = SigningKeys.all.associateWith(::signingValueOf)
+    val missing = values.filterValues { it == null }.keys
+
+    // Mode 1: nothing configured at all.
+    if (missing.size == SigningKeys.all.size) return@run null
+
+    // Mode 3a: partial configuration.
+    if (missing.isNotEmpty()) {
+        throw GradleException(
+            "Release signing is only partially configured. Missing: " +
+                missing.sorted().joinToString(", ") +
+                ". Set every value in local.properties (or as " +
+                missing.sorted().joinToString(", ") { SigningKeys.envNameOf(it) } +
+                "), or none of them for a deliberately unsigned build."
+        )
+    }
+
+    val storeFile = rootProject.file(values.getValue(SigningKeys.STORE_FILE)!!)
+    // Mode 3b: a keystore was named but is not there. The resolved path is not
+    // printed - it carries the account name, and the project bans file paths in
+    // logs. The developer supplied the value and can read it back themselves.
+    if (!storeFile.isFile) {
+        throw GradleException(
+            "Release signing names a keystore that is not on disk. Check " +
+                "${SigningKeys.STORE_FILE}; a relative value resolves against " +
+                "the repository root."
+        )
+    }
+
+    // Mode 2.
+    ReleaseSigning(
+        storeFile = storeFile,
+        storePassword = values.getValue(SigningKeys.STORE_PASSWORD)!!,
+        keyAlias = values.getValue(SigningKeys.KEY_ALIAS)!!,
+        keyPassword = values.getValue(SigningKeys.KEY_PASSWORD)!!,
+    )
+}
 
 android {
     namespace = "com.rafaelpaula.beamdocs"
@@ -24,6 +118,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        releaseSigning?.let { signing ->
+            create("release") {
+                storeFile = signing.storeFile
+                storePassword = signing.storePassword
+                keyAlias = signing.keyAlias
+                keyPassword = signing.keyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField(
@@ -33,6 +138,8 @@ android {
             )
         }
         release {
+            // Absent in mode 1 - an unsigned validation bundle, on purpose.
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             buildConfigField("boolean", "SCAN_PDF_OPTIMIZATION_ENABLED", "false")

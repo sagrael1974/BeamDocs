@@ -46,11 +46,38 @@ Assemble debug APK:
 .\gradlew.bat :app:assembleDebug --console=plain
 ```
 
-Release candidate build check:
+Release candidate build check. Use `bundleRelease`, not `assembleRelease`: the
+App Bundle is the shipping artifact, and it is what runs R8 and the resource
+shrinker over the real output.
 
 ```powershell
-.\gradlew.bat :app:assembleRelease --console=plain
+.\gradlew.bat :app:bundleRelease --console=plain
 ```
+
+### Release signing
+
+`signingConfigs` in `app/build.gradle.kts` reads four values, from
+`local.properties` first and the environment second:
+
+| `local.properties` key | Environment variable |
+|---|---|
+| `beamdocs.signing.storeFile` | `BEAMDOCS_SIGNING_STORE_FILE` |
+| `beamdocs.signing.storePassword` | `BEAMDOCS_SIGNING_STORE_PASSWORD` |
+| `beamdocs.signing.keyAlias` | `BEAMDOCS_SIGNING_KEY_ALIAS` |
+| `beamdocs.signing.keyPassword` | `BEAMDOCS_SIGNING_KEY_PASSWORD` |
+
+`storeFile` resolves relative to the repository root. There are three outcomes
+and no fourth:
+
+1. **None of the four set** - unsigned bundle, on purpose. This is what CI does.
+   An unsigned bundle still validates R8, the shrinker and `src/release`.
+2. **All four set and the keystore exists** - signed bundle.
+3. **Anything partial, or a keystore named but not on disk** - the build fails
+   at configuration time with a message naming the missing keys. It never
+   degrades quietly to an unsigned artifact.
+
+`local.properties`, `*.jks` and `*.keystore` are gitignored. Do not put the
+keystore or any of these values into the repository, CI secrets or a log.
 
 ## Tests
 
@@ -139,7 +166,9 @@ Privacy/security gate:
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode privacy
 ```
 
-Release-oriented gate:
+Release-oriented gate. Runs the billing boundary tests, `:app:lintRelease` and
+`:app:bundleRelease` - the only local gate that exercises R8 and the resource
+shrinker. `-Mode all` deliberately leaves release out; it is the slow one.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode release

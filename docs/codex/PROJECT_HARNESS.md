@@ -46,7 +46,27 @@ powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode release
 
 The script is intentionally conservative. If it cannot run a check because a
 device or release signing setup is missing, report that explicitly instead of
-claiming the gate passed.
+claiming the gate passed. `-Mode release` still succeeds without a keystore: it
+produces an unsigned bundle by design. See *Release signing* in
+`docs/codex/COMMANDS.md`.
+
+## Continuous Integration
+
+Two workflows, with different jobs:
+
+- `.github/workflows/ci.yml` (`verify`) - runs for pushes to `main` and for pull
+  requests based on `main` or on `codex/**`, so a stacked PR is covered too.
+  It checks the pushed range with `git diff --check`, the architecture gates,
+  every module's unit tests, `:app:lintDebug`, and `:app:compileReleaseKotlin`
+  plus `:app:lintRelease`. It does **not** run R8 or the shrinker.
+- `.github/workflows/release-verify.yml` (`bundle`) - `:app:bundleRelease`, the
+  only place R8 and the resource shrinker run. Triggered by pull requests based
+  on `release-candidate`, by `workflow_dispatch`, and nightly. Only the
+  PR-triggered run can ever be a required check; the nightly build is an extra
+  net, not a gate.
+
+There is no branch protection on this repository (private repo, free plan), so a
+green `mergeStateStatus` says nothing about CI. Check the run before merging.
 
 ## Dirty Tree Discipline
 

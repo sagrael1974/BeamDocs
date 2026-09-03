@@ -1,8 +1,15 @@
 name: Android CI
 
 on:
+  # `branches` filters the *base* of the pull request. Without codex/**, a
+  # stacked PR based on an unmerged codex branch never ran CI at all - which is
+  # how four PRs reached main on the strength of a single push run.
+  # Deliberately not added to `push`: a full verify job on every codex commit
+  # costs ~20 minutes each and proves nothing the PR run does not.
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - "codex/**"
   push:
     branches: [main]
   workflow_dispatch:
@@ -23,6 +30,22 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          # git diff --check below needs the base commit, not just the tip.
+          fetch-depth: 0
+
+      # A bare `git diff --check` would compare the working tree against the
+      # index and always pass on a fresh checkout. Check the pushed range
+      # instead, so trailing whitespace and conflict markers actually fail.
+      - name: Check for whitespace errors
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "No base commit for this event; skipping the range check."
+            exit 0
+          fi
+          git diff --check "$BASE_SHA...HEAD"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -55,3 +78,11 @@ jobs:
 
       - name: Run Android lint
         run: ./gradlew --no-daemon :app:lintDebug --console=plain
+
+      # Compiles src/release and lints the release variant. This is NOT an R8 or
+      # shrinker gate: neither task runs minification. The release bundle is
+      # built by the release-verify workflow instead.
+      - name: Compile and lint the release variant
+        run: >-
+          ./gradlew --no-daemon :app:compileReleaseKotlin :app:lintRelease
+          --console=plain

@@ -89,8 +89,14 @@ switch ($Mode) {
         Run-Step "release billing boundary tests" {
             Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.billing.*", "--console=plain")
         }
-        Run-Step "assemble release" {
-            Run-Gradle @(":app:assembleRelease", "--console=plain")
+        Run-Step "lint release variant" {
+            Run-Gradle @(":app:lintRelease", "--console=plain")
+        }
+        Run-Step "bundle release" {
+            # bundleRelease, not assembleRelease: the App Bundle is what ships,
+            # and it is the only local task that runs R8 and the resource
+            # shrinker over the real release artifact.
+            Run-Gradle @(":app:bundleRelease", "--console=plain")
         }
     }
     "all" {
