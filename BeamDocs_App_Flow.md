@@ -222,6 +222,10 @@ Selection mode:
 - replace the normal bottom shell with a bulk-action bar in the same full-width
   bottom position as bottom navigation; do not repeat the selected count there
 - Delete stays protected by confirmation or undo behavior
+- a bulk delete is one transaction: either every selected document is removed
+  or none is. A failure leaves the whole selection in place rather than a
+  prefix of it deleted, and OCR work is cancelled for every selected document
+  before anything is written (2026-09-03)
 
 ### Ulubione
 

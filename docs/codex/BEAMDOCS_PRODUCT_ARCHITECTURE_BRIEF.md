@@ -217,8 +217,10 @@ Current audit posture as of 2026-06-22:
 - `app/src/main/java/com/rafaelpaula/beamdocs/navigation/NavGraph.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppDestinations.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/navigation/ScanReviewTransitionPolicy.kt`
-- `app/src/main/java/com/rafaelpaula/beamdocs/core/di/AppModule.kt`
-- `app/src/main/java/com/rafaelpaula/beamdocs/core/di/BillingModule.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/core/di/` — seven thematic Hilt
+  modules (`DatabaseModule`, `PlatformModule`, `RepositoryModule`,
+  `ArtifactModule`, `SecureStorageModule`, `SchedulerModule`, `OcrScanModule`)
+  plus `BillingModule`
 
 Review focus: route ownership, scan handoff state, DI boundaries, worker wiring,
 release-safe billing, and no feature/data leakage into the app shell beyond

@@ -1014,7 +1014,7 @@ Istnieje już `SmartSuggestionUiPolicyTest` ([`ui/document-contract/src/test/...
 **Ustalenie: projekt nie ma żadnego mechanizmu feature flag ani remote config.**
 
 - Brak Firebase Remote Config i jakiejkolwiek innej warstwy zdalnej konfiguracji.
-- Jedyny precedens flagi produktowej to `buildConfigField` w [`app/build.gradle.kts:28,37`](../../app/build.gradle.kts) — `SCAN_PDF_OPTIMIZATION_ENABLED`, wpięte w [`AppModule.kt:185`](../../app/src/main/java/com/rafaelpaula/beamdocs/core/di/AppModule.kt) jako `BuildConfig.DEBUG && BuildConfig.SCAN_PDF_OPTIMIZATION_ENABLED`, czyli flaga *debugowa*, nie produkcyjna.
+- Jedyny precedens flagi produktowej to `buildConfigField` w [`app/build.gradle.kts:28,37`](../../app/build.gradle.kts) — `SCAN_PDF_OPTIMIZATION_ENABLED`, wpięte w [`OcrScanModule.kt`](../../app/src/main/java/com/rafaelpaula/beamdocs/core/di/OcrScanModule.kt) (`provideScanPdfOptimizationPolicy`) jako `BuildConfig.DEBUG && BuildConfig.SCAN_PDF_OPTIMIZATION_ENABLED`, czyli flaga *debugowa*, nie produkcyjna.
 - `buildConfig = true` mają tylko `:app`, `:core:ui` i `:data:backup`. **`:feature:postscan` nie ma go włączonego** — użycie `BuildConfig` tam wymagałoby zmiany w `build.gradle.kts`.
 
 **Rozstrzygnięcie:** Slice 5 §2 realizuje przełącznik jako `const val` w `PostScanAutoApplyPolicy.kt`. To najprostsza opcja i nie wymaga dotykania Gradle'a.
