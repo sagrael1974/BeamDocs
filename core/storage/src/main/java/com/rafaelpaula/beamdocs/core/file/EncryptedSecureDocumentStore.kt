@@ -1010,15 +1010,13 @@ internal fun readablePdfMaterializeTimingMetadata(
 ): PrivacyMetadata =
     PrivacyMetadata.of(
         "durationMs" to PrivacySafeString.count(durationMs),
-        "purpose" to PrivacySafeString.safe(purpose.cachePurposeName()),
+        "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
         "status" to PrivacySafeString.safe(status),
         "encrypted" to PrivacySafeString.flag(encrypted),
         "fileSizeBucket" to PrivacySafeString.safe(fileSizeBytes.toRoundedFileSizeBucket()),
         "pageCount" to PrivacySafeString.count(pageCount ?: 0),
         "dispatcher" to PrivacySafeString.safe("io")
     )
-
-private fun ReadablePdfPurpose.cachePurposeName(): String = name.lowercase()
 
 private fun Long?.toRoundedFileSizeBucket(): String =
     when {
