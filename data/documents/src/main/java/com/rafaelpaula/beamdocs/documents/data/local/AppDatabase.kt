@@ -37,7 +37,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingSmartSummar
         PendingSmartSummaryCleanupEntity::class,
         LegacyArtifactDeleteIntentEntity::class
     ],
-    version = 30,
+    version = 31,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -575,6 +575,36 @@ abstract class AppDatabase : RoomDatabase() {
                     "CREATE INDEX IF NOT EXISTS " +
                         "`index_legacy_artifact_delete_intents_createdAt` " +
                         "ON `legacy_artifact_delete_intents` (`createdAt`)"
+                )
+            }
+        }
+
+        /**
+         * Gives every open deletion intent an attempt mark and reorders the queue around it.
+         *
+         * Recovery leaves an intent open whenever it cannot finish -- a corrupt payload, a target
+         * outside the allowed roots, a key that is not available. Those intents were read oldest
+         * first, so a few that can never close would fill every batch and no intent written after
+         * them would be swept again. The new column records when a pass last looked at an intent;
+         * `0` for every existing row means none has been attempted yet, which is the order they
+         * were already in.
+         *
+         * The `createdAt` index goes with it. Nothing reads `createdAt` on its own any more, and
+         * the composite index is what the new order needs.
+         */
+        val MIGRATION_30_31 = object : Migration(30, 31) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `legacy_artifact_delete_intents` " +
+                        "ADD COLUMN `lastAttemptAt` INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "DROP INDEX IF EXISTS `index_legacy_artifact_delete_intents_createdAt`"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS " +
+                        "`index_legacy_artifact_delete_intents_lastAttemptAt_createdAt` " +
+                        "ON `legacy_artifact_delete_intents` (`lastAttemptAt`, `createdAt`)"
                 )
             }
         }
