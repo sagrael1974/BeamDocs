@@ -1,0 +1,110 @@
+package com.rafaelpaula.beamdocs.core.di
+
+import com.rafaelpaula.beamdocs.backup.domain.BackupSnapshotRepository
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionCreator
+import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.RestoredWorkspaceRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.staging.DataPendingScanSessionCreator
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
+import com.rafaelpaula.beamdocs.settings.data.DataStoreSettingsRepository
+import com.rafaelpaula.beamdocs.settings.data.DataStoreSmartNamingShadowStatsRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+/**
+ * Repository and settings contracts bound to their implementations. Artifact and
+ * storage plumbing lives in [ArtifactModule] and [SecureStorageModule]; anything
+ * that schedules work lives in [SchedulerModule].
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentsRepository(
+        impl: DocumentsRepositoryImpl
+    ): DocumentsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFoldersRepository(
+        impl: FoldersRepositoryImpl
+    ): FoldersRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBackupSnapshotRepository(
+        impl: BackupSnapshotRepositoryImpl
+    ): BackupSnapshotRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentRemindersRepository(
+        impl: DocumentRemindersRepositoryImpl
+    ): DocumentRemindersRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindRestoredWorkspaceRepository(
+        impl: RestoredWorkspaceRepositoryImpl
+    ): RestoredWorkspaceRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCorrectionMemoryRepository(
+        impl: CorrectionMemoryRepositoryImpl
+    ): CorrectionMemoryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPendingScanSessionRepository(
+        impl: PendingScanSessionRepositoryImpl
+    ): PendingScanSessionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPendingScanSessionCreator(
+        impl: DataPendingScanSessionCreator
+    ): PendingScanSessionCreator
+
+    @Binds
+    @Singleton
+    abstract fun bindStringResourceProvider(
+        impl: com.rafaelpaula.beamdocs.core.common.StringResourceProviderImpl
+    ): com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentSettingsRepository(
+        impl: DataStoreSettingsRepository
+    ): DocumentSettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSettingsRepository(
+        impl: DataStoreSettingsRepository
+    ): SettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSmartNamingShadowStatsRepository(
+        impl: DataStoreSmartNamingShadowStatsRepository
+    ): SmartNamingShadowStatsRepository
+}
