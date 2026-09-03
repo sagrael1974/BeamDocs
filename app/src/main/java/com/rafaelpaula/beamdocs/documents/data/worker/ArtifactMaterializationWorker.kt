@@ -72,6 +72,7 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
         const val KEY_LEGACY_DELETIONS_QUARANTINED = "legacy_deletions_quarantined"
         const val KEY_LEGACY_DELETION_INTENTS_OPEN = "legacy_deletion_intents_open"
         const val KEY_LEGACY_ORPHAN_PAYLOADS_REMOVED = "legacy_orphan_payloads_removed"
+        const val KEY_LEGACY_ORPHAN_TEXT_ARTIFACTS_REMOVED = "legacy_orphan_text_artifacts_removed"
         const val KEY_SMART_SUMMARIES_DELETED = "smart_summaries_deleted"
         const val KEY_SMART_SUMMARIES_FAILED = "smart_summaries_failed"
         private const val BACKOFF_SECONDS = 30L
@@ -103,6 +104,8 @@ internal object ArtifactMaterializationWorkerResultPolicy {
             ArtifactMaterializationWorker.KEY_LEGACY_DELETION_INTENTS_OPEN to legacyDeletions.remaining,
             ArtifactMaterializationWorker.KEY_LEGACY_ORPHAN_PAYLOADS_REMOVED to
                 legacyDeletions.orphanPayloadsRemoved,
+            ArtifactMaterializationWorker.KEY_LEGACY_ORPHAN_TEXT_ARTIFACTS_REMOVED to
+                legacyDeletions.orphanTextArtifactsRemoved,
             ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_DELETED to smartSummaryCleanup.deleted,
             ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_FAILED to smartSummaryCleanup.failed
         )

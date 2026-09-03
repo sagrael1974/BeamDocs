@@ -20,6 +20,15 @@ interface LegacyDeletionStorageLayout {
 
     /** Directory holding encrypted deletion-intent payloads. */
     fun payloadDir(): File
+
+    /**
+     * Directory holding encrypted OCR text artifacts.
+     *
+     * Deliberately not one of [legacyRoots]: a stored locator may never resolve into it, and
+     * that stays true. The orphan sweep reaches these files by listing this directory and
+     * reading the owner out of each name, never by following a value out of the database.
+     */
+    fun textArtifactDir(): File
 }
 
 @Singleton
@@ -41,6 +50,9 @@ class AndroidLegacyDeletionStorageLayout @Inject constructor(
     )
 
     override fun payloadDir(): File = File(context.filesDir, PAYLOAD_DIR)
+
+    override fun textArtifactDir(): File =
+        File(context.filesDir, SecureTextArtifactNaming.DIRECTORY)
 
     private companion object {
         const val PAYLOAD_DIR = "LegacyDeletionIntents"

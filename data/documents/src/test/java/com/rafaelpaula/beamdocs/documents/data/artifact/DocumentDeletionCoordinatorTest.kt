@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedLegacyDeletionIntentStore
+import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
@@ -72,6 +73,7 @@ class DocumentDeletionCoordinatorTest {
             intentStore = intentStore,
             targetPolicy = policy,
             documentStore = documentStore,
+            orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout),
             dispatchers = dispatchers()
         ),
         documentStore = documentStore,
@@ -220,6 +222,7 @@ class DocumentDeletionCoordinatorTest {
     ) : LegacyDeletionStorageLayout {
         override fun legacyRoots(): List<File> = roots
         override fun payloadDir(): File = payloads
+        override fun textArtifactDir(): File = File(payloads.parentFile, "SecureTextArtifacts")
     }
 
     private class FakeSnapshots : DocumentDeletionSnapshotReader {
@@ -281,6 +284,8 @@ class DocumentDeletionCoordinatorTest {
         override suspend fun pending(limit: Int) = open.take(limit)
         override suspend fun openCount() = open.size
         override suspend fun allOpenIntentIds() = open.map { it.intentId }.toSet()
+
+        override suspend fun existingDocumentIds(candidates: Set<Long>): Set<Long> = candidates
         override suspend fun close(intentId: String) = open.removeAll { it.intentId == intentId }
         override suspend fun locatorsNaming(fileName: String) = emptyList<String>()
         override suspend fun retireMigrationPending(artifactId: String, kind: ArtifactKind) = true

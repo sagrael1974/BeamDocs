@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedLegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentPrepareResult
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
+import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
@@ -36,14 +37,17 @@ class LegacyArtifactDeletionRecoveryTest {
     private val root = Files.createTempDirectory("beamdocs-legacy-recovery").toFile()
     private val documents = File(root, "Documents").also { it.mkdirs() }
     private val outside = File(root, "Outside").also { it.mkdirs() }
+    private val textArtifacts = File(root, "SecureTextArtifacts").also { it.mkdirs() }
     private val layout = FakeStorageLayout(
         legacyRoots = listOf(documents),
-        payloadDir = File(root, "LegacyDeletionIntents")
+        payloadDir = File(root, "LegacyDeletionIntents"),
+        textArtifactDir = textArtifacts
     )
     private val policy = LegacyDeletionTargetPolicy(layout)
     private val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
     private val intentStore = EncryptedLegacyDeletionIntentStore(layout, policy, cipher)
     private val records = FakeRecords()
+    private val orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout)
     private val documentStore = FakeDocumentStore()
 
     /** Real time to start with: the sweep compares against a real file's `lastModified`. */
@@ -54,6 +58,7 @@ class LegacyArtifactDeletionRecoveryTest {
         intentStore = intentStore,
         targetPolicy = policy,
         documentStore = documentStore,
+        orphanTextArtifacts = orphanTextArtifacts,
         dispatchers = testDispatchers(),
         clock = { now },
         graceWindowMillis = GRACE_WINDOW
@@ -164,7 +169,7 @@ class LegacyArtifactDeletionRecoveryTest {
         val stray = File(outside, "secret.pdf").also { it.writeText("pdf") }
         // Prepared while the root was wide, read after it narrowed: the payload outlives the policy.
         val widePolicy = LegacyDeletionTargetPolicy(
-            FakeStorageLayout(listOf(documents, outside), layout.payloadDir())
+            FakeStorageLayout(listOf(documents, outside), layout.payloadDir(), textArtifacts)
         )
         EncryptedLegacyDeletionIntentStore(layout, widePolicy, cipher)
             .prepare(INTENT, stray.absolutePath)
@@ -256,10 +261,12 @@ class LegacyArtifactDeletionRecoveryTest {
 
     private class FakeStorageLayout(
         private val legacyRoots: List<File>,
-        private val payloadDir: File
+        private val payloadDir: File,
+        private val textArtifactDir: File
     ) : LegacyDeletionStorageLayout {
         override fun legacyRoots(): List<File> = legacyRoots
         override fun payloadDir(): File = payloadDir
+        override fun textArtifactDir(): File = textArtifactDir
     }
 
     /**
@@ -331,6 +338,12 @@ class LegacyArtifactDeletionRecoveryTest {
 
         override suspend fun allOpenIntentIds(): Set<String> = open.map { it.intentId }.toSet()
 
+        /** Ids the fake still has a row for. A test opts a document out by leaving it here. */
+        val livingDocumentIds = mutableSetOf<Long>()
+
+        override suspend fun existingDocumentIds(candidates: Set<Long>): Set<Long> =
+            candidates intersect livingDocumentIds
+
         override suspend fun close(intentId: String): Boolean =
             open.removeAll { it.intentId == intentId }
 
@@ -394,6 +407,60 @@ class LegacyArtifactDeletionRecoveryTest {
         private val key = SecretKeySpec(ByteArray(32) { index -> index.toByte() }, "AES")
         override fun getOrCreateKey(): SecretKey = key
     }
+
+    @Test
+    fun `an OCR text artifact whose document is gone is swept`() = runTest {
+        val artifact = textArtifact("document_7_ocr_layout.bdtxt")
+        now += GRACE_WINDOW * 2
+
+        val report = recovery.runPending()
+
+        assertEquals(1, report.orphanTextArtifactsRemoved)
+        assertFalse(artifact.exists())
+    }
+
+    /**
+     * The rule that keeps this sweep off live data. A document may hold its OCR text inline, or
+     * in a file no column points at any more; neither makes the file collectable. Only the
+     * absence of the row does.
+     */
+    @Test
+    fun `an OCR text artifact of a living document is never touched`() = runTest {
+        val artifact = textArtifact("document_7_ocr_layout.bdtxt")
+        records.livingDocumentIds += 7L
+        now += GRACE_WINDOW * 2
+
+        val report = recovery.runPending()
+
+        assertEquals(0, report.orphanTextArtifactsRemoved)
+        assertTrue(artifact.exists())
+    }
+
+    /** The window between writing an artifact and the transaction that creates its document. */
+    @Test
+    fun `an OCR text artifact younger than the grace window is never touched`() = runTest {
+        val artifact = textArtifact("document_7_ocr_layout.bdtxt")
+
+        val report = recovery.runPending()
+
+        assertEquals(0, report.orphanTextArtifactsRemoved)
+        assertTrue(artifact.exists())
+    }
+
+    /** Housekeeping must never be the reason the worker comes back. */
+    @Test
+    fun `a swept text artifact does not make the pass retryable`() = runTest {
+        textArtifact("document_7_ocr_layout.bdtxt")
+        now += GRACE_WINDOW * 2
+
+        val report = recovery.runPending()
+
+        assertEquals(1, report.orphanTextArtifactsRemoved)
+        assertFalse(report.needsRetry)
+    }
+
+    private fun textArtifact(name: String): File =
+        File(textArtifacts, name).also { it.writeText("cipher") }
 
     private companion object {
         const val INTENT = "0123456789abcdef"

@@ -80,9 +80,11 @@ import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.AndroidLegacyDeletionStorageLayout
 import com.rafaelpaula.beamdocs.core.file.EncryptedLegacyDeletionIntentStore
+import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
+import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -496,6 +498,12 @@ abstract class RepositoryModule {
     abstract fun bindLegacyDeletionIntentStore(
         impl: EncryptedLegacyDeletionIntentStore
     ): LegacyDeletionIntentStore
+
+    @Binds
+    @Singleton
+    abstract fun bindOrphanTextArtifactStore(
+        impl: FileSystemOrphanTextArtifactStore
+    ): OrphanTextArtifactStore
 
     @Binds
     @Singleton

@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentReadResult
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
+import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -43,6 +44,7 @@ class LegacyArtifactDeletionRecovery internal constructor(
     private val intentStore: LegacyDeletionIntentStore,
     private val targetPolicy: LegacyDeletionTargetPolicy,
     private val documentStore: SecureDocumentStore,
+    private val orphanTextArtifacts: OrphanTextArtifactStore,
     private val dispatchers: CoroutineDispatchers,
     private val clock: () -> Long,
     private val graceWindowMillis: Long
@@ -54,12 +56,14 @@ class LegacyArtifactDeletionRecovery internal constructor(
         intentStore: LegacyDeletionIntentStore,
         targetPolicy: LegacyDeletionTargetPolicy,
         documentStore: SecureDocumentStore,
+        orphanTextArtifacts: OrphanTextArtifactStore,
         dispatchers: CoroutineDispatchers
     ) : this(
         records = records,
         intentStore = intentStore,
         targetPolicy = targetPolicy,
         documentStore = documentStore,
+        orphanTextArtifacts = orphanTextArtifacts,
         dispatchers = dispatchers,
         clock = System::currentTimeMillis,
         graceWindowMillis = DEFAULT_GRACE_WINDOW_MILLIS
@@ -101,7 +105,8 @@ class LegacyArtifactDeletionRecovery internal constructor(
             quarantined = quarantined,
             retryable = retryable,
             remaining = records.openCount(),
-            orphanPayloadsRemoved = sweepOrphanPayloads()
+            orphanPayloadsRemoved = sweepOrphanPayloads(),
+            orphanTextArtifactsRemoved = sweepOrphanTextArtifacts(limit)
         )
     }
 
@@ -132,6 +137,39 @@ class LegacyArtifactDeletionRecovery internal constructor(
             ).removed
         }.getOrDefault(0)
     }
+
+    /**
+     * Removes the OCR text files of documents that no longer exist.
+     *
+     * The five OCR columns are journalled nowhere, so a process death between the deleting
+     * transaction and the tail that removes them leaves their files with nothing naming them --
+     * the row is gone and the CASCADE took the OCR row with it. The file name is what survives:
+     * every text artifact is `document_<id>_<kind>.bdtxt`, so the owner can be read back and
+     * checked against the database.
+     *
+     * Same order as the payload sweep, for the same reason: the directory is listed first and
+     * the database asked second, so an artifact written for a row created in between is simply
+     * not on the list. The grace window holds back anything young enough to belong to a write
+     * still in flight.
+     *
+     * **A missing ref is not evidence.** A living document may hold its OCR text inline or in a
+     * file no column currently points at. Only the absence of the document row counts here.
+     *
+     * Failures are not retryable, exactly as for the payloads: housekeeping must never be the
+     * reason the worker comes back.
+     */
+    private suspend fun sweepOrphanTextArtifacts(limit: Int): Int = runCatching {
+        val candidates = orphanTextArtifacts.candidates(
+            writtenBefore = clock() - graceWindowMillis,
+            limit = limit
+        )
+        if (candidates.isEmpty()) return@runCatching 0
+        val living = records.existingDocumentIds(candidates.map { it.documentId }.toSet())
+        candidates.count { candidate ->
+            candidate.documentId !in living && orphanTextArtifacts.delete(candidate)
+        }
+    }.getOrDefault(0)
+
 
     private suspend fun sweep(intent: OpenLegacyDeletionIntent): Outcome = try {
         sweepOne(intent)
@@ -259,6 +297,15 @@ interface LegacyDeletionRecords {
 
     /** Every open intent id, not just one batch: a payload is an orphan only if none names it. */
     suspend fun allOpenIntentIds(): Set<String>
+
+    /**
+     * Which of [candidates] still have a document row.
+     *
+     * Asked about a bounded set rather than answered with every id in the table, so the query
+     * stays the size of one sweep batch. A missing id is the only evidence the orphan sweep
+     * accepts: whether any column still points at the file is irrelevant and never consulted.
+     */
+    suspend fun existingDocumentIds(candidates: Set<Long>): Set<Long>
 }
 
 /** One open deletion intent. It names no file: [intentId] resolves to the locator, elsewhere. */
@@ -286,7 +333,9 @@ data class LegacyDeletionRecoveryReport(
     val retryable: Int,
     val remaining: Int,
     /** Payloads whose intent was never published. Housekeeping -- never a reason to retry. */
-    val orphanPayloadsRemoved: Int = 0
+    val orphanPayloadsRemoved: Int = 0,
+    /** OCR text files of documents that no longer exist. Housekeeping, like the payloads. */
+    val orphanTextArtifactsRemoved: Int = 0
 ) {
     /** Intents this pass took off the table. Quarantined ones are not among them. */
     val closed: Int get() = deleted + shared + alreadyGone

@@ -189,7 +189,9 @@ Out of scope unless explicitly approved:
   directories and anything resolving outside those roots are quarantined
   without a deletion. A path whose file no longer exists is accepted, because
   refusing it would keep the intent open forever. Text artifacts are not on
-  this path: they are removed through `SecureDocumentStore.deleteTextArtifact`.
+  this path: they are removed through `SecureDocumentStore.deleteTextArtifact`,
+  and `filesDir/SecureTextArtifacts` is deliberately not one of the roots, so a
+  stored locator can never resolve into it.
 - Nothing closes before the file's absence is confirmed, and a file another
   living document still points at is never deleted - the comparison is between
   canonical targets, because `file://` and `./` aliases name the same file.
@@ -198,6 +200,17 @@ Out of scope unless explicitly approved:
   never published are swept after a grace window; that sweep reads the open
   intent ids after listing the directory, so an intent published in between is
   still covered.
+- The five OCR text columns are journalled nowhere, so a process death between
+  the deleting transaction and the tail that removes their files would leave
+  encrypted OCR text of a deleted document on disk with nothing naming it. The
+  same recovery pass therefore sweeps `filesDir/SecureTextArtifacts` by name:
+  every artifact is written as `document_<id>_<kind>.bdtxt`, so the owner is
+  read back from the file name and checked against the `documents` table. It
+  touches only regular files in that one directory, only names whose id parses
+  exactly, only ids with no row left, and only after the grace window; it is
+  bounded per pass and reports counts alone. A missing ref is never evidence -
+  a living document may hold its OCR text inline or in a file no column points
+  at, and while the row exists the file is out of this sweep's scope.
 - `pending_artifact_locators.locator` and `pending_smart_summary_cleanup.locator`
   are the only remaining columns that can hold a raw path, and they are not
   encrypted on purpose. Both are written by exactly one thing, `MIGRATION_26_27`,

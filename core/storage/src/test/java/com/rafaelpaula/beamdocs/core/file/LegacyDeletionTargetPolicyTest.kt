@@ -99,8 +99,10 @@ class LegacyDeletionTargetPolicyTest {
 
 internal class FakeLayout(
     private val legacyRoots: List<File>,
-    private val payloadDir: File
+    private val payloadDir: File,
+    private val textArtifactDir: File = File(payloadDir.parentFile, "SecureTextArtifacts")
 ) : LegacyDeletionStorageLayout {
     override fun legacyRoots(): List<File> = legacyRoots
     override fun payloadDir(): File = payloadDir
+    override fun textArtifactDir(): File = textArtifactDir
 }
