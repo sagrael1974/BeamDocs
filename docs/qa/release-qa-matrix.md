@@ -130,6 +130,27 @@ standard UI/code gate first and record why the release gate is deferred:
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode ui
 ```
 
+### Release-only behavior
+
+Two things differ between debug and release, and **no automated test covers
+either difference**. Both must be checked on a minified release build; a debug
+build cannot show them.
+
+- [ ] **Document type classification falls back to the no-op.** The LiteRT model
+      is `debugImplementation` only, and `app/src/release/.../DocumentTypeModelBindingModule.kt`
+      binds `NoOpDocumentTypeModelClassifier` instead. Confirm that scanning a
+      document that gets a confident type suggestion in debug degrades
+      *gracefully* in release - no crash, no empty or misleading suggestion, and
+      the rest of Smart Organization still works.
+- [ ] **`SCAN_PDF_OPTIMIZATION_ENABLED` is hardcoded `false`.** The scan-to-PDF
+      path takes its unoptimized branch. Confirm scan, review and save still
+      produce a correct PDF, and note the file size against the debug build.
+
+Also confirm the shrinker did not remove something only release uses: run one
+full scan → review → save → open in Detail → sign → share pass on the minified
+build. R8 failures show up as a `ClassNotFoundException` or a silently missing
+feature, not as a build error.
+
 ## Result Template
 
 Copy this into the QA note, PR, release issue or project memory entry:
@@ -172,5 +193,7 @@ Restored device settings:
       Paywall, Sign and Settings.
 - [ ] Backup/App Lock smoke was completed or blocked with a concrete reason.
 - [ ] Release build gate passed or is explicitly deferred by Rafael.
+- [ ] Both release-only behaviors were checked on a minified build, or the
+      deferral names which one was skipped.
 - [ ] Device overrides were restored.
 - [ ] Follow-up fixes are tracked separately from the matrix result.
