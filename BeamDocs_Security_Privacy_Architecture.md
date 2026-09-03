@@ -159,6 +159,54 @@ Out of scope unless explicitly approved:
   leave the original unchanged. These paths must not log raw paths, SAF URIs,
   document names, OCR text, entity values or raw exception messages.
 
+### Artifact Deletion Boundary
+
+- Deleting a document is one path: `DeleteDocumentUseCase` cancels OCR for the
+  document, then `DocumentDeletionCoordinator` takes a snapshot, runs one Room
+  transaction and removes files in a `NonCancellable` tail. The transaction
+  takes the artifact registry to `DELETED` and removes the document row last,
+  so a process death always leaves a durable record of unfinished work rather
+  than a file nothing points at.
+- The locator of a pre-registry artifact may not be written to Room. A path in
+  a database column is the plaintext leak this architecture exists to prevent,
+  and it would end up in every database backup. Room keeps a random intent id
+  in `legacy_artifact_delete_intents` (schema 30); the locator is encrypted
+  under the document envelope cipher and written to
+  `filesDir/LegacyDeletionIntents/<intentId>.bdintent` through a `.part` file
+  and a rename, so a crash leaves either nothing or a complete payload.
+- The intent store never returns a locator as a `String`. A read yields a
+  validated `File` or a typed refusal, and its `toString()` is redacted. The
+  intent id is checked against `[A-Za-z0-9_-]{8,64}` before any IO, so a
+  malformed id cannot reach outside the payload directory.
+- A failed decrypt is never consent to delete. `Corrupt` and `Quarantined`
+  keep the intent and delete nothing; only `KeyUnavailable`, which is reserved
+  for what the Keystore itself names, is treated as transient. GCM reports a
+  wrong key and a tampered payload identically, so a payload encrypted under a
+  key this device no longer has lands in `Corrupt` by design.
+- A legacy locator may only name a canonical regular file under one of four
+  app-private legacy roots: `filesDir/Documents`, `filesDir/Thumbnails`,
+  `filesDir/SecureDocuments`, `filesDir/SecureThumbnails`. External URIs,
+  directories and anything resolving outside those roots are quarantined
+  without a deletion. A path whose file no longer exists is accepted, because
+  refusing it would keep the intent open forever. Text artifacts are not on
+  this path: they are removed through `SecureDocumentStore.deleteTextArtifact`.
+- Nothing closes before the file's absence is confirmed, and a file another
+  living document still points at is never deleted - the comparison is between
+  canonical targets, because `file://` and `./` aliases name the same file.
+- Recovery is bounded, idempotent and reported as counts only. A locator never
+  reaches a log, a counter or an exception message. Payloads whose intent was
+  never published are swept after a grace window; that sweep reads the open
+  intent ids after listing the directory, so an intent published in between is
+  still covered.
+- `pending_artifact_locators.locator` and `pending_smart_summary_cleanup.locator`
+  are the only remaining columns that can hold a raw path, and they are not
+  encrypted on purpose. Both are written by exactly one thing, `MIGRATION_26_27`,
+  during an upgrade from a pre-registry database; there is no runtime write path,
+  so a database created at the current version never puts a row in either.
+  `EscrowLocatorWriteSiteTest` is the gate that keeps it that way. If a runtime
+  writer is ever needed, encrypt the column first and rewrite the gate after -
+  not the other way round.
+
 ### OCR And Smart Boundary
 
 - OCR runs on device.

@@ -580,6 +580,7 @@ code.
 | UI layout | Compile plus screenshot/device QA when practical, especially PL/DE 150%/200%. |
 | String resources | `:app:testDebugUnitTest --tests "*localization*"` covers both halves of the gate: completeness/orphans per module and cross-module duplicates. Add device QA when visible text changes. |
 | Privacy/security | Leak checks for raw URI/path/password/OCR/entity values where practical. |
+| Document deletion / artifact lifecycle | `:data:documents:testDebugUnitTest` plus `:app:testDebugUnitTest` (the single-entry-point gate lives in `ModuleDependencyDirectionTest`, the escrow write-site gate in `EscrowLocatorWriteSiteTest`), and `:data:documents:connectedDebugAndroidTest` on a phone when a migration or transaction boundary changed. |
 | Release/store-production candidate | Verify fake Pro entitlements and hidden toggles are removed/gated, debug-only screenshot/Pro QA toggles are release-invisible, debug-only model/runtime assets are excluded, release permissions/dependencies match Data Safety, and run the scoped release build/checks. |
 | Pre-RC release-first slice | Run the slice-specific gate, inspect scoped diff, keep unrelated parked changes untouched, commit only real slice changes, and push after each completed slice when requested. |
 
