@@ -197,6 +197,154 @@ class KotlinSourceAnalyzerTest {
         assertEquals(3, model.composables.single().lineCount)
     }
 
+    @Test
+    fun sqlSplitAcrossConcatenatedLiteralsIsReadAsOneStatement() {
+        val model = analyze(
+            """
+            fun migrate(db: Db) {
+                db.execSQL(
+                    "INSERT OR IGNORE INTO " +
+                        "pending_artifact_locators (artifactId, locator) " +
+                        "SELECT r.artifactId, t.locator FROM owners t"
+                )
+            }
+            """
+        )
+
+        val statement = model.sqlStatements.single()
+        assertEquals(SqlVerb.INSERT, statement.verb)
+        assertEquals(setOf("pending_artifact_locators"), statement.writeTargets)
+    }
+
+    @Test
+    fun everyInsertFormNamesItsWriteTarget() {
+        val model = analyze(
+            """
+            fun migrate(db: Db) {
+                db.execSQL("INSERT INTO t_plain (a) VALUES (1)")
+                db.execSQL("INSERT OR IGNORE INTO t_ignore (a) VALUES (1)")
+                db.execSQL("insert or replace into t_replace (a) values (1)")
+                db.execSQL("INSERT INTO t_select (a) SELECT a FROM other")
+                db.execSQL("REPLACE INTO t_replace_into (a) VALUES (1)")
+            }
+            """
+        )
+
+        assertEquals(
+            listOf("t_plain", "t_ignore", "t_replace", "t_select", "t_replace_into"),
+            model.sqlStatements.flatMap { it.writeTargets },
+        )
+    }
+
+    /** `UPDATE a SET x = (SELECT y FROM b)` writes `a` and reads `b`. Only `a` is a write. */
+    @Test
+    fun anUpdateNamesTheTableItWritesAndNotTheOneItReads() {
+        val model = analyze(
+            """
+            fun migrate(db: Db) {
+                db.execSQL(
+                    "UPDATE written AS t SET locator = " +
+                        "(SELECT r.locator FROM only_read r WHERE r.id = t.id)"
+                )
+            }
+            """
+        )
+
+        assertEquals(setOf("written"), model.sqlStatements.single().writeTargets)
+    }
+
+    @Test
+    fun aSelectIsNotAWriteHoweverManyTablesItNames() {
+        val model = analyze(
+            """
+            fun read(db: Db) {
+                db.query("SELECT locator FROM pending_artifact_locators WHERE artifactId = 1")
+            }
+            """
+        )
+
+        val statement = model.sqlStatements.single()
+        assertEquals(SqlVerb.SELECT, statement.verb)
+        assertTrue(statement.writeTargets.isEmpty())
+    }
+
+    /** A target only known at runtime must stay reportable, not collapse into no target at all. */
+    @Test
+    fun anInterpolatedTableNameStaysVisibleAsAWrite() {
+        val model = analyze(
+            """
+            fun migrate(db: Db, owner: Owner) {
+                db.execSQL("INSERT INTO ${'$'}{owner.table} (a) VALUES (1)")
+            }
+            """
+        )
+
+        assertEquals(
+            setOf(SqlGrammar.INTERPOLATED_NAME),
+            model.sqlStatements.single().writeTargets,
+        )
+    }
+
+    @Test
+    fun aStatementCarriesTheDeclarationItSitsIn() {
+        val model = analyze(
+            """
+            class Subject {
+                companion object {
+                    val MIGRATION = object : Migration() {
+                        fun rewrite(db: Db) {
+                            db.execSQL("INSERT INTO t (a) VALUES (1)")
+                        }
+                    }
+                }
+            }
+            """
+        )
+
+        assertEquals("Subject.Companion.MIGRATION.rewrite", model.sqlStatements.single().declarationPath)
+    }
+
+    /**
+     * User-facing strings start with SQL verbs all the time. None of them may produce a write, and
+     * "Update failed" in particular must not name `failed` as a written table.
+     */
+    @Test
+    fun proseIsNeverReadAsAWrite() {
+        val model = analyze(
+            """
+            fun label(): String {
+                val message = "Delete this document?"
+                val failure = "Update failed"
+                val insert = "Insert the page here"
+                return message + failure + insert + " Select a folder from the list."
+            }
+            """
+        )
+
+        assertTrue(model.sqlStatements.none { it.writeTargets.isNotEmpty() })
+        assertTrue(model.sqlStatements.none { it.verb == SqlVerb.UPDATE })
+        assertTrue(model.sqlStatements.none { it.verb == SqlVerb.INSERT })
+    }
+
+    @Test
+    fun aDaoFunctionReportsItsAnnotationsAndReferencedTypes() {
+        val model = analyze(
+            """
+            interface EscrowDao {
+                @Insert
+                suspend fun insert(entity: PendingArtifactLocatorEntity)
+
+                @Query("SELECT locator FROM pending_artifact_locators")
+                suspend fun read(): List<String>
+            }
+            """
+        )
+
+        val function = model.roomFunctions.single { it.name == "insert" }
+        assertEquals(setOf("Insert"), function.annotations)
+        assertTrue(function.referencedTypes.contains("PendingArtifactLocatorEntity"))
+    }
+
     private fun analyze(source: String) =
         KotlinSourceAnalyzer.analyze(sourceKey = "Subject.kt", source = source.trimIndent())
 }
