@@ -66,14 +66,11 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // In case V2 didn't have the columns yet
-                try {
-                    db.execSQL("ALTER TABLE documents ADD COLUMN extractedText TEXT")
-                } catch (e: Exception) { /* Column might already exist */ }
-                
-                try {
-                    db.execSQL("ALTER TABLE documents ADD COLUMN ocrStatus TEXT NOT NULL DEFAULT 'NONE'")
-                } catch (e: Exception) { /* Column might already exist */ }
+                // Schema 2 already carries extractedText and ocrStatus: MIGRATION_1_2
+                // adds both, and a database created at version 2 declares them. The
+                // ALTER TABLE statements that used to run here could only ever fail,
+                // so they were wrapped in a catch that swallowed every exception.
+                // Nothing to do.
             }
         }
 
