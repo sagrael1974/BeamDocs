@@ -590,14 +590,8 @@ class ModuleDependencyDirectionTest {
             .toList()
     }
 
-    private fun productionKotlinFiles(): List<File> =
-        includedModules().flatMap { module ->
-            productionSourceSetDirs(module).flatMap { sourceDir ->
-                sourceDir.walkTopDown()
-                    .filter { it.isFile && it.extension == "kt" }
-                    .toList()
-            }
-        }
+    /** One definition of "production source" for every gate, next to the parse that reads it. */
+    private fun productionKotlinFiles(): List<File> = ProductionSourceCorpus.files()
 
     private fun kotlinSourcesIn(module: String): List<File> {
         val sourceRoot = moduleDir(module).resolve("src")
@@ -834,18 +828,12 @@ class ModuleDependencyDirectionTest {
         val importPattern = Regex("""^\s*import\s+([A-Za-z0-9_.*]+)""", RegexOption.MULTILINE)
         val packagePattern = Regex("""^\s*package\s+([A-Za-z0-9_.]+)""", RegexOption.MULTILINE)
         /**
-         * JUnit builds a fresh test instance per method, so the PSI parse is cached here and shared
-         * by both composable gates and the constructor gate. The walker is stateless, hence the
-         * throwaway instance rather than a duplicated file walk.
+         * The PSI parse of the whole repository, shared with every other gate that needs it. It
+         * used to be cached here; it moved to [ProductionSourceCorpus] when a second test class
+         * needed the same corpus, because parsing it twice is the expensive way to ask one more
+         * question of it.
          */
-        val analyzedSources: List<KotlinSourceModel> by lazy {
-            ModuleDependencyDirectionTest().productionKotlinFiles().map { file ->
-                KotlinSourceAnalyzer.analyze(
-                    sourceKey = file.relativeTo(rootDir).invariantSeparatorsPath,
-                    source = file.readText(),
-                )
-            }
-        }
+        val analyzedSources: List<KotlinSourceModel> get() = ProductionSourceCorpus.models
         val deleteDocumentCallPattern = Regex("""\.deleteDocument\s*\(""")
 
         const val DOCUMENTS_REPOSITORY_IMPORT =
