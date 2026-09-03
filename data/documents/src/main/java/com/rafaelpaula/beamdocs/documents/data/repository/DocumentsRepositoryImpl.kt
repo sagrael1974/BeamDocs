@@ -27,6 +27,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentStorageLocation
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
@@ -46,9 +47,10 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val artifactPaths: DocumentArtifactPaths,
     private val artifactRefs: DocumentArtifactRefs,
     private val autoBackupScheduler: AutoBackupScheduler,
-    private val dispatchers: CoroutineDispatchers,
-    private val privacyLogger: PrivacyLogger = PrivacyLogger()
+    private val documentDeleter: DocumentDeleter,
+    private val dispatchers: CoroutineDispatchers
 ) : DocumentsRepository {
+    private val privacyLogger: PrivacyLogger = PrivacyLogger()
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
         dao.getAll().map { list ->
@@ -229,12 +231,6 @@ class DocumentsRepositoryImpl @Inject constructor(
         limit = limit
     )
 
-    override suspend fun deletePendingDocumentForSession(pendingSessionId: String): Long? {
-        val entity = dao.getPendingBySessionId(pendingSessionId) ?: return null
-        deleteDocument(entity.id)
-        return entity.id
-    }
-
     override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? =
         dao.getPendingBySessionId(pendingSessionId)?.id
 
@@ -344,22 +340,21 @@ class DocumentsRepositoryImpl @Inject constructor(
         )
     }
 
+    /**
+     * Both deletion entries now go through [DocumentDeletionCoordinator], which removes the row and
+     * the record of the outstanding file work in one transaction and sweeps the files afterwards.
+     * The previous order — files, then row — could not survive a process death between the two, and
+     * left nothing behind that said a file was missing.
+     */
     override suspend fun deleteDocument(id: Long) = withContext(dispatchers.io) {
-        val entity = dao.getById(id) ?: return@withContext
-        deleteStoredOcrArtifacts(id)
-        deleteStoredArtifacts(entity)
-        dao.deleteById(id)
+        documentDeleter.delete(id)
     }
 
     override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> =
         withContext(dispatchers.io) {
             documentStore.cleanupExpiredCaches()
             val pendingDrafts = dao.getPendingOlderThan(cutoffMillis)
-            pendingDrafts.forEach { entity ->
-                deleteStoredOcrArtifacts(entity.id)
-                deleteStoredArtifacts(entity)
-                dao.deleteById(entity.id)
-            }
+            pendingDrafts.forEach { entity -> documentDeleter.delete(entity.id) }
             pendingDrafts.map { it.id }
         }
 
@@ -704,17 +699,6 @@ class DocumentsRepositoryImpl @Inject constructor(
                 "source" to PrivacySafeString.safe(source)
             )
         )
-    }
-
-    /** Deletes the PDF and thumbnail of [entity], whichever shape their columns hold. */
-    private suspend fun deleteStoredArtifacts(entity: DocumentEntity) {
-        artifactPaths.pdfPath(entity.fileUri)?.let(documentStore::deleteArtifact)
-        artifactPaths.thumbnailPath(entity.thumbnailUri)?.let(documentStore::deleteArtifact)
-    }
-
-    private suspend fun deleteStoredOcrArtifacts(documentId: Long) {
-        deleteStoredOcrArtifactRefs(artifactDao.getByDocumentId(documentId))
-        deleteStoredOcrDerivedCacheRefs(dao.getOcrDerivedCacheByDocumentId(documentId))
     }
 
     /**

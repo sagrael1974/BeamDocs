@@ -34,6 +34,13 @@ interface DocumentsDao {
     @Query("SELECT * FROM documents WHERE id = :id")
     suspend fun getById(id: Long): DocumentEntity?
 
+    /**
+     * Which of [ids] still have a row. Asked about one sweep batch at a time, so the orphan pass
+     * never pulls the whole table in to answer a question about a handful of files.
+     */
+    @Query("SELECT id FROM documents WHERE id IN (:ids)")
+    suspend fun existingIds(ids: List<Long>): List<Long>
+
     @Query("SELECT * FROM documents WHERE id = :id")
     fun observeById(id: Long): Flow<DocumentEntity?>
 

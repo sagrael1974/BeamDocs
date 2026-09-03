@@ -3,8 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewInput
@@ -38,7 +38,7 @@ class DocumentDetailPostScanActions @Inject constructor(
     private val smartOrganization: DocumentSmartOrganizationCommands,
     private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
     private val repository: DocumentsRepository,
-    private val ocrScheduler: OcrScheduler,
+    private val deleteDocument: DeleteDocumentUseCase,
     private val errorTracker: ErrorTracker,
     private val dispatchers: CoroutineDispatchers
 ) {
@@ -91,8 +91,7 @@ class DocumentDetailPostScanActions @Inject constructor(
         events.trySend(DocumentDetailEvent.PostScanReviewDiscarded)
         scope.launch(dispatchers.io + NonCancellable) {
             try {
-                ocrScheduler.cancel(doc.id)
-                repository.deleteDocument(doc.id)
+                deleteDocument(doc.id)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "discard_post_scan_cleanup_failed")
             }

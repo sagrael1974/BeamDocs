@@ -25,13 +25,22 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomSmartSummaryCl
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerReferenceDao
 import com.rafaelpaula.beamdocs.documents.data.artifact.A4CopyRegistrar
 import com.rafaelpaula.beamdocs.documents.data.artifact.PendingScanDocumentRegistrar
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionCoordinator
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionSnapshotReader
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionSnapshotReader
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomLegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
@@ -69,7 +78,13 @@ import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerReminderSchedul
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
+import com.rafaelpaula.beamdocs.core.file.AndroidLegacyDeletionStorageLayout
+import com.rafaelpaula.beamdocs.core.file.EncryptedLegacyDeletionIntentStore
+import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
+import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -150,7 +165,8 @@ object DatabaseModule {
             AppDatabase.MIGRATION_25_26,
             AppDatabase.MIGRATION_26_27,
             AppDatabase.MIGRATION_27_28,
-            AppDatabase.MIGRATION_28_29
+            AppDatabase.MIGRATION_28_29,
+            AppDatabase.MIGRATION_29_30
         ).build()
 
     @Provides
@@ -184,6 +200,10 @@ object DatabaseModule {
     @Provides
     fun provideLegacyArtifactLocatorDao(db: AppDatabase): LegacyArtifactLocatorDao =
         db.legacyArtifactLocatorDao()
+
+    @Provides
+    fun provideLegacyArtifactDeleteIntentDao(db: AppDatabase): LegacyArtifactDeleteIntentDao =
+        db.legacyArtifactDeleteIntentDao()
 
     @Provides
     fun provideArtifactCommitJournalDao(db: AppDatabase): ArtifactCommitJournalDao =
@@ -319,6 +339,30 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindDocumentDeletionStore(
+        impl: RoomDocumentDeletionStore
+    ): DocumentDeletionStore
+
+    @Binds
+    @Singleton
+    abstract fun bindLegacyDeletionRecords(
+        impl: RoomLegacyDeletionRecords
+    ): LegacyDeletionRecords
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentDeletionSnapshotReader(
+        impl: RoomDocumentDeletionSnapshotReader
+    ): DocumentDeletionSnapshotReader
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentDeleter(
+        impl: DocumentDeletionCoordinator
+    ): DocumentDeleter
+
+    @Binds
+    @Singleton
     abstract fun bindFoldersRepository(
         impl: FoldersRepositoryImpl
     ): FoldersRepository
@@ -442,6 +486,24 @@ abstract class RepositoryModule {
     abstract fun bindSecureDocumentMigrationStore(
         impl: EncryptedSecureDocumentStore
     ): SecureDocumentMigrationStore
+
+    @Binds
+    @Singleton
+    abstract fun bindLegacyDeletionStorageLayout(
+        impl: AndroidLegacyDeletionStorageLayout
+    ): LegacyDeletionStorageLayout
+
+    @Binds
+    @Singleton
+    abstract fun bindLegacyDeletionIntentStore(
+        impl: EncryptedLegacyDeletionIntentStore
+    ): LegacyDeletionIntentStore
+
+    @Binds
+    @Singleton
+    abstract fun bindOrphanTextArtifactStore(
+        impl: FileSystemOrphanTextArtifactStore
+    ): OrphanTextArtifactStore
 
     @Binds
     @Singleton

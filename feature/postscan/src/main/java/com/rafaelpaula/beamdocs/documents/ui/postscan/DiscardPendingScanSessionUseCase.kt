@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +18,7 @@ interface PendingScanSessionDiscarder {
 class DiscardPendingScanSessionUseCase @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val documentsRepository: DocumentsRepository,
-    private val ocrScheduler: OcrScheduler,
+    private val deleteDocument: DeleteDocumentUseCase,
     private val finalizeScheduler: PendingScanSessionFinalizeScheduler
 ) : PendingScanSessionDiscarder {
     override suspend operator fun invoke(sessionId: String): DiscardPendingScanSessionResult =
@@ -31,13 +32,12 @@ class DiscardPendingScanSessionUseCase @Inject constructor(
                     status = PendingScanSessionStatus.DISCARDED
                 )
                 finalizeScheduler.cancel(session.sessionId)
-                session.documentId?.let { documentId ->
-                    ocrScheduler.cancel(documentId)
-                    documentsRepository.deleteDocument(documentId)
-                }
-                if (session.documentId == null) {
-                    documentsRepository.deletePendingDocumentForSession(session.sessionId)?.let(ocrScheduler::cancel)
-                }
+                // A session without a document id may still have left a pending row behind;
+                // finding its id first is what lets the same use case cancel before it deletes,
+                // instead of cancelling a worker after its document is already gone.
+                val documentId = session.documentId
+                    ?: documentsRepository.getPendingDocumentIdForSession(session.sessionId)
+                documentId?.let { deleteDocument(it) }
                 // Deleting the session releases the staged PDF, and the pending thumbnail too
                 // whenever no document claimed it.
                 pendingScanSessionRepository.deleteSession(session.sessionId)

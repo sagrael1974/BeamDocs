@@ -47,6 +47,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitl
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
@@ -1584,6 +1585,7 @@ class DocumentDetailViewModelTest {
                 smartOrganization = smartOrganization,
                 ocrScheduler = ocrScheduler,
                 pdfCommands = pdfCommands,
+                deleteDocument = DeleteDocumentUseCase(documentsRepository, ocrScheduler),
                 errorTracker = errorTracker
             ),
             smartActions = DocumentDetailSmartActions(
@@ -1622,7 +1624,7 @@ class DocumentDetailViewModelTest {
                 smartOrganization = smartOrganization,
                 checkDocumentCreationCapacity = checkDocumentCreationCapacity,
                 repository = documentsRepository,
-                ocrScheduler = ocrScheduler,
+                deleteDocument = DeleteDocumentUseCase(documentsRepository, ocrScheduler),
                 errorTracker = errorTracker,
                 dispatchers = dispatchers
             ),

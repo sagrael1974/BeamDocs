@@ -74,7 +74,7 @@ class ArtifactMaterializerUpgradeAndroidTest {
     }
 
     @Test
-    fun upgrade23To29MaterializesRealPdfAndThumbnailAndDrainsPendingRegistry() = runBlocking {
+    fun upgrade23To30MaterializesRealPdfAndThumbnailAndDrainsPendingRegistry() = runBlocking {
         val legacyPdf = createLegacyPdf()
         val legacyThumbnail = requireNotNull(documentStore.generateThumbnail(legacyPdf))
         legacyPdfPath = legacyPdf
@@ -106,14 +106,15 @@ class ArtifactMaterializerUpgradeAndroidTest {
 
         helper.runMigrationsAndValidate(
             TEST_DATABASE,
-            29,
+            30,
             true,
             AppDatabase.MIGRATION_23_24,
             AppDatabase.MIGRATION_24_25,
             AppDatabase.MIGRATION_25_26,
             AppDatabase.MIGRATION_26_27,
             AppDatabase.MIGRATION_27_28,
-            AppDatabase.MIGRATION_28_29
+            AppDatabase.MIGRATION_28_29,
+            AppDatabase.MIGRATION_29_30
         ).close()
 
         val openedDatabase = Room.databaseBuilder(context, AppDatabase::class.java, TEST_DATABASE)

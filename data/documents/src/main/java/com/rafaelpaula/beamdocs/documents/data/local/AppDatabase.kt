@@ -13,6 +13,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerRefer
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryMigration
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentDao
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingArtifactLocatorEntity
@@ -32,9 +34,10 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingSmartSummar
         ArtifactRegistryEntity::class,
         ArtifactCommitJournalEntity::class,
         PendingArtifactLocatorEntity::class,
-        PendingSmartSummaryCleanupEntity::class
+        PendingSmartSummaryCleanupEntity::class,
+        LegacyArtifactDeleteIntentEntity::class
     ],
-    version = 29,
+    version = 30,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -51,6 +54,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun artifactCommitJournalDao(): ArtifactCommitJournalDao
     abstract fun artifactOwnerReferenceDao(): ArtifactOwnerReferenceDao
     abstract fun artifactEscrowDao(): ArtifactEscrowDao
+    abstract fun legacyArtifactDeleteIntentDao(): LegacyArtifactDeleteIntentDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -62,14 +66,11 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // In case V2 didn't have the columns yet
-                try {
-                    db.execSQL("ALTER TABLE documents ADD COLUMN extractedText TEXT")
-                } catch (e: Exception) { /* Column might already exist */ }
-                
-                try {
-                    db.execSQL("ALTER TABLE documents ADD COLUMN ocrStatus TEXT NOT NULL DEFAULT 'NONE'")
-                } catch (e: Exception) { /* Column might already exist */ }
+                // Schema 2 already carries extractedText and ocrStatus: MIGRATION_1_2
+                // adds both, and a database created at version 2 declares them. The
+                // ALTER TABLE statements that used to run here could only ever fail,
+                // so they were wrapped in a catch that swallowed every exception.
+                // Nothing to do.
             }
         }
 
@@ -547,6 +548,34 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_28_29 = object : Migration(28, 29) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE document_reminders ADD COLUMN reminderTime TEXT")
+            }
+        }
+
+        /**
+         * Adds the durable journal of legacy artifacts whose owning document is already gone.
+         *
+         * The table carries no locator and no payload path on purpose - only a random `intentId`
+         * that `LegacyDeletionIntentStore` resolves to an encrypted locator outside the database.
+         * The migration therefore performs no cryptography: it creates a table, nothing more.
+         */
+        val MIGRATION_29_30 = object : Migration(29, 30) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `legacy_artifact_delete_intents` (
+                        `intentId` TEXT NOT NULL,
+                        `kind` TEXT NOT NULL,
+                        `artifactId` TEXT,
+                        `createdAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`intentId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS " +
+                        "`index_legacy_artifact_delete_intents_createdAt` " +
+                        "ON `legacy_artifact_delete_intents` (`createdAt`)"
+                )
             }
         }
 

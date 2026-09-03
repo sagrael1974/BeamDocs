@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
@@ -26,6 +27,7 @@ class DocumentDetailDocumentActions @Inject constructor(
     private val smartOrganization: DocumentSmartOrganizationCommands,
     private val ocrScheduler: OcrScheduler,
     private val pdfCommands: DocumentPdfCommands,
+    private val deleteDocument: DeleteDocumentUseCase,
     private val errorTracker: ErrorTracker
 ) {
 
@@ -126,7 +128,7 @@ class DocumentDetailDocumentActions @Inject constructor(
 
     suspend fun delete(events: DocumentDetailEventEmitter, doc: DocumentDetailUiModel) {
         try {
-            repository.deleteDocument(doc.id)
+            deleteDocument(doc.id)
             events.send(DocumentDetailEvent.NavigateBack)
         } catch (e: Exception) {
             errorTracker.logNonFatal(e, "delete_document_failed")
@@ -140,7 +142,7 @@ class DocumentDetailDocumentActions @Inject constructor(
      * not there, and leaving would be blocked otherwise.
      */
     suspend fun deleteOrphan(events: DocumentDetailEventEmitter, documentId: Long) {
-        runCatching { repository.deleteDocument(documentId) }
+        runCatching { deleteDocument(documentId) }
         events.send(DocumentDetailEvent.NavigateBack)
     }
 }

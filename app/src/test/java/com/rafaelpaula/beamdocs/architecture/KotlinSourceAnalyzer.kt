@@ -9,13 +9,26 @@ import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.config.CommonConfigurationKeys
 import org.jetbrains.kotlin.config.CompilerConfiguration
+import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnnotated
+import org.jetbrains.kotlin.psi.KtBinaryExpression
+import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtEscapeStringTemplateEntry
+import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtPrimaryConstructor
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtSecondaryConstructor
+import org.jetbrains.kotlin.psi.KtStringTemplateEntry
+import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
 /**
@@ -35,10 +48,192 @@ internal object KotlinSourceAnalyzer {
         val lineStarts = lineStartsOf(normalized)
 
         return KotlinSourceModel(
+            sourceKey = sourceKey,
+            imports = importsIn(file),
             injectedConstructors = injectedConstructorsIn(sourceKey, file),
             composables = composablesIn(sourceKey, file, lineStarts),
+            sqlStatements = sqlStatementsIn(sourceKey, file, lineStarts),
+            roomFunctions = roomFunctionsIn(sourceKey, file),
+            memberUsages = memberUsagesIn(sourceKey, file, lineStarts),
         )
     }
+
+    private fun importsIn(file: KtFile): Set<String> =
+        file.importDirectives.mapNotNull { it.importedFqName?.asString() }.toSet()
+
+    /**
+     * Every place a named member is *used*: called as `receiver.name(...)` or `name(...)`, and
+     * referenced as `receiver::name` or `::name`.
+     *
+     * The callable reference is the half a text scanner always misses. `ids.forEach(repo::delete)`
+     * calls `delete` on every element and contains no `.delete(` anywhere, so a gate written as a
+     * call-shaped regex reads the file as clean. Both shapes are one usage here, told apart by
+     * [MemberUsage.isCallableReference] for gates that care.
+     *
+     * [MemberUsage.receiver] is source text, not a resolved type -- this analyzer parses, it does
+     * not resolve. A gate that needs to know *which* `deleteDocument` was called cannot learn it
+     * from here and must say so.
+     */
+    private fun memberUsagesIn(
+        sourceKey: String,
+        file: KtFile,
+        lineStarts: List<Int>,
+    ): List<MemberUsage> {
+        val calls = PsiTreeUtil.findChildrenOfType(file, KtCallExpression::class.java)
+            .mapNotNull { call ->
+                val name = (call.calleeExpression as? KtNameReferenceExpression)
+                    ?.getReferencedName()
+                    ?: return@mapNotNull null
+                MemberUsage(
+                    sourceKey = sourceKey,
+                    line = lineOf(call.textRange.startOffset, lineStarts),
+                    name = name,
+                    receiver = receiverTextOf(call),
+                    isCallableReference = false,
+                )
+            }
+        val references =
+            PsiTreeUtil.findChildrenOfType(file, KtCallableReferenceExpression::class.java)
+                .map { reference ->
+                    MemberUsage(
+                        sourceKey = sourceKey,
+                        line = lineOf(reference.textRange.startOffset, lineStarts),
+                        name = reference.callableReference.getReferencedName(),
+                        receiver = reference.receiverExpression?.text,
+                        isCallableReference = true,
+                    )
+                }
+        return calls + references
+    }
+
+    /** The `x` of `x.name(...)`, and nothing for a call with no explicit receiver. */
+    private fun receiverTextOf(call: KtCallExpression): String? =
+        (call.parent as? KtDotQualifiedExpression)
+            ?.takeIf { qualified -> qualified.selectorExpression === call }
+            ?.receiverExpression
+            ?.text
+
+    /**
+     * Every SQL statement written as a string literal, with its write target resolved.
+     *
+     * SQL in this repo is assembled from concatenated literals across several lines, so a scanner
+     * that reads one line at a time cannot see `"INSERT INTO " + "some_table"` at all. The
+     * reconstruction here is structural: it takes the outermost expression a string literal belongs
+     * to -- through `+`, parentheses and `trimIndent()` -- and renders every template entry under it
+     * in order. An interpolated value becomes a `?` placeholder, because it is not
+     * knowable here and pretending otherwise would invent a table name.
+     */
+    private fun sqlStatementsIn(
+        sourceKey: String,
+        file: KtFile,
+        lineStarts: List<Int>,
+    ): List<SqlStatementDeclaration> {
+        val roots = PsiTreeUtil.findChildrenOfType(file, KtStringTemplateExpression::class.java)
+            .map { literal -> outermostStringExpressionOf(literal) }
+            .distinctBy { expression -> expression.textRange.startOffset }
+
+        return roots.flatMap { expression ->
+            SqlGrammar.statementsOf(renderStringExpression(expression)).map { statement ->
+                SqlStatementDeclaration(
+                    sourceKey = sourceKey,
+                    line = lineOf(expression.textRange.startOffset, lineStarts),
+                    declarationPath = declarationPathOf(expression),
+                    verb = statement.verb,
+                    writeTargets = statement.writeTargets,
+                )
+            }
+        }
+    }
+
+    /**
+     * Room DAO functions with the annotations and referenced types a write gate needs. Reported for
+     * every DAO function, so a gate can state its own rule instead of this class guessing one.
+     */
+    private fun roomFunctionsIn(sourceKey: String, file: KtFile): List<RoomFunctionDeclaration> =
+        PsiTreeUtil.findChildrenOfType(file, KtNamedFunction::class.java)
+            .filter { function -> function.annotationEntries.isNotEmpty() }
+            .map { function ->
+                RoomFunctionDeclaration(
+                    sourceKey = sourceKey,
+                    name = function.name ?: "<anonymous>",
+                    annotations = function.annotationEntries
+                        .mapNotNull { entry -> entry.shortName?.asString() }
+                        .toSet(),
+                    referencedTypes = referencedTypeNamesOf(function),
+                )
+            }
+
+    /** Parameter and return types, unwrapped from generics: `List<FooEntity>` yields `FooEntity`. */
+    private fun referencedTypeNamesOf(function: KtNamedFunction): Set<String> {
+        val typeText = buildString {
+            function.valueParameters.forEach { parameter ->
+                append(parameter.typeReference?.text.orEmpty())
+                append(' ')
+            }
+            append(function.typeReference?.text.orEmpty())
+        }
+        return TYPE_NAME_PATTERN.findAll(typeText).map { it.value }.toSet()
+    }
+
+    /**
+     * Walks out of the literal to the whole expression it is part of. Stopping at the literal would
+     * split one statement into fragments; stopping too late would merge two unrelated arguments.
+     */
+    private fun outermostStringExpressionOf(literal: KtStringTemplateExpression): KtExpression {
+        var current: KtExpression = literal
+        while (true) {
+            val parent = current.parent
+            val next: KtExpression? = when {
+                parent is KtBinaryExpression &&
+                    parent.operationToken == KtTokens.PLUS -> parent
+
+                parent is KtParenthesizedExpression -> parent
+
+                parent is KtDotQualifiedExpression &&
+                    parent.receiverExpression === current &&
+                    parent.selectorName() in STRING_SHAPING_CALLS -> parent
+
+                else -> null
+            }
+            current = next ?: return current
+        }
+    }
+
+    private fun KtDotQualifiedExpression.selectorName(): String? =
+        (selectorExpression as? KtCallExpression)?.calleeExpression?.text
+
+    private fun renderStringExpression(expression: KtExpression): String =
+        PsiTreeUtil.findChildrenOfType(expression, KtStringTemplateEntry::class.java)
+            .joinToString(separator = "") { entry ->
+                when (entry) {
+                    is KtLiteralStringTemplateEntry -> entry.text
+                    is KtEscapeStringTemplateEntry -> entry.unescapedValue
+                    // A value only known at runtime. It becomes a named token rather than a gap,
+                    // so a write to an interpolated table name stays visible as a write.
+                    else -> " ${SqlGrammar.INTERPOLATED_NAME} "
+                }
+            }
+
+    /**
+     * `AppDatabase.Companion.MIGRATION_26_27.escrowAndRewritePendingOwners`, outermost first.
+     *
+     * Anonymous declarations are skipped rather than named. `val MIGRATION = object : Migration()`
+     * is the shape every migration in this repo uses, and letting its unnamed object into the path
+     * would add a segment that carries nothing and changes whenever the shape does.
+     */
+    private fun declarationPathOf(element: PsiElement): String =
+        generateSequence<PsiElement>(element) { it.parent }
+            .mapNotNull { node ->
+                when (node) {
+                    is KtNamedFunction -> node.name
+                    is KtProperty -> node.name
+                    is KtClassOrObject -> node.name
+                    else -> null
+                }
+            }
+            .toList()
+            .asReversed()
+            .joinToString(".")
 
     private fun injectedConstructorsIn(sourceKey: String, file: KtFile): List<InjectedConstructorDeclaration> {
         val primary = PsiTreeUtil.findChildrenOfType(file, KtPrimaryConstructor::class.java)
@@ -117,6 +312,9 @@ internal object KotlinSourceAnalyzer {
         return if (index >= 0) index + 1 else -index - 1
     }
 
+    private val TYPE_NAME_PATTERN = Regex("[A-Z][A-Za-z0-9_]*")
+    private val STRING_SHAPING_CALLS = setOf("trimIndent", "trimMargin", "toString")
+
     private const val INJECT_ANNOTATION = "Inject"
     private const val COMPOSABLE_ANNOTATION = "Composable"
     private const val PREVIEW_ANNOTATION = "Preview"
@@ -138,8 +336,50 @@ internal object KotlinSourceAnalyzer {
 }
 
 internal data class KotlinSourceModel(
+    val sourceKey: String = "",
+    val imports: Set<String> = emptySet(),
     val injectedConstructors: List<InjectedConstructorDeclaration>,
     val composables: List<ComposableDeclaration>,
+    val sqlStatements: List<SqlStatementDeclaration> = emptyList(),
+    val roomFunctions: List<RoomFunctionDeclaration> = emptyList(),
+    val memberUsages: List<MemberUsage> = emptyList(),
+)
+
+/**
+ * One use of a named member: `receiver.name(...)`, `name(...)`, `receiver::name` or `::name`.
+ *
+ * [receiver] is the source text of the qualifier and `null` when there is none. It is deliberately
+ * not a type: this analyzer parses without resolution, so two different `deleteDocument` members
+ * are indistinguishable here and a gate that needs to tell them apart has to add its own evidence.
+ */
+internal data class MemberUsage(
+    val sourceKey: String,
+    val line: Int,
+    val name: String,
+    val receiver: String?,
+    val isCallableReference: Boolean,
+)
+
+/**
+ * One SQL statement found in a string literal. [writeTargets] holds the tables the statement writes
+ * rows into, which is not the same as the tables it mentions: a table read inside a subquery of an
+ * `UPDATE` is not written, and the gates that use this must not confuse the two.
+ */
+internal data class SqlStatementDeclaration(
+    val sourceKey: String,
+    val line: Int,
+    val declarationPath: String,
+    val verb: SqlVerb,
+    val writeTargets: Set<String>,
+)
+
+internal enum class SqlVerb { INSERT, REPLACE, UPDATE, DELETE, SELECT, SCHEMA, OTHER }
+
+internal data class RoomFunctionDeclaration(
+    val sourceKey: String,
+    val name: String,
+    val annotations: Set<String>,
+    val referencedTypes: Set<String>,
 )
 
 internal data class InjectedConstructorDeclaration(

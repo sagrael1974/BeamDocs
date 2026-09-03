@@ -133,4 +133,40 @@ enum class SecureTextArtifactKind {
 object SecureTextArtifactNaming {
     const val DIRECTORY = "SecureTextArtifacts"
     const val EXTENSION = "bdtxt"
+
+    private const val PREFIX = "document_"
+
+    /**
+     * The document a text artifact was written for, read back from its file name, or `null` when
+     * the name is not one this app wrote.
+     *
+     * `saveTextArtifact` names every file `document_<id>_<kind>.bdtxt` and may append a uniqueness
+     * suffix, so the id is the digits between the prefix and the next underscore -- and nothing
+     * else counts. A name is rejected outright unless it carries the prefix, the extension, and an
+     * id that is entirely digits and fits a `Long`. This is what stands between an orphan sweep and
+     * a file it has no business touching, so it refuses anything it cannot read exactly.
+     */
+    fun documentIdOf(fileName: String): Long? {
+        if (!fileName.startsWith(PREFIX)) return null
+        if (!fileName.endsWith(".$EXTENSION")) return null
+        val afterPrefix = fileName.substring(PREFIX.length)
+        val idText = afterPrefix.substringBefore('_', missingDelimiterValue = "")
+        if (idText.isEmpty() || idText.length > MAX_ID_DIGITS) return null
+        if (!idText.all { it in '0'..'9' }) return null
+        return idText.toLongOrNull()
+    }
+
+    private const val MAX_ID_DIGITS = 19
+}
+
+/**
+ * Directory names of the encrypted document layout.
+ *
+ * The store that writes them is not their only reader: the legacy deletion path has to know which
+ * directories a stored locator may point into, and a second copy of these names there would be a
+ * second place to update when the layout moves.
+ */
+object SecureDocumentNaming {
+    const val DOCUMENTS_DIRECTORY = "SecureDocuments"
+    const val THUMBNAILS_DIRECTORY = "SecureThumbnails"
 }

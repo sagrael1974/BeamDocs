@@ -1,0 +1,244 @@
+package com.rafaelpaula.beamdocs.documents.data.local.artifact
+
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionCommit
+import com.rafaelpaula.beamdocs.documents.data.artifact.LegacyArtifactDeleteIntent
+import com.rafaelpaula.beamdocs.documents.data.artifact.TypedArtifactDeletion
+import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The half of the deletion that only SQLite can prove: that the registry transition, the journal
+ * rows, the legacy intents and the document row all land in one transaction.
+ *
+ * The state a crash may leave behind is the point of the whole protocol, and a fake database cannot
+ * demonstrate it. Every case here writes real rows and then asks the database what survived.
+ */
+@RunWith(AndroidJUnit4::class)
+class RoomDocumentDeletionStoreTest {
+
+    private lateinit var database: AppDatabase
+    private lateinit var store: RoomDocumentDeletionStore
+
+    @Before
+    fun setUp() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        store = RoomDocumentDeletionStore(
+            database = database,
+            documentsDao = database.documentsDao(),
+            registry = RoomArtifactRegistry(
+                dao = database.artifactRegistryDao(),
+                dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
+            ),
+            journalDao = database.artifactCommitJournalDao(),
+            intentDao = database.legacyArtifactDeleteIntentDao(),
+            clock = { NOW }
+        )
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun typedArtifactIsJournalledAndRetiredWhileTheRowDisappears() = runBlocking {
+        val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
+        val documentId = insertDocument(ref)
+
+        val outcome = store.commitDeletion(
+            DocumentDeletionCommit(
+                documentId = documentId,
+                journalIntentId = INTENT,
+                typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
+                legacyIntents = emptyList()
+            )
+        )
+
+        assertEquals(1, outcome.typedArtifactsRetired)
+        assertEquals(0, outcome.unexpectedTransitions)
+        assertNull(database.documentsDao().getById(documentId))
+        // DELETED before the row is gone, so the existing journal recovery meets ALREADY_RETIRED
+        // instead of retrying a still-live artifact forever.
+        assertEquals(
+            ArtifactState.DELETED.name,
+            database.artifactRegistryDao().getById(PDF_ID)?.state
+        )
+        assertEquals(1, database.artifactCommitJournalDao().openCount())
+    }
+
+    @Test
+    fun everySourceStateReachesDeleted() = runBlocking {
+        listOf(ArtifactState.AVAILABLE, ArtifactState.MISSING, ArtifactState.REGISTERED)
+            .forEachIndexed { index, sourceState ->
+                val artifactId = "00000000-0000-4000-8000-%012d".format(index + 10)
+                val ref = registerArtifact(artifactId, sourceState)
+                val documentId = insertDocument(ref)
+
+                val outcome = store.commitDeletion(
+                    DocumentDeletionCommit(
+                        documentId = documentId,
+                        journalIntentId = "$INTENT-$index",
+                        typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
+                        legacyIntents = emptyList()
+                    )
+                )
+
+                assertEquals(0, outcome.unexpectedTransitions)
+                assertEquals(
+                    "source state $sourceState",
+                    ArtifactState.DELETED.name,
+                    database.artifactRegistryDao().getById(artifactId)?.state
+                )
+            }
+    }
+
+    @Test
+    fun anAlreadyDeletedArtifactIsNotReportedAsUnexpected() = runBlocking {
+        val ref = registerArtifact(PDF_ID, ArtifactState.DELETED)
+        val documentId = insertDocument(ref)
+
+        val outcome = store.commitDeletion(
+            DocumentDeletionCommit(
+                documentId = documentId,
+                journalIntentId = INTENT,
+                typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
+                legacyIntents = emptyList()
+            )
+        )
+
+        // Someone got there first; that is the outcome we wanted, not a fault.
+        assertEquals(0, outcome.unexpectedTransitions)
+        assertNull(database.documentsDao().getById(documentId))
+    }
+
+    @Test
+    fun aVanishedRegistryRecordIsReportedButDoesNotBlockTheDeletion() = runBlocking {
+        val ref = ArtifactKind.DOCUMENT_PDF.refOf(ArtifactId(PDF_ID))
+        val documentId = insertDocument(ref)
+
+        val outcome = store.commitDeletion(
+            DocumentDeletionCommit(
+                documentId = documentId,
+                journalIntentId = INTENT,
+                typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
+                legacyIntents = emptyList()
+            )
+        )
+
+        assertEquals(1, outcome.unexpectedTransitions)
+        assertNull(database.documentsDao().getById(documentId))
+    }
+
+    @Test
+    fun legacyIntentSurvivesTheRowItWasWrittenWith() = runBlocking {
+        val ref = ArtifactKind.DOCUMENT_PDF.refOf(ArtifactId(PDF_ID))
+        val documentId = insertDocument(ref)
+
+        store.commitDeletion(
+            DocumentDeletionCommit(
+                documentId = documentId,
+                journalIntentId = INTENT,
+                typedArtifacts = emptyList(),
+                legacyIntents = listOf(
+                    LegacyArtifactDeleteIntent(
+                        intentId = LEGACY_INTENT,
+                        kind = ArtifactKind.DOCUMENT_PDF,
+                        artifactId = null
+                    )
+                )
+            )
+        )
+
+        assertNull(database.documentsDao().getById(documentId))
+        val pending = database.legacyArtifactDeleteIntentDao().pending(limit = 8)
+        assertEquals(1, pending.size)
+        assertEquals(LEGACY_INTENT, pending.first().intentId)
+        assertEquals(ArtifactKind.DOCUMENT_PDF.token, pending.first().kind)
+        assertNull(pending.first().artifactId)
+    }
+
+    @Test
+    fun aFailedWriteLeavesTheDocumentAndEveryJournalUntouched() = runBlocking {
+        val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
+        val documentId = insertDocument(ref)
+        // The same intent twice: the second insert aborts inside the transaction.
+        val duplicated = LegacyArtifactDeleteIntent(
+            intentId = LEGACY_INTENT,
+            kind = ArtifactKind.DOCUMENT_PDF,
+            artifactId = null
+        )
+
+        runCatching {
+            store.commitDeletion(
+                DocumentDeletionCommit(
+                    documentId = documentId,
+                    journalIntentId = INTENT,
+                    typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
+                    legacyIntents = listOf(duplicated, duplicated)
+                )
+            )
+        }
+
+        assertNotNull(database.documentsDao().getById(documentId))
+        assertEquals(0, database.artifactCommitJournalDao().openCount())
+        assertEquals(0, database.legacyArtifactDeleteIntentDao().openCount())
+        assertEquals(
+            ArtifactState.AVAILABLE.name,
+            database.artifactRegistryDao().getById(PDF_ID)?.state
+        )
+    }
+
+    private suspend fun registerArtifact(artifactId: String, state: ArtifactState): ArtifactRef {
+        val ref = ArtifactKind.DOCUMENT_PDF.refOf(ArtifactId(artifactId))
+        database.artifactRegistryDao().insert(
+            ArtifactRecord(
+                ref = ref,
+                state = state,
+                storageKey = STORAGE_KEY,
+                updatedAtMillis = NOW
+            ).toEntity()
+        )
+        return ref
+    }
+
+    private suspend fun insertDocument(ref: ArtifactRef): Long =
+        database.documentsDao().insert(
+            DocumentEntity(
+                fileName = "Invoice - A4.pdf",
+                fileUri = "${ref.kind.token}:${ref.id.value}",
+                thumbnailUri = null,
+                createdAt = NOW,
+                pageCount = 1,
+                isPending = false
+            )
+        )
+
+    private companion object {
+        const val INTENT = "delete-intent-1"
+        const val LEGACY_INTENT = "0123456789abcdef"
+        const val PDF_ID = "00000000-0000-4000-8000-000000000001"
+        const val STORAGE_KEY = "dpdf/00000000-0000-4000-8000-000000000001"
+        const val NOW = 5_000L
+    }
+}

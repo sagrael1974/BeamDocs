@@ -1,0 +1,74 @@
+package com.rafaelpaula.beamdocs.documents.data.artifact
+
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+
+/**
+ * The one transaction a document deletion depends on being atomic.
+ *
+ * Today's order is files first, row second, which loses a file whenever the process dies in
+ * between and leaves nothing behind that says so. This inverts it: the row and the record of what
+ * still has to be swept are written together, and the files are removed afterwards by a caller
+ * that can be interrupted without consequence. After the transaction the row does not exist and
+ * the files still do — which is a state recovery can read, unlike the current one.
+ *
+ * The store holds no policy. What to delete, and how each artifact was classified, is decided
+ * before it is called; this only makes the writes land together or not at all.
+ */
+interface DocumentDeletionStore {
+    suspend fun commitDeletion(commit: DocumentDeletionCommit): DocumentDeletionOutcome
+}
+
+/**
+ * Everything one deletion writes.
+ *
+ * [journalIntentId] groups this deletion's [typedArtifacts] in `artifact_commit_journal`, exactly
+ * as a commit does — the existing recovery then sweeps them with no change of its own. Each entry
+ * of [legacyIntents] carries its own id, because the encrypted locator behind it is addressed by
+ * that id alone.
+ */
+class DocumentDeletionCommit(
+    val documentId: Long,
+    val journalIntentId: String,
+    val typedArtifacts: List<TypedArtifactDeletion>,
+    val legacyIntents: List<LegacyArtifactDeleteIntent>
+) {
+    override fun toString(): String = "DocumentDeletionCommit(redacted)"
+}
+
+/**
+ * A registry-backed artifact of the document being deleted.
+ *
+ * [storageKey] is opaque and comes from the registry record, never from a path. It is journalled so
+ * recovery can find the bytes after the owning row is gone.
+ */
+class TypedArtifactDeletion(
+    val ref: ArtifactRef,
+    val storageKey: String
+)
+
+/**
+ * A pre-registry artifact of the document being deleted, named only by [intentId].
+ *
+ * [artifactId] is set when the document also had a `MIGRATION_PENDING` registry record, which
+ * recovery carries to `DELETED` once the file is confirmed gone. The locator itself is not here and
+ * never will be: it lives encrypted in `LegacyDeletionIntentStore` under [intentId].
+ */
+class LegacyArtifactDeleteIntent(
+    val intentId: String,
+    val kind: ArtifactKind,
+    val artifactId: String?
+)
+
+/**
+ * What the transaction did.
+ *
+ * [unexpectedTransitions] counts only the case worth reporting: a typed ref whose registry record
+ * has vanished or whose kind disagrees. A ref already `DELETED` is not counted — someone else got
+ * there first, which is a success.
+ */
+class DocumentDeletionOutcome(
+    val typedArtifactsRetired: Int,
+    val legacyIntentsOpened: Int,
+    val unexpectedTransitions: Int
+)

@@ -1,9 +1,12 @@
 package com.rafaelpaula.beamdocs.core.file
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.io.OutputStream
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.CipherInputStream
@@ -62,12 +65,57 @@ class DocumentEnvelopeCipher @Inject constructor(
 
     /** Decrypts [inputFile] into [outputFile], dispatching on the on-disk format (v1 or v2). */
     fun decrypt(inputFile: File, outputFile: File) {
+        outputFile.parentFile?.mkdirs()
+        FileOutputStream(outputFile).use { output -> decryptInto(inputFile, output) }
+    }
+
+    /**
+     * Encrypts [plaintext] into [outputFile] in the v2 envelope format without ever writing the
+     * plaintext to disk. For small secrets only; bulk artifacts stream through [encrypt].
+     */
+    fun encryptBytes(plaintext: ByteArray, outputFile: File) {
+        ByteArrayInputStream(plaintext).use { input -> encryptV2Stream(input, outputFile) }
+    }
+
+    /**
+     * Decrypts [inputFile] into memory, the read-side counterpart of [encryptBytes]. The plaintext
+     * never reaches the filesystem, so it is bounded by the caller's own payload size.
+     *
+     * Callers of this wipe the array they get back, which only helps if nothing else still holds
+     * the same bytes. A plain [ByteArrayOutputStream] would: it returns a copy and keeps its own
+     * buffer, and every time it grows it abandons the previous one unwiped. So the accumulator is
+     * sized from the ciphertext -- always larger than the plaintext inside it, header and tag see
+     * to that -- which means it never grows, and its single buffer is wiped here.
+     */
+    fun decryptBytes(inputFile: File): ByteArray {
+        val accumulator = WipeableByteArrayOutputStream(presizedAccumulatorFor(inputFile))
+        return try {
+            decryptInto(inputFile, accumulator)
+            accumulator.toByteArray()
+        } finally {
+            accumulator.wipe()
+        }
+    }
+
+    /**
+     * An envelope is header, nonces, wrapped key, ciphertext and tag, so its length always exceeds
+     * the plaintext inside it: sizing the accumulator from the file guarantees it never grows.
+     *
+     * This is a size hint, not a limit. An unreadable length, or one past the cap, only means the
+     * accumulator starts smaller and grows the ordinary way -- the payload still decrypts, and only
+     * the wipe guarantee weakens, which is why the cap sits far above any locator.
+     */
+    private fun presizedAccumulatorFor(inputFile: File): Int {
+        val length = runCatching { inputFile.length() }.getOrDefault(0L)
+        return length.coerceIn(1L, MAX_PRESIZED_ACCUMULATOR_BYTES.toLong()).toInt()
+    }
+
+    private fun decryptInto(inputFile: File, output: OutputStream) {
         FileInputStream(inputFile).use { rawInput ->
             val magic = rawInput.readExact(MAGIC_BYTES)
-            outputFile.parentFile?.mkdirs()
             when {
-                magic.contentEquals(HEADER_V1) -> decryptV1Body(rawInput, outputFile)
-                magic.contentEquals(HEADER_V2) -> decryptV2Body(rawInput, outputFile)
+                magic.contentEquals(HEADER_V1) -> decryptV1Body(rawInput, output)
+                magic.contentEquals(HEADER_V2) -> decryptV2Body(rawInput, output)
                 else -> error("unsupported_document_envelope")
             }
         }
@@ -134,16 +182,14 @@ class DocumentEnvelopeCipher @Inject constructor(
         }
     }
 
-    private fun decryptV1Body(rawInput: InputStream, outputFile: File) {
+    private fun decryptV1Body(rawInput: InputStream, output: OutputStream) {
         val nonce = rawInput.readExact(NONCE_BYTES)
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
             init(Cipher.DECRYPT_MODE, keyProvider.getOrCreateKey(), GCMParameterSpec(TAG_BITS, nonce))
             updateAAD(HEADER_V1)
         }
         CipherInputStream(rawInput, cipher).use { decryptedInput ->
-            FileOutputStream(outputFile).use { output ->
-                decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
-            }
+            decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
         }
     }
 
@@ -154,6 +200,10 @@ class DocumentEnvelopeCipher @Inject constructor(
      * (see class KDoc / envelope plan stage E0). Exposed for unit tests until E1 wires it in.
      */
     internal fun encryptV2(inputFile: File, outputFile: File) {
+        FileInputStream(inputFile).use { input -> encryptV2Stream(input, outputFile) }
+    }
+
+    private fun encryptV2Stream(input: InputStream, outputFile: File) {
         val dekBytes = ByteArray(DEK_BYTES).also { SecureRandom().nextBytes(it) }
         try {
             // Wrap the DEK with the Keystore key. AAD_wrap = HEADER || dekNonce.
@@ -175,15 +225,13 @@ class DocumentEnvelopeCipher @Inject constructor(
             contentCipher.updateAAD(aadContent(dekNonce, wrappedDek, contentNonce))
 
             outputFile.parentFile?.mkdirs()
-            FileInputStream(inputFile).use { input ->
-                FileOutputStream(outputFile).use { rawOutput ->
-                    rawOutput.write(HEADER_V2)
-                    rawOutput.write(dekNonce)
-                    rawOutput.write(wrappedDek)
-                    rawOutput.write(contentNonce)
-                    CipherOutputStream(rawOutput, contentCipher).use { encryptedOutput ->
-                        input.copyTo(encryptedOutput, bufferSize = IO_BUFFER_BYTES)
-                    }
+            FileOutputStream(outputFile).use { rawOutput ->
+                rawOutput.write(HEADER_V2)
+                rawOutput.write(dekNonce)
+                rawOutput.write(wrappedDek)
+                rawOutput.write(contentNonce)
+                CipherOutputStream(rawOutput, contentCipher).use { encryptedOutput ->
+                    input.copyTo(encryptedOutput, bufferSize = IO_BUFFER_BYTES)
                 }
             }
         } finally {
@@ -191,7 +239,7 @@ class DocumentEnvelopeCipher @Inject constructor(
         }
     }
 
-    private fun decryptV2Body(rawInput: InputStream, outputFile: File) {
+    private fun decryptV2Body(rawInput: InputStream, output: OutputStream) {
         val dekNonce = rawInput.readExact(NONCE_BYTES)
         val wrappedDek = rawInput.readExact(WRAPPED_DEK_BYTES)
         val contentNonce = rawInput.readExact(NONCE_BYTES)
@@ -209,9 +257,7 @@ class DocumentEnvelopeCipher @Inject constructor(
                 updateAAD(aadContent(dekNonce, wrappedDek, contentNonce))
             }
             CipherInputStream(rawInput, contentCipher).use { decryptedInput ->
-                FileOutputStream(outputFile).use { output ->
-                    decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
-                }
+                decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
             }
         } finally {
             dekBytes.fill(0)
@@ -234,6 +280,18 @@ class DocumentEnvelopeCipher @Inject constructor(
         return buffer
     }
 
+    /**
+     * A [ByteArrayOutputStream] whose buffer can be wiped. `toByteArray` returns a copy and the
+     * original stays readable on the heap until a garbage collection nobody can schedule, so the
+     * one array this accumulator owns is zeroed as soon as the caller has its copy.
+     */
+    private class WipeableByteArrayOutputStream(size: Int) : ByteArrayOutputStream(size) {
+        fun wipe() {
+            buf.fill(0)
+            count = 0
+        }
+    }
+
     private companion object {
         val HEADER_V1 = "BDPDF1".toByteArray(Charsets.US_ASCII)
         val HEADER_V2 = "BDPDF2".toByteArray(Charsets.US_ASCII)
@@ -246,6 +304,9 @@ class DocumentEnvelopeCipher @Inject constructor(
         const val DEK_BYTES = 32
         const val WRAPPED_DEK_BYTES = DEK_BYTES + TAG_BYTES
         const val IO_BUFFER_BYTES = 256 * 1024
+
+        /** A deletion payload holds one filesystem path; anything near this is already wrong. */
+        const val MAX_PRESIZED_ACCUMULATOR_BYTES = 64 * 1024
         const val V1_OVERHEAD_BYTES = (MAGIC_BYTES + NONCE_BYTES + TAG_BYTES).toLong()
         const val V2_OVERHEAD_BYTES =
             (MAGIC_BYTES + NONCE_BYTES + WRAPPED_DEK_BYTES + NONCE_BYTES + TAG_BYTES).toLong()

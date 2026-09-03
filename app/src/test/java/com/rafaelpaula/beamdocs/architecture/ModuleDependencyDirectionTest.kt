@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.architecture
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -94,6 +95,85 @@ class ModuleDependencyDirectionTest {
             violations.isEmpty(),
         )
     }
+
+    /**
+     * `BeamDocs_App_Flow.md` requires that deleting a document cancels its OCR work first. That rule
+     * used to be re-implemented at every entry — and two of them (Detail's ordinary delete and the
+     * orphan delete) simply did not implement it, which left a worker running against a document
+     * that no longer existed.
+     *
+     * It now lives in `DeleteDocumentUseCase`, once. This test is what keeps it there: a new call
+     * site that reaches for the repository directly would silently re-open the same race.
+     */
+    @Test
+    fun documentDeletionGoesThroughTheSingleUseCase() {
+        val violations = analyzedProductionSources()
+            .filterNot { model -> model.sourceKey in documentDeletionOwners }
+            // SAF has a deleteDocument of its own, so the name alone is not enough: a file that
+            // means *this* one has to import the contract that declares it. The files that use the
+            // name without that import are pinned by the test below, so the pair fails closed.
+            .filter { model -> DOCUMENTS_REPOSITORY_IMPORT in model.imports }
+            .filter { model -> model.memberUsages.any(::reachesTheRepositoryMember) }
+            .map { model -> model.sourceKey }
+            .sorted()
+
+        assertTrue(
+            buildString {
+                appendLine("Deleting a document goes through DeleteDocumentUseCase, which cancels")
+                appendLine("its OCR work first (BeamDocs_App_Flow.md). Only these may call the")
+                appendLine("repository member directly:")
+                documentDeletionOwners.sorted().forEach { appendLine("- $it") }
+                violations.forEach { appendLine(it) }
+            },
+            violations.isEmpty(),
+        )
+    }
+
+    /**
+     * The hole the gate above cannot close, pinned so it stays one file wide.
+     *
+     * [KotlinSourceAnalyzer] parses without resolving types, so `x.deleteDocument(id)` does not say
+     * which `deleteDocument` it means. The gate uses the contract import as its evidence, and a file
+     * that reaches a `DocumentsRepository` without naming the type — through another object's
+     * property, or a lambda handed in from composition — carries no such evidence.
+     *
+     * So every non-owner file that uses the name *without* that import is listed here by hand. Each
+     * one is a SAF or backup member of the same name, or the injected use case invoked through a
+     * property called `deleteDocument`. A new file cannot join them silently: it fails this test
+     * and someone has to say which `deleteDocument` it meant.
+     */
+    @Test
+    fun everyOtherDeleteDocumentUserIsAccountedFor() {
+        val users = analyzedProductionSources()
+            .filterNot { model -> model.sourceKey in documentDeletionOwners }
+            .filterNot { model -> DOCUMENTS_REPOSITORY_IMPORT in model.imports }
+            .filter { model -> model.memberUsages.any { it.name == DELETE_DOCUMENT_MEMBER } }
+            .map { model -> model.sourceKey }
+            .sorted()
+
+        assertEquals(
+            buildString {
+                appendLine("A file using the name deleteDocument without importing DocumentsRepository")
+                appendLine("cannot be classified by parsing alone. Add it here with the reason, or")
+                appendLine("route it through DeleteDocumentUseCase.")
+            },
+            unresolvableDeleteDocumentUsers.sorted(),
+            users,
+        )
+    }
+
+    /**
+     * A usage that reaches a member *on something else*: `repo.deleteDocument(id)` and
+     * `repo::deleteDocument` both qualify, and both are the shape a violation takes.
+     *
+     * A bare `deleteDocument(id)` does not. In every current call site that spelling is the
+     * injected `DeleteDocumentUseCase` invoked through a property of that name -- the correct
+     * path -- so treating it as a violation would fail the four files this rule exists to bless.
+     * What it costs is `with(repository) { deleteDocument(id) }`, which no file uses and which
+     * the accounting test below would surface the moment one did.
+     */
+    private fun reachesTheRepositoryMember(usage: MemberUsage): Boolean =
+        usage.name == DELETE_DOCUMENT_MEMBER && (usage.receiver != null || usage.isCallableReference)
 
     @Test
     fun domainProductionSourcesStayJvmPure() {
@@ -558,14 +638,8 @@ class ModuleDependencyDirectionTest {
             .toList()
     }
 
-    private fun productionKotlinFiles(): List<File> =
-        includedModules().flatMap { module ->
-            productionSourceSetDirs(module).flatMap { sourceDir ->
-                sourceDir.walkTopDown()
-                    .filter { it.isFile && it.extension == "kt" }
-                    .toList()
-            }
-        }
+    /** One definition of "production source" for every gate, next to the parse that reads it. */
+    private fun productionKotlinFiles(): List<File> = ProductionSourceCorpus.files()
 
     private fun kotlinSourcesIn(module: String): List<File> {
         val sourceRoot = moduleDir(module).resolve("src")
@@ -802,18 +876,43 @@ class ModuleDependencyDirectionTest {
         val importPattern = Regex("""^\s*import\s+([A-Za-z0-9_.*]+)""", RegexOption.MULTILINE)
         val packagePattern = Regex("""^\s*package\s+([A-Za-z0-9_.]+)""", RegexOption.MULTILINE)
         /**
-         * JUnit builds a fresh test instance per method, so the PSI parse is cached here and shared
-         * by both composable gates and the constructor gate. The walker is stateless, hence the
-         * throwaway instance rather than a duplicated file walk.
+         * The PSI parse of the whole repository, shared with every other gate that needs it. It
+         * used to be cached here; it moved to [ProductionSourceCorpus] when a second test class
+         * needed the same corpus, because parsing it twice is the expensive way to ask one more
+         * question of it.
          */
-        val analyzedSources: List<KotlinSourceModel> by lazy {
-            ModuleDependencyDirectionTest().productionKotlinFiles().map { file ->
-                KotlinSourceAnalyzer.analyze(
-                    sourceKey = file.relativeTo(rootDir).invariantSeparatorsPath,
-                    source = file.readText(),
-                )
-            }
-        }
+        val analyzedSources: List<KotlinSourceModel> get() = ProductionSourceCorpus.models
+        const val DELETE_DOCUMENT_MEMBER = "deleteDocument"
+
+        const val DOCUMENTS_REPOSITORY_IMPORT =
+            "com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository"
+
+        /**
+         * Files that use the name and cannot be judged by parsing alone, each with what it
+         * actually means. The three backup writers call SAF's own `deleteDocument` on a
+         * `DocumentFile`; `DocumentDetailViewModel` calls a private function of that name, which
+         * delegates to the actions class the gate above already covers.
+         *
+         * Every other current call site imports the contract and is judged there, so this list
+         * is the whole of what parsing cannot decide.
+         */
+        val unresolvableDeleteDocumentUsers = setOf(
+            "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/AutoBackupManifestWriter.kt",
+            "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/BdbakDestinationWriter.kt",
+            "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/ExternalPdfBackupWriter.kt",
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
+        )
+
+        /**
+         * The contract that declares it, the implementation that performs it, and the one use case
+         * that owns the OCR-cancel-first rule.
+         */
+        val documentDeletionOwners = setOf(
+            "domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/repository/DocumentsRepository.kt",
+            "domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/usecase/DeleteDocumentUseCase.kt",
+            "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt",
+        )
+
         const val DOCUMENT_LIST_PACKAGE = "com.rafaelpaula.beamdocs.documents.ui.list"
         val documentListRouteEntryPoints = setOf(
             "$DOCUMENT_LIST_PACKAGE.DocumentsRoute",

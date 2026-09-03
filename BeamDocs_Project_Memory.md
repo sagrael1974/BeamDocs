@@ -1835,6 +1835,27 @@ Engineering rules:
   hygiene moved real platform/data ownership into `:data:backup`. Keep this
   baseline intact; remaining allowlisted package or UI-size cleanup should land
   only as focused follow-up slices.
+- 2026-09-03 document deletion baseline (Room schema 30). Deleting a document
+  has exactly one entry point: `DeleteDocumentUseCase` in `:domain:documents`.
+  It cancels OCR for the document first, then delegates to
+  `DocumentDeletionCoordinator` in `:data:documents`. All six former entry
+  points - list, Detail, Detail post-scan, orphan cleanup, pending-scan discard
+  and expired-pending cleanup - now go through it, and
+  `ModuleDependencyDirectionTest` keeps it that way. Two of them cancelled no
+  OCR at all before this, so a worker could run against a deleted document.
+- Deletion order is load-bearing and must not be reordered. One Room
+  transaction takes the artifact registry to `DELETED`, writes the journal or
+  deletion-intent rows, and removes the document row last; files are deleted
+  afterwards in a `NonCancellable` tail. A kill anywhere leaves a durable
+  signal, never an orphaned file with no record: registered artifacts are
+  finished by `ArtifactCommitJournalRecovery`, pre-registry ones by
+  `LegacyArtifactDeletionRecovery`. Both run at the start of
+  `ArtifactMaterializationWorker`, before materialisation.
+- Migration 29 -> 30 adds `legacy_artifact_delete_intents`. The row holds a
+  random intent id, never a path; the locator itself is encrypted outside Room.
+  See the artifact deletion boundary in
+  `BeamDocs_Security_Privacy_Architecture.md` for what may and may not be
+  deleted, and why a failed decrypt is never read as consent.
 - Pre-RC sequencing is now release-first. Before optional large-screen UI
   refactors, run the release gates in this order: baseline/scope cleanup,
   billing/Pro boundary verification, privacy/trust release gate, OCR/Smart

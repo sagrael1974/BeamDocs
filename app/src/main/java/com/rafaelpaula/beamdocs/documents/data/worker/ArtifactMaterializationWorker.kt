@@ -17,6 +17,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJour
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitRecoveryResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializer
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecoveryReport
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanup
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupResult
 import dagger.assisted.Assisted
@@ -30,6 +32,7 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val commitRecovery: ArtifactCommitJournalRecovery,
+    private val legacyDeletionRecovery: LegacyArtifactDeletionRecovery,
     private val materializer: ArtifactMaterializer,
     private val smartSummaryCleanup: SmartSummaryCleanup,
     private val workManager: WorkManager
@@ -43,8 +46,14 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
         // Recovery runs first: an unfinished commit owns bytes that materialisation would otherwise
         // walk past, and its journal must drain even in a library with nothing left to materialise.
         val recovery = commitRecovery.recover()
+        // Deletion recovery comes before materialisation for the same reason: an intent that
+        // outlived its document owns bytes materialisation would otherwise treat as live. The
+        // coordinator's tail only ever sweeps the intents it created itself, so a process death
+        // between the transaction and that tail is finished here and nowhere else.
+        val legacyDeletions = legacyDeletionRecovery.runPending()
         return ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery,
+            legacyDeletions = legacyDeletions,
             materialization = materializer.materializeBatch(),
             smartSummaryCleanup = smartSummaryCleanup.runBatch()
         )
@@ -59,6 +68,11 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
         const val KEY_STAGING_PENDING = "staging_pending"
         const val KEY_COMMITS_RECOVERED = "commits_recovered"
         const val KEY_COMMIT_JOURNAL_OPEN = "commit_journal_open"
+        const val KEY_LEGACY_DELETIONS_CLOSED = "legacy_deletions_closed"
+        const val KEY_LEGACY_DELETIONS_QUARANTINED = "legacy_deletions_quarantined"
+        const val KEY_LEGACY_DELETION_INTENTS_OPEN = "legacy_deletion_intents_open"
+        const val KEY_LEGACY_ORPHAN_PAYLOADS_REMOVED = "legacy_orphan_payloads_removed"
+        const val KEY_LEGACY_ORPHAN_TEXT_ARTIFACTS_REMOVED = "legacy_orphan_text_artifacts_removed"
         const val KEY_SMART_SUMMARIES_DELETED = "smart_summaries_deleted"
         const val KEY_SMART_SUMMARIES_FAILED = "smart_summaries_failed"
         private const val BACKOFF_SECONDS = 30L
@@ -73,6 +87,7 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
 internal object ArtifactMaterializationWorkerResultPolicy {
     fun toWorkResult(
         recovery: ArtifactCommitRecoveryResult,
+        legacyDeletions: LegacyDeletionRecoveryReport,
         materialization: ArtifactMaterializationResult,
         smartSummaryCleanup: SmartSummaryCleanupResult = SmartSummaryCleanupResult(deleted = 0, failed = 0)
     ): ListenableWorker.Result {
@@ -84,12 +99,24 @@ internal object ArtifactMaterializationWorkerResultPolicy {
             ArtifactMaterializationWorker.KEY_STAGING_PENDING to materialization.stagingPending,
             ArtifactMaterializationWorker.KEY_COMMITS_RECOVERED to recovery.recovered,
             ArtifactMaterializationWorker.KEY_COMMIT_JOURNAL_OPEN to recovery.remaining,
+            ArtifactMaterializationWorker.KEY_LEGACY_DELETIONS_CLOSED to legacyDeletions.closed,
+            ArtifactMaterializationWorker.KEY_LEGACY_DELETIONS_QUARANTINED to legacyDeletions.quarantined,
+            ArtifactMaterializationWorker.KEY_LEGACY_DELETION_INTENTS_OPEN to legacyDeletions.remaining,
+            ArtifactMaterializationWorker.KEY_LEGACY_ORPHAN_PAYLOADS_REMOVED to
+                legacyDeletions.orphanPayloadsRemoved,
+            ArtifactMaterializationWorker.KEY_LEGACY_ORPHAN_TEXT_ARTIFACTS_REMOVED to
+                legacyDeletions.orphanTextArtifactsRemoved,
             ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_DELETED to smartSummaryCleanup.deleted,
             ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_FAILED to smartSummaryCleanup.failed
         )
         // An open journal retries on its own account. A library with no MIGRATION_PENDING rows must
         // not report success while an interrupted commit is still waiting out its grace window.
-        return if (recovery.needsRetry || materialization.needsRetry || smartSummaryCleanup.needsRetry) {
+        return if (
+            recovery.needsRetry ||
+            legacyDeletions.needsRetry ||
+            materialization.needsRetry ||
+            smartSummaryCleanup.needsRetry
+        ) {
             ListenableWorker.Result.retry()
         } else {
             ListenableWorker.Result.success(output)
