@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,18 +32,38 @@ import javax.inject.Singleton
  *    failures, so the only honest confirmation is asking the filesystem again.
  * 4. **No locator reaches a log, a counter or an exception.** The report is counts only.
  *
- * Unlike commit recovery there is no grace window: a commit may still be in flight when its journal
- * row is read, but a deletion intent is only ever written by a transaction that has already
- * removed the document. There is nothing to race with.
+ * The sweep of open intents needs no grace window: a commit may still be in flight when its journal
+ * row is read, but a deletion intent is only ever written by a transaction that has already removed
+ * the document. There is nothing to race with. The orphan-payload pass that follows it is the one
+ * exception, and it is why [DEFAULT_GRACE_WINDOW_MILLIS] exists -- see [sweepOrphanPayloads].
  */
 @Singleton
-class LegacyArtifactDeletionRecovery @Inject constructor(
+class LegacyArtifactDeletionRecovery internal constructor(
     private val records: LegacyDeletionRecords,
     private val intentStore: LegacyDeletionIntentStore,
     private val targetPolicy: LegacyDeletionTargetPolicy,
     private val documentStore: SecureDocumentStore,
-    private val dispatchers: CoroutineDispatchers
+    private val dispatchers: CoroutineDispatchers,
+    private val clock: () -> Long,
+    private val graceWindowMillis: Long
 ) {
+
+    @Inject
+    constructor(
+        records: LegacyDeletionRecords,
+        intentStore: LegacyDeletionIntentStore,
+        targetPolicy: LegacyDeletionTargetPolicy,
+        documentStore: SecureDocumentStore,
+        dispatchers: CoroutineDispatchers
+    ) : this(
+        records = records,
+        intentStore = intentStore,
+        targetPolicy = targetPolicy,
+        documentStore = documentStore,
+        dispatchers = dispatchers,
+        clock = System::currentTimeMillis,
+        graceWindowMillis = DEFAULT_GRACE_WINDOW_MILLIS
+    )
 
     suspend fun runPending(limit: Int = DEFAULT_BATCH_SIZE): LegacyDeletionRecoveryReport =
         withContext(dispatchers.io) {
@@ -79,8 +100,32 @@ class LegacyArtifactDeletionRecovery @Inject constructor(
             alreadyGone = alreadyGone,
             quarantined = quarantined,
             retryable = retryable,
-            remaining = records.openCount()
+            remaining = records.openCount(),
+            orphanPayloadsRemoved = sweepOrphanPayloads()
         )
+    }
+
+    /**
+     * Removes payloads whose intent was never published.
+     *
+     * `prepare` writes the payload before the deleting transaction, so a crash in between leaves a
+     * file no row will ever name. It is not dangerous -- it is an encrypted path to a file that may
+     * well still be in use -- but it is unreachable, and unreachable ciphertext of a path is exactly
+     * what should not accumulate in `filesDir`.
+     *
+     * Two things keep this off a live payload. The directory is listed before the open ids are
+     * read, so an intent published in between is in the id set even though its file was already on
+     * the list; and nothing younger than [graceWindowMillis] is touched at all, which covers the
+     * window between `prepare` and the commit that publishes it.
+     *
+     * Failures here are not reported as retryable. A payload that could not be deleted is house-
+     * keeping, not a broken deletion, and it must never be the reason the worker comes back.
+     */
+    private suspend fun sweepOrphanPayloads(): Int {
+        val writtenBefore = clock() - graceWindowMillis
+        val liveIds = records.allOpenIntentIds()
+        return runCatching { intentStore.sweepOrphans(liveIds, writtenBefore).removed }
+            .getOrDefault(0)
     }
 
     private suspend fun sweep(intent: OpenLegacyDeletionIntent): Outcome = try {
@@ -180,6 +225,13 @@ class LegacyArtifactDeletionRecovery @Inject constructor(
 
     companion object {
         const val DEFAULT_BATCH_SIZE = 24
+
+        /**
+         * How long a payload is left alone before it counts as orphaned. It only has to outlast the
+         * gap between `prepare` and the transaction that publishes the intent, which is one Room
+         * write; five minutes matches the commit journal and is generous by orders of magnitude.
+         */
+        val DEFAULT_GRACE_WINDOW_MILLIS: Long = TimeUnit.MINUTES.toMillis(5)
     }
 }
 
@@ -199,6 +251,9 @@ interface LegacyDeletionRecords {
 
     /** Drops the escrow locator of an artifact whose file is confirmed gone. */
     suspend fun deleteEscrowLocator(artifactId: String)
+
+    /** Every open intent id, not just one batch: a payload is an orphan only if none names it. */
+    suspend fun allOpenIntentIds(): Set<String>
 }
 
 /** One open deletion intent. It names no file: [intentId] resolves to the locator, elsewhere. */
@@ -224,7 +279,9 @@ data class LegacyDeletionRecoveryReport(
     /** Unreadable payloads and targets outside the allowed roots. Kept, never deleted. */
     val quarantined: Int,
     val retryable: Int,
-    val remaining: Int
+    val remaining: Int,
+    /** Payloads whose intent was never published. Housekeeping -- never a reason to retry. */
+    val orphanPayloadsRemoved: Int = 0
 ) {
     /** Intents this pass took off the table. Quarantined ones are not among them. */
     val closed: Int get() = deleted + shared + alreadyGone

@@ -27,6 +27,10 @@ interface LegacyArtifactDeleteIntentDao {
     @Query("SELECT COUNT(*) FROM legacy_artifact_delete_intents")
     suspend fun openCount(): Int
 
+    /** Unbounded on purpose: a payload is an orphan only if *no* open intent names it. */
+    @Query("SELECT intentId FROM legacy_artifact_delete_intents")
+    suspend fun allOpenIntentIds(): List<String>
+
     /** Returns the number of rows removed, so a caller can tell a close from a lost race. */
     @Query("DELETE FROM legacy_artifact_delete_intents WHERE intentId = :intentId")
     suspend fun delete(intentId: String): Int

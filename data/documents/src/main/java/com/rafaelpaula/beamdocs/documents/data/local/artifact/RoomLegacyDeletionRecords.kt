@@ -33,6 +33,8 @@ class RoomLegacyDeletionRecords @Inject constructor(
 
     override suspend fun openCount(): Int = intentDao.openCount()
 
+    override suspend fun allOpenIntentIds(): Set<String> = intentDao.allOpenIntentIds().toSet()
+
     override suspend fun close(intentId: String): Boolean = intentDao.delete(intentId) > 0
 
     override suspend fun locatorsNaming(fileName: String): List<String> =

@@ -46,12 +46,17 @@ class LegacyArtifactDeletionRecoveryTest {
     private val records = FakeRecords()
     private val documentStore = FakeDocumentStore()
 
+    /** Real time to start with: the sweep compares against a real file's `lastModified`. */
+    private var now = System.currentTimeMillis()
+
     private val recovery = LegacyArtifactDeletionRecovery(
         records = records,
         intentStore = intentStore,
         targetPolicy = policy,
         documentStore = documentStore,
-        dispatchers = testDispatchers()
+        dispatchers = testDispatchers(),
+        clock = { now },
+        graceWindowMillis = GRACE_WINDOW
     )
 
     @Test
@@ -257,6 +262,62 @@ class LegacyArtifactDeletionRecoveryTest {
         override fun payloadDir(): File = payloadDir
     }
 
+    /**
+     * The half of a crash `prepare` leaves behind: the payload is written, the transaction that
+     * would have published its intent never ran. Nothing points at the file, so nothing but this
+     * sweep will ever remove it.
+     */
+    @Test
+    fun `removes a payload whose intent was never published`() = runTest {
+        val pdf = pdf("scan.pdf")
+        prepare(INTENT, pdf)
+        now += GRACE_WINDOW * 2
+
+        val report = recovery.runPending()
+
+        assertEquals(1, report.orphanPayloadsRemoved)
+        assertFalse(payloadOf(INTENT).exists())
+        // The sweep removes the note, never the file the note pointed at.
+        assertTrue(pdf.exists())
+    }
+
+    @Test
+    fun `leaves a payload alone while its transaction could still be in flight`() = runTest {
+        prepare(INTENT, pdf("scan.pdf"))
+
+        val report = recovery.runPending()
+
+        assertEquals(0, report.orphanPayloadsRemoved)
+        assertTrue(payloadOf(INTENT).exists())
+    }
+
+    @Test
+    fun `never sweeps the payload of an open intent however old it is`() = runTest {
+        val pdf = pdf("scan.pdf")
+        prepare(INTENT, pdf)
+        records.open += intent(INTENT)
+        now += GRACE_WINDOW * 100
+
+        val report = recovery.runPending()
+
+        // Swept by the intent, not by the orphan pass: the intent was live the whole time.
+        assertEquals(1, report.deleted)
+        assertEquals(0, report.orphanPayloadsRemoved)
+        assertFalse(pdf.exists())
+    }
+
+    /** Housekeeping may not drive the worker: a payload left behind is not unfinished deletion. */
+    @Test
+    fun `an orphan payload alone is not a reason to come back`() = runTest {
+        prepare(INTENT, pdf("scan.pdf"))
+        now += GRACE_WINDOW * 2
+
+        val report = recovery.runPending()
+
+        assertEquals(1, report.orphanPayloadsRemoved)
+        assertFalse(report.needsRetry)
+    }
+
     private class FakeRecords : LegacyDeletionRecords {
         val open = mutableListOf<OpenLegacyDeletionIntent>()
         val locators = mutableListOf<String>()
@@ -267,6 +328,8 @@ class LegacyArtifactDeletionRecoveryTest {
         override suspend fun pending(limit: Int) = open.take(limit)
 
         override suspend fun openCount() = open.size
+
+        override suspend fun allOpenIntentIds(): Set<String> = open.map { it.intentId }.toSet()
 
         override suspend fun close(intentId: String): Boolean =
             open.removeAll { it.intentId == intentId }
@@ -335,5 +398,6 @@ class LegacyArtifactDeletionRecoveryTest {
     private companion object {
         const val INTENT = "0123456789abcdef"
         const val ARTIFACT_ID = "00000000-0000-4000-8000-000000000001"
+        const val GRACE_WINDOW = 5L * 60L * 1_000L
     }
 }

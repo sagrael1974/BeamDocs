@@ -38,6 +38,24 @@ interface LegacyDeletionIntentStore {
      * a [prepare] whose transaction never committed. Idempotent.
      */
     fun discard(intentId: String)
+
+    /**
+     * Deletes payloads no intent row points at any more.
+     *
+     * [prepare] runs before the deleting transaction, so a crash in between leaves a payload whose
+     * intent was never published: nothing will ever read it, and nothing will ever discard it. The
+     * two guards are what keep this from eating a live one. [liveIntentIds] must be read *after*
+     * the payload directory is listed, so an intent published in between is still covered; and
+     * [writtenBefore] holds back anything young enough to belong to a transaction still in flight.
+     */
+    fun sweepOrphans(liveIntentIds: Set<String>, writtenBefore: Long): LegacyDeletionOrphanSweep
+}
+
+/** Counts only, like every other report on this path: a payload name is a locator's shadow. */
+data class LegacyDeletionOrphanSweep(val removed: Int, val failed: Int) {
+    companion object {
+        val NONE = LegacyDeletionOrphanSweep(removed = 0, failed = 0)
+    }
 }
 
 sealed interface LegacyDeletionIntentPrepareResult {
@@ -154,6 +172,37 @@ class EncryptedLegacyDeletionIntentStore @Inject constructor(
         val payload = payloadFile(intentId)
         runCatching { payload.delete() }
         runCatching { File(payload.parentFile, payload.name + STAGING_SUFFIX).delete() }
+    }
+
+    override fun sweepOrphans(
+        liveIntentIds: Set<String>,
+        writtenBefore: Long
+    ): LegacyDeletionOrphanSweep {
+        val files = runCatching { layout.payloadDir().listFiles() }.getOrNull()
+            ?: return LegacyDeletionOrphanSweep.NONE
+
+        var removed = 0
+        var failed = 0
+        files.forEach { file ->
+            val intentId = intentIdOf(file.name) ?: return@forEach
+            if (intentId in liveIntentIds) return@forEach
+            // A file whose age cannot be read is left alone: an unknown age is not an old one.
+            val lastModified = runCatching { file.lastModified() }.getOrDefault(0L)
+            if (lastModified == 0L || lastModified >= writtenBefore) return@forEach
+            if (runCatching { file.delete() }.getOrDefault(false)) removed++ else failed++
+        }
+        return LegacyDeletionOrphanSweep(removed = removed, failed = failed)
+    }
+
+    /**
+     * Both a finished payload and the `.part` of an interrupted write belong to the same intent, so
+     * both are swept under that intent's id. Anything else in the directory is left untouched.
+     */
+    private fun intentIdOf(fileName: String): String? {
+        val withoutStaging = fileName.removeSuffix(STAGING_SUFFIX)
+        val candidate = withoutStaging.removeSuffix(".$PAYLOAD_EXTENSION")
+        if (candidate == withoutStaging) return null
+        return candidate.takeIf { isValidIntentId(it) }
     }
 
     private fun payloadFile(intentId: String): File =

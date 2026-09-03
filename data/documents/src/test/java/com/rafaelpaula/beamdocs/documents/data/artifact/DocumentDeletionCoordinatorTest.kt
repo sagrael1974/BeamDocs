@@ -280,6 +280,7 @@ class DocumentDeletionCoordinatorTest {
         val open = mutableListOf<OpenLegacyDeletionIntent>()
         override suspend fun pending(limit: Int) = open.take(limit)
         override suspend fun openCount() = open.size
+        override suspend fun allOpenIntentIds() = open.map { it.intentId }.toSet()
         override suspend fun close(intentId: String) = open.removeAll { it.intentId == intentId }
         override suspend fun locatorsNaming(fileName: String) = emptyList<String>()
         override suspend fun retireMigrationPending(artifactId: String, kind: ArtifactKind) = true
