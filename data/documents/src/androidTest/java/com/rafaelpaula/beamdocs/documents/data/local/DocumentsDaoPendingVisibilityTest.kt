@@ -94,7 +94,7 @@ class DocumentsDaoPendingVisibilityTest {
     fun deletingCommittedDocumentReenablesFreeCreation() = runBlocking {
         dao.insertAll((1L..60L).map(::committedDocument))
 
-        dao.deleteById(1L)
+        dao.deleteByIds(listOf(1L))
         val result = dao.createCommittedDocumentWithinLimit(
             entity = committedDocument(id = 61L),
             limit = DocumentCreationLimit.Free(60)
@@ -130,8 +130,7 @@ class DocumentsDaoPendingVisibilityTest {
         assertEquals(DocumentCreationResult.LimitReached, blockedResult)
         assertEquals(61, dao.getCommittedCount())
 
-        dao.deleteById(1L)
-        dao.deleteById(2L)
+        dao.deleteByIds(listOf(1L, 2L))
         val allowedResult = dao.createCommittedDocumentWithinLimit(
             entity = committedDocument(id = 62L),
             limit = DocumentCreationLimit.Free(60)
@@ -153,8 +152,7 @@ class DocumentsDaoPendingVisibilityTest {
         assertEquals(DocumentCreationResult.LimitReached, blockedResult)
         assertEquals(61, dao.getCommittedCount())
 
-        dao.deleteById(1L)
-        dao.deleteById(2L)
+        dao.deleteByIds(listOf(1L, 2L))
         val allowedResult = dao.createCommittedDocumentWithinLimit(
             entity = committedDocument(id = 62L),
             limit = DocumentCreationLimit.Free(60)

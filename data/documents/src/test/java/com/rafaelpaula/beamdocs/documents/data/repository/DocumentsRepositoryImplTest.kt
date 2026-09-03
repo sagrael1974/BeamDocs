@@ -764,7 +764,7 @@ class DocumentsRepositoryImplTest {
 
         verify(documentDeleter).delete(1L)
         verify(documentStore, never()).deleteArtifact(any())
-        verify(dao, never()).deleteById(any())
+        verify(dao, never()).deleteByIds(any())
     }
 
     @Test

@@ -84,7 +84,7 @@ class DocumentDeletionCoordinatorTest {
     fun `a document that is already gone writes nothing`() = runTest {
         coordinator.delete(DOCUMENT_ID)
 
-        assertTrue(deletionStore.commits.isEmpty())
+        assertTrue(deletionStore.committed.isEmpty())
         assertTrue(documentStore.deleted.isEmpty())
     }
 
@@ -99,7 +99,7 @@ class DocumentDeletionCoordinatorTest {
 
             coordinator.delete(DOCUMENT_ID)
 
-            val commit = deletionStore.commits.single()
+            val commit = deletionStore.committed.single()
             assertEquals(1, commit.typedArtifacts.size)
             assertTrue(commit.legacyIntents.isEmpty())
             assertFalse(pdf.exists())
@@ -117,7 +117,7 @@ class DocumentDeletionCoordinatorTest {
 
             coordinator.delete(DOCUMENT_ID)
 
-            val commit = deletionStore.commits.single()
+            val commit = deletionStore.committed.single()
             assertEquals(1, commit.legacyIntents.size)
             // The payload existed before the transaction ran: that is what makes the sweep possible
             // after a kill, and the sweep in the tail is what makes it immediate when there is none.
@@ -148,7 +148,7 @@ class DocumentDeletionCoordinatorTest {
 
             coordinator.delete(DOCUMENT_ID)
 
-            assertTrue(deletionStore.commits.single().legacyIntents.isEmpty())
+            assertTrue(deletionStore.committed.single().legacyIntents.isEmpty())
             assertTrue(stray.exists())
             assertTrue(documentStore.deleted.isEmpty())
         }
@@ -198,14 +198,92 @@ class DocumentDeletionCoordinatorTest {
         assertEquals(listOf("snapshot", "commit"), snapshots.order + deletionStore.order)
     }
 
+    @Test
+    fun `a batch commits every document in a single transaction`() = runTest {
+        val first = pdf("first.pdf")
+        val second = pdf("second.pdf")
+        snapshots.byId[1L] = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, first.absolutePath, null)),
+            documentId = 1L
+        )
+        snapshots.byId[2L] = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, second.absolutePath, null)),
+            ocr = listOf("inline text"),
+            documentId = 2L
+        )
+
+        coordinator.delete(listOf(1L, 2L))
+
+        assertEquals(1, deletionStore.batches)
+        assertEquals(listOf(1L, 2L), deletionStore.committed.map { it.documentId })
+        assertFalse(first.exists())
+        assertFalse(second.exists())
+        assertEquals(listOf("inline text"), documentStore.textDeleted)
+    }
+
+    @Test
+    fun `a failed batch deletes nothing and takes every prepared payload back`() = runTest {
+        val first = pdf("first.pdf")
+        val second = pdf("second.pdf")
+        snapshots.byId[1L] = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, first.absolutePath, null)),
+            documentId = 1L
+        )
+        snapshots.byId[2L] = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, second.absolutePath, null)),
+            documentId = 2L
+        )
+        deletionStore.failWith = IllegalStateException("constraint")
+
+        val thrown = runCatching { coordinator.delete(listOf(1L, 2L)) }.exceptionOrNull()
+
+        assertTrue(thrown is IllegalStateException)
+        // The document the failure was not about keeps its file too: the transaction covered both.
+        assertTrue(first.exists())
+        assertTrue(second.exists())
+        assertEquals(emptyList<File>(), layout.payloadDir().listFiles().orEmpty().toList())
+    }
+
+    @Test
+    fun `a batch skips an id whose document is already gone`() = runTest {
+        val pdf = pdf("survivor.pdf")
+        snapshots.byId[1L] = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, pdf.absolutePath, null)),
+            documentId = 1L
+        )
+
+        coordinator.delete(listOf(1L, 99L))
+
+        assertEquals(listOf(1L), deletionStore.committed.map { it.documentId })
+        assertFalse(pdf.exists())
+    }
+
+    @Test
+    fun `a selection where nothing is left writes nothing at all`() = runTest {
+        coordinator.delete(listOf(98L, 99L))
+
+        assertEquals(0, deletionStore.batches)
+        assertTrue(deletionStore.committed.isEmpty())
+    }
+
+    @Test
+    fun `the same id twice is deleted once`() = runTest {
+        snapshots.byId[1L] = snapshot(ocr = listOf("inline text"), documentId = 1L)
+
+        coordinator.delete(listOf(1L, 1L))
+
+        assertEquals(listOf(1L), deletionStore.committed.map { it.documentId })
+    }
+
     private fun pdf(name: String) = File(documents, name).also { it.writeText("pdf") }
 
     private fun snapshot(
         typed: List<TypedArtifactDeletion> = emptyList(),
         legacy: List<LegacyArtifactTarget> = emptyList(),
-        ocr: List<String> = emptyList()
+        ocr: List<String> = emptyList(),
+        documentId: Long = DOCUMENT_ID
     ) = DocumentDeletionSnapshot(
-        documentId = DOCUMENT_ID,
+        documentId = documentId,
         typedArtifacts = typed,
         legacyArtifacts = legacy,
         ocrTextValues = ocr
@@ -226,32 +304,45 @@ class DocumentDeletionCoordinatorTest {
     }
 
     private class FakeSnapshots : DocumentDeletionSnapshotReader {
-        var snapshot: DocumentDeletionSnapshot? = null
+        val byId = mutableMapOf<Long, DocumentDeletionSnapshot>()
         val order = mutableListOf<String>()
+
+        /** The single-document cases speak about one snapshot; the batch cases fill [byId]. */
+        var snapshot: DocumentDeletionSnapshot?
+            get() = byId[DOCUMENT_ID]
+            set(value) {
+                if (value == null) byId.remove(DOCUMENT_ID) else byId[DOCUMENT_ID] = value
+            }
 
         override suspend fun snapshot(documentId: Long): DocumentDeletionSnapshot? {
             order += "snapshot"
-            return snapshot
+            return byId[documentId]
         }
     }
 
     private inner class RecordingDeletionStore : DocumentDeletionStore {
-        val commits = mutableListOf<DocumentDeletionCommit>()
+        /** Every commit of every batch, flattened: assertions are about what was written. */
+        val committed = mutableListOf<DocumentDeletionCommit>()
+        /** How many times the store was called — one per batch, whatever its size. */
+        var batches = 0
+            private set
         val order = mutableListOf<String>()
         var failWith: Throwable? = null
         var cancelAfterCommit = false
         var payloadExistedAtCommit = false
 
         override suspend fun commitDeletion(
-            commit: DocumentDeletionCommit
+            commits: List<DocumentDeletionCommit>
         ): DocumentDeletionOutcome {
             order += "commit"
-            payloadExistedAtCommit = commit.legacyIntents.all { intent ->
+            batches++
+            val intents = commits.flatMap { it.legacyIntents }
+            payloadExistedAtCommit = intents.isNotEmpty() && intents.all { intent ->
                 File(layout.payloadDir(), "${intent.intentId}.bdintent").isFile
-            } && commit.legacyIntents.isNotEmpty()
+            }
             failWith?.let { throw it }
-            commits += commit
-            commit.legacyIntents.forEach { intent ->
+            committed += commits
+            intents.forEach { intent ->
                 legacyRecords.open += OpenLegacyDeletionIntent(
                     intentId = intent.intentId,
                     kind = intent.kind.token,
@@ -261,8 +352,8 @@ class DocumentDeletionCoordinatorTest {
             }
             if (cancelAfterCommit) currentCoroutineContext().cancel()
             return DocumentDeletionOutcome(
-                typedArtifactsRetired = commit.typedArtifacts.size,
-                legacyIntentsOpened = commit.legacyIntents.size,
+                typedArtifactsRetired = commits.sumOf { it.typedArtifacts.size },
+                legacyIntentsOpened = intents.size,
                 unexpectedTransitions = 0
             )
         }

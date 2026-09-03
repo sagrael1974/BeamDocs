@@ -16,6 +16,10 @@ import javax.inject.Singleton
  * Room transaction adapter for the deletion coordinator, the mirror image of
  * [RoomArtifactCommitStore]. It holds no policy, only the writes that must land together.
  *
+ * A whole multi-select lands in one transaction. The per-document work is unchanged and simply
+ * repeats; only the row removal is a single statement, and the atomicity now covers the batch —
+ * either every named row is gone or none is.
+ *
  * The order inside the transaction matters in one place: the registry moves to `DELETED` **before**
  * the document row disappears. That is what makes the existing journal recovery work unchanged —
  * `retire()` performs a compare-and-set from `REGISTERED`, so an artifact left `AVAILABLE` would
@@ -53,44 +57,48 @@ class RoomDocumentDeletionStore internal constructor(
     )
 
     override suspend fun commitDeletion(
-        commit: DocumentDeletionCommit
+        commits: List<DocumentDeletionCommit>
     ): DocumentDeletionOutcome = database.withTransaction {
         val deletedAt = clock()
         var unexpected = 0
 
-        commit.typedArtifacts.forEach { artifact ->
-            journalDao.insert(
-                ArtifactCommitJournalEntity(
-                    intentId = commit.journalIntentId,
-                    artifactId = artifact.ref.id.value,
-                    kind = artifact.ref.kind.token,
-                    storageKey = artifact.storageKey,
-                    createdAt = deletedAt
+        commits.forEach { commit ->
+            commit.typedArtifacts.forEach { artifact ->
+                journalDao.insert(
+                    ArtifactCommitJournalEntity(
+                        intentId = commit.journalIntentId,
+                        artifactId = artifact.ref.id.value,
+                        kind = artifact.ref.kind.token,
+                        storageKey = artifact.storageKey,
+                        createdAt = deletedAt
+                    )
                 )
-            )
-            val transition = registry.updateStateWithinTransaction(
-                ref = artifact.ref,
-                to = ArtifactState.DELETED
-            )
-            if (transition.isUnexpected()) unexpected++
+                val transition = registry.updateStateWithinTransaction(
+                    ref = artifact.ref,
+                    to = ArtifactState.DELETED
+                )
+                if (transition.isUnexpected()) unexpected++
+            }
+
+            commit.legacyIntents.forEach { intent ->
+                intentDao.insert(
+                    LegacyArtifactDeleteIntentEntity(
+                        intentId = intent.intentId,
+                        kind = intent.kind.token,
+                        artifactId = intent.artifactId,
+                        createdAt = deletedAt
+                    )
+                )
+            }
         }
 
-        commit.legacyIntents.forEach { intent ->
-            intentDao.insert(
-                LegacyArtifactDeleteIntentEntity(
-                    intentId = intent.intentId,
-                    kind = intent.kind.token,
-                    artifactId = intent.artifactId,
-                    createdAt = deletedAt
-                )
-            )
-        }
-
-        documentsDao.deleteById(commit.documentId)
+        // One statement for the whole batch: the rows go together, and the CASCADE that takes the
+        // OCR rows with them runs inside this same transaction.
+        documentsDao.deleteByIds(commits.map { it.documentId })
 
         DocumentDeletionOutcome(
-            typedArtifactsRetired = commit.typedArtifacts.size,
-            legacyIntentsOpened = commit.legacyIntents.size,
+            typedArtifactsRetired = commits.sumOf { it.typedArtifacts.size },
+            legacyIntentsOpened = commits.sumOf { it.legacyIntents.size },
             unexpectedTransitions = unexpected
         )
     }

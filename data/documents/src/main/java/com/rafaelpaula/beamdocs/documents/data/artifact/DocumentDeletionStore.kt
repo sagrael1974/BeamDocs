@@ -16,7 +16,12 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
  * before it is called; this only makes the writes land together or not at all.
  */
 interface DocumentDeletionStore {
-    suspend fun commitDeletion(commit: DocumentDeletionCommit): DocumentDeletionOutcome
+    /**
+     * Commits [commits] together. A multi-select is one transaction, not one per document: the
+     * batch either removes every row it names or none of them, so a failure half-way leaves the
+     * selection the user is still looking at intact.
+     */
+    suspend fun commitDeletion(commits: List<DocumentDeletionCommit>): DocumentDeletionOutcome
 }
 
 /**

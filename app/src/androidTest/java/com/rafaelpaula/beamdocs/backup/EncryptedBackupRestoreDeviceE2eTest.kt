@@ -236,6 +236,9 @@ class EncryptedBackupRestoreDeviceE2eTest {
             documentDeleter = object : DocumentDeleter {
                 override suspend fun delete(documentId: Long) =
                     error("Backup and restore must not delete document $documentId.")
+
+                override suspend fun delete(documentIds: Collection<Long>) =
+                    error("Backup and restore must not delete documents $documentIds.")
             },
             dispatchers = dispatchers
         )

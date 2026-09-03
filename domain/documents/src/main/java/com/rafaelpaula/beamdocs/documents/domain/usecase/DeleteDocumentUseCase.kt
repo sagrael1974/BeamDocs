@@ -30,8 +30,16 @@ class DeleteDocumentUseCase @Inject constructor(
         documentsRepository.deleteDocument(documentId)
     }
 
-    /** The same operation for a batch, so a multi-select does not re-implement the order. */
+    /**
+     * The same operation for a batch, so a multi-select does not re-implement the order.
+     *
+     * Cancellation still comes first, for every document, before anything is written. The deletion
+     * itself is one call rather than a loop over [invoke]: it commits the whole selection in a
+     * single transaction, so a failure part-way leaves nothing deleted instead of a prefix of the
+     * selection gone and the rest still listed.
+     */
     suspend operator fun invoke(documentIds: Collection<Long>) {
-        documentIds.forEach { invoke(it) }
+        documentIds.forEach { ocrScheduler.cancel(it) }
+        documentsRepository.deleteDocuments(documentIds)
     }
 }
