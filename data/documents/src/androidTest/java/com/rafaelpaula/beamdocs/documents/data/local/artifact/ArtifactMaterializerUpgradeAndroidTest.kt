@@ -32,8 +32,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Entry proof for 4F: a physical pre-ref upgrade reaches 27 with its source bytes preserved in
- * escrow, then drains them under the real envelope store.
+ * Entry proof for 4F: a physical pre-ref upgrade reaches the current schema version with its
+ * source bytes preserved in escrow, then drains them under the real envelope store.
  */
 @RunWith(AndroidJUnit4::class)
 class ArtifactMaterializerUpgradeAndroidTest {
@@ -74,7 +74,7 @@ class ArtifactMaterializerUpgradeAndroidTest {
     }
 
     @Test
-    fun upgrade23To27MaterializesRealPdfAndThumbnailAndDrainsPendingRegistry() = runBlocking {
+    fun upgrade23To29MaterializesRealPdfAndThumbnailAndDrainsPendingRegistry() = runBlocking {
         val legacyPdf = createLegacyPdf()
         val legacyThumbnail = requireNotNull(documentStore.generateThumbnail(legacyPdf))
         legacyPdfPath = legacyPdf
@@ -106,12 +106,14 @@ class ArtifactMaterializerUpgradeAndroidTest {
 
         helper.runMigrationsAndValidate(
             TEST_DATABASE,
-            27,
+            29,
             true,
             AppDatabase.MIGRATION_23_24,
             AppDatabase.MIGRATION_24_25,
             AppDatabase.MIGRATION_25_26,
-            AppDatabase.MIGRATION_26_27
+            AppDatabase.MIGRATION_26_27,
+            AppDatabase.MIGRATION_27_28,
+            AppDatabase.MIGRATION_28_29
         ).close()
 
         val openedDatabase = Room.databaseBuilder(context, AppDatabase::class.java, TEST_DATABASE)
