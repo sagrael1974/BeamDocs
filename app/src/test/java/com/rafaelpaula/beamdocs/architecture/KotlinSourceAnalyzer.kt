@@ -42,6 +42,16 @@ import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
  */
 internal object KotlinSourceAnalyzer {
 
+    /**
+     * The parsed file behind [analyze], for a gate that needs a shape the model does not
+     * carry. Normalization matches [analyze] so a CRLF source parses the same way.
+     */
+    fun parse(sourceKey: String, source: String): KtFile =
+        psiFactory.createFile(
+            sourceKey.substringAfterLast('/'),
+            source.replace("\r\n", "\n").replace('\r', '\n'),
+        )
+
     fun analyze(sourceKey: String, source: String): KotlinSourceModel {
         val normalized = source.replace("\r\n", "\n").replace('\r', '\n')
         val file = psiFactory.createFile(sourceKey.substringAfterLast('/'), normalized)
