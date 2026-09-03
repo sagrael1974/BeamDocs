@@ -54,9 +54,16 @@ sensitive screens also need PL/DE at 1.5 and 2.0 on the 360dp-class width.
       one OCR-ready document, one OCR-pending/failed-or-retryable state where
       practical, one signed-copy candidate and one document-limit/paywall
       scenario.
-- [ ] Enable screenshot QA bypass only through a debuggable build setting when
-      App Lock / `FLAG_SECURE` blocks screenshots. Do not treat the bypass as
-      release behavior.
+- [ ] When App Lock / `FLAG_SECURE` blanks a screenshot, decide deliberately.
+      The screenshot permission is a normal user setting (Settings, guarded by a
+      consent dialog) and works in release too - it is **not** gated on a
+      debuggable build. Turning it on changes the thing under test, so: leave it
+      off for the trust and privacy rows, turn it on only for the visual pass,
+      and turn it off again before finishing. Never record a screenshots-on run
+      as the shipping default.
+      For agent-driven passes, prefer `adb shell uiautomator dump` over
+      `screencap`: it reads the real view tree, is unaffected by `FLAG_SECURE`,
+      and needs no toggle at all.
 - [ ] Keep all test documents synthetic or non-sensitive.
 
 Useful device commands:
@@ -138,13 +145,23 @@ build cannot show them.
 
 - [ ] **Document type classification falls back to the no-op.** The LiteRT model
       is `debugImplementation` only, and `app/src/release/.../DocumentTypeModelBindingModule.kt`
-      binds `NoOpDocumentTypeModelClassifier` instead. Confirm that scanning a
-      document that gets a confident type suggestion in debug degrades
-      *gracefully* in release - no crash, no empty or misleading suggestion, and
-      the rest of Smart Organization still works.
-- [ ] **`SCAN_PDF_OPTIMIZATION_ENABLED` is hardcoded `false`.** The scan-to-PDF
-      path takes its unoptimized branch. Confirm scan, review and save still
-      produce a correct PDF, and note the file size against the debug build.
+      binds `NoOpDocumentTypeModelClassifier` instead.
+      Expect **no user-visible difference**. `modelSignal` is shadow-only: it
+      reaches `DocumentUnderstandingResult` and the telemetry, and it never
+      touches `selected.type`, `nameDecision`, `recognition` or `confidence`.
+      Final decisions are rule-based in both variants. So confirm the negative:
+      Smart suggestions still appear, nothing crashes, and no suggestion is
+      *worse* than the debug build's.
+      A suggestion offering no folder is not evidence of degradation - check
+      whether any folder exists first.
+- [ ] **`SCAN_PDF_OPTIMIZATION_ENABLED` is hardcoded `false`** in release.
+      Confirm scan, review and save still produce a correct PDF.
+      Note what this does **not** prove: the policy is
+      `BuildConfig.DEBUG && BuildConfig.SCAN_PDF_OPTIMIZATION_ENABLED`, and the
+      Gradle property `beamdocs.scanPdfOptimizationEnabled` defaults to `false`,
+      so an ordinary debug build takes the same branch. The two builds only
+      diverge here when someone passes
+      `-Pbeamdocs.scanPdfOptimizationEnabled=true`.
 
 Also confirm the shrinker did not remove something only release uses: run one
 full scan → review → save → open in Detail → sign → share pass on the minified
