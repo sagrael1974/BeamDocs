@@ -34,6 +34,12 @@ class EncryptedSecureDocumentStore @Inject constructor(
         copyBufferBytes = READABLE_CACHE_COPY_BUFFER_BYTES,
         onCacheSwept = thumbnailCache::pruneStaleEntries
     )
+    private val textArtifacts = SecureTextArtifactFiles(
+        filesDir = context.filesDir,
+        cacheDir = context.cacheDir,
+        cipher = cipher,
+        privacyLogger = privacyLogger
+    )
 
     private val secureDocumentsDir: File
         get() = File(context.filesDir, SECURE_DOCUMENTS_DIR).also { it.mkdirs() }
@@ -208,12 +214,12 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val directory = when (kind) {
             ArtifactKind.DOCUMENT_PDF, ArtifactKind.STAGED_PDF -> secureDocumentsDir
             ArtifactKind.DOCUMENT_THUMBNAIL -> File(context.filesDir, SECURE_THUMBNAILS_DIR)
-            ArtifactKind.DOCUMENT_TEXT_ARTIFACT -> File(context.filesDir, SECURE_TEXT_ARTIFACTS_DIR)
+            ArtifactKind.DOCUMENT_TEXT_ARTIFACT -> File(context.filesDir, SecureTextArtifactNaming.DIRECTORY)
         }
         val extension = when (kind) {
             ArtifactKind.DOCUMENT_PDF, ArtifactKind.STAGED_PDF -> SECURE_DOCUMENT_EXTENSION
             ArtifactKind.DOCUMENT_THUMBNAIL -> SECURE_THUMBNAIL_EXTENSION
-            ArtifactKind.DOCUMENT_TEXT_ARTIFACT -> SECURE_TEXT_ARTIFACT_EXTENSION
+            ArtifactKind.DOCUMENT_TEXT_ARTIFACT -> SecureTextArtifactNaming.EXTENSION
         }
         return File(directory, "$storageKey.$extension").absolutePath
     }
@@ -283,45 +289,14 @@ class EncryptedSecureDocumentStore @Inject constructor(
 
     override fun readableThumbnailPath(thumbnailPath: String): String =
         thumbnailCache.readablePath(thumbnailPath)
+    override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? =
+        textArtifacts.save(documentId, kind, text)
 
-    override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? {
-        if (text.isBlank()) return null
-        val secureFile = createSecureTextArtifactFile(documentId, kind)
-        val plainTemp = File(context.cacheDir, "${secureFile.name}.plain")
-        return runCatching {
-            plainTemp.writeText(text, Charsets.UTF_8)
-            cipher.encrypt(plainTemp, secureFile)
-            secureFile.absolutePath
-        }.onFailure {
-            secureFile.delete()
-            privacyLogger.error(SafeErrorCode.of("secure_text_artifact_write_failed"))
-        }.also {
-            plainTemp.delete()
-        }.getOrNull()
-    }
-
-    override fun readTextArtifact(ref: String?): String? {
-        if (ref.isNullOrBlank()) return null
-        val artifactFile = File(ref)
-        if (!cipher.isEncrypted(artifactFile)) return ref
-        val plainTemp = File(context.cacheDir, "${artifactFile.name}-${UUID.randomUUID()}.txt")
-        return runCatching {
-            cipher.decrypt(artifactFile, plainTemp)
-            plainTemp.readText(Charsets.UTF_8)
-        }.onFailure {
-            privacyLogger.error(SafeErrorCode.of("secure_text_artifact_read_failed"))
-        }.also {
-            plainTemp.delete()
-        }.getOrNull()
-    }
+    override fun readTextArtifact(ref: String?): String? =
+        textArtifacts.read(ref)
 
     override fun deleteTextArtifact(ref: String?) {
-        if (ref.isNullOrBlank()) return
-        val artifactFile = File(ref)
-        if (cipher.isEncrypted(artifactFile)) {
-            runCatching { artifactFile.delete() }
-                .onFailure { privacyLogger.error(SafeErrorCode.of("secure_text_artifact_delete_failed")) }
-        }
+        textArtifacts.delete(ref)
     }
 
     override fun renamePdf(currentPath: String, newName: String): String? {
@@ -381,17 +356,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
         return File(dir, uniqueName)
     }
 
-    private fun createSecureTextArtifactFile(documentId: Long, kind: SecureTextArtifactKind): File {
-        val dir = File(context.filesDir, SECURE_TEXT_ARTIFACTS_DIR).also { it.mkdirs() }
-        val safeKind = kind.name.lowercase()
-        val uniqueName = FileNamingUtils.getUniqueName(
-            "document_${documentId}_$safeKind.$SECURE_TEXT_ARTIFACT_EXTENSION"
-        ) { name ->
-            File(dir, name).exists()
-        }
-        return File(dir, uniqueName)
-    }
-
     private fun createSecureDocumentFile(baseName: String): File {
         val safePdfName = FileNamingUtils.sanitizePdfFileName(baseName)
         val safeBaseName = safePdfName.removeSuffix(".pdf").ifBlank { "document" }
@@ -404,10 +368,8 @@ class EncryptedSecureDocumentStore @Inject constructor(
     private companion object {
         val SECURE_DOCUMENTS_DIR = SecureDocumentNaming.DOCUMENTS_DIRECTORY
         val SECURE_THUMBNAILS_DIR = SecureDocumentNaming.THUMBNAILS_DIRECTORY
-        val SECURE_TEXT_ARTIFACTS_DIR = SecureTextArtifactNaming.DIRECTORY
         const val SECURE_DOCUMENT_EXTENSION = "bdpdf"
         const val SECURE_THUMBNAIL_EXTENSION = "bdthumb"
-        val SECURE_TEXT_ARTIFACT_EXTENSION = SecureTextArtifactNaming.EXTENSION
         const val READABLE_CACHE_TTL_MILLIS = 10 * 60 * 1000L
         const val READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS = 30 * 1000L
         const val READABLE_CACHE_COPY_BUFFER_BYTES = 256 * 1024
