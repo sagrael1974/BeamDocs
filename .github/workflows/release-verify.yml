@@ -1,0 +1,63 @@
+name: Release verify
+
+# The only place R8 and the resource shrinker run. `compileReleaseKotlin` and
+# `lintRelease` in the main CI workflow do not touch either of them, so a rule in
+# proguard-rules.pro can only be proven here.
+#
+# Deliberately not on every pull request: a release bundle costs roughly ten
+# minutes on top of the ~20 the verify job already takes, and nothing on a normal
+# feature branch can break the shrinker without also failing that job.
+
+on:
+  pull_request:
+    branches: [release-candidate]
+  workflow_dispatch:
+  schedule:
+    # 03:17 UTC nightly. An odd minute keeps it off the top-of-hour queue.
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: Build the release bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      # No keystore is configured here, so this produces an unsigned bundle by
+      # design (mode 1 in app/build.gradle.kts). Unsigned is enough: R8, the
+      # resource shrinker and src/release are all exercised regardless. Holding a
+      # signing key in GitHub Secrets before the first release would be a
+      # permanent secret to protect for no added proof.
+      - name: Build the release bundle
+        run: ./gradlew --no-daemon :app:bundleRelease --console=plain
+
+      - name: Upload the R8 mapping
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-mapping
+          path: app/build/outputs/mapping/release/
+          if-no-files-found: warn
+          retention-days: 14
