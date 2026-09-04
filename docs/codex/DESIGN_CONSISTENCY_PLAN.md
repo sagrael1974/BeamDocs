@@ -90,6 +90,15 @@ slices are smaller — or differently shaped — than they first appeared.
   (`feature/postscan/.../StagedPdfPreviewLoader.kt:15`); only its implementation
   `PdfSessionStagedPdfPreviewLoader` binds the concrete manager. The ViewModel is
   therefore already testable with a hand-written fake; the adapter is not.
+- PostScan has **two** preview paths. Before finalization the session screen
+  renders through `StagedPdfPreviewLoader`; at `FINALIZED` it hands over to
+  `PostScanReviewRoute` (`PostScanReviewSessionRoute.kt:83`), which uses a
+  separate `PostScanPreviewViewModel` and keeps bitmap, loading flag, attempt
+  counter and retry loop inside a composable
+  (`content/PostScanReviewPreview.kt:37`).
+- `PendingScanArtifactAccess` exposes `stagedPdfPath` and `stagedPdfRef`
+  (`:35`, `:42`) and nothing that answers whether a staged source survives
+  promotion.
 - `PostScanReviewSessionViewModel` has **eight** constructor dependencies
   (`PostScanReviewSessionViewModel.kt:31`).
 - `PdfRendererClosingGuardTest` checks **only** that scoped-use wrappers around
@@ -119,7 +128,10 @@ materialized ref through `artifactStore.promoteStaged` and leaves the staged
 artifact alone — deliberately, because that is what makes a failed finalization
 retryable (`PendingScanDocumentRegistrar.kt:28`). A legacy locator instead goes
 through `promoteLegacyStagedPdf` (`:150`), where `securePdf` encrypts the staged
-plaintext in place and deletes the original (`:141`).
+plaintext in place and deletes the original (`:141`). "Materialized" is narrower
+than "has a ref": `materializedStagedRef` returns null for a ref whose
+`locators.legacyValueOf` is non-null (`:200`), so a `MIGRATION_PENDING` ref takes
+the legacy, delete-in-place path while looking like a ref from the outside.
 
 The preview source is decided by status, not by a flag
 (`PostScanReviewSessionState.kt:125`): `shouldRenderStagedPreview()` is true for
@@ -284,9 +296,34 @@ screen's own chrome differs, in both themes and at 100/150/200% font scale.
   **replaces** `StagedPdfPreviewLoader` in the ViewModel constructor — the
   ViewModel keeps eight dependencies, it does not gain a ninth.
 - The data layer, not the UI, answers whether the staged source is readable for
-  a given session while finalization runs. The preview result carries that
-  outcome (`SourceUnavailable` already exists in the shape it needs); the
-  ViewModel never inspects a locator to infer it. See the source table below.
+  a given session while finalization runs. **That answer needs a new operation on
+  the existing owner** — `PendingScanArtifactAccess` exposes only
+  `stagedPdfPath(stored)` and `stagedPdfRef(sessionId, stored)` today
+  (`PendingScanArtifactAccess.kt:35`, `:42`), and neither says whether the source
+  survives promotion. Extend that interface with a typed staged-preview-source
+  result and keep the decision behind it; the ViewModel never inspects a locator
+  to infer it. `SourceUnavailable` keeps its current meaning — no source at all —
+  so transient unavailability during finalization is a distinct outcome that maps
+  to loading, not an error dressed up as one.
+- **Data-layer tests for that operation**, in
+  `RegistryPendingScanArtifactAccessTest`, covering the three shapes the code
+  actually distinguishes: a materialized ref (stable — promotion leaves it
+  alone), a plain legacy locator (not stable — `securePdf` deletes it), and a
+  ref that still carries a legacy value, which `materializedStagedRef` rejects
+  precisely because `locators.legacyValueOf(it) != null`
+  (`PendingScanArtifactAccess.kt:200`) and which therefore takes the legacy path
+  despite looking like a ref. A ViewModel fake that simply reports "stable"
+  tests the reaction, never the decision — both levels are required.
+- **Replace the second preview path too.** After finalization the screen switches
+  to `PostScanReviewRoute` (`PostScanReviewSessionRoute.kt:83`), which renders
+  through a separate `PostScanPreviewViewModel` and
+  `rememberPostScanReviewPreview`, where the bitmap, the loading flag, the
+  attempt counter and the whole retry loop live in Compose
+  (`content/PostScanReviewPreview.kt:37`). That path moves to the same session
+  owner, which is also what makes the "coordination never lives in Compose" rule
+  true rather than aspirational. The page state crosses the switch between the
+  two views; the transition itself is tested, not only index retention inside the
+  first ViewModel. No navigation change to Detail is involved.
 - Responsibility split:
   - the ViewModel coordinates the transition: stop the preview → wait for
     in-flight rendering to finish or cancel → close → request finalization;
@@ -358,9 +395,11 @@ being consumed, and the legacy shape never gets read while it is being replaced.
 Pages not yet available during `FINALIZING` show the calm loading treatment,
 never an error.
 
-**Page index across the source swap.** The visible index lives in the session UI
-state, survives the `FINALIZING` → `FINALIZED` transition and is clamped to the
-target document's page count. Carrying it further, into Detail or the full-screen
+**Page index across the source swap.** The swap is not only a state change: at
+`FINALIZED` the session route hands over to `PostScanReviewRoute`, a different
+composable tree with its own preview holder. The visible index therefore has to
+survive that handover, not just a mode change inside one ViewModel, and it is
+clamped to the target document's page count. Carrying it further, into Detail or the full-screen
 viewer, is **out of scope here**: `PdfViewerRoute` takes only `documentId`
 (`feature/document/.../viewer/PdfViewerRoute.kt:89`) and navigation routes are a
 protected area, so an optional initial-page argument needs Rafael's approval
@@ -379,6 +418,8 @@ first. Until then, leaving PostScan opens the document at its normal first page.
 **Tests in this slice, two levels, using `CompletableDeferred` and a controlled
 coroutine scheduler — no real delays, no Mockito:**
 
+0. *Data layer:* the staged-preview-source operation over a materialized ref, a
+   legacy locator and a `MIGRATION_PENDING` ref that still resolves to legacy.
 1. *Adapter + fake gateway/session:* a render held open, cancellation, closing
    completing, an open failure, and a retry.
 2. *ViewModel + fake session owner/scheduler:*
@@ -392,6 +433,8 @@ coroutine scheduler — no real delays, no Mockito:**
      renders once and no held session is opened;
    - **re-entry while finalization is active, legacy source:** no staged read is
      attempted at all and the screen stays in loading until `FINALIZED`;
+   - **the handover to `PostScanReviewRoute`** keeps the page state and renders
+     through the same session owner;
    - the transition to `FINALIZED` swaps to the saved document and keeps the
      visible page index, clamped to the page count;
    - **failure → manual retry → success** re-enqueues, is not blocked by the
