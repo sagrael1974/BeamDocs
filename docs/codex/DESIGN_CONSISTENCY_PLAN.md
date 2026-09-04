@@ -112,6 +112,15 @@ screen, and the scheduler enqueues unique work with `ExistingWorkPolicy.KEEP`
 (`app/.../data/worker/WorkManagerPendingScanSessionFinalizeScheduler.kt:24`) —
 duplicate enqueues are already dropped one layer below the ViewModel.
 
+Promotion has two shapes, and only one of them leaves the staged file readable.
+`RegistryPendingScanArtifactAccess.promoteToDocumentPdf`
+(`data/documents/.../local/artifact/PendingScanArtifactAccess.kt:131`) promotes a
+materialized ref through `artifactStore.promoteStaged` and leaves the staged
+artifact alone — deliberately, because that is what makes a failed finalization
+retryable (`PendingScanDocumentRegistrar.kt:28`). A legacy locator instead goes
+through `promoteLegacyStagedPdf` (`:150`), where `securePdf` encrypts the staged
+plaintext in place and deletes the original (`:141`).
+
 The preview source is decided by status, not by a flag
 (`PostScanReviewSessionState.kt:125`): `shouldRenderStagedPreview()` is true for
 `READY_FOR_REVIEW`, `FINALIZING` and `FINALIZE_FAILED`, while
@@ -274,6 +283,10 @@ screen's own chrome differs, in both themes and at 100/150/200% font scale.
   demand, cancels in-flight work and closes idempotently through the gateway. It
   **replaces** `StagedPdfPreviewLoader` in the ViewModel constructor — the
   ViewModel keeps eight dependencies, it does not gain a ninth.
+- The data layer, not the UI, answers whether the staged source is readable for
+  a given session while finalization runs. The preview result carries that
+  outcome (`SourceUnavailable` already exists in the shape it needs); the
+  ViewModel never inspects a locator to infer it. See the source table below.
 - Responsibility split:
   - the ViewModel coordinates the transition: stop the preview → wait for
     in-flight rendering to finish or cancel → close → request finalization;
@@ -299,27 +312,51 @@ screen's own chrome differs, in both themes and at 100/150/200% font scale.
 
 #### What the screen shows, and which source it reads
 
-The current gate is status-based and already correct in shape
-(`PostScanReviewSessionState.kt:125`): staged rendering is allowed in
-`READY_FOR_REVIEW`, `FINALIZING` and `FINALIZE_FAILED`, and `FINALIZED` reuses
-the bitmaps already rendered rather than touching staging. Normal entry enqueues
-finalization *before* the first render
+The current gate is status-based (`PostScanReviewSessionState.kt:125`): staged
+rendering is allowed in `READY_FOR_REVIEW`, `FINALIZING` and `FINALIZE_FAILED`,
+and `FINALIZED` reuses the bitmaps already rendered rather than touching staging.
+Normal entry enqueues finalization *before* the first render
 (`PostScanReviewSessionViewModel.kt:173` then `:175`), so a blanket "never open
-staging once finalization is enqueued" would take away the fast first preview.
-It is not added. Instead the rule is scoped by what the session owner holds:
+staging once finalization is enqueued" would take away the fast first preview and
+is not added.
+
+But a short `open → render → close` is not a safe substitute either, because
+promotion is not one behavior. `RegistryPendingScanArtifactAccess.promoteToDocumentPdf`
+(`data/documents/.../local/artifact/PendingScanArtifactAccess.kt:131`) splits:
+
+- a **materialized ref** is promoted through `artifactStore.promoteStaged`, and
+  the staged artifact is deliberately left alone — it is what makes a failed
+  finalization retryable (`PendingScanDocumentRegistrar.kt:28`);
+- a **legacy locator** goes through `promoteLegacyStagedPdf` (`:150`), where
+  `securePdf` encrypts the staged plaintext **in place and deletes the original**
+  (`:141`). The file a preview would read stops existing mid-finalization.
+
+Shortening the read does not close that window; it only makes the collision rarer
+and harder to reproduce. So the rule is availability-based, not duration-based:
+
+> **While finalization is active, keep the bitmap already rendered. A new read is
+> allowed only from a source whose availability the storage layer guarantees for
+> that session. Otherwise show loading until the target PDF can be opened.**
+
+The UI never inspects the locator shape to decide this — that is exactly the
+leak the artifact seam exists to prevent. The data layer answers whether the
+staged source is stable for this session, and the preview result carries the
+"not readable right now" outcome, which the ViewModel maps to loading rather than
+to an error.
 
 | State | Preview source | Session |
 | --- | --- | --- |
 | `READY_FOR_REVIEW` | staging | held open, pages on demand, full paging |
-| `FINALIZING` (this visit, after the seam) | pages already rendered in this visit | closed; no new session |
-| `FINALIZING` (re-entry, work already active) | one short-lived render of the first page, exactly as today | opened, page rendered, closed immediately; no paging |
+| `FINALIZING`, bitmap already rendered | that bitmap | closed; no new session |
+| `FINALIZING`, no bitmap yet, staged source reported stable | one short-lived render of the first page, as today | opened, rendered, closed immediately; no paging |
+| `FINALIZING`, no bitmap yet, staged source not guaranteed (legacy) | loading | no read at all |
 | `FINALIZE_FAILED` | as `READY_FOR_REVIEW` once the retry decision is taken | held open again |
 | `FINALIZED` | the saved document | staging never touched again |
 
-So the held, multi-page session exists only where the staged file is not being
-consumed. Every other state keeps today's short-lived single render, which is why
-the race window does not grow. Pages not yet rendered during `FINALIZING` show
-the calm loading treatment, never an error.
+The held, multi-page session therefore exists only where the staged file is not
+being consumed, and the legacy shape never gets read while it is being replaced.
+Pages not yet available during `FINALIZING` show the calm loading treatment,
+never an error.
 
 **Page index across the source swap.** The visible index lives in the session UI
 state, survives the `FINALIZING` → `FINALIZED` transition and is clamped to the
@@ -347,10 +384,14 @@ coroutine scheduler — no real delays, no Mockito:**
 2. *ViewModel + fake session owner/scheduler:*
    - no `enqueue` before closing has completed;
    - all three finalization paths cross the single seam;
-   - **normal entry still gets its first preview** — enqueue before the first
-     render does not suppress it;
-   - **re-entry while finalization is active** renders the first page once and
-     opens no held session;
+   - **normal entry still gets its first preview when the staged source is
+     reported stable** — the enqueue that precedes the render does not suppress
+     it. The assertion is on the outcome the source resolution returns, never an
+     unconditional demand for a staged read;
+   - **re-entry while finalization is active, stable source:** the first page
+     renders once and no held session is opened;
+   - **re-entry while finalization is active, legacy source:** no staged read is
+     attempted at all and the screen stays in loading until `FINALIZED`;
    - the transition to `FINALIZED` swaps to the saved document and keeps the
      visible page index, clamped to the page count;
    - **failure → manual retry → success** re-enqueues, is not blocked by the
