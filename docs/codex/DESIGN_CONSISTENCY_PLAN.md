@@ -283,10 +283,18 @@ Same branch, separate commit, separate checkpoint.
 **Done when:** Detail and the full-screen viewer differ only where the host
 screen's own chrome differs, in both themes and at 100/150/200% font scale.
 
-### Slice 4 — multi-page PostScan
+### Slice 4a — sources and a safe session
 
-- Replace the first-page-only preview with the shared component, in the form and
-  in the handoff step.
+Scope: the data-layer availability answer, the public gateway, the preview
+session owner inside the session screen, and the finalization coordination. The
+handoff step after finalization is 4b.
+
+**4a stands alone.** It compiles on its own, and the preview after finalization
+keeps working — the old adapter the second path still needs is not removed here.
+The full criterion, "every page and the index preserved", closes only after 4b.
+
+- Replace the first-page-only preview in the session screen (the form) with the
+  shared component.
 - **Make `PdfViewerSessionGateway` public** in `:core:storage`, add its Hilt
   binding, and inject the interface rather than the concrete
   `PdfViewerSessionManager`. This is what makes the session-opening adapter
@@ -314,16 +322,8 @@ screen's own chrome differs, in both themes and at 100/150/200% font scale.
   (`PendingScanArtifactAccess.kt:200`) and which therefore takes the legacy path
   despite looking like a ref. A ViewModel fake that simply reports "stable"
   tests the reaction, never the decision — both levels are required.
-- **Replace the second preview path too.** After finalization the screen switches
-  to `PostScanReviewRoute` (`PostScanReviewSessionRoute.kt:83`), which renders
-  through a separate `PostScanPreviewViewModel` and
-  `rememberPostScanReviewPreview`, where the bitmap, the loading flag, the
-  attempt counter and the whole retry loop live in Compose
-  (`content/PostScanReviewPreview.kt:37`). That path moves to the same session
-  owner, which is also what makes the "coordination never lives in Compose" rule
-  true rather than aspirational. The page state crosses the switch between the
-  two views; the transition itself is tested, not only index retention inside the
-  first ViewModel. No navigation change to Detail is involved.
+- Leave the second preview path (`PostScanReviewRoute`) on its existing adapter
+  for now. Slice 4b migrates it; until then it must keep working untouched.
 - Responsibility split:
   - the ViewModel coordinates the transition: stop the preview → wait for
     in-flight rendering to finish or cancel → close → request finalization;
@@ -397,10 +397,11 @@ never an error.
 
 **Page index across the source swap.** The swap is not only a state change: at
 `FINALIZED` the session route hands over to `PostScanReviewRoute`, a different
-composable tree with its own preview holder. The visible index therefore has to
-survive that handover, not just a mode change inside one ViewModel, and it is
-clamped to the target document's page count. Carrying it further, into Detail or the full-screen
-viewer, is **out of scope here**: `PdfViewerRoute` takes only `documentId`
+composable tree with its own preview holder, so the visible index has to survive
+a handover between views rather than a mode change inside one ViewModel. That is
+4b's work; 4a only has to keep the index in the session state and clamp it to the
+page count. Carrying it further, into Detail or the full-screen
+viewer, is **out of scope for both**: `PdfViewerRoute` takes only `documentId`
 (`feature/document/.../viewer/PdfViewerRoute.kt:89`) and navigation routes are a
 protected area, so an optional initial-page argument needs Rafael's approval
 first. Until then, leaving PostScan opens the document at its normal first page.
@@ -415,7 +416,7 @@ first. Until then, leaving PostScan opens the document at its normal first page.
 - Never invent a saved-document id for a pending session.
 - A preview error introduces no new block on saving a valid file.
 
-**Tests in this slice, two levels, using `CompletableDeferred` and a controlled
+**Tests in this slice, three levels, using `CompletableDeferred` and a controlled
 coroutine scheduler — no real delays, no Mockito:**
 
 0. *Data layer:* the staged-preview-source operation over a materialized ref, a
@@ -433,19 +434,44 @@ coroutine scheduler — no real delays, no Mockito:**
      renders once and no held session is opened;
    - **re-entry while finalization is active, legacy source:** no staged read is
      attempted at all and the screen stays in loading until `FINALIZED`;
-   - **the handover to `PostScanReviewRoute`** keeps the page state and renders
-     through the same session owner;
-   - the transition to `FINALIZED` swaps to the saved document and keeps the
-     visible page index, clamped to the page count;
    - **failure → manual retry → success** re-enqueues, is not blocked by the
      first-run guard, and ends in `FINALIZED`;
+   - the session state keeps the visible page index, clamped to the page count;
    - stale results from a closed session are rejected.
 
 `PdfRendererClosingGuardTest` stays as an additional structural gate; it does not
 cover ordering and is not asked to.
 
-**Done when:** scan and import both allow reviewing every page before saving,
-with no resets, no leaked sessions and no change to the finalization rules.
+**Done when:** the session screen reviews the staged document through the shared
+component, the staged file is never read while promotion can delete it, the
+closing order holds on all three finalization paths, and the preview after
+finalization still works on its existing path. No leaked sessions, no change to
+the finalization rules.
+
+### Slice 4b — the full PostScan preview
+
+- Migrate the handoff step after finalization: `PostScanReviewRoute`
+  (`PostScanReviewSessionRoute.kt:83`) renders through the same session owner
+  instead of `PostScanPreviewViewModel` and `rememberPostScanReviewPreview`.
+- **Delete the old render loop from Compose.** Bitmap, loading flag, attempt
+  counter and retry currently live in a composable
+  (`content/PostScanReviewPreview.kt:37`); moving them is what makes the
+  "coordination never lives in Compose" rule true rather than aspirational. The
+  retry semantics themselves — 3 attempts, 150/400 ms — are preserved.
+- Remove the adapter that only this path still needed, once nothing calls it.
+- **Carry the page index across the handover** between the two views, clamped to
+  the target document's page count.
+- Every page of the saved document is reviewable here, with the same paging and
+  zoom as Detail.
+
+**Tests:** the transition between the two views — the page index survives it, the
+preview keeps rendering through the shared owner, and a retry after a failed
+render still works on the finalized document. Testing index retention inside the
+first ViewModel alone does not cover this.
+
+**Done when:** scan and import both allow reviewing every page before saving and
+after finalization, with no resets, no leaked sessions, no render loop left in
+Compose and no change to the finalization rules.
 
 ### Slice 5 — PostScan form and buttons
 
@@ -665,7 +691,7 @@ a pass.
 **Delivery in three stacked PRs:**
 
 1. `codex/design-foundations` — slices 0–2.
-2. `codex/design-pdf` — slices 3–6, based on the first branch.
+2. `codex/design-pdf` — slices 3, 3b, 4a, 4b, 5 and 6, based on the first branch.
 3. `codex/design-screens` — slices 7–15, based on the second branch.
 
 Each PR shows the diff against the previous stage; each verified slice is its own
@@ -678,7 +704,7 @@ to `main` before merging. Nothing is merged into `main` without Rafael's review.
 
 One item, and the plan is executable without it.
 
-- **Carrying the page index out of PostScan.** Slice 4 keeps the visible page
+- **Carrying the page index out of PostScan.** Slice 4b keeps the visible page
   across the staging → saved-document swap inside PostScan. Handing that index to
   Detail or the full-screen viewer would need an optional initial-page argument
   on the document workspace route, and navigation routes are a protected area.
