@@ -11,9 +11,15 @@ decision below replaces an existing one, Slice 0 records that `supersedes` in th
 owning document and nowhere else.
 
 Claims about current behavior in §2 were checked against the code on 2026-09-04
-and carry `file:line`. Everything else is intent. When the two disagree, the code
-wins and the plan is corrected — a plan written from a plan is how two QA-matrix
-claims once survived review and died on device.
+and carry `file:line`. Everything else is intent.
+
+The two are read differently. **The code decides what the app does today**: if a
+§2 statement no longer matches the source, the statement is stale and gets
+corrected — a plan written from a plan is how two QA-matrix claims once survived
+review and died on device. **Target behavior comes from Rafael's decisions and
+the owner documents**, in the authority order `AGENTS.md` defines. A deliberate
+change is supposed to differ from the current implementation; finding that
+difference is never a reason to withdraw an approved decision.
 
 ---
 
@@ -102,7 +108,18 @@ Three paths enqueue finalization, each with a different idempotency guard:
 
 Two of the three bypass `enqueueFinalization`. Finalization itself runs through
 `PendingScanSessionFinalizeScheduler` (WorkManager), so it continues without the
-screen.
+screen, and the scheduler enqueues unique work with `ExistingWorkPolicy.KEEP`
+(`app/.../data/worker/WorkManagerPendingScanSessionFinalizeScheduler.kt:24`) —
+duplicate enqueues are already dropped one layer below the ViewModel.
+
+The preview source is decided by status, not by a flag
+(`PostScanReviewSessionState.kt:125`): `shouldRenderStagedPreview()` is true for
+`READY_FOR_REVIEW`, `FINALIZING` and `FINALIZE_FAILED`, while
+`canReuseStagedPreview()` additionally covers `FINALIZED`, so a finalized session
+reuses the bitmap it already has instead of reading staging again. Normal entry
+calls `enqueueFinalization` (`PostScanReviewSessionViewModel.kt:173`) *before*
+`renderPreview` (`:175`), which is why the fast first preview and the enqueue
+coexist today.
 
 ### Selection
 
@@ -224,13 +241,26 @@ bottom navigation is visually unchanged.
 - Session handling, renderer, cache and error types stay in `:core:storage`. The
   shared UI resolves no files and owns no save path; the feature keeps ownership
   of the session lifecycle.
-- **No visual change in this commit.** Unifying background, page fit, spacing,
-  page-counter placement, loading and error states is the *next* commit on the
-  same branch — otherwise the acceptance criterion below contradicts the scope.
+- **No visual change in this commit.** Unifying the appearance is Slice 3b —
+  otherwise the acceptance criterion below would contradict the scope.
 
 **Done when:** Detail and the full-screen viewer look and behave exactly as they
 did before the move, with no regression in paging, gestures, the thumbnail
-transition or first-page render.
+transition or first-page render. A visual diff in this commit means the move was
+wrong.
+
+### Slice 3b — unify the shared preview's appearance
+
+Same branch, separate commit, separate checkpoint.
+
+- One background, page fit, spacing and page-counter placement (top right, in one
+  frame) for both consumers.
+- One loading, error and retry treatment, using the shared tokens from Slice 1.
+- Reduce the redundant background bands around the page.
+- The change is deliberate and visible; screenshot both screens before and after.
+
+**Done when:** Detail and the full-screen viewer differ only where the host
+screen's own chrome differs, in both themes and at 100/150/200% font scale.
 
 ### Slice 4 — multi-page PostScan
 
@@ -250,16 +280,54 @@ transition or first-page render.
   - the session owner does rendering, cancellation and idempotent closing;
   - the composable renders state and forwards events. Coordination never moves
     into Compose.
-- **One seam for finalization.** `finalizeScheduler.enqueue` gets exactly one
-  call site in the ViewModel; normal entry, automatic recovery and manual retry
-  all pass through it with a reason parameter, because they differ in the status
-  write, not in the ordering. Inside the seam the order is: close → status write
-  → `enqueue`, so background work never finds a `FINALIZING` session holding an
-  open descriptor on the staging file.
-- **Do not reopen the staging session when finalization is already running.**
-  That condition belongs in the existing `shouldRenderPreview` gate
-  (`PostScanReviewSessionViewModel.kt:175`), extended with the enqueued /
-  `FINALIZING` state — not in a new flag beside it.
+- **One seam for the closing order, not one policy for retrying.**
+  `finalizeScheduler.enqueue` gets exactly one call site in the ViewModel, and
+  normal entry, automatic recovery and manual retry all pass through it with a
+  reason parameter. Inside the seam the order is: stop new renders → await or
+  cancel in-flight rendering → close → status write → `enqueue`, so background
+  work never finds a `FINALIZING` session holding an open descriptor on the
+  staging file.
+  The seam unifies **ordering only**. The three paths keep their own repeat
+  guards, because they mean different things: `enqueuedFinalizationSessions`
+  prevents a second automatic enqueue for the same visit, the recovery path keeps
+  `automaticRetryStartedSessions` plus its `RECOVERY_RETRY_ENQUEUED` status
+  write, and manual retry must stay able to enqueue again after a failure. The
+  first-run set must never block a user-initiated retry.
+  `ExistingWorkPolicy.KEEP` in `WorkManagerPendingScanSessionFinalizeScheduler`
+  stays as the outer de-duplication: a retry only starts new work once the
+  previous run is no longer active.
+
+#### What the screen shows, and which source it reads
+
+The current gate is status-based and already correct in shape
+(`PostScanReviewSessionState.kt:125`): staged rendering is allowed in
+`READY_FOR_REVIEW`, `FINALIZING` and `FINALIZE_FAILED`, and `FINALIZED` reuses
+the bitmaps already rendered rather than touching staging. Normal entry enqueues
+finalization *before* the first render
+(`PostScanReviewSessionViewModel.kt:173` then `:175`), so a blanket "never open
+staging once finalization is enqueued" would take away the fast first preview.
+It is not added. Instead the rule is scoped by what the session owner holds:
+
+| State | Preview source | Session |
+| --- | --- | --- |
+| `READY_FOR_REVIEW` | staging | held open, pages on demand, full paging |
+| `FINALIZING` (this visit, after the seam) | pages already rendered in this visit | closed; no new session |
+| `FINALIZING` (re-entry, work already active) | one short-lived render of the first page, exactly as today | opened, page rendered, closed immediately; no paging |
+| `FINALIZE_FAILED` | as `READY_FOR_REVIEW` once the retry decision is taken | held open again |
+| `FINALIZED` | the saved document | staging never touched again |
+
+So the held, multi-page session exists only where the staged file is not being
+consumed. Every other state keeps today's short-lived single render, which is why
+the race window does not grow. Pages not yet rendered during `FINALIZING` show
+the calm loading treatment, never an error.
+
+**Page index across the source swap.** The visible index lives in the session UI
+state, survives the `FINALIZING` → `FINALIZED` transition and is clamped to the
+target document's page count. Carrying it further, into Detail or the full-screen
+viewer, is **out of scope here**: `PdfViewerRoute` takes only `documentId`
+(`feature/document/.../viewer/PdfViewerRoute.kt:89`) and navigation routes are a
+protected area, so an optional initial-page argument needs Rafael's approval
+first. Until then, leaving PostScan opens the document at its normal first page.
 - Keep `PostScanPreviewRenderPolicy` as it is: 720 px initial render width,
   3 attempts, 150/400 ms backoff. Sharing the UI is not an excuse to raise the
   first render's resolution.
@@ -276,9 +344,18 @@ coroutine scheduler — no real delays, no Mockito:**
 
 1. *Adapter + fake gateway/session:* a render held open, cancellation, closing
    completing, an open failure, and a retry.
-2. *ViewModel + fake session owner/scheduler:* no `enqueue` before closing has
-   completed; all three finalization paths crossing the single seam; no reopening
-   of staging while work is active; stale results rejected.
+2. *ViewModel + fake session owner/scheduler:*
+   - no `enqueue` before closing has completed;
+   - all three finalization paths cross the single seam;
+   - **normal entry still gets its first preview** — enqueue before the first
+     render does not suppress it;
+   - **re-entry while finalization is active** renders the first page once and
+     opens no held session;
+   - the transition to `FINALIZED` swaps to the saved document and keeps the
+     visible page index, clamped to the page count;
+   - **failure → manual retry → success** re-enqueues, is not blocked by the
+     first-run guard, and ends in `FINALIZED`;
+   - stale results from a closed session are rejected.
 
 `PdfRendererClosingGuardTest` stays as an additional structural gate; it does not
 cover ordering and is not asked to.
@@ -510,3 +587,16 @@ a pass.
 Each PR shows the diff against the previous stage; each verified slice is its own
 commit. Sorting stays separate from card appearance. A stacked PR is retargeted
 to `main` before merging. Nothing is merged into `main` without Rafael's review.
+
+---
+
+## 6. Open decisions
+
+One item, and the plan is executable without it.
+
+- **Carrying the page index out of PostScan.** Slice 4 keeps the visible page
+  across the staging → saved-document swap inside PostScan. Handing that index to
+  Detail or the full-screen viewer would need an optional initial-page argument
+  on the document workspace route, and navigation routes are a protected area.
+  Until Rafael approves that argument, leaving PostScan opens the document at its
+  normal first page.
