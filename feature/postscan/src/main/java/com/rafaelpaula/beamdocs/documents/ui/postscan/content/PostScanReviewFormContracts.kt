@@ -29,3 +29,26 @@ internal data class PostScanReviewFormActions(
     val onSave: () -> Unit,
     val onDiscard: () -> Unit
 )
+
+/** One block of the review body, in the order the reviewer reads it. */
+internal enum class PostScanReviewSection { Preview, Values, SmartReview, ImportNotice }
+
+/**
+ * What the review body shows, in order.
+ *
+ * [PostScanReviewSection.Values] — the name and folder Save will commit — is
+ * unconditional. A pending Smart proposal used to take its place, which left the
+ * reviewer unable to see what saving would write without opening a sheet; the
+ * proposal is an optional review *below* the values instead. Whether a proposal
+ * exists at all stays with the Smart policy that produces [stripRole]; this
+ * function only places it.
+ */
+internal fun postScanReviewSections(
+    stripRole: PostScanSmartStripRole,
+    isImported: Boolean
+): List<PostScanReviewSection> = buildList {
+    add(PostScanReviewSection.Preview)
+    add(PostScanReviewSection.Values)
+    if (stripRole == PostScanSmartStripRole.Smart) add(PostScanReviewSection.SmartReview)
+    if (isImported) add(PostScanReviewSection.ImportNotice)
+}

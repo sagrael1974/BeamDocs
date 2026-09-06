@@ -124,36 +124,39 @@ private fun PostScanReviewScrollColumn(
             .padding(horizontal = horizontalPadding, vertical = BeamUi.space8),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {
-        PreviewBox(
-            document = document,
-            height = previewHeight,
-            pageBitmap = state.previewBitmap
-        )
-
-        if (state.stripRole == PostScanSmartStripRole.Smart) {
-            SmartReviewStrip(
-                modifier = Modifier.focusRequester(smartStripFocusRequester),
-                onOpenSheet = actions.onOpenSmartSheet
-            )
-        } else {
-            // A pending name review deliberately replaces the metadata rows.
-            // Once it is accepted or rejected, users return to the ordinary
-            // editable name and folder rows.
-            PostScanReviewSummary(
-                info = state.info,
-                actions = PostScanDocumentInfoActions(
-                    onNameChange = actions.onNameChange,
-                    onFolderClick = actions.onFolderClick
+        // Order and presence are decided by postScanReviewSections, not here,
+        // so "a proposal never replaces the values Save writes" is an assertion
+        // rather than a comment on an if/else.
+        postScanReviewSections(
+            stripRole = state.stripRole,
+            isImported = document.sourceType == SOURCE_TYPE_IMPORT
+        ).forEach { section ->
+            when (section) {
+                PostScanReviewSection.Preview -> PreviewBox(
+                    document = document,
+                    height = previewHeight,
+                    pageBitmap = state.previewBitmap
                 )
-            )
-        }
 
-        if (document.sourceType == SOURCE_TYPE_IMPORT) {
-            Text(
-                text = stringResource(R.string.import_original_unchanged),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+                PostScanReviewSection.Values -> PostScanReviewSummary(
+                    info = state.info,
+                    actions = PostScanDocumentInfoActions(
+                        onNameChange = actions.onNameChange,
+                        onFolderClick = actions.onFolderClick
+                    )
+                )
+
+                PostScanReviewSection.SmartReview -> SmartReviewStrip(
+                    modifier = Modifier.focusRequester(smartStripFocusRequester),
+                    onOpenSheet = actions.onOpenSmartSheet
+                )
+
+                PostScanReviewSection.ImportNotice -> Text(
+                    text = stringResource(R.string.import_original_unchanged),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

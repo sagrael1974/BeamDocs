@@ -36,7 +36,7 @@ internal fun SaveActions(
         if (policy.useStackedActionCta) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 SaveButton(
                     isNameValid = isNameValid,
@@ -58,10 +58,13 @@ internal fun SaveActions(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Equal geometry, unequal emphasis: Save carries the only filled
+            // surface, Discard is legible red text on the canvas. Equal widths
+            // are what keep Discard from reading as a second primary action.
             DiscardButton(
                 isSaving = isSaving,
                 onDiscard = onDiscard,
-                modifier = Modifier.weight(0.46f)
+                modifier = Modifier.weight(1f)
             )
             SaveButton(
                 isNameValid = isNameValid,

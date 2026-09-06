@@ -256,6 +256,7 @@ Slice IDs are stable references, not execution order; follow §5. Application sl
 reported in section 7 and the Slice 1 foundation reported in section 8; the device
 QA of both remains open. The September 6 audit and this plan revision are done;
 they do not close Slice 0's board, owner-document promotion or baseline QA.
+Slice 5 is reported in section 9.
 
 ### Slice 0 — specification, current state, plan relationships
 
@@ -1079,7 +1080,7 @@ a pass.
 | Stage / proposed branch | Slices in execution order | Dependency / release checkpoint |
 | --- | --- | --- |
 | A · `codex/design-foundations` | 0, 1 | Board, owner decisions, surface/contrast foundation. Slice 1's token, contrast and shared-sheet work is implemented (section 8); Slice 0's board and owner-document promotion are not. This branch also contains the independent Foldery slice below. |
-| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. |
+| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. Slice 5 is implemented (section 9); slice 7 is pending. |
 | C · `codex/design-navigation` | 1a, 2, 6 | A only technically; deliver after B to keep review focused. Labelled shell, measured bars and reachable document actions. |
 | D · `codex/design-ocr-output` | 16 | A only; high-priority reproduced defect. Does not wait for shared PDF work. |
 | Standalone Foldery · `codex/design-foundations` | 11 + Foldery dot from 12 | Implemented on the current shell/tokens; automated checks passed, device visual QA open. |
@@ -1156,6 +1157,8 @@ Weryfikacja:
 
 Commit implementacji: `805e48ee` — `ui: refine folder layout and counted shortcuts`.
 
+Kroki tej kontroli są w §10.
+
 Pozostała kontrola ręczna (nie oznaczać jako zaliczona): wygląd pustego i pełnego
 ekranu, PL/DE, jasny/ciemny motyw, 150%/200%, długie nazwy, TalkBack oraz
 interakcje tworzenia, otwierania, zaznaczania i opcji na urządzeniu. `adb devices`
@@ -1216,6 +1219,8 @@ Niewykonane w tym slice (świadomie, z dowodami):
 - Tablica docelowa i promocja decyzji do dokumentów właścicielskich ze Slice 0
   pozostają otwarte.
 
+Kroki tej kontroli są w §10.
+
 Pozostała kontrola ręczna (nie oznaczać jako zaliczona): wygląd dialogów,
 selektorów daty/godziny i wszystkich 18 arkuszy w trybie jasnym i ciemnym,
 PL/DE, 150%/200% oraz przy podniesionej gęstości. `adb devices` nie wykazało
@@ -1224,3 +1229,129 @@ pozostaje otwarte.
 
 Commity: `ebbf7543` (role powierzchni), `ad545151` (kontrast), `274aed62`
 (normalizacja końców linii), `a6a63ab6` (właściciel arkusza).
+
+
+## 9. Raport wykonania — Slice 5 (formularz i przyciski PostScan), 2026-09-06
+
+Zakres: pole nazwy, wiersz folderu, kolejność sekcji przeglądu oraz geometria
+przycisków Odrzuć/Zapisz. Bez zmian bramek Smart, ochrony ręcznej edycji,
+uczenia, prywatności, żądania zapisu i przepływu odrzucenia. Implementacja na
+`codex/design-readability`, na obecnym podglądzie PDF (niezależnie od slice'ów
+3–4b).
+
+Wykonano:
+- [x] Nazwa i folder renderowane bezwarunkowo. Dotąd oczekująca propozycja Smart
+  je **zastępowała**, więc dwie wartości, które zapisze Save, były niewidoczne,
+  dopóki użytkownik nie otworzył arkusza. Propozycja jest teraz opcjonalnym
+  przeglądem **pod** nimi.
+- [x] Kolejność sekcji przeniesiona do czystej funkcji `postScanReviewSections`
+  (podgląd → wartości → propozycja → informacja o imporcie). Dzięki temu
+  „propozycja nigdy nie zastępuje wartości" jest asercją, nie komentarzem przy
+  `if/else`.
+- [x] Pole nazwy dostaje obramowanie reagujące na focus (`borderSoft` →
+  `focusedBorder`) i karetkę w kolorze `primary` — dokładnie ten sam zabieg co
+  `TopLevelInlineSearchRow`, żeby przegląd nie wprowadzał drugiego rodzaju
+  pola tekstowego. Zachowane: dwie linie, `ImeAction.Done`, etykieta dostępna
+  i czerwony komunikat przy pustej nazwie.
+- [x] Wiersz folderu dostaje chevron i jeden cel dotykowy na całą szerokość,
+  z domyślną falą. Wartość folderu przestała być ukryta przez
+  `clearAndSetSemantics`.
+- [x] `PostScanPalette` dostaje `focusedBorder` — rola istniała już w
+  `BeamColors`, brakowało jej tylko w kontrakcie PostScan.
+- [x] Odrzuć i Zapisz: równe wagi (było `0.46f` vs `1f`), 12 dp odstępu w
+  układzie poziomym i spiętrzonym, minimum 48 dp. Zapisz zachowuje jedyne
+  wypełnienie, Odrzuć pozostaje czerwonym tekstem na płótnie.
+
+Weryfikacja:
+- PASS: `scripts/codex_check.ps1 -Mode kotlin` (kompilacja, testy wszystkich
+  modułów, granice architektury, ratchet surowych `.dp`, bramki kolorów i
+  łańcuchów) oraz `-Mode ui` (Android lint).
+- PASS: `:feature:postscan:testDebugUnitTest` — nowy `PostScanReviewSectionsTest`
+  (4 przypadki) plus istniejące testy polityki PostScan.
+- Bramka sprawdzona jako czerwona bez poprawki: przywrócenie warunku
+  `stripRole != Smart` przy sekcji wartości daje 2 z 4 przypadków na czerwono.
+- PASS: `git diff --check`.
+
+Niewykonane w tym slice (świadomie):
+- Copy paska Smart pozostaje przy istniejących kluczach
+  (`smart_postscan_title` / `smart_postscan_banner_body` / `smart_row_action_review`),
+  które już mówią „Propozycja nazwy dokumentu · Sprawdź". Skrócenie do jednego
+  zdania z planu wymagałoby nowych wartości w ośmiu lokalizacjach i należy do
+  slice'u kopii, nie do zmiany układu.
+- Slice 7 (jedna karta dokumentu) — druga pozycja stage B, otwarta.
+
+Kroki tej kontroli są w §10.
+
+Pozostała kontrola ręczna (nie oznaczać jako zaliczona): pole nazwy z klawiaturą
+i bez, focus i karetka w obu motywach, długie nazwy folderów, PL/DE przy
+150%/200% (układ spiętrzony przycisków), TalkBack na wierszu folderu oraz
+przegląd z oczekującą propozycją Smart i bez niej. `adb devices` nadal nie
+pokazuje urządzenia, więc wizualne kryterium odbioru Slice 5 pozostaje otwarte.
+
+Commity: `ce429906` (formularz i kolejność sekcji), `5740f4a8` (geometria
+przycisków).
+
+
+## 10. QA urządzeniowe — otwarte kryteria odbioru
+
+Foldery (§7), Slice 1 (§8) i Slice 5 (§9) przeszły bramki automatyczne i weszły
+na `main` bez weryfikacji na sprzęcie — `adb devices` nie pokazywał urządzenia
+w żadnej z tych sesji. Jedna lista, bo blokuje je ta sama rzecz. Kolejność jest
+wg ryzyka, nie wg numeru slice'u. Zatwierdzona przez Rafaela 2026-09-06.
+
+Progi pochodzą z kodu, nie z tego planu: spiętrzenie przycisków akcji następuje
+przy `fontScale >= 1.7` lub szerokości poniżej 320 dp
+(`BeamUi.adaptivePolicyFor`), więc **przy 150% oba przyciski nadal stoją w
+rzędzie**. Pasek propozycji Smart pokazuje się, dopóki OCR nie jest `DONE`
+(`postScanPolicyAllowsStrip`).
+
+Przygotowanie: `adb shell settings put system font_scale 1.5`, osobno
+`adb shell wm density 480` razem z `font_scale 2.0`; reset przez
+`adb shell wm density reset`. PostScan ma `FLAG_SECURE`, więc `screencap` daje
+czarny obraz — używać `uiautomator dump` albo zdjęcia.
+
+### Slice 5 — najwyższe ryzyko
+
+1. Przyciski przy 150%, PL i DE. Odrzuć dostał równą szerokość zamiast `0.46f`,
+   więc Zapisz **stracił** miejsce. Sprawdzić, czy „Speichern"/„Verwerfen" nie
+   łamią się ani nie dostają wielokropka. To najbardziej prawdopodobna regresja
+   tego slice'u.
+2. Przy 200% przyciski spiętrzone: Zapisz nad Odrzuć, pełna szerokość, 12 dp.
+3. Klawiatura przy polu nazwy. Pole jest wyższe o obramowanie i padding, a pasek
+   Save celowo nie ma `imePadding`. Sprawdzić dostęp do pola i czy IME go nie
+   zasłania.
+4. Przegląd z oczekującą propozycją Smart (skan dokumentu z czytelnym tekstem,
+   wejść zanim OCR się skończy): podgląd → **nazwa i folder** → pasek propozycji
+   → informacja o imporcie. Nazwa i folder muszą być widoczne nad paskiem — to
+   jest defekt, który slice naprawia.
+5. Focus i karetka w obu motywach. Obramowanie zmienia się z `borderSoft` na
+   `focusedBorder`; w ciemnym motywie to jasny mint — sprawdzić, czy nie ginie.
+6. Wiersz folderu: cały wiersz klikalny łącznie z chevronem i pustym miejscem,
+   fala na całą szerokość, TalkBack czyta „Folder, <nazwa>" raz.
+7. Pusta nazwa: czerwony komunikat w miejscu tekstu, Zapisz nieaktywny.
+8. Długa nazwa folderu: dwie linie z wielokropkiem, chevron nie wypchnięty.
+9. Import PDF: informacja o nienaruszonym oryginale nadal ostatnia, pod paskiem.
+10. Zapis pisze to, co widać: własna nazwa przy widocznej propozycji, zapis bez
+    otwierania arkusza → dokument dostaje nazwę użytkownika. Drugi przebieg z
+    akceptacją propozycji w arkuszu.
+
+### Slice 1
+
+11. Dialogi i selektory daty/godziny nie są lawendowe (defekt A09). Najszybciej:
+    przypomnienie w szczegółach dokumentu i dowolne potwierdzenie usunięcia.
+12. Cztery arkusze, które zmieniły tło: wybór źródła podpisu w Ustawieniach,
+    wybór źródła przy podpisywaniu, podgląd auto-przywracania oraz arkusze w
+    Ustawieniach — to samo tło i uchwyt co pozostałe czternaście.
+13. Menu importu w powłoce (`BeamDropdownMenu`): tło i szerokość.
+14. Teksty pomocnicze listy dokumentów (pusty stan po filtrze, podpowiedź
+    porządkowania, podpowiedź OCR) — bez alphy, wyraźnie czytelne w jasnym motywie.
+
+### Foldery
+
+15. Pusty i pełny ekran, skróty z licznikami, brak kropki przypomnień, jedna
+    kolumna skrótów od 150%, nagłówki grup tylko przy obu grupach, swipe →
+    Options, zaznaczanie.
+
+Poza zakresem tej listy: kontrasty są przypięte w
+`LightModePaletteContractTest`, a logiki Smart Slice 5 nie ruszał — punkt 10
+sprawdza wyłącznie, że zapis nadal pisze to, co pokazuje ekran.
