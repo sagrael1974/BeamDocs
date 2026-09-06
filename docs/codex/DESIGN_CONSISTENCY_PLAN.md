@@ -1384,3 +1384,18 @@ Wykonano:
 Weryfikacja: PASS `scripts/codex_check.ps1 -Mode docs` oraz `git diff --check`.
 Ten slice nie zmienia aplikacji, więc kompilacja, testy UI i QA urządzenia nie są
 dowodem dla tej dokumentacji i nie są tu deklarowane jako zaliczone.
+
+## 12. Raport wykonania — Slice 1a, 2026-09-06
+
+- [x] Zastąpiono politykę ukrywania etykiet mierzalnym układem: cztery kolumny,
+  następnie 2×2, a na końcu pełnej szerokości opisane wiersze. Żaden wariant nie
+  skraca, nie elipsuje ani nie ukrywa celu.
+- [x] `Skanuj` jest odrębną, opisaną akcją nad prawą częścią paska. Zachowuje
+  dotknięcie dla skanera, długie przytrzymanie oraz akcję dostępności dla importu.
+- [x] Zachowano istniejące blokady akwizycji, wybór źródła, trasy i stabilny
+  footprint paska podczas zaznaczania.
+
+Weryfikacja: PASS `:app:compileDebugKotlin`,
+`:app:compileDebugAndroidTestKotlin` oraz wymuszony test
+`BottomNavLabelPolicyTest` (7/7). Ręczne QA urządzenia dla PL/DE/EN,
+150%/200%, IME i niskiego okna pozostaje otwarte.

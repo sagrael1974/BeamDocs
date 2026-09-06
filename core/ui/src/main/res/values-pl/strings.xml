@@ -147,6 +147,7 @@
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Miniaturka dokumentu</string>
     <string name="cd_scan_fab">Skanuj dokument</string>
+    <string name="scan_action">Skanuj</string>
     <string name="cd_back_button">Wróć</string>
     <string name="cd_share_document">Udostępnij dokument</string>
     <string name="cd_clear_selection">Wyczyść zaznaczenie</string>

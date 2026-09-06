@@ -2,30 +2,29 @@ package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-
 /**
- * Responsive fallback for the bottom-nav labels
- * (`BeamDocs_UI_System.md`: "Do not clip labels ... use an explicitly approved
- * responsive fallback such as icon-priority labels or controlled wrapping").
- *
- * The shell reserves room for exactly one label line, so controlled wrapping is
- * not available here without changing the bottom-shell height contract that every
- * top-level screen derives its list padding from. The approved fallback that fits
- * the current geometry is icon-priority: when any label cannot fit, the whole bar
- * drops to icons, which then carry the label as their content description.
- *
- * The decision is all-or-nothing on purpose — a bar with three labelled and one
- * unlabelled destination reads as a rendering bug, not as a fallback. This mirrors
- * `shouldShowDetailDockLabels` in the Detail bottom rail.
+ * The labelled navigation shell's responsive composition. The labels are
+ * measured before picking a layout: hiding, abbreviating or ellipsizing a
+ * destination is not an allowed fallback.
  */
-internal fun shouldShowBottomNavLabels(
-    availableLabelWidth: Dp,
-    labelWidths: List<Dp>,
-    policy: BeamUi.AdaptivePolicy
-): Boolean {
-    if (labelWidths.isEmpty()) return false
-    if (policy.isExtremeFontScale) return false
-    return labelWidths.all { it <= availableLabelWidth }
+internal enum class BottomNavLayout {
+    FourColumns,
+    TwoByTwo,
+    FullWidthRows
+}
+
+internal fun bottomNavLayoutFor(
+    singleColumnLabelWidth: Dp,
+    twoColumnLabelWidth: Dp,
+    fullRowLabelWidth: Dp,
+    labelWidths: List<Dp>
+): BottomNavLayout = when {
+    labelWidths.isEmpty() -> BottomNavLayout.FullWidthRows
+    labelWidths.all { it <= singleColumnLabelWidth } -> BottomNavLayout.FourColumns
+    labelWidths.all { it <= twoColumnLabelWidth } -> BottomNavLayout.TwoByTwo
+    // Full-width rows deliberately allow wrapping in the composable. This is
+    // the last supported layout before content would become unusable.
+    else -> BottomNavLayout.FullWidthRows
 }
 
 /**
@@ -35,16 +34,10 @@ internal fun shouldShowBottomNavLabels(
  */
 internal fun bottomNavLabelAvailableWidth(
     navPillInnerWidth: Dp,
-    destinationCount: Int,
-    useWideItems: Boolean,
+    columnCount: Int,
     itemHorizontalPadding: Dp = BeamUi.space6
 ): Dp {
-    if (destinationCount <= 0) return Dp.Hairline
-    val slotWidth = navPillInnerWidth / destinationCount
-    val containerWidth = if (useWideItems) {
-        slotWidth
-    } else {
-        minOf(slotWidth, BeamUi.bottomNavSelectedItemWidth)
-    }
-    return (containerWidth - itemHorizontalPadding * 2).coerceAtLeast(Dp.Hairline)
+    if (columnCount <= 0) return Dp.Hairline
+    return (navPillInnerWidth / columnCount - itemHorizontalPadding * 2)
+        .coerceAtLeast(Dp.Hairline)
 }

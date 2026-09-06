@@ -135,6 +135,7 @@
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Documentminiatuur</string>
     <string name="cd_scan_fab">Document scannen</string>
+    <string name="scan_action">Scannen</string>
     <string name="cd_back_button">Terug</string>
     <string name="cd_share_document">Document delen</string>
 
