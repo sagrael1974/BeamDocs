@@ -703,6 +703,9 @@ signed copy/original, long folder names, all status combinations, no thumbnail,
 **Done when:** long names and dates stay readable on every list. This commit
 changes no sorting.
 
+**Wykonany 2026-09-06** na `codex/design-card`; raport w §11, otwarte kryteria
+urządzeniowe w §10.
+
 ### Slice 8 — sorting logic and missing dates
 
 - Home keeps its ordering by date added; only the header becomes
@@ -1081,7 +1084,7 @@ a pass.
 | Stage / proposed branch | Slices in execution order | Dependency / release checkpoint |
 | --- | --- | --- |
 | A · `codex/design-foundations` | 0, 1 | Board and owner decisions are recorded in section 11; Slice 1's token, contrast and shared-sheet work is implemented (section 8). This branch also contains the independent Foldery slice below. |
-| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. Slice 5 is implemented (section 9); Slice 7 is pending. |
+| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. Slice 5 is implemented (section 9); slice 7 is implemented (section 14). |
 | C · `codex/design-navigation` | 1a, 2, 6 | A only technically; deliver after B to keep review focused. Labelled shell, measured bars and reachable document actions. |
 | D · `codex/design-ocr-output` | 16 | A only; high-priority reproduced defect. Does not wait for shared PDF work. |
 | Standalone Foldery · `codex/design-foundations` | 11 + Foldery dot from 12 | Implemented on the current shell/tokens; automated checks passed, device visual QA open. |
@@ -1279,7 +1282,7 @@ Niewykonane w tym slice (świadomie):
   które już mówią „Propozycja nazwy dokumentu · Sprawdź". Skrócenie do jednego
   zdania z planu wymagałoby nowych wartości w ośmiu lokalizacjach i należy do
   slice'u kopii, nie do zmiany układu.
-- Slice 7 (jedna karta dokumentu) — druga pozycja stage B, otwarta.
+- Slice 7 (jedna karta dokumentu) — druga pozycja stage B, wykonana, §11.
 
 Kroki tej kontroli są w §10.
 
@@ -1347,9 +1350,28 @@ czarny obraz — używać `uiautomator dump` albo zdjęcia.
 14. Teksty pomocnicze listy dokumentów (pusty stan po filtrze, podpowiedź
     porządkowania, podpowiedź OCR) — bez alphy, wyraźnie czytelne w jasnym motywie.
 
+### Slice 7
+
+15. Nazwa na dwie linie przy 100%. Dwa dokumenty o długich, podobnych nazwach
+    (`Umowa_najmu_2026_aneks_1.pdf`, `Umowa_najmu_2026_aneks_2.pdf`) muszą być
+    rozróżnialne — wielokropek jest teraz na końcu, nie w środku.
+16. Zawijanie metadanych na 320 dp w DE i PL. Data nigdy się nie ucina; przy
+    braku miejsca liczba stron schodzi do drugiej linii. Sprawdzić dokument
+    bez daty dokumentu (etykieta „Dodano") i z datą („z dnia").
+17. 200%: data może się zawijać na dwie linie, liczba stron zawsze pod nią.
+    Żadna karta nie przycina metadanych ani nie chowa ostatniej pozycji listy.
+18. Folder bez pojemnika, ale nadal czytelny w obu motywach; bursztynowy
+    pojemnik pojawia się wyłącznie dla dokumentu bez folderu starszego niż
+    3 dni. Sprawdzić obie wersje obok siebie.
+19. Ta sama karta na Start, w folderze, w Ulubionych, w wynikach wyszukiwania
+    i na liście terminów — jeden wygląd, markery przypomnienia/podpisu/
+    ulubionych bez zmian.
+20. TalkBack na karcie: linia metadanych czytana jako jeden ciąg z liczbą stron
+    (`cd_page_count` zniknieło, bo liczba jest widocznym tekstem).
+
 ### Foldery
 
-15. Pusty i pełny ekran, skróty z licznikami, brak kropki przypomnień, jedna
+21. Pusty i pełny ekran, skróty z licznikami, brak kropki przypomnień, jedna
     kolumna skrótów od 150%, nagłówki grup tylko przy obu grupach, swipe →
     Options, zaznaczanie.
 
@@ -1449,3 +1471,55 @@ Do decyzji Rafaela: `BeamDocs_UI_System.md` mówi, że akcja zbiorcza
 przeniesienia ma brzmieć `Przenieś do folderu`, a wysyłany polski zasób to
 `Przenieś`. Rozbieżność jest wcześniejsza niż ten slice i nie ruszałem jej,
 bo etykiety i tak się teraz zawijają.
+
+## 14. Raport wykonania — Slice 7 (jedna karta dokumentu), 2026-09-06
+
+Zakres: tytuł, linia daty i liczby stron oraz informacja o folderze na wspólnej
+karcie dokumentu. Bez zmian sortowania, miniatur, menu karty, zaznaczania i
+wartości dat. Implementacja na `codex/design-card`, baza `4f43a18a`.
+
+Wykonano:
+- [x] Tytuł na dwie linie z wielokropkiem na końcu przy każdej skali czcionki.
+  `MiddleEllipsis` znika — to on ukrywał środek podobnych nazw plików, czyli
+  dokładnie tę część, która je odróżnia.
+- [x] Linia metadanych jest **mierzona**. Data i liczba stron dzielą jedną linię,
+  dopóki się mieszczą; gdy się nie mieszczą, liczba stron schodzi niżej, a data
+  zachowuje wszystkie znaki. Wcześniej data dostawała wielokropek, żeby liczba
+  stron utrzymała się w rzędzie.
+- [x] Ścieżka dużego tekstu (`useLargeTextRows`, od 170%) zawsze układa oba
+  elementy pionowo i pozwala dacie się zawinąć, zamiast trzymać jedną linię
+  z wielokropkiem.
+- [x] Liczba stron jest widocznym tekstem („5 stron") zamiast ikony stosu z
+  liczbą i osobnym opisem dla TalkBack. `cd_page_count` straciło jedynego
+  konsumenta i zostało usunięte z ośmiu lokalizacji; `clearAndSetSemantics`
+  z tego wiersza zniknieło.
+- [x] Etykiety daty skrócone: `document_date` → „z dnia %1$s",
+  `document_added_date` → „Dodano %1$s", plus siedem pozostałych lokalizacji.
+  Klucze bez zmian; obie wartości są używane wyłącznie na karcie. Decyzja
+  Rafaela z tej sesji — sam układ nie mieści „Data dokumentu: 5. mar 2026"
+  na 320 dp.
+- [x] Folder dokumentu przypisanego czyta się jako spokojna informacja: ikona i
+  nazwa, bez pojemnika i obwódki. To nie jest filtr ustawiony przez
+  użytkownika.
+- [x] `isUnfiledAttention` **przeżywa** w całości: próg trzech dni, bursztynowy
+  pojemnik i obwódka. To stan dokumentu, nie dekoracja, i nie jest komunikowany
+  samym kolorem.
+
+Nie ruszone: `DocumentCardPresentation`, menu karty, miniatura i jej kontrakt
+76 dp, markery przypomnienia/podpisu/ulubionych, `DocumentsListStreams.sortedFor`
+(sortowanie to slice 8), wartości i format dat.
+
+Reguła jako funkcja czysta: `documentMetaFitsOneLine(measuredWidthPx,
+availableWidthPx, allowDateWrap)`. `:feature:document` ma testy JVM, a nie
+Compose, więc inaczej „liczba stron ustępuje dacie" byłoby komentarzem, nie
+asercją. Dowód czerwieni: podmiana ciała na `true` (stary układ — zawsze jedna
+linia) wywraca 3 z 5 nowych przypadków.
+
+Weryfikacja: `codex_check.ps1 -Mode kotlin` i `-Mode ui` — obie zielone.
+`git diff --check` czysty. Sufit `MaxRawDimensionLiterals` obniżony 114 → 113
+(zniknieło surowe `16.dp` przy ikonie stosu stron).
+
+Kontrola urządzeniowa nadal niewykonana — `adb devices` nie pokazuje telefonu.
+Kryteria odbioru: §10, punkty 15–20.
+
+Commit: `8507021c`.
