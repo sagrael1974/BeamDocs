@@ -17,6 +17,18 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.core.view.WindowCompat
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 
+/**
+ * The Material surface-container ladder is mapped onto the Beam surface ladder
+ * rank for rank, so a component that takes the default container colour lands on
+ * the same value a BeamDocs call site would name by hand. Without this mapping
+ * `lightColorScheme()`/`darkColorScheme()` derive those roles from Material's own
+ * baseline palette, which is why default dialogs, pickers and sheets rendered
+ * lavender next to hand-coloured ones.
+ *
+ * `surfaceDim`/`surfaceBright` take the dimmest and brightest step of the same
+ * ladder in each theme; light is deliberately non-monotone because Quiet
+ * Professional puts white paper on a grey ground.
+ */
 internal val DarkColorScheme = darkColorScheme(
     primary = PrimaryDark,
     onPrimary = OnPrimaryDark,
@@ -37,6 +49,13 @@ internal val DarkColorScheme = darkColorScheme(
     onSurface = OnSurfaceDark,
     surfaceVariant = SurfaceRaisedDark,
     onSurfaceVariant = OnSurfaceVariantDark,
+    surfaceDim = SurfaceLowestDark,
+    surfaceBright = SurfaceHighestDark,
+    surfaceContainerLowest = SurfaceLowestDark,
+    surfaceContainerLow = SurfaceLowDark,
+    surfaceContainer = SurfaceDark,
+    surfaceContainerHigh = SurfaceHighDark,
+    surfaceContainerHighest = SurfaceHighestDark,
     surfaceTint = Color.Transparent,
     inverseSurface = InverseSurfaceDark,
     inverseOnSurface = InverseOnSurfaceDark,
@@ -69,6 +88,13 @@ internal val LightColorScheme = lightColorScheme(
     onSurface = OnSurfaceLight,
     surfaceVariant = SurfaceRaisedLight,
     onSurfaceVariant = OnSurfaceVariantLight,
+    surfaceDim = SurfaceHighestLight,
+    surfaceBright = SurfaceLowestLight,
+    surfaceContainerLowest = SurfaceLowestLight,
+    surfaceContainerLow = SurfaceLowLight,
+    surfaceContainer = SurfaceLight,
+    surfaceContainerHigh = SurfaceHighLight,
+    surfaceContainerHighest = SurfaceHighestLight,
     surfaceTint = Color.Transparent,
     inverseSurface = InverseSurfaceLight,
     inverseOnSurface = InverseOnSurfaceLight,
