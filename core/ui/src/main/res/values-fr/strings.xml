@@ -52,15 +52,11 @@
         <item quantity="one">%d échéance ouverte</item>
         <item quantity="other">%d échéances ouvertes</item>
     </plurals>
-    <string name="document_added_date">Ajouté : %1$s</string>
-    <string name="document_date">Date du document : %1$s</string>
+    <string name="document_added_date">Ajouté %1$s</string>
+    <string name="document_date">du %1$s</string>
     <string name="sort_document_date_desc">Date du document : plus récente d\'abord</string>
     <string name="sort_document_date_asc">Date du document : plus ancienne d\'abord</string>
     <plurals name="page_count">
-        <item quantity="one">%d page</item>
-        <item quantity="other">%d pages</item>
-    </plurals>
-    <plurals name="cd_page_count">
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
     </plurals>

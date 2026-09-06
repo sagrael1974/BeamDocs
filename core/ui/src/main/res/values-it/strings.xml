@@ -52,15 +52,11 @@
         <item quantity="one">%d scadenza aperta</item>
         <item quantity="other">%d scadenze aperte</item>
     </plurals>
-    <string name="document_added_date">Aggiunto: %1$s</string>
-    <string name="document_date">Data del documento: %1$s</string>
+    <string name="document_added_date">Aggiunto %1$s</string>
+    <string name="document_date">del %1$s</string>
     <string name="sort_document_date_desc">Data del documento: più recente prima</string>
     <string name="sort_document_date_asc">Data del documento: meno recente prima</string>
     <plurals name="page_count">
-        <item quantity="one">%d pagina</item>
-        <item quantity="other">%d pagine</item>
-    </plurals>
-    <plurals name="cd_page_count">
         <item quantity="one">%d pagina</item>
         <item quantity="other">%d pagine</item>
     </plurals>

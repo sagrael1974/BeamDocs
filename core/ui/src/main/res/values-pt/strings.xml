@@ -60,15 +60,11 @@
         <item quantity="one">%d data pendente</item>
         <item quantity="other">%d datas pendentes</item>
     </plurals>
-    <string name="document_added_date">Adicionado: %1$s</string>
-    <string name="document_date">Data do documento: %1$s</string>
+    <string name="document_added_date">Adicionado %1$s</string>
+    <string name="document_date">de %1$s</string>
     <string name="sort_document_date_desc">Data do documento: mais recente primeiro</string>
     <string name="sort_document_date_asc">Data do documento: mais antiga primeiro</string>
     <plurals name="page_count">
-        <item quantity="one">%d página</item>
-        <item quantity="other">%d páginas</item>
-    </plurals>
-    <plurals name="cd_page_count">
         <item quantity="one">%d página</item>
         <item quantity="other">%d páginas</item>
     </plurals>

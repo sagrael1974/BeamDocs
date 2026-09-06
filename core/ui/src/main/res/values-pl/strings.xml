@@ -64,17 +64,11 @@
         <item quantity="many">%d otwartych terminów</item>
         <item quantity="other">%d otwartego terminu</item>
     </plurals>
-    <string name="document_added_date">Dodano: %1$s</string>
-    <string name="document_date">Data dokumentu: %1$s</string>
+    <string name="document_added_date">Dodano %1$s</string>
+    <string name="document_date">z dnia %1$s</string>
     <string name="sort_document_date_desc">Data dokumentu: od najnowszych</string>
     <string name="sort_document_date_asc">Data dokumentu: od najstarszych</string>
     <plurals name="page_count">
-        <item quantity="one">%d strona</item>
-        <item quantity="few">%d strony</item>
-        <item quantity="many">%d stron</item>
-        <item quantity="other">%d stron</item>
-    </plurals>
-    <plurals name="cd_page_count">
         <item quantity="one">%d strona</item>
         <item quantity="few">%d strony</item>
         <item quantity="many">%d stron</item>

@@ -62,15 +62,11 @@
         <item quantity="one">%d open due date</item>
         <item quantity="other">%d open due dates</item>
     </plurals>
-    <string name="document_added_date">Added: %1$s</string>
-    <string name="document_date">Date: %1$s</string>
+    <string name="document_added_date">Added %1$s</string>
+    <string name="document_date">Dated %1$s</string>
     <string name="sort_document_date_desc">Document date: newest first</string>
     <string name="sort_document_date_asc">Document date: oldest first</string>
     <plurals name="page_count">
-        <item quantity="one">%d page</item>
-        <item quantity="other">%d pages</item>
-    </plurals>
-    <plurals name="cd_page_count">
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
     </plurals>

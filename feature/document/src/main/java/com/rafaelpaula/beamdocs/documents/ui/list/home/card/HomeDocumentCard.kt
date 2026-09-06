@@ -120,7 +120,6 @@ internal fun HomeDocumentRow(
             DocumentCardTextColumn(
                 document = document,
                 reminder = reminder,
-                isLargeFontScale = policy.isLargeFontScale,
                 useLargeTextRows = policy.useLargeTextRows,
                 minHeight = metrics.stableThumbnailSize,
                 presentation = presentation,
@@ -142,7 +141,6 @@ internal fun HomeDocumentRow(
 private fun DocumentCardTextColumn(
     document: DocumentUiModel,
     reminder: DocumentReminderUiModel?,
-    isLargeFontScale: Boolean,
     useLargeTextRows: Boolean,
     minHeight: Dp,
     presentation: DocumentCardPresentation,
@@ -160,8 +158,8 @@ private fun DocumentCardTextColumn(
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = if (isLargeFontScale) 2 else 1,
-            overflow = if (isLargeFontScale) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
         DocumentDateAndPageRow(
             formattedDate = document.formattedDocumentDate ?: document.formattedDate,
