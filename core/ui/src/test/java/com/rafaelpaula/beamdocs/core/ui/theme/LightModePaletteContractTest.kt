@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.core.ui.theme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -283,6 +284,41 @@ class LightModePaletteContractTest {
         assertEquals(20.sp, AppTypography.titleLarge.fontSize)
         assertEquals(16.sp, AppTypography.titleMedium.fontSize)
         assertNotEquals(AppTypography.titleLarge.fontSize, AppTypography.titleMedium.fontSize)
+    }
+    /**
+     * Audit item A05. The document list drew its empty-state instruction, its
+     * organization hint and its OCR hint through `onSurfaceVariant` at 0.7/0.78
+     * alpha. Alpha is applied to the composited result, not to the role, so the
+     * measured ratio is what a reader actually gets - and it fell under 4.5:1 in
+     * light mode on both surfaces those texts sit on. The values are kept here
+     * with the reviewed state so a future alpha cannot be re-added as a guess.
+     */
+    @Test
+    fun helperTextOnListSurfacesStaysReadableWithoutAlpha() {
+        val listSurfaces = listOf(
+            "app background" to BackgroundLight,
+            "organization hint" to SurfaceLowLight
+        )
+
+        listSurfaces.forEach { (name, background) ->
+            val opaque = contrastRatio(background, OnSurfaceVariantLight)
+            assertTrue(
+                "Helper text on the $name must reach 4.5:1, was $opaque",
+                opaque >= 4.5
+            )
+            listOf(0.7f, 0.78f).forEach { alpha ->
+                val faded = contrastRatio(background, OnSurfaceVariantLight.copy(alpha = alpha).compositeOver(background))
+                assertTrue(
+                    "Alpha $alpha on the $name drops helper text to $faded; it is not an allowed treatment",
+                    faded < 4.5
+                )
+            }
+        }
+
+        assertTrue(
+            "Dark helper text must stay readable too",
+            contrastRatio(SurfaceLowDark, OnSurfaceVariantDark) >= 4.5
+        )
     }
     private fun assertContrastAtLeast(background: Color, foreground: Color, minimum: Double) {
         val actual = contrastRatio(background, foreground)
