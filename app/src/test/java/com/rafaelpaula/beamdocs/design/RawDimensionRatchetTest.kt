@@ -113,7 +113,7 @@ class RawDimensionRatchetTest {
          * 117 - the document-card status markers moved off the thumbnail into the
          * metadata row, which dropped the two literals the favorite badge carried.
          */
-        private const val MaxRawDimensionLiterals = 114
+        private const val MaxRawDimensionLiterals = 113
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 
