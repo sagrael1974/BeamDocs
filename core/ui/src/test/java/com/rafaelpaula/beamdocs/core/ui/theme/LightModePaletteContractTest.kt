@@ -153,7 +153,7 @@ class LightModePaletteContractTest {
         assertEquals(50.dp, BeamUi.bottomNavItemHeight)
         assertEquals(64.dp, BeamUi.bottomNavSelectedItemWidth)
         assertEquals(44.dp, BeamUi.bottomNavSelectedItemHeight)
-        assertEquals(58.dp, BeamUi.bottomNavScanSize)
+        assertEquals(48.dp, BeamUi.bottomNavScanActionHeight)
         assertEquals(
             84.dp,
             BeamUi.topLevelScrollableBottomPadding(
