@@ -7,7 +7,8 @@
 authorization to incorporate the recommendations and revise earlier decisions,
 including navigation. This revision changes the plan only, not production behavior.
 **Delivery:** independent reviewable stages in §5; PDF work no longer blocks the
-readability fixes. The target board and device validation remain outstanding.
+readability fixes. The target board and owner-document promotion are recorded
+in §11; application and device validation remain outstanding.
 
 This document supersedes the two earlier conversational drafts of the design
 consistency plan. It does not supersede whole owner documents: where a single
@@ -254,8 +255,8 @@ document or add content solely to fill it.
 Every slice ends with a scope check, its own verification and its own commit.
 Slice IDs are stable references, not execution order; follow §5. Application slices are pending except the standalone Foldery implementation
 reported in section 7 and the Slice 1 foundation reported in section 8; the device
-QA of both remains open. The September 6 audit and this plan revision are done;
-they do not close Slice 0's board, owner-document promotion or baseline QA.
+QA of both remains open. Slice 0's board and owner-document promotion are
+recorded in section 11; this does not close any pending application or device QA.
 Slice 5 is reported in section 9.
 
 ### Slice 0 — specification, current state, plan relationships
@@ -1079,8 +1080,8 @@ a pass.
 
 | Stage / proposed branch | Slices in execution order | Dependency / release checkpoint |
 | --- | --- | --- |
-| A · `codex/design-foundations` | 0, 1 | Board, owner decisions, surface/contrast foundation. Slice 1's token, contrast and shared-sheet work is implemented (section 8); Slice 0's board and owner-document promotion are not. This branch also contains the independent Foldery slice below. |
-| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. Slice 5 is implemented (section 9); slice 7 is pending. |
+| A · `codex/design-foundations` | 0, 1 | Board and owner decisions are recorded in section 11; Slice 1's token, contrast and shared-sheet work is implemented (section 8). This branch also contains the independent Foldery slice below. |
+| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. Slice 5 is implemented (section 9); Slice 7 is pending. |
 | C · `codex/design-navigation` | 1a, 2, 6 | A only technically; deliver after B to keep review focused. Labelled shell, measured bars and reachable document actions. |
 | D · `codex/design-ocr-output` | 16 | A only; high-priority reproduced defect. Does not wait for shared PDF work. |
 | Standalone Foldery · `codex/design-foundations` | 11 + Foldery dot from 12 | Implemented on the current shell/tokens; automated checks passed, device visual QA open. |
@@ -1355,3 +1356,31 @@ czarny obraz — używać `uiautomator dump` albo zdjęcia.
 Poza zakresem tej listy: kontrasty są przypięte w
 `LightModePaletteContractTest`, a logiki Smart Slice 5 nie ruszał — punkt 10
 sprawdza wyłącznie, że zapis nadal pisze to, co pokazuje ekran.
+
+## 11. Raport wykonania — Slice 0 (specyfikacja), 2026-09-06
+
+Zakres: trwała specyfikacja i relacje planów. Bez zmian w kodzie aplikacji,
+nawigacji, danych, OCR, podpisach, backupie, uprawnieniach lub billing.
+Implementacja na `codex/design-specification`, z bazy `main`.
+
+Wykonano:
+
+- [x] Dodano wersjonowaną tablicę docelową
+  `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md`. Obejmuje syntetyczne stany:
+  pusty i pełny Start, wspólną powłokę oraz stres DE/320 dp/200%, Foldery,
+  Ulubione, Ustawienia, Detail, oba stany PostScan, zaznaczanie, OCR, podpis,
+  welcome i backup. Każdy wiersz wskazuje hierarchię, komponenty/tokenu i
+  kryterium QA; nie zawiera prywatnych zrzutów ani danych dokumentów.
+- [x] Tablica i ten plan są wpisane do indeksu dokumentacji.
+- [x] `BeamDocs_UI_System.md`, `BeamDocs_App_Flow.md` i
+  `BeamDocs_Project_Memory.md` promują zatwierdzony kierunek: cztery cele
+  powłoki mają widoczne etykiety, a mierzalny fallback Slice 1a nie może ukryć
+  celu, obciąć etykiety ani zmienić istniejącego kontraktu Scan/import/origin.
+- [x] Właściciele linkują oraz zawężają supersession wobec
+  `VISUAL_NORM_ROLLOUT_PLAN.md`, `SETTINGS_IA_PLAN.md`,
+  `FOLDERS_REDESIGN_PLAN.md` i `UX_AUDIT_FOLLOWUP_PLAN.md`: ich niekolidujące
+  ukończone decyzje i testy pozostają ważne, Settings root IA nie jest otwarte.
+
+Weryfikacja: PASS `scripts/codex_check.ps1 -Mode docs` oraz `git diff --check`.
+Ten slice nie zmienia aplikacji, więc kompilacja, testy UI i QA urządzenia nie są
+dowodem dla tej dokumentacji i nie są tu deklarowane jako zaliczone.

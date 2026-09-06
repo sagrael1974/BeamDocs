@@ -13,6 +13,19 @@ decision in either owner document. Existing route/code names may still use
 `Home`, `Folders` and `Settings`, but user-facing redesign copy uses `Start`,
 `Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu` and `Folder`.
 
+**2026-09-06 design-consistency target (pending implementation):** the
+navigation states in
+[`docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md`](docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md)
+and their delivery slices in
+[`docs/codex/DESIGN_CONSISTENCY_PLAN.md`](docs/codex/DESIGN_CONSISTENCY_PLAN.md)
+supersede only earlier shell directions that permit an icon-only destination
+fallback. They do not supersede routes, selected-origin propagation,
+scanner/import ownership, Settings root IA or any storage/security workflow.
+Related historical plans are `VISUAL_NORM_ROLLOUT_PLAN.md`,
+`SETTINGS_IA_PLAN.md`, `FOLDERS_REDESIGN_PLAN.md` and
+`UX_AUDIT_FOLLOWUP_PLAN.md`; their non-conflicting completed decisions remain
+in force.
+
 ## Core Loop
 
 ```text
@@ -177,6 +190,11 @@ Start is the scanner hub and first screen:
 - use the bottom-navigation pill order `Start`, `Foldery`, `Ulubione`,
   `Ustawienia`, with a separate right-side `Skanuj` action; only the four
   destinations are selectable
+- **supersedes an icon-only destination fallback:** normal shell composition
+  visibly labels all four destinations and keeps Scan separate. At narrow
+  widths or large text, the shell may use only Slice 1a's measured,
+  all-labelled fallback; it must not hide a destination, clip a label or change
+  selected-origin behavior
 - keep normal scan as a one-tap right-side shell action when the top-level
   shell is visible; `Skanuj` is not a route, not a tab and not selected
 - keep full folder management in Foldery
