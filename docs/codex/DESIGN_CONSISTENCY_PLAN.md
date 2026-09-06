@@ -256,6 +256,7 @@ Slice IDs are stable references, not execution order; follow §5. Application sl
 reported in section 7 and the Slice 1 foundation reported in section 8; the device
 QA of both remains open. The September 6 audit and this plan revision are done;
 they do not close Slice 0's board, owner-document promotion or baseline QA.
+Slice 5 is reported in section 9.
 
 ### Slice 0 — specification, current state, plan relationships
 
@@ -1079,7 +1080,7 @@ a pass.
 | Stage / proposed branch | Slices in execution order | Dependency / release checkpoint |
 | --- | --- | --- |
 | A · `codex/design-foundations` | 0, 1 | Board, owner decisions, surface/contrast foundation. Slice 1's token, contrast and shared-sheet work is implemented (section 8); Slice 0's board and owner-document promotion are not. This branch also contains the independent Foldery slice below. |
-| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. |
+| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. Slice 5 is implemented (section 9); slice 7 is pending. |
 | C · `codex/design-navigation` | 1a, 2, 6 | A only technically; deliver after B to keep review focused. Labelled shell, measured bars and reachable document actions. |
 | D · `codex/design-ocr-output` | 16 | A only; high-priority reproduced defect. Does not wait for shared PDF work. |
 | Standalone Foldery · `codex/design-foundations` | 11 + Foldery dot from 12 | Implemented on the current shell/tokens; automated checks passed, device visual QA open. |
@@ -1224,3 +1225,62 @@ pozostaje otwarte.
 
 Commity: `ebbf7543` (role powierzchni), `ad545151` (kontrast), `274aed62`
 (normalizacja końców linii), `a6a63ab6` (właściciel arkusza).
+
+
+## 9. Raport wykonania — Slice 5 (formularz i przyciski PostScan), 2026-09-06
+
+Zakres: pole nazwy, wiersz folderu, kolejność sekcji przeglądu oraz geometria
+przycisków Odrzuć/Zapisz. Bez zmian bramek Smart, ochrony ręcznej edycji,
+uczenia, prywatności, żądania zapisu i przepływu odrzucenia. Implementacja na
+`codex/design-readability`, na obecnym podglądzie PDF (niezależnie od slice'ów
+3–4b).
+
+Wykonano:
+- [x] Nazwa i folder renderowane bezwarunkowo. Dotąd oczekująca propozycja Smart
+  je **zastępowała**, więc dwie wartości, które zapisze Save, były niewidoczne,
+  dopóki użytkownik nie otworzył arkusza. Propozycja jest teraz opcjonalnym
+  przeglądem **pod** nimi.
+- [x] Kolejność sekcji przeniesiona do czystej funkcji `postScanReviewSections`
+  (podgląd → wartości → propozycja → informacja o imporcie). Dzięki temu
+  „propozycja nigdy nie zastępuje wartości" jest asercją, nie komentarzem przy
+  `if/else`.
+- [x] Pole nazwy dostaje obramowanie reagujące na focus (`borderSoft` →
+  `focusedBorder`) i karetkę w kolorze `primary` — dokładnie ten sam zabieg co
+  `TopLevelInlineSearchRow`, żeby przegląd nie wprowadzał drugiego rodzaju
+  pola tekstowego. Zachowane: dwie linie, `ImeAction.Done`, etykieta dostępna
+  i czerwony komunikat przy pustej nazwie.
+- [x] Wiersz folderu dostaje chevron i jeden cel dotykowy na całą szerokość,
+  z domyślną falą. Wartość folderu przestała być ukryta przez
+  `clearAndSetSemantics`.
+- [x] `PostScanPalette` dostaje `focusedBorder` — rola istniała już w
+  `BeamColors`, brakowało jej tylko w kontrakcie PostScan.
+- [x] Odrzuć i Zapisz: równe wagi (było `0.46f` vs `1f`), 12 dp odstępu w
+  układzie poziomym i spiętrzonym, minimum 48 dp. Zapisz zachowuje jedyne
+  wypełnienie, Odrzuć pozostaje czerwonym tekstem na płótnie.
+
+Weryfikacja:
+- PASS: `scripts/codex_check.ps1 -Mode kotlin` (kompilacja, testy wszystkich
+  modułów, granice architektury, ratchet surowych `.dp`, bramki kolorów i
+  łańcuchów) oraz `-Mode ui` (Android lint).
+- PASS: `:feature:postscan:testDebugUnitTest` — nowy `PostScanReviewSectionsTest`
+  (4 przypadki) plus istniejące testy polityki PostScan.
+- Bramka sprawdzona jako czerwona bez poprawki: przywrócenie warunku
+  `stripRole != Smart` przy sekcji wartości daje 2 z 4 przypadków na czerwono.
+- PASS: `git diff --check`.
+
+Niewykonane w tym slice (świadomie):
+- Copy paska Smart pozostaje przy istniejących kluczach
+  (`smart_postscan_title` / `smart_postscan_banner_body` / `smart_row_action_review`),
+  które już mówią „Propozycja nazwy dokumentu · Sprawdź". Skrócenie do jednego
+  zdania z planu wymagałoby nowych wartości w ośmiu lokalizacjach i należy do
+  slice'u kopii, nie do zmiany układu.
+- Slice 7 (jedna karta dokumentu) — druga pozycja stage B, otwarta.
+
+Pozostała kontrola ręczna (nie oznaczać jako zaliczona): pole nazwy z klawiaturą
+i bez, focus i karetka w obu motywach, długie nazwy folderów, PL/DE przy
+150%/200% (układ spiętrzony przycisków), TalkBack na wierszu folderu oraz
+przegląd z oczekującą propozycją Smart i bez niej. `adb devices` nadal nie
+pokazuje urządzenia, więc wizualne kryterium odbioru Slice 5 pozostaje otwarte.
+
+Commity: `ce429906` (formularz i kolejność sekcji), `5740f4a8` (geometria
+przycisków).
