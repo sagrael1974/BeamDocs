@@ -1147,14 +1147,13 @@ Weryfikacja:
 - PASS: `:feature:document:testDebugUnitTest --tests '*FolderHub*'`: 46 testów,
   0 błędów. Obejmuje politykę wyszukiwania/tworzenia, sortowanie, widoczność
   i routing skrótów, liczniki oraz indeksy przewijania po zmianie nagłówków.
-- PASS: `:app:testDebugUnitTest --tests '*ModuleDependencyDirectionTest'`.
+- PASS: `:app:testDebugUnitTest --tests '*ModuleDependencyDirectionTest'`: 22 testy, 0 błędów.
 - PASS: `scripts/codex_check.ps1 -Mode docs` i `git diff --check`.
 - Zmienione pliki komponentów mieszczą się w limicie 400 linii; wydzielony
   komponent ma 260 linii, właściciel interakcji 245. Bez nowych zależności,
   zmian danych, harmonogramów, prywatności ani kluczy lokalizacji.
 
-Commit implementacji: bieżący commit tej sekcji; identyfikator zostanie dopisany
-w osobnym commicie dokumentacyjnym po zapisaniu implementacji.
+Commit implementacji: `805e48ee` — `ui: refine folder layout and counted shortcuts`.
 
 Pozostała kontrola ręczna (nie oznaczać jako zaliczona): wygląd pustego i pełnego
 ekranu, PL/DE, jasny/ciemny motyw, 150%/200%, długie nazwy, TalkBack oraz
