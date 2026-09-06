@@ -253,7 +253,8 @@ document or add content solely to fill it.
 
 Every slice ends with a scope check, its own verification and its own commit.
 Slice IDs are stable references, not execution order; follow §5. Application slices are pending except the standalone Foldery implementation
-reported in section 7; its device QA remains open. The September 6 audit and this plan revision are done;
+reported in section 7 and the Slice 1 foundation reported in section 8; the device
+QA of both remains open. The September 6 audit and this plan revision are done;
 they do not close Slice 0's board, owner-document promotion or baseline QA.
 
 ### Slice 0 — specification, current state, plan relationships
@@ -1077,7 +1078,7 @@ a pass.
 
 | Stage / proposed branch | Slices in execution order | Dependency / release checkpoint |
 | --- | --- | --- |
-| A · `codex/design-foundations` | 0, 1 | Board, owner decisions, surface/contrast foundation. This branch also contains the independent Foldery slice below; foundation application work remains pending. |
+| A · `codex/design-foundations` | 0, 1 | Board, owner decisions, surface/contrast foundation. Slice 1's token, contrast and shared-sheet work is implemented (section 8); Slice 0's board and owner-document promotion are not. This branch also contains the independent Foldery slice below. |
 | B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. |
 | C · `codex/design-navigation` | 1a, 2, 6 | A only technically; deliver after B to keep review focused. Labelled shell, measured bars and reachable document actions. |
 | D · `codex/design-ocr-output` | 16 | A only; high-priority reproduced defect. Does not wait for shared PDF work. |
@@ -1160,3 +1161,66 @@ ekranu, PL/DE, jasny/ciemny motyw, 150%/200%, długie nazwy, TalkBack oraz
 interakcje tworzenia, otwierania, zaznaczania i opcji na urządzeniu. `adb devices`
 nie wykazało podłączonego telefonu ani emulatora. Kontrola statyczna układu nie
 zastępuje tej weryfikacji; nie zamykamy jeszcze wizualnego kryterium odbioru.
+
+## 8. Raport wykonania — Slice 1 (fundament), 2026-09-06
+
+Zakres: mapowanie ról powierzchni, kontrast tekstu pomocniczego i jeden
+właściciel arkusza dolnego. Bez zmian nawigacji, danych, uprawnień i logiki.
+Implementacja na `codex/design-foundations`.
+
+Wykonano:
+- [x] `surfaceContainerLowest/Low/Container/High/Highest`, `surfaceDim` i
+  `surfaceBright` zmapowane w `Theme.kt` na istniejącą drabinę Beam, ranga po
+  randze, bez nowych kolorów. To usuwa źródło A09: `lightColorScheme()` i
+  `darkColorScheme()` wyprowadzały te role z bazowej palety Material, więc
+  `AlertDialog`, `DatePickerDialog`, `TimePicker`, domyślny `ModalBottomSheet`
+  i domyślny `Card` renderowały się lawendowo obok ręcznie kolorowanych
+  powierzchni Beam.
+- [x] Menu importu w powłoce przeniesione na `BeamDropdownMenu` — było
+  ostatnim menu na domyślnym kontenerze. Bez zmiany układu i routingu.
+- [x] A05: usunięta alpha z tekstu pomocniczego listy dokumentów (pusty stan,
+  podpowiedź porządkowania, podpowiedź OCR). Zmierzone wartości w trybie
+  jasnym: 3,1:1 na tle aplikacji i 3,6:1 na powierzchni podpowiedzi przed
+  zmianą, 5,9:1 i 5,7:1 po. Tryb ciemny przechodził już wcześniej.
+- [x] `BeamBottomSheet` w `:core:ui` przejmuje tło, atrament, promień i uchwyt
+  wszystkich 18 arkuszy. Cztery arkusze zmieniają wygląd i trafiają na tło,
+  którego używało już trzynaście pozostałych.
+
+Weryfikacja:
+- PASS: `scripts/codex_check.ps1 -Mode kotlin` (kompilacja, testy wszystkich
+  modułów, granice architektury) i `-Mode ui` (Android lint).
+- PASS: `git diff --check`.
+- Nowe bramki: mapowanie ról przypięte ranga po randze oraz porównanie z
+  schematem zbudowanym bez tych ról (usunięcie mapowania jest czerwone, nie
+  ciche); zmierzone kontrasty przy stanie poddanym przeglądowi; brak alphy na
+  tekście listy; wyłączność `BeamBottomSheet` nad `ModalBottomSheet`.
+  Każda bramka została sprawdzona jako czerwona bez swojej poprawki.
+- Sufit surowych literałów `.dp` obniżony 117 → 114.
+
+Naprawione przy okazji, nie spowodowane tą zmianą: dwie asercje w
+`ColorMigrationGuardTest` były czerwone od `805e48ee` (opisywały usuniętą
+kropkę przypomnień i plik sprzed wydzielenia `FolderHubRowContent.kt`), a
+`SignatureActionsPanel.kt` był zapisany w CRLF, przez co `git diff --check`
+zgłaszał każdą dotkniętą linię. Bez tego bramka Slice 1 nie mogła przejść.
+
+Niewykonane w tym slice (świadomie, z dowodami):
+- Przegląd 51 dekoracyjnych obramowań w 37 plikach. Nie jest to jedna
+  recenzowalna zmiana i wymaga zmierzonego kontrastu sąsiadujących powierzchni
+  dla każdego przypadku. Kontrprzykład: obramowanie `OrganizationHint` jest
+  nośne — `surfaceMuted` względem tła daje 1,04:1, więc jego usunięcie
+  ukryłoby panel.
+- Placeholder wyszukiwania w `TopLevelInlineSearchRow` przyciemnia
+  `textTertiary` do 0,78. Ten sam rodzaj defektu co A05, ale należy do Slice 9.
+- Uchwyt przeciągania doku OCR (`DetailOcrDock`) to `textMuted` przy 0,48 w
+  trybie jasnym. Grafika sterująca, nie tekst; należy do Slice 6/16.
+- Tablica docelowa i promocja decyzji do dokumentów właścicielskich ze Slice 0
+  pozostają otwarte.
+
+Pozostała kontrola ręczna (nie oznaczać jako zaliczona): wygląd dialogów,
+selektorów daty/godziny i wszystkich 18 arkuszy w trybie jasnym i ciemnym,
+PL/DE, 150%/200% oraz przy podniesionej gęstości. `adb devices` nie wykazało
+podłączonego telefonu ani emulatora, więc wizualne kryterium odbioru Slice 1
+pozostaje otwarte.
+
+Commity: `ebbf7543` (role powierzchni), `ad545151` (kontrast), `274aed62`
+(normalizacja końców linii), `a6a63ab6` (właściciel arkusza).

@@ -55,6 +55,9 @@ __pycache__/
 /deep-research-report.md
 /design/*.html
 /design/*.png
+# Supplied audit screenshots are private documents; only the ignore rule for
+# loose files existed, so a dated capture folder was still stageable.
+/design/screenshots*/
 
 # Ad-hoc device QA output. The curated baseline shots under
 # docs/design/qa/light-mode-slice-0/ and slice2-*.png stay tracked; dated
