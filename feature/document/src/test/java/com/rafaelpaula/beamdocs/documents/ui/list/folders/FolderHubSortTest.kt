@@ -259,6 +259,22 @@ class FolderHubSortTest {
     }
 
     @Test
+    fun `group headings require both pinned and regular folders on unfiltered root`() {
+        val pinned = folderItem(id = 1L, name = "Pinned", isPinned = true)
+        val regular = folderItem(id = 2L, name = "Regular", isPinned = false)
+        fun groups(items: List<FolderHubItemUiModel>, search: Boolean = false,
+                   filters: Set<FolderHubShowFilter> = emptySet()): Boolean =
+            shouldUsePinnedFolderSections(search, null, filters, items)
+
+        assertFalse(groups(emptyList()))
+        assertFalse(groups(listOf(pinned)))
+        assertFalse(groups(listOf(regular)))
+        assertTrue(groups(listOf(pinned, regular)))
+        assertFalse(groups(listOf(pinned, regular), search = true))
+        assertFalse(groups(listOf(pinned, regular), filters = setOf(FolderHubShowFilter.PINNED_ONLY)))
+    }
+
+    @Test
     fun `root folder sections split pinned folders from regular folders`() {
         val sections = splitPinnedFolderSections(
             listOf(
@@ -324,14 +340,14 @@ class FolderHubSortTest {
     }
 
     @Test
-    fun `root folder list index does not add other section when only pinned folders exist`() {
+    fun `root folder list index does not add any section header when only pinned folders exist`() {
         val items = listOf(
             folderItem(id = 1L, name = "Pinned A", isPinned = true),
             folderItem(id = 2L, name = "Pinned B", isPinned = true)
         )
 
         assertEquals(
-            4,
+            3,
             folderRootListIndexForFolder(
                 folderId = 2L,
                 visibleItems = items,
@@ -438,7 +454,7 @@ class FolderHubSortTest {
     }
 
     @Test
-    fun `folder shortcut counts stay semantic and are not visible`() {
+    fun `folder shortcut counts are visible and match accessibility counts`() {
         val unfiledPresentation = FolderHubShortcutItem(
             kind = FolderHubShortcutKind.UNFILED,
             target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED),
@@ -450,28 +466,10 @@ class FolderHubSortTest {
             count = 1
         ).presentation()
 
-        assertNull(unfiledPresentation.visibleCount)
+        assertEquals(24, unfiledPresentation.visibleCount)
         assertEquals(24, unfiledPresentation.semanticCount)
-        assertNull(remindersPresentation.visibleCount)
+        assertEquals(1, remindersPresentation.visibleCount)
         assertEquals(1, remindersPresentation.semanticCount)
-    }
-
-    @Test
-    fun `reminder shortcut shows attention dot only while reminders are active`() {
-        val active = FolderHubShortcutItem(
-            kind = FolderHubShortcutKind.REMINDERS,
-            target = FolderHubShortcutTarget.Reminders,
-            count = 1
-        )
-        val inactive = active.copy(count = 0)
-        val unfiled = active.copy(
-            kind = FolderHubShortcutKind.UNFILED,
-            target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED)
-        )
-
-        assertTrue(active.presentation().showReminderAttentionDot)
-        assertFalse(inactive.presentation().showReminderAttentionDot)
-        assertFalse(unfiled.presentation().showReminderAttentionDot)
     }
 
     @Test

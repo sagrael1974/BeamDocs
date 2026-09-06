@@ -43,16 +43,14 @@ internal data class FolderHubShortcutItem(
 )
 
 internal data class FolderHubShortcutPresentation(
-    val visibleCount: Int?,
-    val semanticCount: Int,
-    val showReminderAttentionDot: Boolean
+    val visibleCount: Int,
+    val semanticCount: Int
 )
 
 internal fun FolderHubShortcutItem.presentation(): FolderHubShortcutPresentation =
     FolderHubShortcutPresentation(
-        visibleCount = null,
-        semanticCount = count,
-        showReminderAttentionDot = kind == FolderHubShortcutKind.REMINDERS && count > 0
+        visibleCount = count,
+        semanticCount = count
     )
 
 internal enum class FolderRootMetaKind {
@@ -63,14 +61,14 @@ internal enum class FolderRootMetaKind {
 internal data class FolderRootSections(
     val pinnedItems: List<FolderHubItemUiModel>,
     val regularItems: List<FolderHubItemUiModel>
-)
+) {
+    val hasBothGroups: Boolean get() = pinnedItems.isNotEmpty() && regularItems.isNotEmpty()
+}
 
 /**
- * Shortcut visibility is specified, not incidental: `BeamDocs_UI_System.md:588-592` shows the
- * unfiled pill only while at least one document is unassigned and the reminders pill only while
- * saved reminders exist, and `:582` hides both in search mode. Pills that appear and disappear
- * with the data are the intended behaviour — do not "stabilize" them. Pinned by
- * `FolderHubSortTest`.
+ * Visibility is intentional: only non-empty destinations appear, and search hides
+ * both shortcuts. The 2026-09-06 visual polish changes counts and styling only.
+ * Keep this routing policy aligned with the Foldery contract in BeamDocs_UI_System.md.
  */
 internal fun folderHubShortcutItems(
     unfiledDocumentCount: Int,

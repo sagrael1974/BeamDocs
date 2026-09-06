@@ -221,12 +221,12 @@ internal fun folderRootListIndexForFolder(
     val contentStartIndex = (if (hasShortcutRow) 1 else 0) +
         1 +
         (if (hasUtilityHeader) 1 else 0)
-    if (!usePinnedSections) {
+    val sections = splitPinnedFolderSections(visibleItems)
+    if (!usePinnedSections || !sections.hasBothGroups) {
         val folderIndex = visibleItems.indexOfFirst { it.folder?.id == folderId }.coerceAtLeast(0)
         return contentStartIndex + folderIndex
     }
 
-    val sections = splitPinnedFolderSections(visibleItems)
     val pinnedItems = sections.pinnedItems
     val regularItems = sections.regularItems
     val pinnedIndex = pinnedItems.indexOfFirst { it.folder?.id == folderId }

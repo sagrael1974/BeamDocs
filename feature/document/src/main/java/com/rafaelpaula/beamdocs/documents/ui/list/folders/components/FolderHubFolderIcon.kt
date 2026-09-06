@@ -39,12 +39,7 @@ internal fun FolderHubFolderIcon(
         modifier = modifier.size(BeamUi.folderRowIconContainer),
         shape = RoundedCornerShape(BeamRadius.lg),
         color = palette.surfaceMuted,
-        contentColor = palette.iconSecondary,
-        border = if (isSystemFolder) {
-            null
-        } else {
-            BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
-        }
+        contentColor = palette.iconSecondary
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),

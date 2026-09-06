@@ -252,8 +252,8 @@ document or add content solely to fill it.
 ## 3. Slices
 
 Every slice ends with a scope check, its own verification and its own commit.
-Slice IDs are stable references, not execution order; follow §5. All application
-slices below are pending. The September 6 audit and this plan revision are done;
+Slice IDs are stable references, not execution order; follow §5. Application slices are pending except the standalone Foldery implementation
+reported in section 7; its device QA remains open. The September 6 audit and this plan revision are done;
 they do not close Slice 0's board, owner-document promotion or baseline QA.
 
 ### Slice 0 — specification, current state, plan relationships
@@ -756,12 +756,20 @@ adding a document is obvious.
 
 ### Slice 11 — Folders
 
+**Status 2026-09-06: implemented; device visual QA pending (see section 7).**
+
+**Standalone delivery approved 2026-09-06:** execute on the existing shell and
+tokens, independently of stages A–C. Includes only the Foldery shortcut-dot
+correction from Slice 12. Visible shortcut counts and the labelled create action
+are part of this slice; reminder scheduling and global navigation are not.
+
 - Header "Foldery"; drop the redundant "Twoje foldery".
-- Put folder creation next to the header and simplify row framing.
+- Put the labelled `+ New folder` action above the list and simplify row framing.
 - Show the "Przypięte" / "Pozostałe" split only when it is needed.
 - Give "Bez folderu" and "Przypomnienia" one calm shortcut style with no
   decorative borders.
-- At large font scales the shortcuts collapse to a single column.
+- Show existing shortcut counts; at large font scales the shortcuts collapse
+  to a single column.
 - Keep the existing folder operations and folder sorting.
 
 **Done when:** the empty, filled and pinned states are all legible without
@@ -775,7 +783,8 @@ redundant headers.
 - Keep the existing localized formatting of due dates. Do not introduce the
   withdrawn `DD.MM.RR`.
 - Communicate overdue state in text as well as color.
-- Remove the amber dot that marks the mere existence of future reminders on the
+- **Implemented in standalone Slice 11:** remove the amber dot that marks the
+  mere existence of future reminders on the
   Folders shortcut (`FolderHubSort.kt:55`). This is a different signal from
   `isUnfiledAttention`, which stays, and from the overdue signals, which stay.
 - Reuse the existing state computation; do not touch schedules or notifications.
@@ -1068,11 +1077,12 @@ a pass.
 
 | Stage / proposed branch | Slices in execution order | Dependency / release checkpoint |
 | --- | --- | --- |
-| A · `codex/design-foundations` | 0, 1 | Board, owner decisions, surface/contrast foundation. This plan revision is on this branch; application work remains pending. |
+| A · `codex/design-foundations` | 0, 1 | Board, owner decisions, surface/contrast foundation. This branch also contains the independent Foldery slice below; foundation application work remains pending. |
 | B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. |
 | C · `codex/design-navigation` | 1a, 2, 6 | A only technically; deliver after B to keep review focused. Labelled shell, measured bars and reachable document actions. |
 | D · `codex/design-ocr-output` | 16 | A only; high-priority reproduced defect. Does not wait for shared PDF work. |
-| E · `codex/design-screens` | 9, 10, 11, 12, 13, 14 | A–C integration: reuse the new cards, shell and tokens, preserve root Settings IA. |
+| Standalone Foldery · `codex/design-foundations` | 11 + Foldery dot from 12 | Implemented on the current shell/tokens; automated checks passed, device visual QA open. |
+| E · `codex/design-screens` | 9, 10, remaining 12, 13, 14 | A–C integration: reuse the new cards, shell and tokens, preserve root Settings IA. Slice 11 and its Foldery dot correction are delivered independently on the current shell; integrate visually again after shell changes. |
 | F · separate `codex/design-signature-entry`, `codex/design-welcome`, `codex/design-backup-disclosure` PRs | 17; 18; 19 | A/E integration as needed. Each entry/subpage change is independently reviewed with its protected-boundary checks. |
 | G · `codex/design-pdf` | 3, 3b, 4a, 4b | A and integration with B's form. Preserve the detailed PDF safety plan; checkpoints after move, appearance, 4a, and 4b. Split PRs at those checkpoints if the diff becomes hard to review. |
 | H · `codex/design-date-sorting` | 8 | B/E integration; dedicated behavior change, never bundled into card appearance. |
@@ -1109,3 +1119,45 @@ baseline. Re-audit dependent slices if an earlier shared contract is reverted.
   unimplemented. Welcome, Settings and all new entry points describe/enforce the
   production entitlement model in force when their slice ships, using its shared
   policy. Never blend a proposed model into a visual consistency release.
+
+
+## 7. Raport wykonania — Foldery, 2026-09-06
+
+Zakres: samodzielny Slice 11 oraz wyłącznie usunięcie kropki przypomnień na
+Folderach ze Slice 12. Pozostała część Slice 12 i globalny redesign pozostają
+niewykonane. Implementacja na `codex/design-foundations`, bez zmiany nawigacji.
+
+Wykonano:
+- [x] Tytuł ekranu zgodny z lokalizowaną nazwą Foldery; usunięty powtórzony
+  tytuł biblioteki na głównym widoku. Zachowane nagłówki wyników/filtrów.
+- [x] Czytelna akcja `+ Nowy folder`, istniejący formularz i reset filtrów.
+- [x] Tonalne skróty z promieniem 16 dp, widocznymi licznikami i bez kropki.
+  Zachowane warunki widoczności, kolejność, wyszukiwanie i miejsca docelowe.
+- [x] Jedna kolumna skrótów od skali tekstu 150%; etykiety mogą się zawijać,
+  kontrolki zachowują minimum 48 dp i opisy dostępności.
+- [x] Foldery w pionowej liście: brak ramki ikon i zewnętrznej ramki grupy,
+  subtelniejsze separatory. Zachowane stany zaznaczenia, focus i swipe Options.
+- [x] Nagłówki grup tylko przy obecności obu grup; jedna grupa przypiętych
+  zachowuje oznaczenia w wierszach. Indeksy przewijania uwzględniają nowy układ.
+- [x] Wydzielone renderowanie wiersza z wcześniej ponadlimitowego pliku
+  `FolderHubRow.kt` do `FolderHubRowContent.kt`; bez zmiany odpowiedzialności modułów.
+
+Weryfikacja:
+- PASS: `:app:compileDebugKotlin`.
+- PASS: `:feature:document:testDebugUnitTest --tests '*FolderHub*'`: 46 testów,
+  0 błędów. Obejmuje politykę wyszukiwania/tworzenia, sortowanie, widoczność
+  i routing skrótów, liczniki oraz indeksy przewijania po zmianie nagłówków.
+- PASS: `:app:testDebugUnitTest --tests '*ModuleDependencyDirectionTest'`.
+- PASS: `scripts/codex_check.ps1 -Mode docs` i `git diff --check`.
+- Zmienione pliki komponentów mieszczą się w limicie 400 linii; wydzielony
+  komponent ma 260 linii, właściciel interakcji 245. Bez nowych zależności,
+  zmian danych, harmonogramów, prywatności ani kluczy lokalizacji.
+
+Commit implementacji: bieżący commit tej sekcji; identyfikator zostanie dopisany
+w osobnym commicie dokumentacyjnym po zapisaniu implementacji.
+
+Pozostała kontrola ręczna (nie oznaczać jako zaliczona): wygląd pustego i pełnego
+ekranu, PL/DE, jasny/ciemny motyw, 150%/200%, długie nazwy, TalkBack oraz
+interakcje tworzenia, otwierania, zaznaczania i opcji na urządzeniu. `adb devices`
+nie wykazało podłączonego telefonu ani emulatora. Kontrola statyczna układu nie
+zastępuje tej weryfikacji; nie zamykamy jeszcze wizualnego kryterium odbioru.

@@ -39,7 +39,7 @@ internal fun LazyListScope.folderShortcutSection(
             shortcuts = shortcuts,
             onShortcutClick = onShortcutClick
         )
-        Spacer(modifier = Modifier.height(BeamUi.space24))
+        Spacer(modifier = Modifier.height(BeamUi.space12))
     }
 }
 
