@@ -1157,6 +1157,8 @@ Weryfikacja:
 
 Commit implementacji: `805e48ee` — `ui: refine folder layout and counted shortcuts`.
 
+Kroki tej kontroli są w §10.
+
 Pozostała kontrola ręczna (nie oznaczać jako zaliczona): wygląd pustego i pełnego
 ekranu, PL/DE, jasny/ciemny motyw, 150%/200%, długie nazwy, TalkBack oraz
 interakcje tworzenia, otwierania, zaznaczania i opcji na urządzeniu. `adb devices`
@@ -1217,6 +1219,8 @@ Niewykonane w tym slice (świadomie, z dowodami):
 - Tablica docelowa i promocja decyzji do dokumentów właścicielskich ze Slice 0
   pozostają otwarte.
 
+Kroki tej kontroli są w §10.
+
 Pozostała kontrola ręczna (nie oznaczać jako zaliczona): wygląd dialogów,
 selektorów daty/godziny i wszystkich 18 arkuszy w trybie jasnym i ciemnym,
 PL/DE, 150%/200% oraz przy podniesionej gęstości. `adb devices` nie wykazało
@@ -1276,6 +1280,8 @@ Niewykonane w tym slice (świadomie):
   slice'u kopii, nie do zmiany układu.
 - Slice 7 (jedna karta dokumentu) — druga pozycja stage B, otwarta.
 
+Kroki tej kontroli są w §10.
+
 Pozostała kontrola ręczna (nie oznaczać jako zaliczona): pole nazwy z klawiaturą
 i bez, focus i karetka w obu motywach, długie nazwy folderów, PL/DE przy
 150%/200% (układ spiętrzony przycisków), TalkBack na wierszu folderu oraz
@@ -1284,3 +1290,68 @@ pokazuje urządzenia, więc wizualne kryterium odbioru Slice 5 pozostaje otwarte
 
 Commity: `ce429906` (formularz i kolejność sekcji), `5740f4a8` (geometria
 przycisków).
+
+
+## 10. QA urządzeniowe — otwarte kryteria odbioru
+
+Foldery (§7), Slice 1 (§8) i Slice 5 (§9) przeszły bramki automatyczne i weszły
+na `main` bez weryfikacji na sprzęcie — `adb devices` nie pokazywał urządzenia
+w żadnej z tych sesji. Jedna lista, bo blokuje je ta sama rzecz. Kolejność jest
+wg ryzyka, nie wg numeru slice'u. Zatwierdzona przez Rafaela 2026-09-06.
+
+Progi pochodzą z kodu, nie z tego planu: spiętrzenie przycisków akcji następuje
+przy `fontScale >= 1.7` lub szerokości poniżej 320 dp
+(`BeamUi.adaptivePolicyFor`), więc **przy 150% oba przyciski nadal stoją w
+rzędzie**. Pasek propozycji Smart pokazuje się, dopóki OCR nie jest `DONE`
+(`postScanPolicyAllowsStrip`).
+
+Przygotowanie: `adb shell settings put system font_scale 1.5`, osobno
+`adb shell wm density 480` razem z `font_scale 2.0`; reset przez
+`adb shell wm density reset`. PostScan ma `FLAG_SECURE`, więc `screencap` daje
+czarny obraz — używać `uiautomator dump` albo zdjęcia.
+
+### Slice 5 — najwyższe ryzyko
+
+1. Przyciski przy 150%, PL i DE. Odrzuć dostał równą szerokość zamiast `0.46f`,
+   więc Zapisz **stracił** miejsce. Sprawdzić, czy „Speichern"/„Verwerfen" nie
+   łamią się ani nie dostają wielokropka. To najbardziej prawdopodobna regresja
+   tego slice'u.
+2. Przy 200% przyciski spiętrzone: Zapisz nad Odrzuć, pełna szerokość, 12 dp.
+3. Klawiatura przy polu nazwy. Pole jest wyższe o obramowanie i padding, a pasek
+   Save celowo nie ma `imePadding`. Sprawdzić dostęp do pola i czy IME go nie
+   zasłania.
+4. Przegląd z oczekującą propozycją Smart (skan dokumentu z czytelnym tekstem,
+   wejść zanim OCR się skończy): podgląd → **nazwa i folder** → pasek propozycji
+   → informacja o imporcie. Nazwa i folder muszą być widoczne nad paskiem — to
+   jest defekt, który slice naprawia.
+5. Focus i karetka w obu motywach. Obramowanie zmienia się z `borderSoft` na
+   `focusedBorder`; w ciemnym motywie to jasny mint — sprawdzić, czy nie ginie.
+6. Wiersz folderu: cały wiersz klikalny łącznie z chevronem i pustym miejscem,
+   fala na całą szerokość, TalkBack czyta „Folder, <nazwa>" raz.
+7. Pusta nazwa: czerwony komunikat w miejscu tekstu, Zapisz nieaktywny.
+8. Długa nazwa folderu: dwie linie z wielokropkiem, chevron nie wypchnięty.
+9. Import PDF: informacja o nienaruszonym oryginale nadal ostatnia, pod paskiem.
+10. Zapis pisze to, co widać: własna nazwa przy widocznej propozycji, zapis bez
+    otwierania arkusza → dokument dostaje nazwę użytkownika. Drugi przebieg z
+    akceptacją propozycji w arkuszu.
+
+### Slice 1
+
+11. Dialogi i selektory daty/godziny nie są lawendowe (defekt A09). Najszybciej:
+    przypomnienie w szczegółach dokumentu i dowolne potwierdzenie usunięcia.
+12. Cztery arkusze, które zmieniły tło: wybór źródła podpisu w Ustawieniach,
+    wybór źródła przy podpisywaniu, podgląd auto-przywracania oraz arkusze w
+    Ustawieniach — to samo tło i uchwyt co pozostałe czternaście.
+13. Menu importu w powłoce (`BeamDropdownMenu`): tło i szerokość.
+14. Teksty pomocnicze listy dokumentów (pusty stan po filtrze, podpowiedź
+    porządkowania, podpowiedź OCR) — bez alphy, wyraźnie czytelne w jasnym motywie.
+
+### Foldery
+
+15. Pusty i pełny ekran, skróty z licznikami, brak kropki przypomnień, jedna
+    kolumna skrótów od 150%, nagłówki grup tylko przy obu grupach, swipe →
+    Options, zaznaczanie.
+
+Poza zakresem tej listy: kontrasty są przypięte w
+`LightModePaletteContractTest`, a logiki Smart Slice 5 nie ruszał — punkt 10
+sprawdza wyłącznie, że zapis nadal pisze to, co pokazuje ekran.
