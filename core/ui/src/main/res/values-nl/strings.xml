@@ -253,7 +253,7 @@
     <string name="empty_unassigned_documents">Alle documenten hebben een map.</string>
     <string name="empty_this_month_documents">Geen documenten van deze maand.</string>
     <string name="empty_invoices_documents">Geen facturen gevonden.</string>
-    <string name="selection_count">%d geselecteerd</string>
+    <string name="selection_count">Geselecteerd: %d</string>
     <string name="ocr_text_show">OCR-tekst tonen</string>
     <string name="ocr_text_chip_label">OCR-tekst</string>
     <string name="ocr_text_copy_all">Alle tekst kopiëren</string>
@@ -464,6 +464,7 @@
     <string name="bulk_action_share">Delen</string>
     <string name="bulk_action_delete">Verwijderen</string>
     <string name="cd_bulk_share">Geselecteerde documenten delen</string>
+    <string name="bulk_selection_caption">Acties voor de selectie</string>
     <string name="action_sign_now">Ondertekenen</string>
     <string name="review_document_name_label">Documentnaam</string>
     <string name="review_folder_label">Map</string>
