@@ -27,7 +27,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
@@ -441,7 +441,7 @@ private fun BeamDocsCenterScanAction(
                 modifier = Modifier.size(BeamUi.bottomNavScanIconSize)
             )
         }
-        DropdownMenu(
+        BeamDropdownMenu(
             expanded = importMenuExpanded && enabled,
             onDismissRequest = onImportMenuDismiss,
             modifier = Modifier.widthIn(min = 196.dp)

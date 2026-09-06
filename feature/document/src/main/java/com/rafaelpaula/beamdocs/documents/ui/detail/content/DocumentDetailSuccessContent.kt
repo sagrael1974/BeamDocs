@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,10 +35,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.components.BeamPageOverlaySurface
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailCollapsedOcrDock
@@ -409,7 +406,7 @@ private fun DetailSignatureSourceSheet(
     signing: DocumentDetailSigningState
 ) {
     val signatureSourceSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    BeamBottomSheet(
         onDismissRequest = {
             // Two-close rule: no signature yet → leave signing entirely
             // (no dead-end); signature placed → just close the sheet.
@@ -419,14 +416,7 @@ private fun DetailSignatureSourceSheet(
                 signing.signingMode = false
             }
         },
-        sheetState = signatureSourceSheetState,
-        dragHandle = { BeamBottomSheetDragHandle() },
-        shape = RoundedCornerShape(
-            topStart = BeamUi.sheetTopRadius,
-            topEnd = BeamUi.sheetTopRadius
-        ),
-        containerColor = BeamColors.current.surfaceHigh,
-        contentColor = BeamColors.current.text
+        sheetState = signatureSourceSheetState
     ) {
         signingUi.SourceSheetContent(
             session = session,

@@ -19,7 +19,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,7 +45,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 
 /**
  * Source-picker content (draw / saved / gallery / photo) for the body of a source
- * `ModalBottomSheet` — the detail screen's in-place sheet and the standalone signing
+ * `BeamBottomSheet` — the detail screen's in-place sheet and the standalone signing
  * screen's sheet alike. The host owns the sheet and its "two-close rule" (dismiss =
  * exit signing when no signature yet, else back to placement); this only renders the
  * options.

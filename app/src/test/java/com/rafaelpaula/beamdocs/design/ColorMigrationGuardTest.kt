@@ -78,9 +78,9 @@ class ColorMigrationGuardTest {
 
         // The organizer redesign inlined the former attention-panel helpers into the
         // shortcut pills and folder rows, but the approved semantic roles must survive:
-        // secondary ink for folder/system content, the muted neutral surface for status
-        // containers, and warning as the sole attention/priority signal. The pills now
-        // live in `folders/components/FolderHubShortcutRow.kt`.
+        // secondary ink for folder/system content and the muted neutral surface for
+        // status containers. The pills live in
+        // `folders/components/FolderHubShortcutRow.kt`.
         val folderShortcutRow = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubShortcutRow.kt"
         )
@@ -92,21 +92,25 @@ class ColorMigrationGuardTest {
             folderShortcutRow,
             Regex("""color = palette\.surfaceMuted""")
         )
+        // The reminder shortcut used to carry an amber dot that only meant "a future
+        // reminder exists". `805e48ee` replaced it with the visible count, which says
+        // the same thing in a non-colour channel. The guard was left describing the
+        // dot and has been failing since; it now pins the replacement instead.
         assertMatches(
             folderShortcutRow,
-            Regex("""\.background\(palette\.warning\)""")
+            Regex("""text = presentation\.visibleCount\.toString\(\)""")
         )
+        assertDoesNotContain(folderShortcutRow, "palette.warning")
 
-        // The folder row itself now lives in `folders/components/`; the secondary-ink
-        // rule for folder content moved with it.
-        val folderRow = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubRow.kt"
-        )
+        // The secondary-ink rule for folder content belongs to the folder hub, not to
+        // one file in it: `805e48ee` moved the row rendering into
+        // `FolderHubRowContent.kt` and left this guard pointing at the old owner. It
+        // now searches the whole hub, so the next extraction cannot break it either.
         val folderIcon = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubFolderIcon.kt"
         )
-        assertMatches(
-            folderRow,
+        assertMatchesAnyOf(
+            folderHubSources(),
             Regex("""val folderAccentContent\s*=\s*palette\.iconSecondary""")
         )
         assertMatches(
@@ -181,6 +185,31 @@ class ColorMigrationGuardTest {
         assertContains(ocrViewer, "contentColor = palette.secondary")
     }
 
+    /**
+     * Audit item A05. Alpha composites against whatever is behind the text, so a
+     * faded `onSurfaceVariant` measured 3.1:1 on the app background and 3.6:1 on
+     * the hint surface - both under 4.5:1 in light mode. The list's readable
+     * helper text therefore carries no alpha at all. The decorative empty-state
+     * glyph is exempt: it is `contentDescription = null` and carries no meaning.
+     * `LightModePaletteContractTest` keeps the measured ratios.
+     */
+    @Test
+    fun `document list helper text carries no alpha`() {
+        val documentsList = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components/DocumentsList.kt"
+        )
+
+        val fadedTextColors = Regex("""color = [^,\n]*\.copy\(alpha""")
+            .findAll(documentsList)
+            .map { match -> match.value }
+            .toList()
+        assertTrue(
+            "Readable helper text must not be faded with alpha: $fadedTextColors",
+            fadedTextColors.isEmpty()
+        )
+
+        assertContains(documentsList, "tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)")
+    }
     private fun productionKotlinSources(): List<File> =
         ProductionRoots.flatMap { rootName ->
             repositoryRoot.resolve(rootName)
@@ -234,6 +263,12 @@ class ColorMigrationGuardTest {
         }
     }
 
+    private fun assertMatchesAnyOf(sources: List<String>, expected: Regex) {
+        assertTrue(
+            "No source in the scanned set matches: ${expected.pattern}",
+            sources.any { source -> expected.containsMatchIn(source) }
+        )
+    }
     private fun assertMatches(source: String, expected: Regex) {
         assertTrue("Expected source to match: ${expected.pattern}", expected.containsMatchIn(source))
     }

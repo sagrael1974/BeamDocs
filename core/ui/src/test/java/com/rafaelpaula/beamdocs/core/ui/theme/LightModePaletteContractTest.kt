@@ -1,8 +1,12 @@
 package com.rafaelpaula.beamdocs.core.ui.theme
 
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -181,6 +185,141 @@ class LightModePaletteContractTest {
         }
     }
 
+    /**
+     * Material derives the container ladder from its own baseline palette when a
+     * scheme leaves those roles unset, so every component that takes the default
+     * container - AlertDialog, DatePickerDialog, TimePicker, the default
+     * ModalBottomSheet and the default Card - rendered lavender beside the
+     * hand-coloured Beam surfaces. The ladder is pinned rank for rank here.
+     */
+    @Test
+    fun materialSurfaceContainerRolesMapOntoTheBeamSurfaceLadder() {
+        assertEquals(SurfaceLowestLight, LightColorScheme.surfaceContainerLowest)
+        assertEquals(SurfaceLowLight, LightColorScheme.surfaceContainerLow)
+        assertEquals(SurfaceLight, LightColorScheme.surfaceContainer)
+        assertEquals(SurfaceHighLight, LightColorScheme.surfaceContainerHigh)
+        assertEquals(SurfaceHighestLight, LightColorScheme.surfaceContainerHighest)
+        assertEquals(SurfaceHighestLight, LightColorScheme.surfaceDim)
+        assertEquals(SurfaceLowestLight, LightColorScheme.surfaceBright)
+
+        assertEquals(SurfaceLowestDark, DarkColorScheme.surfaceContainerLowest)
+        assertEquals(SurfaceLowDark, DarkColorScheme.surfaceContainerLow)
+        assertEquals(SurfaceDark, DarkColorScheme.surfaceContainer)
+        assertEquals(SurfaceHighDark, DarkColorScheme.surfaceContainerHigh)
+        assertEquals(SurfaceHighestDark, DarkColorScheme.surfaceContainerHighest)
+        assertEquals(SurfaceLowestDark, DarkColorScheme.surfaceDim)
+        assertEquals(SurfaceHighestDark, DarkColorScheme.surfaceBright)
+    }
+
+    /**
+     * The regression this slice fixes: dropping the mapping puts every default
+     * container back on Material's baseline palette. Comparing against a scheme
+     * built with those roles unset is what actually fails when that happens - an
+     * assertion phrased against our own token would still pass.
+     */
+    @Test
+    fun noSurfaceRoleFallsBackToTheMaterialBaselinePalette() {
+        val materialLight = lightColorScheme()
+        val materialDark = darkColorScheme()
+
+        listOf<Pair<String, Pair<Color, Color>>>(
+        // Material's baseline light `surfaceContainerLowest` is pure white too, so
+        // that one role cannot tell a mapped scheme from an unmapped one.
+            "surfaceContainerLow" to (LightColorScheme.surfaceContainerLow to materialLight.surfaceContainerLow),
+            "surfaceContainer" to (LightColorScheme.surfaceContainer to materialLight.surfaceContainer),
+            "surfaceContainerHigh" to (LightColorScheme.surfaceContainerHigh to materialLight.surfaceContainerHigh),
+            "surfaceContainerHighest" to (LightColorScheme.surfaceContainerHighest to materialLight.surfaceContainerHighest),
+            "surfaceDim" to (LightColorScheme.surfaceDim to materialLight.surfaceDim),
+            "surfaceBright" to (LightColorScheme.surfaceBright to materialLight.surfaceBright)
+        ).forEach { (role, values) ->
+            assertNotEquals("Light $role still takes the Material baseline value.", values.second, values.first)
+        }
+
+        listOf<Pair<String, Pair<Color, Color>>>(
+            "surfaceContainerLowest" to (DarkColorScheme.surfaceContainerLowest to materialDark.surfaceContainerLowest),
+            "surfaceContainerLow" to (DarkColorScheme.surfaceContainerLow to materialDark.surfaceContainerLow),
+            "surfaceContainer" to (DarkColorScheme.surfaceContainer to materialDark.surfaceContainer),
+            "surfaceContainerHigh" to (DarkColorScheme.surfaceContainerHigh to materialDark.surfaceContainerHigh),
+            "surfaceContainerHighest" to (DarkColorScheme.surfaceContainerHighest to materialDark.surfaceContainerHighest),
+            "surfaceDim" to (DarkColorScheme.surfaceDim to materialDark.surfaceDim),
+            "surfaceBright" to (DarkColorScheme.surfaceBright to materialDark.surfaceBright)
+        ).forEach { (role, values) ->
+            assertNotEquals("Dark $role still takes the Material baseline value.", values.second, values.first)
+        }
+    }
+
+    /**
+     * Text drawn on a default dialog, picker or menu has to stay readable, and the
+     * ladder step a panel sits on has to stay separable from the panel it covers.
+     */
+    @Test
+    fun mappedContainerRolesStayReadableAndSeparable() {
+        assertContrastAtLeast(LightColorScheme.surfaceContainerHigh, OnSurfaceLight, minimum = 4.5)
+        assertContrastAtLeast(LightColorScheme.surfaceContainerHigh, OnSurfaceVariantLight, minimum = 4.5)
+        assertContrastAtLeast(LightColorScheme.surfaceContainerLow, OnSurfaceLight, minimum = 4.5)
+        assertContrastAtLeast(LightColorScheme.surfaceContainerLow, OnSurfaceVariantLight, minimum = 4.5)
+        assertContrastAtLeast(DarkColorScheme.surfaceContainerHigh, OnSurfaceDark, minimum = 4.5)
+        assertContrastAtLeast(DarkColorScheme.surfaceContainerHigh, OnSurfaceVariantDark, minimum = 4.5)
+        assertContrastAtLeast(DarkColorScheme.surfaceContainerLow, OnSurfaceDark, minimum = 4.5)
+        assertContrastAtLeast(DarkColorScheme.surfaceContainerLow, OnSurfaceVariantDark, minimum = 4.5)
+
+        assertTrue(
+            "A default dialog must stay separable from the page behind it, was " +
+                contrastRatio(BackgroundLight, LightColorScheme.surfaceContainerHigh),
+            contrastRatio(BackgroundLight, LightColorScheme.surfaceContainerHigh) >= 1.05
+        )
+        assertTrue(
+            "A default dialog must stay separable from the page behind it, was " +
+                contrastRatio(BackgroundDark, DarkColorScheme.surfaceContainerHigh),
+            contrastRatio(BackgroundDark, DarkColorScheme.surfaceContainerHigh) >= 1.18
+        )
+    }
+
+    /**
+     * Section and subsection headers must stay two distinct roles, or a screen
+     * flattens into one uniform run of titles.
+     */
+    @Test
+    fun sectionAndSubsectionHeaderRolesStayDistinct() {
+        assertEquals(20.sp, AppTypography.titleLarge.fontSize)
+        assertEquals(16.sp, AppTypography.titleMedium.fontSize)
+        assertNotEquals(AppTypography.titleLarge.fontSize, AppTypography.titleMedium.fontSize)
+    }
+    /**
+     * Audit item A05. The document list drew its empty-state instruction, its
+     * organization hint and its OCR hint through `onSurfaceVariant` at 0.7/0.78
+     * alpha. Alpha is applied to the composited result, not to the role, so the
+     * measured ratio is what a reader actually gets - and it fell under 4.5:1 in
+     * light mode on both surfaces those texts sit on. The values are kept here
+     * with the reviewed state so a future alpha cannot be re-added as a guess.
+     */
+    @Test
+    fun helperTextOnListSurfacesStaysReadableWithoutAlpha() {
+        val listSurfaces = listOf(
+            "app background" to BackgroundLight,
+            "organization hint" to SurfaceLowLight
+        )
+
+        listSurfaces.forEach { (name, background) ->
+            val opaque = contrastRatio(background, OnSurfaceVariantLight)
+            assertTrue(
+                "Helper text on the $name must reach 4.5:1, was $opaque",
+                opaque >= 4.5
+            )
+            listOf(0.7f, 0.78f).forEach { alpha ->
+                val faded = contrastRatio(background, OnSurfaceVariantLight.copy(alpha = alpha).compositeOver(background))
+                assertTrue(
+                    "Alpha $alpha on the $name drops helper text to $faded; it is not an allowed treatment",
+                    faded < 4.5
+                )
+            }
+        }
+
+        assertTrue(
+            "Dark helper text must stay readable too",
+            contrastRatio(SurfaceLowDark, OnSurfaceVariantDark) >= 4.5
+        )
+    }
     private fun assertContrastAtLeast(background: Color, foreground: Color, minimum: Double) {
         val actual = contrastRatio(background, foreground)
         assertTrue("Expected contrast >= $minimum but was $actual", actual >= minimum)

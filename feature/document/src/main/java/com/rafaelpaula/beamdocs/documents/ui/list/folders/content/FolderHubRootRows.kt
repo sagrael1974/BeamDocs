@@ -28,7 +28,8 @@ internal fun LazyListScope.folderRootRows(
     onFolderSelectionChange: (Long) -> Unit,
     highlightedFolderId: Long? = null
 ) {
-    if (!usePinnedSections) {
+    val sections = splitPinnedFolderSections(items)
+    if (!usePinnedSections || !sections.hasBothGroups) {
         folderRows(
             items = items,
             selectedFolderIds = selectedFolderIds,
@@ -44,7 +45,6 @@ internal fun LazyListScope.folderRootRows(
         return
     }
 
-    val sections = splitPinnedFolderSections(items)
     val pinnedItems = sections.pinnedItems
     val regularItems = sections.regularItems
     if (pinnedItems.isNotEmpty()) {

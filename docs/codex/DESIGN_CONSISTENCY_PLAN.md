@@ -1,0 +1,1226 @@
+# BeamDocs — Design Consistency Plan
+
+**Status:** revised implementation target; application changes not implemented.
+**Decision owner:** Rafael.
+**Written:** 2026-09-04, after a code-assisted review of two earlier drafts.
+**Revised:** 2026-09-06, following the screenshot/code audit and Rafael's explicit
+authorization to incorporate the recommendations and revise earlier decisions,
+including navigation. This revision changes the plan only, not production behavior.
+**Delivery:** independent reviewable stages in §5; PDF work no longer blocks the
+readability fixes. The target board and device validation remain outstanding.
+
+This document supersedes the two earlier conversational drafts of the design
+consistency plan. It does not supersede whole owner documents: where a single
+decision below replaces an existing one, Slice 0 records that `supersedes` in the
+owning document and nowhere else.
+
+The original current-state claims in §2 were checked on 2026-09-04; key PDF
+contracts were rechecked on 2026-09-06. The audit evidence table records the new
+findings. Symbols are the durable references; line numbers can drift.
+All proposed behavior and acceptance criteria are implementation targets.
+
+The two are read differently. **The code decides what the app does today**: if a
+§2 statement no longer matches the source, the statement is stale and gets
+corrected — a plan written from a plan is how two QA-matrix claims once survived
+review and died on device. **Target behavior comes from Rafael's decisions and
+the owner documents**, in the authority order `AGENTS.md` defines. A deliberate
+change is supposed to differ from the current implementation; finding that
+difference is never a reason to withdraw an approved decision.
+
+---
+
+## 1. Final decisions
+
+- **Supersedes the 2026-09-04 navigation freeze:** keep the four destinations
+  Start / Foldery / Ulubione / Ustawienia, but replace the icon-only fallback.
+  A full-width tonal navigation surface gives each destination an icon and a
+  visible label. Place a separate extended "Skanuj" action just above the bar,
+  toward the trailing edge, instead of reserving a fifth slot beside the tabs.
+  A measured two-column layout is the large-text/narrow-window fallback, not
+  the default. Slice 1a defines the complete shell contract.
+  Routes, selected-origin propagation and scanner/import actions stay owned by
+  the existing navigation layer; Scan is still a button, never a destination.
+- **Card dates keep the existing `d. MMM yyyy` format.** Localized month names,
+  reaction to a language change without a process restart, and the UTC time zone
+  for the document date all stay. Numeric `DD.MM.RR` dates and the two-digit year
+  are withdrawn.
+- The document date appears on the card behind the short label "z dnia". When it
+  is missing, the card shows the added date behind "Dodano".
+- Home keeps its current ordering by date added and gains the header
+  "Ostatnio dodane". Sorting by document date remains a separate, explicit choice.
+- Surfaces, spacing, headers and icon framing are unified. Decorative borders are
+  removed; borders that carry state — selection, focus, error, editable field —
+  stay.
+- Detail and PostScan share one PDF preview. **The existing session manager,
+  renderer and cache are reused; `:core:pdf-contract` is not created.**
+- PostScan keeps equally sized "Odrzuć" and "Zapisz" targets, with Save visibly
+  dominant. Equal geometry does not mean two competing filled primary actions.
+- Keep a reachable bottom "Więcej" in Detail; the top overflow and bottom
+  entry call one shared menu. This supersedes Slice 6's earlier instruction to
+  move all secondary access to the top of the phone.
+- Settings changes the *appearance* of the Pro card and **leaves its copy,
+  buttons and behavior untouched**. Monetization is a separate plan
+  (`docs/design/MONETIZATION_REDESIGN_PLAN.md`) and is not implemented here.
+- Preserve save/discard outcomes, OCR scheduling, Smart decision/learning rules,
+  signature placement and signed-copy behavior, reminder scheduling, privacy,
+  permissions and legal entitlement checks. Bounded additions are explicit:
+  readable OCR presentation (16), access to existing signature drawing from
+  Settings (17), shorter welcome presentation (18), and progressive disclosure
+  in backup settings (19). They do not authorize new engines, cloud processing,
+  automatic renames, new billing gates or a new backup format.
+
+### Premium quality contract
+
+Premium means that the next action, document identity and current state are
+clear. It does not mean adding gradients, ornamental cards or empty dashboards.
+Keep the Quiet Professional palette, BeamDocs wordmark, vertical document lists,
+document-first workspaces and local-first trust language.
+
+| Concern | Target and acceptance |
+| --- | --- |
+| Hierarchy | One primary action per task surface. Name is the strongest card text; dates/folders are secondary; overdue/error states remain distinguishable in words. |
+| Type | Use existing roles: root title 27sp, section 20sp, subsection/name field 16sp, card title at least the existing 15sp, body and important metadata 14sp. Nav uses the shared 12sp label role with system scaling. No local font shrinking to fit. |
+| Spacing | Use the 4dp grid and existing 8/12/16/20/24dp tokens. Normal phone content uses 20dp horizontal inset; shell has its own measured inset. Define exceptions on the board, not independently at each call site. |
+| Shapes | Use BeamRadius roles: compact controls 12dp, rows 16dp, document cards 20dp, sheets 24–28dp. Keep the existing rectangular PDF/page geometry and thumbnail contract. No nested decorative cards. |
+| Surfaces | Explicitly map Material surface-container roles to Beam colors. Same semantic panel has the same background, radius, handle and content padding across features. |
+| Borders | Retain focus, input, selection, error and necessary control boundaries. Remove a decorative outline only when grouping/affordance remains clear in both themes. A 3:1 rule does not apply to every decorative card edge. |
+| Contrast | At least 4.5:1 for ordinary text; 3:1 for qualifying large text and meaningful control/state graphics. Measure final composited colors, including alpha. Disabled/decorative exceptions must not be used for readable instructions. |
+| Interaction | Effective touch targets at least 48×48dp with no overlapping competing targets. Navigation/actions keep visible labels and equivalent semantics. No frequent task depends only on long press. |
+| Adaptation | PL/DE/EN, 320/360/412dp, 100/150/200% font scale, display scaling and constrained height. Reflow and measure bars; never clip names, actions or the final list item behind chrome. |
+| Feedback | Retain content during refresh where available; distinguish loading, empty, no results and failure. Keep actionable errors visible and explain disabled actions. No invented progress percentage or OCR-confidence claim. |
+
+Reference baselines: [Android accessibility](https://developer.android.com/guide/topics/ui/accessibility/apps)
+and [Compose accessibility defaults](https://developer.android.com/develop/ui/compose/accessibility/api-defaults).
+The board specifies appearance; measured contrast, semantics and device flows
+decide accessibility acceptance. A screenshot alone cannot certify it.
+
+An agent making a substantial visual change uses the **`android-ui-ux-pro`**
+skill together with `BeamDocs_UI_System.md`, and audits the result with the same
+skill. Mobbin references are pattern input only; the delivered UI stays Android-
+and BeamDocs-native.
+
+---
+
+## 2. Verified current state
+
+Facts confirmed in code before this plan was written. They are the reason several
+slices are smaller — or differently shaped — than they first appeared.
+
+### PDF preview
+
+- `PdfViewerSessionManager`, `PdfViewerSession`, `PdfViewerSessionOpenResult` and
+  the typed errors already exist in `:core:storage`
+  (`core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/PdfViewerSessionManager.kt:22`).
+  There is nothing to extract into a new contract module.
+- **Detail already uses the shared composable.** `PdfWorkspaceContent` has two
+  consumers today:
+  `feature/document/.../viewer/PdfViewerScreen.kt:189` and
+  `feature/document/.../detail/components/DetailPreviewPanel.kt:107`.
+  Slice 3 is therefore a module move, not a migration of Detail.
+- The only screen outside that arrangement is PostScan, which opens its own
+  session per render and closes it immediately
+  (`feature/postscan/.../StagedPdfPreviewLoader.kt:35`, `session.use { … }`),
+  rendering page 0 only.
+- `PostScanPreviewRenderPolicy` fixes the preview render width at **720 px**
+  (1200 px was measured on device on 2026-07-31 and rejected), allows **3
+  attempts** total and backs off **150 ms then 400 ms**.
+- `ReadablePdfPurpose.POST_SCAN_PREVIEW` exists and is the read purpose the
+  PostScan preview must keep using (`core/storage/.../SecureDocumentStore.kt:104`).
+- `PdfViewerSessionManager` is a **concrete class**; the interface it implements,
+  `PdfViewerSessionGateway`, is `internal` to `:core:storage`
+  (`PdfViewerSessionManager.kt:49`). The project has no inline mock maker, so
+  the adapter that opens sessions cannot be tested today.
+- `StagedPdfPreviewLoader` **is** an interface
+  (`feature/postscan/.../StagedPdfPreviewLoader.kt:15`); only its implementation
+  `PdfSessionStagedPdfPreviewLoader` binds the concrete manager. The ViewModel is
+  therefore already testable with a hand-written fake; the adapter is not.
+- PostScan has **two** preview paths. Before finalization the session screen
+  renders through `StagedPdfPreviewLoader`; at `FINALIZED` it hands over to
+  `PostScanReviewRoute` (`PostScanReviewSessionRoute.kt:83`), which uses a
+  separate `PostScanPreviewViewModel` and keeps bitmap, loading flag, attempt
+  counter and retry loop inside a composable
+  (`content/PostScanReviewPreview.kt:37`).
+- `PendingScanArtifactAccess` exposes `stagedPdfPath` and `stagedPdfRef`
+  (`:35`, `:42`) and nothing that answers whether a staged source survives
+  promotion.
+- `PostScanReviewSessionViewModel` has **eight** constructor dependencies
+  (`PostScanReviewSessionViewModel.kt:31`).
+- `PdfRendererClosingGuardTest` checks **only** that scoped-use wrappers around
+  `PdfRenderer` are declared in `core/storage/.../PdfRendererClosing.kt`. It says
+  nothing about the order of closing and finalization.
+
+### Finalization
+
+Three paths enqueue finalization, each with a different idempotency guard:
+
+| Path | Call site | Guard today |
+| --- | --- | --- |
+| Normal entry | `enqueueFinalization` (`PostScanReviewSessionViewModel.kt:203`, called from `:173`) | `enqueuedFinalizationSessions` |
+| Automatic recovery | direct `finalizeScheduler.enqueue` (`:126`) | `automaticRetryStartedSessions` + `RECOVERY_RETRY_ENQUEUED` status write |
+| Manual retry | `retryFinalization` (`:217`) | none — repeated taps enqueue again |
+
+Two of the three bypass `enqueueFinalization`. Finalization itself runs through
+`PendingScanSessionFinalizeScheduler` (WorkManager), so it continues without the
+screen, and the scheduler enqueues unique work with `ExistingWorkPolicy.KEEP`
+(`app/.../data/worker/WorkManagerPendingScanSessionFinalizeScheduler.kt:24`) —
+duplicate enqueues are already dropped one layer below the ViewModel.
+
+Promotion has two shapes, and only one of them leaves the staged file readable.
+`RegistryPendingScanArtifactAccess.promoteToDocumentPdf`
+(`data/documents/.../local/artifact/PendingScanArtifactAccess.kt:131`) promotes a
+materialized ref through `artifactStore.promoteStaged` and leaves the staged
+artifact alone — deliberately, because that is what makes a failed finalization
+retryable (`PendingScanDocumentRegistrar.kt:28`). A legacy locator instead goes
+through `promoteLegacyStagedPdf` (`:150`), where `securePdf` encrypts the staged
+plaintext in place and deletes the original (`:141`). "Materialized" is narrower
+than "has a ref": `materializedStagedRef` returns null for a ref whose
+`locators.legacyValueOf` is non-null (`:200`), so a `MIGRATION_PENDING` ref takes
+the legacy, delete-in-place path while looking like a ref from the outside.
+
+The preview source is decided by status, not by a flag
+(`PostScanReviewSessionState.kt:125`): `shouldRenderStagedPreview()` is true for
+`READY_FOR_REVIEW`, `FINALIZING` and `FINALIZE_FAILED`, while
+`canReuseStagedPreview()` additionally covers `FINALIZED`, so a finalized session
+reuses the bitmap it already has instead of reading staging again. Normal entry
+calls `enqueueFinalization` (`PostScanReviewSessionViewModel.kt:173`) *before*
+`renderPreview` (`:175`), which is why the fast first preview and the enqueue
+coexist today.
+
+### Selection
+
+- `BulkActionBar` lives in `:ui:document-contract`
+  (`ui/document-contract/.../BulkActionBar.kt:48`), already measures label widths
+  with `rememberTextMeasurer` at `softWrap = false`, and already switches to a
+  taller slot at `fontScale >= 1.7`. Its three actions are move / share / delete.
+- The header string is `selection_count` = `"%d selected"` — a plain string, not
+  a plural.
+
+### Cards, sorting, reminders
+
+- Document sorting has **one** owner:
+  `DocumentsListStreams.sortedFor` (`feature/document/.../list/DocumentsListStreams.kt:386`).
+  A missing document date currently falls back to `createdAt`, so undated
+  documents interleave with dated ones.
+- `FolderHubSort.compareBySort` sorts **folders** (`FolderUiSort.NEWEST` by
+  `latestDocumentCreatedAt`), which is a different rule and stays untouched.
+- `isUnfiledAttention` is not "every new scan": it fires only for an unfiled
+  document at least **three days** old
+  (`UNFILED_ATTENTION_THRESHOLD_DAYS = 3`, `list/home/card/DocumentCardMeta.kt:272`).
+- The amber dot on the Folders shortcut is
+  `showReminderAttentionDot = kind == REMINDERS && count > 0`
+  (`list/folders/FolderHubSort.kt:55`) — it marks the mere existence of a future
+  reminder.
+- The empty-state "PDF Ready" decoration is two keys:
+  `empty_welcome_badge_format` (`translatable="false"`, the only one in the repo)
+  and `empty_welcome_badge_status`.
+- The app ships **eight** locales: default plus `de`, `es`, `fr`, `it`, `nl`,
+  `pl`, `pt`.
+
+---
+
+### September 6 audit evidence and disposition
+
+95 supplied images in `design/screenshots_06.09/` were inspected: 93 show
+BeamDocs, one is a system-bar fragment and one is a wallet screen. The last two
+are excluded. The screenshots are chiefly German and are not proof of every
+locale, font scale, motion or assistive-technology behavior. No critical defect
+was established; high/medium priorities below reflect the observed impact.
+
+Image IDs below mean `Screenshot_20260905-<ID>.png`. Keep the original private
+images untracked/local; reproduce bugs with synthetic documents for committed
+tests and boards. Do not copy names, addresses, account values or signatures
+into reports, fixtures, logs or external design services.
+
+| ID / priority | Observed evidence and code owner | Resolution / acceptance slice |
+| --- | --- | --- |
+| A01 High | `101334`: Smart strip replaces current name/folder; `PostScanReviewFormColumn.PostScanReviewScrollColumn` branches between strip and summary. | 5: current Save values always visible; accepting a suggestion remains explicit. |
+| A02 High | `101729`: technical-looking markers, damaged characters and weak reading order in OCR output; `OcrTextViewer.rememberOcrLayoutData`, `OcrTextEntityReader`, `CanonicalOcrTextLayoutMapper`. Origin is not yet diagnosed. | 16: reproduce both text paths; preserve legitimate content while fixing supported presentation defects; copy/share parity. |
+| A03 High | `101908`: icon-only shell; `BottomNavLabelPolicy.shouldShowBottomNavLabels` drops all labels when one does not fit; Scan has semantics but no visible name. | 1a: revised labelled shell, measured fallback and unchanged routing/acquisition behavior. |
+| A04 High | `100528`, `101908`: shortened date/name and wrapping status pills; `HomeDocumentCard.DocumentCardTextColumn`, `DocumentCardMeta`. | 7: two-line title at normal scale, complete dates, quieter metadata, preserved status meaning. |
+| A05 High | `100802`: faint empty-folder instruction; `DocumentsList.FilteredEmptyState` uses `onSurfaceVariant` at 0.7 alpha (about 3.1:1 on current light background). | 1: fix composited contrast; 9/10: verify empty/no-results guidance. |
+| A06 Medium | `101359`: name and folder look static although `PostScanReviewSummary` uses `BasicTextField` and a clickable folder row. | 5: visible field/focus treatment, folder chevron and full touch target. |
+| A07 Medium | `101801` versus `102007`: drawing exists in document signing but Settings only offers scan/photo; `SignatureActionsPanel` versus `SignatureDialogs.SignatureSourceSelectionSheet`. | 17: expose existing drawing through shared ownership, preserve saved-signature safety. |
+| A08 Medium | `100301`, `100304`: repeated Free/Pro rows and repeated privacy explanations; `WelcomeValueScreen`, `WelcomeFeatureTable`. | 18: concise first view; complete current feature/capacity information remains available. |
+| A09 Medium | `100544`, `100550`, `102007`: mismatched modal hues; `Theme.kt` omits newer Material surface roles and some sheets use defaults. | 1/14: explicit mapping and rendered consumer matrix. Exact default-token contribution requires runtime confirmation. |
+| A10 Medium | `101155`, `102029`: encrypted backup plus fully expanded advanced PDF-copy controls; `BackupSettingsContent`, `BackupSections`. | 19: progressive disclosure; keep configured activity/errors visible and retain all operations. |
+
+Existing empty states, success messages, destructive confirmations, OCR status
+copy and retry actions are present. This plan improves their presentation; it
+does not claim they were absent. Do not penalize empty canvas around one saved
+document or add content solely to fill it.
+
+## 3. Slices
+
+Every slice ends with a scope check, its own verification and its own commit.
+Slice IDs are stable references, not execution order; follow §5. Application slices are pending except the standalone Foldery implementation
+reported in section 7 and the Slice 1 foundation reported in section 8; the device
+QA of both remains open. The September 6 audit and this plan revision are done;
+they do not close Slice 0's board, owner-document promotion or baseline QA.
+
+### Slice 0 — specification, current state, plan relationships
+
+- Save this plan as `docs/codex/DESIGN_CONSISTENCY_PLAN.md`, add it to
+  `docs/README.md`, and keep implementation status in it.
+- Compare the current screens against the supplied screenshots so work already
+  present in code is not redone.
+- Produce one target board using synthetic content: empty/populated Home,
+  labelled shell and adaptive fallback, Folders, Favorites, Settings, Detail,
+  PostScan with/without Smart, selection, OCR, signature entry, welcome and
+  backup. Show light/dark plus a DE 200%/320dp stress frame for the shared chrome.
+  Use named tokens and component/state annotations, not images alone.
+- In `BeamDocs_UI_System.md` and `BeamDocs_App_Flow.md`, name explicitly which
+  earlier decisions this plan replaces. Cross-link the colliding plans
+  (`VISUAL_NORM_ROLLOUT_PLAN.md`, `SETTINGS_IA_PLAN.md`,
+  `FOLDERS_REDESIGN_PLAN.md`, `UX_AUDIT_FOLLOWUP_PLAN.md`). Do **not** mark whole
+  documents superseded when their remaining decisions still hold.
+- The former unspecified "correction blocking Phase C" is not a gate:
+  `docs/design/DESIGN_CLEANUP_IMPLEMENTATION_PLAN.md` describes Phase C as
+  optional. Record any actual remaining defect by symbol, evidence and a test;
+  route that defect to Slice 1 without importing the old cleanup wholesale.
+  Keep Material shape wiring mapped to BeamRadius where default components
+  consume it; do not delete it merely because custom call sites use BeamRadius.
+- Keep the Settings root IA closed. Slices 17–19 are narrow subpage/entry
+  improvements, not permission to regroup all Settings. Monetization remains
+  separate; a proposed monetization document is not the current entitlement.
+- Promote each accepted target to the smallest owner before its code slice:
+  navigation/entry/visibility to App Flow and Project Memory, visual roles to UI
+  System, OCR/output and signature data boundaries to Security/Privacy where
+  relevant. Mark targets as pending implementation; do not misstate the baseline.
+- Use synthetic documents. Never commit private screenshots.
+
+**Done when:** one authoritative specification, a map of superseded decisions and
+a list of states for QA.
+
+### Slice 1 — shared visual foundations
+
+- Unify surfaces, radii, spacing, dividers and icon framing through the existing
+  tokens.
+- Distinguish a strong main-section header from a quieter subsection header.
+- Remove decorative borders while keeping required contrast between adjacent
+  surfaces.
+- Keep the separate meanings of the selection, reminder and destructive colors.
+- Map `surfaceContainerLowest`, `surfaceContainerLow`, `surfaceContainer`,
+  `surfaceContainerHigh`, `surfaceContainerHighest`, `surfaceDim` and
+  `surfaceBright` to the existing semantic palette in `Theme.kt`.
+  Inventory default Material consumers such as date/time
+  pickers and `SignatureSourceSelectionSheet`; no accidental lavender/default
+  surface should survive. Keep `surfaceTint` behavior intentional.
+- Fix `DocumentsList.FilteredEmptyState` instruction text: remove the 0.7 alpha
+  on `onSurfaceVariant`. Current light tokens yield about 3.1:1 over `#F5F7FA`;
+  full opacity yields about 5.9:1. Recheck actual composed backgrounds and other
+  touched helper text; do not increase decorative icon emphasis unnecessarily.
+- Define shell tokens here; change the shell layout only in Slice 1a.
+- Check every consumer of each changed component.
+
+**Verification:** token/contrast assertions against production values, palette
+and color guards, compilation and a before/after matrix of affected consumers.
+No brittle tests that mirror layout code. Existing low contrast is a failure,
+even when the diff did not make it worse.
+
+**Done when:** the premium contract passes for the touched consumers and all
+known text-contrast defects in them are corrected.
+
+### Slice 1a — labelled navigation and a reachable Scan action
+
+**Owners:** `AppShellComponents`, `BottomNavLabelPolicy`, `BottomShellState`,
+`BeamUi` shell metrics, top-level bottom-content padding and shell tests.
+
+- Default: four equal-width destinations in one full-width tonal floating bar;
+  each shows its icon and localized label. Scan is a separate extended
+  icon-plus-"Skanuj" button above the trailing edge, with at least 12dp
+  separation and its own reserved vertical slot. Keep inactive items neutral
+  and a restrained sage selected indicator; do not create four filled buttons.
+- Replace, rather than wrap, the old all-or-nothing label-hiding policy.
+  Measure the real translated labels at the current font scale. Allow height
+  growth and language-aware wrapping. If four columns cannot show complete
+  labels, use two columns/two rows in the same destination order. If even two
+  columns cannot fit at the supported extreme, use full-width labelled rows.
+  Never ellipsize, abbreviate arbitrarily, hide labels or shrink type.
+- Preserve selection/origin, nested back behavior, import discoverability and
+  the acquisition-in-progress guard. Tap Scan still launches the existing
+  scanner immediately. Long press/custom accessibility action still opens the
+  import menu; keep the visible Home import entry and empty-state import CTA.
+  Re-anchor the existing coach mark without changing its eligibility/timing.
+- Keep current shell visibility and the single Scan-action rule: the strong
+  empty Home owns its local scan CTA; task-fullscreen and selection hide shell
+  scanning as before. Keyboard and acquisition states must not leave an invisible
+  clickable overlay. Do not add routes, a fifth tab or a second acquisition owner.
+- Measure the complete shell (tabs, Scan slot, gaps, system inset) and use that
+  single result for list padding, snackbar position and the selection host.
+  The last card/action must scroll fully above it. Preserve list position when
+  the shell adapts and keep a usable scroll viewport in short windows/landscape.
+- Expose one labelled selected tab node per destination and one Scan button;
+  traversal follows visual order. Hide inactive layers from touch and TalkBack.
+
+**Verification:** layout/semantics tests for label fit, preserved selection,
+Scan/import callbacks and disabled states; device screenshots for every shell
+variant, PL/DE/EN large text, IME and a short window. Test the last-item and
+snackbar interactions, not just a navigation preview.
+
+**Done when:** all four destinations and Scan can be understood without guessing
+icons, fit the matrix and remain usable with one hand. If the extreme layout
+crowds out usable content, revise the board/layout before shipping; removing
+labels is not an allowed fallback.
+
+### Slice 2 — a legible selection mode
+
+- Extract from the app shell only what the touched code needs to satisfy the size
+  rules. Reuse Slice 1a's measured shell host and destination behavior.
+- Extend the existing `BulkActionBar`: tonal sage background, the caption
+  "Działania na zaznaczonych", and the actions "Przenieś", "Udostępnij", "Usuń".
+- Red accent for delete only. Every action keeps its icon, its label and a
+  minimum 48 dp touch target.
+- **This replaces the current layout policy, it does not layer on top of it.**
+  Today the bar measures labels with `softWrap = false` and assumes a single row.
+  The new rule is: wrap labels first; if three columns still do not fit, switch to
+  three vertical rows with the icon beside the text. Never shrink the type, never
+  hide the labels. Update the existing layout tests in the same commit.
+- The normal shell keeps Slice 1a's always-labelled policy.
+- Screen header: localized "Zaznaczono: N". This is a localized-resource change
+  across all eight locales, not a visual one; the phrasing deliberately avoids
+  Polish plural forms that `"%d selected"` would otherwise force.
+- Enter and exit: fade plus an 8 dp shift over roughly 200 ms; no movement when
+  animations are disabled.
+- Keep one measured slot shared by both layers so the list does not jump, and
+  keep the snackbar above whichever bar is active.
+- The inactive layer takes neither touch nor accessibility focus. The scanner
+  stays unavailable during selection.
+- Soften the fill of selected cards while keeping the checkbox and border.
+- Keep bulk operations, delete confirmation and exit via × and Back.
+
+**Done when:** the mode is recognizable after the animation ends, bulk actions
+remain labelled, and exiting restores the selected destination and scroll state.
+
+### Slice 3 — move the shared PDF surface, no visual change
+
+- Move the shared Compose surface — `PdfWorkspaceContent`, `PdfViewerPageContent`
+  and the page-level helpers they own — into a new module `:ui:pdf-viewer`, and
+  repoint **both** existing consumers (`PdfViewerScreen`, `DetailPreviewPanel`).
+- **Give the moved files their own package**, e.g.
+  `com.rafaelpaula.beamdocs.pdf.ui.viewer`. Keeping the current package would
+  split `…documents.ui.viewer` across two modules, which the split-package gate in
+  `ModuleDependencyDirectionTest` rejects — and a split package also destroys
+  `internal` as a boundary.
+- Publish a **narrow** API: the composable, its state, its events and the
+  configuration options the two screens actually pass. Page-internal helpers stay
+  `internal`. `PdfWorkspacePageLayout` and `PdfWorkspacePageSizing` are `internal`
+  today and become part of the module's surface only if a consumer needs them.
+- Take Coil through the existing version catalog.
+- Session handling, renderer, cache and error types stay in `:core:storage`. The
+  shared UI resolves no files and owns no save path; the feature keeps ownership
+  of the session lifecycle.
+- **No visual change in this commit.** Unifying the appearance is Slice 3b —
+  otherwise the acceptance criterion below would contradict the scope.
+
+**Done when:** Detail and the full-screen viewer look and behave exactly as they
+did before the move, with no regression in paging, gestures, the thumbnail
+transition or first-page render. A visual diff in this commit means the move was
+wrong.
+
+### Slice 3b — unify the shared preview's appearance
+
+Same branch, separate commit, separate checkpoint.
+
+- One background, page fit, spacing and page-counter placement (top right, in one
+  frame) for both consumers.
+- One loading, error and retry treatment, using the shared tokens from Slice 1.
+- Reduce the redundant background bands around the page.
+- The change is deliberate and visible; screenshot both screens before and after.
+
+**Done when:** Detail and the full-screen viewer differ only where the host
+screen's own chrome differs, in both themes and at 100/150/200% font scale.
+
+### Slice 4a — sources and a safe session
+
+Scope: the data-layer availability answer, the public gateway, the preview
+session owner inside the session screen, and the finalization coordination. The
+handoff step after finalization is 4b.
+
+**4a stands alone.** It compiles on its own, and the preview after finalization
+keeps working — the old adapter the second path still needs is not removed here.
+The full criterion, "every page and the index preserved", closes only after 4b.
+
+- Replace the first-page-only preview in the session screen (the form) with the
+  shared component.
+- **Make `PdfViewerSessionGateway` public** in `:core:storage`, add its Hilt
+  binding, and inject the interface rather than the concrete
+  `PdfViewerSessionManager`. This is what makes the session-opening adapter
+  testable with a hand-written fake; it introduces no new contract module.
+- Introduce a **preview session owner** that opens the session, renders pages on
+  demand, cancels in-flight work and closes idempotently through the gateway. It
+  **replaces** `StagedPdfPreviewLoader` in the ViewModel constructor — the
+  ViewModel keeps eight dependencies, it does not gain a ninth.
+- The data layer, not the UI, answers whether the staged source is readable for
+  a given session while finalization runs. **That answer needs a new operation on
+  the existing owner** — `PendingScanArtifactAccess` exposes only
+  `stagedPdfPath(stored)` and `stagedPdfRef(sessionId, stored)` today
+  (`PendingScanArtifactAccess.kt:35`, `:42`), and neither says whether the source
+  survives promotion. Extend that interface with a typed staged-preview-source
+  result and keep the decision behind it; the ViewModel never inspects a locator
+  to infer it. `SourceUnavailable` keeps its current meaning — no source at all —
+  so transient unavailability during finalization is a distinct outcome that maps
+  to loading, not an error dressed up as one.
+- **Data-layer tests for that operation**, in
+  `RegistryPendingScanArtifactAccessTest`, covering the three shapes the code
+  actually distinguishes: a materialized ref (stable — promotion leaves it
+  alone), a plain legacy locator (not stable — `securePdf` deletes it), and a
+  ref that still carries a legacy value, which `materializedStagedRef` rejects
+  precisely because `locators.legacyValueOf(it) != null`
+  (`PendingScanArtifactAccess.kt:200`) and which therefore takes the legacy path
+  despite looking like a ref. A ViewModel fake that simply reports "stable"
+  tests the reaction, never the decision — both levels are required.
+- Leave the second preview path (`PostScanReviewRoute`) on its existing adapter
+  for now. Slice 4b migrates it; until then it must keep working untouched.
+- Responsibility split:
+  - the ViewModel coordinates the transition: stop the preview → wait for
+    in-flight rendering to finish or cancel → close → request finalization;
+  - the session owner does rendering, cancellation and idempotent closing;
+  - the composable renders state and forwards events. Coordination never moves
+    into Compose.
+- **One seam for the closing order, not one policy for retrying.**
+  `finalizeScheduler.enqueue` gets exactly one call site in the ViewModel, and
+  normal entry, automatic recovery and manual retry all pass through it with a
+  reason parameter. Inside the seam the order is: stop new renders → await or
+  cancel in-flight rendering → close → status write → `enqueue`, so background
+  work never finds a `FINALIZING` session holding an open descriptor on the
+  staging file.
+  The seam unifies **ordering only**. The three paths keep their own repeat
+  guards, because they mean different things: `enqueuedFinalizationSessions`
+  prevents a second automatic enqueue for the same visit, the recovery path keeps
+  `automaticRetryStartedSessions` plus its `RECOVERY_RETRY_ENQUEUED` status
+  write, and manual retry must stay able to enqueue again after a failure. The
+  first-run set must never block a user-initiated retry.
+  `ExistingWorkPolicy.KEEP` in `WorkManagerPendingScanSessionFinalizeScheduler`
+  stays as the outer de-duplication: a retry only starts new work once the
+  previous run is no longer active.
+
+#### What the screen shows, and which source it reads
+
+The current gate is status-based (`PostScanReviewSessionState.kt:125`): staged
+rendering is allowed in `READY_FOR_REVIEW`, `FINALIZING` and `FINALIZE_FAILED`,
+and `FINALIZED` reuses the bitmaps already rendered rather than touching staging.
+Normal entry enqueues finalization *before* the first render
+(`PostScanReviewSessionViewModel.kt:173` then `:175`), so a blanket "never open
+staging once finalization is enqueued" would take away the fast first preview and
+is not added.
+
+But a short `open → render → close` is not a safe substitute either, because
+promotion is not one behavior. `RegistryPendingScanArtifactAccess.promoteToDocumentPdf`
+(`data/documents/.../local/artifact/PendingScanArtifactAccess.kt:131`) splits:
+
+- a **materialized ref** is promoted through `artifactStore.promoteStaged`, and
+  the staged artifact is deliberately left alone — it is what makes a failed
+  finalization retryable (`PendingScanDocumentRegistrar.kt:28`);
+- a **legacy locator** goes through `promoteLegacyStagedPdf` (`:150`), where
+  `securePdf` encrypts the staged plaintext **in place and deletes the original**
+  (`:141`). The file a preview would read stops existing mid-finalization.
+
+Shortening the read does not close that window; it only makes the collision rarer
+and harder to reproduce. So the rule is availability-based, not duration-based:
+
+> **While finalization is active, keep the bitmap already rendered. A new read is
+> allowed only from a source whose availability the storage layer guarantees for
+> that session. Otherwise show loading until the target PDF can be opened.**
+
+The UI never inspects the locator shape to decide this — that is exactly the
+leak the artifact seam exists to prevent. The data layer answers whether the
+staged source is stable for this session, and the preview result carries the
+"not readable right now" outcome, which the ViewModel maps to loading rather than
+to an error.
+
+| State | Preview source | Session |
+| --- | --- | --- |
+| `READY_FOR_REVIEW` | staging | held open, pages on demand, full paging |
+| `FINALIZING`, bitmap already rendered | that bitmap | closed; no new session |
+| `FINALIZING`, no bitmap yet, staged source reported stable | one short-lived render of the first page, as today | opened, rendered, closed immediately; no paging |
+| `FINALIZING`, no bitmap yet, staged source not guaranteed (legacy) | loading | no read at all |
+| `FINALIZE_FAILED` | as `READY_FOR_REVIEW` once the retry decision is taken | held open again |
+| `FINALIZED` | the saved document | staging never touched again |
+
+The held, multi-page session therefore exists only where the staged file is not
+being consumed, and the legacy shape never gets read while it is being replaced.
+Pages not yet available during `FINALIZING` show the calm loading treatment,
+never an error.
+
+**Page index across the source swap.** The swap is not only a state change: at
+`FINALIZED` the session route hands over to `PostScanReviewRoute`, a different
+composable tree with its own preview holder, so the visible index has to survive
+a handover between views rather than a mode change inside one ViewModel. That is
+4b's work; 4a only has to keep the index in the session state and clamp it to the
+page count. Carrying it further, into Detail or the full-screen
+viewer, is **out of scope for both**: `PdfViewerRoute` takes only `documentId`
+(`feature/document/.../viewer/PdfViewerRoute.kt:89`). This plan deliberately does
+not add an initial-page route argument; leaving PostScan opens the document at
+its normal first page. See §6 for this deferred continuity improvement.
+- Keep `PostScanPreviewRenderPolicy` as it is: 720 px initial render width,
+  3 attempts, 150/400 ms backoff. Sharing the UI is not an excuse to raise the
+  first render's resolution.
+- Render pages on demand; never wait for the whole PDF, and never gate the screen
+  or the save on a full render.
+- Keep the visible page across finalization, clamping the index if the page count
+  changes. Keep the `POST_SCAN_PREVIEW` read purpose, cancellation support and
+  the rejection of results from a stale session.
+- Never invent a saved-document id for a pending session.
+- A preview error introduces no new block on saving a valid file.
+
+**Tests in this slice, three levels, using `CompletableDeferred` and a controlled
+coroutine scheduler — no real delays, no Mockito:**
+
+0. *Data layer:* the staged-preview-source operation over a materialized ref, a
+   legacy locator and a `MIGRATION_PENDING` ref that still resolves to legacy.
+1. *Adapter + fake gateway/session:* a render held open, cancellation, closing
+   completing, an open failure, and a retry.
+2. *ViewModel + fake session owner/scheduler:*
+   - no `enqueue` before closing has completed;
+   - all three finalization paths cross the single seam;
+   - **normal entry still gets its first preview when the staged source is
+     reported stable** — the enqueue that precedes the render does not suppress
+     it. The assertion is on the outcome the source resolution returns, never an
+     unconditional demand for a staged read;
+   - **re-entry while finalization is active, stable source:** the first page
+     renders once and no held session is opened;
+   - **re-entry while finalization is active, legacy source:** no staged read is
+     attempted at all and the screen stays in loading until `FINALIZED`;
+   - **failure → manual retry → success** re-enqueues, is not blocked by the
+     first-run guard, and ends in `FINALIZED`;
+   - the session state keeps the visible page index, clamped to the page count;
+   - stale results from a closed session are rejected.
+
+`PdfRendererClosingGuardTest` stays as an additional structural gate; it does not
+cover ordering and is not asked to.
+
+**Done when:** the session screen reviews the staged document through the shared
+component, the staged file is never read while promotion can delete it, the
+closing order holds on all three finalization paths, and the preview after
+finalization still works on its existing path. No leaked sessions, no change to
+the finalization rules.
+
+### Slice 4b — the full PostScan preview
+
+- Migrate the handoff step after finalization: `PostScanReviewRoute`
+  (`PostScanReviewSessionRoute.kt:83`) renders through the same session owner
+  instead of `PostScanPreviewViewModel` and `rememberPostScanReviewPreview`.
+- **Delete the old render loop from Compose.** Bitmap, loading flag, attempt
+  counter and retry currently live in a composable
+  (`content/PostScanReviewPreview.kt:37`); moving them is what makes the
+  "coordination never lives in Compose" rule true rather than aspirational. The
+  retry semantics themselves — 3 attempts, 150/400 ms — are preserved.
+- Remove the adapter that only this path still needed, once nothing calls it.
+- **Carry the page index across the handover** between the two views, clamped to
+  the target document's page count.
+- Every page of the saved document is reviewable here, with the same paging and
+  zoom as Detail.
+
+**Tests:** the transition between the two views — the page index survives it, the
+preview keeps rendering through the shared owner, and a retry after a failed
+render still works on the finalized document. Testing index retention inside the
+first ViewModel alone does not cover this.
+
+**Done when:** scan and import both allow reviewing every page before saving and
+after finalization, with no resets, no leaked sessions, no render loop left in
+Compose and no change to the finalization rules.
+
+### Slice 5 — PostScan form and buttons
+
+**Independent of PDF slices 3–4b:** implement against the current preview first;
+later replace the preview without redoing the form.
+
+- Give the name a subtle input boundary, visible focus/caret and accessible
+  label; preserve its editable two-line layout. The folder row gets a chevron
+  and one full-row interaction target. Do not put each row inside another card.
+- Render current name and folder unconditionally. They are the values the
+  existing save contract will commit, not an unapplied proposal. Put the Smart
+  review row below them with a concise "Propozycja zmiany · Sprawdź" message.
+- A proposal is optional: users can open the existing review, accept/reject it,
+  or save the current draft. This visual slice must not introduce automatic
+  application or alter existing Smart gates, manual-edit protection, learning,
+  privacy suppression or pending-session save semantics. Resolve any stale
+  auto-apply wording against current callers before editing; do not change a
+  protected policy based on a comment alone.
+- "Odrzuć" and "Zapisz": equal widths, at least 48 dp tall, 12 dp apart.
+- "Zapisz" has the only strong sage fill. "Odrzuć" uses legible red text on a
+  neutral/transparent surface; no equally prominent red filled action. Keep the
+  confirmation dialog and its separate destructive hierarchy unchanged.
+- When labels do not fit, stack full-width buttons, with Save above Discard;
+  mirror visual order in focus traversal and keep the actions above system/IME
+  insets when they are meant to remain interactive.
+- Keep the local-copy notice on import and the existing discard flow.
+
+**Verification:** synthetic name/folder assertions before and after accepting,
+rejecting and dismissing Smart review; manual edit followed by a late suggestion;
+blank-name validation, save busy/double tap, import notice and discard cancel.
+Run existing PostScan policy tests and PL/DE large-text/IME screenshots.
+
+**Done when:** the user can see what Save will commit without opening a sheet,
+can identify editable fields, and sees one primary action at every supported size.
+
+### Slice 6 — Detail tidy-up
+
+- The bottom dock carries "Udostępnij", "Podpisz", "Przypomnij", "Więcej".
+- Keep both bottom More and top overflow as entries into the same existing menu
+  implementation. Do not duplicate its business rules or remove the bottom
+  entry just to reduce the number of visible icons. All existing actions remain.
+- Unify the framing of the OCR text entry point.
+- Labels wrap; if four actions cannot fit, use two columns, with measured height
+  deducted from the viewer. Keep OCR entry distinct from document operations.
+- Verify one-handed access to rename/move through bottom More, dismiss/Back,
+  reminder status, OCR panel expansion and snackbar positioning.
+
+**Done when:** every existing action is still reachable and the preview stays the
+dominant element.
+
+### Slice 7 — one document card
+
+- One visual contract for the card across Home, folders, favorites, search
+  results and reminders.
+- Title up to two lines with a trailing ellipsis.
+- Use that rule at normal font scale too; do not retain `MiddleEllipsis` for
+  ordinary card names. A title may grow the row; do not cap the whole card to a
+  height that clips metadata. Keep the existing thumbnail contract initially.
+- Metadata: `z dnia [data] · 5 stron`; without a document date,
+  `Dodano [data] · 5 stron`.
+- Keep the existing `d. MMM yyyy` format and its localization. Do not touch file
+  names or stored date values.
+- When the metadata does not fit, move the page count to a second line rather
+  than truncating the date. If the date label itself needs wrapping at 200%,
+  allow it; the large-text path must not retain a single-line ellipsis.
+- Reduce the folder chip to calm information with an icon — but
+  **`isUnfiledAttention` survives**. It marks a document unfiled for three days
+  or more, which is a document state, not decoration; keep the condition and the
+  amber signal next to the folder information even if the marker's shape is
+  simplified. Reminder, signature and favorite markers keep legible meaning.
+- Group secondary metadata with spacing before adding containers. Folder text
+  is not a fake filter chip. Keep reminder state readable and do not communicate
+  signed/overdue/favorite solely through color; preserve descriptions without
+  adding a focus stop for every decorative glyph.
+
+**Verification:** shared-card consumers, long similar synthetic filenames,
+signed copy/original, long folder names, all status combinations, no thumbnail,
+320dp DE at 200%, selection and existing card semantics/menu tests.
+
+**Done when:** long names and dates stay readable on every list. This commit
+changes no sorting.
+
+### Slice 8 — sorting logic and missing dates
+
+- Home keeps its ordering by date added; only the header becomes
+  "Ostatnio dodane".
+- Name the existing sort options unambiguously: by date added, by document date.
+- When sorting by document date, missing or invalid values go to the end under
+  the header "Bez daty dokumentu", in **both** directions.
+- Inside that group, sort by date added descending. For equal document dates, use
+  date added descending, then the identifier ascending.
+- The rule goes into the single existing owner of document sort policy
+  (`DocumentsListStreams.sortedFor`), with its tests extended. Today an undated
+  document falls back to `createdAt` and interleaves — that is the behavior being
+  replaced.
+- **Do not change `FolderHubSort`.** Sorting folders by their most recently added
+  document is a separate rule.
+- No month grouping.
+
+**Done when:** tests cover both directions, missing values, invalid values and
+ties; the visible group header matches the actual ordering.
+
+### Slice 9 — search
+
+- Unify the active field, clearing the query and closing search.
+- Remove duplicated headers and excess spacing.
+- Keep the search scope and filters.
+- Check the keyboard, Back, the no-results state and opening a document.
+- Keep the empty-search recovery action, preserve the query when returning from
+  a document according to existing behavior, and distinguish an empty library
+  from a query with no matches. Helper copy meets Slice 1's contrast gate.
+
+**Done when:** search looks consistent and means exactly what it meant before.
+
+### Slice 10 — Home and the empty state
+
+- Simplify the empty screen: a compact document motif, a short message, scan and
+  import.
+- Remove the large glow and the decorative "PDF Ready" badge. That removal
+  includes the resources: delete `empty_welcome_badge_format` (which is the
+  repo's only `translatable="false"` key) and `empty_welcome_badge_status`, plus
+  their occurrences in every locale. Respect `translatable="false"` in the
+  string gates and do not invent translations for a key being deleted.
+- Keep the current rules for local empty-state actions and for scanner visibility
+  in the shell; use the new shell from 1a, without two competing scan buttons.
+- The filled state uses the shared cards and the reminder summary.
+- For existing empty folder/favorites states, explain the existing next step
+  (move via document actions / mark a favorite) in readable concise copy. Keep
+  their existing destinations and callbacks; no new assignment workflow here.
+- A one-document list may have empty canvas. Do not add stats, marketing panels
+  or oversized cards to fill it. The empty Start motif must not push its CTAs
+  out of a short viewport or become larger than the task explanation.
+
+**Done when:** the empty and filled Home share one character and the path to
+adding a document is obvious.
+
+### Slice 11 — Folders
+
+**Status 2026-09-06: implemented; device visual QA pending (see section 7).**
+
+**Standalone delivery approved 2026-09-06:** execute on the existing shell and
+tokens, independently of stages A–C. Includes only the Foldery shortcut-dot
+correction from Slice 12. Visible shortcut counts and the labelled create action
+are part of this slice; reminder scheduling and global navigation are not.
+
+- Header "Foldery"; drop the redundant "Twoje foldery".
+- Put the labelled `+ New folder` action above the list and simplify row framing.
+- Show the "Przypięte" / "Pozostałe" split only when it is needed.
+- Give "Bez folderu" and "Przypomnienia" one calm shortcut style with no
+  decorative borders.
+- Show existing shortcut counts; at large font scales the shortcuts collapse
+  to a single column.
+- Keep the existing folder operations and folder sorting.
+
+**Done when:** the empty, filled and pinned states are all legible without
+redundant headers.
+
+### Slice 12 — reminders
+
+- Separate the total number of active reminders from the most urgent due date.
+- Home: e.g. "Przypomnienia · 3 aktywne", with "Najbliższe: jutro" below; when the
+  most urgent one is overdue, say "Po terminie".
+- Keep the existing localized formatting of due dates. Do not introduce the
+  withdrawn `DD.MM.RR`.
+- Communicate overdue state in text as well as color.
+- **Implemented in standalone Slice 11:** remove the amber dot that marks the
+  mere existence of future reminders on the
+  Folders shortcut (`FolderHubSort.kt:55`). This is a different signal from
+  `isUnfiledAttention`, which stays, and from the overdue signals, which stay.
+- Reuse the existing state computation; do not touch schedules or notifications.
+
+**Done when:** counts, due dates and states mean the same thing on Home, on the
+card and in the reminder list.
+
+### Slice 13 — Settings
+
+- Keep the delivered information architecture; refine the hierarchy of the
+  existing groups and subsections.
+- Tonal surfaces without outer borders, quieter dividers, simpler icons.
+- Reduce the visual dominance of the Pro card **while leaving its copy and
+  behavior exactly as they are** — the 60-document texts belong to the
+  current capacity model. The separate monetization plan proposes feature gates;
+  it is not implementation authority for this work.
+- Treat the app version as secondary information.
+- Unify the framing of the subpages without rebuilding security, backup or
+  purchase flows. Changes to signature entry, welcome and advanced backup
+  disclosure are separately specified in 17–19, not hidden inside this slice.
+
+**Done when:** Settings matches the other screens, without redoing the closed IA
+work and without implementing monetization.
+
+### Slice 14 — messages, menus and clean-up
+
+- Unify menus, snackbars, sheets and dialogs through the shared tokens.
+- Calm the success messages; keep errors and destructive confirmations legible.
+- Check positioning above both the normal navigation and the selection bar.
+- Cover partial/expanded sheets, date/time pickers, the signature source sheet,
+  destructive dialogs and stacked actions in the rendered matrix. Use common
+  surface roles rather than per-screen color fixes.
+- Inventory actual loading/error/empty/retry branches of touched screens.
+  Preserve last valid content during refresh when available. A failure message
+  names the user action/recovery, never raw paths, OCR text or technical codes.
+  Reuse existing retry/cancel operations; do not invent retry for an operation
+  whose owning contract cannot safely repeat it. Saved-success snackbars remain
+  distinguishable from processing; a loading state must not claim completion.
+- Delete superseded components and unused resources.
+
+**Done when:** no leftovers of the old framing remain in the affected flows.
+
+### Slice 16 — readable OCR output and consistent copy/share
+
+**Owners to inspect first:** `OcrTextViewer` in `:ui:document-contract`,
+`OcrTextEntityReader` and `CanonicalOcrTextLayoutMapper` in `:domain:documents`,
+then only the PDF text-extraction/serialization producer needed to reproduce A02.
+
+- Start with a synthetic reproduction of the observed control-marker-like text,
+  broken characters and reading order. Determine whether each comes from source
+  PDF content, embedded text extraction, serialized layout or fallback OCR.
+  A screenshot does not prove these are BeamDocs' internal control tokens.
+- Define one readable-output transformation in the existing owning formatting
+  layer. Decode/filter only proven structural artifacts, retain legitimate
+  punctuation, identifiers, multilingual text and literal marker-like content.
+  Do not apply a broad regex that silently deletes arbitrary document text.
+  If a reader/mapper also feeds Smart or search, keep those consumers on their
+  existing input contract: the output projection belongs only to the
+  viewer/copy/share path. Do not globally normalize shared analysis input as a
+  shortcut to fixing a display defect.
+- Preserve page/block boundaries where reliable source structure supplies them.
+  Do not guess reading order for ambiguous layouts or manufacture missing
+  characters. No AI rewrite, cloud request or replacement OCR engine.
+- Render, select, copy-all and share the same prepared text. Rebuild entity spans
+  and offsets against it; normalization must not highlight or copy the wrong
+  substring. Preserve available page information without inventing page numbers
+  for a fallback payload that has none.
+- Keep original PDF, persisted raw/canonical artifacts, search/index semantics,
+  recognition rules and background scheduling unchanged. If reproduction proves
+  a storage/producer change is necessary, record the exact additional boundary
+  and propose a separate scoped slice instead of quietly expanding this one.
+- Keep existing NONE/PENDING/PROCESSING/NO_TEXT/FAILED and retry behavior. Do not
+  add a quality score or claim "corrected" text without a supported signal.
+
+**Verification:** fixtures for canonical and fallback paths, legitimate lookalike
+text, DE/PL characters, multi-column/page boundaries, entity offsets and copy/share
+parity; existing formatting/entity tests plus privacy-safe failure checks. No
+private screenshot payloads in test fixtures or logs.
+
+**Done when:** the reproduced presentation defect is fixed without losing valid
+text, both output paths agree, and any remaining extraction-quality limitation is
+reported honestly. A filter without evidence of what it removes is not a fix.
+
+### Slice 17 — consistent signature creation entry
+
+**Owners:** `SignatureDialogs.SignatureSourceSelectionSheet`,
+`SignatureSettingsScreen`/ViewModel, `DrawSignatureDialog`,
+`SignatureActionsPanel`, `SignatureSource` and `SavedSignatureRepository`.
+
+- Offer the existing methods with consistent labels: Draw / Scan / Photo from
+  both document signing and Settings add/replace. Keep source choices secondary
+  to the document/save task, and explain the destination of the resulting signature.
+- Use app-level composition to bridge the existing features: the Settings
+  destination receives a narrow drawing callback/slot; `:app` hosts the public
+  `DrawSignatureDialog` from `:feature:signatures` and returns `DrawnSignature`
+  to the Settings owner. There is no feature-to-feature dependency or new module.
+  The existing `SignatureSource.Drawn` and `SavedSignatureRepository.saveAsDefault`
+  already support that result; add the Settings entry through them. Keep drawing
+  and rendering implementation in its current owner, without copying it into
+  Settings or importing signature-domain types into generic `:core:ui`.
+- Settings saves a drawn default only on explicit confirmation; Cancel preserves
+  the previous signature. Replacing must retain the old default if drawing,
+  rendering or persistence fails. Document signing retains its existing opt-in
+  to save a transient signature for later and always creates a signed copy.
+- Preserve stroke behavior, colors, placement, delete confirmation, encryption,
+  App Lock and entitlement policy. Do not add biometric/legal-signature claims.
+
+**Verification:** draw/confirm/cancel from both entries, replace failure retains
+old default, retry, existing scan/photo paths, blank drawing disabled state,
+rotation/background/App Lock, large text, saved signature shown when signing.
+Run targeted signature/settings tests and a real-device drawing/placement pass.
+
+**Done when:** users can find the existing drawing capability in either place,
+with explicit storage intent and no duplicate signature implementation.
+
+### Slice 18 — shorter welcome, complete information
+
+**Owners:** `WelcomeValueScreen`, `welcome/WelcomeValueHeader`,
+`WelcomeFeatureTable`, `WelcomeValueCatalog`, `WelcomeContinueBar`, existing VM.
+
+- First view: short private-scanner promise, three factual benefits (scan/import,
+  organize/find, work locally), one concise privacy explanation and a visible CTA.
+  Preserve the existing wordmark; no new hero imagery or repeated trust badges.
+- Explain the current capacity offer once: all current features in Free up to
+  60 committed documents; Pro expands capacity. Preserve actual availability /
+  coming-soon status. Use the existing feature catalog for expandable details,
+  rather than duplicate a manually maintained list or import proposed Pro gates.
+- Keep complete feature information discoverable behind a labelled disclosure.
+  First-run and Settings informational variants use the same source; Settings
+  still closes normally and must not consume the first-run flag.
+- Keep explicit Continue, Back semantics, App Lock precedence and no Billing
+  initialization on welcome. Expanding details is not completing onboarding.
+- Measure CTA height including wrapped text; content must scroll above the CTA
+  at 200%, with disclosure state and accessibility focus preserved on resize.
+
+**Verification:** first run/relaunch/Continue/Back, Settings variant, expanded and
+collapsed details, entitlement/availability copy, PL/DE/EN and font-scale matrix;
+existing catalog tests plus host flag/navigation tests where behavior is wired.
+
+**Done when:** the first view explains value and the next action without a long
+comparison table, and all existing factual information remains accessible.
+
+### Slice 19 — backup progressive disclosure
+
+**Owners:** `BackupSettingsScreen.BackupSettingsContent`, `content/BackupSections`,
+`BackupSectionComponents`; read existing binding/state, do not replace it.
+
+- Keep Backup BeamDocs, destination, last result, create and restore visible.
+  Create remains the only filled primary action. Give the current no-backup
+  state readable explanation without alarmist or unsupported protection claims.
+- Put PDF-copy controls in a labelled "Zaawansowane: kopie PDF" disclosure with
+  a short summary explaining that these are readable copies, not the encrypted
+  library backup. Preserve the existing limitation/exposure copy.
+- When collapsed, still show whether automatic copies are on, and any running
+  operation or failure requiring action; expand to the relevant controls when
+  the user requests recovery. Never hide enabled automation or errors behind an
+  innocent-looking collapsed heading. Collapsing does not stop work or change
+  configuration. Preserve disclosure state across recreation where appropriate.
+- Retain all four operations, selected folder, password prompts, restore preview,
+  cancellation, original scheduling and restore semantics. No change to .bdbak,
+  SAF permissions, encryption, default automation state or data model.
+
+**Verification:** unconfigured/configured destination, automatic copies on/off,
+running/failure/success in both disclosure states, existing create/restore entry
+callbacks, password/preview overlays and large-text/IME layout. Use existing
+backup copy-contract tests and relevant UI tests; device smoke all four entries.
+
+**Done when:** simple backup remains clear at first glance and advanced behavior
+is discoverable without concealing active work, failures or privacy differences.
+
+### Slice 15 — final audit (last, after all delivery stages)
+
+- Audit with the design skill against the Slice 0 board.
+- Fix the inconsistencies found, within the plan's scope.
+- Record results, slice status and owner-document updates.
+- Recheck A01–A10 against synthetic reproductions and mark each verified, failed
+  or deferred with its concrete reason. Do not mark an untested finding fixed.
+- Compare against the premium contract and the board, including one-handed use
+  of navigation, import, More, Save and signature entry. Record surviving risks;
+  a subjective score is not a replacement for acceptance evidence.
+- Write the final change description and name every check that was not run.
+
+**Done when:** the evidence is complete and the limitations are explicit.
+
+---
+
+## 4. Boundaries and scope guards
+
+- The only new module is `:ui:pdf-viewer`. It depends on permitted `core`
+  modules; never on another feature module or on `data`.
+- `PdfViewerSessionManager`, sessions, errors and the renderer remain the owners
+  of PDF handling. No parallel engine, no new storage contract, no
+  `:core:pdf-contract`.
+- The shared component receives state and emits events. Opening a source,
+  finalization and cleanup stay outside Compose.
+- Moved files take a new package; page-internal declarations stay `internal`.
+- No database migration, no new permission, no change to the stored document
+  format.
+- Navigation geometry/labels (1a), bottom-menu access (6), sorting of missing
+  dates (8), OCR presentation (16), drawing entry (17), welcome presentation (18)
+  and backup disclosure (19) are explicit bounded changes, not blanket claims of
+  "visual only". Each updates its owning documentation and relevant tests.
+- Do not change purchase/Free/Pro behavior, saved-document names, OCR/search
+  indexing, Smart inference/learning, notification timing, PDF output, backup
+  format or App Lock. Existing protections apply equally to new entry points.
+- The protected data considered are PDF/page images, OCR text, recognized entity
+  values, signature strokes/images, paths/URIs and backup credentials. Keep
+  audit artifacts local or synthetic and never use them as telemetry.
+- A size violation in a touched file is resolved with the minimum extraction the
+  rules require. No new exceptions, no raised baselines, no disabled gates to
+  hide a regression.
+- Tests that describe a deliberately changed interface are updated in the same
+  slice as the change.
+- New or changed strings keep all eight locales complete, and ownership between
+  `:app` and `:core:ui` stays explicit.
+
+---
+
+## 5. Verification and delivery
+
+**Every implementation slice:** scope and size check, `git diff --check`, the relevant
+compilation, unit tests for changed logic, and a visual comparison where UI
+changed.
+
+For this documentation-only revision, run the docs gate and inspect the scoped
+diff; do not claim application tests, screenshot QA or any slice implementation.
+
+**Gates before closing each PR:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin
+powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode ui
+```
+
+These cover compilation, tests and lint. Report explicitly on the module
+dependency contracts, the raw-`.dp` ratchet, the color guard, and string
+completeness and ownership. A changed test expectation belongs to the same slice
+as the change it describes.
+
+**QA matrix:**
+
+- Light and dark; PL, DE, EN; font scale 100%, 150%, 200%; ~320 dp and typical
+  360/412dp widths. Separately test increased display density, landscape/short
+  windows and keyboard insets; font scaling alone does not cover density.
+- Remaining locales: resource completeness, plus a check of the longest labels.
+- Selection: one and many documents, the vertical action layout, ×, Back,
+  snackbar, TalkBack and disabled animations.
+- Dates: language change without a restart, time zones, the year boundary,
+  missing values, and both sort directions.
+- PDF: scan/import → all pages → save → Detail; discard, errors, retry, rotation,
+  backgrounding and finalization.
+- Smart suggestions against manual edits, OCR, signing, reminders and App Lock.
+- Empty lists, long names, pins, the keyboard, no results, and the last item
+  above the bottom bar.
+- Shell: all-labelled row and grid/row fallbacks, empty-home scan suppression,
+  import shortcut/coach mark, origin selection, inactive layer hit targets and
+  TalkBack order; stable viewport/scroll position and one-handed bottom More.
+- Contrast: measured composited colors on actual surfaces, including empty
+  instructions, helper labels, selected states and focused controls. Keep the
+  measured values with the reviewed state; test normal and dark separately.
+- OCR: canonical/fallback parity, synthetic technical-artifact reproduction,
+  retained legitimate content, output offsets, selection/copy/share and failure.
+- Signature: both creation entries, explicit default persistence, cancellation,
+  replacement failure, transient opt-in, rotation and App Lock.
+- Welcome: first-run versus Settings, details expansion, current capacity and
+  availability copy, CTA reachability and unchanged first-run flag semantics.
+- Backup: collapsed/expanded with configured automation, current work and
+  failures; all existing create/restore entries and password/preview overlays.
+
+**Targeted checks before the broad PR gates:**
+
+| Slices | Existing tests / verification owners |
+| --- | --- |
+| 1, 1a, 2, 6, 14 | `:app:testDebugUnitTest` design/navigation contracts, `:ui:document-contract:testDebugUnitTest` bulk-action tests and changed Compose semantics tests; device chrome matrix. |
+| 5; 3–4b | `:feature:postscan:testDebugUnitTest`; for PDF also `:core:storage:testDebugUnitTest`, `:data:documents:testDebugUnitTest`, architecture tests and the explicit three-level 4a/4b cases. |
+| 7–12 | `:feature:document:testDebugUnitTest`, existing card/folder/reminder tests and the changed sort owner's tests; synthetic list screenshots. |
+| 16 | `:domain:documents:test`, `:ui:document-contract:testDebugUnitTest`; locate and run canonical-layout mapper tests at their current owning module before moving expectations. |
+| 17–19 | `:feature:settings:testDebugUnitTest`, `:feature:signatures:testDebugUnitTest` where signing changes, existing welcome/backup-copy tests and host navigation tests; device entry-point matrix. |
+
+These are Gradle tasks, invoked via `gradlew.bat <tasks> --console=plain`.
+Check the current task/test location before executing a slice; never interpret
+zero matched tests as a pass. Add meaningful regression cases for changed policy,
+not assertions that merely repeat component implementation.
+
+Animation and preview continuity are checked on a device or from a recording. A
+missing device or release configuration is reported as a check not run, never as
+a pass.
+
+**Delivery order and dependencies (supersedes the original three-PR stack):**
+
+| Stage / proposed branch | Slices in execution order | Dependency / release checkpoint |
+| --- | --- | --- |
+| A · `codex/design-foundations` | 0, 1 | Board, owner decisions, surface/contrast foundation. Slice 1's token, contrast and shared-sheet work is implemented (section 8); Slice 0's board and owner-document promotion are not. This branch also contains the independent Foldery slice below. |
+| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. |
+| C · `codex/design-navigation` | 1a, 2, 6 | A only technically; deliver after B to keep review focused. Labelled shell, measured bars and reachable document actions. |
+| D · `codex/design-ocr-output` | 16 | A only; high-priority reproduced defect. Does not wait for shared PDF work. |
+| Standalone Foldery · `codex/design-foundations` | 11 + Foldery dot from 12 | Implemented on the current shell/tokens; automated checks passed, device visual QA open. |
+| E · `codex/design-screens` | 9, 10, remaining 12, 13, 14 | A–C integration: reuse the new cards, shell and tokens, preserve root Settings IA. Slice 11 and its Foldery dot correction are delivered independently on the current shell; integrate visually again after shell changes. |
+| F · separate `codex/design-signature-entry`, `codex/design-welcome`, `codex/design-backup-disclosure` PRs | 17; 18; 19 | A/E integration as needed. Each entry/subpage change is independently reviewed with its protected-boundary checks. |
+| G · `codex/design-pdf` | 3, 3b, 4a, 4b | A and integration with B's form. Preserve the detailed PDF safety plan; checkpoints after move, appearance, 4a, and 4b. Split PRs at those checkpoints if the diff becomes hard to review. |
+| H · `codex/design-date-sorting` | 8 | B/E integration; dedicated behavior change, never bundled into card appearance. |
+| I · final audit/report | 15 | After all required stages; close the A01–A10 evidence matrix. |
+
+These are proposed implementation branches, not branches created by this edit.
+Prefer a PR per finished concern from the latest integrated base. Stack only
+real dependencies; do not make B–F wait for G. Every verified slice remains its
+own commit. Show the actual dependency base in each PR, rebase/retarget after
+its prerequisite merges, and check that the displayed diff contains only that
+PR's work. Nothing is merged into `main` without Rafael's review.
+
+Each checkpoint records changed files, test/device evidence, known limitations
+and its verified commit. A failing gate leaves that slice open. Revert the
+affected scoped commit for a regression; do not disable guards or broaden a
+baseline. Re-audit dependent slices if an earlier shared contract is reverted.
+
+---
+
+## 6. Remaining evidence and deliberately deferred scope
+
+- **Board and shell fit:** the navigation direction is authorized; verify exact
+  heights, fit and viewport space in Slice 0/1a rather than asking again whether
+  navigation may change. Do not implement an unmeasured 2×2 fallback as a visual
+  guess or claim one-handed usability from a static frame.
+- **OCR origin:** A02 is confirmed visually, its producer is not. Slice 16 starts
+  with reproduction and reports any deeper extraction work that exceeds the
+  bounded output change. Do not let that investigation block unrelated slices.
+- **Carrying the page index out of PostScan:** deliberately deferred. Slice 4b
+  preserves it inside the staging-to-document handover; leaving PostScan still
+  opens the next workspace at its current default page. This is a scope choice,
+  not a missing permission to redesign navigation or a blocker for this plan.
+- **Monetization:** the feature-gates/micro-trial proposal remains separate and
+  unimplemented. Welcome, Settings and all new entry points describe/enforce the
+  production entitlement model in force when their slice ships, using its shared
+  policy. Never blend a proposed model into a visual consistency release.
+
+
+## 7. Raport wykonania — Foldery, 2026-09-06
+
+Zakres: samodzielny Slice 11 oraz wyłącznie usunięcie kropki przypomnień na
+Folderach ze Slice 12. Pozostała część Slice 12 i globalny redesign pozostają
+niewykonane. Implementacja na `codex/design-foundations`, bez zmiany nawigacji.
+
+Wykonano:
+- [x] Tytuł ekranu zgodny z lokalizowaną nazwą Foldery; usunięty powtórzony
+  tytuł biblioteki na głównym widoku. Zachowane nagłówki wyników/filtrów.
+- [x] Czytelna akcja `+ Nowy folder`, istniejący formularz i reset filtrów.
+- [x] Tonalne skróty z promieniem 16 dp, widocznymi licznikami i bez kropki.
+  Zachowane warunki widoczności, kolejność, wyszukiwanie i miejsca docelowe.
+- [x] Jedna kolumna skrótów od skali tekstu 150%; etykiety mogą się zawijać,
+  kontrolki zachowują minimum 48 dp i opisy dostępności.
+- [x] Foldery w pionowej liście: brak ramki ikon i zewnętrznej ramki grupy,
+  subtelniejsze separatory. Zachowane stany zaznaczenia, focus i swipe Options.
+- [x] Nagłówki grup tylko przy obecności obu grup; jedna grupa przypiętych
+  zachowuje oznaczenia w wierszach. Indeksy przewijania uwzględniają nowy układ.
+- [x] Wydzielone renderowanie wiersza z wcześniej ponadlimitowego pliku
+  `FolderHubRow.kt` do `FolderHubRowContent.kt`; bez zmiany odpowiedzialności modułów.
+
+Weryfikacja:
+- PASS: `:app:compileDebugKotlin`.
+- PASS: `:feature:document:testDebugUnitTest --tests '*FolderHub*'`: 46 testów,
+  0 błędów. Obejmuje politykę wyszukiwania/tworzenia, sortowanie, widoczność
+  i routing skrótów, liczniki oraz indeksy przewijania po zmianie nagłówków.
+- PASS: `:app:testDebugUnitTest --tests '*ModuleDependencyDirectionTest'`: 22 testy, 0 błędów.
+- PASS: `scripts/codex_check.ps1 -Mode docs` i `git diff --check`.
+- Zmienione pliki komponentów mieszczą się w limicie 400 linii; wydzielony
+  komponent ma 260 linii, właściciel interakcji 245. Bez nowych zależności,
+  zmian danych, harmonogramów, prywatności ani kluczy lokalizacji.
+
+Commit implementacji: `805e48ee` — `ui: refine folder layout and counted shortcuts`.
+
+Pozostała kontrola ręczna (nie oznaczać jako zaliczona): wygląd pustego i pełnego
+ekranu, PL/DE, jasny/ciemny motyw, 150%/200%, długie nazwy, TalkBack oraz
+interakcje tworzenia, otwierania, zaznaczania i opcji na urządzeniu. `adb devices`
+nie wykazało podłączonego telefonu ani emulatora. Kontrola statyczna układu nie
+zastępuje tej weryfikacji; nie zamykamy jeszcze wizualnego kryterium odbioru.
+
+## 8. Raport wykonania — Slice 1 (fundament), 2026-09-06
+
+Zakres: mapowanie ról powierzchni, kontrast tekstu pomocniczego i jeden
+właściciel arkusza dolnego. Bez zmian nawigacji, danych, uprawnień i logiki.
+Implementacja na `codex/design-foundations`.
+
+Wykonano:
+- [x] `surfaceContainerLowest/Low/Container/High/Highest`, `surfaceDim` i
+  `surfaceBright` zmapowane w `Theme.kt` na istniejącą drabinę Beam, ranga po
+  randze, bez nowych kolorów. To usuwa źródło A09: `lightColorScheme()` i
+  `darkColorScheme()` wyprowadzały te role z bazowej palety Material, więc
+  `AlertDialog`, `DatePickerDialog`, `TimePicker`, domyślny `ModalBottomSheet`
+  i domyślny `Card` renderowały się lawendowo obok ręcznie kolorowanych
+  powierzchni Beam.
+- [x] Menu importu w powłoce przeniesione na `BeamDropdownMenu` — było
+  ostatnim menu na domyślnym kontenerze. Bez zmiany układu i routingu.
+- [x] A05: usunięta alpha z tekstu pomocniczego listy dokumentów (pusty stan,
+  podpowiedź porządkowania, podpowiedź OCR). Zmierzone wartości w trybie
+  jasnym: 3,1:1 na tle aplikacji i 3,6:1 na powierzchni podpowiedzi przed
+  zmianą, 5,9:1 i 5,7:1 po. Tryb ciemny przechodził już wcześniej.
+- [x] `BeamBottomSheet` w `:core:ui` przejmuje tło, atrament, promień i uchwyt
+  wszystkich 18 arkuszy. Cztery arkusze zmieniają wygląd i trafiają na tło,
+  którego używało już trzynaście pozostałych.
+
+Weryfikacja:
+- PASS: `scripts/codex_check.ps1 -Mode kotlin` (kompilacja, testy wszystkich
+  modułów, granice architektury) i `-Mode ui` (Android lint).
+- PASS: `git diff --check`.
+- Nowe bramki: mapowanie ról przypięte ranga po randze oraz porównanie z
+  schematem zbudowanym bez tych ról (usunięcie mapowania jest czerwone, nie
+  ciche); zmierzone kontrasty przy stanie poddanym przeglądowi; brak alphy na
+  tekście listy; wyłączność `BeamBottomSheet` nad `ModalBottomSheet`.
+  Każda bramka została sprawdzona jako czerwona bez swojej poprawki.
+- Sufit surowych literałów `.dp` obniżony 117 → 114.
+
+Naprawione przy okazji, nie spowodowane tą zmianą: dwie asercje w
+`ColorMigrationGuardTest` były czerwone od `805e48ee` (opisywały usuniętą
+kropkę przypomnień i plik sprzed wydzielenia `FolderHubRowContent.kt`), a
+`SignatureActionsPanel.kt` był zapisany w CRLF, przez co `git diff --check`
+zgłaszał każdą dotkniętą linię. Bez tego bramka Slice 1 nie mogła przejść.
+
+Niewykonane w tym slice (świadomie, z dowodami):
+- Przegląd 51 dekoracyjnych obramowań w 37 plikach. Nie jest to jedna
+  recenzowalna zmiana i wymaga zmierzonego kontrastu sąsiadujących powierzchni
+  dla każdego przypadku. Kontrprzykład: obramowanie `OrganizationHint` jest
+  nośne — `surfaceMuted` względem tła daje 1,04:1, więc jego usunięcie
+  ukryłoby panel.
+- Placeholder wyszukiwania w `TopLevelInlineSearchRow` przyciemnia
+  `textTertiary` do 0,78. Ten sam rodzaj defektu co A05, ale należy do Slice 9.
+- Uchwyt przeciągania doku OCR (`DetailOcrDock`) to `textMuted` przy 0,48 w
+  trybie jasnym. Grafika sterująca, nie tekst; należy do Slice 6/16.
+- Tablica docelowa i promocja decyzji do dokumentów właścicielskich ze Slice 0
+  pozostają otwarte.
+
+Pozostała kontrola ręczna (nie oznaczać jako zaliczona): wygląd dialogów,
+selektorów daty/godziny i wszystkich 18 arkuszy w trybie jasnym i ciemnym,
+PL/DE, 150%/200% oraz przy podniesionej gęstości. `adb devices` nie wykazało
+podłączonego telefonu ani emulatora, więc wizualne kryterium odbioru Slice 1
+pozostaje otwarte.
+
+Commity: `ebbf7543` (role powierzchni), `ad545151` (kontrast), `274aed62`
+(normalizacja końców linii), `a6a63ab6` (właściciel arkusza).

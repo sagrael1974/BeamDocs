@@ -1,16 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.sheets
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -75,13 +72,9 @@ private fun DetailOverflowSheet(
     val overflowSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     if (!overlays.showOverflowSheet || successState == null) return
     val sheetDocument = successState.document
-    ModalBottomSheet(
+    BeamBottomSheet(
         onDismissRequest = { overlays.showOverflowSheet = false },
-        sheetState = overflowSheetState,
-        dragHandle = { BeamBottomSheetDragHandle() },
-        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-        containerColor = BeamColors.current.surfaceHigh,
-        contentColor = BeamColors.current.text
+        sheetState = overflowSheetState
     ) {
         DetailOverflowSheetContent(
             document = sheetDocument,

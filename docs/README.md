@@ -46,6 +46,14 @@ it must not become a second product or UI specification.
   bitmap memory budget, Baseline Profile/macrobenchmark, technical debt).
   Slice 0 done (baseline measured 2026-08-01, 40 ms threshold set); Slice 3 next.
   Raw baseline data in `docs/codex/DOCUMENT_OPEN_baseline_results.csv`.
+- `docs/codex/DESIGN_CONSISTENCY_PLAN.md` - implementation target revised
+  2026-09-06 after the screenshot/code audit and Rafael's authorization to
+  revise navigation. Covers labelled adaptive navigation, readable PostScan/cards,
+  shared surfaces, selection, PDF preview, OCR output, signature drawing entry,
+  welcome and backup disclosure. §2 maps audit findings to slices; §5 gives
+  dependencies and delivery order (slice IDs are not execution order). The
+  `d. MMM yyyy` date format and current entitlement model stay; application
+  changes, the target board and device validation are not implemented/completed.
 - `docs/qa/release-qa-matrix.md` - final release QA matrix for light/dark,
   PL/DE, 360dp-class width, 100/150/200% font scale, core workflows and trust
   smoke.

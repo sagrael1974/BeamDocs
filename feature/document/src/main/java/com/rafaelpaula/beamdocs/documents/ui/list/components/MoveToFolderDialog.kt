@@ -17,7 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -37,12 +37,8 @@ fun MoveToFolderDialog(
     val palette = BeamColors.current
     var showCreateDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-        containerColor = palette.surfaceHigh,
-        contentColor = palette.textPrimary,
-        dragHandle = { BeamBottomSheetDragHandle() }
+    BeamBottomSheet(
+        onDismissRequest = onDismiss
     ) {
         MoveToFolderSheetContent(
             folders = folders,

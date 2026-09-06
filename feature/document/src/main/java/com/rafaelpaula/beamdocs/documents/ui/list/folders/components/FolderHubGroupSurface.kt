@@ -5,18 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /** Where a folder row sits inside its visual group, so the group reads as one surface. */
 internal enum class FolderGroupPosition {
@@ -64,37 +58,5 @@ internal fun Modifier.folderGroupSurface(position: FolderGroupPosition): Modifie
     val palette = BeamColors.current
     val radius = BeamRadius.lg
     val shape = remember(position, radius) { folderGroupShape(position, radius) }
-    val borderColor = palette.borderSoft
-    val strokeWidth = BeamUi.borderHairline
-    // Light mode needs the hairline outline to separate the group from the background;
-    // in dark mode surfaceLow already carries enough tonal contrast.
-    val drawOutline = !palette.isDark
-    return this
-        .clip(shape)
-        .background(palette.surfaceLow)
-        .then(
-            if (!drawOutline) {
-                Modifier
-            } else {
-                Modifier.drawBehind {
-                    val stroke = strokeWidth.toPx()
-                    val radiusPx = radius.toPx()
-                    // Non-terminal edges are pushed outside the bounds so the clip above
-                    // removes them: only the side hairlines survive on middle rows.
-                    val top = if (position.hasTopEdge) stroke / 2f else -radiusPx
-                    val bottom = if (position.hasBottomEdge) {
-                        size.height - stroke / 2f
-                    } else {
-                        size.height + radiusPx
-                    }
-                    drawRoundRect(
-                        color = borderColor,
-                        topLeft = Offset(stroke / 2f, top),
-                        size = Size(size.width - stroke, bottom - top),
-                        cornerRadius = CornerRadius(radiusPx),
-                        style = Stroke(width = stroke)
-                    )
-                }
-            }
-        )
+    return this.clip(shape).background(palette.surfaceLow)
 }

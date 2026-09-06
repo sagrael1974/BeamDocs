@@ -576,6 +576,26 @@ Start / Home:
 
 Folders:
 
+**2026-09-06 accepted Foldery polish (supersedes the conflicting visual rules
+below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
+- Root title uses the existing localized Foldery destination label. Remove the
+  redundant library title; the utility area exposes `+ New folder` with the
+  existing create action and keeps active-filter reset available.
+- The two conditional navigation shortcuts use borderless tonal tiles,
+  `BeamRadius.lg` (16dp), existing visible counts and neutral icons. No amber
+  dot for the mere existence of reminders. Keep their existing visibility,
+  order, destinations and hiding during search; no new overdue calculation.
+- At font scale >= 1.5 shortcuts stack full-width; otherwise two share a row.
+  Labels wrap and touch targets stay >= 48dp.
+- Folder groups have tonal fill without a decorative outer border; folder
+  icons lose their frame. Separators are quiet inset hairlines. Selected,
+  focused and pressed feedback remain intact.
+- Show pinned/other group headings only when both groups exist in the current
+  unfiltered root. A sole pinned group retains individual pin indicators.
+- This slice runs independently on the existing shell and theme; it does not
+  require the future global navigation or PDF redesign.
+
+
 - Folders are a top-level organization surface, not a Home dashboard module.
 - Folders root must not show a recent-scans carousel; recent documents belong
   on Home.

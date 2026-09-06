@@ -86,8 +86,11 @@ Current product decisions:
   referring to existing implementation identifiers.
 - The Foldery bottom navigation label remains the destination name
   (`Foldery`/`Ordner`/`Folders`). The German Foldery root screen header also
-  uses `Ordner`; Polish and English may keep the task-oriented
-  `Organizuj`/`Organize` labels unless Rafael asks for parity.
+  uses `Ordner`. The accepted 2026-09-06 Foldery polish supersedes the earlier
+  Polish/English `Organizuj`/`Organize` exception: the root now uses the same
+  localized destination label. Folder shortcut counts are visible; their mere
+  existence does not show an amber attention dot. UI details belong to the
+  dated Foldery decision in `BeamDocs_UI_System.md`.
 - The primary shell action opens ML Kit Scanner directly. The bottom shell
   target is four selectable destinations in a floating nav pill plus one
   separate right-side Scan action button. `Start`, `Foldery`, `Ulubione` and

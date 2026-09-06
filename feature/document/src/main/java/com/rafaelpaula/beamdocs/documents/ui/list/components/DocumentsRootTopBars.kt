@@ -75,7 +75,7 @@ private fun FoldersSummaryTopBarContent(
     val filterLabel = stringResource(R.string.folder_filter_sort)
     val filterActiveState = stringResource(R.string.folder_filter_state_active)
     BeamTopLevelHeader(
-        title = stringResource(R.string.folders_organize_screen_title),
+        title = stringResource(R.string.folders),
         modifier = Modifier
             .padding(
                 start = BeamUi.space16,

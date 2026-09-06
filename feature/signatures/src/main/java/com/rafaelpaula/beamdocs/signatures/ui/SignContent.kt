@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
 import android.graphics.Bitmap
@@ -20,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
@@ -270,10 +270,9 @@ private fun SignatureSourceModalSheet(
     horizontalPadding: Dp,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
+    BeamBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = BeamColors.current.surface
+        sheetState = sheetState
     ) {
         SignatureSourceSheetContent(
             session = session,

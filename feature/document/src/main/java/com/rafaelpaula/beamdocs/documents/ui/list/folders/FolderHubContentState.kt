@@ -279,4 +279,4 @@ internal fun shouldUsePinnedFolderSections(
     !isSearchActive &&
         activeQuickFilter == null &&
         showFilters.isEmpty() &&
-        splitPinnedFolderSections(items).pinnedItems.isNotEmpty()
+        splitPinnedFolderSections(items).hasBothGroups

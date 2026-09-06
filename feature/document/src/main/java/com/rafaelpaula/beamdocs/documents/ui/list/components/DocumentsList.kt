@@ -178,7 +178,7 @@ internal fun DocumentsList(
                     Text(
                         text = stringResource(R.string.ocr_search_hint),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
                         textAlign = TextAlign.Center
                     )
@@ -245,7 +245,7 @@ private fun OrganizationHint(
                 Text(
                     text = stringResource(R.string.home_next_step_hint),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Start
                 )
             }
@@ -305,7 +305,7 @@ private fun FilteredEmptyState(
         Text(
             text = emptyText,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
 
