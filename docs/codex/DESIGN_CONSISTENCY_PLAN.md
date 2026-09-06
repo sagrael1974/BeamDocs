@@ -1350,24 +1350,46 @@ czarny obraz — używać `uiautomator dump` albo zdjęcia.
 14. Teksty pomocnicze listy dokumentów (pusty stan po filtrze, podpowiedź
     porządkowania, podpowiedź OCR) — bez alphy, wyraźnie czytelne w jasnym motywie.
 
-### Slice 7
+### Slice 7 — przebieg 2026-09-06 na A065 (Android 16, 1080×2412, 420 dpi)
 
-15. Nazwa na dwie linie przy 100%. Dwa dokumenty o długich, podobnych nazwach
-    (`Umowa_najmu_2026_aneks_1.pdf`, `Umowa_najmu_2026_aneks_2.pdf`) muszą być
-    rozróżnialne — wielokropek jest teraz na końcu, nie w środku.
-16. Zawijanie metadanych na 320 dp w DE i PL. Data nigdy się nie ucina; przy
-    braku miejsca liczba stron schodzi do drugiej linii. Sprawdzić dokument
-    bez daty dokumentu (etykieta „Dodano") i z datą („z dnia").
-17. 200%: data może się zawijać na dwie linie, liczba stron zawsze pod nią.
-    Żadna karta nie przycina metadanych ani nie chowa ostatniej pozycji listy.
-18. Folder bez pojemnika, ale nadal czytelny w obu motywach; bursztynowy
-    pojemnik pojawia się wyłącznie dla dokumentu bez folderu starszego niż
-    3 dni. Sprawdzić obie wersje obok siebie.
-19. Ta sama karta na Start, w folderze, w Ulubionych, w wynikach wyszukiwania
-    i na liście terminów — jeden wygląd, markery przypomnienia/podpisu/
-    ulubionych bez zmian.
-20. TalkBack na karcie: linia metadanych czytana jako jeden ciąg z liczbą stron
-    (`cd_page_count` zniknieło, bo liczba jest widocznym tekstem).
+Wykonane na `codex/design-card`, commit `8507021c`, build `:app:installDebug`.
+Ciemny motyw. Warianty: 411 dp i 320 dp (`wm size 840x2412`), skala 100/150/200%,
+DE i PL (język przełączany w Ustawieniach aplikacji — systemowe
+`cmd locale set-app-locales` nie działa, bo aplikacja ma własne ustawienie
+języka). Stan urządzenia przywrócony: `font_scale 1.0`, `wm size reset`,
+język „System (Standard)".
+
+15. **Zaliczone.** Tytuł na dwie linie z wielokropkiem na końcu przy 100%, 150%
+    i 200%. „20260128 094254 Aenderungsbescheid" i „BavariaDirekt Versicherung
+    AG.bdpdf - signiert" łamią się na dwie linie zamiast tracić środek.
+16. **Zaliczone w obu językach.** Na 320 dp DE i PL żadna data nie została
+    ucięta; liczba stron schodzi do drugiej linii. Obie etykiety sprawdzone:
+    „vom 10. Dez. 2025" / „z dnia 10. gru 2025" oraz „Hinzugefügt 6. Sept.
+    2026" / „Dodano 6. wrz 2026". Pomiar działa w obie strony: na pełnej
+    szerokości PL mieści „z dnia 10. gru 2025 · 5 stron" w jednej linii, a
+    dłuższy niemiecki odpowiednik na tej samej karcie rozdziela się na dwie.
+17. **Zaliczone.** Przy 200% data zawija się na dwie linie, liczba stron zawsze
+    pod nią, nic nie jest przycięte, a ostatnia karta listy stoi w całości nad
+    paskiem nawigacji.
+18. **Częściowo.** Folder bez pojemnika jest czytelny (sprawdzone: „Arbeit",
+    „Versicherungen", „Nieprzypisane"). Bursztynowego stanu **nie dało się
+    odtworzyć** — na urządzeniu jest jeden dokument bez folderu i został
+    dodany dzisiaj, więc próg trzech dni nie jest spełniony. Warunek pokrywa
+    `DocumentCardTest`; wygląd bursztynowej wersji pozostaje niesprawdzony na
+    sprzęcie. Odtworzenie wymagałoby przestawienia zegara urządzenia, co rusza
+    planowanie przypomnień — do zrobienia świadomie, nie mimochodem.
+19. **Zaliczone.** Ta sama karta na Start, w folderze „Arbeit", w Ulubionych, w
+    wynikach wyszukiwania i na liście terminów. W Ulubionych gwiazdka jest
+    poprawnie nieobecna (`FavoritesList`), pigułka podpisu i przypomnienia
+    zostają.
+20. **Zaliczone** (drzewo dostępności, nie TalkBack „na ucho"). `uiautomator
+    dump` pokazuje wartości wprost: „z dnia 10. gru 2025 · 5 stron" jako jeden
+    tekst w wariancie jednoliniowym oraz „Dodano 5. wrz 2026" + „2 strony" jako
+    dwa teksty w wariancie spiętrzonym. Nic nie jest ukryte za
+    `clearAndSetSemantics`.
+
+Poza slice'em 7, zauważone przy okazji: na 320 dp w PL skrót „Przypomnienia"
+na ekranie Foldery łamie się na „Przypomnieni / a". To slice Foldery, nie 7.
 
 ### Foldery
 
@@ -1519,7 +1541,8 @@ Weryfikacja: `codex_check.ps1 -Mode kotlin` i `-Mode ui` — obie zielone.
 `git diff --check` czysty. Sufit `MaxRawDimensionLiterals` obniżony 114 → 113
 (zniknieło surowe `16.dp` przy ikonie stosu stron).
 
-Kontrola urządzeniowa nadal niewykonana — `adb devices` nie pokazuje telefonu.
-Kryteria odbioru: §10, punkty 15–20.
+Kontrola urządzeniowa **wykonana 2026-09-06 na A065**: punkty 15, 16, 17, 19
+ i 20 zaliczone, punkt 18 częściowo (bursztynowy stan nieodtwarzalny z danymi na
+tym urządzeniu). Przebieg i warianty: §10.
 
 Commit: `8507021c`.
