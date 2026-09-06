@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -599,10 +600,8 @@ internal fun LanguageSelectionSheet(
     onLanguageSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-        containerColor = BeamSurface.surfaceFloating
+    BeamBottomSheet(
+        onDismissRequest = onDismiss
     ) {
         Column(
             modifier = Modifier
@@ -666,10 +665,8 @@ internal fun ThemeSelectionSheet(
     onThemeSelected: (ThemeMode) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-        containerColor = BeamSurface.surfaceFloating
+    BeamBottomSheet(
+        onDismissRequest = onDismiss
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             Column(

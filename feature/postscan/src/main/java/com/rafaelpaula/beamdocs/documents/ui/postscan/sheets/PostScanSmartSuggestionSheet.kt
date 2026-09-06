@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -40,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -112,13 +111,9 @@ internal fun PostScanSmartSuggestionSheet(
         leadingIconColor = palette.textSub,
         trailingIconColor = palette.secondary
     )
-    ModalBottomSheet(
+    BeamBottomSheet(
         onDismissRequest = actions.onDismiss,
-        sheetState = sheetState,
-        dragHandle = { BeamBottomSheetDragHandle() },
-        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-        containerColor = palette.surfaceHigh,
-        contentColor = palette.text
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
