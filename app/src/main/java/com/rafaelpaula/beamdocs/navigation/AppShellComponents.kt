@@ -1,6 +1,9 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -70,6 +73,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.contract.BulkActionBar
 
@@ -230,15 +234,42 @@ private fun BottomNavPill(
     }
 }
 
-private fun Modifier.selectionLayer(active: Boolean): Modifier =
-    graphicsLayer {
-        alpha = if (active) 1f else 0f
+/**
+ * Crossfades one bottom-shell layer. The layers stay measured, so the shift is
+ * a draw-time translation and can never move the content above the slot.
+ * Reduced motion keeps the swap instant instead of sliding it.
+ */
+@Composable
+private fun Modifier.selectionLayer(active: Boolean, reducedMotion: Boolean): Modifier {
+    val spec = if (reducedMotion) {
+        snap<Float>()
+    } else {
+        tween(
+            durationMillis = BeamMotion.durationSelectionSwap,
+            easing = BeamMotion.easingStandard
+        )
+    }
+    val layerAlpha by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = spec,
+        label = "bottomShellLayerAlpha"
+    )
+    val hiddenShiftPx = with(LocalDensity.current) { BeamUi.space8.toPx() }
+    val layerShift by animateFloatAsState(
+        targetValue = if (active) 0f else hiddenShiftPx,
+        animationSpec = spec,
+        label = "bottomShellLayerShift"
+    )
+    return graphicsLayer {
+        alpha = layerAlpha
+        translationY = if (reducedMotion) 0f else layerShift
     }
         .zIndex(if (active) 1f else 0f)
         .focusProperties { canFocus = active }
         .semantics {
             if (!active) hideFromAccessibility()
         }
+}
 
 private data class BottomNavItemState(
     val selected: Boolean,
@@ -498,6 +529,7 @@ internal fun BottomShellSlot(
 ) {
     val selectionActive = selectionChrome != null && gating.enabled
     val navigationActive = normalShellVisible && !selectionActive && gating.enabled
+    val reducedMotion = rememberBeamReducedMotionEnabled()
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -518,14 +550,20 @@ internal fun BottomShellSlot(
                 showScanAction = gating.showScanAction
             ),
             importMenuDismissKey = importMenuDismissKey,
-            modifier = Modifier.selectionLayer(active = navigationActive)
+            modifier = Modifier.selectionLayer(
+                active = navigationActive,
+                reducedMotion = reducedMotion
+            )
         )
         BulkActionBar(
             onMoveClick = selectionChrome?.onMove ?: {},
             onShareClick = selectionChrome?.onShare ?: {},
             onDeleteClick = selectionChrome?.onDelete ?: {},
             enabled = selectionActive,
-            modifier = Modifier.selectionLayer(active = selectionActive)
+            modifier = Modifier.selectionLayer(
+                active = selectionActive,
+                reducedMotion = reducedMotion
+            )
         )
     }
 }

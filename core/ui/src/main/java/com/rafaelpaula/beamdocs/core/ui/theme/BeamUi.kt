@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -37,6 +38,13 @@ object BeamElevation {
 object BeamStateAlpha {
     const val DisabledContent = 0.38f
     const val DisabledContainer = 0.12f
+
+    /**
+     * How far the selected document card is blended from its resting surface
+     * towards the Sage selection container. The checkbox and the selected
+     * border carry the state; the fill only has to support them.
+     */
+    const val SelectedContainerSoftBlend = 0.5f
 }
 
 object BeamSurface {
@@ -75,6 +83,8 @@ object BeamSurface {
 data class BeamStateLayerColors(
     val pressedContainer: Color,
     val selectedContainer: Color,
+    /** Selected fill for large surfaces such as document cards. */
+    val selectedContainerSoft: Color,
     val focusedBorder: Color,
     val disabledContent: Color,
     val selectedBorder: Color,
@@ -99,6 +109,11 @@ object BeamStateLayer {
             return BeamStateLayerColors(
                 pressedContainer = palette.pressedSurface,
                 selectedContainer = palette.selectedSurface,
+                selectedContainerSoft = lerp(
+                    palette.surface,
+                    palette.selectedSurface,
+                    BeamStateAlpha.SelectedContainerSoftBlend
+                ),
                 focusedBorder = palette.focusedBorder,
                 disabledContent = palette.disabledContent,
                 selectedBorder = palette.primary.copy(alpha = if (palette.isDark) 0.58f else 0.42f),

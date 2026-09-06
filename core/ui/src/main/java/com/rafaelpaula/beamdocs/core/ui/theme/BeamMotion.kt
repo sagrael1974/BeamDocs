@@ -39,6 +39,8 @@ object BeamMotion {
     const val durationMedium = 300
     const val durationSlow = 380
     const val durationScreenTransition = 220
+    /** Swap between the navigation and the selection layer of the bottom shell. */
+    const val durationSelectionSwap = 200
     const val durationSheet = 260
     const val durationColor = 180
     const val durationFadeOut = 120

@@ -38,7 +38,7 @@ fun PremiumContentCard(
         shape = RoundedCornerShape(BeamRadius.xl),
         color = containerColor ?: when {
             !enabled -> palette.surfaceMuted
-            selected -> stateLayer.selectedContainer
+            selected -> stateLayer.selectedContainerSoft
             pressed -> stateLayer.pressedContainer
             else -> palette.surface
         },
