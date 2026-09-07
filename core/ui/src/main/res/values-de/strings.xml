@@ -198,7 +198,7 @@
     <string name="empty_unassigned_documents">Alle Dokumente haben einen Ordner.</string>
     <string name="empty_this_month_documents">Keine Dokumente aus diesem Monat.</string>
     <string name="empty_invoices_documents">Keine Rechnungen gefunden.</string>
-    <string name="selection_count">%d ausgewählt</string>
+    <string name="selection_count">Ausgewählt: %d</string>
 
     <!-- Language -->
     <string name="language">Sprache</string>
@@ -510,6 +510,7 @@
     <string name="bulk_action_share">Teilen</string>
     <string name="bulk_action_delete">Löschen</string>
     <string name="cd_bulk_share">Ausgewählte Dokumente teilen</string>
+    <string name="bulk_selection_caption">Aktionen für die Auswahl</string>
     <string name="action_sign_now">Signieren</string>
     <string name="post_scan_action_share">Teilen</string>
     <string name="post_scan_action_print">Drucken</string>

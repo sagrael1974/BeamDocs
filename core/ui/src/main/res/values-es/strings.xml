@@ -253,7 +253,7 @@
     <string name="empty_unassigned_documents">Todos los documentos tienen carpeta.</string>
     <string name="empty_this_month_documents">No hay documentos de este mes.</string>
     <string name="empty_invoices_documents">No se encontraron facturas.</string>
-    <string name="selection_count">%d seleccionados</string>
+    <string name="selection_count">Seleccionados: %d</string>
     <string name="ocr_text_show">Mostrar texto OCR</string>
     <string name="ocr_text_chip_label">Texto OCR</string>
     <string name="ocr_text_copy_all">Copiar todo el texto</string>
@@ -464,6 +464,7 @@
     <string name="bulk_action_share">Compartir</string>
     <string name="bulk_action_delete">Eliminar</string>
     <string name="cd_bulk_share">Compartir documentos seleccionados</string>
+    <string name="bulk_selection_caption">Acciones para la selección</string>
     <string name="action_sign_now">Firmar</string>
     <string name="review_document_name_label">Nombre del documento</string>
     <string name="review_folder_label">Carpeta</string>

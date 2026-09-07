@@ -1397,5 +1397,55 @@ dowodem dla tej dokumentacji i nie są tu deklarowane jako zaliczone.
 
 Weryfikacja: PASS `:app:compileDebugKotlin`,
 `:app:compileDebugAndroidTestKotlin` oraz wymuszony test
-`BottomNavLabelPolicyTest` (7/7). Ręczne QA urządzenia dla PL/DE/EN,
-150%/200%, IME i niskiego okna pozostaje otwarte.
+`BottomNavLabelPolicyTest` (7/7). Rafael przeszedł ręczne QA na urządzeniu
+2026-09-06; zweryfikowany commit ma tag `device-ok/2026-09-06`.
+
+Znalezione później, oba naprawione na tej samej gałęzi: `4c961f98` usunął
+token `bottomNavScanSize`, ale zostawił `LightModePaletteContractTest` z
+asercją na nim, więc `:core:ui:compileDebugUnitTestKotlin` był zepsuty od tego
+commitu. Ten sam slice zbił liczbę surowych literałów `.dp` do 113 przy suficie
+114, a `RawDimensionRatchetTest` czerwieni się także w dół. Bramka Slice'u 1a
+kompilowała wyłącznie źródła testowe `:app` i nie uruchamiała testów
+pozostałych modułów, dlatego żadna z tych rzeczy nie wyszła przed CI.
+
+## 13. Raport wykonania — Slice 2, 2026-09-06
+
+- [x] `BulkActionBar` mierzy najszersze nierozdzielne słowo każdej etykiety.
+  Trzy równe kolumny, gdy się mieszczą (etykieta może się zawinąć), inaczej
+  trzy wiersze pełnej szerokości z ikoną obok tekstu. Tryb icon-only zniknął;
+  polityka `bulkActionLayoutFor` jest czysta i ma 6 testów.
+- [x] Podpis „Działania na zaznaczonych", tonalny kontener Sage ze stanu
+  zaznaczenia, akcent błędu tylko na `Usuń`, każda akcja z ikoną, etykietą i
+  celem dotyku 48 dp.
+- [x] Nagłówek to `Zaznaczono: N` w ośmiu lokalizacjach. Zmiana jest wyłącznie
+  zasobowa — `DocumentsTopBar`, `HomeTopBar` i `FolderHubSelectionBar` czytają
+  ten sam klucz i nie wymagały zmian.
+- [x] Wejście i wyjście z trybu: przenikanie 200 ms z przesunięciem 8 dp na
+  obu warstwach powłoki. Przesunięcie jest translacją `graphicsLayer` na
+  warstwach, które pozostają zmierzone, więc treść nad slotem nie może
+  drgnąć. Ograniczona animacja przełącza natychmiast, bez ruchu.
+- [x] Wypełnienie zaznaczonej karty złagodzone do połowy drogi między
+  powierzchnią spoczynkową a kontenerem Sage; checkbox i obramowanie bez zmian.
+- [x] Warstwa nieaktywna nadal nie przyjmuje dotyku ani fokusu dostępności;
+  operacje zbiorcze, potwierdzenie usunięcia i wyjście przez × oraz Back
+  nietknięte.
+
+Nie zmieniono: `BeamDocsBottomNavigation` zachowuje politykę etykiet ze
+Slice'u 1a. Ekstrakcja z powłoki nie była potrzebna — limit 400 linii dotyczy
+plików `*Screen.kt`/`*Route.kt`, a żaden dotknięty `@Composable` nie zbliża się
+do 120 linii.
+
+Weryfikacja: PASS `scripts/codex_check.ps1 -Mode kotlin` — testy architektury,
+`:app:compileDebugKotlin`, kompilacja wszystkich źródeł testowych łącznie z
+`compileDebugAndroidTestKotlin` oraz `testDebugUnitTest`/`test` we wszystkich
+modułach. `BulkActionBarLayoutTest` 6/6.
+
+Rafael przeszedł QA na urządzeniu 2026-09-06: PL/DE/EN przy 100%/150%/200%,
+wariant wierszy, przenikanie przy włączonej i wyłączonej animacji, brak skoku
+listy przy wejściu i wyjściu z zaznaczania oraz czytelność złagodzonego
+wypełnienia karty w obu motywach.
+
+Do decyzji Rafaela: `BeamDocs_UI_System.md` mówi, że akcja zbiorcza
+przeniesienia ma brzmieć `Przenieś do folderu`, a wysyłany polski zasób to
+`Przenieś`. Rozbieżność jest wcześniejsza niż ten slice i nie ruszałem jej,
+bo etykiety i tak się teraz zawijają.

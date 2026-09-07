@@ -538,6 +538,23 @@ Start / Home:
 - The selected bottom-nav destination uses Sage destination treatment. The
   right-side Scan action owns the primary action treatment so selected tabs do
   not compete with Scan.
+- Selection mode replaces the navigation layer in the same measured slot. Its
+  bar carries a caption naming the mode, a tonal Sage container matching the
+  selection state layer, and `Przenieś`, `Udostępnij`, `Usuń`. The error accent
+  belongs to `Usuń` alone; every action keeps its icon, its label and a 48dp
+  touch target.
+- Bulk actions are always labelled. Three equal columns are used while the
+  longest unbreakable word of every label fits its column, and the label wraps
+  onto more lines when it needs to; otherwise the actions become full-width
+  rows with the icon beside the text. Never shrink the type, ellipsize a label
+  or fall back to icon-only actions. The bar may grow taller than the
+  navigation layer, which is safe because both layers stay measured.
+- Both shell layers stay composed and measured, so entering or leaving
+  selection can never move list content. The inactive layer takes neither touch
+  nor accessibility focus.
+- The selected document card blends halfway to the Sage selection container
+  rather than filling with it. The checkbox and the selected border carry the
+  state; a full Sage fill overwhelms the card content.
 - Start, Foldery, Ulubione and Ustawienia share the same bottom-shell geometry
   when the shell is visible. Nested/task screens such as Detail, PDF Viewer,
   PostScanReview, signing, Settings subroutes, Paywall, App Lock and selection
@@ -926,6 +943,7 @@ Motion should support orientation and feedback, never delay scanning.
 | Capture flash | ~120ms | Confirm capture immediately. |
 | Page added / stack feedback | ~240ms | Show that a page joined the set. |
 | Bottom sheet open | ~260ms | Calm, predictable modal entry. |
+| Selection mode swap | ~200ms | Crossfade plus an 8dp shift between the navigation and selection layers of the bottom shell. |
 | Local field error | ~160ms | Small correction cue only on the affected field. |
 
 Rules:

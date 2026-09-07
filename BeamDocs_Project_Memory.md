@@ -1061,6 +1061,22 @@ Adaptive/layout direction:
 - Continue extending the policy to remaining shared components such as Home
   chips, future bottom bars and any new compact action surfaces instead of
   adding local one-off font-scale branches.
+- 2026-09-06, design consistency Slice 2: selection mode is always labelled.
+  `BulkActionBar` measures the widest unbreakable word of each translated
+  label, keeps three equal columns while those fit and lets the labels wrap,
+  and otherwise switches to three full-width rows with the icon beside the
+  text. Icon-only bulk actions are no longer an allowed fallback, so the bar
+  may be taller than the navigation layer; `BottomShellSlot` keeps both layers
+  measured, which is what makes the extra height safe. The bar carries a
+  caption naming the mode and a tonal Sage container, and the error accent is
+  reserved for `Usuń`.
+- The two bottom-shell layers now crossfade over `BeamMotion.durationSelectionSwap`
+  with an 8dp translation, and reduced motion snaps instead of sliding.
+  Selected document cards blend halfway to the Sage selection container
+  (`BeamStateLayer.selectedContainerSoft`) rather than filling with it.
+- `selection_count` reads `Zaznaczono: N` in all eight locales. The previous
+  `%d zaznaczono` inherited English word order and would have forced Polish
+  plural forms the header does not need.
 
 ## Current Screens
 

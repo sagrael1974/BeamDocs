@@ -216,7 +216,7 @@
     <string name="empty_unassigned_documents">Wszystkie dokumenty mają folder.</string>
     <string name="empty_this_month_documents">Brak dokumentów z tego miesiąca.</string>
     <string name="empty_invoices_documents">Brak faktur w tym widoku.</string>
-    <string name="selection_count">%d zaznaczono</string>
+    <string name="selection_count">Zaznaczono: %d</string>
 
     <!-- Language -->
     <string name="language">Język</string>
@@ -518,6 +518,7 @@
     <string name="bulk_action_share">Udostępnij</string>
     <string name="bulk_action_delete">Usuń</string>
     <string name="cd_bulk_share">Udostępnij wybrane dokumenty</string>
+    <string name="bulk_selection_caption">Działania na zaznaczonych</string>
     <plurals name="documents_deleted">
         <item quantity="one">Usunięto dokument</item>
         <item quantity="few">Usunięto %d dokumenty</item>

@@ -206,7 +206,7 @@
     <string name="empty_unassigned_documents">All documents have a folder.</string>
     <string name="empty_this_month_documents">No documents from this month.</string>
     <string name="empty_invoices_documents">No invoices found.</string>
-    <string name="selection_count">%d selected</string>
+    <string name="selection_count">Selected: %d</string>
 
     <!-- Language -->
     <string name="language">Language</string>
@@ -512,6 +512,7 @@
     <string name="bulk_action_share">Share</string>
     <string name="bulk_action_delete">Delete</string>
     <string name="cd_bulk_share">Share selected documents</string>
+    <string name="bulk_selection_caption">Actions for selection</string>
 
     <!-- Signature Actions -->
     <string name="action_sign_now">Sign</string>
