@@ -1121,6 +1121,15 @@ baseline. Re-audit dependent slices if an earlier shared contract is reverted.
   preserves it inside the staging-to-document handover; leaving PostScan still
   opens the next workspace at its current default page. This is a scope choice,
   not a missing permission to redesign navigation or a blocker for this plan.
+- **Detail preview in landscape:** observed on A065 on 2026-09-07 while running
+  the Slice 3 device pass. The preview panel takes `weight(1f)` in a short
+  landscape column, and `FitHeight` derives the page width from that height, so
+  the page renders as a thumbnail inside a wide empty band. Giving the panel
+  more height in landscape is a Detail layout change, not part of unifying the
+  shared preview, and Rafael deferred it on 2026-09-07 until the plan is
+  delivered. Slice 3b still fixes the part that is its own: in light theme the
+  workspace background and the page surface resolve to the same colour, so the
+  page has nothing to stand against.
 - **Monetization:** the feature-gates/micro-trial proposal remains separate and
   unimplemented. Welcome, Settings and all new entry points describe/enforce the
   production entitlement model in force when their slice ships, using its shared
