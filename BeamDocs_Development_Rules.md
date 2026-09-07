@@ -570,7 +570,8 @@ code.
 | Change type | Expected verification |
 | --- | --- |
 | Documentation only | `git diff --check` on touched docs. |
-| Kotlin compile-affecting change | `:app:compileDebugKotlin --console=plain`. |
+| Kotlin compile-affecting change | `:app:compileDebugKotlin --console=plain` while working; `codex_check.ps1 -Mode kotlin` before a PR or a done report, because only the gate compiles every test source and runs the other modules' tests. |
+| Shared token/symbol/resource removed or renamed | Grep every module for the old name, then the full `-Mode kotlin` gate. A `core:*` deletion typically breaks a contract test in another module. |
 | Domain logic | Targeted unit tests plus compile. |
 | Room schema | Migration/DAO tests plus compile. |
 | OCR/Smart | Targeted intelligence tests plus privacy-safe log review when relevant. |
@@ -586,6 +587,11 @@ code.
 
 Always run `git diff --check` before final response for code or documentation
 changes unless blocked.
+
+Ratchet gates fail in both directions. When a slice lowers a counted ceiling -
+`RawDimensionRatchetTest` is the current one - lower the checked-in number in
+the same slice; leaving the headroom for the next slice is what the downward
+failure exists to prevent.
 
 ---
 

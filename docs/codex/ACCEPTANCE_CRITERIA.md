@@ -23,7 +23,8 @@ Use these criteria before calling a task done.
 - Business rules live outside composables.
 - Errors are typed or mapped to safe user-facing states.
 - Targeted tests cover changed logic and important edge cases.
-- `:app:compileDebugKotlin` passes.
+- `:app:compileDebugKotlin` passes, and `codex_check.ps1 -Mode kotlin` passes
+  before the change is offered as a PR or reported as done.
 
 ## Compose UI
 

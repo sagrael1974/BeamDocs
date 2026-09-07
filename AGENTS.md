@@ -264,17 +264,38 @@ signature, destructive-flow or ambiguous product changes, plan first using
 
 Use `docs/codex/COMMANDS.md` and `scripts/codex_check.ps1`.
 
-Minimum default after meaningful Android code changes:
+While working, a scoped compile is enough to see whether an edit holds
+together:
 
 ```powershell
 $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME; .\gradlew.bat :app:compileDebugKotlin --console=plain
 git diff --check
 ```
 
+**Before a PR, or before calling a slice with Android code changes done, that
+is not enough.** Run the full gate:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin
+```
+
+It compiles every test source, including `androidTest`, and runs the unit tests
+of all modules - which `:app:compileDebugKotlin` does not. Two defects shipped
+in one slice on 2026-09-06 because a `core:*` token was deleted without its
+`:core:ui` contract test, and because the raw-`.dp` ratchet fails downward as
+well as upward. Both were invisible to the scoped compile and both went red on
+CI. Do not substitute a narrower task list for the gate; if the gate is
+genuinely unavailable, say so explicitly instead of reporting the compile as
+the verification.
+
 When logic changes or tests are affected, run the relevant unit tests. Privacy
 and security slices must include targeted leak/failure checks where practical.
 UI layout changes should include screenshot/device QA when practical, especially
 for Polish/German and 150%/200% font scale.
+
+Deleting or renaming a shared token, symbol or resource is a cross-module
+change: search every module for the old name before finishing, because the
+consumer that breaks is usually not in the module you edited.
 
 Do not claim success if verification failed or was not run.
 
