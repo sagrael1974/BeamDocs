@@ -136,6 +136,7 @@
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Document thumbnail</string>
     <string name="cd_scan_fab">Scan document</string>
+    <string name="scan_action">Scan</string>
     <string name="cd_back_button">Go back</string>
     <string name="cd_share_document">Share document</string>
     <string name="cd_clear_selection">Clear selection</string>

@@ -2,48 +2,46 @@ package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BottomNavLabelPolicyTest {
 
-    private val compactPolicy = BeamUi.adaptivePolicyFor(width = 390.dp, fontScale = 1f)
-    private val extremePolicy = BeamUi.adaptivePolicyFor(width = 390.dp, fontScale = 2f)
-
     @Test
-    fun `labels stay visible when every destination fits`() {
+    fun `four columns are used when every destination fits`() {
         assertEquals(
-            true,
-            shouldShowBottomNavLabels(
-                availableLabelWidth = 52.dp,
-                labelWidths = listOf(30.dp, 40.dp, 48.dp, 45.dp),
-                policy = compactPolicy
+            BottomNavLayout.FourColumns,
+            bottomNavLayoutFor(
+                singleColumnLabelWidth = 52.dp,
+                twoColumnLabelWidth = 110.dp,
+                fullRowLabelWidth = 220.dp,
+                labelWidths = listOf(30.dp, 40.dp, 48.dp, 45.dp)
             )
         )
     }
 
     @Test
-    fun `one oversized label drops the labels for the whole bar instead of clipping`() {
+    fun `two rows retain every label when one does not fit in four columns`() {
         assertEquals(
-            false,
-            shouldShowBottomNavLabels(
-                availableLabelWidth = 52.dp,
-                // "Einstellungen" is the destination that does not fit.
-                labelWidths = listOf(30.dp, 40.dp, 45.dp, 66.dp),
-                policy = compactPolicy
+            BottomNavLayout.TwoByTwo,
+            bottomNavLayoutFor(
+                singleColumnLabelWidth = 52.dp,
+                twoColumnLabelWidth = 110.dp,
+                fullRowLabelWidth = 220.dp,
+                labelWidths = listOf(30.dp, 40.dp, 45.dp, 66.dp)
             )
         )
     }
 
     @Test
-    fun `extreme font scale is icon-priority regardless of measured width`() {
+    fun `full width rows are the labelled fallback at an extreme font scale`() {
         assertEquals(
-            false,
-            shouldShowBottomNavLabels(
-                availableLabelWidth = 200.dp,
-                labelWidths = listOf(10.dp, 10.dp, 10.dp, 10.dp),
-                policy = extremePolicy
+            BottomNavLayout.FullWidthRows,
+            bottomNavLayoutFor(
+                singleColumnLabelWidth = 30.dp,
+                twoColumnLabelWidth = 70.dp,
+                fullRowLabelWidth = 150.dp,
+                labelWidths = listOf(60.dp, 72.dp, 55.dp, 120.dp)
             )
         )
     }
@@ -51,37 +49,34 @@ class BottomNavLabelPolicyTest {
     @Test
     fun `no destinations means nothing to label`() {
         assertEquals(
-            false,
-            shouldShowBottomNavLabels(
-                availableLabelWidth = 200.dp,
-                labelWidths = emptyList(),
-                policy = compactPolicy
+            BottomNavLayout.FullWidthRows,
+            bottomNavLayoutFor(
+                singleColumnLabelWidth = 200.dp,
+                twoColumnLabelWidth = 200.dp,
+                fullRowLabelWidth = 200.dp,
+                labelWidths = emptyList()
             )
         )
     }
 
     @Test
-    fun `narrow items are capped by the selected container width`() {
-        // Slot is wider than the container the label is laid out in, so the cap
-        // and not the slot decides the budget.
+    fun `label budget follows the measured column width`() {
         assertEquals(
-            BeamUi.bottomNavSelectedItemWidth - BeamUi.space6 * 2,
+            100.dp - 12.dp,
             bottomNavLabelAvailableWidth(
                 navPillInnerWidth = 400.dp,
-                destinationCount = 4,
-                useWideItems = false
+                columnCount = 4
             )
         )
     }
 
     @Test
-    fun `wide items use the full slot width`() {
+    fun `two column layout doubles the available label width`() {
         assertEquals(
-            100.dp - BeamUi.space6 * 2,
+            200.dp - 12.dp,
             bottomNavLabelAvailableWidth(
                 navPillInnerWidth = 400.dp,
-                destinationCount = 4,
-                useWideItems = true
+                columnCount = 2
             )
         )
     }
@@ -92,8 +87,7 @@ class BottomNavLabelPolicyTest {
             Dp.Hairline,
             bottomNavLabelAvailableWidth(
                 navPillInnerWidth = 16.dp,
-                destinationCount = 4,
-                useWideItems = true
+                columnCount = 4
             )
         )
     }

@@ -54,6 +54,10 @@ it must not become a second product or UI specification.
   dependencies and delivery order (slice IDs are not execution order). The
   `d. MMM yyyy` date format and current entitlement model stay; application
   changes, the target board and device validation are not implemented/completed.
+- `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md` - synthetic-state visual and
+  QA board for the design-consistency slices. It records the approved target,
+  component/token annotations and responsive stress frame; it is not a gallery
+  of production screenshots.
 - `docs/qa/release-qa-matrix.md` - final release QA matrix for light/dark,
   PL/DE, 360dp-class width, 100/150/200% font scale, core workflows and trust
   smoke.

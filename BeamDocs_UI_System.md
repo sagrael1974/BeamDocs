@@ -32,6 +32,16 @@ and `Folder`; use legacy names only when describing existing code/routes. The
 Foldery bottom-nav destination stays noun-based. The German Foldery root header
 also uses `Ordner`; Polish and English may keep `Organizuj` / `Organize`.
 
+**2026-09-06 design-consistency target (pending implementation):**
+[`docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md`](docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md)
+is the shared visual-state and QA reference for the slices in
+[`docs/codex/DESIGN_CONSISTENCY_PLAN.md`](docs/codex/DESIGN_CONSISTENCY_PLAN.md).
+It supersedes only the conflicting visual directions in
+`docs/design/VISUAL_NORM_ROLLOUT_PLAN.md`, `docs/design/FOLDERS_REDESIGN_PLAN.md`
+and `docs/design/UX_AUDIT_FOLLOWUP_PLAN.md`; their completed work, tests and
+non-conflicting decisions remain valid. It does not supersede the closed
+Settings root IA in `docs/design/SETTINGS_IA_PLAN.md`.
+
 ---
 
 ## Design North Star
@@ -504,16 +514,17 @@ Start / Home:
   pill with four destinations plus a separate right-side `Skanuj` action.
   Only `Start`, `Foldery`, `Ulubione` and `Ustawienia` receive selected
   destination/tab treatment.
-- The bottom shell uses a floating nav pill for destinations and a separate
-  right-side circular Scan button, anchored above the bottom inset. Keep the
-  treatment calm and document-tool-like: no notch, heavy shadow, strong glow,
-  pulse or oversized social-style raised center.
-- Bottom shell geometry is fixed-format: `70dp` shell height, `18dp` outer
-  radius, `50dp` destination target height, `64dp x 44dp` selected destination
-  container and `58dp` Scan visual size. Large-font shell height is `88dp`.
-- Right-side `Skanuj` uses a calm Sage treatment: roughly 52-56dp visible/touch
-  container, a 24-26dp icon and no selected/tab label treatment. The icon can
-  stand alone visually; semantics provide the action name.
+- **Supersedes the earlier icon-only shell fallback.** The bottom shell keeps a
+  floating navigation pill and a separate trailing Scan action, but every one
+  of the four destinations has a visible localized label in its normal layout.
+  Slice 1a owns measured geometry and a responsive all-labelled fallback for
+  narrow/large-text windows; it must not clip labels, shrink type or hide a
+  destination. Keep the treatment calm and document-tool-like: no notch, heavy
+  shadow, strong glow, pulse or oversized social-style raised center.
+- The right-side `Skanuj` action remains separate from destinations and
+  selected-tab treatment. It may become an extended labelled action in the
+  normal composition; responsive measurement, not an arbitrary fixed geometry,
+  decides its final form. Its touch target remains at least 48dp.
 - Tapping right-side `Skanuj` starts normal scan. Long-press opens an anchored
   import menu with `Importuj PDF`; it must not launch import directly. The same
   menu is opened by the custom accessibility action. The menu is transient UI

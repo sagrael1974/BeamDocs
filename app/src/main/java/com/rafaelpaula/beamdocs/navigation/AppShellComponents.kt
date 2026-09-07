@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -44,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -116,63 +114,49 @@ internal fun BeamDocsBottomNavigation(
             importMenuExpanded = false
         }
     }
-    val density = LocalDensity.current
-    val shellHeight = if (density.fontScale >= 1.7f) {
-        BeamUi.bottomNavLargeTextSlotHeight
-    } else {
-        BeamUi.bottomNavSlotHeight
-    }
     Box(
         modifier = modifier
             .fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(shellHeight)
                 .padding(horizontal = BeamUi.space12),
-            contentAlignment = Alignment.Center
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12),
+            horizontalAlignment = Alignment.End
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space10),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BottomNavPill(
-                    selectedDestination = selectedDestination,
-                    onDestinationClick = actions.onDestinationClick,
+            if (gating.showScanAction) {
+                BeamDocsCenterScanAction(
+                    onClick = {
+                        importMenuExpanded = false
+                        actions.onScanClick()
+                    },
+                    onImportMenuRequest = {
+                        if (gating.scanEnabled) importMenuExpanded = !importMenuExpanded
+                    },
+                    importMenuExpanded = importMenuExpanded,
+                    onImportMenuDismiss = { importMenuExpanded = false },
+                    onImportPdfClick = {
+                        importMenuExpanded = false
+                        actions.onImportPdfClick()
+                    },
+                    enabled = gating.scanEnabled,
                     visuals = visuals,
-                    enabled = gating.enabled,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(shellHeight)
+                    modifier = Modifier.heightIn(min = BeamUi.bottomNavScanActionHeight)
                 )
-                if (gating.showScanAction) {
-                    BeamDocsCenterScanAction(
-                        onClick = {
-                            importMenuExpanded = false
-                            actions.onScanClick()
-                        },
-                        onImportMenuRequest = {
-                            if (gating.scanEnabled) {
-                                importMenuExpanded = !importMenuExpanded
-                            }
-                        },
-                        importMenuExpanded = importMenuExpanded,
-                        onImportMenuDismiss = { importMenuExpanded = false },
-                        onImportPdfClick = {
-                            importMenuExpanded = false
-                            actions.onImportPdfClick()
-                        },
-                        enabled = gating.scanEnabled,
-                        visuals = visuals,
-                        modifier = Modifier.size(BeamUi.bottomNavScanSize)
-                    )
-                }
+            } else {
+                // Foldery's empty-root rule hides Scan after its content state
+                // resolves. Keep its slot so that resolution cannot move the
+                // navigation bar upward after the destination is tapped.
+                Spacer(Modifier.height(BeamUi.bottomNavScanActionHeight))
             }
+            BottomNavPill(
+                selectedDestination = selectedDestination,
+                onDestinationClick = actions.onDestinationClick,
+                visuals = visuals,
+                enabled = gating.enabled
+            )
         }
     }
 }
@@ -191,9 +175,6 @@ private fun BottomNavPill(
 ) {
     val palette = BeamColors.current
     val density = LocalDensity.current
-    // Wide items and the label style must match what the item actually renders,
-    // otherwise the fit decision below is measured against the wrong box.
-    val useWideLargeTextItems = density.fontScale >= 1.3f
     val navLabelStyle = MaterialTheme.typography.labelSmall
     val navLabels = bottomDestinations.map { stringResource(it.labelRes) }
     val textMeasurer = rememberTextMeasurer()
@@ -209,10 +190,6 @@ private fun BottomNavPill(
             }
         }
     }
-    val adaptivePolicy = BeamUi.adaptivePolicyFor(
-        width = LocalConfiguration.current.screenWidthDp.dp,
-        fontScale = density.fontScale
-    )
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(percent = 50))
@@ -234,46 +211,21 @@ private fun BottomNavPill(
         contentAlignment = Alignment.Center
     ) {
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight()
+            modifier = Modifier.fillMaxWidth()
         ) {
-            // Labels are measured against the room a destination actually has.
-            // Clipping is a spec violation, so when a label (German
-            // `Einstellungen`) cannot fit, the whole bar falls back to
-            // icon-priority instead of ellipsizing.
-            val showLabels = shouldShowBottomNavLabels(
-                availableLabelWidth = bottomNavLabelAvailableWidth(
-                    navPillInnerWidth = maxWidth,
-                    destinationCount = bottomDestinations.size,
-                    useWideItems = useWideLargeTextItems
-                ),
-                labelWidths = navLabelWidths,
-                policy = adaptivePolicy
+            val layout = bottomNavLayoutFor(
+                singleColumnLabelWidth = bottomNavLabelAvailableWidth(maxWidth, 4),
+                twoColumnLabelWidth = bottomNavLabelAvailableWidth(maxWidth, 2),
+                fullRowLabelWidth = bottomNavLabelAvailableWidth(maxWidth, 1),
+                labelWidths = navLabelWidths
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                bottomDestinations.forEachIndexed { index, destination ->
-                    BeamDocsBottomNavigationItem(
-                        destination = destination,
-                        state = BottomNavItemState(
-                            selected = selectedDestination == destination,
-                            isFirst = index == 0,
-                            isLast = index == bottomDestinations.lastIndex,
-                            showLabel = showLabels,
-                            enabled = enabled
-                        ),
-                        visuals = visuals,
-                        onClick = { onDestinationClick(destination.route) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+            BottomNavDestinationGrid(
+                layout = layout,
+                selectedDestination = selectedDestination,
+                onDestinationClick = onDestinationClick,
+                visuals = visuals,
+                enabled = enabled
+            )
         }
     }
 }
@@ -292,9 +244,53 @@ private data class BottomNavItemState(
     val selected: Boolean,
     val isFirst: Boolean,
     val isLast: Boolean,
-    val showLabel: Boolean,
+    val layout: BottomNavLayout,
     val enabled: Boolean
 )
+
+@Composable
+private fun BottomNavDestinationGrid(
+    layout: BottomNavLayout,
+    selectedDestination: BottomDestination?,
+    onDestinationClick: (String) -> Unit,
+    visuals: BottomNavVisuals,
+    enabled: Boolean
+) {
+    val rows = when (layout) {
+        BottomNavLayout.FourColumns -> listOf(bottomDestinations)
+        BottomNavLayout.TwoByTwo -> bottomDestinations.chunked(2)
+        BottomNavLayout.FullWidthRows -> bottomDestinations.map(::listOf)
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+    ) {
+        rows.forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                row.forEach { destination ->
+                    val index = bottomDestinations.indexOf(destination)
+                    BeamDocsBottomNavigationItem(
+                        destination = destination,
+                        state = BottomNavItemState(
+                            selected = selectedDestination == destination,
+                            isFirst = index == 0,
+                            isLast = index == bottomDestinations.lastIndex,
+                            layout = layout,
+                            enabled = enabled
+                        ),
+                        visuals = visuals,
+                        onClick = { onDestinationClick(destination.route) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun BeamDocsBottomNavigationItem(
@@ -304,7 +300,6 @@ private fun BeamDocsBottomNavigationItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val useWideLargeTextItems = LocalDensity.current.fontScale >= 1.3f
     val contentColor = if (state.selected) visuals.selectedContentColor else visuals.inactiveContentColor
     val selectedContainerColor by animateColorAsState(
         targetValue = if (state.selected) visuals.selectedContainerColor else Color.Transparent,
@@ -312,31 +307,42 @@ private fun BeamDocsBottomNavigationItem(
         label = "bottomNavSelectedContainer"
     )
     val label = stringResource(destination.labelRes)
-    Column(
+    val isRow = state.layout == BottomNavLayout.FullWidthRows
+    val itemContentModifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = BeamUi.bottomNavSelectedItemHeight)
+        .clip(bottomNavItemPressShape(isFirst = state.isFirst, isLast = state.isLast))
+        .background(selectedContainerColor)
+        .selectable(
+            selected = state.selected,
+            onClick = onClick,
+            enabled = state.enabled,
+            role = Role.Tab
+        )
+        .padding(horizontal = BeamUi.space6, vertical = BeamUi.space4)
+    if (isRow) {
+        Row(
+            modifier = modifier.then(itemContentModifier),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            Icon(
+                imageVector = if (state.selected) destination.activeIcon else destination.icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(BeamUi.bottomNavIconSize)
+            )
+            BottomNavDestinationLabel(label, contentColor, state.selected, maxLines = 2)
+        }
+    } else {
+        Column(
         modifier = modifier
-            .fillMaxHeight()
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Column(
-            modifier = (if (useWideLargeTextItems) {
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = BeamUi.space4)
-            } else {
-                Modifier.width(BeamUi.bottomNavSelectedItemWidth)
-            })
-                .heightIn(min = BeamUi.bottomNavSelectedItemHeight)
-                .clip(bottomNavItemPressShape(isFirst = state.isFirst, isLast = state.isLast))
-                .background(selectedContainerColor)
-                .selectable(
-                    selected = state.selected,
-                    onClick = onClick,
-                    enabled = state.enabled,
-                    role = Role.Tab
-                )
-                .padding(horizontal = BeamUi.space6, vertical = BeamUi.space4),
+            modifier = itemContentModifier,
             horizontalAlignment = Alignment.CenterHorizontally,
             // The pill has a min height, so without the centered alignment the
             // slack lands entirely below the content and the icon rides high.
@@ -344,26 +350,30 @@ private fun BeamDocsBottomNavigationItem(
         ) {
             Icon(
                 imageVector = if (state.selected) destination.activeIcon else destination.icon,
-                // Icon-priority fallback: with the label hidden the icon is the
-                // only thing left, so it has to name the destination itself.
-                contentDescription = if (state.showLabel) null else label,
+                contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(
-                    if (state.showLabel) BeamUi.bottomNavIconSize else BeamUi.bottomNavIconOnlySize
-                )
+                modifier = Modifier.size(BeamUi.bottomNavIconSize)
             )
-            if (state.showLabel) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (state.selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            BottomNavDestinationLabel(label, contentColor, state.selected, maxLines = 2)
         }
     }
+    }
+}
+
+@Composable
+private fun BottomNavDestinationLabel(
+    label: String,
+    contentColor: Color,
+    selected: Boolean,
+    maxLines: Int
+) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        color = contentColor,
+        maxLines = maxLines
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -381,6 +391,7 @@ private fun BeamDocsCenterScanAction(
     val palette = BeamColors.current
     val haptic = LocalHapticFeedback.current
     val scanDocumentLabel = stringResource(CoreUiR.string.cd_scan_fab)
+    val scanActionLabel = stringResource(CoreUiR.string.scan_action)
     val importPdfLabel = stringResource(CoreUiR.string.import_pdf)
     val importItemFocusRequester = remember { FocusRequester() }
     LaunchedEffect(importMenuExpanded) {
@@ -394,8 +405,8 @@ private fun BeamDocsCenterScanAction(
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
-                .size(BeamUi.bottomNavScanSize)
-                .clip(CircleShape)
+                .heightIn(min = BeamUi.bottomNavScanActionHeight)
+                .clip(RoundedCornerShape(BeamRadius.compactAction))
                 .combinedClickable(
                     enabled = enabled,
                     role = Role.Button,
@@ -417,29 +428,34 @@ private fun BeamDocsCenterScanAction(
                         )
                     }
                 }
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            visuals.scanTopColor.copy(alpha = containerAlpha),
-                            visuals.scanBottomColor.copy(alpha = containerAlpha)
-                        )
-                    )
-                )
+                .background(visuals.scanContainerColor.copy(alpha = containerAlpha))
                 .border(
                     BorderStroke(
                         BeamUi.borderHairline,
                         palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.46f else 0.30f)
                     ),
-                    CircleShape
+                    RoundedCornerShape(BeamRadius.compactAction)
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = BeamIcons.Scan,
-                contentDescription = null,
-                tint = palette.bottomNavScanContent.copy(alpha = contentAlpha),
-                modifier = Modifier.size(BeamUi.bottomNavScanIconSize)
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = BeamUi.space12),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = BeamIcons.Scan,
+                    contentDescription = null,
+                    tint = palette.bottomNavScanContent.copy(alpha = contentAlpha),
+                    modifier = Modifier.size(BeamUi.bottomNavScanIconSize)
+                )
+                Text(
+                    text = scanActionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.bottomNavScanContent.copy(alpha = contentAlpha)
+                )
+            }
         }
         BeamDropdownMenu(
             expanded = importMenuExpanded && enabled,
@@ -496,7 +512,10 @@ internal fun BottomShellSlot(
             gating = BottomNavGating(
                 enabled = navigationActive,
                 scanEnabled = navigationActive && gating.scanEnabled,
-                showScanAction = navigationActive && gating.showScanAction
+                // Keep the same measured footprint under selection mode. The
+                // whole inactive layer has no touch or accessibility focus via
+                // selectionLayer, while its Scan slot prevents list jumps.
+                showScanAction = gating.showScanAction
             ),
             importMenuDismissKey = importMenuDismissKey,
             modifier = Modifier.selectionLayer(active = navigationActive)
@@ -526,16 +545,14 @@ private fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
         selectedContainerColor = palette.bottomNavSelectedContainer,
         selectedContentColor = palette.bottomNavSelectedContent,
         inactiveContentColor = palette.bottomNavContent,
-        scanTopColor = palette.bottomNavScanTop,
-        scanBottomColor = palette.bottomNavScanBottom
+        scanContainerColor = palette.bottomNavScanTop
     )
 
 private data class BottomNavVisuals(
     val selectedContainerColor: Color,
     val selectedContentColor: Color,
     val inactiveContentColor: Color,
-    val scanTopColor: Color,
-    val scanBottomColor: Color
+    val scanContainerColor: Color
 )
 
 private val bottomDestinations = listOf(

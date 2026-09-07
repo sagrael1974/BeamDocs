@@ -129,6 +129,7 @@
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Dokumenten-Vorschau</string>
     <string name="cd_scan_fab">Dokument scannen</string>
+    <string name="scan_action">Scannen</string>
     <string name="cd_back_button">Zurückgehen</string>
     <string name="cd_share_document">Dokument teilen</string>
     <string name="cd_clear_selection">Auswahl aufheben</string>

@@ -669,13 +669,8 @@ object BeamUi {
     // the pill, the tint and the thicker active glyph; growing the icon on top
     // of that only made the row look unevenly sized.
     val bottomNavIconSize = iconLg
-    // Icon-priority rows have no label to budget for, so the glyph can grow to
-    // stay proportional to the 58dp scan action. It must not be used when the
-    // label shows: icon + gap + label would exactly fill the 60dp slot and the
-    // label would clip as soon as the font scale rises above 1.0.
-    val bottomNavIconOnlySize = 28.dp
-    val bottomNavScanSize = 58.dp
-    val bottomNavScanIconSize = iconLg + 1.dp
+    val bottomNavScanActionHeight = minTouchTarget
+    val bottomNavScanIconSize = iconLg
     val topLevelBottomShellListPadding = space24
 
     fun topLevelScrollableBottomPadding(adaptivePolicy: AdaptivePolicy): Dp =

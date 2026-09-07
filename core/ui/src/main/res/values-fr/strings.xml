@@ -133,6 +133,7 @@
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Vignette du document</string>
     <string name="cd_scan_fab">Scanner le document</string>
+    <string name="scan_action">Scanner</string>
     <string name="cd_back_button">Retour</string>
     <string name="cd_share_document">Partager le document</string>
 

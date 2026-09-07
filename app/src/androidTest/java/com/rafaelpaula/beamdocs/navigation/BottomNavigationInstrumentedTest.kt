@@ -54,15 +54,9 @@ class BottomNavigationInstrumentedTest {
 
     private fun string(id: Int): String = composeRule.activity.getString(id)
 
-    /**
-     * A destination is identifiable either way the bar can draw it. When the four labels do not fit
-     * - a wider language, a larger font scale, a narrower screen - the bar drops to icons and moves
-     * the label onto the icon's description. Asserting on the text alone would call that deliberate
-     * fallback a failure, which is what it did here on a Polish device.
-     */
     private fun assertDestinationVisible(label: String) {
         composeRule
-            .onAllNodes(hasText(label) or hasContentDescription(label))
+            .onAllNodes(hasText(label))
             .onFirst()
             .assertIsDisplayed()
     }
@@ -77,8 +71,7 @@ class BottomNavigationInstrumentedTest {
         assertDestinationVisible(foldersLabel)
         assertDestinationVisible(favoritesLabel)
         assertDestinationVisible(settingsLabel)
-        // The scan action carries no label of its own - it is an icon with a description, and that
-        // description is the whole of what a screen reader gets.
+        composeRule.onNodeWithText(string(CoreUiR.string.scan_action)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(scanDescription).assertIsDisplayed()
     }
 

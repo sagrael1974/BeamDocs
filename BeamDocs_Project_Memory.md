@@ -126,6 +126,15 @@ Current product decisions:
   button wired to the existing ML Kit scan start path, not a route or tab. The
   anchored import menu is part of that Scan action; the import coach mark
   remains a later shell slice.
+- **2026-09-06 design-consistency target, pending implementation:** the shell
+  must visibly label all four destinations in its normal composition; an
+  icon-only destination fallback is superseded. Slice 1a owns the measured,
+  all-labelled narrow/large-text fallback and must preserve the existing route,
+  selected-origin and Scan/import contracts. The synthetic visual states and
+  QA matrix live in `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md`; the
+  delivery plan is `docs/codex/DESIGN_CONSISTENCY_PLAN.md`. This does not
+  reopen the closed Settings root IA, current entitlement model or any
+  privacy/security behavior.
 - Home/Start production baseline from 2026-07-05 uses a vertical recent
   documents list, not a horizontal carousel. The carousel experiment and its
   test were removed in commit `1f321d77`; reintroducing a carousel requires a
