@@ -1409,9 +1409,11 @@ na ekranie Foldery łamie się na „Przypomnieni / a". To slice Foldery, nie 7.
 ### Slice 3 — przeniesienie bez zmian wizualnych
 
 22. Detail: pierwsza strona podglądu, przejście z miniatury, zoom, komunikat
-    błędu. Pełny ekran: stronicowanie, wskaźnik strony, obrót, zoom.
-    Kryterium: żadnej różnicy wobec `28d77156`. Do zaliczenia razem ze
-    Slice 3b.
+    błędu, licznik stron, obrót urządzenia. Kryterium: żadnej różnicy wobec
+    `28d77156`. **Zaliczone 2026-09-07 na A065.** Pełnoekranowy
+    `PdfViewerScreen` niesprawdzalny — `Routes.pdfViewer(id)` nie ma żadnego
+    wywołania w bazie kodu, więc trasa jest zarejestrowana, ale nieosiągalna
+    z UI. Stan sprzed tego slice'u.
 
 Poza zakresem tej listy: kontrasty są przypięte w
 `LightModePaletteContractTest`, a logiki Smart Slice 5 nie ruszał — punkt 10
@@ -1620,9 +1622,16 @@ jednostkowe wszystkich modułów + kompilacja `androidTest`).
 `git diff --cached --check` czysty. Bramki architektury (`:app:test`) przeszły
 bez nowego wpisu w baseline split-package.
 
-Kontrola urządzeniowa: **niewykonana**. Slice jest przeniesieniem bez zmian
-wizualnych, ale kryterium odbioru brzmi „Detail i pełnoekranowy podgląd
-wyglądają i zachowują się dokładnie tak jak przed przeniesieniem” — to sprawdza
-się na sprzęcie. Punkty: pierwsza strona w Detail, przejście z miniatury,
-stronicowanie w pełnym ekranie, gest zoom, wskaźnik strony, obrót strony,
-stan błędu. Do zaliczenia razem ze Slice 3b.
+Kontrola urządzeniowa: **wykonana 2026-09-07 na A065**, zaliczona. Punkt 22
+w §10. Detail wygląda i zachowuje się tak jak przed przeniesieniem.
+
+Dwie obserwacje z przebiegu, żadna nie jest regresją tego slice'u:
+
+- Pełnoekranowy `PdfViewerScreen` jest **nieosiągalny z UI**. Trasa
+  `pdfViewer/{id}` jest zarejestrowana w `DocumentWorkspaceDestinations.kt`,
+  ale `Routes.pdfViewer(id)` nie ma żadnego wywołania w całej bazie kodu.
+  Z dwóch konsumentów wspólnej powierzchni na urządzeniu sprawdzalny jest
+  tylko Detail.
+- Podgląd w orientacji poziomej renderuje stronę jako miniaturę w szerokim
+  pustym pasie. Układ odlożony do czasu wdrożenia planu (§6); kontrast
+  strony wobec tła zostaje w Slice 3b.
