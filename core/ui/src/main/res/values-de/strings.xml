@@ -64,8 +64,8 @@
     <string name="detail_file_type">Typ</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">Dateigr&#246;&#223;e</string>
-    <string name="document_added_date">Hinzugef&#252;gt: %1$s</string>
-    <string name="document_date">Dokumentdatum: %1$s</string>
+    <string name="document_added_date">Hinzugef&#252;gt %1$s</string>
+    <string name="document_date">vom %1$s</string>
     <string name="sort_document_date_desc">Dokumentdatum: neueste zuerst</string>
     <string name="sort_document_date_asc">Dokumentdatum: &#228;lteste zuerst</string>
     <string name="post_scan_review_short_title">Dokument prüfen</string>
@@ -85,10 +85,6 @@
     <string name="delete">Löschen</string>
     <string name="action_delete">Löschen</string>
     <plurals name="page_count">
-        <item quantity="one">%d Seite</item>
-        <item quantity="other">%d Seiten</item>
-    </plurals>
-    <plurals name="cd_page_count">
         <item quantity="one">%d Seite</item>
         <item quantity="other">%d Seiten</item>
     </plurals>

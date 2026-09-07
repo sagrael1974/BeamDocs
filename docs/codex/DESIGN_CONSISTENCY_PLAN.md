@@ -703,6 +703,9 @@ signed copy/original, long folder names, all status combinations, no thumbnail,
 **Done when:** long names and dates stay readable on every list. This commit
 changes no sorting.
 
+**Wykonany 2026-09-06** na `codex/design-card`; raport w §11, otwarte kryteria
+urządzeniowe w §10.
+
 ### Slice 8 — sorting logic and missing dates
 
 - Home keeps its ordering by date added; only the header becomes
@@ -1081,7 +1084,7 @@ a pass.
 | Stage / proposed branch | Slices in execution order | Dependency / release checkpoint |
 | --- | --- | --- |
 | A · `codex/design-foundations` | 0, 1 | Board and owner decisions are recorded in section 11; Slice 1's token, contrast and shared-sheet work is implemented (section 8). This branch also contains the independent Foldery slice below. |
-| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. Slice 5 is implemented (section 9); Slice 7 is pending. |
+| B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. Slice 5 is implemented (section 9); slice 7 is implemented (section 14). |
 | C · `codex/design-navigation` | 1a, 2, 6 | A only technically; deliver after B to keep review focused. Labelled shell, measured bars and reachable document actions. |
 | D · `codex/design-ocr-output` | 16 | A only; high-priority reproduced defect. Does not wait for shared PDF work. |
 | Standalone Foldery · `codex/design-foundations` | 11 + Foldery dot from 12 | Implemented on the current shell/tokens; automated checks passed, device visual QA open. |
@@ -1279,7 +1282,7 @@ Niewykonane w tym slice (świadomie):
   które już mówią „Propozycja nazwy dokumentu · Sprawdź". Skrócenie do jednego
   zdania z planu wymagałoby nowych wartości w ośmiu lokalizacjach i należy do
   slice'u kopii, nie do zmiany układu.
-- Slice 7 (jedna karta dokumentu) — druga pozycja stage B, otwarta.
+- Slice 7 (jedna karta dokumentu) — druga pozycja stage B, wykonana, §11.
 
 Kroki tej kontroli są w §10.
 
@@ -1347,9 +1350,50 @@ czarny obraz — używać `uiautomator dump` albo zdjęcia.
 14. Teksty pomocnicze listy dokumentów (pusty stan po filtrze, podpowiedź
     porządkowania, podpowiedź OCR) — bez alphy, wyraźnie czytelne w jasnym motywie.
 
+### Slice 7 — przebieg 2026-09-06 na A065 (Android 16, 1080×2412, 420 dpi)
+
+Wykonane na `codex/design-card`, commit `8507021c`, build `:app:installDebug`.
+Ciemny motyw. Warianty: 411 dp i 320 dp (`wm size 840x2412`), skala 100/150/200%,
+DE i PL (język przełączany w Ustawieniach aplikacji — systemowe
+`cmd locale set-app-locales` nie działa, bo aplikacja ma własne ustawienie
+języka). Stan urządzenia przywrócony: `font_scale 1.0`, `wm size reset`,
+język „System (Standard)".
+
+15. **Zaliczone.** Tytuł na dwie linie z wielokropkiem na końcu przy 100%, 150%
+    i 200%. „20260128 094254 Aenderungsbescheid" i „BavariaDirekt Versicherung
+    AG.bdpdf - signiert" łamią się na dwie linie zamiast tracić środek.
+16. **Zaliczone w obu językach.** Na 320 dp DE i PL żadna data nie została
+    ucięta; liczba stron schodzi do drugiej linii. Obie etykiety sprawdzone:
+    „vom 10. Dez. 2025" / „z dnia 10. gru 2025" oraz „Hinzugefügt 6. Sept.
+    2026" / „Dodano 6. wrz 2026". Pomiar działa w obie strony: na pełnej
+    szerokości PL mieści „z dnia 10. gru 2025 · 5 stron" w jednej linii, a
+    dłuższy niemiecki odpowiednik na tej samej karcie rozdziela się na dwie.
+17. **Zaliczone.** Przy 200% data zawija się na dwie linie, liczba stron zawsze
+    pod nią, nic nie jest przycięte, a ostatnia karta listy stoi w całości nad
+    paskiem nawigacji.
+18. **Częściowo.** Folder bez pojemnika jest czytelny (sprawdzone: „Arbeit",
+    „Versicherungen", „Nieprzypisane"). Bursztynowego stanu **nie dało się
+    odtworzyć** — na urządzeniu jest jeden dokument bez folderu i został
+    dodany dzisiaj, więc próg trzech dni nie jest spełniony. Warunek pokrywa
+    `DocumentCardTest`; wygląd bursztynowej wersji pozostaje niesprawdzony na
+    sprzęcie. Odtworzenie wymagałoby przestawienia zegara urządzenia, co rusza
+    planowanie przypomnień — do zrobienia świadomie, nie mimochodem.
+19. **Zaliczone.** Ta sama karta na Start, w folderze „Arbeit", w Ulubionych, w
+    wynikach wyszukiwania i na liście terminów. W Ulubionych gwiazdka jest
+    poprawnie nieobecna (`FavoritesList`), pigułka podpisu i przypomnienia
+    zostają.
+20. **Zaliczone** (drzewo dostępności, nie TalkBack „na ucho"). `uiautomator
+    dump` pokazuje wartości wprost: „z dnia 10. gru 2025 · 5 stron" jako jeden
+    tekst w wariancie jednoliniowym oraz „Dodano 5. wrz 2026" + „2 strony" jako
+    dwa teksty w wariancie spiętrzonym. Nic nie jest ukryte za
+    `clearAndSetSemantics`.
+
+Poza slice'em 7, zauważone przy okazji: na 320 dp w PL skrót „Przypomnienia"
+na ekranie Foldery łamie się na „Przypomnieni / a". To slice Foldery, nie 7.
+
 ### Foldery
 
-15. Pusty i pełny ekran, skróty z licznikami, brak kropki przypomnień, jedna
+21. Pusty i pełny ekran, skróty z licznikami, brak kropki przypomnień, jedna
     kolumna skrótów od 150%, nagłówki grup tylko przy obu grupach, swipe →
     Options, zaznaczanie.
 
@@ -1449,3 +1493,60 @@ Do decyzji Rafaela: `BeamDocs_UI_System.md` mówi, że akcja zbiorcza
 przeniesienia ma brzmieć `Przenieś do folderu`, a wysyłany polski zasób to
 `Przenieś`. Rozbieżność jest wcześniejsza niż ten slice i nie ruszałem jej,
 bo etykiety i tak się teraz zawijają.
+
+## 14. Raport wykonania — Slice 7 (jedna karta dokumentu), 2026-09-06
+
+Zakres: tytuł, linia daty i liczby stron oraz informacja o folderze na wspólnej
+karcie dokumentu. Bez zmian sortowania, miniatur, menu karty, zaznaczania i
+wartości dat. Implementacja na `codex/design-card`, baza `4f43a18a`.
+
+Wykonano:
+- [x] Tytuł na dwie linie z wielokropkiem na końcu przy każdej skali czcionki.
+  `MiddleEllipsis` znika — to on ukrywał środek podobnych nazw plików, czyli
+  dokładnie tę część, która je odróżnia.
+- [x] Linia metadanych jest **mierzona**. Data i liczba stron dzielą jedną linię,
+  dopóki się mieszczą; gdy się nie mieszczą, liczba stron schodzi niżej, a data
+  zachowuje wszystkie znaki. Wcześniej data dostawała wielokropek, żeby liczba
+  stron utrzymała się w rzędzie.
+- [x] Ścieżka dużego tekstu (`useLargeTextRows`, od 170%) zawsze układa oba
+  elementy pionowo i pozwala dacie się zawinąć, zamiast trzymać jedną linię
+  z wielokropkiem.
+- [x] Liczba stron jest widocznym tekstem („5 stron") zamiast ikony stosu z
+  liczbą i osobnym opisem dla TalkBack. `cd_page_count` straciło jedynego
+  konsumenta i zostało usunięte z ośmiu lokalizacji; `clearAndSetSemantics`
+  z tego wiersza zniknieło.
+- [x] Etykiety daty skrócone: `document_date` → „z dnia %1$s",
+  `document_added_date` → „Dodano %1$s", plus siedem pozostałych lokalizacji.
+  Klucze bez zmian; obie wartości są używane wyłącznie na karcie. Decyzja
+  Rafaela z tej sesji — sam układ nie mieści „Data dokumentu: 5. mar 2026"
+  na 320 dp.
+- [x] Folder dokumentu przypisanego czyta się jako spokojna informacja: ikona i
+  nazwa, bez pojemnika i obwódki. To nie jest filtr ustawiony przez
+  użytkownika.
+- [x] `isUnfiledAttention` **przeżywa** w całości: próg trzech dni, bursztynowy
+  pojemnik i obwódka. To stan dokumentu, nie dekoracja, i nie jest komunikowany
+  samym kolorem.
+
+Nie ruszone: `DocumentCardPresentation`, menu karty, miniatura i jej kontrakt
+76 dp, markery przypomnienia/podpisu/ulubionych, `DocumentsListStreams.sortedFor`
+(sortowanie to slice 8), wartości i format dat.
+
+Reguła jako funkcja czysta: `documentMetaFitsOneLine(measuredWidthPx,
+availableWidthPx, allowDateWrap)`. `:feature:document` ma testy JVM, a nie
+Compose, więc inaczej „liczba stron ustępuje dacie" byłoby komentarzem, nie
+asercją. Dowód czerwieni: podmiana ciała na `true` (stary układ — zawsze jedna
+linia) wywraca 3 z 5 nowych przypadków.
+
+Weryfikacja: `codex_check.ps1 -Mode kotlin` i `-Mode ui` — obie zielone.
+`git diff --check` czysty. Sufit `MaxRawDimensionLiterals` obniżony do 112
+(zniknęło surowe `16.dp` przy ikonie stosu stron).
+
+Po rebase na `main` z 2026-09-07: przed rebase slice mierzył 114 → 113, ale
+Slice 1a niezależnie zbił ten sam licznik do 113, więc na scalonej bazie
+wychodzi 112. To były dwa niezależne spadki, nie jeden policzony dwa razy.
+
+Kontrola urządzeniowa **wykonana 2026-09-06 na A065**: punkty 15, 16, 17, 19
+ i 20 zaliczone, punkt 18 częściowo (bursztynowy stan nieodtwarzalny z danymi na
+tym urządzeniu). Przebieg i warianty: §10.
+
+Commit: `8507021c`.

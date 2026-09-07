@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -18,17 +19,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -56,7 +59,7 @@ internal fun DocumentMetadataIndicators(
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        DocumentFolderInfoPill(
+        DocumentFolderInfo(
             folderName = folderName,
             isUnfiledAttention = isUnfiled && unfiledNeedsAttention
         )
@@ -70,6 +73,12 @@ internal fun DocumentMetadataIndicators(
     }
 }
 
+/**
+ * The date and the page count of one document.
+ *
+ * The date is the identifying half, so it never loses characters to the page count: when the two
+ * do not fit on one line the count moves to a second line instead.
+ */
 @Composable
 internal fun DocumentDateAndPageRow(
     formattedDate: String,
@@ -78,103 +87,117 @@ internal fun DocumentDateAndPageRow(
     allowDateWrap: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val pageCountDescription = pluralStringResource(R.plurals.cd_page_count, pageCount, pageCount)
+    val dateText = stringResource(
+        if (isDocumentDate) R.string.document_date else R.string.document_added_date,
+        formattedDate
+    )
+    val pageText = pluralStringResource(R.plurals.page_count, pageCount, pageCount)
     val metadataColor = MaterialTheme.colorScheme.onSurfaceVariant
-    if (allowDateWrap) {
-        Column(
-            modifier = modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-        ) {
+    val metadataStyle = BeamType.cardMeta
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val singleLineText = dateText + DOCUMENT_META_SEPARATOR + pageText
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val staysOnOneLine = remember(singleLineText, metadataStyle, density, constraints.maxWidth) {
+            documentMetaFitsOneLine(
+                measuredWidthPx = textMeasurer.measure(
+                    text = AnnotatedString(singleLineText),
+                    style = metadataStyle,
+                    maxLines = 1,
+                    softWrap = false
+                ).size.width,
+                availableWidthPx = constraints.maxWidth,
+                allowDateWrap = allowDateWrap
+            )
+        }
+        if (staysOnOneLine) {
             Text(
-                text = stringResource(if (isDocumentDate) R.string.document_date else R.string.document_added_date, formattedDate),
-                style = BeamType.cardMeta,
+                text = singleLineText,
+                style = metadataStyle,
+                color = metadataColor,
+                maxLines = 1
+            )
+            return@BoxWithConstraints
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
+            Text(
+                text = dateText,
+                style = metadataStyle,
+                color = metadataColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = pageText,
+                style = metadataStyle,
                 color = metadataColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            DocumentPageCountMeta(
-                pageCount = pageCount,
-                pageCountDescription = pageCountDescription,
-                metadataColor = metadataColor
-            )
         }
-        return
-    }
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = stringResource(if (isDocumentDate) R.string.document_date else R.string.document_added_date, formattedDate),
-            style = BeamType.cardMeta,
-            color = metadataColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
-        )
-        Text(
-            text = " \u00B7 ",
-            style = BeamType.cardMeta,
-            color = metadataColor
-        )
-        DocumentPageCountMeta(
-            pageCount = pageCount,
-            pageCountDescription = pageCountDescription,
-            metadataColor = metadataColor
-        )
     }
 }
 
-@Composable
-private fun DocumentPageCountMeta(
-    pageCount: Int,
-    pageCountDescription: String,
-    metadataColor: Color
-) {
-    Row(
-        modifier = Modifier.clearAndSetSemantics {
-            contentDescription = pageCountDescription
-        },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = BeamIcons.PagesStack,
-            contentDescription = null,
-            tint = metadataColor,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(Modifier.width(BeamUi.space4))
-        Text(
-            text = pageCount.toString(),
-            style = BeamType.cardMeta,
-            color = metadataColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            softWrap = false
-        )
-    }
-}
+/**
+ * Whether the date and the page count share one metadata line.
+ *
+ * `allowDateWrap` is the large-text path: there the two always stack, because a date that has to
+ * wrap must not compete with the count for the same line. An unmeasured width (0) stacks too, so a
+ * card that has not been laid out yet never renders a clipped single line.
+ */
+internal fun documentMetaFitsOneLine(
+    measuredWidthPx: Int,
+    availableWidthPx: Int,
+    allowDateWrap: Boolean
+): Boolean = !allowDateWrap && availableWidthPx > 0 && measuredWidthPx <= availableWidthPx
 
+/** Separates the date from the page count on the shared metadata line. */
+internal const val DOCUMENT_META_SEPARATOR = " \u00B7 "
+
+/**
+ * The folder of one document. Filed documents read as calm information - an icon and a name, no
+ * container, because the folder is not a filter the user set. The amber treatment is reserved for
+ * `isUnfiledAttention`, which is a document state and keeps its own shape as well as its colour.
+ */
 @Composable
-private fun DocumentFolderInfoPill(
+private fun DocumentFolderInfo(
     folderName: String,
     isUnfiledAttention: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    DocumentMetadataPill(
-        leadingIcon = BeamIcons.Folder,
-        contentDescription = folderName,
-        text = folderName,
-        containerColor = if (isUnfiledAttention) palette.warningCont else palette.folderChipContainer,
-        contentColor = if (isUnfiledAttention) palette.warning else palette.folderChipContent,
-        borderColor = if (isUnfiledAttention) {
-            palette.warning.copy(alpha = if (palette.isDark) 0.48f else 0.36f)
-        } else {
-            palette.documentPillBorder
-        },
-        modifier = modifier
-    )
+    if (isUnfiledAttention) {
+        DocumentMetadataPill(
+            leadingIcon = BeamIcons.Folder,
+            contentDescription = folderName,
+            text = folderName,
+            containerColor = palette.warningCont,
+            contentColor = palette.warning,
+            borderColor = palette.warning.copy(alpha = if (palette.isDark) 0.48f else 0.36f),
+            modifier = modifier
+        )
+        return
+    }
+    val infoColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = modifier.heightIn(min = BeamUi.documentMetadataItemMinHeight),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = BeamIcons.Folder,
+            contentDescription = null,
+            tint = infoColor,
+            modifier = Modifier.size(BeamUi.documentChipIcon)
+        )
+        Spacer(Modifier.width(BeamUi.space4))
+        Text(
+            text = folderName,
+            style = BeamType.caption,
+            color = infoColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 @Composable

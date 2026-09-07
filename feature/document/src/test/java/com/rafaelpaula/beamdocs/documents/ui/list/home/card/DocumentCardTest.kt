@@ -33,6 +33,61 @@ class DocumentCardTest {
     }
 
     @Test
+    fun `date and page count share one line while they fit`() {
+        assertTrue(
+            documentMetaFitsOneLine(
+                measuredWidthPx = 300,
+                availableWidthPx = 320,
+                allowDateWrap = false
+            )
+        )
+    }
+
+    @Test
+    fun `an exactly fitting metadata line stays on one line`() {
+        assertTrue(
+            documentMetaFitsOneLine(
+                measuredWidthPx = 320,
+                availableWidthPx = 320,
+                allowDateWrap = false
+            )
+        )
+    }
+
+    @Test
+    fun `the page count drops to a second line instead of truncating the date`() {
+        assertFalse(
+            documentMetaFitsOneLine(
+                measuredWidthPx = 321,
+                availableWidthPx = 320,
+                allowDateWrap = false
+            )
+        )
+    }
+
+    @Test
+    fun `the large text path always stacks the metadata`() {
+        assertFalse(
+            documentMetaFitsOneLine(
+                measuredWidthPx = 10,
+                availableWidthPx = 320,
+                allowDateWrap = true
+            )
+        )
+    }
+
+    @Test
+    fun `an unmeasured card stacks rather than clipping a single line`() {
+        assertFalse(
+            documentMetaFitsOneLine(
+                measuredWidthPx = 10,
+                availableWidthPx = 0,
+                allowDateWrap = false
+            )
+        )
+    }
+
+    @Test
     fun `fresh unfiled document stays neutral`() {
         val document = document(createdAtMillis = NOW - days(2), folderId = null)
 
