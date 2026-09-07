@@ -1538,8 +1538,12 @@ asercją. Dowód czerwieni: podmiana ciała na `true` (stary układ — zawsze j
 linia) wywraca 3 z 5 nowych przypadków.
 
 Weryfikacja: `codex_check.ps1 -Mode kotlin` i `-Mode ui` — obie zielone.
-`git diff --check` czysty. Sufit `MaxRawDimensionLiterals` obniżony 114 → 113
-(zniknieło surowe `16.dp` przy ikonie stosu stron).
+`git diff --check` czysty. Sufit `MaxRawDimensionLiterals` obniżony do 112
+(zniknęło surowe `16.dp` przy ikonie stosu stron).
+
+Po rebase na `main` z 2026-09-07: przed rebase slice mierzył 114 → 113, ale
+Slice 1a niezależnie zbił ten sam licznik do 113, więc na scalonej bazie
+wychodzi 112. To były dwa niezależne spadki, nie jeden policzony dwa razy.
 
 Kontrola urządzeniowa **wykonana 2026-09-06 na A065**: punkty 15, 16, 17, 19
  i 20 zaliczone, punkt 18 częściowo (bursztynowy stan nieodtwarzalny z danymi na
