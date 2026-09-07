@@ -340,6 +340,32 @@ prevent.
 - A branch that is merged or abandoned gets deleted, locally and on `origin`.
   Keep a superseded line of work as `archive/codex/<original-name>`.
 
+### Stacked PRs
+
+A stacked PR is one whose base is another `codex/*` branch rather than `main`.
+It exists so a dependent slice can be reviewed on its own diff while its parent
+is still open.
+
+- **Retarget the child to `main` before merging the parent**, as part of
+  preparing that merge, not as a step decided afterwards:
+
+  ```
+  gh pr edit <child> --base main
+  gh pr merge <parent> --merge --delete-branch
+  ```
+
+- GitHub does **not** retarget a child when its base branch is deleted - it
+  closes the child. A closed PR can be neither reopened nor retargeted once its
+  base is gone (`Cannot change the base branch of a closed pull request`), so
+  the branch has to be resubmitted under a new number and the old one stays in
+  the history as a dead entry. This cost a PR on 2026-09-03 and again on
+  2026-09-07; assume nothing else about the behaviour.
+- Merging a child that still points at the parent branch merges it **into that
+  branch, not into `main`** - quietly, with a green result. Check
+  `gh pr view <n> --json baseRefName` before every merge.
+- After the parent lands, the child's commit list should shrink to only its own
+  commits. If it does not, it was never rebased onto the parent's tip.
+
 ## Final Response
 
 Keep the final response concise and useful. Include:
