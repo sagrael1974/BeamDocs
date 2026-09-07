@@ -56,10 +56,10 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewer
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailSigningState
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
 /**
  * The detail screen once the document has loaded: the shared PDF viewer, the OCR

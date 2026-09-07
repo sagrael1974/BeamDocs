@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.OcrPanelPosition
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
 /**
  * Entry point for the future document workspace. It deliberately accepts PDF

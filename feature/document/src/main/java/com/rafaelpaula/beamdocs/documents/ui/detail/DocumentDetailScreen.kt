@@ -57,10 +57,10 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailSucces
 import com.rafaelpaula.beamdocs.documents.ui.detail.sheets.DocumentDetailOverlays
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerBackResult
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

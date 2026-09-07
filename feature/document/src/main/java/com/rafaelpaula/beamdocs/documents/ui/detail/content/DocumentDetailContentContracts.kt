@@ -7,7 +7,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailOverlayState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailSigningState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
 /** What the loaded detail screen draws. */
 @Stable

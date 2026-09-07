@@ -51,6 +51,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import kotlinx.coroutines.launch
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceContent
 
 @Composable
 fun DocumentDetailRoute(

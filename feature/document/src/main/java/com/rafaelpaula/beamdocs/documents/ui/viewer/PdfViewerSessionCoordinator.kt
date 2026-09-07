@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageScrollRequest
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
 /**
  * One session owner for one viewer route. Its Hilt ViewModel scope is consumed only by

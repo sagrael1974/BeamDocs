@@ -1397,6 +1397,13 @@ na ekranie Foldery łamie się na „Przypomnieni / a". To slice Foldery, nie 7.
     kolumna skrótów od 150%, nagłówki grup tylko przy obu grupach, swipe →
     Options, zaznaczanie.
 
+### Slice 3 — przeniesienie bez zmian wizualnych
+
+22. Detail: pierwsza strona podglądu, przejście z miniatury, zoom, komunikat
+    błędu. Pełny ekran: stronicowanie, wskaźnik strony, obrót, zoom.
+    Kryterium: żadnej różnicy wobec `28d77156`. Do zaliczenia razem ze
+    Slice 3b.
+
 Poza zakresem tej listy: kontrasty są przypięte w
 `LightModePaletteContractTest`, a logiki Smart Slice 5 nie ruszał — punkt 10
 sprawdza wyłącznie, że zapis nadal pisze to, co pokazuje ekran.
@@ -1550,3 +1557,63 @@ Kontrola urządzeniowa **wykonana 2026-09-06 na A065**: punkty 15, 16, 17, 19
 tym urządzeniu). Przebieg i warianty: §10.
 
 Commit: `8507021c`.
+
+## 15. Raport wykonania — Slice 3 (przeniesienie wspólnej powierzchni PDF), 2026-09-07
+
+Zakres: przeniesienie wspólnej powierzchni Compose do nowego modułu
+`:ui:pdf-viewer` i przepięcie obu konsumentów. Bez zmian wizualnych.
+Implementacja na `codex/design-slice3-pdf-viewer`, baza `28d77156`.
+
+Wykonano:
+- [x] `PdfWorkspaceContent.kt`, `PdfViewerPageContent.kt` i `PdfViewerConstants.kt`
+  przeniesione przez `git mv` do
+  `ui/pdf-viewer/src/main/java/com/rafaelpaula/beamdocs/pdf/ui/viewer/`.
+  Ciało każdej funkcji jest nietknięte — zmienił się wyłącznie nagłówek pakietu,
+  widoczność siedmiu deklaracji i martwe importy.
+- [x] Nowy pakiet `com.rafaelpaula.beamdocs.pdf.ui.viewer`. Pozostanie przy
+  `documents.ui.viewer` rozbiłoby pakiet na dwa moduły, co odrzuca bramka
+  `productionPackagesAreNotSplitAcrossModulesBeyondBaseline`.
+- [x] `PdfViewerUiState`, `PdfViewerPageScrollRequest` i `PdfViewerPageSlot`
+  wycięte z `PdfViewerViewModel.kt` do `PdfViewerUiState.kt` w nowym module.
+  To stan wspólnej powierzchni, nie stan ViewModelu — zostawienie go w feature
+  oznaczałoby, że moduł UI nie ma własnego kontraktu wejściowego.
+- [x] Wąskie API modułu: `PdfWorkspaceContent`, `PdfWorkspaceCallbacks`,
+  `PdfWorkspaceConfig`, `PdfWorkspacePageLayout`, `PdfWorkspacePageSizing`,
+  `PdfViewerPageIndicator`, `PdfViewerTopBarTraversalIndex` i trzy typy stanu.
+  Reszta — `PdfViewerPageItem*`, `PdfViewerErrorContent`, `PdfViewerPlaceholder`,
+  `PdfViewerPageError`, `PdfPageBitmap`, `PdfWorkspaceRenderModel` i pozostałe
+  stałe — zostaje `internal` albo `private`.
+- [x] Oba konsumenty przepięte: `PdfViewerScreen` i `DetailPreviewPanel`,
+  plus siedem plików Detail, które czytają `PdfViewerUiState`/`PdfViewerPageSlot`.
+- [x] Coil przez katalog wersji (`libs.coil.compose`).
+- [x] `:feature:document` dostał `implementation(project(":ui:pdf-viewer"))`;
+  `ARCHITECTURE.md` opisuje nowy moduł.
+
+Nie ruszone: `PdfViewerSessionManager`, renderer, cache i typy błędów —
+zostają w `:core:storage`. Cykl życia sesji nadal należy do feature
+(`PdfViewerSessionCoordinator`, `PdfViewerViewModel`). `ViewerTrace.kt`
+(`traceViewerSection`) zostaje w `:feature:document`, bo używa go sześć plików
+feature, a żaden z przeniesionych. `DocumentSharedTransition.kt`,
+`documentWorkspaceTelemetry` i `PdfViewerRoute` bez zmian.
+
+Jedyna zmiana w kodzie konsumenta wykraczająca poza importy:
+`DetailPreviewPanel` wiąże `previewPdfState.viewerError` w lokalną wartość.
+`viewerError` jest teraz publiczną właściwością innego modułu, więc Kotlin nie
+robi na niej smart castu w miejscu. Zachowanie identyczne.
+
+97 martwych importów usuniętych z dwóch przeniesionych plików — oba niosły
+identyczny blok importów po dawnym podziale, razem z `Scaffold`, `TopAppBar`,
+`hiltViewModel` i `ShareManager`, których żaden z nich nie używa. Bez tego nowy
+moduł potrzebowałby zależności na Hilt i nawigację, których nie używa.
+
+Weryfikacja: `codex_check.ps1 -Mode kotlin` zielone (1113 zadań, testy
+jednostkowe wszystkich modułów + kompilacja `androidTest`).
+`git diff --cached --check` czysty. Bramki architektury (`:app:test`) przeszły
+bez nowego wpisu w baseline split-package.
+
+Kontrola urządzeniowa: **niewykonana**. Slice jest przeniesieniem bez zmian
+wizualnych, ale kryterium odbioru brzmi „Detail i pełnoekranowy podgląd
+wyglądają i zachowują się dokładnie tak jak przed przeniesieniem” — to sprawdza
+się na sprzęcie. Punkty: pierwsza strona w Detail, przejście z miniatury,
+stronicowanie w pełnym ekranie, gest zoom, wskaźnik strony, obrót strony,
+stan błędu. Do zaliczenia razem ze Slice 3b.

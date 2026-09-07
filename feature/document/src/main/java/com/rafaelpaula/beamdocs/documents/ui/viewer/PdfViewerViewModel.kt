@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.viewer
 
-import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
@@ -8,8 +7,6 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
 import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
 import com.rafaelpaula.beamdocs.core.file.PdfPageRepository
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
-import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
-import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -23,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
 /** Route-facing state: session lifetime and rendering are delegated to [PdfViewerSessionCoordinator]. */
 @HiltViewModel
@@ -136,26 +134,6 @@ class PdfViewerViewModel @Inject constructor(
     private companion object {
         const val DEFAULT_TARGET_WIDTH_PX = 1_200
     }
-}
-
-data class PdfViewerUiState(
-    val documentTitle: String? = null,
-    val thumbnailUri: String? = null,
-    val pageCount: Int = 0,
-    val visiblePage: Int = 0,
-    val pageScrollRequest: PdfViewerPageScrollRequest? = null,
-    val slots: Map<Int, PdfViewerPageSlot> = emptyMap(),
-    val isSessionOpening: Boolean = false,
-    val viewerError: PdfViewerSessionError? = null
-)
-
-data class PdfViewerPageScrollRequest(val id: Long, val pageIndex: Int)
-
-sealed interface PdfViewerPageSlot {
-    data object Empty : PdfViewerPageSlot
-    data object Loading : PdfViewerPageSlot
-    data class Ready(val bitmap: Bitmap) : PdfViewerPageSlot
-    data class Error(val error: PdfViewerPageRenderError) : PdfViewerPageSlot
 }
 
 sealed interface PdfViewerEvent {

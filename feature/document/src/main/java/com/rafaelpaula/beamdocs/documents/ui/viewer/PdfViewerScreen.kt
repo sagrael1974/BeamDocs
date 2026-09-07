@@ -89,6 +89,12 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageIndicator
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerTopBarTraversalIndex
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceContent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

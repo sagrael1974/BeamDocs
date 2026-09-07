@@ -47,8 +47,8 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailConten
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailSuccessContent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerBackResult
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
 /**
  * What the detail screen renders around the loaded document, computed once by the

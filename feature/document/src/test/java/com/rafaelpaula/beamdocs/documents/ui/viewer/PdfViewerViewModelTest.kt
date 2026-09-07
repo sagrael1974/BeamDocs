@@ -28,6 +28,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PdfViewerViewModelTest {
