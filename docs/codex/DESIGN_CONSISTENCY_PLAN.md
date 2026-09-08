@@ -1121,6 +1121,15 @@ baseline. Re-audit dependent slices if an earlier shared contract is reverted.
   preserves it inside the staging-to-document handover; leaving PostScan still
   opens the next workspace at its current default page. This is a scope choice,
   not a missing permission to redesign navigation or a blocker for this plan.
+- **Detail preview in landscape:** observed on A065 on 2026-09-07 while running
+  the Slice 3 device pass. The preview panel takes `weight(1f)` in a short
+  landscape column, and `FitHeight` derives the page width from that height, so
+  the page renders as a thumbnail inside a wide empty band. Giving the panel
+  more height in landscape is a Detail layout change, not part of unifying the
+  shared preview, and Rafael deferred it on 2026-09-07 until the plan is
+  delivered. Slice 3b still fixes the part that is its own: in light theme the
+  workspace background and the page surface resolve to the same colour, so the
+  page has nothing to stand against.
 - **Monetization:** the feature-gates/micro-trial proposal remains separate and
   unimplemented. Welcome, Settings and all new entry points describe/enforce the
   production entitlement model in force when their slice ships, using its shared
@@ -1397,6 +1406,15 @@ na ekranie Foldery łamie się na „Przypomnieni / a". To slice Foldery, nie 7.
     kolumna skrótów od 150%, nagłówki grup tylko przy obu grupach, swipe →
     Options, zaznaczanie.
 
+### Slice 3 — przeniesienie bez zmian wizualnych
+
+22. Detail: pierwsza strona podglądu, przejście z miniatury, zoom, komunikat
+    błędu, licznik stron, obrót urządzenia. Kryterium: żadnej różnicy wobec
+    `28d77156`. **Zaliczone 2026-09-07 na A065.** Pełnoekranowy
+    `PdfViewerScreen` niesprawdzalny — `Routes.pdfViewer(id)` nie ma żadnego
+    wywołania w bazie kodu, więc trasa jest zarejestrowana, ale nieosiągalna
+    z UI. Stan sprzed tego slice'u.
+
 Poza zakresem tej listy: kontrasty są przypięte w
 `LightModePaletteContractTest`, a logiki Smart Slice 5 nie ruszał — punkt 10
 sprawdza wyłącznie, że zapis nadal pisze to, co pokazuje ekran.
@@ -1550,3 +1568,70 @@ Kontrola urządzeniowa **wykonana 2026-09-06 na A065**: punkty 15, 16, 17, 19
 tym urządzeniu). Przebieg i warianty: §10.
 
 Commit: `8507021c`.
+
+## 15. Raport wykonania — Slice 3 (przeniesienie wspólnej powierzchni PDF), 2026-09-07
+
+Zakres: przeniesienie wspólnej powierzchni Compose do nowego modułu
+`:ui:pdf-viewer` i przepięcie obu konsumentów. Bez zmian wizualnych.
+Implementacja na `codex/design-slice3-pdf-viewer`, baza `28d77156`.
+
+Wykonano:
+- [x] `PdfWorkspaceContent.kt`, `PdfViewerPageContent.kt` i `PdfViewerConstants.kt`
+  przeniesione przez `git mv` do
+  `ui/pdf-viewer/src/main/java/com/rafaelpaula/beamdocs/pdf/ui/viewer/`.
+  Ciało każdej funkcji jest nietknięte — zmienił się wyłącznie nagłówek pakietu,
+  widoczność siedmiu deklaracji i martwe importy.
+- [x] Nowy pakiet `com.rafaelpaula.beamdocs.pdf.ui.viewer`. Pozostanie przy
+  `documents.ui.viewer` rozbiłoby pakiet na dwa moduły, co odrzuca bramka
+  `productionPackagesAreNotSplitAcrossModulesBeyondBaseline`.
+- [x] `PdfViewerUiState`, `PdfViewerPageScrollRequest` i `PdfViewerPageSlot`
+  wycięte z `PdfViewerViewModel.kt` do `PdfViewerUiState.kt` w nowym module.
+  To stan wspólnej powierzchni, nie stan ViewModelu — zostawienie go w feature
+  oznaczałoby, że moduł UI nie ma własnego kontraktu wejściowego.
+- [x] Wąskie API modułu: `PdfWorkspaceContent`, `PdfWorkspaceCallbacks`,
+  `PdfWorkspaceConfig`, `PdfWorkspacePageLayout`, `PdfWorkspacePageSizing`,
+  `PdfViewerPageIndicator`, `PdfViewerTopBarTraversalIndex` i trzy typy stanu.
+  Reszta — `PdfViewerPageItem*`, `PdfViewerErrorContent`, `PdfViewerPlaceholder`,
+  `PdfViewerPageError`, `PdfPageBitmap`, `PdfWorkspaceRenderModel` i pozostałe
+  stałe — zostaje `internal` albo `private`.
+- [x] Oba konsumenty przepięte: `PdfViewerScreen` i `DetailPreviewPanel`,
+  plus siedem plików Detail, które czytają `PdfViewerUiState`/`PdfViewerPageSlot`.
+- [x] Coil przez katalog wersji (`libs.coil.compose`).
+- [x] `:feature:document` dostał `implementation(project(":ui:pdf-viewer"))`;
+  `ARCHITECTURE.md` opisuje nowy moduł.
+
+Nie ruszone: `PdfViewerSessionManager`, renderer, cache i typy błędów —
+zostają w `:core:storage`. Cykl życia sesji nadal należy do feature
+(`PdfViewerSessionCoordinator`, `PdfViewerViewModel`). `ViewerTrace.kt`
+(`traceViewerSection`) zostaje w `:feature:document`, bo używa go sześć plików
+feature, a żaden z przeniesionych. `DocumentSharedTransition.kt`,
+`documentWorkspaceTelemetry` i `PdfViewerRoute` bez zmian.
+
+Jedyna zmiana w kodzie konsumenta wykraczająca poza importy:
+`DetailPreviewPanel` wiąże `previewPdfState.viewerError` w lokalną wartość.
+`viewerError` jest teraz publiczną właściwością innego modułu, więc Kotlin nie
+robi na niej smart castu w miejscu. Zachowanie identyczne.
+
+97 martwych importów usuniętych z dwóch przeniesionych plików — oba niosły
+identyczny blok importów po dawnym podziale, razem z `Scaffold`, `TopAppBar`,
+`hiltViewModel` i `ShareManager`, których żaden z nich nie używa. Bez tego nowy
+moduł potrzebowałby zależności na Hilt i nawigację, których nie używa.
+
+Weryfikacja: `codex_check.ps1 -Mode kotlin` zielone (1113 zadań, testy
+jednostkowe wszystkich modułów + kompilacja `androidTest`).
+`git diff --cached --check` czysty. Bramki architektury (`:app:test`) przeszły
+bez nowego wpisu w baseline split-package.
+
+Kontrola urządzeniowa: **wykonana 2026-09-07 na A065**, zaliczona. Punkt 22
+w §10. Detail wygląda i zachowuje się tak jak przed przeniesieniem.
+
+Dwie obserwacje z przebiegu, żadna nie jest regresją tego slice'u:
+
+- Pełnoekranowy `PdfViewerScreen` jest **nieosiągalny z UI**. Trasa
+  `pdfViewer/{id}` jest zarejestrowana w `DocumentWorkspaceDestinations.kt`,
+  ale `Routes.pdfViewer(id)` nie ma żadnego wywołania w całej bazie kodu.
+  Z dwóch konsumentów wspólnej powierzchni na urządzeniu sprawdzalny jest
+  tylko Detail.
+- Podgląd w orientacji poziomej renderuje stronę jako miniaturę w szerokim
+  pustym pasie. Układ odlożony do czasu wdrożenia planu (§6); kontrast
+  strony wobec tła zostaje w Slice 3b.

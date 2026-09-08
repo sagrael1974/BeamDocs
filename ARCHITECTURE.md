@@ -23,6 +23,10 @@ explicit product decision.
 - `:feature:*` - Compose routes, screens, ViewModels and feature-local UI.
 - `:ui:document-contract` - shared document presentation contracts used by
   multiple document-facing features.
+- `:ui:pdf-viewer` - the shared PDF page surface (`PdfWorkspaceContent` and
+  `PdfViewerUiState`) that document detail and the full-screen viewer both
+  render. Session lifetime, rendering and file access stay in `:core:storage`
+  and the host feature; this module only draws the state it is handed.
 - `:ui:signing-contract` - the in-place signing surface a host screen sees
   (`InPlaceSigningUi` / `InPlaceSigningSession`). `:feature:document` hosts
   signing through it, `:feature:signatures` implements it and `:app` binds the

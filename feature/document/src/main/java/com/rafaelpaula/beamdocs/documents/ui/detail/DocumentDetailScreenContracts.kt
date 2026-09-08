@@ -5,7 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
 /**
  * What the detail screen renders, plus the two entry requests it consumes once:

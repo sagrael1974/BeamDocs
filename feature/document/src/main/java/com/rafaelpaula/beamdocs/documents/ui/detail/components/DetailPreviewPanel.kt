@@ -34,14 +34,14 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.LocalDocumentSharedTransition
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceCallbacks
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceConfig
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceContent
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageSizing
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceContent
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageSizing
 
 @Composable
 internal fun DetailPreviewPanel(
@@ -92,9 +92,12 @@ internal fun DetailPreviewPanel(
             contentColor = palette.text
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
+                // Bound locally: `viewerError` is a public property of another module, so it
+                // cannot be smart-cast in place.
+                val viewerError = previewPdfState.viewerError
                 when {
-                    previewPdfState.viewerError != null -> DetailPreviewError(
-                        message = stringResource(previewPdfState.viewerError.toDetailPreviewMessageRes())
+                    viewerError != null -> DetailPreviewError(
+                        message = stringResource(viewerError.toDetailPreviewMessageRes())
                     )
                     previewPdfState.slots[FIRST_PAGE_INDEX] is PdfViewerPageSlot.Error -> DetailPreviewError(
                         message = stringResource(
