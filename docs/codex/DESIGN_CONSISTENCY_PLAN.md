@@ -1950,8 +1950,32 @@ oraz że stan kurtyny i start pagera biorą podany indeks. Samo „Ready strony 
 daje bitmapę strony N" to jedno rzutowanie typu, które na JVM zostaje
 niesprawdzone — zamyka to punkt 32 QA urządzeniowego, nie test.
 
+Poprawka po recenzji Rafaela (2026-09-08, przed merge):
+- [x] **P1: przekazany indeks nie sterował pagerem po asynchronicznym otwarciu.**
+  Ustawienie `visiblePage` nie rusza pagera, który już się złożył: czyta stronę
+  początkową raz, a potem raportuje własną stronę przez `onVisiblePageChanged` —
+  więc przekazana strona nie była tylko ignorowana, była **nadpisywana**
+  jedynką, razem z renderem strony 1. Mechanizm już istniał
+  (`pageScrollRequest`) i `PdfViewerSessionCoordinator` używa go poprawnie;
+  właściciel sesji PostScan go nie wystawiał. Teraz wystawia dwa razy: przy
+  `startAttempt` (liczba stron jest tam już znana, więc pager jest żywy jeszcze
+  przed otwarciem pliku) i po otwarciu, gdzie strona zostaje przycięta do
+  liczby stron **pliku**, nie wiersza. `initialPage` w pagerze zostaje, ale
+  wyłącznie dla kurtyny — stanu znanego przed pierwszą kompozycją.
+- Dowód: `opening at a page asks the surface to scroll there, while opening and
+  once open` i `a page beyond the file is requested at the file's last page` —
+  sprawdzone jako czerwone bez poprawki (path-scoped `git stash` na samym
+  właścicielu, 2 z 16 czerwone), zielone z nią.
+- Luka, którą to pokazało, jest zamknięta osobno: `:ui:pdf-viewer` dostał
+  pierwszy zestaw testów instrumentalnych
+  (`PdfWorkspacePageRequestInstrumentedTest`, 3 przypadki). Test na stanie hosta
+  tego nie złapie — stan jest poprawny w obu światach, różni się dopiero
+  zachowanie pagera. Testy są kompilowane przez bramkę, uruchamiane na
+  urządzeniu.
+
 Ryzyka i kontynuacja:
-- QA urządzeniowe: punkty 30–36 w §10, nieodebrane. Dołączają do długu
+- QA urządzeniowe: punkty 30–36 w §10, nieodebrane. Punkt 32 jest teraz
+  dodatkowo pokryty testem instrumentalnym, ale nadal wymaga przebiegu. Dołączają do długu
   z Foldery, Slice 1, 5, 3, 3b i 4a.
 - Nieudany render w gotowym przeglądzie powoduje ponowne otwarcie pliku (tak
   jak wcześniej cały jednorazowy odczyt). Jeśli ponowne otwarcie też się nie

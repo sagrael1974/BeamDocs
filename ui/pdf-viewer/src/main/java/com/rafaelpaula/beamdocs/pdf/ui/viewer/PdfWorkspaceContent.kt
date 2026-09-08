@@ -75,10 +75,13 @@ fun PdfWorkspaceContent(
 
 @Composable
 private fun PdfHorizontalWorkspace(model: PdfWorkspaceRenderModel) {
-    // The host may already be on a page when the surface first composes - a handed-over preview,
-    // a review that opens where the confirmation left off. `initialPage` is read once, so a host
-    // that starts at zero is unaffected, and starting there anyway would show page one for a
-    // frame before scrolling away from it.
+    // For a host whose page is already known at the first composition - the handover curtain,
+    // which is a still and never opens anything. Starting at zero and scrolling would show page
+    // one for a frame, which is the jump the curtain exists to prevent.
+    //
+    // It is read once, so it is *not* how a page arrives later: a host that opens a file
+    // asynchronously has to send a `pageScrollRequest`, which also suppresses the report below
+    // until the pager has moved.
     val pagerState = rememberPagerState(
         initialPage = model.uiState.visiblePage.coerceIn(0, (model.uiState.pageCount - 1).coerceAtLeast(0)),
         pageCount = { model.uiState.pageCount.coerceAtLeast(1) }

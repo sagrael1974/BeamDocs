@@ -204,6 +204,9 @@ internal fun PostScanReviewSessionUiState.handoffPreview(): PostScanHandoffPrevi
  * It opens nothing and reads no file. The curtain is a still of the transition, so its only job is
  * to put the bitmap the confirmation screen already produced on the same surface, at the same page
  * number the review will start on.
+ *
+ * No scroll request: the page is known before the surface first composes, so the pager starts on it
+ * rather than being moved there afterwards.
  */
 internal fun postScanHandoffViewerState(
     pageIndex: Int,
