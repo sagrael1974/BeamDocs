@@ -32,6 +32,7 @@ import com.rafaelpaula.beamdocs.documents.data.scan.optimization.ScanPdfOptimiza
 import com.rafaelpaula.beamdocs.documents.data.scan.optimization.ScanPdfOptimizer
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
@@ -250,6 +251,9 @@ private class RecordingStagedArtifacts : PendingScanArtifactAccess {
     val removed = mutableListOf<String>()
 
     override suspend fun stagedPdfPath(stored: String?): String? = stored?.removePrefix("ref:")
+
+    override suspend fun stagedPreviewSource(stored: String?): StagedPreviewSource =
+        stagedPdfPath(stored)?.let(StagedPreviewSource::Stable) ?: StagedPreviewSource.Unavailable
 
     override suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? = null
 

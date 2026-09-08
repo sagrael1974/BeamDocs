@@ -8,6 +8,9 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionRes
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
+import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
 /**
  * What the pending-scan session shows and the status rules behind it. Kept apart
@@ -17,7 +20,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSo
 data class PostScanReviewSessionUiState(
     val isLoading: Boolean = true,
     val session: PostScanReviewSessionSummary? = null,
-    val preview: PostScanReviewSessionPreview = PostScanReviewSessionPreview.Empty,
+    val preview: PdfViewerUiState = PdfViewerUiState(),
     val preSaveHeaderRecognition: SessionPreSaveHeaderRecognitionState = SessionPreSaveHeaderRecognitionState.Idle,
     val mode: PostScanReviewSessionMode = PostScanReviewSessionMode.Loading,
     val isDiscarding: Boolean = false,
@@ -49,11 +52,27 @@ data class SessionPreSaveHeaderRecognitionState(
     }
 }
 
-sealed interface PostScanReviewSessionPreview {
-    data object Empty : PostScanReviewSessionPreview
-    data object Loading : PostScanReviewSessionPreview
-    data class Ready(val bitmap: Bitmap?) : PostScanReviewSessionPreview
-    data class Error(val error: StagedPdfPreviewError) : PostScanReviewSessionPreview
+/**
+ * What the session screen should do with staging right now.
+ *
+ * The decision is a pure function of the status and the data layer's answer about the source, so
+ * it can be read - and tested - without a renderer, a session or a coroutine.
+ */
+sealed interface StagedPreviewPlan {
+    /** Open the staged PDF and keep it open: pages on demand, paging available. */
+    data class Held(val pdfPath: String) : StagedPreviewPlan
+
+    /** Open, render page one, close. No paging, and nothing left holding the file. */
+    data class OneShot(val pdfPath: String) : StagedPreviewPlan
+
+    /** Leave the surface exactly as it is, and close any held session without clearing it. */
+    data object KeepRendered : StagedPreviewPlan
+
+    /** Read nothing and show loading: the source exists but finalization may be consuming it. */
+    data object Wait : StagedPreviewPlan
+
+    /** There is no staged file at all. That is an error, not a wait. */
+    data object Unavailable : StagedPreviewPlan
 }
 
 data class PostScanReviewSessionSummary(
@@ -113,8 +132,43 @@ internal fun PendingScanSessionStatus.toReviewMode(): PostScanReviewSessionMode 
         PendingScanSessionStatus.DISCARDED -> PostScanReviewSessionMode.WaitingForLaterSlice
     }
 
-internal fun PostScanReviewSessionPreview.isStable(): Boolean =
-    this is PostScanReviewSessionPreview.Ready || this is PostScanReviewSessionPreview.Error
+/**
+ * The rule from the plan, in one place.
+ *
+ * A held session is only ever opened over a source the data layer calls stable, because that is
+ * the shape promotion leaves in place. A consumable source is never opened while finalization can
+ * be running over it - shortening the read would only make the collision rarer - so it waits, and
+ * a page that has already settled - rendered or failed - is kept rather than re-read.
+ */
+internal fun stagedPreviewPlan(
+    status: PendingScanSessionStatus,
+    source: StagedPreviewSource,
+    hasSettledPage: Boolean
+): StagedPreviewPlan = when {
+    // FINALIZED, CREATING and DISCARDED never touch staging again.
+    !status.shouldRenderStagedPreview() -> StagedPreviewPlan.KeepRendered
+    hasSettledPage -> StagedPreviewPlan.KeepRendered
+    source is StagedPreviewSource.Stable ->
+        if (status == PendingScanSessionStatus.FINALIZING) {
+            StagedPreviewPlan.OneShot(source.pdfPath)
+        } else {
+            StagedPreviewPlan.Held(source.pdfPath)
+        }
+    source is StagedPreviewSource.Consumable -> StagedPreviewPlan.Wait
+    else -> StagedPreviewPlan.Unavailable
+}
+
+/**
+ * Whether the surface has already settled on an answer for some page. A failed page counts: the
+ * user retries it from the surface, and re-opening the staged file behind their back is exactly
+ * what the availability rule forbids.
+ */
+internal fun PdfViewerUiState.hasSettledPage(): Boolean =
+    slots.values.any { it is PdfViewerPageSlot.Ready || it is PdfViewerPageSlot.Error }
+
+/** The bitmap the handoff to the finished review reuses, if there is one. */
+internal fun PdfViewerUiState.firstRenderedBitmap(): Bitmap? =
+    (slots[0] as? PdfViewerPageSlot.Ready)?.bitmap
 
 internal fun PostScanReviewSessionMode.showsReviewContent(): Boolean =
     this == PostScanReviewSessionMode.ReadyForReview ||
@@ -127,9 +181,13 @@ internal fun PendingScanSessionStatus.shouldRenderStagedPreview(): Boolean =
         this == PendingScanSessionStatus.FINALIZING ||
         this == PendingScanSessionStatus.FINALIZE_FAILED
 
-internal fun PendingScanSessionStatus.canReuseStagedPreview(): Boolean =
-    shouldRenderStagedPreview() ||
-        this == PendingScanSessionStatus.FINALIZED
+/**
+ * The states in which nothing is consuming the staged file, so a held session may stay open.
+ * Once finalization is running the descriptor goes, even though the rendered page stays visible.
+ */
+internal fun PendingScanSessionStatus.holdsStagedPreviewOpen(): Boolean =
+    this == PendingScanSessionStatus.READY_FOR_REVIEW ||
+        this == PendingScanSessionStatus.FINALIZE_FAILED
 
 internal fun PendingScanSessionStatus.shouldStartStagedPreSaveHeaderRecognition(): Boolean =
     this == PendingScanSessionStatus.READY_FOR_REVIEW ||

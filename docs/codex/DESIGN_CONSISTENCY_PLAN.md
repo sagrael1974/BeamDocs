@@ -1446,6 +1446,29 @@ na ekranie Foldery łamie się na „Przypomnieni / a". To slice Foldery, nie 7.
     Uszkodzony PDF: obramowana karta z komunikatem i przyciskiem
     „Spróbuj ponownie".
 
+### Slice 4a — źródła i bezpieczna sesja
+
+24. Skan i import, tryb jasny i ciemny, PL i DE, 100/150/200%: ekran sesji
+    („zapisywanie") pokazuje podgląd na wspólnej powierzchni — ta sama taca,
+    ta sama karta strony, ten sam licznik co Detail. Nie ma już pigułki
+    strony w lewym dolnym rogu ani tacy w innym kolorze.
+25. Dokument wielostronicowy: dopóki sesja jest gotowa do przeglądu, strony
+    dają się przekartkować w bok. Po przejściu w „finalizowanie" widoczna
+    strona zostaje na ekranie — bez mignięcia, bez powrotu do strony 1.
+26. Zapis kończy się normalnie i przekazanie do gotowego przeglądu odbywa się
+    bez pustej klatki. Miniatura przekazana dalej to ta sama strona.
+27. Wyjście i powrót w trakcie finalizowania: ekran pokazuje pierwszą stronę
+    albo spokojne ładowanie, nigdy komunikatu błędu. Zapisany dokument po
+    zakończeniu ma komplet stron.
+28. Odrzuć w trakcie przeglądu: sesja znika, plik znika, brak komunikatu
+    o błędzie odczytu w logu.
+29. Nieudana finalizacja (jeśli da się wywołać): „Spróbuj ponownie" ponawia
+    zapis, podgląd nie znika w trakcie ponowienia.
+
+Poza zakresem tej listy: `PostScanReviewRoute` (widok po finalizacji) nadal
+działa na starym adapterze — to Slice 4b. Różnica wyglądu między nim a ekranem
+sesji jest w tym wydaniu oczekiwana.
+
 Poza zakresem tej listy: kontrasty są przypięte w
 `LightModePaletteContractTest`, a logiki Smart Slice 5 nie ruszał — punkt 10
 sprawdza wyłącznie, że zapis nadal pisze to, co pokazuje ekran.
@@ -1731,3 +1754,101 @@ Weryfikacja:
 Kontrola urządzeniowa: **otwarta**, punkt 23 w §10.
 
 Commit: `0acff35c`.
+
+## 17. Raport wykonania — Slice 4a (źródła i bezpieczna sesja), 2026-09-08
+
+Zakres: warstwa danych odpowiadająca o dostępność źródła, publiczna bramka
+sesji PDF, właściciel sesji podglądu w ekranie sesji i koordynacja
+finalizacji. `PostScanReviewRoute` celowo nietknięty — to Slice 4b.
+Implementacja na `codex/design-slice4a-session-sources`, baza `4d49910f`.
+
+Wykonano:
+- [x] **Warstwa danych odpowiada, czy podgląd przeżyje promocję.**
+  `PendingScanArtifactAccess.stagedPreviewSource(stored)` zwraca
+  `StagedPreviewSource.Stable` / `Consumable` / `Unavailable`. Rozstrzyga to
+  ten sam predykat, na którym rozgałęzia się `promoteToDocumentPdf`
+  (`materializedStagedRef`), więc oba nie mogą się rozjechać. Mapper sesji
+  rozwiązuje lokator **raz** i z tego wyniku bierze też `stagedPdfPath`.
+- [x] `PdfViewerSessionGateway` publiczna, z wiązaniem Hilt w
+  `SecureStorageModule`. Dzięki temu właściciel sesji jest testowalny na
+  ręcznie napisanym fake'u, bez nowego modułu kontraktowego.
+- [x] **`StagedPdfPreviewSessionOwner`** zastąpił `StagedPdfPreviewLoader`
+  w konstruktorze ViewModelu: otwiera sesję, renderuje strony na żądanie,
+  anuluje i zamyka idempotentnie. `release()` **dołącza** anulowany render
+  przed zamknięciem deskryptora — `PdfRenderer.Page.render` nie ma w środku
+  punktu zawieszenia, więc samo anulowanie zamknęłoby plik pod trwającym
+  renderem.
+- [x] **Jeden szew dla kolejności, trzy osobne strażniki.**
+  `PostScanSessionFinalization.enqueue(sessionId, trigger, release)` jest
+  jedynym wywołaniem schedulera; kolejność to zwolnij źródło → zapis statusu →
+  `enqueue`. Strażniki zostały rozdzielone celowo: pierwszy wejściowy nigdy nie
+  blokuje ponowienia użytkownika.
+- [x] **Reguła podglądu jako czysta funkcja** — `stagedPreviewPlan(status,
+  source, hasSettledPage)`. Sesja trzymana otwarta tylko tam, gdzie nic nie
+  konsumuje pliku; w trakcie finalizacji jeden krótki render pierwszej strony
+  ze źródła stabilnego, a przy źródle konsumowalnym **żadnego odczytu** —
+  spokojne ładowanie do `FINALIZED`.
+- [x] Ekran sesji renderuje przez `PdfWorkspaceContent`. `SessionPreviewCard`
+  z 113 linii własnego wyglądu (własna taca `surfaceVariant`, własna pigułka
+  strony) zeszła do wywołania wspólnej powierzchni.
+- [x] Szerokość renderu ograniczona do `POST_SCAN_PREVIEW_RENDER_WIDTH`
+  (720 px). Wspólny komponent może poprosić o mniej, nigdy o więcej.
+- [x] Odrzucenie sesji zwalnia podgląd, zanim skasuje plik.
+
+Rozmiary po zmianie: ViewModel 310 linii i **6 zależności** (plan zakładał
+utrzymanie ośmiu; ekstrakcja koordynatora finalizacji zdjęła trzy).
+
+Poprawki po recenzji Rafaela (2026-09-08, przed merge):
+- [x] **Drenaż obejmuje każdy rozpoczęty render, nie tylko najnowszy.** Kolejny
+  render anulował poprzedni i nadpisywał jedno pole `renderJob`, a poprzedni
+  mógł nadal być w środku nieprzerywalnego ciała. `release()` dołączał wtedy
+  wyłącznie najnowsze zadanie — a ono czeka na mutex sesji, więc kończy się
+  natychmiast po anulowaniu — i zamykał deskryptor pod trwającym renderem.
+- [x] **`close()` i zmiana źródła przechodzą przez ten sam drenaż.** Obie
+  ścieżki anulowały i zamykały od razu, czyli robiły dokładnie to, przed czym
+  miał chronić `join()`. Wyjście z ekranu nie może czekać, więc sprzątanie ma
+  własny scope, powołany wyłącznie do tego i kończony razem z nim — zamiast
+  biegać po scope'ie, który właśnie jest anulowany.
+- [x] **Ponowienie po jednorazowym renderze faktycznie coś robi.** Jednorazowy
+  odczyt zamyka własny deskryptor, a `retryPage()` renderuje tylko na otwartej
+  sesji; do tego strona z błędem liczyła się jako gotowa odpowiedź, więc
+  ścieżka automatyczna też nie pytała ponownie. Retry wraca teraz do reguły
+  dostępności: otwiera sesję tylko wtedy, gdy źródło wolno czytać, a gdy nie
+  wolno — mówi to wprost.
+
+Weryfikacja:
+- PASS: `scripts/codex_check.ps1 -Mode kotlin` (testy jednostkowe wszystkich
+  modułów + kompilacja `androidTest`), exit 0 — po poprawkach z recenzji.
+- PASS: `git diff --check`.
+- Testy trzypoziomowe, bez Mockito i bez realnych opóźnień:
+  `RegistryPendingScanArtifactAccessTest` (4 nowe przypadki),
+  `StagedPdfPreviewSessionOwnerTest` (14), `PostScanReviewSessionViewModelTest`
+  (11 nowych; moduł 119 testów, 0 czerwonych). Fake sesji serializuje rendery
+  za mutexem i ma nieprzerywalne ciało — obie połowy są potrzebne, bo to mutex
+  jest miejscem, w którym wypchnięty render umiera od razu po anulowaniu.
+- Sprawdzone jako czerwone bez poprawki, każde osobno: `a ref that still
+  resolves to a legacy value is consumable, not stable` (predykat podmieniony
+  na naiwne „to ref"), `release closes only after the in-flight render has
+  finished` (bez `join()`), `release waits for a superseded render, not just
+  the newest one` (drenaż tylko najnowszego zadania), `close waits for the
+  in-flight render before closing` (zamknięcie bez drenażu) oraz oba testy
+  ponowienia (retry delegujący na ślepo).
+
+Odstępstwo od planu, świadome:
+- Tabela w §4a przewidywała trzymaną sesję nad **każdym** źródłem w stanie
+  `READY_FOR_REVIEW`. Implementacja otwiera trzymaną sesję wyłącznie nad
+  źródłem **stabilnym**. Powód jest w samym planie: finalizacja jest
+  kolejkowana natychmiast po wejściu, więc przy źródle konsumowalnym
+  „`READY_FOR_REVIEW` = wolno czytać" i „nie czytaj, gdy finalizacja trwa"
+  wykluczają się. Praktycznie nic to nie kosztuje: sesja z lokatorem legacy
+  może istnieć tylko w bazie sprzed slice'u artefaktów, a BeamDocs nigdy nie
+  trafił na inne urządzenie (`versionCode 1`), więc ta gałąź jest wyłącznie
+  obronna.
+
+Świadomie poza zakresem:
+- `PostScanReviewRoute` i `PostScanPreviewViewModel` bez zmian — nadal na
+  `StagedPdfPreviewLoader`. Slice 4b je migruje i dopiero wtedy adapter
+  znika.
+- Indeks strony przetrwa zmianę źródła wewnątrz sesji; przeniesienie go przez
+  przekazanie do `PostScanReviewRoute` to Slice 4b.
+- QA urządzeniowe: punkty 24–29 w §10, nieodebrane.

@@ -1,6 +1,16 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
+import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderResult
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSession
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionGateway
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionOpenResult
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkMonitor
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkState
@@ -37,7 +47,9 @@ import org.junit.Test
 class PostScanReviewSessionViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: RecordingPendingScanSessionRepository
-    private lateinit var previewLoader: RecordingStagedPdfPreviewLoader
+    private lateinit var trace: MutableList<String>
+    private lateinit var previewGateway: RecordingPdfViewerSessionGateway
+    private lateinit var previewOwner: StagedPdfPreviewSessionOwner
     private lateinit var finalizeScheduler: RecordingFinalizeScheduler
     private lateinit var workMonitor: RecordingFinalizeWorkMonitor
     private lateinit var documentVerifier: RecordingFinalizedDocumentVerifier
@@ -49,8 +61,13 @@ class PostScanReviewSessionViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         repository = RecordingPendingScanSessionRepository()
-        previewLoader = RecordingStagedPdfPreviewLoader()
-        finalizeScheduler = RecordingFinalizeScheduler()
+        trace = mutableListOf()
+        previewGateway = RecordingPdfViewerSessionGateway(trace)
+        previewOwner = StagedPdfPreviewSessionOwner(
+            gateway = previewGateway,
+            dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
+        )
+        finalizeScheduler = RecordingFinalizeScheduler(trace)
         workMonitor = RecordingFinalizeWorkMonitor()
         documentVerifier = RecordingFinalizedDocumentVerifier()
         discarder = RecordingDiscarder()
@@ -75,9 +92,9 @@ class PostScanReviewSessionViewModelTest {
         assertEquals(PostScanReviewSessionMode.Finalizing, viewModel.uiState.value.mode)
         assertEquals("session-1", viewModel.uiState.value.session?.sessionId)
         assertEquals("session-1", repository.lastActiveSessionId)
-        assertEquals(listOf("staged.pdf"), previewLoader.renderedRefs)
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
         assertEquals(emptyList<String>(), finalizeScheduler.enqueuedSessionIds)
-        assertTrue(viewModel.uiState.value.preview is PostScanReviewSessionPreview.Ready)
+        assertTrue(viewModel.uiState.value.preview.hasSettledPage())
         assertNotNull(repository.lastOpenedAt)
         assertTrue((repository.activeLeaseUntil ?: 0L) > (repository.lastOpenedAt ?: Long.MAX_VALUE))
     }
@@ -187,9 +204,9 @@ class PostScanReviewSessionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(PostScanReviewSessionMode.Finalized, viewModel.uiState.value.mode)
-        assertTrue(viewModel.uiState.value.preview is PostScanReviewSessionPreview.Ready)
+        assertTrue(viewModel.uiState.value.preview.hasSettledPage())
         assertEquals(listOf("session-1"), finalizeScheduler.enqueuedSessionIds)
-        assertEquals(listOf("staged.pdf"), previewLoader.renderedRefs)
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
     }
 
     @Test
@@ -203,8 +220,8 @@ class PostScanReviewSessionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(PostScanReviewSessionMode.FinalizeFailed, viewModel.uiState.value.mode)
-        assertTrue(viewModel.uiState.value.preview is PostScanReviewSessionPreview.Ready)
-        assertEquals(listOf("staged.pdf"), previewLoader.renderedRefs)
+        assertTrue(viewModel.uiState.value.preview.hasSettledPage())
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
     }
 
     @Test
@@ -220,8 +237,8 @@ class PostScanReviewSessionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(PostScanReviewSessionMode.Finalizing, viewModel.uiState.value.mode)
-        assertTrue(viewModel.uiState.value.preview is PostScanReviewSessionPreview.Ready)
-        assertEquals(listOf("staged.pdf"), previewLoader.renderedRefs)
+        assertTrue(viewModel.uiState.value.preview.hasSettledPage())
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
         assertEquals(listOf("session-1"), finalizeScheduler.enqueuedSessionIds)
     }
 
@@ -337,36 +354,31 @@ class PostScanReviewSessionViewModelTest {
         assertEquals(
             false,
             PostScanReviewSessionUiState(
-                mode = PostScanReviewSessionMode.Loading,
-                preview = PostScanReviewSessionPreview.Empty
+                mode = PostScanReviewSessionMode.Loading
             ).canExposeSessionSurfaceForNavigation()
         )
         assertEquals(
             false,
             PostScanReviewSessionUiState(
-                mode = PostScanReviewSessionMode.Finalizing,
-                preview = PostScanReviewSessionPreview.Loading
+                mode = PostScanReviewSessionMode.Finalizing
             ).canExposeSessionSurfaceForNavigation()
         )
         assertEquals(
             false,
             PostScanReviewSessionUiState(
-                mode = PostScanReviewSessionMode.Finalizing,
-                preview = PostScanReviewSessionPreview.Ready(bitmap = null)
+                mode = PostScanReviewSessionMode.Finalizing
             ).canExposeSessionSurfaceForNavigation()
         )
         assertEquals(
             false,
             PostScanReviewSessionUiState(
-                mode = PostScanReviewSessionMode.Finalized,
-                preview = PostScanReviewSessionPreview.Ready(bitmap = null)
+                mode = PostScanReviewSessionMode.Finalized
             ).canExposeSessionSurfaceForNavigation()
         )
         assertEquals(
             true,
             PostScanReviewSessionUiState(
-                mode = PostScanReviewSessionMode.FinalizeFailed,
-                preview = PostScanReviewSessionPreview.Ready(bitmap = null)
+                mode = PostScanReviewSessionMode.FinalizeFailed
             ).canExposeSessionSurfaceForNavigation()
         )
         assertEquals(
@@ -377,14 +389,247 @@ class PostScanReviewSessionViewModelTest {
         )
     }
 
-    private fun viewModel(
-        previewLoader: StagedPdfPreviewLoader = this.previewLoader
-    ) = PostScanReviewSessionViewModel(
+    /**
+     * The seam, seen from outside: the descriptor is gone before the work is queued. Without it the
+     * finalize worker can start promoting a file the preview still holds open.
+     */
+    @Test
+    fun `a manual retry closes the staged preview before it enqueues`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZE_FAILED))
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+        assertEquals(listOf("open"), trace)
+
+        viewModel.retryFinalization()
+        advanceUntilIdle()
+
+        assertEquals(listOf("open", "close", "enqueue"), trace)
+    }
+
+    /** The automatic recovery path goes through the same seam, in the same order. */
+    @Test
+    fun `an automatic recovery closes the staged preview before it enqueues`() = runTest(dispatcher) {
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Missing
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZE_FAILED))
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZING))
+        advanceUntilIdle()
+
+        assertEquals("close", trace[trace.indexOf("enqueue") - 1])
+        assertEquals(listOf("session-1"), finalizeScheduler.enqueuedSessionIds)
+    }
+
+    /**
+     * The enqueue that precedes the first render must not suppress it. Nothing is open yet at that
+     * point, so the seam has nothing to close and the preview follows immediately.
+     */
+    @Test
+    fun `normal entry still opens the staged preview after enqueuing`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1"))
+        val viewModel = viewModel()
+
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("enqueue", "open"), trace)
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
+    }
+
+    /**
+     * Coming back while finalization runs: page one is read once and nothing is held. Re-opening a
+     * held session here would leave a descriptor on a file the worker is promoting.
+     */
+    @Test
+    fun `re-entry during finalization reads the stable source once and holds nothing`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZING))
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Running
+        val viewModel = viewModel()
+
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
+        assertEquals(1, previewGateway.sessions.single().closeCount)
+        assertEquals(emptyList<String>(), finalizeScheduler.enqueuedSessionIds)
+    }
+
+    /**
+     * A legacy staged path is encrypted in place, so finalization deletes the very file a preview
+     * would read. It is not opened at all, and the screen waits rather than showing an error.
+     */
+    @Test
+    fun `re-entry during finalization never reads a consumable source`() = runTest(dispatcher) {
+        repository.emit(
+            readySession("session-1").copy(
+                status = PendingScanSessionStatus.FINALIZING,
+                stagedPreviewSource = StagedPreviewSource.Consumable("staged.pdf")
+            )
+        )
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Running
+        val viewModel = viewModel()
+
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), previewGateway.openedPaths)
+        assertEquals(null, viewModel.uiState.value.preview.viewerError)
+        assertTrue(viewModel.uiState.value.preview.slots.values.none { it is PdfViewerPageSlot.Error })
+    }
+
+    /** No staged file at all is an error, not a wait: retrying would never produce one. */
+    @Test
+    fun `an unavailable source is shown as an error`() = runTest(dispatcher) {
+        repository.emit(
+            readySession("session-1").copy(
+                stagedPdfPath = null,
+                stagedPreviewSource = StagedPreviewSource.Unavailable
+            )
+        )
+        val viewModel = viewModel()
+
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), previewGateway.openedPaths)
+        assertEquals(
+            PdfViewerSessionError.SOURCE_UNAVAILABLE,
+            viewModel.uiState.value.preview.viewerError
+        )
+    }
+
+    /**
+     * The first-entry guard fires once per session; it must never be what stops a user-initiated
+     * retry, or a failed finalization could not be recovered from at all.
+     */
+    @Test
+    fun `failure then manual retry enqueues again and reaches finalized`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1"))
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZE_FAILED))
+        advanceUntilIdle()
+        assertEquals(listOf("session-1"), finalizeScheduler.enqueuedSessionIds)
+
+        viewModel.retryFinalization()
+        advanceUntilIdle()
+        documentVerifier.existingDocumentIds += 42L
+        repository.emit(
+            readySession("session-1").copy(
+                status = PendingScanSessionStatus.FINALIZED,
+                documentId = 42L
+            )
+        )
+        advanceUntilIdle()
+
+        assertEquals(listOf("session-1", "session-1"), finalizeScheduler.enqueuedSessionIds)
+        assertEquals(PostScanReviewSessionMode.Finalized, viewModel.uiState.value.mode)
+    }
+
+    /** The page the user was on survives the source going away, clamped to what is left. */
+    @Test
+    fun `the visible page survives finalization and is clamped to the page count`() = runTest(dispatcher) {
+        previewGateway.pageCount = 3
+        repository.emit(readySession("session-1").copy(pageCount = 3))
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+
+        viewModel.onVisiblePageChanged(2, POST_SCAN_PREVIEW_RENDER_WIDTH)
+        advanceUntilIdle()
+        assertEquals(2, viewModel.uiState.value.preview.visiblePage)
+
+        repository.emit(
+            readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZING, pageCount = 3)
+        )
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Running
+        advanceUntilIdle()
+
+        assertEquals(2, viewModel.uiState.value.preview.visiblePage)
+        assertEquals(1, previewGateway.sessions.single().closeCount)
+    }
+
+    /**
+     * A one-shot read closes its own descriptor, so there is no session left for a retry to render
+     * on. The retry therefore goes back through the availability rule and opens a fresh allowed
+     * session - otherwise pressing "try again" on the failed page did nothing at all.
+     */
+    @Test
+    fun `retry after a failed one-shot render opens the source again`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZING))
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Running
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
+        assertTrue(viewModel.uiState.value.preview.hasSettledPage())
+
+        viewModel.retryPreviewPage(0, POST_SCAN_PREVIEW_RENDER_WIDTH)
+        advanceUntilIdle()
+
+        assertEquals(listOf("staged.pdf", "staged.pdf"), previewGateway.openedPaths)
+        // Still a one-shot: the retry re-asked, it did not upgrade itself to a held session.
+        assertTrue(previewGateway.sessions.all { it.closeCount == 1 })
+    }
+
+    /**
+     * The retry re-asks rather than reopening whatever was there last, so a source that has since
+     * become unreadable is reported, not read.
+     */
+    @Test
+    fun `retry re-asks availability and does not reopen a source that is gone`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZING))
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Running
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+
+        repository.emit(
+            readySession("session-1").copy(
+                status = PendingScanSessionStatus.FINALIZING,
+                stagedPdfPath = null,
+                stagedPreviewSource = StagedPreviewSource.Unavailable
+            )
+        )
+        advanceUntilIdle()
+        viewModel.retryPreviewPage(0, POST_SCAN_PREVIEW_RENDER_WIDTH)
+        advanceUntilIdle()
+
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
+        assertEquals(
+            PdfViewerSessionError.SOURCE_UNAVAILABLE,
+            viewModel.uiState.value.preview.viewerError
+        )
+    }
+
+    /** With a session still open the retry is just another render - no second descriptor. */
+    @Test
+    fun `retry on a held session renders again without reopening`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZE_FAILED))
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
+
+        viewModel.retryPreviewPage(0, POST_SCAN_PREVIEW_RENDER_WIDTH)
+        advanceUntilIdle()
+
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
+        assertEquals(2, previewGateway.sessions.single().renderCount)
+    }
+
+    private fun viewModel() = PostScanReviewSessionViewModel(
         pendingScanSessionRepository = repository,
-        stagedPdfPreviewLoader = previewLoader,
-        finalizeScheduler = finalizeScheduler,
-        finalizeWorkMonitor = workMonitor,
-        finalizedDocumentVerifier = documentVerifier,
+        stagedPreview = previewOwner,
+        finalization = PostScanSessionFinalization(
+            sessions = repository,
+            scheduler = finalizeScheduler,
+            workMonitor = workMonitor,
+            finalizedDocumentVerifier = documentVerifier
+        ),
         discardPendingScanSession = discarder,
         completePendingScanSessionReview = completer,
         stagedPreSaveHeaderRecognition = stagedRecognition
@@ -397,6 +642,7 @@ class PostScanReviewSessionViewModelTest {
             stagedPdfRef = "spdf:staged",
             stagedPdf = StagedPdfRef(ArtifactId("22222222-2222-4222-8222-222222222222")),
             stagedPdfPath = "staged.pdf",
+            stagedPreviewSource = StagedPreviewSource.Stable("staged.pdf"),
             displayName = "Scan.pdf",
             pageCount = 1,
             requiresSignature = false,
@@ -406,11 +652,14 @@ class PostScanReviewSessionViewModelTest {
         )
 }
 
-private class RecordingFinalizeScheduler : PendingScanSessionFinalizeScheduler {
+private class RecordingFinalizeScheduler(
+    private val trace: MutableList<String> = mutableListOf()
+) : PendingScanSessionFinalizeScheduler {
     val enqueuedSessionIds = mutableListOf<String>()
 
     override fun enqueue(sessionId: String) {
         enqueuedSessionIds += sessionId
+        trace += "enqueue"
     }
 
     override fun cancel(sessionId: String) = Unit
@@ -451,12 +700,50 @@ private class RecordingCompleter : PendingScanSessionReviewCompleter {
     }
 }
 
-private class RecordingStagedPdfPreviewLoader : StagedPdfPreviewLoader {
-    val renderedRefs = mutableListOf<String?>()
+/**
+ * The staged PDF at the gateway boundary, so the view model runs against the real session owner
+ * and the real ordering. A rendered page cannot be produced here - `Bitmap` is a stubbed platform
+ * class on the JVM - so the fake settles every page on a render error, which is enough to tell
+ * "the surface has an answer" from "it is still waiting".
+ */
+private class RecordingPdfViewerSessionGateway(
+    private val trace: MutableList<String> = mutableListOf()
+) : PdfViewerSessionGateway {
+    val openedPaths = mutableListOf<String>()
+    var pageCount = 1
+    var openError: PdfViewerSessionError? = null
+    val sessions = mutableListOf<RecordingPdfViewerSession>()
 
-    override suspend fun renderFirstPage(stagedPdfPath: String?): StagedPdfPreviewResult {
-        renderedRefs += stagedPdfPath
-        return StagedPdfPreviewResult.Ready(bitmap = null)
+    override suspend fun openSession(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose
+    ): PdfViewerSessionOpenResult {
+        openedPaths += pdfPath
+        trace += "open"
+        openError?.let { return PdfViewerSessionOpenResult.Error(it) }
+        return PdfViewerSessionOpenResult.Success(
+            RecordingPdfViewerSession(pageCount, trace).also { sessions += it }
+        )
+    }
+}
+
+private class RecordingPdfViewerSession(
+    override val pageCount: Int,
+    private val trace: MutableList<String>
+) : PdfViewerSession {
+    var closeCount = 0
+        private set
+    var renderCount = 0
+        private set
+
+    override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): PdfViewerPageRenderResult {
+        renderCount += 1
+        return PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.RENDER_FAILED)
+    }
+
+    override fun close() {
+        closeCount += 1
+        trace += "close"
     }
 }
 
