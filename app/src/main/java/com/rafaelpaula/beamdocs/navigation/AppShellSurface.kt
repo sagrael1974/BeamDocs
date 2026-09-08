@@ -27,6 +27,7 @@ import com.rafaelpaula.beamdocs.core.security.AppLockUiState
 import com.rafaelpaula.beamdocs.core.security.AppLockViewModel
 import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 
 /** One frame of shell state, passed down instead of a dozen parameters. */
 internal data class AppShellSurfaceState(
@@ -226,17 +227,16 @@ private fun AppShellContent(
                     }
                 ),
                 postScanReview = PostScanReviewCallbacks(
-                    onSessionHandoffPreviewReady = { sessionId, bitmap, pageCount ->
+                    onSessionHandoffPreviewReady = { sessionId, snapshot ->
                         if (scanFlow.preparingReviewTransition?.sessionId == sessionId) {
-                            if (scanFlow.handoffPreview == null) {
-                                DebugTimelineLogger.mark("nav.review_handoff.preview_ready")
-                                scanFlow.handoffPreview = ReviewHandoffPreview(
-                                    bitmap = bitmap,
-                                    pageCount = pageCount
-                                )
-                            } else {
-                                DebugTimelineLogger.mark("nav.review_handoff.preview_kept")
-                            }
+                            // The newest snapshot wins. The review screen only sends one for a page
+                            // the user is on and that has rendered, so a later one is a page they
+                            // moved to - freezing the first would show them a page they left.
+                            DebugTimelineLogger.mark(
+                                "nav.review_handoff.preview_ready",
+                                "page" to snapshot.pageIndex
+                            )
+                            scanFlow.handoffPreview = snapshot
                         }
                     },
                     onSessionFinalContentReady = { contentReadySessionId ->

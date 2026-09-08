@@ -30,8 +30,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfoActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSummary
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PreviewBox
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewSurface
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SmartReviewStrip
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanBottomBarHeight
@@ -132,10 +131,10 @@ private fun PostScanReviewScrollColumn(
             isImported = document.sourceType == SOURCE_TYPE_IMPORT
         ).forEach { section ->
             when (section) {
-                PostScanReviewSection.Preview -> PreviewBox(
-                    document = document,
-                    height = previewHeight,
-                    pageBitmap = state.previewBitmap
+                PostScanReviewSection.Preview -> PostScanPreviewSurface(
+                    preview = state.preview.state,
+                    callbacks = state.preview.callbacks,
+                    height = previewHeight
                 )
 
                 PostScanReviewSection.Values -> PostScanReviewSummary(

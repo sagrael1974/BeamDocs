@@ -75,7 +75,14 @@ fun PdfWorkspaceContent(
 
 @Composable
 private fun PdfHorizontalWorkspace(model: PdfWorkspaceRenderModel) {
-    val pagerState = rememberPagerState(pageCount = { model.uiState.pageCount.coerceAtLeast(1) })
+    // The host may already be on a page when the surface first composes - a handed-over preview,
+    // a review that opens where the confirmation left off. `initialPage` is read once, so a host
+    // that starts at zero is unaffected, and starting there anyway would show page one for a
+    // frame before scrolling away from it.
+    val pagerState = rememberPagerState(
+        initialPage = model.uiState.visiblePage.coerceIn(0, (model.uiState.pageCount - 1).coerceAtLeast(0)),
+        pageCount = { model.uiState.pageCount.coerceAtLeast(1) }
+    )
     var handledRequestId by remember { mutableStateOf<Long?>(null) }
     val request = model.uiState.pageScrollRequest
     val hasPendingRequest = request != null && handledRequestId != request.id && model.uiState.pageCount > 0

@@ -22,6 +22,16 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
  */
 const val POST_SCAN_PREVIEW_RENDER_WIDTH = 720
 
+/**
+ * Where the finished review opens its preview.
+ *
+ * [handedPage] is the page the confirmation screen was on, which is a claim about the *staged*
+ * file. The document that was saved decides how many pages there really are, so the claim is
+ * clamped to it rather than trusted.
+ */
+fun postScanInitialPreviewPage(handedPage: Int, documentPageCount: Int): Int =
+    handedPage.coerceIn(0, (documentPageCount - 1).coerceAtLeast(0))
+
 /** Result of one attempt to open + render the PostScan preview. */
 enum class PostScanPreviewAttemptResult {
     /** Page opened and rendered. */

@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 /**
  * The pending-scan session while it becomes a document.
  *
- * It coordinates and does not render: [StagedPdfPreviewSessionOwner] owns the staged PDF and its
+ * It coordinates and does not render: [PostScanPreviewSessionOwner] owns the staged PDF and its
  * descriptor, [PostScanSessionFinalization] owns when finalization starts and in what order, and
  * the composable only reports what the user did. The one rule that has to live here is the
  * transition itself - the preview is released before finalization is enqueued, on every path.
@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class PostScanReviewSessionViewModel @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
-    private val stagedPreview: StagedPdfPreviewSessionOwner,
+    private val stagedPreview: PostScanPreviewSessionOwner,
     private val finalization: PostScanSessionFinalization,
     private val discardPendingScanSession: PendingScanSessionDiscarder,
     private val completePendingScanSessionReview: PendingScanSessionReviewCompleter,

@@ -60,7 +60,13 @@ data class PostScanReviewScreenState(
     val folders: List<FolderItem>,
     val preSaveHeaderRecognition: PreSaveHeaderRecognitionUiState,
     val createdFolderId: Long?,
-    val showDiscardDialog: Boolean
+    val showDiscardDialog: Boolean,
+    /**
+     * The page the confirmation screen was showing when its session finalized, so the review picks
+     * the document up where the user left it. Zero for every entry that has no such history - the
+     * standalone review route, and a session whose page never rendered.
+     */
+    val initialPreviewPage: Int = 0
 )
 
 /**

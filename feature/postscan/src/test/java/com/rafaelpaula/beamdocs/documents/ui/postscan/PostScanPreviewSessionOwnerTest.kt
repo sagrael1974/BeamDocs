@@ -30,7 +30,7 @@ import org.junit.Test
  * exercised here - `Bitmap` is a stubbed platform class on the JVM - so these tests pin the
  * lifecycle instead: what gets opened, at which width, when it is closed, and what a failure does.
  */
-class StagedPdfPreviewSessionOwnerTest {
+class PostScanPreviewSessionOwnerTest {
 
     @Test
     fun `a held session renders its first page at the policy width`() = runTest {
@@ -293,9 +293,9 @@ class StagedPdfPreviewSessionOwnerTest {
         assertFalse(owner.isOpen)
     }
 
-    private fun TestScope.owner(gateway: FakeGateway): StagedPdfPreviewSessionOwner {
+    private fun TestScope.owner(gateway: FakeGateway): PostScanPreviewSessionOwner {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        return StagedPdfPreviewSessionOwner(
+        return PostScanPreviewSessionOwner(
             gateway = gateway,
             dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
         )

@@ -102,8 +102,8 @@ internal fun NavGraphBuilder.postScanDestinations(graph: AppNavGraphContext) {
                 onExitCancelled = onPostScanReviewExitCancelled,
                 onFinished = onPostScanReviewFinished
             ),
-            onHandoffPreviewReady = { bitmap, pageCount ->
-                onPostScanReviewSessionHandoffPreviewReady(sessionId, bitmap, pageCount)
+            onHandoffPreviewReady = { snapshot ->
+                onPostScanReviewSessionHandoffPreviewReady(sessionId, snapshot)
             },
             reviewController = postScanViewModel
         )

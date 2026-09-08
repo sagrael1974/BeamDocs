@@ -1,104 +1,78 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
-import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.POST_SCAN_PREVIEW_RENDER_WIDTH
-import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanPreviewAttemptResult
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanPreviewViewModel
-import com.rafaelpaula.beamdocs.documents.ui.postscan.StagedPdfPreviewResult
-import com.rafaelpaula.beamdocs.documents.ui.postscan.postScanPreviewRetryDelayMillis
-import com.rafaelpaula.beamdocs.documents.ui.postscan.shouldRetryPreview
-import kotlinx.coroutines.delay
+import com.rafaelpaula.beamdocs.documents.ui.postscan.attemptResult
+import com.rafaelpaula.beamdocs.documents.ui.postscan.postScanInitialPreviewPage
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 
 private const val POST_SCAN_READY_FRAME_DELAY_COUNT = 3
 
-/** The rendered first page of the staged document, or what is still missing. */
+/** The saved document on the shared PDF surface, and the way back into its session. */
 internal data class PostScanReviewPreview(
-    val bitmap: Bitmap?
+    val state: PdfViewerUiState,
+    val callbacks: PdfWorkspaceCallbacks
 )
 
 /**
- * Renders the first page of the staged PDF and reports readiness to the host.
+ * Binds the review to [PostScanPreviewViewModel] and reports readiness to the host.
  *
- * The preview opens the artifact path the data layer resolved, never the stored
- * column value (slice 4C-3). It keys every preview state as the file URI used to,
- * so a document whose file moves still restarts the preview, and `null` means
- * there is nothing to open.
+ * What is left here is lifecycle wiring only: which document to open, where to open it, and when
+ * the host may lift its curtain. The render loop, the attempt counter and the backoff live in the
+ * view model - a composable that recomposes for unrelated reasons is no place to count attempts.
+ *
+ * The preview opens the artifact path the data layer resolved, never the stored column value
+ * (slice 4C-3); `null` means there is nothing to open.
  */
 @Composable
 internal fun rememberPostScanReviewPreview(
     document: DocumentDetailUiModel,
     isSaving: Boolean,
+    initialPage: Int,
     previewViewModel: PostScanPreviewViewModel,
     onReady: () -> Unit
 ): PostScanReviewPreview {
-    val previewPdfPath = document.pdfPath
-    var previewBitmap by remember(document.id, previewPdfPath) { mutableStateOf<Bitmap?>(null) }
-    // Not drawn anywhere: the preview box falls back to the thumbnail or the PDF
-    // icon while a render is in flight. It gates the retry loop below.
-    var isPreviewLoading by remember(document.id, previewPdfPath) { mutableStateOf(false) }
-    var previewAttemptFinished by remember(document.id, previewPdfPath) { mutableStateOf(false) }
-    // F11: retry counter (0-based) fed into the render effect's keys, so a failed
-    // open/render (file still landing after import) is retried a few times with a
-    // short backoff instead of leaving a placeholder for the whole session.
-    var previewAttempt by remember(document.id, previewPdfPath) { mutableStateOf(0) }
+    val state by previewViewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(document.id, previewPdfPath, isSaving, previewAttempt) {
-        if (isSaving || previewBitmap != null) return@LaunchedEffect
-        previewAttemptFinished = false
-        isPreviewLoading = true
-        val result = try {
-            when (
-                val renderResult = previewPdfPath?.let { path ->
-                    previewViewModel.renderFirstPage(path)
-                }
-            ) {
-                is StagedPdfPreviewResult.Ready -> {
-                    previewBitmap = renderResult.bitmap
-                    PostScanPreviewAttemptResult.SUCCESS
-                }
-                is StagedPdfPreviewResult.Error -> PostScanPreviewAttemptResult.RENDER_FAILED
-                null -> PostScanPreviewAttemptResult.OPEN_FAILED
-            }
-        } finally {
-            isPreviewLoading = false
-        }
-        // F11: retry a transient failure a few times before falling back to the
-        // placeholder, so an import that is still copying eventually renders.
-        val attemptNumber = previewAttempt + 1
-        if (shouldRetryPreview(attemptNumber, result)) {
-            delay(postScanPreviewRetryDelayMillis(attemptNumber))
-            previewAttempt = attemptNumber
-        } else {
-            previewAttemptFinished = true
-        }
+    LaunchedEffect(document.id, document.pdfPath, document.pageCount, initialPage) {
+        previewViewModel.openDocument(
+            pdfPath = document.pdfPath,
+            pageCount = document.pageCount,
+            initialPage = postScanInitialPreviewPage(initialPage, document.pageCount)
+        )
     }
 
-    LaunchedEffect(document.id, previewBitmap, previewAttemptFinished, isSaving) {
-        if (isSaving) return@LaunchedEffect
-        val status = when {
-            previewBitmap != null -> "bitmap"
-            previewAttemptFinished -> "fallback"
-            else -> null
-        } ?: return@LaunchedEffect
+    // Ready means "this preview has stopped changing", not "it rendered": a page that failed is an
+    // answer too, and the host may not wait for one that will never come.
+    val hasAnswer = state.attemptResult(state.visiblePage) != null
+    LaunchedEffect(document.id, hasAnswer, isSaving) {
+        if (isSaving || !hasAnswer) return@LaunchedEffect
         repeat(POST_SCAN_READY_FRAME_DELAY_COUNT) {
             withFrameNanos { }
         }
         DebugTimelineLogger.mark(
             "postscan.preview_ready",
-            "status" to status,
+            "status" to state.attemptResult(state.visiblePage)?.name.orEmpty(),
             "targetWidthPx" to POST_SCAN_PREVIEW_RENDER_WIDTH
         )
         onReady()
     }
 
-    return PostScanReviewPreview(bitmap = previewBitmap)
+    val callbacks = remember(previewViewModel) {
+        PdfWorkspaceCallbacks(
+            onVisiblePageChanged = previewViewModel::onVisiblePageChanged,
+            onPageNeedsRender = previewViewModel::onPageNeedsRender,
+            onRetryPage = previewViewModel::retryPage
+        )
+    }
+    return PostScanReviewPreview(state = state, callbacks = callbacks)
 }

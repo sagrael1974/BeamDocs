@@ -166,9 +166,68 @@ internal fun stagedPreviewPlan(
 internal fun PdfViewerUiState.hasSettledPage(): Boolean =
     slots.values.any { it is PdfViewerPageSlot.Ready || it is PdfViewerPageSlot.Error }
 
-/** The bitmap the handoff to the finished review reuses, if there is one. */
-internal fun PdfViewerUiState.firstRenderedBitmap(): Bitmap? =
-    (slots[0] as? PdfViewerPageSlot.Ready)?.bitmap
+/**
+ * The page the handover curtain may freeze on: the visible one, and only once it has rendered.
+ *
+ * `null` means "not yet" - never page one. A curtain showing page one while the review opens on
+ * page three is precisely the jump the handover exists to prevent, so the caller keeps the live
+ * surface until a page the user is actually on has an image.
+ */
+internal fun PdfViewerUiState.handoffPageIndex(): Int? =
+    visiblePage.takeIf { slots[it] is PdfViewerPageSlot.Ready }
+
+internal fun PdfViewerUiState.renderedBitmap(pageIndex: Int): Bitmap? =
+    (slots[pageIndex] as? PdfViewerPageSlot.Ready)?.bitmap
+
+/**
+ * The snapshot the curtain holds, or `null` while there is nothing consistent to hold.
+ *
+ * The three values are produced together and never separately: the bitmap of page N, the number N,
+ * and the count it is out of. Anything else would let the curtain, its counter and the review's
+ * first page disagree.
+ */
+internal fun PostScanReviewSessionUiState.handoffPreview(): PostScanHandoffPreview? {
+    val pageIndex = preview.handoffPageIndex() ?: return null
+    val bitmap = preview.renderedBitmap(pageIndex) ?: return null
+    return PostScanHandoffPreview(
+        bitmap = bitmap,
+        pageIndex = pageIndex,
+        pageCount = preview.pageCount.takeIf { it > 0 }
+            ?: session?.pageCount?.coerceAtLeast(1)
+            ?: 1
+    )
+}
+
+/**
+ * The curtain's surface state: one page, already rendered, at the number it was on.
+ *
+ * It opens nothing and reads no file. The curtain is a still of the transition, so its only job is
+ * to put the bitmap the confirmation screen already produced on the same surface, at the same page
+ * number the review will start on.
+ */
+internal fun postScanHandoffViewerState(
+    pageIndex: Int,
+    pageCount: Int,
+    slot: PdfViewerPageSlot
+): PdfViewerUiState {
+    val pages = pageCount.coerceAtLeast(1)
+    val page = pageIndex.coerceIn(0, pages - 1)
+    return PdfViewerUiState(
+        pageCount = pages,
+        visiblePage = page,
+        slots = mapOf(page to slot)
+    )
+}
+
+/**
+ * The frozen frame the handover carries from the confirmation screen to the finished review, and
+ * the same shape the import path builds for a scan that has no session yet.
+ */
+data class PostScanHandoffPreview(
+    val bitmap: Bitmap,
+    val pageIndex: Int,
+    val pageCount: Int
+)
 
 internal fun PostScanReviewSessionMode.showsReviewContent(): Boolean =
     this == PostScanReviewSessionMode.ReadyForReview ||

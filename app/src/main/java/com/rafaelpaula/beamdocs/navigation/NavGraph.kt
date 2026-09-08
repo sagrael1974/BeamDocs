@@ -47,6 +47,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.ui.postscan.POST_SCAN_PREVIEW_RENDER_WIDTH
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewHandoffSurface
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
@@ -288,7 +289,7 @@ internal interface ScannerClientEntryPoint {
 @Composable
 internal fun ScanFlowShell(
     stage: ScanFlowStage,
-    handoffPreview: ReviewHandoffPreview?,
+    handoffPreview: PostScanHandoffPreview?,
     reviewPreparationMessage: String,
     finalReviewReady: Boolean
 ) {
@@ -343,11 +344,10 @@ private fun ScanFlowStage.isReviewHandoffStage(): Boolean =
 
 @Composable
 private fun ReviewLikeHandoffSurface(
-    preview: ReviewHandoffPreview
+    preview: PostScanHandoffPreview
 ) {
     PostScanReviewHandoffSurface(
-        bitmap = preview.bitmap,
-        pageCount = preview.pageCount,
+        preview = preview,
         modifier = Modifier.fillMaxSize()
     )
 }

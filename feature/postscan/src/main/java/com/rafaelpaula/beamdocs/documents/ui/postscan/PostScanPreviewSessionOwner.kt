@@ -23,11 +23,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The staged PDF of one pending-scan session, opened and rendered for review.
+ * The PDF post-scan is reviewing, opened and rendered: the staged file before finalization and the
+ * saved document after it.
  *
- * It exists so the session screen can show the shared PDF surface instead of a single bitmap, and
- * so the thing that has to be closed before finalization starts is an object with a lifecycle
- * rather than a fire-and-forget render. Two ways in:
+ * One owner for both, because the two differ in which file is opened and in nothing else. It
+ * exists so post-scan can show the shared PDF surface instead of a single bitmap, and so the thing
+ * that has to be closed before finalization starts is an object with a lifecycle rather than a
+ * fire-and-forget render. Two ways in:
  *
  * - [openHeld] keeps the session open and renders pages on demand, which is what paging needs;
  * - [renderFirstPageOnce] opens, renders page one and closes immediately - the narrow read that is
@@ -39,7 +41,7 @@ import kotlinx.coroutines.withContext
  * failed finalization is reviewable again. [close] is the one that ends it, from `onCleared`.
  */
 @ViewModelScoped
-class StagedPdfPreviewSessionOwner @Inject constructor(
+class PostScanPreviewSessionOwner @Inject constructor(
     private val gateway: PdfViewerSessionGateway,
     dispatchers: CoroutineDispatchers
 ) {

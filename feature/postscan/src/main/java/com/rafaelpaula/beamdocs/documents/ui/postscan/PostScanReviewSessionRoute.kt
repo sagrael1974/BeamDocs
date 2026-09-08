@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +24,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +44,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceT
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSessionDiscardDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionButtonLabel
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionPreviewCard
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewSurface
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 
 @Composable
@@ -53,12 +53,16 @@ fun PostScanReviewSessionRoute(
     navigation: PostScanReviewNavigation,
     reviewController: DocumentDetailController,
     lifecycle: PostScanReviewLifecycle = PostScanReviewLifecycle(),
-    onHandoffPreviewReady: (bitmap: Bitmap, pageCount: Int) -> Unit = { _, _ -> },
+    onHandoffPreviewReady: (PostScanHandoffPreview) -> Unit = {},
     viewModel: PostScanReviewSessionViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var readyReported by remember(sessionId) { mutableStateOf(false) }
+    // Held by the route, not by the effect that fills it: the finished review has to open on the
+    // same page the curtain froze, and one of the two reading a different value is the whole
+    // defect this handover is about.
+    val handoffPreview = remember(sessionId) { mutableStateOf<PostScanHandoffPreview?>(null) }
     val reportReady = {
         if (!readyReported) {
             readyReported = true
@@ -72,6 +76,7 @@ fun PostScanReviewSessionRoute(
         viewModel = viewModel,
         readyReported = readyReported,
         reportReady = reportReady,
+        handoffPreview = handoffPreview,
         onHandoffPreviewReady = onHandoffPreviewReady
     )
     PostScanSessionEvents(
@@ -95,6 +100,10 @@ fun PostScanReviewSessionRoute(
                 onReady = reportReady
             ),
             preSaveHeaderSeed = uiState.preSaveHeaderRecognition.toSeed(finalizedDocumentId),
+            // The curtain's page, so the three parts of the handover agree: the frozen image, its
+            // counter, and where the pager starts. Without a frozen page there is nothing to match,
+            // and the page the user last looked at is still the right place to open.
+            initialPreviewPage = handoffPreview.value?.pageIndex ?: uiState.preview.visiblePage,
             controller = reviewController
         )
         return
@@ -143,10 +152,9 @@ private fun PostScanSessionEffects(
     viewModel: PostScanReviewSessionViewModel,
     readyReported: Boolean,
     reportReady: () -> Unit,
-    onHandoffPreviewReady: (bitmap: Bitmap, pageCount: Int) -> Unit
+    handoffPreview: MutableState<PostScanHandoffPreview?>,
+    onHandoffPreviewReady: (PostScanHandoffPreview) -> Unit
 ) {
-    var handoffPreviewReported by remember(sessionId) { mutableStateOf(false) }
-
     LaunchedEffect(sessionId) {
         DebugTimelineLogger.mark("postscan_session.enter")
         viewModel.loadSession(sessionId)
@@ -166,16 +174,19 @@ private fun PostScanSessionEffects(
         }
     }
 
+    // Every settled page, not only the first one. A multi-page preview changes which page the
+    // user is looking at, and a snapshot taken once would freeze a page they have since left.
     LaunchedEffect(sessionId, uiState.preview, uiState.session?.pageCount, uiState.mode) {
-        if (handoffPreviewReported) return@LaunchedEffect
-        val bitmap = uiState.preview.firstRenderedBitmap() ?: return@LaunchedEffect
         if (uiState.mode == PostScanReviewSessionMode.FinalizeFailed) return@LaunchedEffect
-        handoffPreviewReported = true
+        val snapshot = uiState.handoffPreview() ?: return@LaunchedEffect
+        if (snapshot == handoffPreview.value) return@LaunchedEffect
+        handoffPreview.value = snapshot
         DebugTimelineLogger.mark(
             "postscan_session.handoff_preview_ready",
-            "mode" to uiState.mode.name
+            "mode" to uiState.mode.name,
+            "page" to snapshot.pageIndex
         )
-        onHandoffPreviewReady(bitmap, uiState.session?.pageCount ?: 1)
+        onHandoffPreviewReady(snapshot)
     }
 
     LaunchedEffect(uiState.mode, uiState.error) {
@@ -300,7 +311,7 @@ private fun PostScanSessionBody(
             .padding(horizontal = BeamUi.space24, vertical = BeamUi.space8),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
-        SessionPreviewCard(
+        PostScanPreviewSurface(
             preview = uiState.preview,
             callbacks = previewCallbacks
         )
