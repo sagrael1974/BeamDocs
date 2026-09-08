@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,7 +35,8 @@ import kotlinx.coroutines.withContext
  *
  * [release] is the ordering guarantee the finalize seam depends on: no new render starts, the
  * in-flight one is cancelled and waited out, and only then is the descriptor closed. Calling it
- * twice is harmless, and it never throws.
+ * twice is harmless, and it never throws. It lets go of the file without ending the owner - a
+ * failed finalization is reviewable again. [close] is the one that ends it, from `onCleared`.
  */
 @ViewModelScoped
 class StagedPdfPreviewSessionOwner @Inject constructor(
@@ -49,20 +51,20 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
     private var openJob: Job? = null
     private var renderJob: Job? = null
     private var generation = 0L
-    private var isReleased = false
+    private var isClosed = false
 
     /** Whether a held session is currently open. The seam reads it to decide what to wait for. */
     val isOpen: Boolean
         get() = session != null || openJob?.isActive == true
 
     fun openHeld(pdfPath: String, pageCount: Int, initialPage: Int) {
-        if (isReleased) return
+        if (isClosed) return
         val currentGeneration = startAttempt(pageCount, initialPage)
         openJob = scope.launch {
             when (val opened = openSession(pdfPath)) {
                 is PdfViewerSessionOpenResult.Error -> failAttempt(currentGeneration, opened.error)
                 is PdfViewerSessionOpenResult.Success -> {
-                    if (currentGeneration != generation || isReleased) {
+                    if (currentGeneration != generation || isClosed) {
                         closeQuietly(opened.session)
                         return@launch
                     }
@@ -85,14 +87,14 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
      * opened it, so nothing is left holding the staging file if the caller stops waiting.
      */
     fun renderFirstPageOnce(pdfPath: String, pageCount: Int) {
-        if (isReleased) return
+        if (isClosed) return
         val currentGeneration = startAttempt(pageCount, initialPage = FIRST_PAGE)
         openJob = scope.launch {
             when (val opened = openSession(pdfPath)) {
                 is PdfViewerSessionOpenResult.Error -> failAttempt(currentGeneration, opened.error)
                 is PdfViewerSessionOpenResult.Success -> try {
                     val rendered = opened.session.renderPage(FIRST_PAGE, POST_SCAN_PREVIEW_RENDER_WIDTH)
-                    if (currentGeneration != generation || isReleased) return@launch
+                    if (currentGeneration != generation || isClosed) return@launch
                     _uiState.value = _uiState.value
                         .copy(
                             pageCount = opened.session.pageCount,
@@ -128,9 +130,8 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
      * makes "the descriptor is closed" true rather than likely, which is the whole reason
      * finalization waits for this.
      */
-    suspend fun release() {
-        if (isReleased) return
-        isReleased = true
+    suspend fun release(keepRenderedPages: Boolean = false) {
+        if (isClosed) return
         generation++
         openJob?.cancel()
         renderJob?.cancel()
@@ -139,6 +140,33 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
             renderJob?.join()
             session?.let(::closeQuietly)
         }
+        session = null
+        openJob = null
+        renderJob = null
+        // Keeping the pages is what stops the surface blinking when finalization takes the file
+        // away: the descriptor is gone, the bitmap the user is looking at is not.
+        _uiState.value = if (keepRenderedPages) {
+            _uiState.value.copy(isSessionOpening = false)
+        } else {
+            PdfViewerUiState()
+        }
+    }
+
+    /** There is no staged file to open at all, which the surface shows as an error. */
+    fun showSourceUnavailable() {
+        _uiState.value = PdfViewerUiState(viewerError = PdfViewerSessionError.SOURCE_UNAVAILABLE)
+    }
+
+    /**
+     * The last exit, from `onCleared`, where nothing may suspend any more. A render still running
+     * on the renderer dispatcher makes `PdfRenderer.close` throw; that is swallowed, as it is
+     * everywhere else a session is closed out from under a render.
+     */
+    fun close() {
+        isClosed = true
+        generation++
+        scope.cancel()
+        session?.let(::closeQuietly)
         session = null
         openJob = null
         renderJob = null
@@ -165,13 +193,13 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
         gateway.openSession(pdfPath = pdfPath, purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW)
 
     private fun failAttempt(currentGeneration: Long, error: PdfViewerSessionError) {
-        if (currentGeneration != generation || isReleased) return
+        if (currentGeneration != generation || isClosed) return
         _uiState.value = PdfViewerUiState(viewerError = error)
     }
 
     private fun renderPage(pageIndex: Int, targetWidthPx: Int) {
         val open = session ?: return
-        if (isReleased) return
+        if (isClosed) return
         val currentGeneration = generation
         renderJob?.cancel()
         if (_uiState.value.slots[pageIndex] !is PdfViewerPageSlot.Ready) {
@@ -179,7 +207,7 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
         }
         renderJob = scope.launch {
             val result = open.renderPage(pageIndex, renderWidthPx(targetWidthPx))
-            if (currentGeneration != generation || isReleased) return@launch
+            if (currentGeneration != generation || isClosed) return@launch
             _uiState.value = _uiState.value.withSlot(pageIndex, result.toSlot())
         }
     }

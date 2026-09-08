@@ -45,6 +45,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSessionDiscardDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionButtonLabel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionPreviewCard
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 
 @Composable
 fun PostScanReviewSessionRoute(
@@ -102,6 +103,13 @@ fun PostScanReviewSessionRoute(
     PostScanReviewSessionScreen(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
+        previewCallbacks = remember(viewModel) {
+            PdfWorkspaceCallbacks(
+                onVisiblePageChanged = viewModel::onVisiblePageChanged,
+                onPageNeedsRender = viewModel::onPageNeedsRender,
+                onRetryPage = viewModel::retryPreviewPage
+            )
+        },
         onBack = navigation.onNavigateBack,
         onRetryFinalize = viewModel::retryFinalization,
         onDiscard = viewModel::discardSession
@@ -160,9 +168,7 @@ private fun PostScanSessionEffects(
 
     LaunchedEffect(sessionId, uiState.preview, uiState.session?.pageCount, uiState.mode) {
         if (handoffPreviewReported) return@LaunchedEffect
-        val preview = uiState.preview as? PostScanReviewSessionPreview.Ready
-            ?: return@LaunchedEffect
-        val bitmap = preview.bitmap ?: return@LaunchedEffect
+        val bitmap = uiState.preview.firstRenderedBitmap() ?: return@LaunchedEffect
         if (uiState.mode == PostScanReviewSessionMode.FinalizeFailed) return@LaunchedEffect
         handoffPreviewReported = true
         DebugTimelineLogger.mark(
@@ -215,6 +221,7 @@ private fun PostScanSessionEvents(
 private fun PostScanReviewSessionScreen(
     uiState: PostScanReviewSessionUiState,
     snackbarHostState: SnackbarHostState,
+    previewCallbacks: PdfWorkspaceCallbacks,
     onBack: () -> Unit,
     onRetryFinalize: () -> Unit,
     onDiscard: () -> Unit
@@ -237,6 +244,7 @@ private fun PostScanReviewSessionScreen(
         PostScanSessionBody(
             uiState = uiState,
             padding = padding,
+            previewCallbacks = previewCallbacks,
             onRetryFinalize = onRetryFinalize,
             onRequestDiscard = { showDiscardDialog = true }
         )
@@ -280,6 +288,7 @@ private fun PostScanSessionTopBar(onBack: () -> Unit) {
 private fun PostScanSessionBody(
     uiState: PostScanReviewSessionUiState,
     padding: PaddingValues,
+    previewCallbacks: PdfWorkspaceCallbacks,
     onRetryFinalize: () -> Unit,
     onRequestDiscard: () -> Unit
 ) {
@@ -293,7 +302,7 @@ private fun PostScanSessionBody(
     ) {
         SessionPreviewCard(
             preview = uiState.preview,
-            pageCount = uiState.session?.pageCount ?: 1
+            callbacks = previewCallbacks
         )
 
         val session = uiState.session

@@ -39,109 +39,36 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSessionPreview
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceContent
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
 
 /**
- * The staged document while its session is still finalizing. It shows the same
- * page indicator as the finished review, so the surface does not visibly change
- * when the real review takes over.
+ * The staged document while its session is still finalizing, on the shared PDF surface.
+ *
+ * It renders through the same component as Detail and the full-screen viewer, so the tray colour,
+ * the page card, the loading and error treatments and the page counter are the ones that module
+ * owns. Nothing about the appearance is decided here - only the height the confirmation screen
+ * gives it, and the fact that its pages come from a staged file rather than a saved document.
  */
 @Composable
 internal fun SessionPreviewCard(
-    preview: PostScanReviewSessionPreview,
-    pageCount: Int
+    preview: PdfViewerUiState,
+    callbacks: PdfWorkspaceCallbacks
 ) {
-    Box(
+    PdfWorkspaceContent(
+        uiState = preview,
+        callbacks = callbacks,
         modifier = Modifier
             .fillMaxWidth()
             .height(BeamUi.Preview.postScanHeight)
-            .clip(RoundedCornerShape(BeamRadius.lg))
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(BeamRadius.lg)
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        SessionPreviewContent(preview)
-        SessionPreviewPageIndicator(pageCount = pageCount)
-    }
-}
-
-@Composable
-private fun SessionPreviewContent(preview: PostScanReviewSessionPreview) {
-    when (preview) {
-        PostScanReviewSessionPreview.Empty,
-        PostScanReviewSessionPreview.Loading -> CircularProgressIndicator(
-            modifier = Modifier.size(BeamUi.iconLg)
-        )
-        is PostScanReviewSessionPreview.Error -> SessionPreviewPlaceholder()
-        is PostScanReviewSessionPreview.Ready -> if (preview.bitmap != null) {
-            Image(
-                bitmap = preview.bitmap.asImageBitmap(),
-                contentDescription = stringResource(R.string.cd_document_thumbnail),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            SessionPreviewPlaceholder()
-        }
-    }
-}
-
-@Composable
-private fun SessionPreviewPlaceholder() {
-    Icon(
-        imageVector = BeamIcons.PdfDocument,
-        contentDescription = null,
-        modifier = Modifier.size(BeamUi.space48),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant
+            .clip(RoundedCornerShape(BeamRadius.lg)),
+        // Horizontal: the confirmation screen scrolls vertically itself, so a vertical page list
+        // inside it would fight the scroll it sits in.
+        config = PdfWorkspaceConfig(pageLayout = PdfWorkspacePageLayout.Horizontal)
     )
-}
-
-// Stays a BoxScope extension: the indicator sits in the card's bottom-left
-// corner, and that alignment only exists inside the box.
-@Composable
-private fun BoxScope.SessionPreviewPageIndicator(pageCount: Int) {
-    val safePageCount = pageCount.coerceAtLeast(1)
-    val pageLabel = stringResource(
-        R.string.pdf_viewer_page_indicator,
-        PostScanPreviewPageNumber,
-        safePageCount
-    )
-    val pageAccessibilityLabel = stringResource(
-        R.string.pdf_viewer_page_indicator_a11y,
-        PostScanPreviewPageNumber,
-        safePageCount
-    )
-    Surface(
-        modifier = Modifier
-            .align(Alignment.BottomStart)
-            .padding(BeamUi.space8)
-            .clearAndSetSemantics { contentDescription = pageAccessibilityLabel },
-        shape = RoundedCornerShape(BeamRadius.pill),
-        color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = BeamIcons.PdfDocument,
-                contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconSm),
-                tint = MaterialTheme.colorScheme.inverseOnSurface
-            )
-            Spacer(Modifier.width(BeamUi.space4))
-            Text(
-                text = pageLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.inverseOnSurface,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
 }
 
 @Composable

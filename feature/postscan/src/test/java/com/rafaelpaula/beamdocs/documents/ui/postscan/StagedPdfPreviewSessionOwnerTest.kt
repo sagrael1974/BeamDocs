@@ -104,18 +104,51 @@ class StagedPdfPreviewSessionOwnerTest {
         assertNull(owner.uiState.value.viewerError)
     }
 
-    /** After release nothing may reopen the staging file - finalization owns it from then on. */
+    /** A closed owner is finished. Release is not: a failed finalization is reviewable again. */
     @Test
-    fun `a released owner opens nothing`() = runTest {
+    fun `a closed owner opens nothing`() = runTest {
         val gateway = FakeGateway(FakeSession(pageCount = 1))
         val owner = owner(gateway)
 
-        owner.release()
+        owner.close()
         owner.openHeld(STAGED_PATH, pageCount = 1, initialPage = 0)
         owner.renderFirstPageOnce(STAGED_PATH, pageCount = 1)
         advanceUntilIdle()
 
         assertTrue(gateway.opened.isEmpty())
+    }
+
+    @Test
+    fun `a released owner can be opened again`() = runTest {
+        val gateway = FakeGateway(FakeSession(pageCount = 1))
+        val owner = owner(gateway)
+
+        owner.release()
+        owner.openHeld(STAGED_PATH, pageCount = 1, initialPage = 0)
+        advanceUntilIdle()
+
+        assertEquals(1, gateway.opened.size)
+    }
+
+    /**
+     * What keeps the surface from blinking when finalization takes the file: the descriptor goes,
+     * the page the user is looking at stays.
+     */
+    @Test
+    fun `releasing with the pages kept leaves the surface intact`() = runTest {
+        val session = FakeSession(pageCount = 2)
+        val owner = owner(FakeGateway(session))
+        owner.openHeld(STAGED_PATH, pageCount = 2, initialPage = 0)
+        session.completeRender()
+        advanceUntilIdle()
+
+        owner.release(keepRenderedPages = true)
+        advanceUntilIdle()
+
+        assertEquals(2, owner.uiState.value.pageCount)
+        assertFalse(owner.uiState.value.isSessionOpening)
+        assertFalse(owner.isOpen)
+        assertEquals(1, session.closeCount)
     }
 
     @Test
