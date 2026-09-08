@@ -3,13 +3,13 @@ package com.rafaelpaula.beamdocs.pdf.ui.viewer
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -27,18 +27,20 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
@@ -56,12 +58,9 @@ internal fun PdfViewerPageItem(
     val slot = state.slot
     val thumbnailUri = state.thumbnailUri
     val rotationRequest = state.rotationRequest
-    val showLoadingIndicator = config.showLoadingIndicator
     val onPageNeedsRender = callbacks.onPageNeedsRender
     val modifier = config.modifier
     val onRetryPage = callbacks.onRetryPage
-    val pageInnerPadding = config.pageInnerPadding
-    val showEmptyPageSurface = config.showEmptyPageSurface
     val onPageContentSettled = callbacks.onPageContentSettled
     val sharedModifier = config.sharedModifier
     val zoomEnabled = config.zoomEnabled
@@ -84,23 +83,18 @@ internal fun PdfViewerPageItem(
         }
     }
 
-    val showPageSurface = showEmptyPageSurface ||
-        thumbnailUri != null ||
-        slot is PdfViewerPageSlot.Ready ||
-        slot is PdfViewerPageSlot.Error
-
     Surface(
         modifier = sharedModifier.then(modifier),
-        color = if (showPageSurface) MaterialTheme.colorScheme.surface else Color.Transparent,
-        shape = RoundedCornerShape(BeamRadius.md),
-        tonalElevation = if (showPageSurface) 1.dp else 0.dp
+        color = pdfPageSurfaceColor(),
+        contentColor = BeamColors.current.text,
+        shape = RoundedCornerShape(BeamRadius.md)
     ) {
         ZoomableDocumentTransformBox(
             transformState = transformState,
             gesturesEnabled = zoomEnabled,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(pageInnerPadding)
+                .padding(PdfWorkspaceMetrics.pageInnerPadding)
         ) {
             Crossfade(
                 targetState = slot,
@@ -109,12 +103,13 @@ internal fun PdfViewerPageItem(
             ) { renderedSlot ->
                 when (renderedSlot) {
                     PdfViewerPageSlot.Empty,
-                    PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(
-                        thumbnailUri = thumbnailUri,
-                        showLoadingIndicator = showLoadingIndicator
+                    PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(thumbnailUri = thumbnailUri)
+
+                    is PdfViewerPageSlot.Error -> PdfViewerErrorCard(
+                        messageRes = renderedSlot.error.toMessageRes(),
+                        onRetry = onRetryPage
                     )
 
-                    is PdfViewerPageSlot.Error -> PdfViewerPageError(onRetryPage = onRetryPage)
                     is PdfViewerPageSlot.Ready -> PdfPageBitmap(
                         bitmap = renderedSlot.bitmap
                     )
@@ -142,9 +137,6 @@ internal data class PdfViewerPageItemCallbacks(
 
 internal data class PdfViewerPageItemConfig(
     val modifier: Modifier = Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio),
-    val showLoadingIndicator: Boolean = true,
-    val pageInnerPadding: Dp = BeamUi.space8,
-    val showEmptyPageSurface: Boolean = true,
     val sharedModifier: Modifier = Modifier,
     val zoomEnabled: Boolean = true,
     val pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
@@ -162,10 +154,15 @@ private fun PdfPageBitmap(
     )
 }
 
+/**
+ * One loading treatment: the thumbnail stands in for the page when there is one,
+ * and it is its own progress signal - stacking a spinner on top of a picture of
+ * the page says nothing the picture does not. Only a page with nothing to show
+ * yet gets the icon and the spinner.
+ */
 @Composable
 private fun PdfViewerPlaceholder(
-    thumbnailUri: String?,
-    showLoadingIndicator: Boolean
+    thumbnailUri: String?
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -178,16 +175,7 @@ private fun PdfViewerPlaceholder(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize()
             )
-            if (showLoadingIndicator) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(BeamUi.space12)
-                        .size(BeamUi.iconLg)
-                )
-            }
         } else {
-            if (!showLoadingIndicator) return@Box
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
@@ -195,49 +183,91 @@ private fun PdfViewerPlaceholder(
                 Icon(
                     imageVector = BeamIcons.PdfDocument,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = BeamColors.current.textSub,
                     modifier = Modifier.size(BeamUi.thumbnailDetail)
                 )
-                if (showLoadingIndicator) {
-                    CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
+                CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
+            }
+        }
+    }
+}
+
+/**
+ * One error treatment for both the session that would not open and the page that
+ * would not render, with the retry offered wherever the host can act on it.
+ */
+@Composable
+internal fun PdfViewerErrorCard(
+    messageRes: Int,
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null
+) {
+    val palette = BeamColors.current
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(BeamUi.space20),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(BeamRadius.lg),
+            color = if (palette.isDark) palette.surface else palette.surfaceMuted,
+            contentColor = palette.text,
+            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12)
+                    .widthIn(max = PdfViewerErrorCardMaxWidth),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = BeamIcons.PdfDocument,
+                        contentDescription = null,
+                        tint = palette.textSub,
+                        modifier = Modifier.size(BeamUi.iconMd)
+                    )
+                    Text(
+                        text = stringResource(messageRes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.text,
+                        textAlign = TextAlign.Start
+                    )
+                }
+                if (onRetry != null) {
+                    TextButton(onClick = onRetry) {
+                        Text(stringResource(R.string.retry))
+                    }
                 }
             }
         }
     }
 }
 
-@Composable
-private fun PdfViewerPageError(
-    onRetryPage: (() -> Unit)? = null
-) {
-    Column(
-        modifier = Modifier.padding(BeamUi.space20),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Icon(
-                imageVector = BeamIcons.PdfDocument,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-            Text(
-                text = stringResource(R.string.pdf_viewer_error),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        if (onRetryPage != null) {
-            TextButton(onClick = onRetryPage) {
-                Text(stringResource(R.string.retry))
-            }
-        }
+internal fun PdfViewerSessionError.toMessageRes(): Int =
+    when (this) {
+        PdfViewerSessionError.SOURCE_UNAVAILABLE -> R.string.pdf_preview_error_missing
+        PdfViewerSessionError.EMPTY_DOCUMENT -> R.string.pdf_preview_error_corrupted
+        PdfViewerSessionError.OPEN_FAILED -> R.string.pdf_preview_error_open_failed
     }
-}
 
+internal fun PdfViewerPageRenderError.toMessageRes(): Int =
+    when (this) {
+        PdfViewerPageRenderError.PAGE_OUT_OF_RANGE,
+        PdfViewerPageRenderError.RENDER_FAILED -> R.string.pdf_preview_error_corrupted
+        PdfViewerPageRenderError.SESSION_CLOSED -> R.string.pdf_preview_error_open_failed
+    }
+
+/**
+ * The page counter. One component for both consumers, so its shape, colours and
+ * placement cannot differ between them; the host decides only whether it is
+ * visible and how it fades with its own chrome.
+ */
 @Composable
 fun PdfViewerPageIndicator(
     visiblePage: Int,
@@ -245,6 +275,7 @@ fun PdfViewerPageIndicator(
     modifier: Modifier = Modifier
 ) {
     val safePageCount = pageCount.coerceAtLeast(1)
+    val palette = BeamColors.current
     val displayPage = visiblePage.coerceIn(0, safePageCount - 1) + 1
     val label = stringResource(
         R.string.pdf_viewer_page_indicator,
@@ -261,16 +292,17 @@ fun PdfViewerPageIndicator(
 
     Surface(
         modifier = modifier
+            .padding(PdfWorkspaceMetrics.pageIndicatorPadding)
             .widthIn(max = PdfViewerPageIndicatorMaxWidth)
             .clearAndSetSemantics {
                 contentDescription = accessibilityLabel
                 traversalIndex = PdfViewerPageIndicatorTraversalIndex
             },
         shape = RoundedCornerShape(BeamRadius.pill),
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+        contentColor = palette.text,
         tonalElevation = BeamElevation.floating,
-        border = BorderStroke(BeamUi.borderHairline, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Text(
             text = label,
@@ -285,18 +317,4 @@ fun PdfViewerPageIndicator(
     }
 }
 
-@Composable
-internal fun PdfViewerErrorContent() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(BeamUi.space20),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = stringResource(R.string.pdf_viewer_error),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
+private val PdfViewerErrorCardMaxWidth = 320.dp

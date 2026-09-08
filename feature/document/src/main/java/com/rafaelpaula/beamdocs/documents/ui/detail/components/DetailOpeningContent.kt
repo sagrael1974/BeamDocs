@@ -36,6 +36,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceMetrics
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.pdfPageSurfaceColor
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.pdfWorkspaceTrayColor
 
 @Composable
 internal fun DetailOpeningContent(
@@ -55,6 +58,9 @@ internal fun DetailOpeningContent(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
+            // The skeleton stands in for the shared preview, so it reads its
+            // colours and spacing from the same contract - otherwise the real
+            // surface arrives as a jump in colour and page size.
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -62,18 +68,13 @@ internal fun DetailOpeningContent(
                     .weight(1f)
                     .heightIn(min = DetailPreviewPanelMinHeight),
                 shape = RoundedCornerShape(BeamRadius.xl),
-                color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+                color = pdfWorkspaceTrayColor(),
                 contentColor = palette.text
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(
-                            start = BeamUi.space4,
-                            top = BeamUi.space8,
-                            end = BeamUi.space4,
-                            bottom = BeamUi.space8
-                        ),
+                        .padding(PdfWorkspaceMetrics.pageContentPadding),
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
@@ -81,14 +82,13 @@ internal fun DetailOpeningContent(
                             .fillMaxHeight()
                             .aspectRatio(DetailPdfPageAspectRatio),
                         shape = RoundedCornerShape(BeamRadius.md),
-                        color = MaterialTheme.colorScheme.surface,
-                        contentColor = palette.textSub,
-                        tonalElevation = 1.dp
+                        color = pdfPageSurfaceColor(),
+                        contentColor = palette.textSub
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(DetailPreviewPageInnerPadding),
+                                .padding(PdfWorkspaceMetrics.pageInnerPadding),
                             contentAlignment = Alignment.Center
                         ) {
                             if (thumbnailUri != null) {

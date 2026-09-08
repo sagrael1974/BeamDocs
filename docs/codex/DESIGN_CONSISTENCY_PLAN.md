@@ -622,6 +622,25 @@ first ViewModel alone does not cover this.
 after finalization, with no resets, no leaked sessions, no render loop left in
 Compose and no change to the finalization rules.
 
+**Scope confirmed 2026-09-08, against a proposal to cut it.** After Slice 3b it
+was put to Rafael that the one-decision rule for post-scan (2026-08-30: "anything
+Detail covers better comes off post-scan") should reduce this slice to a
+first-page thumbnail sharing only the visual language. He rejected that: the
+preview area uses the shared component itself, with every page reviewable and
+with zoom, and the preview's retry stays. The one-decision rule governs the
+*actions* on the screen, not the fidelity of what the user is confirming - a
+confirmation screen is worth less, not more, if it shows only page one.
+
+What stays PostScan's own: the form (name, folder, due date) and Discard/Save.
+The preview's height is not the shared surface's business either - it takes the
+room left above the form and the buttons, rather than a fixed 252 dp.
+
+Until this slice lands, `PreviewBox` remains a separate copy with its own tray
+colour and a page pill in the bottom-left corner. That is the expected
+pre-4b state, not a defect to patch piecemeal - including the tray/page contrast
+that Slice 3b fixed for the shared surface, which `PreviewBox` still carries
+(`surfaceVar` resolves to the same white as a rendered page in light theme).
+
 ### Slice 5 — PostScan form and buttons
 
 **Independent of PDF slices 3–4b:** implement against the current preview first;
@@ -1415,6 +1434,18 @@ na ekranie Foldery łamie się na „Przypomnieni / a". To slice Foldery, nie 7.
     wywołania w bazie kodu, więc trasa jest zarejestrowana, ale nieosiągalna
     z UI. Stan sprzed tego slice'u.
 
+### Slice 3b — jeden wygląd wspólnego podglądu
+
+23. Detail, tryb jasny i ciemny, PL i DE, 100/150/200%: strona odcina się od
+    tacy (taca wpuszczona, strona biała), licznik stron w prawym górnym rogu
+    w jednej ramce, jeden odstęp wokół strony, brak podwójnego pasma tła pod
+    ramką podglądu. Przejście z miniatury i zoom bez zmiany zachowania.
+    Otwarcie dokumentu: szkielet i realna powierzchnia mają ten sam kolor i
+    ten sam rozmiar strony — bez skoku. Przesunięcie na drugą stronę: strona
+    przed renderem pokazuje ikonę z kręciołkiem, nie pustą dziurę.
+    Uszkodzony PDF: obramowana karta z komunikatem i przyciskiem
+    „Spróbuj ponownie".
+
 Poza zakresem tej listy: kontrasty są przypięte w
 `LightModePaletteContractTest`, a logiki Smart Slice 5 nie ruszał — punkt 10
 sprawdza wyłącznie, że zapis nadal pisze to, co pokazuje ekran.
@@ -1635,3 +1666,68 @@ Dwie obserwacje z przebiegu, żadna nie jest regresją tego slice'u:
 - Podgląd w orientacji poziomej renderuje stronę jako miniaturę w szerokim
   pustym pasie. Układ odlożony do czasu wdrożenia planu (§6); kontrast
   strony wobec tła zostaje w Slice 3b.
+
+## 16. Raport wykonania — Slice 3b (jeden wygląd wspólnego podglądu), 2026-09-08
+
+Zakres: wygląd wspólnej powierzchni PDF w obu konsumentach. Bez zmian
+nawigacji, danych, sesji podglądu, uprawnień i logiki zapisu.
+Implementacja na `codex/design-slice3b-pdf-appearance`, baza `b63e7351`.
+
+Wykonano:
+- [x] Jeden właściciel wyglądu: `PdfWorkspaceAppearance.kt` w `:ui:pdf-viewer`.
+  `PdfWorkspaceMetrics` (odstęp taca–strona, odstęp między stronami, wcięcie
+  bitmapy, inset licznika) plus `pdfWorkspaceTrayColor()` i
+  `pdfPageSurfaceColor()`. Konsument może je tylko przeczytać.
+- [x] Kontrast strony naprawiony. W trybie jasnym taca i strona rozwiązywały
+  się do tego samego `#FFFFFF`. Taca to teraz `surfaceRaised` w jasnym i
+  `surfaceLow` w ciemnym — w obu motywach jest wpuszczona względem strony,
+  bo wyrenderowana strona jest biała niezależnie od motywu.
+- [x] `PdfWorkspaceConfig` zawężone do tego, co naprawdę należy do ekranu:
+  oś stron, żądania obrotu, modyfikator elementu współdzielonego, zoom i
+  nakładka strony. `backgroundColor`, `horizontalContentPadding`,
+  `pageContentPadding`, `pageSpacing`, `pageInnerPadding`,
+  `pageContentAlignment`, `showLoadingIndicator`, `showEmptyPageSurface`,
+  `showThumbnailPlaceholder` oraz `PdfWorkspacePageSizing` usunięte.
+  **To jest bramka tej zmiany**: rozjazd nie może wrócić, bo nie ma już
+  parametru, którym dałoby się nadpisać kolor albo odstęp.
+- [x] Jeden licznik stron. `DetailPageIndicator` był kopią
+  `PdfViewerPageIndicator` — usunięty; komponent nosi własny inset, więc host
+  decyduje tylko o widoczności i wygaszaniu razem z resztą swojego chrome'u.
+- [x] Jeden komunikat błędu z ponowieniem — obramowana karta dla błędu sesji
+  i błędu strony. Detail przestał przechwytywać błąd pierwszej strony ponad
+  powierzchnią, więc ten przypadek dostaje wreszcie przycisk „Spróbuj
+  ponownie". Mapowanie `PdfViewerSessionError`/`PdfViewerPageRenderError` na
+  napisy przeniesione do modułu.
+- [x] Jedno zachowanie ładowania: miniatura jest własnym sygnałem postępu
+  (kręciołek na obrazku strony nie mówi nic ponad to, co mówi obrazek), a
+  stronę bez niczego do pokazania reprezentuje ikona i kręciołek. W Detail
+  strony inne niż pierwsza pokazywały wcześniej pustą przezroczystą dziurę.
+- [x] Mniej pasm tła: ramka podglądu w Detail nie rysuje już własnej
+  `Surface`. Tacę maluje wspólna powierzchnia, więc ramka powtarzała ten sam
+  kolor; Detail wnosi promień narożnika i wygaszanie licznika.
+- [x] Szkielet otwierania (`DetailOpeningContent`) czyta ten sam kontrakt.
+  Był trzecią kopią wyglądu podglądu, więc realna powierzchnia pojawiała się
+  jako skok koloru i rozmiaru strony.
+- [x] Szerokość renderu podąża za osią stron. Pełnoekranowy widok liczył
+  szerokość „fit-height", układając strony przez `fillMaxWidth` — renderował
+  każdą stronę w szerokości, której układ nigdy nie używa.
+
+Weryfikacja:
+- PASS: `scripts/codex_check.ps1 -Mode kotlin` (1119 zadań, testy jednostkowe
+  wszystkich modułów + kompilacja `androidTest`).
+- PASS: `git diff --check`.
+- Nowa bramka: `PdfWorkspaceTargetWidthTest` w `:ui:pdf-viewer` przypina
+  mapowanie oś → szerokość renderu. Sprawdzona jako czerwona bez poprawki
+  (`a vertical page renders at the tray width` — 4 testy, 1 czerwony).
+- Sufit surowych literałów `.dp` obniżony 112 → 106.
+
+Świadomie poza zakresem:
+- Układ podglądu w orientacji poziomej — odłożony przez Rafaela 2026-09-07,
+  §6. Ten slice naprawia tylko część, która do niego należała: kontrast
+  strony wobec tacy.
+- Pełnoekranowy `PdfViewerScreen` nadal nie ma wywołania `Routes.pdfViewer(id)`,
+  więc na urządzeniu sprawdzalny jest wyłącznie Detail. Bez zmian.
+
+Kontrola urządzeniowa: **otwarta**, punkt 23 w §10.
+
+Commit: `0acff35c`.
