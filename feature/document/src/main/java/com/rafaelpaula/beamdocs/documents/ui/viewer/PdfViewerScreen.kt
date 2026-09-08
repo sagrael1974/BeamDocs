@@ -201,17 +201,14 @@ internal fun PdfViewerScreen(
                 ),
                 modifier = Modifier.fillMaxSize(),
                 config = PdfWorkspaceConfig(
-                    rotationRequests = rotationRequests,
-                    backgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                    rotationRequests = rotationRequests
                 )
             )
             if (uiState.pageCount > 0) {
                 PdfViewerPageIndicator(
                     visiblePage = uiState.visiblePage,
                     pageCount = uiState.pageCount,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = BeamUi.space12, end = BeamUi.space12)
+                    modifier = Modifier.align(Alignment.TopEnd)
                 )
             }
         }

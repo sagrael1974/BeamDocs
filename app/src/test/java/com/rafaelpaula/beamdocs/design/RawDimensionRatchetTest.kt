@@ -112,8 +112,13 @@ class RawDimensionRatchetTest {
          *
          * 117 - the document-card status markers moved off the thumbnail into the
          * metadata row, which dropped the two literals the favorite badge carried.
+         *
+         * 106 - unifying the shared PDF preview deleted the second page counter,
+         * the second preview error card and the per-consumer spacing overrides;
+         * what is left of that appearance reads BeamUi through
+         * `PdfWorkspaceMetrics`.
          */
-        private const val MaxRawDimensionLiterals = 112
+        private const val MaxRawDimensionLiterals = 106
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 
