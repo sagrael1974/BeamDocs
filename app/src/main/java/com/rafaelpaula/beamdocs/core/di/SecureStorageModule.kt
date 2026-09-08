@@ -10,6 +10,8 @@ import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
 import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionGateway
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionManager
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
@@ -77,4 +79,10 @@ abstract class SecureStorageModule {
     abstract fun bindPdfDestinationWriter(
         impl: SafPdfDestinationWriter
     ): PdfDestinationWriter
+
+    @Binds
+    @Singleton
+    abstract fun bindPdfViewerSessionGateway(
+        impl: PdfViewerSessionManager
+    ): PdfViewerSessionGateway
 }

@@ -46,7 +46,15 @@ class PdfViewerSessionManager @Inject constructor(
         delegate.openSession(pdfPath, purpose)
 }
 
-internal interface PdfViewerSessionGateway {
+/**
+ * Opening a PDF session, as everything above storage sees it.
+ *
+ * Public so a feature can depend on the contract rather than on
+ * [PdfViewerSessionManager]: a session owner is only testable with a hand-written fake if the
+ * thing it opens sessions through is an interface. The renderer, the readable scope and the
+ * descriptor stay inside this module either way.
+ */
+interface PdfViewerSessionGateway {
     suspend fun openSession(
         pdfPath: String,
         purpose: ReadablePdfPurpose = ReadablePdfPurpose.VIEWER_SESSION

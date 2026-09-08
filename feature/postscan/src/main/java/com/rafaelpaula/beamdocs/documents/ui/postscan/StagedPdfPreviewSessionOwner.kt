@@ -1,0 +1,210 @@
+package com.rafaelpaula.beamdocs.documents.ui.postscan
+
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderResult
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSession
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionGateway
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionOpenResult
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import dagger.hilt.android.scopes.ViewModelScoped
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * The staged PDF of one pending-scan session, opened and rendered for review.
+ *
+ * It exists so the session screen can show the shared PDF surface instead of a single bitmap, and
+ * so the thing that has to be closed before finalization starts is an object with a lifecycle
+ * rather than a fire-and-forget render. Two ways in:
+ *
+ * - [openHeld] keeps the session open and renders pages on demand, which is what paging needs;
+ * - [renderFirstPageOnce] opens, renders page one and closes immediately - the narrow read that is
+ *   still safe once finalization is running over a source promotion leaves in place.
+ *
+ * [release] is the ordering guarantee the finalize seam depends on: no new render starts, the
+ * in-flight one is cancelled and waited out, and only then is the descriptor closed. Calling it
+ * twice is harmless, and it never throws.
+ */
+@ViewModelScoped
+class StagedPdfPreviewSessionOwner @Inject constructor(
+    private val gateway: PdfViewerSessionGateway,
+    dispatchers: CoroutineDispatchers
+) {
+    private val scope = CoroutineScope(SupervisorJob() + dispatchers.main)
+    private val _uiState = MutableStateFlow(PdfViewerUiState())
+    val uiState: StateFlow<PdfViewerUiState> = _uiState.asStateFlow()
+
+    private var session: PdfViewerSession? = null
+    private var openJob: Job? = null
+    private var renderJob: Job? = null
+    private var generation = 0L
+    private var isReleased = false
+
+    /** Whether a held session is currently open. The seam reads it to decide what to wait for. */
+    val isOpen: Boolean
+        get() = session != null || openJob?.isActive == true
+
+    fun openHeld(pdfPath: String, pageCount: Int, initialPage: Int) {
+        if (isReleased) return
+        val currentGeneration = startAttempt(pageCount, initialPage)
+        openJob = scope.launch {
+            when (val opened = openSession(pdfPath)) {
+                is PdfViewerSessionOpenResult.Error -> failAttempt(currentGeneration, opened.error)
+                is PdfViewerSessionOpenResult.Success -> {
+                    if (currentGeneration != generation || isReleased) {
+                        closeQuietly(opened.session)
+                        return@launch
+                    }
+                    session = opened.session
+                    val page = initialPage.coerceIn(0, opened.session.pageCount - 1)
+                    _uiState.value = _uiState.value.copy(
+                        pageCount = opened.session.pageCount,
+                        visiblePage = page,
+                        isSessionOpening = false,
+                        viewerError = null
+                    )
+                    renderPage(page, POST_SCAN_PREVIEW_RENDER_WIDTH)
+                }
+            }
+        }
+    }
+
+    /**
+     * One page, one descriptor, no paging. The session is closed inside the same coroutine that
+     * opened it, so nothing is left holding the staging file if the caller stops waiting.
+     */
+    fun renderFirstPageOnce(pdfPath: String, pageCount: Int) {
+        if (isReleased) return
+        val currentGeneration = startAttempt(pageCount, initialPage = FIRST_PAGE)
+        openJob = scope.launch {
+            when (val opened = openSession(pdfPath)) {
+                is PdfViewerSessionOpenResult.Error -> failAttempt(currentGeneration, opened.error)
+                is PdfViewerSessionOpenResult.Success -> try {
+                    val rendered = opened.session.renderPage(FIRST_PAGE, POST_SCAN_PREVIEW_RENDER_WIDTH)
+                    if (currentGeneration != generation || isReleased) return@launch
+                    _uiState.value = _uiState.value
+                        .copy(
+                            pageCount = opened.session.pageCount,
+                            isSessionOpening = false,
+                            viewerError = null
+                        )
+                        .withSlot(FIRST_PAGE, rendered.toSlot())
+                } finally {
+                    closeQuietly(opened.session)
+                }
+            }
+        }
+    }
+
+    fun onVisiblePageChanged(pageIndex: Int, targetWidthPx: Int) {
+        if (pageIndex !in 0 until _uiState.value.pageCount) return
+        _uiState.value = _uiState.value.copy(visiblePage = pageIndex)
+        renderPage(pageIndex, targetWidthPx)
+    }
+
+    fun onPageNeedsRender(pageIndex: Int, targetWidthPx: Int) {
+        if (_uiState.value.slots[pageIndex] is PdfViewerPageSlot.Ready) return
+        renderPage(pageIndex, targetWidthPx)
+    }
+
+    fun retryPage(pageIndex: Int, targetWidthPx: Int) = renderPage(pageIndex, targetWidthPx)
+
+    /**
+     * Stop, drain, close - in that order.
+     *
+     * The cancelled render is *joined*, not merely cancelled: `PdfRenderer.Page.render` has no
+     * suspension point inside it, so cancellation lands after that call returns. Joining is what
+     * makes "the descriptor is closed" true rather than likely, which is the whole reason
+     * finalization waits for this.
+     */
+    suspend fun release() {
+        if (isReleased) return
+        isReleased = true
+        generation++
+        openJob?.cancel()
+        renderJob?.cancel()
+        withContext(NonCancellable) {
+            openJob?.join()
+            renderJob?.join()
+            session?.let(::closeQuietly)
+        }
+        session = null
+        openJob = null
+        renderJob = null
+        _uiState.value = PdfViewerUiState()
+    }
+
+    private fun startAttempt(pageCount: Int, initialPage: Int): Long {
+        openJob?.cancel()
+        renderJob?.cancel()
+        session?.let(::closeQuietly)
+        session = null
+        val currentGeneration = ++generation
+        val pages = pageCount.coerceAtLeast(1)
+        _uiState.value = PdfViewerUiState(
+            pageCount = pages,
+            visiblePage = initialPage.coerceIn(0, pages - 1),
+            isSessionOpening = true,
+            slots = mapOf(initialPage.coerceIn(0, pages - 1) to PdfViewerPageSlot.Loading)
+        )
+        return currentGeneration
+    }
+
+    private suspend fun openSession(pdfPath: String): PdfViewerSessionOpenResult =
+        gateway.openSession(pdfPath = pdfPath, purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW)
+
+    private fun failAttempt(currentGeneration: Long, error: PdfViewerSessionError) {
+        if (currentGeneration != generation || isReleased) return
+        _uiState.value = PdfViewerUiState(viewerError = error)
+    }
+
+    private fun renderPage(pageIndex: Int, targetWidthPx: Int) {
+        val open = session ?: return
+        if (isReleased) return
+        val currentGeneration = generation
+        renderJob?.cancel()
+        if (_uiState.value.slots[pageIndex] !is PdfViewerPageSlot.Ready) {
+            _uiState.value = _uiState.value.withSlot(pageIndex, PdfViewerPageSlot.Loading)
+        }
+        renderJob = scope.launch {
+            val result = open.renderPage(pageIndex, renderWidthPx(targetWidthPx))
+            if (currentGeneration != generation || isReleased) return@launch
+            _uiState.value = _uiState.value.withSlot(pageIndex, result.toSlot())
+        }
+    }
+
+    /**
+     * The layout may ask for less than the policy width, never for more: PostScan's first render
+     * is measured at [POST_SCAN_PREVIEW_RENDER_WIDTH], and sharing Detail's surface is not a
+     * reason to raise it.
+     */
+    private fun renderWidthPx(targetWidthPx: Int): Int =
+        targetWidthPx.coerceIn(1, POST_SCAN_PREVIEW_RENDER_WIDTH)
+
+    private fun closeQuietly(open: PdfViewerSession) {
+        runCatching { open.close() }
+    }
+
+    private fun PdfViewerPageRenderResult.toSlot(): PdfViewerPageSlot = when (this) {
+        is PdfViewerPageRenderResult.Ready -> PdfViewerPageSlot.Ready(bitmap)
+        is PdfViewerPageRenderResult.Error -> PdfViewerPageSlot.Error(error)
+    }
+
+    private fun PdfViewerUiState.withSlot(pageIndex: Int, slot: PdfViewerPageSlot) =
+        copy(slots = slots + (pageIndex to slot))
+
+    private companion object {
+        const val FIRST_PAGE = 0
+    }
+}
