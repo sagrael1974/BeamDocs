@@ -622,6 +622,25 @@ first ViewModel alone does not cover this.
 after finalization, with no resets, no leaked sessions, no render loop left in
 Compose and no change to the finalization rules.
 
+**Scope confirmed 2026-09-08, against a proposal to cut it.** After Slice 3b it
+was put to Rafael that the one-decision rule for post-scan (2026-08-30: "anything
+Detail covers better comes off post-scan") should reduce this slice to a
+first-page thumbnail sharing only the visual language. He rejected that: the
+preview area uses the shared component itself, with every page reviewable and
+with zoom, and the preview's retry stays. The one-decision rule governs the
+*actions* on the screen, not the fidelity of what the user is confirming - a
+confirmation screen is worth less, not more, if it shows only page one.
+
+What stays PostScan's own: the form (name, folder, due date) and Discard/Save.
+The preview's height is not the shared surface's business either - it takes the
+room left above the form and the buttons, rather than a fixed 252 dp.
+
+Until this slice lands, `PreviewBox` remains a separate copy with its own tray
+colour and a page pill in the bottom-left corner. That is the expected
+pre-4b state, not a defect to patch piecemeal - including the tray/page contrast
+that Slice 3b fixed for the shared surface, which `PreviewBox` still carries
+(`surfaceVar` resolves to the same white as a rendered page in light theme).
+
 ### Slice 5 — PostScan form and buttons
 
 **Independent of PDF slices 3–4b:** implement against the current preview first;
