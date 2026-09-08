@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
+import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 
@@ -13,14 +14,21 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
  */
 suspend fun PendingScanSessionEntity.toDomain(
     artifacts: PendingScanArtifactAccess
-): PendingScanSession = toDomain(
-    stagedPdfPath = artifacts.stagedPdfPath(stagedPdfRef),
-    stagedPdf = artifacts.stagedPdfRef(sessionId, stagedPdfRef)
-)
+): PendingScanSession {
+    // One resolution, not two: the preview source carries the readable path, so asking for both
+    // separately would resolve the same locator twice and could answer inconsistently.
+    val previewSource = artifacts.stagedPreviewSource(stagedPdfRef)
+    return toDomain(
+        stagedPdfPath = previewSource.pdfPath,
+        stagedPdf = artifacts.stagedPdfRef(sessionId, stagedPdfRef),
+        stagedPreviewSource = previewSource
+    )
+}
 
 fun PendingScanSessionEntity.toDomain(
     stagedPdfPath: String?,
-    stagedPdf: StagedPdfRef? = null
+    stagedPdf: StagedPdfRef? = null,
+    stagedPreviewSource: StagedPreviewSource = StagedPreviewSource.Unavailable
 ): PendingScanSession =
     PendingScanSession(
         sessionId = sessionId,
@@ -28,6 +36,7 @@ fun PendingScanSessionEntity.toDomain(
         stagedPdfRef = stagedPdfRef,
         stagedPdfPath = stagedPdfPath,
         stagedPdf = stagedPdf,
+        stagedPreviewSource = stagedPreviewSource,
         displayName = displayName,
         pageCount = pageCount,
         fileSizeBytes = fileSizeBytes,

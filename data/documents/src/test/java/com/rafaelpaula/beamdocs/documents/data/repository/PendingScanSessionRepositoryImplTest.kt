@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -19,6 +20,8 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -37,7 +40,11 @@ class PendingScanSessionRepositoryImplTest {
     fun setUp() {
         dao = mock()
         documentsRepository = mock()
-        artifacts = mock()
+        // The mapper resolves the preview source for every session it maps, and the return type is
+        // not nullable: an unstubbed suspend call would hand the mapper a null and NPE the caller.
+        artifacts = mock {
+            onBlocking { stagedPreviewSource(anyOrNull()) } doReturn StagedPreviewSource.Unavailable
+        }
         repository = PendingScanSessionRepositoryImpl(
             dao = dao,
             documentsRepository = documentsRepository,
@@ -82,21 +89,24 @@ class PendingScanSessionRepositoryImplTest {
 
     /**
      * The session model carries the staged artifact both ways: a path for whoever renders it and a
-     * ref for whoever only has to name it. Both are resolved while mapping, so nothing above the
-     * data layer ever classifies the stored column itself.
+     * ref for whoever only has to name it, and whether that file survives promotion. All three come
+     * from one resolution while mapping, so nothing above the data layer ever classifies the stored
+     * column itself.
      */
     @Test
-    fun `mapping resolves the staged artifact as a path and as a ref`() = runTest {
+    fun `mapping resolves the staged artifact as a path, a ref and a preview source`() = runTest {
         val ref = StagedPdfRef(ArtifactId("55555555-5555-4555-8555-555555555555"))
+        val source = StagedPreviewSource.Stable("resolved/session-1.pdf")
         whenever(dao.getById("session-1"))
             .thenReturn(entity(status = PendingScanSessionStatus.READY_FOR_REVIEW))
-        whenever(artifacts.stagedPdfPath("staged/session-1.pdf")).thenReturn("resolved/session-1.pdf")
+        whenever(artifacts.stagedPreviewSource("staged/session-1.pdf")).thenReturn(source)
         whenever(artifacts.stagedPdfRef("session-1", "staged/session-1.pdf")).thenReturn(ref)
 
         val loaded = repository.getSession("session-1")
 
         assertEquals("resolved/session-1.pdf", loaded?.stagedPdfPath)
         assertEquals(ref, loaded?.stagedPdf)
+        assertEquals(source, loaded?.stagedPreviewSource)
     }
     @Test
     fun `missing session maps to null`() = runTest {

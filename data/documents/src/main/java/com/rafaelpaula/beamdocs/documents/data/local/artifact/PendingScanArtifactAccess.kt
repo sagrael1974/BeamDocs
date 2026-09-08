@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,6 +34,16 @@ interface PendingScanArtifactAccess {
 
     /** The readable staged PDF behind a session column value, or `null` when there is none. */
     suspend fun stagedPdfPath(stored: String?): String?
+
+    /**
+     * The readable staged PDF *and* whether promotion leaves it alone.
+     *
+     * [promoteToDocumentPdf] splits by locator shape, and only one of the two branches consumes
+     * the file it promotes. A caller that wants to keep reading the staged PDF while finalization
+     * runs needs that distinction, and it is the owner's to make: classifying the column above
+     * this boundary is exactly the leak the artifact seam exists to prevent.
+     */
+    suspend fun stagedPreviewSource(stored: String?): StagedPreviewSource
 
     /**
      * The artifact a session column value identifies, or `null` when there is none. A session row
@@ -86,6 +97,22 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
 ) : PendingScanArtifactAccess {
 
     override suspend fun stagedPdfPath(stored: String?): String? = artifactPaths.stagedPdfPath(stored)
+
+    /**
+     * Stability is decided by the same predicate promotion branches on, [materializedStagedRef],
+     * so the two can never disagree: a ref that still carries a legacy value is rejected there and
+     * reported [StagedPreviewSource.Consumable] here, despite looking like a ref.
+     *
+     * Nothing is minted or adopted on this path - it answers a read.
+     */
+    override suspend fun stagedPreviewSource(stored: String?): StagedPreviewSource {
+        val path = artifactPaths.stagedPdfPath(stored) ?: return StagedPreviewSource.Unavailable
+        return if (materializedStagedRef(stored) != null) {
+            StagedPreviewSource.Stable(path)
+        } else {
+            StagedPreviewSource.Consumable(path)
+        }
+    }
 
     override suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? =
         artifactRefs.stagedPdfRef(sessionId, stored)

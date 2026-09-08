@@ -29,6 +29,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifac
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import java.io.File
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -315,6 +316,9 @@ class PendingScanDocumentRegistrarTest {
         }
 
         override suspend fun stagedPdfPath(stored: String?): String? = null
+
+        override suspend fun stagedPreviewSource(stored: String?): StagedPreviewSource =
+            StagedPreviewSource.Unavailable
 
         override suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? =
             STAGED_REF

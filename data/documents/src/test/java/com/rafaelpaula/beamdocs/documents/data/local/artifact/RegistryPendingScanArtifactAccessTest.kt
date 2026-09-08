@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
@@ -220,6 +221,65 @@ class RegistryPendingScanArtifactAccessTest {
         assertEquals(
             "/data/SecureDocuments/$storageKey.bdpdf",
             access(testScheduler).stagedPdfPath(stagedLocator)
+        )
+    }
+
+    /**
+     * The three shapes the preview source has to tell apart are the three branches promotion
+     * itself takes, so they are pinned against the same fixtures.
+     *
+     * A materialized ref is promoted by copy and the staged file is left in place - a preview may
+     * keep reading it while finalization runs.
+     */
+    @Test
+    fun `a materialized staged ref is a stable preview source`() = runTest {
+        whenever(registry.recordOf(stagedRef)).thenReturn(registeredStaged())
+        whenever(documentStore.artifactPath(eq(storageKey), eq(ArtifactKind.STAGED_PDF)))
+            .thenReturn("/data/SecureDocuments/$storageKey.bdpdf")
+
+        assertEquals(
+            StagedPreviewSource.Stable("/data/SecureDocuments/$storageKey.bdpdf"),
+            access(testScheduler).stagedPreviewSource(stagedLocator)
+        )
+    }
+
+    /** `securePdf` encrypts a legacy path in place and deletes the original, so it is consumable. */
+    @Test
+    fun `a legacy staged path is a consumable preview source`() = runTest {
+        assertEquals(
+            StagedPreviewSource.Consumable("staged.pdf"),
+            access(testScheduler).stagedPreviewSource("staged.pdf")
+        )
+    }
+
+    /**
+     * The trap: a ref that still carries a legacy value looks materialized but takes the legacy
+     * promotion branch, because `materializedStagedRef` rejects it. Reporting it stable would let
+     * a preview read exactly the file `securePdf` is about to delete.
+     */
+    @Test
+    fun `a ref that still resolves to a legacy value is consumable, not stable`() = runTest {
+        whenever(registry.recordOf(stagedRef)).thenReturn(
+            ArtifactRecord(
+                ref = stagedRef,
+                state = ArtifactState.MIGRATION_PENDING,
+                legacyOwner = stagedOwner,
+                updatedAtMillis = 1L
+            )
+        )
+        whenever(escrowDao.pendingLocator(stagedId.value)).thenReturn("staged.pdf")
+
+        assertEquals(
+            StagedPreviewSource.Consumable("staged.pdf"),
+            access(testScheduler).stagedPreviewSource(stagedLocator)
+        )
+    }
+
+    @Test
+    fun `nothing staged is no preview source at all`() = runTest {
+        assertEquals(
+            StagedPreviewSource.Unavailable,
+            access(testScheduler).stagedPreviewSource(null)
         )
     }
 

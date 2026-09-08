@@ -21,6 +21,11 @@ data class PendingScanSession(
      * [stagedPdfPath]. `null` when the column holds nothing readable — never the stored locator.
      */
     val stagedPdf: StagedPdfRef? = null,
+    /**
+     * Whether that staged PDF survives this session's finalization. A consumer that keeps a
+     * preview open across finalization asks this instead of inspecting the locator itself.
+     */
+    val stagedPreviewSource: StagedPreviewSource = StagedPreviewSource.Unavailable,
     val displayName: String,
     val pageCount: Int,
     val fileSizeBytes: Long? = null,
