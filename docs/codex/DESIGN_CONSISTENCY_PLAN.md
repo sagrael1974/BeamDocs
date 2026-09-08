@@ -1798,18 +1798,41 @@ Wykonano:
 Rozmiary po zmianie: ViewModel 310 linii i **6 zależności** (plan zakładał
 utrzymanie ośmiu; ekstrakcja koordynatora finalizacji zdjęła trzy).
 
+Poprawki po recenzji Rafaela (2026-09-08, przed merge):
+- [x] **Drenaż obejmuje każdy rozpoczęty render, nie tylko najnowszy.** Kolejny
+  render anulował poprzedni i nadpisywał jedno pole `renderJob`, a poprzedni
+  mógł nadal być w środku nieprzerywalnego ciała. `release()` dołączał wtedy
+  wyłącznie najnowsze zadanie — a ono czeka na mutex sesji, więc kończy się
+  natychmiast po anulowaniu — i zamykał deskryptor pod trwającym renderem.
+- [x] **`close()` i zmiana źródła przechodzą przez ten sam drenaż.** Obie
+  ścieżki anulowały i zamykały od razu, czyli robiły dokładnie to, przed czym
+  miał chronić `join()`. Wyjście z ekranu nie może czekać, więc sprzątanie ma
+  własny scope, powołany wyłącznie do tego i kończony razem z nim — zamiast
+  biegać po scope'ie, który właśnie jest anulowany.
+- [x] **Ponowienie po jednorazowym renderze faktycznie coś robi.** Jednorazowy
+  odczyt zamyka własny deskryptor, a `retryPage()` renderuje tylko na otwartej
+  sesji; do tego strona z błędem liczyła się jako gotowa odpowiedź, więc
+  ścieżka automatyczna też nie pytała ponownie. Retry wraca teraz do reguły
+  dostępności: otwiera sesję tylko wtedy, gdy źródło wolno czytać, a gdy nie
+  wolno — mówi to wprost.
+
 Weryfikacja:
 - PASS: `scripts/codex_check.ps1 -Mode kotlin` (testy jednostkowe wszystkich
-  modułów + kompilacja `androidTest`), exit 0.
+  modułów + kompilacja `androidTest`), exit 0 — po poprawkach z recenzji.
 - PASS: `git diff --check`.
 - Testy trzypoziomowe, bez Mockito i bez realnych opóźnień:
   `RegistryPendingScanArtifactAccessTest` (4 nowe przypadki),
-  `StagedPdfPreviewSessionOwnerTest` (10), `PostScanReviewSessionViewModelTest`
-  (8 nowych; moduł 112 testów, 0 czerwonych).
-- Sprawdzone jako czerwone bez poprawki: `a ref that still resolves to a legacy
-  value is consumable, not stable` (po podmianie predykatu na naiwne „to ref")
-  oraz `release closes only after the in-flight render has finished` (po
-  usunięciu `join()` z `release`).
+  `StagedPdfPreviewSessionOwnerTest` (14), `PostScanReviewSessionViewModelTest`
+  (11 nowych; moduł 119 testów, 0 czerwonych). Fake sesji serializuje rendery
+  za mutexem i ma nieprzerywalne ciało — obie połowy są potrzebne, bo to mutex
+  jest miejscem, w którym wypchnięty render umiera od razu po anulowaniu.
+- Sprawdzone jako czerwone bez poprawki, każde osobno: `a ref that still
+  resolves to a legacy value is consumable, not stable` (predykat podmieniony
+  na naiwne „to ref"), `release closes only after the in-flight render has
+  finished` (bez `join()`), `release waits for a superseded render, not just
+  the newest one` (drenaż tylko najnowszego zadania), `close waits for the
+  in-flight render before closing` (zamknięcie bez drenażu) oraz oba testy
+  ponowienia (retry delegujący na ślepo).
 
 Odstępstwo od planu, świadome:
 - Tabela w §4a przewidywała trzymaną sesję nad **każdym** źródłem w stanie
