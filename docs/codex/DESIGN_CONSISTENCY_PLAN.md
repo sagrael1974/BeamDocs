@@ -635,11 +635,18 @@ What stays PostScan's own: the form (name, folder, due date) and Discard/Save.
 The preview's height is not the shared surface's business either - it takes the
 room left above the form and the buttons, rather than a fixed 252 dp.
 
-Until this slice lands, `PreviewBox` remains a separate copy with its own tray
-colour and a page pill in the bottom-left corner. That is the expected
-pre-4b state, not a defect to patch piecemeal - including the tray/page contrast
-that Slice 3b fixed for the shared surface, which `PreviewBox` still carries
-(`surfaceVar` resolves to the same white as a rendered page in light theme).
+**The curtain is part of this slice, decided 2026-09-08.** Carrying the page
+index while leaving `PostScanReviewHandoffSurface` on page one would replace one
+jump with another, so the handover carries a snapshot instead of a bitmap: the
+image of page N, the number N out of M, and the page the review's pager starts
+on. The three are produced together and there is no fallback - a visible page
+that has not rendered yet leaves the live surface up rather than substituting
+page one. The curtain draws the shared surface like both screens, but opens no
+session and reads no PDF; it is a still of the transition.
+
+`PreviewBox` is deleted with this slice, and with it the separate tray colour
+and the bottom-left page pill it still carried after Slice 3b fixed the shared
+surface.
 
 ### Slice 5 — PostScan form and buttons
 
@@ -1465,9 +1472,30 @@ na ekranie Foldery łamie się na „Przypomnieni / a". To slice Foldery, nie 7.
 29. Nieudana finalizacja (jeśli da się wywołać): „Spróbuj ponownie" ponawia
     zapis, podgląd nie znika w trakcie ponowienia.
 
-Poza zakresem tej listy: `PostScanReviewRoute` (widok po finalizacji) nadal
-działa na starym adapterze — to Slice 4b. Różnica wyglądu między nim a ekranem
-sesji jest w tym wydaniu oczekiwana.
+### Slice 4b — pełny podgląd PostScan
+
+30. Skan i import, tryb jasny i ciemny, PL i DE, 100/150/200%: **gotowy
+    przegląd** (po zapisaniu dokumentu) pokazuje podgląd na tej samej
+    powierzchni co ekran sesji i co Detail — ta sama taca, ta sama karta
+    strony, licznik stron w prawym górnym rogu. Nie ma już pigułki strony
+    w lewym dolnym rogu.
+31. Dokument wielostronicowy w gotowym przeglądzie: wszystkie strony dają się
+    przekartkować w bok, zoom działa jak w Detail. Formularz i pasek Zapisz /
+    Odrzuć zostają na swoim miejscu i nie są zasłaniane.
+32. **Przekazanie indeksu strony.** Na ekranie sesji przejdź na stronę 3
+    i poczekaj, aż się wyrenderuje. Po zapisaniu: kurtyna pokazuje stronę 3
+    i licznik `3 / M`, a gotowy przegląd otwiera się na stronie 3. Nigdzie po
+    drodze nie mignęła strona 1.
+33. **Brak podstawiania strony 1.** To samo, ale przejdź na stronę 3 i zapisz
+    natychmiast, zanim się wyrenderuje: kurtyna pokazuje żywy podgląd albo
+    ładowanie — nie pierwszą stronę.
+34. Dokument jednostronicowy: kurtyna i przegląd zachowują się jak dotąd,
+    licznik `1 / 1`, brak przewijania w bok.
+35. Import PDF (ścieżka bez sesji): kurtyna nadal pokazuje pierwszą stronę
+    i `1 / M`, przejście w przegląd bez skoku.
+36. Strona z błędem renderu w gotowym przeglądzie: karta z komunikatem
+    i „Spróbuj ponownie" — przycisk faktycznie ponawia. Plik usunięty spod
+    aplikacji: komunikat o niedostępnym źródle, bez pętli ponowień.
 
 Poza zakresem tej listy: kontrasty są przypięte w
 `LightModePaletteContractTest`, a logiki Smart Slice 5 nie ruszał — punkt 10
@@ -1852,3 +1880,83 @@ Odstępstwo od planu, świadome:
 - Indeks strony przetrwa zmianę źródła wewnątrz sesji; przeniesienie go przez
   przekazanie do `PostScanReviewRoute` to Slice 4b.
 - QA urządzeniowe: punkty 24–29 w §10, nieodebrane.
+
+## 18. Raport wykonania — Slice 4b (pełny podgląd PostScan), 2026-09-08
+
+Zakres: gotowy przegląd na wspólnym właścicielu sesji, pętla renderu poza
+Compose, przeniesienie indeksu strony przez przekazanie, usunięcie starego
+adaptera. Zakres rozszerzony przez Rafaela o kurtynę przekazania. Implementacja
+na `codex/design-slice4b-full-postscan-preview`, baza `fc641f01`, commit
+`2ff4c0f2`.
+
+Wykonano:
+- [x] **`PostScanReviewRoute` renderuje przez właściciela sesji.**
+  `PostScanPreviewViewModel` trzyma sesję zamiast zwracać jeden bitmap;
+  wszystkie strony zapisanego dokumentu są przekartkowywalne, z zoomem
+  i ponowieniem wspólnej powierzchni.
+- [x] **Pętla renderu zniknęła z Compose.** Bitmapa, flaga ładowania, licznik
+  prób i backoff były stanem `remember` w `rememberPostScanReviewPreview`.
+  Semantyka F11 bez zmian: trzy próby, 150 ms i 400 ms — teraz w ViewModelu,
+  jako pętla po cyklu życia, a nie po rekompozycjach. W composable zostało
+  wyłącznie: który dokument otworzyć, gdzie, i kiedy zgłosić gotowość.
+- [x] **`StagedPdfPreviewSessionOwner` → `PostScanPreviewSessionOwner`.** Ta sama
+  klasa obsługuje plik staged przed finalizacją i zapisany dokument po niej —
+  różnią się tylko ścieżką. `ReadablePdfPurpose.POST_SCAN_PREVIEW` i bramka są
+  te same, których stara ścieżka przeglądu już używała — to nie jest nowa
+  granica prywatności.
+- [x] **`SessionPreviewCard` → `PostScanPreviewSurface`**, z wysokością
+  wybieraną przez hosta i wspólnym licznikiem stron (`PdfViewerPageIndicator`,
+  ten sam róg co w Detail). Rysują go oba ekrany PostScan i kurtyna, więc nie
+  mogą się znowu rozjechać. Ekran sesji dostał przy okazji licznik stron,
+  którego dotąd nie miał.
+- [x] **Kurtyna na snapshocie.** `PostScanHandoffPreview(bitmap, pageIndex,
+  pageCount)` zastąpił parę `(bitmap, pageCount)` i `ReviewHandoffPreview`
+  w `:app` — jeden typ zamiast dwóch o tym samym znaczeniu.
+  `firstRenderedBitmap()` (twarde `slots[0]`) zastąpił `handoffPageIndex()`:
+  strona widoczna, i tylko gdy się wyrenderowała. Bez podstawiania strony 1.
+- [x] **Snapshot aktualizuje się przy każdej zmianie strony**, która się
+  ustabilizuje. Jednorazowy `handoffPreviewReported` był poprawny dla podglądu
+  jednostronicowego i zamrażał stronę, z której użytkownik już zszedł.
+  W `:app` znikł warunek „pierwszy wygrywa" — wygrywa najnowszy.
+- [x] **`PostScanReviewRoute(initialPreviewPage)`** dostaje indeks z tego samego
+  snapshotu, przycięty do liczby stron zapisanego dokumentu
+  (`postScanInitialPreviewPage`). Trasa samodzielna startuje od zera.
+- [x] **Poziomy pager czyta stroną początkową ze stanu**
+  (`rememberPagerState(initialPage = uiState.visiblePage)`). Start od zera
+  i doskrolowanie pokazałoby stronę 1 przez klatkę — dokładnie ten skok, przed
+  którym kurtyna ma chronić.
+- [x] **Usunięte:** `StagedPdfPreviewLoader` (interfejs, implementacja, moduł
+  Hilt, typy wyniku), `PreviewBox`, `PostScanPreviewPageIndicatorTest`. Nic ich
+  nie wołało.
+
+Rozmiary po zmianie: `PostScanPreviewViewModel` 132 linie i **1** zależność;
+`PostScanReviewSessionRoute` 384 linie (limit 400).
+
+Weryfikacja:
+- PASS: `scripts/codex_check.ps1 -Mode kotlin`, exit 0 — testy jednostkowe
+  wszystkich modułów plus kompilacja `androidTest`. Uruchomione dwa razy:
+  po implementacji i po usunięciu martwych importów.
+- PASS: `git diff --check`.
+- `PostScanHandoffPreviewTest` (7 przypadków) — wybór strony, przycięcie
+  i brak podstawiania strony 1. `PostScanPreviewViewModelTest` przepisany
+  (5 przypadków) — co jest otwierane, na której stronie i ile razy.
+  Moduł: 128 testów, 0 czerwonych.
+
+Czego te testy **nie** dowodzą, wprost: `Bitmap` jest na JVM klasą-zaślepką
+i nie da się jej ani utworzyć, ani zamockować, więc `PdfViewerPageSlot.Ready`
+nie powstaje w żadnym teście jednostkowym. Testy pokazują, że snapshot pyta
+o stronę **widoczną** (ustabilizowana strona 0 przy widocznej 2 nie wystarcza)
+oraz że stan kurtyny i start pagera biorą podany indeks. Samo „Ready strony N
+daje bitmapę strony N" to jedno rzutowanie typu, które na JVM zostaje
+niesprawdzone — zamyka to punkt 32 QA urządzeniowego, nie test.
+
+Ryzyka i kontynuacja:
+- QA urządzeniowe: punkty 30–36 w §10, nieodebrane. Dołączają do długu
+  z Foldery, Slice 1, 5, 3, 3b i 4a.
+- Nieudany render w gotowym przeglądzie powoduje ponowne otwarcie pliku (tak
+  jak wcześniej cały jednorazowy odczyt). Jeśli ponowne otwarcie też się nie
+  uda, powierzchnia pokazuje błąd otwarcia zamiast błędu renderu — dla
+  użytkownika to ten sam komunikat i ten sam przycisk.
+- Wysokość podglądu na ekranie sesji została stała
+  (`BeamUi.Preview.postScanHeight`); reguła „podgląd bierze miejsce, które
+  zostaje" dotyczy gotowego przeglądu i tam działa bez zmian.
