@@ -49,6 +49,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
     private var preSaveHeaderRecognitionJob: Job? = null
     private var preSaveHeaderRecognitionSessionId: String? = null
     private var openedPreviewKey: String? = null
+    private var activeSession: PendingScanSession? = null
     private var isDiscarding = false
     private var discardExitStarted = false
 
@@ -63,6 +64,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
     fun loadSession(sessionId: String) {
         if (activeSessionId == sessionId) return
         activeSessionId = sessionId
+        activeSession = null
         discardExitStarted = false
         observeJob?.cancel()
         cancelStagedPreSaveHeaderRecognition(resetState = true)
@@ -97,6 +99,9 @@ class PostScanReviewSessionViewModel @Inject constructor(
 
     private fun exposeReviewSession(session: PendingScanSession) {
         val previousState = _uiState.value
+        // Kept whole, not just as the UI summary: a retry has to re-ask the preview rule, and that
+        // rule reads the status and the source together.
+        activeSession = session
         _uiState.value = PostScanReviewSessionUiState(
             isLoading = false,
             session = session.toUiModel(),
@@ -129,11 +134,14 @@ class PostScanReviewSessionViewModel @Inject constructor(
      * which nothing is consuming the file. As soon as finalization is running it is closed - with
      * whatever is already rendered kept on screen, so the surface does not blink.
      */
-    private suspend fun applyStagedPreviewPlan(session: PendingScanSession) {
+    private suspend fun applyStagedPreviewPlan(
+        session: PendingScanSession,
+        ignoreSettledPages: Boolean = false
+    ) {
         val plan = stagedPreviewPlan(
             status = session.status,
             source = session.stagedPreviewSource,
-            hasSettledPage = stagedPreview.uiState.value.hasSettledPage()
+            hasSettledPage = !ignoreSettledPages && stagedPreview.uiState.value.hasSettledPage()
         )
         when (plan) {
             is StagedPreviewPlan.Held -> openStagedPreview(session, plan.pdfPath, held = true)
@@ -148,7 +156,11 @@ class PostScanReviewSessionViewModel @Inject constructor(
         }
     }
 
-    private fun openStagedPreview(session: PendingScanSession, pdfPath: String, held: Boolean) {
+    private suspend fun openStagedPreview(
+        session: PendingScanSession,
+        pdfPath: String,
+        held: Boolean
+    ) {
         val key = "${session.sessionId}|$pdfPath|$held"
         if (openedPreviewKey == key) return
         openedPreviewKey = key
@@ -178,8 +190,27 @@ class PostScanReviewSessionViewModel @Inject constructor(
     fun onPageNeedsRender(pageIndex: Int, targetWidthPx: Int) =
         stagedPreview.onPageNeedsRender(pageIndex, targetWidthPx)
 
-    fun retryPreviewPage(pageIndex: Int, targetWidthPx: Int) =
-        stagedPreview.retryPage(pageIndex, targetWidthPx)
+    /**
+     * Retry, from the page the user pressed it on.
+     *
+     * A held session just renders the page again. Without one there is nothing to render *on* - a
+     * one-shot read closed its own descriptor - so the retry goes back through the availability
+     * rule instead of reopening whatever was last there. Finalization may have started, or the
+     * source may have stopped being readable, and both answers are the data layer's to give.
+     */
+    fun retryPreviewPage(pageIndex: Int, targetWidthPx: Int) {
+        if (stagedPreview.isOpen) {
+            stagedPreview.retryPage(pageIndex, targetWidthPx)
+            return
+        }
+        val session = activeSession ?: return
+        viewModelScope.launch {
+            openedPreviewKey = null
+            // The failed page is exactly what the retry is meant to overrule, so it does not count
+            // as an answer here the way it does on the automatic path.
+            applyStagedPreviewPlan(session, ignoreSettledPages = true)
+        }
+    }
 
     private suspend fun markSessionActive(sessionId: String) {
         val now = System.currentTimeMillis()

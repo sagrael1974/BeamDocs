@@ -552,6 +552,75 @@ class PostScanReviewSessionViewModelTest {
         assertEquals(1, previewGateway.sessions.single().closeCount)
     }
 
+    /**
+     * A one-shot read closes its own descriptor, so there is no session left for a retry to render
+     * on. The retry therefore goes back through the availability rule and opens a fresh allowed
+     * session - otherwise pressing "try again" on the failed page did nothing at all.
+     */
+    @Test
+    fun `retry after a failed one-shot render opens the source again`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZING))
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Running
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
+        assertTrue(viewModel.uiState.value.preview.hasSettledPage())
+
+        viewModel.retryPreviewPage(0, POST_SCAN_PREVIEW_RENDER_WIDTH)
+        advanceUntilIdle()
+
+        assertEquals(listOf("staged.pdf", "staged.pdf"), previewGateway.openedPaths)
+        // Still a one-shot: the retry re-asked, it did not upgrade itself to a held session.
+        assertTrue(previewGateway.sessions.all { it.closeCount == 1 })
+    }
+
+    /**
+     * The retry re-asks rather than reopening whatever was there last, so a source that has since
+     * become unreadable is reported, not read.
+     */
+    @Test
+    fun `retry re-asks availability and does not reopen a source that is gone`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZING))
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Running
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+
+        repository.emit(
+            readySession("session-1").copy(
+                status = PendingScanSessionStatus.FINALIZING,
+                stagedPdfPath = null,
+                stagedPreviewSource = StagedPreviewSource.Unavailable
+            )
+        )
+        advanceUntilIdle()
+        viewModel.retryPreviewPage(0, POST_SCAN_PREVIEW_RENDER_WIDTH)
+        advanceUntilIdle()
+
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
+        assertEquals(
+            PdfViewerSessionError.SOURCE_UNAVAILABLE,
+            viewModel.uiState.value.preview.viewerError
+        )
+    }
+
+    /** With a session still open the retry is just another render - no second descriptor. */
+    @Test
+    fun `retry on a held session renders again without reopening`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZE_FAILED))
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
+
+        viewModel.retryPreviewPage(0, POST_SCAN_PREVIEW_RENDER_WIDTH)
+        advanceUntilIdle()
+
+        assertEquals(listOf("staged.pdf"), previewGateway.openedPaths)
+        assertEquals(2, previewGateway.sessions.single().renderCount)
+    }
+
     private fun viewModel() = PostScanReviewSessionViewModel(
         pendingScanSessionRepository = repository,
         stagedPreview = previewOwner,
@@ -664,9 +733,13 @@ private class RecordingPdfViewerSession(
 ) : PdfViewerSession {
     var closeCount = 0
         private set
+    var renderCount = 0
+        private set
 
-    override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): PdfViewerPageRenderResult =
-        PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.RENDER_FAILED)
+    override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): PdfViewerPageRenderResult {
+        renderCount += 1
+        return PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.RENDER_FAILED)
+    }
 
     override fun close() {
         closeCount += 1
