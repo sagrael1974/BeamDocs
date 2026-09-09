@@ -1,30 +1,25 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageIndicator
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceContent
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceTrayBox
 
 /**
  * The post-scan PDF preview, wherever post-scan shows one: the staged file on the confirmation
@@ -43,11 +38,16 @@ internal fun PostScanPreviewSurface(
     modifier: Modifier = Modifier,
     height: Dp = BeamUi.Preview.postScanHeight
 ) {
-    Box(
+    // [height] is the room post-scan can spare, not the tray's height: the tray takes what a page
+    // needs out of it and leaves the rest as screen background. The frame, the counter and the
+    // page's fit are the shared surface's own - there is nothing left here to restate.
+    PdfWorkspaceTrayBox(
+        pageLayout = PdfWorkspacePageLayout.Horizontal,
         modifier = modifier
             .fillMaxWidth()
-            .height(height)
-            .clip(RoundedCornerShape(BeamRadius.lg))
+            // A ceiling, not a slot: post-scan scrolls, so the row shrinks to the tray instead of
+            // leaving a gap under it. Detail's column is fixed, so there the tray centres in place.
+            .heightIn(max = height)
     ) {
         PdfWorkspaceContent(
             uiState = preview,
@@ -57,16 +57,6 @@ internal fun PostScanPreviewSurface(
             // would fight the scroll it sits in.
             config = PdfWorkspaceConfig(pageLayout = PdfWorkspacePageLayout.Horizontal)
         )
-        // The counter is the shared one Detail places, in the same corner: a preview that can be
-        // paged has to say which page is on screen, and that number is also what the curtain
-        // freezes.
-        if (preview.viewerError == null && preview.pageCount > 0) {
-            PdfViewerPageIndicator(
-                visiblePage = preview.visiblePage,
-                pageCount = preview.pageCount,
-                modifier = Modifier.align(Alignment.TopEnd)
-            )
-        }
     }
 }
 

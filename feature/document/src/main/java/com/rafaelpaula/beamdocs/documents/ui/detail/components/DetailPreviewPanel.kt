@@ -6,19 +6,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
-import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageIndicator
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
@@ -65,8 +58,6 @@ internal fun DetailPreviewPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .heightIn(min = DetailPreviewPanelMinHeight)
-                .clip(RoundedCornerShape(BeamRadius.xl))
         ) {
             PdfWorkspaceContent(
                 uiState = previewPdfState,
@@ -80,6 +71,7 @@ internal fun DetailPreviewPanel(
                 ),
                 config = PdfWorkspaceConfig(
                     pageLayout = PdfWorkspacePageLayout.Horizontal,
+                    chromeAlpha = chromeAlpha,
                     zoomEnabled = zoomEnabled,
                     pageOverlay = pageOverlay,
                     sharedPageModifier = sharedPageModifier
@@ -91,18 +83,8 @@ internal fun DetailPreviewPanel(
                         onFirstDraw = callbacks.onFirstDraw
                     )
             )
-            if (previewPdfState.viewerError == null && previewPdfState.pageCount > 0) {
-                PdfViewerPageIndicator(
-                    visiblePage = previewPdfState.visiblePage,
-                    pageCount = previewPdfState.pageCount,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .alpha(chromeAlpha)
-                )
-            }
         }
     }
 }
 
-internal val DetailPreviewPanelMinHeight = 284.dp
 internal const val FIRST_PAGE_INDEX = 0

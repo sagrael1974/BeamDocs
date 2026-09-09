@@ -56,6 +56,8 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewer
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailSigningState
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceTrayBox
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
@@ -232,7 +234,12 @@ private fun DetailPreviewArea(
     val signing = holders.signing
     val previewPdfState = state.previewPdfState
     var firstPageContentSettledReported by remember(state.document.id) { mutableStateOf(false) }
-    Box(modifier = modifier) {
+    // The tray box, not a plain Box: the signing affordance and the page hint are anchored to the
+    // tray, so they have to follow it when it is shorter than the room Detail gave it.
+    PdfWorkspaceTrayBox(
+        pageLayout = PdfWorkspacePageLayout.Horizontal,
+        modifier = modifier
+    ) {
         DetailPreviewPanel(
             document = state.document,
             previewPdfState = previewPdfState,

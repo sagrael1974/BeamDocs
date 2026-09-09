@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
@@ -28,6 +29,48 @@ object PdfWorkspaceMetrics {
 
     /** Inset of the page counter from the top-right corner of the tray. */
     val pageIndicatorPadding: Dp = BeamUi.space12
+
+    /**
+     * The tray's own corner.
+     *
+     * Concentric with the page it frames: the page card is [BeamRadius.md] and sits
+     * [pageContentPadding] inside the tray, so the tray's corner is that sum. A host that picked
+     * its own radius made the same surface read as two different components - Detail used 20 dp,
+     * post-scan 16 dp.
+     */
+    val trayCornerRadius: Dp = BeamRadius.md + pageContentPadding
+}
+
+/**
+ * How tall a tray has to be to show one whole page across [availableWidth], never more than
+ * [availableHeight].
+ *
+ * The split this function exists for: the **host** owns how much room the preview may have, and
+ * this module owns how much of that room a page-shaped tray can use. Before it, each host sized the
+ * tray by an unrelated rule of its own - Detail took everything left in its column, post-scan took
+ * 70 % of its content height - and the surface painted tray over all of it, including the part no
+ * page could ever reach. Same component, two looks.
+ *
+ * Only the horizontal layout is page-shaped. A vertical stack scrolls, so there the tray uses the
+ * whole budget by definition.
+ *
+ * The inset is counted twice because it is on both sides of the page card
+ * ([PdfWorkspaceMetrics.pageContentPadding]). [PdfWorkspaceMetrics.pageInnerPadding] is deliberately
+ * *not* counted: it sits inside the white page card, between the card and the bitmap, so it takes
+ * nothing away from the tray.
+ */
+fun pdfWorkspaceTrayHeight(
+    availableWidth: Dp,
+    availableHeight: Dp,
+    pageLayout: PdfWorkspacePageLayout
+): Dp {
+    if (pageLayout == PdfWorkspacePageLayout.Vertical) return availableHeight
+    val inset = PdfWorkspaceMetrics.pageContentPadding * 2
+    // Room too small to hold its own inset holds no page either, and this function then has no
+    // opinion to offer: the caller keeps whatever it has.
+    if (availableWidth <= inset || availableHeight <= inset) return availableHeight
+    val pageHeight = (availableWidth - inset) / DefaultPdfPageAspectRatio
+    return minOf(pageHeight + inset, availableHeight)
 }
 
 /**

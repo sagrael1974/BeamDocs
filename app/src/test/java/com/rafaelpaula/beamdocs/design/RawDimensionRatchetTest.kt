@@ -118,7 +118,7 @@ class RawDimensionRatchetTest {
          * what is left of that appearance reads BeamUi through
          * `PdfWorkspaceMetrics`.
          */
-        private const val MaxRawDimensionLiterals = 106
+        private const val MaxRawDimensionLiterals = 105
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

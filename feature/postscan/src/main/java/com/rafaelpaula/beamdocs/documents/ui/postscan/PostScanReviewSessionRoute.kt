@@ -38,6 +38,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
+import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
@@ -303,12 +304,15 @@ private fun PostScanSessionBody(
     onRetryFinalize: () -> Unit,
     onRequestDiscard: () -> Unit
 ) {
+    // The same screen padding the finished review uses. A second hard-coded value here made the
+    // preview a different width on the two halves of one flow.
+    BeamAdaptiveContent { metrics ->
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(padding)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = BeamUi.space24, vertical = BeamUi.space8),
+            .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space8),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
         PostScanPreviewSurface(
@@ -371,6 +375,7 @@ private fun PostScanSessionBody(
         ) {
             SessionButtonLabel(stringResource(R.string.post_scan_action_discard))
         }
+    }
     }
 }
 
