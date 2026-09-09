@@ -1474,6 +1474,11 @@ na ekranie Foldery łamie się na „Przypomnieni / a". To slice Foldery, nie 7.
 
 ### Slice 4b — pełny podgląd PostScan
 
+**Każdy punkt na tym samym dokumencie w obu ekranach.** Dotychczasowe screeny
+porównywały 36-stronicowy dokument z jednostronicowym, co nie rozstrzyga skali.
+Potrzebny jest jeden PDF A4 i jeden nie-A4 (np. paragon), ta sama strona,
+Detail i PostScan obok siebie.
+
 30. Skan i import, tryb jasny i ciemny, PL i DE, 100/150/200%: **gotowy
     przegląd** (po zapisaniu dokumentu) pokazuje podgląd na tej samej
     powierzchni co ekran sesji i co Detail — ta sama taca, ta sama karta
@@ -1984,3 +1989,75 @@ Ryzyka i kontynuacja:
 - Wysokość podglądu na ekranie sesji została stała
   (`BeamUi.Preview.postScanHeight`); reguła „podgląd bierze miejsce, które
   zostaje" dotyczy gotowego przeglądu i tam działa bez zmian.
+
+## 19. Raport wykonania — jeden właściciel ramki podglądu, 2026-09-09
+
+Zgłoszenie Rafaela po 4b: PostScan i Detail nadal różnią się wizualnie mimo
+wspólnego `PdfWorkspaceContent`. Potwierdzone w kodzie. Commit `b674a1bc` na
+`codex/design-slice4b-full-postscan-preview`.
+
+Co się rozjechało i dlaczego:
+- **Ramka nigdy nie należała do komponentu.** Promień tacy stawiał host — Detail
+  `BeamRadius.xl` (20 dp), PostScan `BeamRadius.lg` (16 dp). Licznik stron
+  stawiał host, w dwóch kopiach (drugą dodałem w 4b, przenosząc placement
+  z Detail zamiast przenieść go do modułu). Margines poziomy miał trzy wartości:
+  20 dp w Detail, 16 dp adaptacyjne w przeglądzie, 24 dp na sztywno w ekranie
+  sesji.
+- **Wysokość tacy liczył każdy host własną, niezwiązaną regułą** — Detail brał
+  wszystko, co zostało w kolumnie (`weight(1f)`), PostScan 70 % wysokości treści
+  — a powierzchnia malowała tacę na całości, także tam, gdzie żadna strona
+  nie sięga.
+- **Szkielet otwierania był trzecią kopią ramki** (`DetailOpeningContent`
+  powtarzał `BeamRadius.xl`, wstawki i kartę strony).
+
+Wykonano:
+- [x] `PdfWorkspaceMetrics.trayCornerRadius` — jedna wartość, koncentryczna
+  z kartą strony (`BeamRadius.md` + `pageContentPadding`). Clip robi
+  `PdfWorkspaceContent`; hosty nie mają już czym się różnić.
+- [x] Licznik stron rysuje moduł; host przekazuje wyłącznie `chromeAlpha`.
+- [x] `pdfWorkspaceTrayHeight(availableWidth, availableHeight, pageLayout)` —
+  czysta funkcja: **host decyduje o miejscu, moduł o tym, ile z niego bierze
+  taca w kształcie strony.** `PdfWorkspaceTrayBox` ją stosuje i środkuje tacę
+  w budżecie.
+- [x] Kurczy się **sama**, nie prosi rodzica. `heightIn(max=)` przegrywa
+  z `weight(1f)` (domyślnie `fill = true`) i z `fillMaxSize` — testy
+  instrumentalne stawiają tacę pod obydwoma tymi rodzicami.
+- [x] PostScan przewija, więc tam budżet jest sufitem i wiersz zawija się do
+  tacy; kolumna Detail jest sztywna, więc tam taca środkuje się w miejscu, a dok
+  OCR i szyna akcji nie ruszają się — zgodnie z wyborem Rafaela.
+- [x] Chrome przypięte do tacy w Detail (afordancja podpisu, podpowiedź ostatniej
+  strony) przeniosło się do wnętrza `PdfWorkspaceTrayBox`. Zostawione przy
+  budżecie unosiłoby się nad zwolnionym tłem.
+- [x] Szkielet otwierania bierze promień i regułę wysokości z modułu.
+- [x] Ekran sesji stracił własne 24 dp na rzecz metryki adaptacyjnej przeglądu.
+- [x] `DetailPreviewPanelMinHeight` (284 dp) usunięty: podłoga, która może
+  przekroczyć budżet, to dokładnie mechanizm przycinania przy 200 % czcionki.
+  Ratchet `.dp` zszedł 106 → 105.
+
+Czego **nie** twierdzę: że kartka ma ten sam rozmiar na obu ekranach. Kolumny
+mają różne szerokości i różne budżety, więc skala nadal się różni — test
+`a narrower column gives a shorter tray` przypina, że tak ma być. Wspólna jest
+reguła, nie liczba.
+
+Weryfikacja:
+- PASS: `scripts/codex_check.ps1 -Mode kotlin`, exit 0.
+- PASS: `git diff --check`.
+- `PdfWorkspaceTrayHeightTest` (8 przypadków, JVM) — reguła wysokości.
+- `PdfWorkspaceTrayGeometryInstrumentedTest` (3) — zmierzona geometria pod
+  `fillMaxSize` i pod `weight(1f)`.
+- **Efekt wizualny: niezweryfikowany.** Brak urządzenia w tej sesji, brak
+  screenów, testy instrumentalne nieuruchomione. Kompilacja i testy JVM nie są
+  dowodem spójności wizualnej.
+
+Otwarte:
+- Margines Detail 20 dp vs 16 dp adaptacyjne w PostScan — to decyzja o kolumnie
+  całego Detail, nie o podglądzie; celowo nietknięta, do osobnego rozstrzygnięcia.
+- QA urządzeniowe 4b (§10, punkty 30–36) obejmuje teraz także tę zmianę: ten sam
+  PDF, także nie-A4, przy 100 % i 200 %.
+- Pole nazwy w kurtynie przekazania wpisuje `post_scan_review_short_title`
+  (`PostScanReviewHandoffSurface.kt:128`). Łańcuch nazw dokumentu —
+  `resolveFileName` → `session.displayName` → `document.fileName` →
+  `document.displayName` — nie ma żadnej ścieżki, którą zasób łańcuchowy mógłby
+  trafić do nazwy dokumentu; skan dostaje wzorzec daty, import nazwę pliku
+  źródłowego. Etykieta UI w polu nazwy jest defektem niezależnie od tego, co
+  zostało sfotografowane. Reguły nazywania nietknięte.
