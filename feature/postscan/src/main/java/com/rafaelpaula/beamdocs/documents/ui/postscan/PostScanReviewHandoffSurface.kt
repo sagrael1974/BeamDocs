@@ -115,9 +115,10 @@ fun PostScanReviewHandoffSurface(
                             slot = PdfViewerPageSlot.Ready(preview.bitmap)
                         ),
                         // Nothing to call back to: a still has no session to render on and no
-                        // retry to offer.
+                        // retry to offer - which is also why it must not offer to page or zoom.
                         callbacks = remember { PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }) },
-                        height = previewHeight
+                        height = previewHeight,
+                        interactive = false
                     )
                     // The curtain has no document yet, so the summary carries the
                     // same placeholder the top bar does. It is drawn anyway:
@@ -125,7 +126,7 @@ fun PostScanReviewHandoffSurface(
                     // review takes over.
                     PostScanReviewSummary(
                         info = PostScanDocumentInfo(
-                            name = stringResource(R.string.post_scan_review_short_title),
+                            name = preview.documentName,
                             selectedFolderName = null,
                             proposedFolderName = null
                         ),
@@ -167,9 +168,12 @@ private fun HandoffSaveBar(
                 bottom = BeamUi.space12 + bottomPadding
             )
     ) {
+        // Busy, not idle. The curtain is the moment the document is being written, and its
+        // buttons cannot do anything - showing them ready to press is what made a slow save look
+        // like a screen that had stopped responding.
         SaveActions(
             isNameValid = true,
-            isSaving = false,
+            isSaving = true,
             onSave = {},
             onDiscard = {}
         )

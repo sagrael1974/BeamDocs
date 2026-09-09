@@ -152,6 +152,10 @@ private fun PdfHorizontalWorkspace(model: PdfWorkspaceRenderModel) {
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
+        // A host with no session behind it has exactly one page it can show. Letting the user swipe
+        // to the others would offer pages that can never render, because there is nothing to
+        // render them with.
+        userScrollEnabled = model.config.pagingEnabled,
         pageSpacing = PdfWorkspaceMetrics.pageSpacing
     ) { pageIndex ->
         Box(
@@ -190,6 +194,7 @@ private fun PdfVerticalWorkspace(model: PdfWorkspaceRenderModel) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = model.config.pagingEnabled,
         contentPadding = PaddingValues(PdfWorkspaceMetrics.pageContentPadding),
         verticalArrangement = Arrangement.spacedBy(PdfWorkspaceMetrics.pageSpacing)
     ) {
@@ -256,6 +261,14 @@ data class PdfWorkspaceConfig(
     val pageLayout: PdfWorkspacePageLayout = PdfWorkspacePageLayout.Vertical,
     /** How visible the surface's own chrome is - the host fades it with the rest of its own. */
     val chromeAlpha: Float = 1f,
+    /**
+     * Whether the user may move between pages.
+     *
+     * False for a host that is showing a still rather than driving a session: the page counter
+     * still says how many pages the document has, but there is nothing behind the surface that
+     * could render the ones it is not holding.
+     */
+    val pagingEnabled: Boolean = true,
     val rotationRequests: Map<Int, Int> = emptyMap(),
     val sharedPageModifier: @Composable (Int) -> Modifier = { Modifier },
     val zoomEnabled: Boolean = true,

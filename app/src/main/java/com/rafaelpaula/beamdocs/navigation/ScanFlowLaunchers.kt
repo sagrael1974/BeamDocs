@@ -181,7 +181,10 @@ private fun onScannerActivityResult(
                         // The import path renders the first page and only the first page, so its
                         // snapshot says so rather than leaving the number to be assumed.
                         pageIndex = 0,
-                        pageCount = pendingPreview.pageCount
+                        pageCount = pendingPreview.pageCount,
+                        // This curtain runs before a session exists, so there is no name yet. An
+                        // empty field is the truth; the screen title never was.
+                        documentName = ""
                     )
                 } else {
                     DebugTimelineLogger.mark("nav.review_handoff.pdf_preview_unavailable")

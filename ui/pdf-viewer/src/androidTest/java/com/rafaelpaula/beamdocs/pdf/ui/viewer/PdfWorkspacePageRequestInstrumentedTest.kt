@@ -4,6 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -91,6 +94,39 @@ class PdfWorkspacePageRequestInstrumentedTest {
         composeRule.waitForIdle()
 
         assertEquals(0, reportedPages.lastOrNull())
+    }
+
+    /**
+     * A still has one page it can show and no session to render the rest. Offering the swipe gave
+     * the user 35 pages that stay empty forever, on a screen whose buttons do nothing either.
+     */
+    @Test
+    fun aStillDoesNotLetTheUserSwipeToPagesNothingCanRender() {
+        val reportedPages = mutableListOf<Int>()
+
+        composeRule.setContent {
+            PdfWorkspaceContent(
+                uiState = PdfViewerUiState(
+                    pageCount = 36,
+                    visiblePage = 0,
+                    slots = mapOf(0 to PdfViewerPageSlot.Loading)
+                ),
+                callbacks = PdfWorkspaceCallbacks(
+                    onVisiblePageChanged = { pageIndex, _ -> reportedPages += pageIndex }
+                ),
+                config = PdfWorkspaceConfig(
+                    pageLayout = PdfWorkspacePageLayout.Horizontal,
+                    pagingEnabled = false
+                )
+            )
+        }
+        composeRule.waitForIdle()
+        reportedPages.clear()
+
+        composeRule.onRoot().performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+
+        assertEquals(emptyList<Int>(), reportedPages)
     }
 
     /**

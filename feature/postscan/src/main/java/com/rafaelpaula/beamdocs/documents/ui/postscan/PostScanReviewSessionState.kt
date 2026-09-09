@@ -194,7 +194,8 @@ internal fun PostScanReviewSessionUiState.handoffPreview(): PostScanHandoffPrevi
         pageIndex = pageIndex,
         pageCount = preview.pageCount.takeIf { it > 0 }
             ?: session?.pageCount?.coerceAtLeast(1)
-            ?: 1
+            ?: 1,
+        documentName = session?.displayName.orEmpty()
     )
 }
 
@@ -229,7 +230,13 @@ internal fun postScanHandoffViewerState(
 data class PostScanHandoffPreview(
     val bitmap: Bitmap,
     val pageIndex: Int,
-    val pageCount: Int
+    val pageCount: Int,
+    /**
+     * What the review will call this document. The curtain draws the same form, so without it the
+     * name field had to show something - and what it showed was the screen's own title, which reads
+     * as a document called "Review document".
+     */
+    val documentName: String
 )
 
 internal fun PostScanReviewSessionMode.showsReviewContent(): Boolean =

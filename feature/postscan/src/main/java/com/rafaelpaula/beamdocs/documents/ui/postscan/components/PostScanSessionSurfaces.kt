@@ -36,7 +36,13 @@ internal fun PostScanPreviewSurface(
     preview: PdfViewerUiState,
     callbacks: PdfWorkspaceCallbacks,
     modifier: Modifier = Modifier,
-    height: Dp = BeamUi.Preview.postScanHeight
+    height: Dp = BeamUi.Preview.postScanHeight,
+    /**
+     * False where the surface is a still with no session behind it. The counter still tells the
+     * truth about the document; what goes away is the invitation to page and zoom into pages that
+     * nothing can render.
+     */
+    interactive: Boolean = true
 ) {
     // [height] is the room post-scan can spare, not the tray's height: the tray takes what a page
     // needs out of it and leaves the rest as screen background. The frame, the counter and the
@@ -55,7 +61,11 @@ internal fun PostScanPreviewSurface(
             modifier = Modifier.fillMaxSize(),
             // Horizontal: post-scan scrolls vertically itself, so a vertical page list inside it
             // would fight the scroll it sits in.
-            config = PdfWorkspaceConfig(pageLayout = PdfWorkspacePageLayout.Horizontal)
+            config = PdfWorkspaceConfig(
+                pageLayout = PdfWorkspacePageLayout.Horizontal,
+                pagingEnabled = interactive,
+                zoomEnabled = interactive
+            )
         )
     }
 }
