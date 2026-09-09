@@ -277,6 +277,13 @@ Current product decisions:
   prefetches only adjacent in-range pages. The layer still exposes typed
   session/page errors only and does not change Detail navigation or user-facing
   viewer behavior yet.
+- PostScan preview keeps one in-flight render per page; requests for neighboring
+  pages do not cancel the visible page, and duplicate requests reuse its job.
+  Only session teardown cancels and joins all renders before closing the file.
+  Renderer `status=ready` is not proof of UI delivery: cancellation can discard
+  the result on dispatcher return, before a later `NonCancellable` block runs.
+  `PostScanPreviewRenderDeliveryTest` guards that return boundary and duplicate
+  requests using separate renderer/main dispatchers.
 - In-app PDF Viewer V1 Slice 3 adds `PdfViewerViewModel` in
   `:feature:document`. Viewer state is slot-based (`Empty`, `Loading`,
   `Ready(bitmap)`, `Error`) with page count, visible page, session-opening and

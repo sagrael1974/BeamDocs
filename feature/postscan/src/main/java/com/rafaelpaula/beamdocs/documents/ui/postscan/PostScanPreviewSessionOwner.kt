@@ -60,14 +60,11 @@ class PostScanPreviewSessionOwner @Inject constructor(
     private var openJob: Job? = null
 
     /**
-     * *Every* render that has been started and not yet finished, not just the newest one.
-     *
-     * A superseded render is cancelled, but `PdfRenderer.Page.render` has no suspension point, so
-     * cancellation only lands once the blocking call returns. Keeping a single `renderJob` meant
-     * the drain joined the newest job - which usually cancels at once, waiting on the session's
-     * own mutex - and closed the descriptor while the *previous* render was still inside it.
+     * One job per requested page. Neighboring pages must not cancel each other: cancellation on
+     * return from the renderer dispatcher can discard a finished bitmap and strand its Loading
+     * slot. The session serializes rendering; teardown still cancels and joins every job.
      */
-    private val renderJobs = mutableSetOf<Job>()
+    private val renderJobs = mutableMapOf<Int, Job>()
     private var generation = 0L
     private var isClosed = false
 
@@ -143,7 +140,7 @@ class PostScanPreviewSessionOwner @Inject constructor(
     fun onVisiblePageChanged(pageIndex: Int, targetWidthPx: Int) {
         if (pageIndex !in 0 until _uiState.value.pageCount) return
         _uiState.value = _uiState.value.copy(visiblePage = pageIndex)
-        renderPage(pageIndex, targetWidthPx)
+        onPageNeedsRender(pageIndex, targetWidthPx)
     }
 
     fun onPageNeedsRender(pageIndex: Int, targetWidthPx: Int) {
@@ -186,7 +183,7 @@ class PostScanPreviewSessionOwner @Inject constructor(
      */
     private suspend fun drainAndCloseSession() {
         generation++
-        val pending = renderJobs.toList() + listOfNotNull(openJob)
+        val pending = renderJobs.values.toList() + listOfNotNull(openJob)
         val open = session
         session = null
         openJob = null
@@ -215,7 +212,7 @@ class PostScanPreviewSessionOwner @Inject constructor(
         if (isClosed) return
         isClosed = true
         generation++
-        val pending = renderJobs.toList() + listOfNotNull(openJob)
+        val pending = renderJobs.values.toList() + listOfNotNull(openJob)
         val open = session
         session = null
         openJob = null
@@ -261,30 +258,19 @@ class PostScanPreviewSessionOwner @Inject constructor(
 
     private fun renderPage(pageIndex: Int, targetWidthPx: Int) {
         val open = session ?: return
-        if (isClosed) return
+        if (isClosed || pageIndex !in 0 until open.pageCount) return
         val currentGeneration = generation
-        // Superseded work is cancelled but not forgotten - the drain still has to outlive it.
-        // Finished jobs are pruned here rather than from a completion handler, which would mutate
-        // the set off the main thread.
-        renderJobs.removeAll(Job::isCompleted)
-        renderJobs.forEach(Job::cancel)
+        // Prune on the owner thread, not from a completion handler on another dispatcher.
+        renderJobs.entries.removeAll { it.value.isCompleted }
+        if (renderJobs[pageIndex]?.isActive == true) return
         if (_uiState.value.slots[pageIndex] !is PdfViewerPageSlot.Ready) {
             _uiState.value = _uiState.value.withSlot(pageIndex, PdfViewerPageSlot.Loading)
         }
-        renderJobs += scope.launch {
+        renderJobs[pageIndex] = scope.launch {
             val result = open.renderPage(pageIndex, renderWidthPx(targetWidthPx))
-            // A finished render is never thrown away. `PdfRenderer.Page.render` has no suspension
-            // point, so by the time it returns the page exists - but this coroutine was very likely
-            // cancelled meanwhile by the next render, and resuming a cancelled coroutine skips the
-            // write. The renderer's own log then says `status=ready` for a page the surface still
-            // shows as loading, with nothing scheduled to render it again.
-            //
-            // The generation check stays inside: a superseded *attempt* is a different file, and
-            // that result really must be dropped.
-            withContext(NonCancellable) {
-                if (currentGeneration == generation && !isClosed) {
-                    _uiState.value = _uiState.value.withSlot(pageIndex, result.toSlot())
-                }
+            // Only teardown cancels these jobs. Results from an old source must still be dropped.
+            if (currentGeneration == generation && !isClosed) {
+                _uiState.value = _uiState.value.withSlot(pageIndex, result.toSlot())
             }
         }
     }

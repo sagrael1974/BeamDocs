@@ -2061,3 +2061,25 @@ Otwarte:
   trafić do nazwy dokumentu; skan dostaje wzorzec daty, import nazwę pliku
   źródłowego. Etykieta UI w polu nazwy jest defektem niezależnie od tego, co
   zostało sfotografowane. Reguły nazywania nietknięte.
+
+## 20. Poprawka dostarczania renderu PostScan — 2026-09-09
+
+Przyczyna pustego podglądu z Slice 4b: każde żądanie strony anulowało wszystkie
+wcześniejsze rendery. Wynik mógł zniknąć przy powrocie z dispatchera renderera,
+po jego logu `status=ready`, lecz przed zapisem slotu. `NonCancellable` obejmujący
+sam zapis był za późno. Do odtworzenia wystarcza jeden właściciel i jedno otwarcie;
+pochodzenie trzech otwarć z historycznego śladu nie zostało rozstrzygnięte.
+
+Właściciel trzyma teraz jedno zadanie na stronę, deduplikuje trwające żądania
+i nie anuluje renderu widocznej strony z powodu sąsiedniej. Gotowy slot jest
+ponownie używany. Zmiana źródła i zamknięcie nadal unieważniają generację oraz
+anulują i dołączają wszystkie zadania przed zamknięciem pliku.
+
+Weryfikacja: dwa nowe testy `PostScanPreviewRenderDeliveryTest` były czerwone
+przed poprawką i zielone po niej; cały moduł PostScan i pełna bramka
+`codex_check.ps1 -Mode kotlin` przeszły (exit 0). Kontrolowany eksperyment
+z osobnymi wątkami i atrapą bitmapy zmienił wynik z `{0=Loading, 1=Ready}`
+na `{0=Ready, 1=Ready}`. Niezależny przegląd nie zgłosił istotnych uwag.
+
+QA prawdziwego importu oraz wizualna pozostają otwarte. PR #53 nie mergować
+przed potwierdzeniem powtarzanych importów na urządzeniu; bezpiecznik 3 s zostaje.
