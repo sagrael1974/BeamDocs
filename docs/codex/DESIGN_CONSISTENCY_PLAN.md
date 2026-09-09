@@ -2083,3 +2083,10 @@ na `{0=Ready, 1=Ready}`. Niezależny przegląd nie zgłosił istotnych uwag.
 
 QA prawdziwego importu oraz wizualna pozostają otwarte. PR #53 nie mergować
 przed potwierdzeniem powtarzanych importów na urządzeniu; bezpiecznik 3 s zostaje.
+
+**Potwierdzenie urządzeniowe 2026-09-09:** Rafael zainstalował APK z poprawką
+na A065 i po powtórzonym imporcie tego samego PDF-a z przekartkowaniem stron
+potwierdził działanie podglądu. Commit `a6a496b5` nosi tag `device-ok/2026-09-09`.
+Otwarte pozostają punkty 30-36 z §10 (ten sam PDF A4 i nie-A4, tryb jasny
+i ciemny, PL/DE, 100/150/200%, przekazanie indeksu strony, błąd renderu) oraz
+wizualne porównanie PostScan z Detail. PR #53 czeka na polecenie Rafaela.
