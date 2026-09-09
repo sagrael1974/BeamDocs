@@ -273,8 +273,19 @@ class PostScanPreviewSessionOwner @Inject constructor(
         }
         renderJobs += scope.launch {
             val result = open.renderPage(pageIndex, renderWidthPx(targetWidthPx))
-            if (currentGeneration != generation || isClosed) return@launch
-            _uiState.value = _uiState.value.withSlot(pageIndex, result.toSlot())
+            // A finished render is never thrown away. `PdfRenderer.Page.render` has no suspension
+            // point, so by the time it returns the page exists - but this coroutine was very likely
+            // cancelled meanwhile by the next render, and resuming a cancelled coroutine skips the
+            // write. The renderer's own log then says `status=ready` for a page the surface still
+            // shows as loading, with nothing scheduled to render it again.
+            //
+            // The generation check stays inside: a superseded *attempt* is a different file, and
+            // that result really must be dropped.
+            withContext(NonCancellable) {
+                if (currentGeneration == generation && !isClosed) {
+                    _uiState.value = _uiState.value.withSlot(pageIndex, result.toSlot())
+                }
+            }
         }
     }
 
