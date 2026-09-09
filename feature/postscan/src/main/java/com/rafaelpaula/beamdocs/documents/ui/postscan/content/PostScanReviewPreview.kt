@@ -8,8 +8,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.postscan.POST_SCAN_PREVIEW_READY_TIMEOUT_MILLIS
 import com.rafaelpaula.beamdocs.documents.ui.postscan.POST_SCAN_PREVIEW_RENDER_WIDTH
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanPreviewViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.attemptResult
@@ -65,13 +67,21 @@ internal fun rememberPostScanReviewPreview(
         if (hasAnswer) answered = true
     }
     LaunchedEffect(document.id, answered, isSaving) {
-        if (isSaving || !answered) return@LaunchedEffect
+        if (isSaving) return@LaunchedEffect
+        // The fuse. Measured on device: a healthy preview answers in about 150 ms, and a render
+        // whose result was dropped by a superseded attempt answers never - the page stays loading
+        // with nothing scheduled to change it. The host's curtain has no timeout of its own, so a
+        // preview that cannot answer used to hold a fully working form hostage behind it.
+        //
+        // Reaching this line at all means the document loaded, so the form's data and both its
+        // actions are ready; the preview goes on loading behind it.
+        if (!answered) delay(POST_SCAN_PREVIEW_READY_TIMEOUT_MILLIS)
         repeat(POST_SCAN_READY_FRAME_DELAY_COUNT) {
             withFrameNanos { }
         }
         DebugTimelineLogger.mark(
             "postscan.preview_ready",
-            "status" to state.attemptResult(state.visiblePage)?.name.orEmpty(),
+            "status" to (state.attemptResult(state.visiblePage)?.name ?: "TIMED_OUT"),
             "targetWidthPx" to POST_SCAN_PREVIEW_RENDER_WIDTH
         )
         onReady()

@@ -118,8 +118,13 @@ class PostScanPreviewViewModel @Inject constructor(
         val pageCount: Int,
         val initialPage: Int
     ) {
-        fun sameDocumentAs(other: OpenRequest): Boolean =
-            pdfPath == other.pdfPath && pageCount == other.pageCount
+        /**
+         * The file, and only the file. The page count arrives from a row that is reloaded several
+         * times right after finalization, and treating each value as a different document
+         * restarted the open underneath a render that was already running - whose result is then
+         * dropped, with nothing left to schedule another.
+         */
+        fun sameDocumentAs(other: OpenRequest): Boolean = pdfPath == other.pdfPath
     }
 }
 

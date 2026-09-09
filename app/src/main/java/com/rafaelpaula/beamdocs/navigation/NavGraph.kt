@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,6 +47,7 @@ import com.rafaelpaula.beamdocs.core.security.SecureWindowForRoute
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.postscan.POST_SCAN_PREVIEW_RENDER_WIDTH
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewHandoffSurface
@@ -303,6 +305,13 @@ internal fun ScanFlowShell(
     }
     val handoffSurfacePreview = handoffPreview
 
+    // The shell eats every tap while it is up, so when it is up - and when it finally goes - is the
+    // difference between "the signal never came" and "the signal came and the curtain stayed".
+    // Stage and readiness only, never a name or a path.
+    DisposableEffect(Unit) {
+        DebugTimelineLogger.mark("nav.scan_flow_shell.shown", "stage" to stage.name)
+        onDispose { DebugTimelineLogger.mark("nav.scan_flow_shell.hidden") }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -315,6 +324,14 @@ internal fun ScanFlowShell(
         when {
             stage.isReviewHandoffStage() && handoffSurfacePreview != null -> {
                 val preview = handoffSurfacePreview
+                DisposableEffect(Unit) {
+                    DebugTimelineLogger.mark(
+                        "nav.review_handoff.curtain_shown",
+                        "pageCount" to preview.pageCount,
+                        "page" to preview.pageIndex
+                    )
+                    onDispose { DebugTimelineLogger.mark("nav.review_handoff.curtain_gone") }
+                }
                 AnimatedVisibility(
                     visible = !finalReviewReady,
                     enter = EnterTransition.None,
