@@ -635,11 +635,18 @@ What stays PostScan's own: the form (name, folder, due date) and Discard/Save.
 The preview's height is not the shared surface's business either - it takes the
 room left above the form and the buttons, rather than a fixed 252 dp.
 
-Until this slice lands, `PreviewBox` remains a separate copy with its own tray
-colour and a page pill in the bottom-left corner. That is the expected
-pre-4b state, not a defect to patch piecemeal - including the tray/page contrast
-that Slice 3b fixed for the shared surface, which `PreviewBox` still carries
-(`surfaceVar` resolves to the same white as a rendered page in light theme).
+**The curtain is part of this slice, decided 2026-09-08.** Carrying the page
+index while leaving `PostScanReviewHandoffSurface` on page one would replace one
+jump with another, so the handover carries a snapshot instead of a bitmap: the
+image of page N, the number N out of M, and the page the review's pager starts
+on. The three are produced together and there is no fallback - a visible page
+that has not rendered yet leaves the live surface up rather than substituting
+page one. The curtain draws the shared surface like both screens, but opens no
+session and reads no PDF; it is a still of the transition.
+
+`PreviewBox` is deleted with this slice, and with it the separate tray colour
+and the bottom-left page pill it still carried after Slice 3b fixed the shared
+surface.
 
 ### Slice 5 — PostScan form and buttons
 
@@ -1465,9 +1472,35 @@ na ekranie Foldery łamie się na „Przypomnieni / a". To slice Foldery, nie 7.
 29. Nieudana finalizacja (jeśli da się wywołać): „Spróbuj ponownie" ponawia
     zapis, podgląd nie znika w trakcie ponowienia.
 
-Poza zakresem tej listy: `PostScanReviewRoute` (widok po finalizacji) nadal
-działa na starym adapterze — to Slice 4b. Różnica wyglądu między nim a ekranem
-sesji jest w tym wydaniu oczekiwana.
+### Slice 4b — pełny podgląd PostScan
+
+**Każdy punkt na tym samym dokumencie w obu ekranach.** Dotychczasowe screeny
+porównywały 36-stronicowy dokument z jednostronicowym, co nie rozstrzyga skali.
+Potrzebny jest jeden PDF A4 i jeden nie-A4 (np. paragon), ta sama strona,
+Detail i PostScan obok siebie.
+
+30. Skan i import, tryb jasny i ciemny, PL i DE, 100/150/200%: **gotowy
+    przegląd** (po zapisaniu dokumentu) pokazuje podgląd na tej samej
+    powierzchni co ekran sesji i co Detail — ta sama taca, ta sama karta
+    strony, licznik stron w prawym górnym rogu. Nie ma już pigułki strony
+    w lewym dolnym rogu.
+31. Dokument wielostronicowy w gotowym przeglądzie: wszystkie strony dają się
+    przekartkować w bok, zoom działa jak w Detail. Formularz i pasek Zapisz /
+    Odrzuć zostają na swoim miejscu i nie są zasłaniane.
+32. **Przekazanie indeksu strony.** Na ekranie sesji przejdź na stronę 3
+    i poczekaj, aż się wyrenderuje. Po zapisaniu: kurtyna pokazuje stronę 3
+    i licznik `3 / M`, a gotowy przegląd otwiera się na stronie 3. Nigdzie po
+    drodze nie mignęła strona 1.
+33. **Brak podstawiania strony 1.** To samo, ale przejdź na stronę 3 i zapisz
+    natychmiast, zanim się wyrenderuje: kurtyna pokazuje żywy podgląd albo
+    ładowanie — nie pierwszą stronę.
+34. Dokument jednostronicowy: kurtyna i przegląd zachowują się jak dotąd,
+    licznik `1 / 1`, brak przewijania w bok.
+35. Import PDF (ścieżka bez sesji): kurtyna nadal pokazuje pierwszą stronę
+    i `1 / M`, przejście w przegląd bez skoku.
+36. Strona z błędem renderu w gotowym przeglądzie: karta z komunikatem
+    i „Spróbuj ponownie" — przycisk faktycznie ponawia. Plik usunięty spod
+    aplikacji: komunikat o niedostępnym źródle, bez pętli ponowień.
 
 Poza zakresem tej listy: kontrasty są przypięte w
 `LightModePaletteContractTest`, a logiki Smart Slice 5 nie ruszał — punkt 10
@@ -1852,3 +1885,208 @@ Odstępstwo od planu, świadome:
 - Indeks strony przetrwa zmianę źródła wewnątrz sesji; przeniesienie go przez
   przekazanie do `PostScanReviewRoute` to Slice 4b.
 - QA urządzeniowe: punkty 24–29 w §10, nieodebrane.
+
+## 18. Raport wykonania — Slice 4b (pełny podgląd PostScan), 2026-09-08
+
+Zakres: gotowy przegląd na wspólnym właścicielu sesji, pętla renderu poza
+Compose, przeniesienie indeksu strony przez przekazanie, usunięcie starego
+adaptera. Zakres rozszerzony przez Rafaela o kurtynę przekazania. Implementacja
+na `codex/design-slice4b-full-postscan-preview`, baza `fc641f01`, commit
+`2ff4c0f2`.
+
+Wykonano:
+- [x] **`PostScanReviewRoute` renderuje przez właściciela sesji.**
+  `PostScanPreviewViewModel` trzyma sesję zamiast zwracać jeden bitmap;
+  wszystkie strony zapisanego dokumentu są przekartkowywalne, z zoomem
+  i ponowieniem wspólnej powierzchni.
+- [x] **Pętla renderu zniknęła z Compose.** Bitmapa, flaga ładowania, licznik
+  prób i backoff były stanem `remember` w `rememberPostScanReviewPreview`.
+  Semantyka F11 bez zmian: trzy próby, 150 ms i 400 ms — teraz w ViewModelu,
+  jako pętla po cyklu życia, a nie po rekompozycjach. W composable zostało
+  wyłącznie: który dokument otworzyć, gdzie, i kiedy zgłosić gotowość.
+- [x] **`StagedPdfPreviewSessionOwner` → `PostScanPreviewSessionOwner`.** Ta sama
+  klasa obsługuje plik staged przed finalizacją i zapisany dokument po niej —
+  różnią się tylko ścieżką. `ReadablePdfPurpose.POST_SCAN_PREVIEW` i bramka są
+  te same, których stara ścieżka przeglądu już używała — to nie jest nowa
+  granica prywatności.
+- [x] **`SessionPreviewCard` → `PostScanPreviewSurface`**, z wysokością
+  wybieraną przez hosta i wspólnym licznikiem stron (`PdfViewerPageIndicator`,
+  ten sam róg co w Detail). Rysują go oba ekrany PostScan i kurtyna, więc nie
+  mogą się znowu rozjechać. Ekran sesji dostał przy okazji licznik stron,
+  którego dotąd nie miał.
+- [x] **Kurtyna na snapshocie.** `PostScanHandoffPreview(bitmap, pageIndex,
+  pageCount)` zastąpił parę `(bitmap, pageCount)` i `ReviewHandoffPreview`
+  w `:app` — jeden typ zamiast dwóch o tym samym znaczeniu.
+  `firstRenderedBitmap()` (twarde `slots[0]`) zastąpił `handoffPageIndex()`:
+  strona widoczna, i tylko gdy się wyrenderowała. Bez podstawiania strony 1.
+- [x] **Snapshot aktualizuje się przy każdej zmianie strony**, która się
+  ustabilizuje. Jednorazowy `handoffPreviewReported` był poprawny dla podglądu
+  jednostronicowego i zamrażał stronę, z której użytkownik już zszedł.
+  W `:app` znikł warunek „pierwszy wygrywa" — wygrywa najnowszy.
+- [x] **`PostScanReviewRoute(initialPreviewPage)`** dostaje indeks z tego samego
+  snapshotu, przycięty do liczby stron zapisanego dokumentu
+  (`postScanInitialPreviewPage`). Trasa samodzielna startuje od zera.
+- [x] **Poziomy pager czyta stroną początkową ze stanu**
+  (`rememberPagerState(initialPage = uiState.visiblePage)`). Start od zera
+  i doskrolowanie pokazałoby stronę 1 przez klatkę — dokładnie ten skok, przed
+  którym kurtyna ma chronić.
+- [x] **Usunięte:** `StagedPdfPreviewLoader` (interfejs, implementacja, moduł
+  Hilt, typy wyniku), `PreviewBox`, `PostScanPreviewPageIndicatorTest`. Nic ich
+  nie wołało.
+
+Rozmiary po zmianie: `PostScanPreviewViewModel` 132 linie i **1** zależność;
+`PostScanReviewSessionRoute` 384 linie (limit 400).
+
+Weryfikacja:
+- PASS: `scripts/codex_check.ps1 -Mode kotlin`, exit 0 — testy jednostkowe
+  wszystkich modułów plus kompilacja `androidTest`. Uruchomione dwa razy:
+  po implementacji i po usunięciu martwych importów.
+- PASS: `git diff --check`.
+- `PostScanHandoffPreviewTest` (7 przypadków) — wybór strony, przycięcie
+  i brak podstawiania strony 1. `PostScanPreviewViewModelTest` przepisany
+  (5 przypadków) — co jest otwierane, na której stronie i ile razy.
+  Moduł: 128 testów, 0 czerwonych.
+
+Czego te testy **nie** dowodzą, wprost: `Bitmap` jest na JVM klasą-zaślepką
+i nie da się jej ani utworzyć, ani zamockować, więc `PdfViewerPageSlot.Ready`
+nie powstaje w żadnym teście jednostkowym. Testy pokazują, że snapshot pyta
+o stronę **widoczną** (ustabilizowana strona 0 przy widocznej 2 nie wystarcza)
+oraz że stan kurtyny i start pagera biorą podany indeks. Samo „Ready strony N
+daje bitmapę strony N" to jedno rzutowanie typu, które na JVM zostaje
+niesprawdzone — zamyka to punkt 32 QA urządzeniowego, nie test.
+
+Poprawka po recenzji Rafaela (2026-09-08, przed merge):
+- [x] **P1: przekazany indeks nie sterował pagerem po asynchronicznym otwarciu.**
+  Ustawienie `visiblePage` nie rusza pagera, który już się złożył: czyta stronę
+  początkową raz, a potem raportuje własną stronę przez `onVisiblePageChanged` —
+  więc przekazana strona nie była tylko ignorowana, była **nadpisywana**
+  jedynką, razem z renderem strony 1. Mechanizm już istniał
+  (`pageScrollRequest`) i `PdfViewerSessionCoordinator` używa go poprawnie;
+  właściciel sesji PostScan go nie wystawiał. Teraz wystawia dwa razy: przy
+  `startAttempt` (liczba stron jest tam już znana, więc pager jest żywy jeszcze
+  przed otwarciem pliku) i po otwarciu, gdzie strona zostaje przycięta do
+  liczby stron **pliku**, nie wiersza. `initialPage` w pagerze zostaje, ale
+  wyłącznie dla kurtyny — stanu znanego przed pierwszą kompozycją.
+- Dowód: `opening at a page asks the surface to scroll there, while opening and
+  once open` i `a page beyond the file is requested at the file's last page` —
+  sprawdzone jako czerwone bez poprawki (path-scoped `git stash` na samym
+  właścicielu, 2 z 16 czerwone), zielone z nią.
+- Luka, którą to pokazało, jest zamknięta osobno: `:ui:pdf-viewer` dostał
+  pierwszy zestaw testów instrumentalnych
+  (`PdfWorkspacePageRequestInstrumentedTest`, 3 przypadki). Test na stanie hosta
+  tego nie złapie — stan jest poprawny w obu światach, różni się dopiero
+  zachowanie pagera. Testy są kompilowane przez bramkę, uruchamiane na
+  urządzeniu.
+
+Ryzyka i kontynuacja:
+- QA urządzeniowe: punkty 30–36 w §10, nieodebrane. Punkt 32 jest teraz
+  dodatkowo pokryty testem instrumentalnym, ale nadal wymaga przebiegu. Dołączają do długu
+  z Foldery, Slice 1, 5, 3, 3b i 4a.
+- Nieudany render w gotowym przeglądzie powoduje ponowne otwarcie pliku (tak
+  jak wcześniej cały jednorazowy odczyt). Jeśli ponowne otwarcie też się nie
+  uda, powierzchnia pokazuje błąd otwarcia zamiast błędu renderu — dla
+  użytkownika to ten sam komunikat i ten sam przycisk.
+- Wysokość podglądu na ekranie sesji została stała
+  (`BeamUi.Preview.postScanHeight`); reguła „podgląd bierze miejsce, które
+  zostaje" dotyczy gotowego przeglądu i tam działa bez zmian.
+
+## 19. Raport wykonania — jeden właściciel ramki podglądu, 2026-09-09
+
+Zgłoszenie Rafaela po 4b: PostScan i Detail nadal różnią się wizualnie mimo
+wspólnego `PdfWorkspaceContent`. Potwierdzone w kodzie. Commit `b674a1bc` na
+`codex/design-slice4b-full-postscan-preview`.
+
+Co się rozjechało i dlaczego:
+- **Ramka nigdy nie należała do komponentu.** Promień tacy stawiał host — Detail
+  `BeamRadius.xl` (20 dp), PostScan `BeamRadius.lg` (16 dp). Licznik stron
+  stawiał host, w dwóch kopiach (drugą dodałem w 4b, przenosząc placement
+  z Detail zamiast przenieść go do modułu). Margines poziomy miał trzy wartości:
+  20 dp w Detail, 16 dp adaptacyjne w przeglądzie, 24 dp na sztywno w ekranie
+  sesji.
+- **Wysokość tacy liczył każdy host własną, niezwiązaną regułą** — Detail brał
+  wszystko, co zostało w kolumnie (`weight(1f)`), PostScan 70 % wysokości treści
+  — a powierzchnia malowała tacę na całości, także tam, gdzie żadna strona
+  nie sięga.
+- **Szkielet otwierania był trzecią kopią ramki** (`DetailOpeningContent`
+  powtarzał `BeamRadius.xl`, wstawki i kartę strony).
+
+Wykonano:
+- [x] `PdfWorkspaceMetrics.trayCornerRadius` — jedna wartość, koncentryczna
+  z kartą strony (`BeamRadius.md` + `pageContentPadding`). Clip robi
+  `PdfWorkspaceContent`; hosty nie mają już czym się różnić.
+- [x] Licznik stron rysuje moduł; host przekazuje wyłącznie `chromeAlpha`.
+- [x] `pdfWorkspaceTrayHeight(availableWidth, availableHeight, pageLayout)` —
+  czysta funkcja: **host decyduje o miejscu, moduł o tym, ile z niego bierze
+  taca w kształcie strony.** `PdfWorkspaceTrayBox` ją stosuje i środkuje tacę
+  w budżecie.
+- [x] Kurczy się **sama**, nie prosi rodzica. `heightIn(max=)` przegrywa
+  z `weight(1f)` (domyślnie `fill = true`) i z `fillMaxSize` — testy
+  instrumentalne stawiają tacę pod obydwoma tymi rodzicami.
+- [x] PostScan przewija, więc tam budżet jest sufitem i wiersz zawija się do
+  tacy; kolumna Detail jest sztywna, więc tam taca środkuje się w miejscu, a dok
+  OCR i szyna akcji nie ruszają się — zgodnie z wyborem Rafaela.
+- [x] Chrome przypięte do tacy w Detail (afordancja podpisu, podpowiedź ostatniej
+  strony) przeniosło się do wnętrza `PdfWorkspaceTrayBox`. Zostawione przy
+  budżecie unosiłoby się nad zwolnionym tłem.
+- [x] Szkielet otwierania bierze promień i regułę wysokości z modułu.
+- [x] Ekran sesji stracił własne 24 dp na rzecz metryki adaptacyjnej przeglądu.
+- [x] `DetailPreviewPanelMinHeight` (284 dp) usunięty: podłoga, która może
+  przekroczyć budżet, to dokładnie mechanizm przycinania przy 200 % czcionki.
+  Ratchet `.dp` zszedł 106 → 105.
+
+Czego **nie** twierdzę: że kartka ma ten sam rozmiar na obu ekranach. Kolumny
+mają różne szerokości i różne budżety, więc skala nadal się różni — test
+`a narrower column gives a shorter tray` przypina, że tak ma być. Wspólna jest
+reguła, nie liczba.
+
+Weryfikacja:
+- PASS: `scripts/codex_check.ps1 -Mode kotlin`, exit 0.
+- PASS: `git diff --check`.
+- `PdfWorkspaceTrayHeightTest` (8 przypadków, JVM) — reguła wysokości.
+- `PdfWorkspaceTrayGeometryInstrumentedTest` (3) — zmierzona geometria pod
+  `fillMaxSize` i pod `weight(1f)`.
+- **Efekt wizualny: niezweryfikowany.** Brak urządzenia w tej sesji, brak
+  screenów, testy instrumentalne nieuruchomione. Kompilacja i testy JVM nie są
+  dowodem spójności wizualnej.
+
+Otwarte:
+- Margines Detail 20 dp vs 16 dp adaptacyjne w PostScan — to decyzja o kolumnie
+  całego Detail, nie o podglądzie; celowo nietknięta, do osobnego rozstrzygnięcia.
+- QA urządzeniowe 4b (§10, punkty 30–36) obejmuje teraz także tę zmianę: ten sam
+  PDF, także nie-A4, przy 100 % i 200 %.
+- Pole nazwy w kurtynie przekazania wpisuje `post_scan_review_short_title`
+  (`PostScanReviewHandoffSurface.kt:128`). Łańcuch nazw dokumentu —
+  `resolveFileName` → `session.displayName` → `document.fileName` →
+  `document.displayName` — nie ma żadnej ścieżki, którą zasób łańcuchowy mógłby
+  trafić do nazwy dokumentu; skan dostaje wzorzec daty, import nazwę pliku
+  źródłowego. Etykieta UI w polu nazwy jest defektem niezależnie od tego, co
+  zostało sfotografowane. Reguły nazywania nietknięte.
+
+## 20. Poprawka dostarczania renderu PostScan — 2026-09-09
+
+Przyczyna pustego podglądu z Slice 4b: każde żądanie strony anulowało wszystkie
+wcześniejsze rendery. Wynik mógł zniknąć przy powrocie z dispatchera renderera,
+po jego logu `status=ready`, lecz przed zapisem slotu. `NonCancellable` obejmujący
+sam zapis był za późno. Do odtworzenia wystarcza jeden właściciel i jedno otwarcie;
+pochodzenie trzech otwarć z historycznego śladu nie zostało rozstrzygnięte.
+
+Właściciel trzyma teraz jedno zadanie na stronę, deduplikuje trwające żądania
+i nie anuluje renderu widocznej strony z powodu sąsiedniej. Gotowy slot jest
+ponownie używany. Zmiana źródła i zamknięcie nadal unieważniają generację oraz
+anulują i dołączają wszystkie zadania przed zamknięciem pliku.
+
+Weryfikacja: dwa nowe testy `PostScanPreviewRenderDeliveryTest` były czerwone
+przed poprawką i zielone po niej; cały moduł PostScan i pełna bramka
+`codex_check.ps1 -Mode kotlin` przeszły (exit 0). Kontrolowany eksperyment
+z osobnymi wątkami i atrapą bitmapy zmienił wynik z `{0=Loading, 1=Ready}`
+na `{0=Ready, 1=Ready}`. Niezależny przegląd nie zgłosił istotnych uwag.
+
+QA prawdziwego importu oraz wizualna pozostają otwarte. PR #53 nie mergować
+przed potwierdzeniem powtarzanych importów na urządzeniu; bezpiecznik 3 s zostaje.
+
+**Potwierdzenie urządzeniowe 2026-09-09:** Rafael zainstalował APK z poprawką
+na A065 i po powtórzonym imporcie tego samego PDF-a z przekartkowaniem stron
+potwierdził działanie podglądu. Commit `a6a496b5` nosi tag `device-ok/2026-09-09`.
+Otwarte pozostają punkty 30-36 z §10 (ten sam PDF A4 i nie-A4, tryb jasny
+i ciemny, PL/DE, 100/150/200%, przekazanie indeksu strony, błąd renderu) oraz
+wizualne porównanie PostScan z Detail. PR #53 czeka na polecenie Rafaela.

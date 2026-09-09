@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,7 +26,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -37,6 +34,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceMetrics
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceTrayBox
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.pdfPageSurfaceColor
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.pdfWorkspaceTrayColor
 
@@ -61,43 +60,47 @@ internal fun DetailOpeningContent(
             // The skeleton stands in for the shared preview, so it reads its
             // colours and spacing from the same contract - otherwise the real
             // surface arrives as a jump in colour and page size.
-            Surface(
+            PdfWorkspaceTrayBox(
+                pageLayout = PdfWorkspacePageLayout.Horizontal,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = BeamUi.space20)
                     .weight(1f)
-                    .heightIn(min = DetailPreviewPanelMinHeight),
-                shape = RoundedCornerShape(BeamRadius.xl),
-                color = pdfWorkspaceTrayColor(),
-                contentColor = palette.text
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(PdfWorkspaceMetrics.pageContentPadding),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(PdfWorkspaceMetrics.trayCornerRadius),
+                    color = pdfWorkspaceTrayColor(),
+                    contentColor = palette.text
                 ) {
-                    Surface(
+                    Box(
                         modifier = Modifier
-                            .fillMaxHeight()
-                            .aspectRatio(DetailPdfPageAspectRatio),
-                        shape = RoundedCornerShape(BeamRadius.md),
-                        color = pdfPageSurfaceColor(),
-                        contentColor = palette.textSub
+                            .fillMaxSize()
+                            .padding(PdfWorkspaceMetrics.pageContentPadding),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
+                        Surface(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(PdfWorkspaceMetrics.pageInnerPadding),
-                            contentAlignment = Alignment.Center
+                                .fillMaxHeight()
+                                .aspectRatio(DetailPdfPageAspectRatio),
+                            shape = RoundedCornerShape(BeamRadius.md),
+                            color = pdfPageSurfaceColor(),
+                            contentColor = palette.textSub
                         ) {
-                            if (thumbnailUri != null) {
-                                AsyncImage(
-                                    model = thumbnailUri,
-                                    contentDescription = stringResource(R.string.cd_document_thumbnail),
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize()
-                                )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(PdfWorkspaceMetrics.pageInnerPadding),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (thumbnailUri != null) {
+                                    AsyncImage(
+                                        model = thumbnailUri,
+                                        contentDescription = stringResource(R.string.cd_document_thumbnail),
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
                             }
                         }
                     }

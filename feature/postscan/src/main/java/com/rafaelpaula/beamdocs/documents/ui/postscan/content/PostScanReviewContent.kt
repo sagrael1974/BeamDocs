@@ -3,14 +3,11 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanPreviewViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewScreenState
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestionState
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanDocumentInfoFolderPresentation
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartStateForSuggestionAvailability
 
@@ -31,6 +28,7 @@ internal fun PostScanReviewContent(
     val preview = rememberPostScanReviewPreview(
         document = document,
         isSaving = state.isSaving,
+        initialPage = state.initialPreviewPage,
         previewViewModel = previewViewModel,
         onReady = actions.onReady
     )
@@ -118,7 +116,7 @@ private fun PostScanReviewForm(
     PostScanReviewFormColumn(
         state = PostScanReviewFormState(
             document = document,
-            previewBitmap = preview.bitmap,
+            preview = preview,
             isSaving = state.isSaving,
             isNameValid = draft.name.isNotBlank(),
             stripRole = presentation.stripRole,

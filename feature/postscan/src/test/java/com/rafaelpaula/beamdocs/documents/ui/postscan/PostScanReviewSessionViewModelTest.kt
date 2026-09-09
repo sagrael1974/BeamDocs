@@ -49,7 +49,7 @@ class PostScanReviewSessionViewModelTest {
     private lateinit var repository: RecordingPendingScanSessionRepository
     private lateinit var trace: MutableList<String>
     private lateinit var previewGateway: RecordingPdfViewerSessionGateway
-    private lateinit var previewOwner: StagedPdfPreviewSessionOwner
+    private lateinit var previewOwner: PostScanPreviewSessionOwner
     private lateinit var finalizeScheduler: RecordingFinalizeScheduler
     private lateinit var workMonitor: RecordingFinalizeWorkMonitor
     private lateinit var documentVerifier: RecordingFinalizedDocumentVerifier
@@ -63,7 +63,7 @@ class PostScanReviewSessionViewModelTest {
         repository = RecordingPendingScanSessionRepository()
         trace = mutableListOf()
         previewGateway = RecordingPdfViewerSessionGateway(trace)
-        previewOwner = StagedPdfPreviewSessionOwner(
+        previewOwner = PostScanPreviewSessionOwner(
             gateway = previewGateway,
             dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
         )

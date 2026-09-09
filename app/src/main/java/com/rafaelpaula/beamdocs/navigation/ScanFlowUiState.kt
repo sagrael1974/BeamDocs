@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -11,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 
 internal enum class PreparingReviewSource {
     Scan,
@@ -21,11 +21,6 @@ internal data class PreparingReviewTransition(
     val sessionId: String? = null,
     val source: PreparingReviewSource,
     val tookLong: Boolean = false
-)
-
-internal data class ReviewHandoffPreview(
-    val bitmap: Bitmap,
-    val pageCount: Int
 )
 
 internal data class PendingPdfReviewPreview(
@@ -52,7 +47,7 @@ internal class ScanFlowUiState(
     preparingReviewSourceState: MutableState<PreparingReviewSource?>,
     preparingReviewSessionIdState: MutableState<String?>,
     preparingReviewTookLongState: MutableState<Boolean>,
-    handoffPreviewState: MutableState<ReviewHandoffPreview?>,
+    handoffPreviewState: MutableState<PostScanHandoffPreview?>,
     pendingPdfPreviewState: MutableState<PendingPdfReviewPreview?>,
     finalContentReadyState: MutableState<Boolean>,
     finalReadyState: MutableState<Boolean>,
@@ -165,7 +160,7 @@ internal fun rememberScanFlowUiState(): ScanFlowUiState {
     val preparingReviewSource = rememberSaveable { mutableStateOf<PreparingReviewSource?>(null) }
     val preparingReviewSessionId = rememberSaveable { mutableStateOf<String?>(null) }
     val preparingReviewTookLong = rememberSaveable { mutableStateOf(false) }
-    val handoffPreview = remember { mutableStateOf<ReviewHandoffPreview?>(null) }
+    val handoffPreview = remember { mutableStateOf<PostScanHandoffPreview?>(null) }
     val pendingPdfPreview = remember { mutableStateOf<PendingPdfReviewPreview?>(null) }
     val finalContentReady = remember { mutableStateOf(false) }
     val finalReady = remember { mutableStateOf(false) }

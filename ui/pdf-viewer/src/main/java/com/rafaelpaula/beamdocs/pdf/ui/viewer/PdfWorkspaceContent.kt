@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.pdf.ui.viewer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -24,13 +25,46 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import kotlinx.coroutines.flow.distinctUntilChanged
+
+/**
+ * The space a host gives the preview, with a tray in it that is only as tall as a page.
+ *
+ * The host decides how much room there is and where its own chrome sits; [pdfWorkspaceTrayHeight]
+ * decides how much of that room the tray uses, and the leftover stays the host's background rather
+ * than becoming painted tray. Anything anchored to the tray - a signing affordance, a page hint -
+ * belongs inside this box, so it follows the tray instead of the budget.
+ */
+@Composable
+fun PdfWorkspaceTrayBox(
+    pageLayout: PdfWorkspacePageLayout,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(
+                    pdfWorkspaceTrayHeight(
+                        availableWidth = maxWidth,
+                        availableHeight = maxHeight,
+                        pageLayout = pageLayout
+                    )
+                ),
+            content = content
+        )
+    }
+}
 
 @Composable
 fun PdfWorkspaceContent(
@@ -42,6 +76,9 @@ fun PdfWorkspaceContent(
     val density = LocalDensity.current
     BoxWithConstraints(
         modifier = modifier
+            // The frame is the module's, not the host's. Two hosts each picking a radius is how the
+            // same surface came to read as two components.
+            .clip(RoundedCornerShape(PdfWorkspaceMetrics.trayCornerRadius))
             .background(pdfWorkspaceTrayColor())
             .semantics {
                 isTraversalGroup = true
@@ -70,12 +107,33 @@ fun PdfWorkspaceContent(
             config.pageLayout == PdfWorkspacePageLayout.Horizontal -> PdfHorizontalWorkspace(model)
             else -> PdfVerticalWorkspace(model)
         }
+        // Placed here rather than by each host: which corner the counter sits in, and how far in,
+        // is the surface's business. A host still decides whether its chrome is faded.
+        if (viewerError == null && uiState.pageCount > 0) {
+            PdfViewerPageIndicator(
+                visiblePage = uiState.visiblePage,
+                pageCount = uiState.pageCount,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .alpha(config.chromeAlpha)
+            )
+        }
     }
 }
 
 @Composable
 private fun PdfHorizontalWorkspace(model: PdfWorkspaceRenderModel) {
-    val pagerState = rememberPagerState(pageCount = { model.uiState.pageCount.coerceAtLeast(1) })
+    // For a host whose page is already known at the first composition - the handover curtain,
+    // which is a still and never opens anything. Starting at zero and scrolling would show page
+    // one for a frame, which is the jump the curtain exists to prevent.
+    //
+    // It is read once, so it is *not* how a page arrives later: a host that opens a file
+    // asynchronously has to send a `pageScrollRequest`, which also suppresses the report below
+    // until the pager has moved.
+    val pagerState = rememberPagerState(
+        initialPage = model.uiState.visiblePage.coerceIn(0, (model.uiState.pageCount - 1).coerceAtLeast(0)),
+        pageCount = { model.uiState.pageCount.coerceAtLeast(1) }
+    )
     var handledRequestId by remember { mutableStateOf<Long?>(null) }
     val request = model.uiState.pageScrollRequest
     val hasPendingRequest = request != null && handledRequestId != request.id && model.uiState.pageCount > 0
@@ -94,6 +152,10 @@ private fun PdfHorizontalWorkspace(model: PdfWorkspaceRenderModel) {
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
+        // A host with no session behind it has exactly one page it can show. Letting the user swipe
+        // to the others would offer pages that can never render, because there is nothing to
+        // render them with.
+        userScrollEnabled = model.config.pagingEnabled,
         pageSpacing = PdfWorkspaceMetrics.pageSpacing
     ) { pageIndex ->
         Box(
@@ -132,6 +194,7 @@ private fun PdfVerticalWorkspace(model: PdfWorkspaceRenderModel) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = model.config.pagingEnabled,
         contentPadding = PaddingValues(PdfWorkspaceMetrics.pageContentPadding),
         verticalArrangement = Arrangement.spacedBy(PdfWorkspaceMetrics.pageSpacing)
     ) {
@@ -196,6 +259,16 @@ data class PdfWorkspaceCallbacks(
  */
 data class PdfWorkspaceConfig(
     val pageLayout: PdfWorkspacePageLayout = PdfWorkspacePageLayout.Vertical,
+    /** How visible the surface's own chrome is - the host fades it with the rest of its own. */
+    val chromeAlpha: Float = 1f,
+    /**
+     * Whether the user may move between pages.
+     *
+     * False for a host that is showing a still rather than driving a session: the page counter
+     * still says how many pages the document has, but there is nothing behind the surface that
+     * could render the ones it is not holding.
+     */
+    val pagingEnabled: Boolean = true,
     val rotationRequests: Map<Int, Int> = emptyMap(),
     val sharedPageModifier: @Composable (Int) -> Modifier = { Modifier },
     val zoomEnabled: Boolean = true,

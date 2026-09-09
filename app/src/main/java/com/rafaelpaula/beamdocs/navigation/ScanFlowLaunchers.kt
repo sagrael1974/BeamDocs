@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import com.rafaelpaula.beamdocs.core.file.PdfHandoffRenderCoordinator
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
@@ -175,9 +176,15 @@ private fun onScannerActivityResult(
             ) {
                 if (bitmap != null) {
                     DebugTimelineLogger.mark("nav.review_handoff.pdf_preview_ready")
-                    scanFlow.handoffPreview = ReviewHandoffPreview(
+                    scanFlow.handoffPreview = PostScanHandoffPreview(
                         bitmap = bitmap,
-                        pageCount = pendingPreview.pageCount
+                        // The import path renders the first page and only the first page, so its
+                        // snapshot says so rather than leaving the number to be assumed.
+                        pageIndex = 0,
+                        pageCount = pendingPreview.pageCount,
+                        // This curtain runs before a session exists, so there is no name yet. An
+                        // empty field is the truth; the screen title never was.
+                        documentName = ""
                     )
                 } else {
                     DebugTimelineLogger.mark("nav.review_handoff.pdf_preview_unavailable")

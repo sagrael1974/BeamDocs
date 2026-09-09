@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +24,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentsSharedTransitionH
 import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.documentThumbnailCacheKey
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPageWarmupCoordinator
 
 /**
@@ -58,7 +58,7 @@ internal data class AppNavHostCallbacks(
  * the navigation into the review, so every stage reports back separately.
  */
 internal data class PostScanReviewCallbacks(
-    val onSessionHandoffPreviewReady: (String, Bitmap, Int) -> Unit,
+    val onSessionHandoffPreviewReady: (String, PostScanHandoffPreview) -> Unit,
     val onSessionFinalContentReady: (String) -> Unit,
     val onSessionReady: (String) -> Unit,
     val onExitStarted: () -> Unit,

@@ -1,10 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
-import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestion
 
 /**
  * Everything the review body draws. It owns no state of its own: every value here
@@ -13,7 +11,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSu
  */
 internal data class PostScanReviewFormState(
     val document: DocumentDetailUiModel,
-    val previewBitmap: Bitmap?,
+    val preview: PostScanReviewPreview,
     val isSaving: Boolean,
     val isNameValid: Boolean,
     val stripRole: PostScanSmartStripRole,

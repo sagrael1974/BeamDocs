@@ -39,6 +39,7 @@ fun PostScanReviewRoute(
     controller: DocumentDetailController,
     lifecycle: PostScanReviewLifecycle = PostScanReviewLifecycle(),
     preSaveHeaderSeed: PreSaveHeaderRecognitionSeed? = null,
+    initialPreviewPage: Int = 0,
     previewViewModel: PostScanPreviewViewModel = hiltViewModel()
 ) {
     val uiState by controller.uiState.collectAsStateWithLifecycle()
@@ -77,7 +78,8 @@ fun PostScanReviewRoute(
             folders = folders,
             preSaveHeaderRecognition = preSaveHeaderRecognition,
             createdFolderId = progress.createdFolderId,
-            showDiscardDialog = progress.showExitDiscardDialog
+            showDiscardDialog = progress.showExitDiscardDialog,
+            initialPreviewPage = initialPreviewPage
         ),
         actions = rememberPostScanReviewActions(
             controller = controller,

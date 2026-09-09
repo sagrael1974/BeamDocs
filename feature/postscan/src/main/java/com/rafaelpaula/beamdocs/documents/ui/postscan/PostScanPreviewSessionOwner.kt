@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionGateway
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionOpenResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageScrollRequest
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import dagger.hilt.android.scopes.ViewModelScoped
@@ -23,11 +24,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The staged PDF of one pending-scan session, opened and rendered for review.
+ * The PDF post-scan is reviewing, opened and rendered: the staged file before finalization and the
+ * saved document after it.
  *
- * It exists so the session screen can show the shared PDF surface instead of a single bitmap, and
- * so the thing that has to be closed before finalization starts is an object with a lifecycle
- * rather than a fire-and-forget render. Two ways in:
+ * One owner for both, because the two differ in which file is opened and in nothing else. It
+ * exists so post-scan can show the shared PDF surface instead of a single bitmap, and so the thing
+ * that has to be closed before finalization starts is an object with a lifecycle rather than a
+ * fire-and-forget render. Two ways in:
  *
  * - [openHeld] keeps the session open and renders pages on demand, which is what paging needs;
  * - [renderFirstPageOnce] opens, renders page one and closes immediately - the narrow read that is
@@ -39,7 +42,7 @@ import kotlinx.coroutines.withContext
  * failed finalization is reviewable again. [close] is the one that ends it, from `onCleared`.
  */
 @ViewModelScoped
-class StagedPdfPreviewSessionOwner @Inject constructor(
+class PostScanPreviewSessionOwner @Inject constructor(
     private val gateway: PdfViewerSessionGateway,
     dispatchers: CoroutineDispatchers
 ) {
@@ -57,16 +60,22 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
     private var openJob: Job? = null
 
     /**
-     * *Every* render that has been started and not yet finished, not just the newest one.
-     *
-     * A superseded render is cancelled, but `PdfRenderer.Page.render` has no suspension point, so
-     * cancellation only lands once the blocking call returns. Keeping a single `renderJob` meant
-     * the drain joined the newest job - which usually cancels at once, waiting on the session's
-     * own mutex - and closed the descriptor while the *previous* render was still inside it.
+     * One job per requested page. Neighboring pages must not cancel each other: cancellation on
+     * return from the renderer dispatcher can discard a finished bitmap and strand its Loading
+     * slot. The session serializes rendering; teardown still cancels and joins every job.
      */
-    private val renderJobs = mutableSetOf<Job>()
+    private val renderJobs = mutableMapOf<Int, Job>()
     private var generation = 0L
     private var isClosed = false
+
+    /**
+     * Ids for [PdfViewerPageScrollRequest]. Setting `visiblePage` is not enough to move the pager:
+     * it composes before the file is open, reads its initial page once, and then reports the page
+     * *it* is on back through `onVisiblePageChanged` - which would overwrite the handed page with
+     * zero. A scroll request is what the shared surface acts on, and it suppresses that report
+     * until it has acted. `PdfViewerSessionCoordinator` drives Detail the same way.
+     */
+    private var pageScrollRequestId = 0L
 
     /** Whether a held session is currently open. The seam reads it to decide what to wait for. */
     val isOpen: Boolean
@@ -84,12 +93,16 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
                         return@launch
                     }
                     session = opened.session
+                    // The file decides how many pages there are; the count the caller passed came
+                    // from a row and can be wrong, so the page is asked for again against the real
+                    // one and the pager is sent there.
                     val page = initialPage.coerceIn(0, opened.session.pageCount - 1)
                     _uiState.value = _uiState.value.copy(
                         pageCount = opened.session.pageCount,
                         visiblePage = page,
                         isSessionOpening = false,
-                        viewerError = null
+                        viewerError = null,
+                        pageScrollRequest = nextPageScrollRequest(page)
                     )
                     renderPage(page, POST_SCAN_PREVIEW_RENDER_WIDTH)
                 }
@@ -127,7 +140,7 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
     fun onVisiblePageChanged(pageIndex: Int, targetWidthPx: Int) {
         if (pageIndex !in 0 until _uiState.value.pageCount) return
         _uiState.value = _uiState.value.copy(visiblePage = pageIndex)
-        renderPage(pageIndex, targetWidthPx)
+        onPageNeedsRender(pageIndex, targetWidthPx)
     }
 
     fun onPageNeedsRender(pageIndex: Int, targetWidthPx: Int) {
@@ -170,7 +183,7 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
      */
     private suspend fun drainAndCloseSession() {
         generation++
-        val pending = renderJobs.toList() + listOfNotNull(openJob)
+        val pending = renderJobs.values.toList() + listOfNotNull(openJob)
         val open = session
         session = null
         openJob = null
@@ -199,7 +212,7 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
         if (isClosed) return
         isClosed = true
         generation++
-        val pending = renderJobs.toList() + listOfNotNull(openJob)
+        val pending = renderJobs.values.toList() + listOfNotNull(openJob)
         val open = session
         session = null
         openJob = null
@@ -218,17 +231,25 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
         drainAndCloseSession()
         val currentGeneration = generation
         val pages = pageCount.coerceAtLeast(1)
+        val page = initialPage.coerceIn(0, pages - 1)
         _uiState.value = PdfViewerUiState(
             pageCount = pages,
-            visiblePage = initialPage.coerceIn(0, pages - 1),
+            visiblePage = page,
             isSessionOpening = true,
-            slots = mapOf(initialPage.coerceIn(0, pages - 1) to PdfViewerPageSlot.Loading)
+            // Sent while the file is still opening, not only once it is open: the page count is
+            // already known here, so the pager is already live and would otherwise report page one
+            // back at us before the session exists.
+            pageScrollRequest = nextPageScrollRequest(page),
+            slots = mapOf(page to PdfViewerPageSlot.Loading)
         )
         return currentGeneration
     }
 
     private suspend fun openSession(pdfPath: String): PdfViewerSessionOpenResult =
         gateway.openSession(pdfPath = pdfPath, purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW)
+
+    private fun nextPageScrollRequest(pageIndex: Int) =
+        PdfViewerPageScrollRequest(++pageScrollRequestId, pageIndex)
 
     private fun failAttempt(currentGeneration: Long, error: PdfViewerSessionError) {
         if (currentGeneration != generation || isClosed) return
@@ -237,20 +258,20 @@ class StagedPdfPreviewSessionOwner @Inject constructor(
 
     private fun renderPage(pageIndex: Int, targetWidthPx: Int) {
         val open = session ?: return
-        if (isClosed) return
+        if (isClosed || pageIndex !in 0 until open.pageCount) return
         val currentGeneration = generation
-        // Superseded work is cancelled but not forgotten - the drain still has to outlive it.
-        // Finished jobs are pruned here rather than from a completion handler, which would mutate
-        // the set off the main thread.
-        renderJobs.removeAll(Job::isCompleted)
-        renderJobs.forEach(Job::cancel)
+        // Prune on the owner thread, not from a completion handler on another dispatcher.
+        renderJobs.entries.removeAll { it.value.isCompleted }
+        if (renderJobs[pageIndex]?.isActive == true) return
         if (_uiState.value.slots[pageIndex] !is PdfViewerPageSlot.Ready) {
             _uiState.value = _uiState.value.withSlot(pageIndex, PdfViewerPageSlot.Loading)
         }
-        renderJobs += scope.launch {
+        renderJobs[pageIndex] = scope.launch {
             val result = open.renderPage(pageIndex, renderWidthPx(targetWidthPx))
-            if (currentGeneration != generation || isClosed) return@launch
-            _uiState.value = _uiState.value.withSlot(pageIndex, result.toSlot())
+            // Only teardown cancels these jobs. Results from an old source must still be dropped.
+            if (currentGeneration == generation && !isClosed) {
+                _uiState.value = _uiState.value.withSlot(pageIndex, result.toSlot())
+            }
         }
     }
 

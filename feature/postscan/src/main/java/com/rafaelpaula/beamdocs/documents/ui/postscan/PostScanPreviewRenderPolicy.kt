@@ -22,6 +22,29 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
  */
 const val POST_SCAN_PREVIEW_RENDER_WIDTH = 720
 
+/**
+ * Where the finished review opens its preview.
+ *
+ * [handedPage] is the page the confirmation screen was on, which is a claim about the *staged*
+ * file. The document that was saved decides how many pages there really are, so the claim is
+ * clamped to it rather than trusted.
+ */
+fun postScanInitialPreviewPage(handedPage: Int, documentPageCount: Int): Int =
+    handedPage.coerceIn(0, (documentPageCount - 1).coerceAtLeast(0))
+
+/**
+ * How long the finished review may hold the host's curtain waiting for its preview.
+ *
+ * Measured on device (A065, 2026-09-09): every healthy run answered 130-200 ms after the document
+ * loaded, across one, two and thirty-six page imports. This is far above that, and it is a fuse,
+ * not a schedule - the preview keeps loading behind the form after it blows.
+ *
+ * It can only ever be reached with the form already usable: the composable that waits exists only
+ * once the document loaded, which is also when its name, folder and both actions are live. A
+ * document that never loads is a different state, and the host still shows its own message for it.
+ */
+const val POST_SCAN_PREVIEW_READY_TIMEOUT_MILLIS = 3_000L
+
 /** Result of one attempt to open + render the PostScan preview. */
 enum class PostScanPreviewAttemptResult {
     /** Page opened and rendered. */

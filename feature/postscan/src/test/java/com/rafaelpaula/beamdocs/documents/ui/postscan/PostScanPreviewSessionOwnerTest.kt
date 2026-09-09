@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,7 +31,7 @@ import org.junit.Test
  * exercised here - `Bitmap` is a stubbed platform class on the JVM - so these tests pin the
  * lifecycle instead: what gets opened, at which width, when it is closed, and what a failure does.
  */
-class StagedPdfPreviewSessionOwnerTest {
+class PostScanPreviewSessionOwnerTest {
 
     @Test
     fun `a held session renders its first page at the policy width`() = runTest {
@@ -46,6 +47,43 @@ class StagedPdfPreviewSessionOwnerTest {
         assertEquals(3, owner.uiState.value.pageCount)
         assertFalse(owner.uiState.value.isSessionOpening)
         assertFalse(session.closed)
+    }
+
+    /**
+     * Setting `visiblePage` does not move a pager that has already composed. It composes before the
+     * file is open, reads its initial page once, and then reports its own page back - so an opened
+     * page that is not also *requested* is overwritten with page one the moment the surface speaks.
+     */
+    @Test
+    fun `opening at a page asks the surface to scroll there, while opening and once open`() = runTest {
+        val session = FakeSession(pageCount = 5)
+        val owner = owner(FakeGateway(session))
+
+        owner.openHeld(STAGED_PATH, pageCount = 5, initialPage = 2)
+
+        val whileOpening = owner.uiState.value
+        assertTrue(whileOpening.isSessionOpening)
+        assertEquals(2, whileOpening.pageScrollRequest?.pageIndex)
+
+        advanceUntilIdle()
+
+        val open = owner.uiState.value
+        assertEquals(2, open.visiblePage)
+        assertEquals(2, open.pageScrollRequest?.pageIndex)
+        // A new id, or the surface treats it as the request it has already handled and stays put.
+        assertNotEquals(whileOpening.pageScrollRequest?.id, open.pageScrollRequest?.id)
+    }
+
+    /** The row's page count can be wrong; the file's is not, and the pager follows the file. */
+    @Test
+    fun `a page beyond the file is requested at the file's last page`() = runTest {
+        val owner = owner(FakeGateway(FakeSession(pageCount = 2)))
+
+        owner.openHeld(STAGED_PATH, pageCount = 9, initialPage = 7)
+        advanceUntilIdle()
+
+        assertEquals(1, owner.uiState.value.visiblePage)
+        assertEquals(1, owner.uiState.value.pageScrollRequest?.pageIndex)
     }
 
     /** The layout may ask for less than the policy width; it may never ask for more. */
@@ -293,9 +331,9 @@ class StagedPdfPreviewSessionOwnerTest {
         assertFalse(owner.isOpen)
     }
 
-    private fun TestScope.owner(gateway: FakeGateway): StagedPdfPreviewSessionOwner {
+    private fun TestScope.owner(gateway: FakeGateway): PostScanPreviewSessionOwner {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        return StagedPdfPreviewSessionOwner(
+        return PostScanPreviewSessionOwner(
             gateway = gateway,
             dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
         )

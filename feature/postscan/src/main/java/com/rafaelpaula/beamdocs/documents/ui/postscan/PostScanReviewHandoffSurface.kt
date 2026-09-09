@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,22 +32,28 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSummary
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfoActions
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PreviewBox
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewSurface
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanBottomBarHeight
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPreviewHeight
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 
+/**
+ * The still the shell holds over the navigation into the finished review.
+ *
+ * It opens no session and reads no PDF: [preview] is a page the confirmation screen already
+ * rendered, placed on the same surface, at the same page number the review will start on. All
+ * three come from one snapshot, so the image, the counter and the pager cannot disagree.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostScanReviewHandoffSurface(
-    bitmap: Bitmap,
-    pageCount: Int,
+    preview: PostScanHandoffPreview,
     modifier: Modifier = Modifier
 ) {
     val palette = postScanPalette()
@@ -103,10 +108,17 @@ fun PostScanReviewHandoffSurface(
                         ),
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
-                    PreviewBox(
-                        document = handoffDocument(pageCount),
+                    PostScanPreviewSurface(
+                        preview = postScanHandoffViewerState(
+                            pageIndex = preview.pageIndex,
+                            pageCount = preview.pageCount,
+                            slot = PdfViewerPageSlot.Ready(preview.bitmap)
+                        ),
+                        // Nothing to call back to: a still has no session to render on and no
+                        // retry to offer - which is also why it must not offer to page or zoom.
+                        callbacks = remember { PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }) },
                         height = previewHeight,
-                        pageBitmap = bitmap
+                        interactive = false
                     )
                     // The curtain has no document yet, so the summary carries the
                     // same placeholder the top bar does. It is drawn anyway:
@@ -114,7 +126,7 @@ fun PostScanReviewHandoffSurface(
                     // review takes over.
                     PostScanReviewSummary(
                         info = PostScanDocumentInfo(
-                            name = stringResource(R.string.post_scan_review_short_title),
+                            name = preview.documentName,
                             selectedFolderName = null,
                             proposedFolderName = null
                         ),
@@ -134,20 +146,6 @@ fun PostScanReviewHandoffSurface(
         }
     }
 }
-
-private fun handoffDocument(pageCount: Int): DocumentDetailUiModel =
-    DocumentDetailUiModel(
-        id = 0L,
-        fileName = "",
-        displayName = "",
-        formattedDate = "",
-        pageCount = pageCount.coerceAtLeast(1),
-        thumbnailUri = null,
-        fileUri = "",
-        ocrStatus = OcrStatus.PENDING,
-        extractedText = null,
-        isPending = true
-    )
 
 /**
  * The curtain's copy of the Save bar. It has to match [PostScanReviewFormColumn]'s
@@ -170,9 +168,12 @@ private fun HandoffSaveBar(
                 bottom = BeamUi.space12 + bottomPadding
             )
     ) {
+        // Busy, not idle. The curtain is the moment the document is being written, and its
+        // buttons cannot do anything - showing them ready to press is what made a slow save look
+        // like a screen that had stopped responding.
         SaveActions(
             isNameValid = true,
-            isSaving = false,
+            isSaving = true,
             onSave = {},
             onDiscard = {}
         )
