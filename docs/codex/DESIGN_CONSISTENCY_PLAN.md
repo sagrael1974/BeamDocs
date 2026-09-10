@@ -885,7 +885,7 @@ urządzeniowe (punkty 72–78) zdane 2026-09-10.
 §27. Rafael zatwierdził zakres z doprecyzowaniami (akcja „Udostępnij”
 podpisanej kopii zostaje, jedna ramka dialogów, mechanika Material snackbara,
 kontrast na `surfaceFloating`) i usunięcie komunikatów „Skan/PDF gotowy do
-sprawdzenia”. QA urządzeniowe otwarte (punkty 79–86).
+sprawdzenia”. QA urządzeniowe (punkty 79–86) zdane 2026-09-10.
 
 ### Slice 16 — readable OCR output and consistent copy/share
 
@@ -2886,7 +2886,11 @@ nazwie. Komunikaty nie zawierają ścieżek, URI ani tekstu OCR.
 - Jasny motyw: `surfaceFloating` na tle ma kontrast 1,10 — snackbar oddziela
   cień Materiału.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-10
+
+Rafael sprawdził punkty 79–86 na A065 (Android 16) na buildzie `120b86c4`
+zainstalowanym przez `:app:installDebug` i zgłosił: „QA pasuje”. Tym samym
+punkt 82 (akcja „Udostępnij kopię”) nie jest już otwarty.
 
 79. Dialogi w jasnym i ciemnym motywie, PL i DE, 200%: nowy folder, zmiana
     nazwy folderu i dokumentu, typ dokumentu, zgoda na zrzuty ekranu — ta sama
