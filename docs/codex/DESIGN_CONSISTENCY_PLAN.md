@@ -794,8 +794,9 @@ Test instrumentalny przeszedł na urządzeniu (5/5, punkt 48); QA urządzeniowe
 adding a document is obvious.
 
 **Zaimplementowany 2026-09-10** na `codex/design-slice10-home`; raport w §24.
-Wariant A motywu (wspólny `EmptyStateMotif`) wybrany przez Rafaela. Testy
-instrumentalne i QA urządzeniowe (punkty 57–63) otwarte.
+Wariant A motywu (wspólny `EmptyStateMotif`) wybrany przez Rafaela. Test
+instrumentalny przeszedł na urządzeniu (28/28, punkt 57); QA urządzeniowe
+(punkty 58–63) otwarte.
 
 ### Slice 11 — Folders
 
@@ -2527,11 +2528,16 @@ w Slice 12.
   wszystkie dokumenty”); czytelność do oceny w QA — punkt 61.
 - Mniejszy tytuł zmienia hierarchię pierwszego ekranu — punkt 58.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — otwarte (poza punktem 57)
 
-57. `connectedDebugAndroidTest` `:feature:document` na telefonie, w tym nowy
-    `HomeEmptyStateInstrumentedTest` (2 przypadki) i
-    `FavoritesEmptyStateInstrumentedTest`. Przed QA `:app:installDebug`.
+Build do QA: `2a7f70d5`, zainstalowany przez `:app:installDebug`.
+
+57. **Zdane 2026-09-10:** `connectedDebugAndroidTest` `:feature:document` na
+    A065 (Android 16): 28/28 według JUnit XML, w tym
+    `HomeEmptyStateInstrumentedTest` 2/2 (okno 480 dp przy 100%: motyw i oba
+    przyciski widoczne bez przewijania; okno 400 dp przy 200%: brak motywu,
+    oba przyciski osiągalne przewinięciem) i
+    `FavoritesEmptyStateInstrumentedTest` 1/1.
 58. Pusty Start w trybie jasnym i ciemnym: motyw, tytuł, opis, Skanuj,
     Importuj PDF; brak animacji i odznaki; w pasku brak drugiego Skanuj.
 59. PL i DE przy 150% i 200%, ~320 dp i w poziomie: motyw znika, zanim zepchnie
