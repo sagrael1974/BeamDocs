@@ -2257,6 +2257,31 @@ i format dat, brak grupowania miesiącami.
 - Testy instrumentalne nie były uruchamiane; wygląd nagłówka niesprawdzony na
   urządzeniu.
 
+### Poprawka po recenzji Rafaela (2026-09-10, przed zamknięciem)
+
+- [x] **P2: nagłówek mógł objąć dokumenty z datą w widoku „Ostatnie".**
+  `applyQuickFilter(QuickFilter.Recent)` sortuje ponownie według daty dodania
+  **po** `sortedFor`, a `undatedGroupStartIndex` zakładał, że od pierwszego
+  dokumentu bez daty wszystkie dalsze też jej nie mają. Najnowszy dokument bez
+  daty i starszy z datą dostawały wspólny nagłówek „Bez daty dokumentu".
+- Nagłówek wynika teraz z kolejności, którą widać: indeks jest zwracany tylko
+  wtedy, gdy wszystkie pokazane dokumenty bez daty tworzą jeden blok na końcu
+  listy. Kolejność „Ostatnie" (10 najnowszych, od najnowszych) celowo bez
+  zmian — to osobna reguła; kopiowanie wiedzy o niej do listy dałoby drugiego
+  właściciela tej samej polityki. Warunek chroni też przed każdym przyszłym
+  przestawieniem kolejności po sortowaniu.
+- Inne miejsca, które mogłyby przestawić kolejność, sprawdzone: pozostałe
+  szybkie filtry i wyszukiwanie tylko filtrują; sortowanie w
+  `FolderHubSearchStateHolder` dotyczy folderów.
+- Testy łańcucha sortowanie → `Recent` → nagłówek: nowszy dokument bez daty nad
+  starszym z datą (brak nagłówka), dokumenty bez daty nadal na końcu (nagłówek
+  zostaje) oraz lista, w której dokumenty bez daty nie tworzą bloku na końcu.
+  Na kodzie sprzed poprawki 2 z 3 czerwone; trzeci przechodził i ma
+  przechodzić — pilnuje, żeby poprawka nie wyłączyła prawdziwego nagłówka.
+- Weryfikacja poprawki: `DocumentsListSortingTest` 12/12, pełne
+  `codex_check.ps1 -Mode kotlin` i `-Mode ui` exit 0, `git diff --check` czysty.
+  Na urządzeniu niesprawdzone (punkt 47).
+
 ### Ryzyka
 
 - `BeamSubsectionHeader` ma `maxLines = 1` z wielokropkiem. Przy 200% na ~320 dp
@@ -2280,3 +2305,6 @@ i format dat, brak grupowania miesiącami.
     grupy bez daty dostaje wielokropek (ryzyko wyżej).
 46. Zaznaczanie, menu karty i otwieranie dokumentu w grupie bez daty działają
     jak w grupie datowanej; TalkBack czyta nagłówek jako nagłówek.
+47. Widok „Ostatnie" przy sortowaniu wg daty dokumentu: gdy najnowszy dokument
+    nie ma daty, a starszy ma, nagłówka „Bez daty dokumentu" nie ma nad żadnym
+    z nich; gdy dokumenty bez daty są najstarsze, nagłówek stoi tylko nad nimi.
