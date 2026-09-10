@@ -964,7 +964,7 @@ with explicit storage intent and no duplicate signature implementation.
 §28. Rafael zatwierdził zakres razem z atomowym zapisem podpisu domyślnego i
 dołożył wymagania: współbieżność, błąd podmiany, testy obu metod repozytorium,
 zachowane anulowanie korutyn i polityka Pro bez zmian. QA urządzeniowe (punkty
-87–96) otwarte.
+87–96) zdane 2026-09-10.
 
 ### Slice 17b — reliable signature grab and move
 
@@ -3039,7 +3039,10 @@ podpis na przyszłość”, ścieżki skanu i zdjęcia, strażnik `SharedSurface
 - Równoległy odczyt podczas podmiany widzi stary albo nowy plik w całości
   (atomowe przeniesienie w tym samym katalogu).
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-10
+
+Rafael sprawdził punkty 87–96 na A065 (Android 16) na buildzie `da7c5005`
+zainstalowanym przez `:app:installDebug` i zgłosił: „QA pasuje”.
 
 87. Ustawienia › Mój podpis bez podpisu: Dodaj otwiera „Dodaj podpis” ze zdaniem
     o celu i opcjami Rysuj, Skanuj, Zdjęcie w tej kolejności.
