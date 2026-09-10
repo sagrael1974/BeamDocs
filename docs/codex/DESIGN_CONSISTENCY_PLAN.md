@@ -796,7 +796,7 @@ adding a document is obvious.
 **Zaimplementowany 2026-09-10** na `codex/design-slice10-home`; raport w §24.
 Wariant A motywu (wspólny `EmptyStateMotif`) wybrany przez Rafaela. Test
 instrumentalny przeszedł na urządzeniu (28/28, punkt 57); QA urządzeniowe
-(punkty 58–63) otwarte.
+(punkty 58–63) zdane 2026-09-10.
 
 ### Slice 11 — Folders
 
@@ -2528,9 +2528,10 @@ w Slice 12.
   wszystkie dokumenty”); czytelność do oceny w QA — punkt 61.
 - Mniejszy tytuł zmienia hierarchię pierwszego ekranu — punkt 58.
 
-### QA urządzeniowe — otwarte (poza punktem 57)
+### QA urządzeniowe — zdane 2026-09-10
 
-Build do QA: `2a7f70d5`, zainstalowany przez `:app:installDebug`.
+Rafael sprawdził punkty 58–63 na urządzeniu na buildzie `2a7f70d5`
+(zainstalowanym przez `:app:installDebug`) i zgłosił: „wszystko pasuje w QA”.
 
 57. **Zdane 2026-09-10:** `connectedDebugAndroidTest` `:feature:document` na
     A065 (Android 16): 28/28 według JUnit XML, w tym
