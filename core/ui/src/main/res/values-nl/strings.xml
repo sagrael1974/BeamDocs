@@ -31,7 +31,7 @@
     <string name="action_add_to_favorites">Toevoegen aan favorieten</string>
     <string name="action_remove_from_favorites">Verwijderen uit favorieten</string>
     <string name="favorites_empty_title">Nog geen favorieten</string>
-    <string name="favorites_empty_body">Documenten met een ster verschijnen hier.</string>
+    <string name="favorites_empty_body">Kies “%1$s” in het documentmenu.</string>
     <string name="documents_header">Documenten</string>
     <string name="view_all">Alles weergeven</string>
     <string name="reminders_screen_title">Herinneringen</string>
@@ -168,7 +168,6 @@
     <string name="empty_welcome_title_prefix">Je eerste document begint met</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Scan, bewaar en beheer documenten snel en veilig.</string>
-    <string name="empty_welcome_badge_status">Klaar</string>
 
     <!-- Language -->
     <string name="language">Taal</string>
@@ -244,7 +243,7 @@
     <string name="home_next_step_hint">Houd een document ingedrukt en tik daarna op het mappictogram.</string>
     <string name="filtered_empty_message">Geen documenten gevonden in deze weergave.</string>
     <string name="empty_unsorted_documents">Geen ongesorteerde documenten.</string>
-    <string name="empty_folder_documents">Deze map is leeg.</string>
+    <string name="empty_folder_documents">Deze map is leeg. Kies “%1$s” in het documentmenu.</string>
     <string name="empty_folder_view_all_documents">Alle documenten tonen</string>
     <string name="empty_receipts_documents">Geen bonnen in deze weergave.</string>
     <string name="empty_recent_documents">Geen recente documenten.</string>

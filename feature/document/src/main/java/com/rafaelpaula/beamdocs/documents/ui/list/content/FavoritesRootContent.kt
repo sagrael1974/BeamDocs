@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.content
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,11 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,8 +18,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
@@ -32,6 +25,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListPresentation
 import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateMotif
 import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineDocumentSearchArea
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
@@ -92,20 +86,7 @@ private fun FavoritesEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Surface(
-            shape = RoundedCornerShape(BeamRadius.pill),
-            color = BeamColors.current.surfaceMuted,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            border = BorderStroke(BeamUi.borderHairline, BeamColors.current.borderSoft)
-        ) {
-            Icon(
-                imageVector = BeamIcons.Favorite,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(BeamUi.space16)
-                    .size(BeamUi.iconLg)
-            )
-        }
+        EmptyStateMotif(icon = BeamIcons.Favorite)
         Spacer(Modifier.height(BeamUi.space16))
         Text(
             text = stringResource(R.string.favorites_empty_title),
@@ -115,8 +96,12 @@ private fun FavoritesEmptyState(
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(BeamUi.space8))
+        // The step names the menu entry by its own resource, so the hint cannot drift from the menu.
         Text(
-            text = stringResource(R.string.favorites_empty_body),
+            text = stringResource(
+                R.string.favorites_empty_body,
+                stringResource(R.string.action_add_to_favorites)
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

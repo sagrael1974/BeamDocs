@@ -793,6 +793,10 @@ Test instrumentalny przeszedł na urządzeniu (5/5, punkt 48); QA urządzeniowe
 **Done when:** the empty and filled Home share one character and the path to
 adding a document is obvious.
 
+**Zaimplementowany 2026-09-10** na `codex/design-slice10-home`; raport w §24.
+Wariant A motywu (wspólny `EmptyStateMotif`) wybrany przez Rafaela. Testy
+instrumentalne i QA urządzeniowe (punkty 57–63) otwarte.
+
 ### Slice 11 — Folders
 
 **Status 2026-09-06: implemented; device visual QA pending (see section 7).**
@@ -2447,3 +2451,95 @@ podejście pokazało brak strzałki, bo na telefonie był jeszcze build z 09:56 
 55. PL i DE przy 150% i 200%, także na ~320 dp: pole rośnie, placeholder
     nie jest ucięty w pionie, strzałka i X nie nachodzą na tekst.
 56. TalkBack: „Zamknij wyszukiwanie”, „Wyczyść wyszukiwanie” i opis pola.
+
+## 24. Raport wykonania — Slice 10 (Start i pusty stan), 2026-09-10
+
+Zakres zatwierdzony przez Rafaela, wariant A motywu: jeden statyczny motyw
+wspólny dla pustego Startu, pustych Ulubionych i pustego folderu.
+Implementacja na `codex/design-slice10-home`, baza `72f497f0`.
+
+### Wykonano
+
+- [x] `SmartSnapHero` i `SmartSnapScene` usunięte razem z testem sceny:
+  animacja 5,6 s, poświata pod dokumentem (`drawScanBase`), promień skanu,
+  narożniki i odznaka „PDF Gotowe” z cieniem 8 dp. Nieużywany już token
+  `BeamMotion.durationAmbientHomeEmpty` usunięty.
+- [x] Klucze odznaki usunięte: `empty_welcome_badge_format`
+  (`translatable="false"`, tylko plik domyślny) i `empty_welcome_badge_status`
+  (8 lokalizacji). Bramki stringów nadal pomijają klucze nietłumaczone; w repo
+  nie ma już żadnego takiego klucza.
+- [x] Nowy `EmptyStateMotif` w `:feature:document` (`list/components`):
+  dekoracyjna ikona w tonalnym kółku. To wygląd dotychczasowej ikony pustych
+  Ulubionych, więc Ulubione nie zmieniają wyglądu, a Start (`BeamIcons.Document`)
+  i pusty folder (`BeamIcons.Folder`) go przejmują. Brak wyników wyszukiwania
+  zostaje przy dawnej ikonie (Slice 9).
+- [x] Pusty Start: motyw, tytuł `titleMedium` SemiBold (bez szeryfu 25 sp
+  i kolorowego akcentu; klucze `empty_welcome_title_prefix/accent` i treść bez
+  zmian), opis, Skanuj (filled) i Importuj PDF (outlined). Blok jest
+  wyśrodkowany i przewija się; tytuł i opis nie mają już `maxLines` z `Clip`.
+  Przyciski mają minimalną wysokość 48 dp zamiast sztywnej.
+- [x] Reguła krótkiego okna: czysta funkcja `showHomeEmptyMotif(availableHeight,
+  fontScale)` — motyw jest widoczny tylko przy wysokości co najmniej
+  360 dp × skala czcionki (nie mniej niż ×1). Wcześniejsze `compactHeight` było
+  martwe: `BoxWithConstraints` stał wewnątrz `verticalScroll`, więc dostawał
+  nieograniczoną wysokość.
+- [x] Puste Ulubione i pusty folder nazywają istniejący następny krok przez
+  zasób samej pozycji menu: `favorites_empty_body` i `empty_folder_documents`
+  dostały `%1$s`, wypełniane `action_add_to_favorites` i
+  `detail_action_move_short` (etykieta z menu karty). Wartości zmienione w 8
+  lokalizacjach, klucze bez zmian. Stary tekst Ulubionych mówił o gwieździe,
+  której nie ma jako akcji.
+- [x] Dokumentacja: `BeamDocs_Project_Memory.md` — wpis supersedes dla opisu
+  Smart Snap/PDF Ready; `BeamDocs_UI_System.md` — reguła pustych powierzchni
+  dokumentów.
+
+Nie ruszone: reguła ukrywania Skanuj w pasku na pustym Starcie
+(`shouldShowEmbeddedScanAction`), callbacki i cele przycisków, „Pokaż wszystkie
+dokumenty” w pustym folderze, wypełniony Start (już używa wspólnej karty
+i `HomeReminderSummaryBar`), stany braku wyników, `FolderHubSort`.
+
+Zauważone, poza zakresem: `BeamDocs_Project_Memory.md` mówi, że Start nie
+pokazuje przypomnień, a kod rysuje `HomeReminderSummaryBar` — do rozstrzygnięcia
+w Slice 12.
+
+### Weryfikacja
+
+- Dowód czerwieni: reguła motywu tymczasowo bez skali czcionki — czerwony
+  dokładnie przypadek „larger text needs a taller window before the motif
+  returns” (4 testy, 1 błąd); przywrócona.
+- PASS (JUnit XML): `HomeEmptyMotifRuleTest` 4/4.
+- PASS: `:feature:document:compileDebugAndroidTestKotlin`, `git diff --check`.
+- `RawDimensionRatchetTest`: sufit obniżony 97 → 81 (2/2).
+- PASS (JUnit XML): `StringResourceContractTest` 6/6,
+  `CrossModuleStringOwnershipTest` 4/4 — kompletność 8 lokalizacji po usunięciu
+  kluczy odznaki i dodaniu `%1$s`.
+- PASS: `codex_check.ps1 -Mode kotlin`, exit 0 — architektura i limity
+  rozmiaru, 25 zadań `compileDebugAndroidTestKotlin`, 26 zadań
+  `testDebugUnitTest`.
+- PASS: `codex_check.ps1 -Mode ui` (Android lint), exit 0.
+
+### Ryzyka
+
+- Próg 360 dp × skala to rachunek z układu (motyw, dwie linie tytułu i opisu,
+  dwa przyciski), nie pomiar na urządzeniu — punkt 59.
+- Tytuł jak dotąd skleja dwa klucze spacją; zachowane, żeby nie zmieniać kluczy.
+- W pustym folderze wskazany krok wykonuje się na innej liście (przez „Pokaż
+  wszystkie dokumenty”); czytelność do oceny w QA — punkt 61.
+- Mniejszy tytuł zmienia hierarchię pierwszego ekranu — punkt 58.
+
+### QA urządzeniowe — otwarte
+
+57. `connectedDebugAndroidTest` `:feature:document` na telefonie, w tym nowy
+    `HomeEmptyStateInstrumentedTest` (2 przypadki) i
+    `FavoritesEmptyStateInstrumentedTest`. Przed QA `:app:installDebug`.
+58. Pusty Start w trybie jasnym i ciemnym: motyw, tytuł, opis, Skanuj,
+    Importuj PDF; brak animacji i odznaki; w pasku brak drugiego Skanuj.
+59. PL i DE przy 150% i 200%, ~320 dp i w poziomie: motyw znika, zanim zepchnie
+    przyciski; tekst nie jest ucięty; blok się przewija.
+60. Puste Ulubione: motyw i „Wybierz „Dodaj do ulubionych” w menu dokumentu.”
+    (DE: najdłuższy wariant).
+61. Pusty folder: motyw folderu, tekst z „Przenieś do folderu”, przycisk
+    „Pokaż wszystkie dokumenty” działa jak przedtem.
+62. Pusty Start → skan lub import → wypełniony Start z kartą; usunięcie
+    ostatniego dokumentu → pusty Start wraca.
+63. TalkBack: motyw pomijany; kolejność tytuł, opis, Skanuj, Importuj PDF.

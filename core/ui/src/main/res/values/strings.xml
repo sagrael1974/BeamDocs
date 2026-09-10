@@ -12,7 +12,7 @@
     <string name="action_add_to_favorites">Add to favorites</string>
     <string name="action_remove_from_favorites">Remove from favorites</string>
     <string name="favorites_empty_title">No favorites yet</string>
-    <string name="favorites_empty_body">Documents marked with a star will appear here.</string>
+    <string name="favorites_empty_body">Choose “%1$s” in the document menu.</string>
     <string name="documents_header">Documents</string>
 
     <!-- Document Messages -->
@@ -191,13 +191,11 @@
     <string name="empty_welcome_title_prefix">Your first document starts with</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Scan, save, and manage documents quickly and securely.</string>
-    <string name="empty_welcome_badge_format" translatable="false">PDF</string>
-    <string name="empty_welcome_badge_status">Ready</string>
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
     <string name="empty_unsorted_documents">No unsorted documents.</string>
-    <string name="empty_folder_documents">This folder is empty.</string>
+    <string name="empty_folder_documents">This folder is empty. Choose “%1$s” in the document menu.</string>
     <string name="empty_folder_view_all_documents">Show all documents</string>
     <string name="empty_receipts_documents">No receipts in this view.</string>
     <string name="empty_recent_documents">No recent documents.</string>

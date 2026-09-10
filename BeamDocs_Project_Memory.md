@@ -1118,11 +1118,18 @@ Home:
   opens per-document actions.
 - Do not reintroduce the removed `Szyfrowane` trust card, encryption widget or
   recent-document carousel without a new explicit product/design decision.
-- First-run empty Home uses a calm Smart Snap welcome: one-shot document scan
-  animation, scanner corner detection, scan line and PDF Ready confirmation.
-  It should guide directly to scanning while still offering a secondary
-  `Importuj PDF` action for users who already have a PDF on the device; do not
-  add glow, pulse or a coach mark to the right-side Scan action in this state.
+- **Supersedes, 2026-09-10 (Design Consistency Slice 10):** first-run empty
+  Home no longer draws the Smart Snap scene (scan animation, glow, scan line,
+  corners, PDF Ready badge). It shows the shared static empty-state motif
+  (`EmptyStateMotif`, document icon in a tonal circle - the same motif as empty
+  Ulubione and an empty folder), a short title and body, then `Skanuj dokument`
+  and the secondary `Importuj PDF`. The block centers and scrolls; the motif
+  gives way in a short window or at large text before it can push the actions
+  down (`showHomeEmptyMotif`). Do not add glow, pulse or a coach mark to the
+  right-side Scan action in this state; the shell still hides it there.
+- Empty Ulubione and an empty folder name their existing next step by the menu
+  entry's own resource (`Dodaj do ulubionych`, `Przenieś do folderu`), so the
+  hint cannot drift from the document menu.
 - Saved local reminders belong to Foldery, not Start. Start should not render
   an upcoming-reminders widget. When any saved reminder exists, the Foldery
   bottom-nav item may show a subtle clock indicator; the Foldery root owns the

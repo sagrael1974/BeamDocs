@@ -498,6 +498,13 @@ Start / Home:
 - Import stays secondary but discoverable.
 - Empty state should guide directly to first scan without becoming a marketing
   page.
+- Design Consistency Slice 10: empty document surfaces (Start, Ulubione, an
+  empty folder) share one static `EmptyStateMotif` - a decorative icon in a
+  tonal circle - above a short title/body and the existing action. No drawn
+  scene, glow, badge or ambient animation. On Start the motif is the first thing
+  to go in a short window or at large text; the Scan and Import buttons must
+  stay reachable, and the block scrolls rather than clipping text. A next-step
+  hint that names a menu entry reads that entry's own string resource.
 - The current production Home baseline from 2026-07-05 supersedes the carousel
   redesign experiment: Start uses a clean top surface, vertical recent-document
   list, flat/tonal app background and no global gradient or decorative card

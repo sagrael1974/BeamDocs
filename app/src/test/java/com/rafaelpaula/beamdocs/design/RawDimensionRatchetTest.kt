@@ -94,6 +94,10 @@ class RawDimensionRatchetTest {
         /**
          * Lower this whenever a slice removes literals. Never raise it.
          *
+         * 81 - Slice 10 replaced the drawn Smart Snap scene and its PDF Ready
+         * badge with the shared empty-state motif, and the empty Start no longer
+         * sizes a scene per window.
+         *
          * 97 - Slice 9 unified the search fields: the inline field's fixed 40dp
          * row and 40dp clear button became `BeamUi.searchFieldMinHeight` and the
          * 48dp touch target.
@@ -122,7 +126,7 @@ class RawDimensionRatchetTest {
          * what is left of that appearance reads BeamUi through
          * `PdfWorkspaceMetrics`.
          */
-        private const val MaxRawDimensionLiterals = 97
+        private const val MaxRawDimensionLiterals = 81
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 
