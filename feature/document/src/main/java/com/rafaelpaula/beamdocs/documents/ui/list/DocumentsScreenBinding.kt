@@ -39,14 +39,15 @@ internal data class DocumentsListPresentation(
     val showNextStepHint: Boolean = false
 )
 
-/** The active view filter, as the document surfaces read it. */
+/** The active view filter and ordering, as the document surfaces read them. */
 @Stable
 internal data class DocumentsFilterBinding(
     val searchQuery: String,
     val documentListFilter: DocumentListFilter?,
     val currentFilter: FolderFilter,
     val categoryFilter: String?,
-    val quickFilter: QuickFilter?
+    val quickFilter: QuickFilter?,
+    val sortOrder: SortOrder
 ) {
     val hasActiveViewFilter: Boolean
         get() = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null

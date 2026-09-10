@@ -66,7 +66,8 @@ class FavoritesEmptyStateInstrumentedTest {
                     documentListFilter = null,
                     currentFilter = FolderFilter.All,
                     categoryFilter = null,
-                    quickFilter = null
+                    quickFilter = null,
+                    sortOrder = SortOrder.DATE_DESC
                 ),
                 layout = DocumentsListLayout(
                     listState = rememberLazyListState(),

@@ -386,13 +386,45 @@ private fun DocumentUiModel.withResolvedThumbnail(resolvedThumbnail: ResolvedThu
 internal fun List<DocumentItem>.sortedFor(order: SortOrder): List<DocumentItem> = when (order) {
     SortOrder.DATE_DESC -> sortedByDescending { it.createdAt }
     SortOrder.DATE_ASC -> sortedBy { it.createdAt }
-    SortOrder.DOCUMENT_DATE_DESC -> sortedByDescending {
-        DocumentDate.parseEpochMillis(it.analysisDate) ?: it.createdAt
-    }
-    SortOrder.DOCUMENT_DATE_ASC -> sortedBy {
-        DocumentDate.parseEpochMillis(it.analysisDate) ?: it.createdAt
-    }
+    SortOrder.DOCUMENT_DATE_DESC -> sortedByDocumentDate(newestFirst = true)
+    SortOrder.DOCUMENT_DATE_ASC -> sortedByDocumentDate(newestFirst = false)
     SortOrder.NAME_ASC -> sortedBy { it.fileName }
     SortOrder.NAME_DESC -> sortedByDescending { it.fileName }
     SortOrder.PAGE_COUNT_DESC -> sortedByDescending { it.pageCount }
 }
+
+/**
+ * Where the "no document date" header goes: the first undated document of a list ordered by
+ * document date, or null when the order does not group them or nothing shown lacks a date.
+ *
+ * Reads the list as shown, after filtering. `formattedDocumentDate` is null exactly when
+ * [DocumentDate.parseEpochMillis] rejects the date, which is the predicate [sortedFor] groups by.
+ */
+internal fun List<DocumentUiModel>.undatedGroupStartIndex(order: SortOrder): Int? {
+    if (order != SortOrder.DOCUMENT_DATE_DESC && order != SortOrder.DOCUMENT_DATE_ASC) return null
+    return indexOfFirst { it.formattedDocumentDate == null }.takeIf { it >= 0 }
+}
+
+/**
+ * Dated documents in the requested direction, then every missing or invalid date in both
+ * directions. Equal dates and the undated group read newest added first, then by id, so the
+ * result never depends on the order the repository returned.
+ */
+private fun List<DocumentItem>.sortedByDocumentDate(newestFirst: Boolean): List<DocumentItem> {
+    val dated = ArrayList<Pair<Long, DocumentItem>>(size)
+    val undated = ArrayList<DocumentItem>()
+    forEach { document ->
+        val dateMillis = DocumentDate.parseEpochMillis(document.analysisDate)
+        if (dateMillis != null) dated += dateMillis to document else undated += document
+    }
+    val byDate = if (newestFirst) {
+        compareByDescending<Pair<Long, DocumentItem>> { it.first }
+    } else {
+        compareBy { it.first }
+    }
+    return dated.sortedWith(byDate.thenBy(newestAddedThenId) { it.second }).map { it.second } +
+        undated.sortedWith(newestAddedThenId)
+}
+
+private val newestAddedThenId: Comparator<DocumentItem> =
+    compareByDescending<DocumentItem> { it.createdAt }.thenBy { it.id }

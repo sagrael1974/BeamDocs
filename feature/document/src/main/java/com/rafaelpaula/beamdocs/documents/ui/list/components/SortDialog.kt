@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.SortOrder
+import com.rafaelpaula.beamdocs.documents.ui.list.labelRes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,15 +59,7 @@ fun SortOption(order: SortOrder, current: SortOrder, onSelected: (SortOrder) -> 
     val palette = BeamColors.current
     val stateLayer = BeamStateLayer.current
     val selected = order == current
-    val label = when (order) {
-        SortOrder.DATE_DESC -> stringResource(R.string.sort_date_desc)
-        SortOrder.DATE_ASC -> stringResource(R.string.sort_date_asc)
-        SortOrder.DOCUMENT_DATE_DESC -> stringResource(R.string.sort_document_date_desc)
-        SortOrder.DOCUMENT_DATE_ASC -> stringResource(R.string.sort_document_date_asc)
-        SortOrder.NAME_ASC -> stringResource(R.string.sort_name_asc)
-        SortOrder.NAME_DESC -> stringResource(R.string.sort_name_desc)
-        SortOrder.PAGE_COUNT_DESC -> stringResource(R.string.sort_page_count)
-    }
+    val label = stringResource(order.labelRes())
     Surface(
         color = if (selected) stateLayer.selectedContainer else Color.Transparent,
         contentColor = palette.textPrimary,

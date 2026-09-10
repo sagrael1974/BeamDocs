@@ -99,7 +99,8 @@ internal fun rememberDocumentsRouteViewState(
             documentListFilter = entry.documentListFilter,
             currentFilter = currentFilter,
             categoryFilter = categoryFilter,
-            quickFilter = quickFilter
+            quickFilter = quickFilter,
+            sortOrder = sortOrder
         )
     )
 }

@@ -22,7 +22,7 @@
     <string name="delete">Verwijderen</string>
     <string name="action_delete">Verwijderen</string>
 
-    <string name="recent_documents">Recente documenten</string>
+    <string name="recent_documents">Recent toegevoegd</string>
     <string name="all_documents">Alle</string>
     <string name="search_documents_pro">Documenten zoeken</string>
     <string name="bottom_nav_home">Start</string>
@@ -56,6 +56,7 @@
     <string name="document_date">van %1$s</string>
     <string name="sort_document_date_desc">Documentdatum: nieuwste eerst</string>
     <string name="sort_document_date_asc">Documentdatum: oudste eerst</string>
+    <string name="sort_group_without_document_date">Zonder documentdatum</string>
     <plurals name="page_count">
         <item quantity="one">%d pagina</item>
         <item quantity="other">%d pagina\'s</item>
@@ -157,8 +158,8 @@
 
     <!-- Sorting -->
     <string name="sort_title">Documenten sorteren</string>
-    <string name="sort_date_desc">Datum (Nieuwste)</string>
-    <string name="sort_date_asc">Datum (Oudste)</string>
+    <string name="sort_date_desc">Datum toegevoegd: nieuwste eerst</string>
+    <string name="sort_date_asc">Datum toegevoegd: oudste eerst</string>
     <string name="sort_name_asc">Naam (A-Z)</string>
     <string name="sort_name_desc">Naam (Z-A)</string>
     <string name="sort_page_count">Aantal pagina\'s</string>
