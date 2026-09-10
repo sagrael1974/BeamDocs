@@ -780,7 +780,8 @@ Current product decisions:
   App Lock while enabled. Revoking it restores protection immediately. The
   remaining `Enable Pro access` control is debug-only, in-memory and never a
   purchase source.
-- Signature onboarding uses scan/gallery, not on-screen drawing.
+- Signature creation offers Draw, Scan and Photo from both signing and
+  Settings (Design Slice 17 supersedes scan/gallery-only onboarding).
 - Do not tie behavior to localized UI strings. Use stable keys/IDs.
 - Recognized document dates are persisted as strict `yyyy-MM-dd` metadata even
   when no Smart suggestion is shown. The list may display that date and sort by
@@ -937,6 +938,19 @@ Current product decisions:
   which. The "Scan/PDF ready to review" snackbars are gone: they announced a
   screen that was already showing and sat over Save and Discard.
   `SharedSurfaceOwnershipTest` pins the owners from parsed calls.
+- A signature can be drawn from both entry points as of 2026-09-10 (Design
+  Slice 17). Settings › My signature offers Draw / Scan / Photo with the signing
+  sheet's labels, icons and order; `:app` hosts `DrawSignatureDialog` as the
+  Settings drawing surface, so `:feature:settings` gains no feature dependency.
+  The sheet says whether it adds or replaces and where the signature goes; the
+  drawing button reads "Save signature" in Settings and "Use signature" when
+  signing. Replacing the saved default is atomic: `SignatureFileWriter` runs
+  every signature file write under one lock and moves a complete staging file
+  over the target, so a failed render, encryption, copy or move keeps the
+  previous default. **Supersedes** "Signature onboarding uses scan/gallery, not
+  on-screen drawing", "Do not use finger drawing as the signature creation
+  model" and the note that Free users hit a paywall before add/replace - none of
+  them matched the code.
 - The due-date screen renders the shared document card instead of a bespoke flat
   row, with the menu narrowed to the two due-date actions. The narrowing is not
   cosmetic: the other card actions resolve on `DocumentsRoute`, which that screen
@@ -1346,9 +1360,9 @@ Settings:
   run UI while preserving the backup/restore domain behavior below.
 - Signature settings live under `settings/signature` with its own top bar/back
   navigation. It owns no-signature and saved-signature states, preview, add/
-  replace/delete actions, scan/photo source sheet and delete confirmation. Free
-  users hit the PDF-signature paywall before add/replace; Pro users can manage
-  the saved signature locally.
+  replace/delete actions, the draw/scan/photo source sheet and delete
+  confirmation. Add and replace are not gated; Design Slice 17 supersedes the
+  earlier note that Free users hit a paywall first.
 - Settings redesign slice QA passed on Rafael's device for the reported PL/DE
   200% backup text, saved-signature preview contrast, and signature locale
   fallback issues. Keep future touched Settings copy/layout resilient for
@@ -1416,9 +1430,10 @@ Paywall:
   baseline; keep checking 150%/200% font scale when Paywall is touched.
 
 Signatures:
-- Pro feature.
-- If no saved signature, first-time flow should guide scan/gallery selection.
-- Do not use finger drawing as the signature creation model.
+- Available in Free and Pro; a signed copy counts toward Free capacity.
+- If no saved signature, the first-time flow offers Draw, Scan and Photo.
+  Design Slice 17 supersedes the scan/gallery-only rule and the ban on finger
+  drawing, which the app had already outgrown.
 - Saved signature management is available from Settings -> Signature. The saved
   signature preview uses a light paper-like background so dark scanned ink
   remains visible in dark theme.

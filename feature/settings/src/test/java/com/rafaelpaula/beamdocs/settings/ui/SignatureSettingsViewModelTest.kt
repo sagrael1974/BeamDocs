@@ -5,7 +5,11 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepositor
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.settings.usecase.LoadSavedSignatureBitmapUseCase
+import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureInkColor
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureStroke
+import com.rafaelpaula.beamdocs.signatures.domain.model.StrokePoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,6 +99,29 @@ class SignatureSettingsViewModelTest {
         advanceUntilIdle()
 
         verify(signatureRepository).saveAsDefault(SignatureSource.Pdf(uri))
+    }
+
+    @Test
+    fun `a confirmed drawing goes to the repository as the new default`() = runTestWithDispatcher {
+        val viewModel = createViewModel()
+        val drawn = DrawnSignature(
+            strokes = listOf(
+                SignatureStroke(
+                    listOf(
+                        StrokePoint(0.1f, 0.5f, 1f, 0L),
+                        StrokePoint(0.5f, 0.4f, 1f, 16L),
+                        StrokePoint(0.9f, 0.5f, 1f, 32L)
+                    )
+                )
+            ),
+            aspectRatio = 2f,
+            inkColor = SignatureInkColor.Black
+        )
+
+        viewModel.saveDrawnSignature(drawn)
+        advanceUntilIdle()
+
+        verify(signatureRepository).saveAsDefault(SignatureSource.Drawn(drawn))
     }
 
     @Test

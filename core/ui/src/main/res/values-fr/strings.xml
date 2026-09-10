@@ -339,7 +339,7 @@
     <string name="cd_sign_document_already_signed">Signer le document : ce document est déjà une copie signée</string>
     <string name="sign_document_title">Signer le document</string>
     <string name="add_signature_prompt">Ajoutez votre signature pour signer ce PDF localement.</string>
-    <string name="signature_first_time_body">Numérisez-la ou choisissez une photo une seule fois. Votre signature et votre PDF restent sur cet appareil.</string>
+    <string name="signature_first_time_body">Dessinez, numérisez ou choisissez une photo. La signature va uniquement dans cette copie, sauf si vous l\'enregistrez pour la prochaine fois.</string>
     <string name="signature_saved_locally">Signature enregistrée chargée. Faites-la glisser pour ajuster la position.</string>
     <string name="signature_field_found">Champ de signature trouvé. Vous pouvez encore l’ajuster.</string>
     <string name="scan_signature">Scanner</string>
@@ -356,6 +356,7 @@
     <string name="draw_signature_color_black">Noir</string>
     <string name="draw_signature_color_blue">Bleu</string>
     <string name="draw_signature_save">Utiliser la signature</string>
+    <string name="draw_signature_save_default">Enregistrer la signature</string>
     <string name="cd_draw_signature_area">Zone de dessin de la signature</string>
     <string name="share_signed_copy">Partager la copie</string>
     <string name="signature_error_document">Document indisponible.</string>
@@ -404,6 +405,10 @@
     <string name="settings_delete_signature">Supprimer la signature</string>
     <string name="settings_replace_signature">Remplacer</string>
     <string name="settings_add_signature">Ajouter</string>
+    <string name="settings_signature_add_title">Ajouter une signature</string>
+    <string name="settings_signature_replace_title">Remplacer la signature</string>
+    <string name="settings_signature_add_body">Votre signature enregistrée reste sur cet appareil et vous est proposée quand vous signez un document.</string>
+    <string name="settings_signature_replace_body">La nouvelle signature ne remplace l\'actuelle qu\'une fois enregistrée. D\'ici là, l\'actuelle est conservée.</string>
     <string name="settings_delete_signature_confirm_title">Supprimer la signature ?</string>
     <string name="settings_delete_signature_confirm_body">Vous pourrez l\'ajouter à nouveau plus tard.</string>
     <string name="settings_data_backup">Données et sauvegarde</string>

@@ -339,7 +339,7 @@
     <string name="cd_sign_document_already_signed">Document ondertekenen: dit document is al een ondertekende kopie</string>
     <string name="sign_document_title">Document ondertekenen</string>
     <string name="add_signature_prompt">Voeg je handtekening toe om deze PDF lokaal te ondertekenen.</string>
-    <string name="signature_first_time_body">Scan deze of kies één keer een foto. Uw handtekening en pdf blijven op dit apparaat.</string>
+    <string name="signature_first_time_body">Teken, scan of kies een foto. De handtekening komt alleen in deze kopie, tenzij u hem bewaart voor later.</string>
     <string name="signature_saved_locally">Opgeslagen handtekening geladen. Sleep om de positie aan te passen.</string>
     <string name="signature_field_found">Handtekeningveld gevonden. Je kunt het nog aanpassen.</string>
     <string name="scan_signature">Scannen</string>
@@ -356,6 +356,7 @@
     <string name="draw_signature_color_black">Zwart</string>
     <string name="draw_signature_color_blue">Blauw</string>
     <string name="draw_signature_save">Handtekening gebruiken</string>
+    <string name="draw_signature_save_default">Handtekening opslaan</string>
     <string name="cd_draw_signature_area">Tekengebied voor handtekening</string>
     <string name="share_signed_copy">Kopie delen</string>
     <string name="signature_error_document">Document niet beschikbaar.</string>
@@ -404,6 +405,10 @@
     <string name="settings_delete_signature">Handtekening verwijderen</string>
     <string name="settings_replace_signature">Vervangen</string>
     <string name="settings_add_signature">Toevoegen</string>
+    <string name="settings_signature_add_title">Handtekening toevoegen</string>
+    <string name="settings_signature_replace_title">Handtekening vervangen</string>
+    <string name="settings_signature_add_body">Uw opgeslagen handtekening blijft op dit apparaat en wordt aangeboden wanneer u een document ondertekent.</string>
+    <string name="settings_signature_replace_body">De nieuwe handtekening vervangt de huidige pas na het opslaan. Tot die tijd blijft de huidige behouden.</string>
     <string name="settings_delete_signature_confirm_title">Handtekening verwijderen?</string>
     <string name="settings_delete_signature_confirm_body">Je kunt deze later opnieuw toevoegen.</string>
     <string name="settings_data_backup">Gegevens en back-up</string>

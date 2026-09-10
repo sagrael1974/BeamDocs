@@ -339,7 +339,7 @@
     <string name="cd_sign_document_already_signed">Firmar documento: este documento ya es una copia firmada</string>
     <string name="sign_document_title">Firmar documento</string>
     <string name="add_signature_prompt">Añade tu firma para firmar este PDF localmente.</string>
-    <string name="signature_first_time_body">Escanéala o elige una foto una vez. Tu firma y tu PDF permanecen en este dispositivo.</string>
+    <string name="signature_first_time_body">Dibuja, escanea o elige una foto. La firma solo va a esta copia, salvo que la guardes para la próxima vez.</string>
     <string name="signature_saved_locally">Firma guardada cargada. Arrástrala para ajustar la posición.</string>
     <string name="signature_field_found">Campo de firma encontrado. Aún puedes ajustarlo.</string>
     <string name="scan_signature">Escanear</string>
@@ -356,6 +356,7 @@
     <string name="draw_signature_color_black">Negro</string>
     <string name="draw_signature_color_blue">Azul</string>
     <string name="draw_signature_save">Usar firma</string>
+    <string name="draw_signature_save_default">Guardar firma</string>
     <string name="cd_draw_signature_area">Área de dibujo de la firma</string>
     <string name="share_signed_copy">Compartir copia</string>
     <string name="signature_error_document">Documento no disponible.</string>
@@ -404,6 +405,10 @@
     <string name="settings_delete_signature">Eliminar firma</string>
     <string name="settings_replace_signature">Reemplazar</string>
     <string name="settings_add_signature">Añadir</string>
+    <string name="settings_signature_add_title">Añadir firma</string>
+    <string name="settings_signature_replace_title">Reemplazar firma</string>
+    <string name="settings_signature_add_body">Tu firma guardada se queda en este dispositivo y se ofrece al firmar un documento.</string>
+    <string name="settings_signature_replace_body">La nueva firma reemplaza a la actual solo cuando se guarda. Hasta entonces, se mantiene la actual.</string>
     <string name="settings_delete_signature_confirm_title">¿Eliminar firma?</string>
     <string name="settings_delete_signature_confirm_body">Puede añadirla de novo más tarde.</string>
     <string name="settings_data_backup">Datos y copia de seguridad</string>

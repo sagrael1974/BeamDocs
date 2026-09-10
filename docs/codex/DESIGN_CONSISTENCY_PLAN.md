@@ -960,6 +960,54 @@ Run targeted signature/settings tests and a real-device drawing/placement pass.
 **Done when:** users can find the existing drawing capability in either place,
 with explicit storage intent and no duplicate signature implementation.
 
+**Zaimplementowany 2026-09-10** na `codex/design-signature-entry`; raport w
+§28. Rafael zatwierdził zakres razem z atomowym zapisem podpisu domyślnego i
+dołożył wymagania: współbieżność, błąd podmiany, testy obu metod repozytorium,
+zachowane anulowanie korutyn i polityka Pro bez zmian. QA urządzeniowe (punkty
+87–96) zdane 2026-09-10.
+
+### Slice 17b — reliable signature grab and move
+
+**Status:** proposed 2026-09-10 from Rafael's report ("przesuwanie jest trochę
+toporne, nie zawsze łapie"); scope not yet approved. Separate branch
+`codex/design-signature-gestures`; signature placement is a protected area.
+
+**Owners:** `SignaturePlacementFrame` (`SignatureEditCorners`),
+`SignaturePlacementGestures`, `SignatureEditCorner`; `SignatureOverlay` and
+`SigningPage` host the frame unchanged.
+
+**Verified cause (code, not yet reproduced on device):** the frame draws one
+visible resize knob (bottom-end) but places four invisible `BeamUi.minTouchTarget`
+drag boxes inside the signature-sized box (`SignaturePlacementFrame.kt:206-218`).
+Each box consumes its drag, so the parent `detectTransformGestures` that moves
+the signature cancels. The boxes are clamped to the signature's size: a default
+signature is sized to 5.5% of the page height (`TARGET_HEIGHT_PERCENT`), about
+29 dp tall and 86 dp wide for a 3:1 signature on a ~370 dp page cell, which
+makes each box 48 × 29 dp and the left and right pairs together 96 dp wide. At
+that size no point of the signature moves it; every drag resizes, and at the
+minimum width a shrinking drag does nothing at all.
+
+- A drag that starts on the signature or its frame always moves it and never
+  changes its size.
+- One visible resize handle, with a touch target that grows outward from the
+  corner instead of covering the ink. The three hidden corner zones go.
+- A small signature gets a move touch area of at least `minTouchTarget` without
+  changing its drawn or saved size.
+- One pointer handler owns the gesture and decides move or resize at touch-down
+  through a pure, JVM-tested function; the decision holds until release, and the
+  signature stays under the finger without a jump or animation.
+- Keep pinch-to-scale, the − / + handle bar, the TalkBack move and resize
+  actions, and the existing clamp and scale math.
+
+**Verification:** JVM tests for the move/resize decision (small flat signature:
+centre and edges move, handle resizes, near the page edge), updated
+`SignaturePlacementGesturesTest`; on a device: small and flat signature, grab at
+the edges, slow and fast drags, moving never resizes, page swipe outside the
+signature still pages, both signing surfaces.
+
+**Done when:** a drag on the signature moves it every time at every size, and
+resizing happens only from the visible handle, the − / + controls or a pinch.
+
 ### Slice 18 — shorter welcome, complete information
 
 **Owners:** `WelcomeValueScreen`, `welcome/WelcomeValueHeader`,
@@ -2908,3 +2956,109 @@ punkt 82 (akcja „Udostępnij kopię”) nie jest już otwarty.
 85. Skan i import do PostScan: brak komunikatu „gotowy do sprawdzenia”, nic nie
     zasłania Zapisz/Odrzuć.
 86. TalkBack: dialog ogłaszany tytułem, snackbar czytany raz.
+
+## 28. Raport wykonania — Slice 17 (wejście do tworzenia podpisu), 2026-09-10
+
+Gałąź `codex/design-signature-entry`, baza `88a92c26`.
+
+### Stan zastany
+
+- Podpisywanie dokumentu oferowało Rysuj / Użyj zapisanej / Skanuj / Zdjęcie,
+  Ustawienia › Mój podpis tylko Skanuj / Zdjęcie. Arkusz Ustawień miał tytuł
+  „Dodaj” także przy zamianie i nie mówił, gdzie trafi podpis.
+- Tekst pierwszego podpisywania wymieniał tylko skan i zdjęcie, choć arkusz
+  zaczyna się od Rysuj.
+- `saveAsDefault` szyfrował prosto do `default_signature.enc` (szyfr obcina plik
+  przed zapisem), a `promoteToDefault` używał `File.copyTo(overwrite = true)`,
+  które usuwa cel przed kopiowaniem. Błąd po tym momencie gubił poprzedni
+  podpis. `runCatching` połykał też `CancellationException`.
+- Dokumentacja twierdziła, że rysowanie palcem nie jest modelem tworzenia
+  podpisu i że Free trafia na paywall przed dodaniem podpisu; kod nie ma takiej
+  bramki.
+
+### Wykonano
+
+- [x] `e85cce60` — `SignatureFileWriter`: jedna blokada (`Mutex`) dla wszystkich
+  zapisów plików podpisu (domyślny, tymczasowy, promowanie, migracja, usuwanie,
+  czyszczenie) i podmiana przez plik `.part` oraz `Files.move(ATOMIC_MOVE)`.
+  Nieudany render, szyfrowanie, kopia albo przeniesienie zostawia poprzedni
+  podpis; pozostałość `.part` po śmierci procesu jest usuwana przed zapisem.
+  Repozytorium przepuszcza `CancellationException`; anulowanie może nastąpić
+  tylko w oczekiwaniu na blokadę, przed zapisem. Kontrakt `null` przy błędzie i
+  kody logów bez zmian. Blokujące I/O dalej na `Dispatchers.IO` repozytorium.
+- [x] `1aaf587e` — Ustawienia: arkusz Rysuj / Skanuj / Zdjęcie z etykietami,
+  ikonami i kolejnością arkusza podpisywania. `:app` podaje `DrawSignatureDialog`
+  jako `drawingSurface` trasy `SignatureSettingsRoute`; potwierdzony rysunek idzie
+  do `saveAsDefault(SignatureSource.Drawn)`, zamknięcie niczego nie zapisuje.
+  Bez zależności `:feature:settings -> :feature:signatures`. Źródła w jednym
+  obiekcie `SignatureSources` (limit 8 parametrów).
+- [x] `da7c5005` — tytuł „Dodaj podpis” / „Zastąp podpis” i jedno zdanie o celu;
+  przycisk rysowania „Zapisz podpis” w Ustawieniach, „Użyj podpisu” przy
+  podpisywaniu (`DrawSignatureConfirm`). Czyste funkcje kresek przeniesione bez
+  zmian do `DrawSignatureStrokes.kt` przed dodaniem parametru (402 → 371 linii).
+  Nowy tekst pierwszego podpisywania. Pięć nowych kluczy i jedna zmieniona
+  wartość w ośmiu językach.
+- [x] Dokumentacja: plan §3 (status 17, propozycja 17b), `BeamDocs_Project_Memory.md`
+  (wpis i trzy supersedes), `BeamDocs_App_Flow.md` (przepływ, diagram),
+  `BeamDocs_Security_Privacy_Architecture.md` (wiersz Signatures).
+
+Nie ruszone: gesty umieszczania (propozycja 17b), kolory i wygląd kresek,
+potwierdzenie usuwania, szyfrowanie, App Lock, Pro i limit, opcja „Zapisz ten
+podpis na przyszłość”, ścieżki skanu i zdjęcia, strażnik `SharedSurfaceOwnershipTest`.
+
+### Weryfikacja
+
+- PASS (JUnit XML): `:data:signatures` `SignatureFileWriterTest` 7/7 (udana
+  podmiana, błąd w trakcie zapisu, odrzucone przeniesienie, brak pliku, stary
+  `.part`, sześć równoległych zapisów bez przeplotu, anulowanie w oczekiwaniu);
+  `:app` 258, `:core:ui` 26, `:feature:settings` 61 (nowy przypadek rysunku),
+  `:feature:signatures` 71 — 0 błędów. `StringResourceContractTest` 6/6,
+  `CrossModuleStringOwnershipTest` 4/4, `SharedSurfaceOwnershipTest` 3/3.
+- PASS na A065 (Android 16), androidTest biblioteki `:data:signatures`:
+  `SignatureReplacementTest` 7/7 dla obu metod repozytorium (podmiana, odrzucone
+  przeniesienie, źródło niebędące plikiem, anulowanie zapisu i promowania w
+  oczekiwaniu na blokadę, równoległe zapisy i promowania dające jeden czytelny
+  PNG) oraz `SignatureEncryptionTest` 4/4.
+- Test czerwony bez poprawki: po przywróceniu zapisu w miejscu w obu metodach
+  trzy przypadki FAILED (zapis i promowanie z odrzuconym przeniesieniem,
+  promowanie ze źródła niebędącego plikiem); po przywróceniu poprawki 11/11.
+- PASS: `codex_check.ps1 -Mode kotlin` (25 zadań `compileDebugAndroidTestKotlin`,
+  26 zadań `testDebugUnitTest`), `-Mode ui` (Android lint) i `-Mode docs`,
+  wszystkie exit 0 na `da7c5005`; `git diff --check` czysty.
+
+### Ryzyka
+
+- Obrót odtwarza aktywność (`configChanges` obejmuje tylko `locale|layoutDirection`):
+  arkusz i dialog rysowania w Ustawieniach znikają bez zapisu, tak jak dotąd
+  przy podpisywaniu. Poprzedni podpis zostaje.
+- `SignatureRepository.kt` ma 455 linii (przed zmianą 409); bramka rozmiaru
+  mierzy tylko pliki `*Screen`/`*Route`, a reguły nie dają limitu dla
+  repozytorium, więc nie wydzielałem przetwarzania obrazu.
+- Nieudany start skanera w Ustawieniach nadal kończy się bez komunikatu
+  (`onFailure = { _, _ -> }`), poza zakresem.
+- Równoległy odczyt podczas podmiany widzi stary albo nowy plik w całości
+  (atomowe przeniesienie w tym samym katalogu).
+
+### QA urządzeniowe — zdane 2026-09-10
+
+Rafael sprawdził punkty 87–96 na A065 (Android 16) na buildzie `da7c5005`
+zainstalowanym przez `:app:installDebug` i zgłosił: „QA pasuje”.
+
+87. Ustawienia › Mój podpis bez podpisu: Dodaj otwiera „Dodaj podpis” ze zdaniem
+    o celu i opcjami Rysuj, Skanuj, Zdjęcie w tej kolejności.
+88. Rysuj: „Zapisz podpis” wyłączony na pustym płótnie; po narysowaniu i
+    zapisie podgląd pokazuje nowy podpis.
+89. Zastąp: arkusz „Zastąp podpis”; Rysuj, potem X, Anuluj albo Wstecz — stary
+    podpis bez zmian.
+90. Zastąp rysunkiem, potem skanem i zdjęciem — każda droga podmienia podpis.
+91. Podpisywanie dokumentu: „Użyj zapisanej” wstawia podpis zapisany w
+    Ustawieniach; Rysuj ma przycisk „Użyj podpisu”; tekst pierwszego razu
+    wymienia rysowanie.
+92. Podpisywanie z „Zapisz ten podpis na przyszłość”: po zapisie kopii Ustawienia
+    pokazują nowy podpis.
+93. Obrót podczas rysowania w Ustawieniach: dialog znika, nic nie zapisane.
+94. Tło i App Lock podczas rysowania: po odblokowaniu nic nie zapisane bez
+    potwierdzenia.
+95. PL i DE, 200%, jasny i ciemny motyw: tytuł, zdanie o celu i przyciski arkusza
+    oraz dialogu rysowania bez ucięcia.
+96. TalkBack: arkusz czyta tytuł i zdanie o celu, potem trzy opcje.

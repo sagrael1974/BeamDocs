@@ -352,7 +352,7 @@
     <string name="cd_sign_document_already_signed">Dokument signieren – dieses Dokument ist bereits eine signierte Kopie</string>
     <string name="sign_document_title">Dokument signieren</string>
     <string name="add_signature_prompt">Füge deine Unterschrift hinzu, um dieses PDF lokal zu signieren.</string>
-    <string name="signature_first_time_body">Scanne sie oder wähle einmal ein Foto. Unterschrift und PDF bleiben auf diesem Gerät.</string>
+    <string name="signature_first_time_body">Zeichne, scanne oder wähle ein Foto. Die Unterschrift kommt nur in diese Kopie, außer du speicherst sie für später.</string>
     <string name="signature_saved_locally">Gespeicherte Unterschrift geladen. Ziehe sie, um die Position anzupassen.</string>
     <string name="signature_local_private_note">BeamDocs speichert die Unterschrift lokal und erstellt eine neue signierte Kopie.</string>
     <string name="signature_field_found">Unterschriftsfeld gefunden. Du kannst es noch anpassen.</string>
@@ -374,6 +374,7 @@
     <string name="draw_signature_color_black">Schwarz</string>
     <string name="draw_signature_color_blue">Blau</string>
     <string name="draw_signature_save">Unterschrift verwenden</string>
+    <string name="draw_signature_save_default">Unterschrift speichern</string>
     <string name="cd_draw_signature_area">Zeichenbereich für Unterschrift</string>
     <string name="share_signed_copy">Kopie teilen</string>
     <string name="error_document_limit_reached">Free umfasst bis zu 60 Dokumente. Upgrade auf Pro für unbegrenzte Dokumente.</string>
@@ -405,6 +406,10 @@
     <string name="settings_delete_signature">Unterschrift löschen</string>
     <string name="settings_replace_signature">Ersetzen</string>
     <string name="settings_add_signature">Hinzufügen</string>
+    <string name="settings_signature_add_title">Unterschrift hinzufügen</string>
+    <string name="settings_signature_replace_title">Unterschrift ersetzen</string>
+    <string name="settings_signature_add_body">Deine gespeicherte Unterschrift bleibt auf diesem Gerät und wird beim Unterschreiben angeboten.</string>
+    <string name="settings_signature_replace_body">Die neue Unterschrift ersetzt die aktuelle erst nach dem Speichern. Bis dahin bleibt die aktuelle erhalten.</string>
     <string name="settings_delete_signature_confirm_title">Unterschrift löschen?</string>
     <string name="settings_delete_signature_confirm_body">Sie können sie später wieder hinzufügen.</string>
     <string name="settings_data_backup">Daten &amp; Backup</string>

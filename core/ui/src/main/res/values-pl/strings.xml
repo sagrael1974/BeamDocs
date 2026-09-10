@@ -363,7 +363,7 @@
     <string name="cd_sign_document_already_signed">Podpisz dokument — ten dokument jest już podpisaną kopią</string>
     <string name="sign_document_title">Podpisz dokument</string>
     <string name="add_signature_prompt">Dodaj swój podpis, aby podpisać ten PDF lokalnie.</string>
-    <string name="signature_first_time_body">Zeskanuj go albo wybierz zdjęcie raz. Podpis i PDF zostają na tym urządzeniu.</string>
+    <string name="signature_first_time_body">Narysuj, zeskanuj lub wybierz zdjęcie. Podpis trafi tylko do tej kopii, chyba że zapiszesz go na później.</string>
     <string name="signature_saved_locally">Wczytano zapisany podpis. Przeciągnij go, aby poprawić pozycję.</string>
     <string name="signature_local_private_note">BeamDocs trzyma podpis lokalnie i tworzy nową podpisaną kopię.</string>
     <string name="signature_field_found">Znaleziono pole podpisu. Nadal możesz je poprawić.</string>
@@ -385,6 +385,7 @@
     <string name="draw_signature_color_black">Czarny</string>
     <string name="draw_signature_color_blue">Niebieski</string>
     <string name="draw_signature_save">Użyj podpisu</string>
+    <string name="draw_signature_save_default">Zapisz podpis</string>
     <string name="cd_draw_signature_area">Obszar rysowania podpisu</string>
     <string name="share_signed_copy">Udostępnij kopię</string>
     <string name="error_document_limit_reached">Free obejmuje do 60 dokumentów. Przejdź na Pro, aby mieć nielimitowaną liczbę dokumentów.</string>
@@ -416,6 +417,10 @@
     <string name="settings_delete_signature">Usuń podpis</string>
     <string name="settings_replace_signature">Zastąp</string>
     <string name="settings_add_signature">Dodaj</string>
+    <string name="settings_signature_add_title">Dodaj podpis</string>
+    <string name="settings_signature_replace_title">Zastąp podpis</string>
+    <string name="settings_signature_add_body">Zapisany podpis zostaje na tym urządzeniu i będzie proponowany przy podpisywaniu dokumentów.</string>
+    <string name="settings_signature_replace_body">Nowy podpis zastąpi obecny dopiero po zapisaniu. Do tego czasu obecny zostaje.</string>
     <string name="settings_delete_signature_confirm_title">Usunąć podpis?</string>
     <string name="settings_delete_signature_confirm_body">Możesz dodać go ponownie później.</string>
     <string name="settings_data_backup">Dane i backup</string>

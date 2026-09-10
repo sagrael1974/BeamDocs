@@ -339,7 +339,7 @@
     <string name="cd_sign_document_already_signed">Assinar documento: este documento já é uma cópia assinada</string>
     <string name="sign_document_title">Assinar documento</string>
     <string name="add_signature_prompt">Adicione sua assinatura para assinar este PDF localmente.</string>
-    <string name="signature_first_time_body">Digitalize-a ou escolha uma foto uma vez. Sua assinatura e seu PDF permanecem neste dispositivo.</string>
+    <string name="signature_first_time_body">Desenhe, digitalize ou escolha uma foto. A assinatura vai só para esta cópia, a menos que você a salve para a próxima vez.</string>
     <string name="signature_saved_locally">Assinatura salva carregada. Arraste para ajustar a posição.</string>
     <string name="signature_field_found">Campo de assinatura encontrado. Você ainda pode ajustar.</string>
     <string name="scan_signature">Digitalizar</string>
@@ -356,6 +356,7 @@
     <string name="draw_signature_color_black">Preto</string>
     <string name="draw_signature_color_blue">Azul</string>
     <string name="draw_signature_save">Usar assinatura</string>
+    <string name="draw_signature_save_default">Salvar assinatura</string>
     <string name="cd_draw_signature_area">Área de desenho da assinatura</string>
     <string name="share_signed_copy">Compartilhar cópia</string>
     <string name="signature_error_document">Documento indisponível.</string>
@@ -404,6 +405,10 @@
     <string name="settings_delete_signature">Excluir assinatura</string>
     <string name="settings_replace_signature">Substituir</string>
     <string name="settings_add_signature">Adicionar</string>
+    <string name="settings_signature_add_title">Adicionar assinatura</string>
+    <string name="settings_signature_replace_title">Substituir assinatura</string>
+    <string name="settings_signature_add_body">Sua assinatura salva fica neste dispositivo e é oferecida quando você assina um documento.</string>
+    <string name="settings_signature_replace_body">A nova assinatura só substitui a atual depois de salva. Até lá, a atual é mantida.</string>
     <string name="settings_delete_signature_confirm_title">Excluir assinatura?</string>
     <string name="settings_delete_signature_confirm_body">Você pode adicioná-la novamente mais tarde.</string>
     <string name="settings_data_backup">Dados e backup</string>
