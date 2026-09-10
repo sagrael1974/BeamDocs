@@ -2399,6 +2399,17 @@ zamiast 16 dp.
   `AndroidLibraryConventionPlugin`: `testOptions.targetSdk = 35` (jak `:app`);
   dotyczy tylko APK testowych bibliotek. Bez warunku „klawiatura widoczna”
   test przeszedłby, nie dotykając ścieżki IME.
+- Po zmianie `targetSdk` testy instrumentalne wszystkich bibliotek na A065
+  (ekran włączony przed i po): `:core:storage` 3/3, `:data:documents` 61/61,
+  `:data:settings` 1/1, `:data:signatures` 6/6, `:feature:document` 26/26,
+  `:ui:pdf-viewer` 5/7. Dwa czerwone przypadki
+  `PdfWorkspacePageRequestInstrumentedTest`
+  (`thePagerFollowsAPageRequestedAfterAnAsynchronousOpen`: pager zgłasza
+  stronę 1, `[0, 2]`; `theFirstPageNeedsNoSpecialCase`: `expected:<0> but
+  was:<1>`) są czerwone również przy starym `targetSdk 26` — przebieg bazowy
+  na tym samym telefonie, w tej samej orientacji poziomej. To istniejący
+  problem podglądu PDF sprzed Slice 9 (test z §18 nie miał zapisanego
+  przebiegu na urządzeniu), poza zakresem tego slice.
 
 ### Ryzyka
 
