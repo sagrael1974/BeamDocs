@@ -67,10 +67,13 @@ class ColorMigrationGuardTest {
             assertDoesNotContain(detailSource, ".tertiary")
         }
 
-        val detailHeader = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailHeader.kt"
+        // `DetailHeader.kt` carried the signed marker and had no call site for
+        // months - the guard was pinning dead code. The marker now sits beside the
+        // detail title, and success is still the role that says "signed".
+        val detailTitle = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreenParts.kt"
         )
-        listOf(detailHeader).forEach { signedSource ->
+        listOf(detailTitle).forEach { signedSource ->
             assertDoesNotContain(signedSource, "palette.secondary")
             assertDoesNotContain(signedSource, "MaterialTheme.colorScheme.secondary")
             assertContains(signedSource, "palette.success")
