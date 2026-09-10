@@ -200,21 +200,33 @@ private fun DocumentFolderInfo(
     }
 }
 
+/**
+ * The due date of one document. Overdue says so in words beside its colour, and a screen reader
+ * hears the state with the full date; a scheduled due date stays the calm compact date.
+ */
 @Composable
 private fun DocumentReminderPill(reminder: DocumentReminderUiModel) {
     val palette = BeamColors.current
-    val isOverdue = reminder.status == ReminderStatus.OVERDUE
+    if (reminder.status != ReminderStatus.OVERDUE) {
+        DocumentMetadataPill(
+            leadingIcon = BeamIcons.Reminder,
+            contentDescription = reminder.formattedDueDate,
+            text = reminder.compactDueDate,
+            containerColor = palette.badgeDeadlineContainer,
+            contentColor = palette.badgeDeadlineContent,
+            borderColor = palette.borderSoft.copy(alpha = if (palette.isDark) 0.60f else 0.72f)
+        )
+        return
+    }
+    val statusLabel = stringResource(R.string.reminder_status_overdue)
     DocumentMetadataPill(
         leadingIcon = BeamIcons.Reminder,
-        contentDescription = reminder.formattedDueDate,
-        text = reminder.compactDueDate,
-        containerColor = if (isOverdue) palette.overdueContainer else palette.badgeDeadlineContainer,
-        contentColor = if (isOverdue) palette.overdueContent else palette.badgeDeadlineContent,
-        borderColor = if (isOverdue) {
-            palette.overdueBorder
-        } else {
-            palette.borderSoft.copy(alpha = if (palette.isDark) 0.60f else 0.72f)
-        }
+        contentDescription = "$statusLabel, ${reminder.formattedDueDate}",
+        text = statusLabel,
+        secondaryText = reminder.compactDueDate,
+        containerColor = palette.overdueContainer,
+        contentColor = palette.overdueContent,
+        borderColor = palette.overdueBorder
     )
 }
 
@@ -243,6 +255,7 @@ private fun DocumentMetadataPill(
     leadingIcon: ImageVector,
     contentDescription: String,
     text: String? = null,
+    secondaryText: String? = null,
     modifier: Modifier = Modifier,
     containerColor: Color = BeamColors.current.documentPillContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -271,7 +284,10 @@ private fun DocumentMetadataPill(
                 tint = contentColor,
                 modifier = Modifier.size(BeamUi.documentChipIcon)
             )
-            if (text != null) {
+            if (text != null && secondaryText != null) {
+                Spacer(Modifier.width(BeamUi.space4))
+                PillLabelAndValue(label = text, value = secondaryText)
+            } else if (text != null) {
                 Spacer(Modifier.width(BeamUi.space4))
                 Text(
                     text = text,
@@ -281,6 +297,43 @@ private fun DocumentMetadataPill(
                     softWrap = false
                 )
             }
+        }
+    }
+}
+
+/**
+ * A label and its value inside one pill, e.g. `Po terminie · 31.08`.
+ *
+ * Neither half may be lost to an ellipsis - the label is the state, the value the date - so when
+ * the pair does not fit on one line the value moves under the label, the way
+ * [DocumentDateAndPageRow] moves the page count.
+ */
+@Composable
+private fun PillLabelAndValue(label: String, value: String) {
+    val style = BeamType.caption
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val singleLineText = label + DOCUMENT_META_SEPARATOR + value
+    BoxWithConstraints {
+        val staysOnOneLine = remember(singleLineText, style, density, constraints.maxWidth) {
+            documentMetaFitsOneLine(
+                measuredWidthPx = textMeasurer.measure(
+                    text = AnnotatedString(singleLineText),
+                    style = style,
+                    maxLines = 1,
+                    softWrap = false
+                ).size.width,
+                availableWidthPx = constraints.maxWidth,
+                allowDateWrap = false
+            )
+        }
+        if (staysOnOneLine) {
+            Text(text = singleLineText, style = style, maxLines = 1, softWrap = false)
+            return@BoxWithConstraints
+        }
+        Column {
+            Text(text = label, style = style)
+            Text(text = value, style = style)
         }
     }
 }

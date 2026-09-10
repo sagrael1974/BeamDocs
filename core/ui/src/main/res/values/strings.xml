@@ -54,6 +54,9 @@
     <string name="reminder_status_tomorrow">Tomorrow</string>
     <string name="reminder_status_upcoming">Upcoming</string>
     <string name="reminder_status_later">Later</string>
+    <string name="home_reminders_next_today">Next due date: today</string>
+    <string name="home_reminders_next_tomorrow">Next due date: tomorrow</string>
+    <string name="home_reminders_next_date">Next due date: %1$s</string>
     <string name="reminder_delete">Delete reminder</string>
     <string name="reminder_delete_title">Delete reminder?</string>
     <string name="reminder_delete_body">This clears the due date for “%1$s” and cancels its notification.</string>

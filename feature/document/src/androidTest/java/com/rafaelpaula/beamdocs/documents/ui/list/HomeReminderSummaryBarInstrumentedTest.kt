@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeReminderSummaryBar
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -19,8 +20,8 @@ import org.junit.runner.RunWith
 
 /**
  * The bar is Home's only entry into the due-date screen, so what it claims has to
- * be true: the number is the total of active due dates, not the size of the capped
- * home preview list, and tapping it has to lead somewhere.
+ * be true: the first line names the total the full list shows, the second the most
+ * urgent due date, and tapping it has to lead somewhere.
  */
 @RunWith(AndroidJUnit4::class)
 class HomeReminderSummaryBarInstrumentedTest {
@@ -29,18 +30,17 @@ class HomeReminderSummaryBarInstrumentedTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun showsTheFullActiveCountNotThePreviewSize() {
+    fun theFirstLineNamesTheTotal() {
         composeRule.setContent {
             ScannerAppTheme {
                 HomeReminderSummaryBar(
-                    activeCount = 7,
-                    nextReminder = reminder(),
+                    summary = ReminderSummary(count = 7, mostUrgent = reminder(ReminderStatus.LATER)),
                     onClick = {}
                 )
             }
         }
 
-        composeRule.onNodeWithText("7").assertIsDisplayed()
+        composeRule.onNodeWithText("${string(R.string.reminders_screen_title)} · 7").assertIsDisplayed()
     }
 
     @Test
@@ -49,36 +49,65 @@ class HomeReminderSummaryBarInstrumentedTest {
         composeRule.setContent {
             ScannerAppTheme {
                 HomeReminderSummaryBar(
-                    activeCount = 2,
-                    nextReminder = reminder(),
+                    summary = ReminderSummary(count = 2, mostUrgent = reminder(ReminderStatus.OVERDUE)),
                     onClick = { clicks++ }
                 )
             }
         }
 
-        val title = composeRule.activity.getString(R.string.reminders_screen_title)
+        val title = string(R.string.reminders_screen_title)
         composeRule.onNodeWithContentDescription(title, substring = true).performClick()
 
         assertEquals(1, clicks)
     }
 
     @Test
-    fun namesTheNextDueDateAndItsStatus() {
+    fun anOverdueDueDateIsNamedInWordsWithItsDate() {
         composeRule.setContent {
             ScannerAppTheme {
                 HomeReminderSummaryBar(
-                    activeCount = 1,
-                    nextReminder = reminder(),
+                    summary = ReminderSummary(count = 1, mostUrgent = reminder(ReminderStatus.OVERDUE)),
                     onClick = {}
                 )
             }
         }
 
-        val overdue = composeRule.activity.getString(R.string.reminder_status_overdue)
+        val overdue = string(R.string.reminder_status_overdue)
         composeRule.onNodeWithText("$overdue · 31.08").assertIsDisplayed()
     }
 
-    private fun reminder() = DocumentReminderUiModel(
+    @Test
+    fun tomorrowReadsAsAWord() {
+        composeRule.setContent {
+            ScannerAppTheme {
+                HomeReminderSummaryBar(
+                    summary = ReminderSummary(count = 1, mostUrgent = reminder(ReminderStatus.TOMORROW)),
+                    onClick = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(string(R.string.home_reminders_next_tomorrow)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aLaterDueDateNamesItsDate() {
+        composeRule.setContent {
+            ScannerAppTheme {
+                HomeReminderSummaryBar(
+                    summary = ReminderSummary(count = 1, mostUrgent = reminder(ReminderStatus.LATER)),
+                    onClick = {}
+                )
+            }
+        }
+
+        val expected = composeRule.activity.getString(R.string.home_reminders_next_date, "31.08")
+        composeRule.onNodeWithText(expected).assertIsDisplayed()
+    }
+
+    private fun string(id: Int): String = composeRule.activity.getString(id)
+
+    private fun reminder(status: ReminderStatus) = DocumentReminderUiModel(
         reminderId = "reminder-1",
         documentId = 1L,
         title = "Invoice",
@@ -86,6 +115,6 @@ class HomeReminderSummaryBarInstrumentedTest {
         dueDateIso = "2026-08-31",
         formattedDueDate = "31 Aug 2026",
         compactDueDate = "31.08",
-        status = ReminderStatus.OVERDUE
+        status = status
     )
 }

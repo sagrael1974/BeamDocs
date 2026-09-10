@@ -163,12 +163,12 @@ class DocumentsViewModelThumbnailTest {
 
         val state = viewModel.homeUiState
             .filterIsInstance<DocumentsUiState.Success>()
-            .first { it.homeReminders.isNotEmpty() }
+            .first { it.reminderSummary != null }
 
         assertEquals(0, repository.getDocumentsCallCount)
         assertEquals(listOf(6, 10), repository.recentDocumentLimits)
-        assertEquals(listOf(12L), state.homeReminders.map { it.documentId })
-        assertEquals("", state.homeReminders.single().documentName)
+        assertEquals(12L, state.reminderSummary?.mostUrgent?.documentId)
+        assertEquals("", state.reminderSummary?.mostUrgent?.documentName)
         assertEquals(1, state.allReminders.size)
     }
 
@@ -184,11 +184,31 @@ class DocumentsViewModelThumbnailTest {
 
         val state = viewModel.homeUiState
             .filterIsInstance<DocumentsUiState.Success>()
-            .first { it.homeReminders.isNotEmpty() }
+            .first { it.reminderSummary != null }
 
         assertEquals(emptyList<DocumentUiModel>(), state.documents)
-        assertEquals(listOf(42L), state.homeReminders.map { it.documentId })
+        assertEquals(42L, state.reminderSummary?.mostUrgent?.documentId)
         assertEquals(1, state.allReminders.size)
+    }
+
+    @Test
+    fun `home state summarizes a reminder due later than a week`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = null))
+        )
+        val remindersRepository = FakeDocumentRemindersRepository(
+            initialReminders = listOf(
+                reminder(id = "later-reminder", documentId = 1L, dueDate = LocalDate.now().plusDays(10).toString())
+            )
+        )
+        val viewModel = createViewModel(repository, remindersRepository)
+
+        val state = viewModel.homeUiState
+            .filterIsInstance<DocumentsUiState.Success>()
+            .first { it.allReminders.isNotEmpty() }
+
+        assertEquals(1, state.reminderSummary?.count)
+        assertEquals("later-reminder", state.reminderSummary?.mostUrgent?.reminderId)
     }
 
     @Test
@@ -209,7 +229,7 @@ class DocumentsViewModelThumbnailTest {
             .filterIsInstance<DocumentsUiState.Success>()
             .first { it.allReminders.isNotEmpty() }
 
-        assertEquals(0, state.homeReminders.size)
+        assertEquals(1, state.reminderSummary?.count)
         assertEquals(1, state.allReminders.size)
         assertEquals("later-reminder", state.allReminders.single().reminderId)
     }

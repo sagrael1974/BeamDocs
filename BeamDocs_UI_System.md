@@ -782,7 +782,9 @@ Ulubione:
   can actually carry out.
 - The due-date screen renders document cards, not a bespoke row. Its group header
   carries the status (`Overdue` / `Upcoming` / `Later`) and the card's pill
-  carries the compact date; neither is repeated in the row. The card shows the
+  carries the compact date; neither is repeated in the row. The one exception is
+  the shared card's own overdue pill, which names the state in words on every
+  surface (see the saved-reminder marker below). The card shows the
   document's current name rather than the reminder title, which is only a
   snapshot of that name taken when the due date was saved.
 - Folder metadata and page count should remain functionally distinct at a
@@ -796,7 +798,12 @@ Ulubione:
   processing, recency or a generic time state. Use the same calendar language as
   Detail (`Event`) with `badgeDeadlineContainer` and `badgeDeadlineContent`; do
   not use Sage/primary, premium or decorative clock coloring for this marker.
-  The overdue variant keeps `overdueContainer` / `overdueContent`.
+  The overdue variant keeps `overdueContainer` / `overdueContent` and adds the
+  state in words: `Po terminie · 31.08`, with the state and the full date in its
+  content description. Neither half may be lost to an ellipsis - when the pair
+  does not fit on one line the date moves under the state, measured the way the
+  card's date/page-count row is. A scheduled due date stays the compact date
+  alone.
 
 PostScanReview:
 

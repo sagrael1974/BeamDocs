@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.HOME_RECENT_PREVIEW_LIMIT
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
 
 /**
  * What the home dashboard renders. [totalDocumentCount] is the library total, not the size of
@@ -21,8 +22,7 @@ internal data class HomeDashboardData(
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     val selectedIds: Set<Long>,
     val totalDocumentCount: Int,
-    val activeReminderCount: Int,
-    val nextReminder: DocumentReminderUiModel?
+    val reminderSummary: ReminderSummary?
 )
 
 /** Everything the home dashboard reports back to the route. */

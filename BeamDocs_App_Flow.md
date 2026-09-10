@@ -185,6 +185,16 @@ Start is the scanner hub and first screen:
   you were on, and Start rendered no signal that anything was due at all. The
   count must come from every active due date, never from the capped home
   preview list
+- **supersedes 2026-09-10 (Design Slice 12)** - the bar's count and its most
+  urgent due date read one set: the committed reminders the full Przypomnienia
+  list shows (the same list the Foldery shortcut counts), `Later` included. The
+  earlier count was overdue plus upcoming only, so Start and Foldery showed
+  different numbers for the same data and a library with only later due dates
+  showed no bar at all. The first line reads `Przypomnienia · N`; the second
+  names the most urgent due date - `Po terminie · <date>`, `Najbliższy termin:
+  dziś` / `jutro`, or `Najbliższy termin: <date>`. Urgency order (overdue, then
+  upcoming, then later, each by date), status thresholds, schedules and
+  notifications are unchanged
 - do not turn that bar into a list: no reminder rows, no document cards and no
   per-reminder actions on Start. It is an aggregate and an entry, nothing more
 - use the bottom-navigation pill order `Start`, `Foldery`, `Ulubione`,

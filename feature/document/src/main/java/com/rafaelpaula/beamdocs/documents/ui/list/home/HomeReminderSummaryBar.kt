@@ -28,8 +28,9 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DOCUMENT_META_SEPARATOR
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
 
 /**
  * Home's one entry into the due-date screen.
@@ -39,29 +40,37 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
  * document would show the same object twice on one screen. What Home was missing
  * is the total and a way in.
  *
- * [activeCount] counts every overdue and upcoming due date, while [nextReminder]
- * is the most urgent one - the two come from different helpers on purpose, since
- * the home preview list is capped and the count must not be.
+ * The first line carries the total, the second the most urgent due date, so the
+ * two never read as one number. Both come from one [ReminderSummary].
  *
  * The surface stays a row, not a document card: `BeamDocs_UI_System.md` forbids a
  * helper surface next to a document list from reusing the card silhouette.
  */
 @Composable
 internal fun HomeReminderSummaryBar(
-    activeCount: Int,
-    nextReminder: DocumentReminderUiModel,
+    summary: ReminderSummary,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val isOverdue = nextReminder.status == ReminderStatus.OVERDUE
-    val title = stringResource(R.string.reminders_screen_title)
-    val statusLabel = stringResource(nextReminder.status.labelRes)
-    val summary = "$statusLabel · ${nextReminder.compactDueDate}"
+    val mostUrgent = summary.mostUrgent
+    val isOverdue = mostUrgent.status == ReminderStatus.OVERDUE
+    val screenTitle = stringResource(R.string.reminders_screen_title)
+    val title = screenTitle + DOCUMENT_META_SEPARATOR + summary.count
+    val nextLine = when (reminderSummaryLine(mostUrgent.status)) {
+        ReminderSummaryLine.Overdue ->
+            stringResource(R.string.reminder_status_overdue) +
+                DOCUMENT_META_SEPARATOR +
+                mostUrgent.compactDueDate
+        ReminderSummaryLine.Today -> stringResource(R.string.home_reminders_next_today)
+        ReminderSummaryLine.Tomorrow -> stringResource(R.string.home_reminders_next_tomorrow)
+        ReminderSummaryLine.OnDate ->
+            stringResource(R.string.home_reminders_next_date, mostUrgent.compactDueDate)
+    }
     val countLabel = pluralStringResource(
         R.plurals.cd_home_reminders_bar_count,
-        activeCount,
-        activeCount
+        summary.count,
+        summary.count
     )
 
     Surface(
@@ -70,7 +79,7 @@ internal fun HomeReminderSummaryBar(
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget)
             .semantics(mergeDescendants = true) {
-                contentDescription = "$title, $countLabel, $summary"
+                contentDescription = "$screenTitle, $countLabel, $nextLine"
             },
         color = palette.surfaceMuted,
         contentColor = palette.text,
@@ -93,35 +102,21 @@ internal fun HomeReminderSummaryBar(
                     .size(BeamUi.iconMd)
                     .clearAndSetSemantics {}
             )
+            // Neither line may lose its end to an ellipsis at large text: the end of
+            // the first is the count, the end of the second the date. Both wrap.
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = palette.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = palette.text
                 )
                 Text(
-                    text = summary,
+                    text = nextLine,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isOverdue) palette.warning else palette.textSub,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    color = if (isOverdue) palette.warning else palette.textSub
                 )
             }
-            // Not cleared from the semantics tree even though the bar's own
-            // contentDescription already spells the count out in words. The
-            // explicit description on the merging parent is what TalkBack reads,
-            // so clearing this changed nothing for a screen reader while making
-            // the one number on the bar impossible to assert on.
-            Text(
-                text = activeCount.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = palette.text,
-                maxLines = 1
-            )
             Icon(
                 imageVector = BeamIcons.ChevronRight,
                 contentDescription = null,
@@ -133,3 +128,20 @@ internal fun HomeReminderSummaryBar(
         }
     }
 }
+
+/** Which sentence the bar's second line uses for the most urgent due date. */
+internal enum class ReminderSummaryLine { Overdue, Today, Tomorrow, OnDate }
+
+/**
+ * Overdue is named in words as well as in the warning colour. Today and tomorrow
+ * read as words because a bare date makes the reader do the arithmetic; anything
+ * later keeps the compact date the card pill shows.
+ */
+internal fun reminderSummaryLine(status: ReminderStatus): ReminderSummaryLine =
+    when (status) {
+        ReminderStatus.OVERDUE -> ReminderSummaryLine.Overdue
+        ReminderStatus.TODAY -> ReminderSummaryLine.Today
+        ReminderStatus.TOMORROW -> ReminderSummaryLine.Tomorrow
+        ReminderStatus.UPCOMING,
+        ReminderStatus.LATER -> ReminderSummaryLine.OnDate
+    }

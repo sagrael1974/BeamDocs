@@ -836,6 +836,11 @@ redundant headers.
 **Done when:** counts, due dates and states mean the same thing on Home, on the
 card and in the reminder list.
 
+**Zaimplementowany 2026-09-10** na `codex/design-slice12-reminders`; raport w
+§25. Rafael wybrał wariant A: licznik i najpilniejszy termin z tego samego
+zbioru co pełna lista (z „Później”). Test instrumentalny i QA urządzeniowe
+otwarte.
+
 ### Slice 13 — Settings
 
 - Keep the delivered information architecture; refine the hierarchy of the
@@ -2550,3 +2555,104 @@ Rafael sprawdził punkty 58–63 na urządzeniu na buildzie `2a7f70d5`
 62. Pusty Start → skan lub import → wypełniony Start z kartą; usunięcie
     ostatniego dokumentu → pusty Start wraca.
 63. TalkBack: motyw pomijany; kolejność tytuł, opis, Skanuj, Importuj PDF.
+
+## 25. Raport wykonania — Slice 12 (przypomnienia), 2026-09-10
+
+Zakres zatwierdzony przez Rafaela, wariant A. Implementacja na
+`codex/design-slice12-reminders`, baza `4924398e`.
+
+### Stan zastany
+
+- Różne liczby nie były błędem obliczeń. Start zgodnie z `App_Flow` liczył
+  tylko zaległe i nadchodzące (7 dni), Foldery wszystkie zapisane
+  przypomnienia. Wspólna liczba to decyzja produktowa, zapisana jako
+  supersedes.
+- Limit trzech pozycji nie psuł wyboru najpilniejszego terminu, bo kod
+  najpierw sortował, potem brał trzy. Dla wariantu A problemem było wykluczenie
+  grupy „Później”: przy samych późniejszych terminach Start nie pokazywał paska.
+- Pigułka po terminie niosła stan tylko kolorem; TalkBack czytał samą datę.
+
+### Wykonano
+
+- [x] Jedna czysta funkcja `reminderSummary(reminders)` zwraca liczbę i
+  najpilniejszy termin z tego samego zbioru co pełna lista i skrót na Folderach
+  (`allReminders`: zatwierdzone wpisy po istniejącej walidacji, bez
+  tymczasowych, z „Później”). `null` = brak paska. Zastępuje
+  `upcomingHomeReminders` i `activeHomeReminderCount`; kolejność pilności bez
+  zmian (po terminie → nadchodzące → później, w grupie po dacie).
+- [x] Podsumowanie liczone w strumieniach listy i Startu, na istniejącym
+  `flowOn(dispatchers.default)`, nie w composable. `DocumentsUiState.Success`
+  niesie `reminderSummary` zamiast `homeReminders`; stan pusty Startu sprawdza
+  ten sam zbiór.
+- [x] Pasek Startu: pierwsza linia „Przypomnienia · N”, druga „Po terminie ·
+  31.08”, „Najbliższy termin: dziś/jutro” albo „Najbliższy termin: 20.10”.
+  Wybór zdania to czysta funkcja `reminderSummaryLine`. Obie linie się
+  zawijają zamiast ucinać koniec (liczbę, datę). Opis dostępności: tytuł,
+  liczba, druga linia.
+- [x] Pigułka po terminie: „Po terminie · 31.08”, opis dostępności „Po
+  terminie, <pełna data>”. Gdy para nie mieści się w jednej linii, data
+  schodzi pod stan (pomiar jak w wierszu daty i liczby stron karty); żadna
+  połowa nie ginie w wielokropku. Pigułka zaplanowanego terminu bez zmian.
+- [x] Nowe klucze w 8 lokalizacjach: `home_reminders_next_today`,
+  `home_reminders_next_tomorrow`, `home_reminders_next_date`.
+- [x] Dokumentacja: `BeamDocs_App_Flow.md` — supersedes 2026-09-10 dla
+  definicji liczby; `BeamDocs_Project_Memory.md` — wpis o jednym zbiorze i
+  poprawione nieaktualne zdania („Start nie pokazuje przypomnień”, „skróty bez
+  liczników”); `BeamDocs_UI_System.md` — reguła pigułki po terminie.
+
+Nie ruszone: harmonogramy i powiadomienia, progi statusów, grupowanie listy,
+trasy, widoczność skrótu na Folderach, format `compactDueDate`.
+
+Odnotowane osobno, bez zmiany: `compactDueDate` dla innego roku ma dwucyfrowy
+rok (`30.08.27`). Slice 12 każe zachować istniejące formatowanie; to nie jest
+nowo wprowadzone DD.MM.RR.
+
+### Weryfikacja
+
+- Dowód czerwieni: `reminderSummary` tymczasowo znów bez „Później” — czerwone
+  dokładnie 6 testów: 4 w `DocumentReminderUiModelTest` (same późniejsze,
+  więcej niż trzy, mieszanka, zgodność z pełną listą) i 2 w
+  `DocumentsViewModelThumbnailTest` (Start z samym późniejszym terminem, liczba
+  na Folderach). „Brak przypomnień” zostaje zielony, bo nie zależy od reguły.
+  Przywrócone.
+- PASS (JUnit XML): `DocumentReminderUiModelTest` 9/9,
+  `DocumentsViewModelThumbnailTest` 23/23, `ReminderSummaryLineTest` 3/3,
+  `HomeDashboardDataTest` 3/3, `StringResourceContractTest` 6/6,
+  `CrossModuleStringOwnershipTest` 4/4, `RawDimensionRatchetTest` 2/2.
+- PASS: `:feature:document:compileDebugAndroidTestKotlin`, `git diff --check`.
+- PASS: `codex_check.ps1 -Mode kotlin`, exit 0 — architektura i limity
+  rozmiaru, 25 zadań `compileDebugAndroidTestKotlin`, 26 zadań
+  `testDebugUnitTest`.
+- PASS: `codex_check.ps1 -Mode ui` (Android lint), exit 0.
+- Rozmiar: `DocumentCardMeta.kt` 350 linii, `HomeReminderSummaryBar.kt` 147,
+  `DocumentReminderUiModel.kt` 137 — w limicie 400. `DocumentsListStreams.kt`
+  ma 434 linie, wcześniej 436; to nie plik ekranu ani ViewModel, przekroczenie
+  zastane, nie powiększone.
+
+### Ryzyka
+
+- Pasek pokazuje się teraz także przy jednym terminie odległym o miesiące.
+- Zawijanie pierwszej linii przy 200% może dać „Przypomnienia ·” / „12” —
+  do oceny w QA.
+- Przypadek z pigułką na wąskiej karcie i przy 200% sprawdza test
+  instrumentalny; wygląd dwulinijkowej pigułki ocenia QA.
+
+### QA urządzeniowe — otwarte
+
+64. `connectedDebugAndroidTest` `:feature:document`: w tym
+    `HomeReminderSummaryBarInstrumentedTest` (5) i
+    `DocumentReminderPillInstrumentedTest` (3).
+65. Start z samymi terminami „Później”: pasek widoczny, „Przypomnienia · N”,
+    „Najbliższy termin: <data>”; liczba równa licznikowi skrótu na Folderach
+    i liczbie kart na liście przypomnień.
+66. Termin dziś / jutro / po terminie: druga linia paska; po terminie w kolorze
+    ostrzeżenia i słowem.
+67. Karta z terminem po terminie na Starcie, w Folderach, w Ulubionych i na
+    liście przypomnień: „Po terminie · data”.
+68. PL i DE przy 150% i 200%, ~320 dp: pigułka nie ucina stanu ani daty
+    (w razie braku miejsca data pod stanem); pasek nie ucina liczby ani daty.
+69. Termin z innego roku: pigułka i pasek pokazują dotychczasowy skrót daty.
+70. TalkBack: pasek czyta tytuł, liczbę i najbliższy termin; pigułka po
+    terminie czyta stan i pełną datę.
+71. Brak przypomnień: brak paska; usunięcie ostatniego przypomnienia chowa
+    pasek.

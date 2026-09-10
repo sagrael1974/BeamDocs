@@ -16,7 +16,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
-import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
+import com.rafaelpaula.beamdocs.documents.ui.reminders.reminderSummary
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -114,7 +114,6 @@ class DocumentsListStreams @Inject constructor(
                 documents = mapped,
                 includeMissingDocuments = true
             )
-            val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
 
             val nowMillis = System.currentTimeMillis()
             val homeViewCounts = HomeViewCounts(
@@ -171,7 +170,7 @@ class DocumentsListStreams @Inject constructor(
                 DocumentsUiState.Success(
                     documents = finalDocs,
                     homeViewCounts = homeViewCounts,
-                    homeReminders = homeReminderUiModels,
+                    reminderSummary = reminderSummary(allReminderUiModels),
                     allReminders = allReminderUiModels,
                     reminderDocumentsById = mapped.associateBy { it.id }
                 )
@@ -252,9 +251,8 @@ class DocumentsListStreams @Inject constructor(
                 documents = mapped,
                 includeMissingDocuments = true
             )
-            val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
             val nowMillis = System.currentTimeMillis()
-            val state = if (documentCount == 0 && folderList.isEmpty() && homeReminderUiModels.isEmpty()) {
+            val state = if (documentCount == 0 && folderList.isEmpty() && allReminderUiModels.isEmpty()) {
                 DocumentsUiState.Empty
             } else {
                 DocumentsUiState.Success(
@@ -267,7 +265,7 @@ class DocumentsListStreams @Inject constructor(
                         receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
                         invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
                     ),
-                    homeReminders = homeReminderUiModels,
+                    reminderSummary = reminderSummary(allReminderUiModels),
                     allReminders = allReminderUiModels
                 )
             }
