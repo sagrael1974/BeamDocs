@@ -1,10 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -21,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
@@ -31,6 +35,8 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
@@ -108,6 +114,38 @@ internal fun DocumentDetailScaffoldContent(
                 )
             )
         }
+    }
+}
+
+/**
+ * The document's name, and - for a signed copy - the marker that says so. Detail
+ * disables Sign on such a document; without this the control was simply off with
+ * nothing on screen to explain it.
+ */
+@Composable
+private fun DocumentDetailTitle(
+    title: String,
+    isSignedCopy: Boolean
+) {
+    val palette = BeamColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space6)
+    ) {
+        if (isSignedCopy) {
+            Icon(
+                imageVector = BeamIcons.Signature,
+                contentDescription = stringResource(R.string.signed_status),
+                tint = palette.success,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+        }
+        Text(
+            text = title,
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
+            style = MaterialTheme.typography.titleSmall
+        )
     }
 }
 
@@ -210,6 +248,7 @@ internal fun DocumentDetailSigningModeEffects(
 @Composable
 internal fun DocumentDetailTopBar(
     title: String,
+    isSignedCopy: Boolean,
     detailChromeVisible: Boolean,
     detailChromeAlpha: Float,
     showOverflow: Boolean,
@@ -231,12 +270,7 @@ internal fun DocumentDetailTopBar(
                 }
             ),
         title = {
-            Text(
-                text = title,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
-                style = MaterialTheme.typography.titleSmall
-            )
+            DocumentDetailTitle(title = title, isSignedCopy = isSignedCopy)
         },
         navigationIcon = {
             IconButton(

@@ -347,6 +347,7 @@
     <!-- PDF Signatures -->
     <string name="sign_document_action">Dokument signieren</string>
     <string name="sign_document_action_short">Signieren</string>
+    <string name="cd_sign_document_already_signed">Dokument signieren – dieses Dokument ist bereits eine signierte Kopie</string>
     <string name="sign_document_title">Dokument signieren</string>
     <string name="add_signature_prompt">Füge deine Unterschrift hinzu, um dieses PDF lokal zu signieren.</string>
     <string name="signature_first_time_body">Scanne sie oder wähle einmal ein Foto. Unterschrift und PDF bleiben auf diesem Gerät.</string>

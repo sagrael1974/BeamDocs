@@ -128,6 +128,7 @@ fun DocumentDetailScreen(
         topBar = {
             DocumentDetailTopBar(
                 title = doc?.displayName ?: stringResource(R.string.detail_title),
+                isSignedCopy = doc?.isSignedCopy == true,
                 detailChromeVisible = state.detailChromeVisible,
                 detailChromeAlpha = detailChromeAlpha,
                 showOverflow = doc != null,
