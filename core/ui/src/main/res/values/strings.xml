@@ -357,7 +357,7 @@
     <string name="cd_sign_document_already_signed">Sign document — this document is already a signed copy</string>
     <string name="sign_document_title">Sign document</string>
     <string name="add_signature_prompt">Add your signature to sign this PDF locally.</string>
-    <string name="signature_first_time_body">Scan it or choose a photo once. Your signature and PDF stay on this device.</string>
+    <string name="signature_first_time_body">Draw, scan or choose a photo. The signature goes only into this copy unless you save it for next time.</string>
     <string name="signature_saved_locally">Saved signature loaded. Drag it to adjust the position.</string>
     <string name="signature_local_private_note">BeamDocs keeps the signature local and creates a new signed copy.</string>
     <string name="signature_field_found">Signature field found. You can still adjust it.</string>
@@ -379,6 +379,7 @@
     <string name="draw_signature_color_black">Black</string>
     <string name="draw_signature_color_blue">Blue</string>
     <string name="draw_signature_save">Use signature</string>
+    <string name="draw_signature_save_default">Save signature</string>
     <string name="cd_draw_signature_area">Signature drawing area</string>
     <string name="share_signed_copy">Share copy</string>
     <string name="settings_my_signature">My Signature</string>
@@ -408,6 +409,10 @@
     <string name="settings_delete_signature">Delete signature</string>
     <string name="settings_replace_signature">Replace</string>
     <string name="settings_add_signature">Add</string>
+    <string name="settings_signature_add_title">Add signature</string>
+    <string name="settings_signature_replace_title">Replace signature</string>
+    <string name="settings_signature_add_body">Your saved signature stays on this device and is offered when you sign a document.</string>
+    <string name="settings_signature_replace_body">The new signature replaces the current one only once it is saved. Until then, the current one stays.</string>
     <string name="settings_delete_signature_confirm_title">Delete signature?</string>
     <string name="settings_delete_signature_confirm_body">You can add it again later.</string>
     <string name="settings_data_backup">Data &amp; Backup</string>

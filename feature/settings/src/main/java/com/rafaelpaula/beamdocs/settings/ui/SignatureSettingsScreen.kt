@@ -96,6 +96,7 @@ fun SignatureSettingsScreen(
 
         if (showSignatureSourceSheet) {
             SignatureSourceSelectionSheet(
+                isReplacing = savedSignature != null,
                 onDraw = {
                     showSignatureSourceSheet = false
                     showDrawingSurface = true

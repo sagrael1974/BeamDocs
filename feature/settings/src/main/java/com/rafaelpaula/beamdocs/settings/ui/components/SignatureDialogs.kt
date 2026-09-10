@@ -33,6 +33,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SignatureSourceSelectionSheet(
+    isReplacing: Boolean,
     onDraw: () -> Unit,
     onScan: () -> Unit,
     onPick: () -> Unit,
@@ -48,9 +49,19 @@ internal fun SignatureSourceSelectionSheet(
             verticalArrangement = Arrangement.spacedBy(BeamUi.sheetContentSpacing)
         ) {
             Text(
-                text = stringResource(R.string.settings_add_signature),
+                text = stringResource(
+                    if (isReplacing) R.string.settings_signature_replace_title else R.string.settings_signature_add_title
+                ),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
+            )
+            // Where the result goes, stated before the user picks how to create it.
+            Text(
+                text = stringResource(
+                    if (isReplacing) R.string.settings_signature_replace_body else R.string.settings_signature_add_body
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             // Same actions, labels, icons and order as the document signing sheet.
             SignatureSourceItem(

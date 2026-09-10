@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.SignatureSettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.WelcomeValueMode
 import com.rafaelpaula.beamdocs.settings.ui.WelcomeValueRoute
+import com.rafaelpaula.beamdocs.signatures.ui.DrawSignatureConfirm
 import com.rafaelpaula.beamdocs.signatures.ui.DrawSignatureDialog
 
 /**
@@ -83,7 +84,11 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
         SignatureSettingsRoute(
             onNavigateBack = { navController.popBackStack() },
             drawingSurface = { onDismiss, onConfirm ->
-                DrawSignatureDialog(onDismiss = onDismiss, onConfirm = onConfirm)
+                DrawSignatureDialog(
+                    onDismiss = onDismiss,
+                    onConfirm = onConfirm,
+                    confirmAction = DrawSignatureConfirm.SaveSignature
+                )
             }
         )
     }

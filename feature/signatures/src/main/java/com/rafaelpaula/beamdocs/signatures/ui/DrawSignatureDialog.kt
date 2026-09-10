@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -60,11 +59,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureInkColor
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureStroke
-import com.rafaelpaula.beamdocs.signatures.domain.model.StrokePoint
-
-/** One captured sample, in canvas pixels — normalized to 0..1 only when confirmed. */
-private data class RawPoint(val x: Float, val y: Float, val pressure: Float, val t: Long)
 
 private val InkBlack = Color(0xFF1A1A1A)
 private val InkBlue = Color(0xFF1B3A8F)
@@ -80,6 +74,21 @@ private fun SignatureInkColor.toColor(): Color = when (this) {
     SignatureInkColor.Blue -> InkBlue
 }
 
+/** What confirming a drawing does, so the button names the outcome. */
+enum class DrawSignatureConfirm {
+    /** Document signing: the drawing is used for this signed copy. */
+    UseSignature,
+
+    /** Settings: the drawing becomes the saved signature. */
+    SaveSignature
+}
+
+private val DrawSignatureConfirm.labelRes: Int
+    get() = when (this) {
+        DrawSignatureConfirm.UseSignature -> R.string.draw_signature_save
+        DrawSignatureConfirm.SaveSignature -> R.string.draw_signature_save_default
+    }
+
 /**
  * Full-screen signature drawing surface. Captures vector strokes (with pressure and a
  * timestamp for velocity), rejects finger touches while a stylus is active, and hands
@@ -88,7 +97,8 @@ private fun SignatureInkColor.toColor(): Color = when (this) {
 @Composable
 fun DrawSignatureDialog(
     onDismiss: () -> Unit,
-    onConfirm: (DrawnSignature) -> Unit
+    onConfirm: (DrawnSignature) -> Unit,
+    confirmAction: DrawSignatureConfirm = DrawSignatureConfirm.UseSignature
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -131,6 +141,7 @@ fun DrawSignatureDialog(
                 )
 
                 DrawSignatureControls(
+                    saveLabel = stringResource(confirmAction.labelRes),
                     inkColor = inkColor,
                     onInkColor = { inkColor = it },
                     canSave = hasInk && canvasSize.width > 0 && canvasSize.height > 0,
@@ -259,31 +270,9 @@ private fun DrawingCanvas(
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSmoothStroke(
-    points: List<RawPoint>,
-    color: Color,
-    stroke: Stroke
-) {
-    if (points.isEmpty()) return
-    if (points.size == 1) {
-        drawCircle(color, radius = stroke.width / 2f, center = Offset(points[0].x, points[0].y))
-        return
-    }
-    val path = Path()
-    path.moveTo(points[0].x, points[0].y)
-    // Quadratic through midpoints (same smoothing scheme as the final renderer).
-    for (i in 1 until points.size - 1) {
-        val midX = (points[i].x + points[i + 1].x) / 2f
-        val midY = (points[i].y + points[i + 1].y) / 2f
-        path.quadraticTo(points[i].x, points[i].y, midX, midY)
-    }
-    val last = points.last()
-    path.lineTo(last.x, last.y)
-    drawPath(path, color = color, style = stroke)
-}
-
 @Composable
 private fun DrawSignatureControls(
+    saveLabel: String,
     inkColor: SignatureInkColor,
     onInkColor: (SignatureInkColor) -> Unit,
     canSave: Boolean,
@@ -332,7 +321,7 @@ private fun DrawSignatureControls(
             ) {
                 Icon(BeamIcons.Check, contentDescription = null, modifier = Modifier.size(BeamUi.signatureActionIconSize))
                 Spacer(Modifier.width(BeamUi.space8))
-                Text(stringResource(R.string.draw_signature_save))
+                Text(saveLabel)
             }
         }
     }
@@ -379,24 +368,4 @@ private fun InkSwatch(
             )
         }
     }
-}
-
-private fun buildDrawnSignature(
-    committed: List<List<RawPoint>>,
-    live: List<RawPoint>,
-    canvasSize: IntSize,
-    inkColor: SignatureInkColor
-): DrawnSignature? {
-    if (canvasSize.width <= 0 || canvasSize.height <= 0) return null
-    val all = if (live.isEmpty()) committed else committed + listOf(live)
-    val w = canvasSize.width.toFloat()
-    val h = canvasSize.height.toFloat()
-    val strokes = all.mapNotNull { raw ->
-        if (raw.isEmpty()) return@mapNotNull null
-        SignatureStroke(
-            raw.map { p -> StrokePoint(x = p.x / w, y = p.y / h, pressure = p.pressure, timestampMs = p.t) }
-        )
-    }
-    if (strokes.isEmpty()) return null
-    return DrawnSignature(strokes = strokes, aspectRatio = w / h, inkColor = inkColor)
 }
