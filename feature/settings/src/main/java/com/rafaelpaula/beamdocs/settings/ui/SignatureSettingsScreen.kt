@@ -62,14 +62,9 @@ fun SignatureSettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_my_signature)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(BeamIcons.Back, contentDescription = stringResource(R.string.cd_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            SettingsSubpageTopBar(
+                title = stringResource(R.string.settings_my_signature),
+                onNavigateBack = onNavigateBack
             )
         }
     ) { padding ->
@@ -150,13 +145,15 @@ private fun SignatureSettingsContent(
                 }
             }
             item {
-                GroupedSettingsRow(
-                    icon = BeamIcons.Lock,
-                    title = stringResource(R.string.settings_signature_private_title),
-                    subtitle = stringResource(R.string.signature_local_private_note),
-                    forceExpandedText = true,
-                    last = true
-                )
+                SettingsSectionCard {
+                    GroupedSettingsRow(
+                        icon = BeamIcons.Lock,
+                        title = stringResource(R.string.settings_signature_private_title),
+                        subtitle = stringResource(R.string.signature_local_private_note),
+                        forceExpandedText = true,
+                        last = true
+                    )
+                }
             }
         }
     }

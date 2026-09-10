@@ -591,8 +591,6 @@ object BeamUi {
     val smartIconContainer = 32.dp
     /** Decorative circle behind the icon in a reminder schedule summary value. */
     val reminderSummaryIconContainer = 48.dp
-    val settingsProIconContainer = 48.dp
-    val settingsProIconRadius = 14.dp
     val settingsProCardPadding = 16.dp
     val settingsProCardContentSpacing = 12.dp
     val settingsProCardRowSpacing = 12.dp
@@ -639,7 +637,11 @@ object BeamUi {
      */
     val folderRowIconContainer = 36.dp
     val settingsRowMinHeight = 68.dp
-    val settingsRowIconContainer = 42.dp
+    /**
+     * Slot the Settings row icon sits in, the same width as the folder icon tile. There is no
+     * visible container; the slot only fixes where the title and the divider start.
+     */
+    val settingsRowIconContainer = 36.dp
     val settingsRowVerticalPadding = 14.dp
     val largeTextRowMinHeight = 88.dp
     val stickyBottomLargeTextPadding = 64.dp

@@ -9,15 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +74,12 @@ internal fun BackupSettingsScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { BackupSettingsTopBar(onNavigateBack = onNavigateBack) }
+        topBar = {
+            SettingsSubpageTopBar(
+                title = stringResource(R.string.settings_data_backup),
+                onNavigateBack = onNavigateBack
+            )
+        }
     ) { padding ->
         BackupSettingsContent(
             binding = binding,
@@ -184,22 +184,6 @@ private fun BackupSettingsOverlays(
             onDismiss = onEncryptedRestoreSourceConsumed
         )
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun BackupSettingsTopBar(onNavigateBack: () -> Unit) {
-    TopAppBar(
-        title = { Text(stringResource(R.string.settings_data_backup)) },
-        navigationIcon = {
-            IconButton(onClick = onNavigateBack) {
-                Icon(BeamIcons.Back, contentDescription = stringResource(R.string.cd_back))
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background
-        )
-    )
 }
 
 /** The archive has no registered type, so the picker offers the generic ones it can appear as. */

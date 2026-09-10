@@ -1,11 +1,22 @@
 package com.rafaelpaula.beamdocs.settings.ui.content
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.settings.ui.GroupedRowTrailing
 import com.rafaelpaula.beamdocs.settings.ui.GroupedSettingsRow
@@ -146,24 +157,10 @@ internal fun SettingsAppearanceSection(
     }
 }
 
-/** The build line and the two external destinations. */
+/** The two external destinations. The build line is not a setting and sits under the footer. */
 @Composable
-internal fun SettingsAboutSection(
-    about: SettingsAboutBinding,
-    platform: SettingsPlatformHost
-) {
+internal fun SettingsAboutSection(platform: SettingsPlatformHost) {
     SettingsSectionCard {
-        GroupedSettingsRow(
-            icon = null,
-            title = stringResource(R.string.version),
-            trailing = GroupedRowTrailing(
-                value = stringResource(
-                    R.string.version_with_build,
-                    about.versionName,
-                    about.versionCode
-                )
-            )
-        )
         GroupedSettingsRow(
             icon = null,
             title = stringResource(R.string.privacy_policy),
@@ -176,6 +173,34 @@ internal fun SettingsAboutSection(
             trailing = GroupedRowTrailing(icon = BeamIcons.External),
             last = true,
             onClick = platform.openStoreListing
+        )
+    }
+}
+
+/**
+ * The build line under the trust footer: secondary information, not a row that competes with the
+ * settings. Label and value stay two localized texts, so no locale inherits another's word order,
+ * and TalkBack reads them as one line.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SettingsVersionCaption(about: SettingsAboutBinding) {
+    val palette = settingsPalette()
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterHorizontally)
+    ) {
+        Text(
+            text = stringResource(R.string.version),
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textTertiary
+        )
+        Text(
+            text = stringResource(R.string.version_with_build, about.versionName, about.versionCode),
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textTertiary
         )
     }
 }

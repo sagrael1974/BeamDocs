@@ -9,6 +9,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 internal data class SettingsPalette(
     val isDark: Boolean,
     val bg: Color,
+    /** Grouped sections and the Pro card: the tonal surface Foldery uses for its groups. */
+    val surfaceLow: Color,
     val surface: Color,
     val surfaceVar: Color,
     val surfaceMuted: Color,
@@ -28,8 +30,7 @@ internal data class SettingsPalette(
     val proCont: Color,
     val onPro: Color,
     val danger: Color,
-    val dangerCont: Color,
-    val proBorder: Color
+    val dangerCont: Color
 )
 
 @Composable
@@ -38,6 +39,7 @@ internal fun settingsPalette(): SettingsPalette {
     return SettingsPalette(
         isDark = beam.isDark,
         bg = beam.bg,
+        surfaceLow = beam.surfaceLow,
         surface = beam.surface,
         surfaceVar = beam.surfaceVar,
         surfaceMuted = beam.surfaceMuted,
@@ -57,7 +59,6 @@ internal fun settingsPalette(): SettingsPalette {
         proCont = beam.secondaryCont,
         onPro = beam.onSecondaryCont,
         danger = beam.danger,
-        dangerCont = beam.dangerCont,
-        proBorder = beam.secondary.copy(alpha = if (beam.isDark) 0.72f else 0.42f)
+        dangerCont = beam.dangerCont
     )
 }

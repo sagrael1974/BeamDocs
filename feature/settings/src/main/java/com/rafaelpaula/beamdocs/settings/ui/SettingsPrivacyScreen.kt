@@ -1,66 +1,34 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
-import androidx.core.os.LocaleListCompat
-import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
-import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
-import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
-import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
-import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
-import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
-import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceAltDark
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
-import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmationDialog
-import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
-import kotlinx.coroutines.launch
-import java.text.DateFormat
-import java.util.Date
-@OptIn(ExperimentalMaterial3Api::class)
+
 @Composable
 internal fun SettingsPrivacyScreen(
     onNavigateBack: () -> Unit
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_privacy_security_section)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(BeamIcons.Back, contentDescription = stringResource(R.string.cd_back))
-                    }
-                }
+            SettingsSubpageTopBar(
+                title = stringResource(R.string.settings_privacy_security_section),
+                onNavigateBack = onNavigateBack
             )
         }
     ) { padding ->
@@ -72,45 +40,47 @@ internal fun SettingsPrivacyScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    horizontal = metrics.screenPaddingHorizontal,
-                    vertical = BeamUi.space16
+                    start = metrics.screenPaddingHorizontal,
+                    end = metrics.screenPaddingHorizontal,
+                    top = BeamUi.space16,
+                    bottom = metrics.adaptivePolicy.bottomBarContentPadding
                 ),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
-        ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-                    Text(
-                        text = stringResource(R.string.privacy_beamdocs_title),
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                    Text(
-                        text = stringResource(R.string.privacy_beamdocs_body_short),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
+            ) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                        Text(
+                            text = stringResource(R.string.privacy_beamdocs_title),
+                            style = BeamType.sectionHeader
+                        )
+                        Text(
+                            text = stringResource(R.string.privacy_beamdocs_body_short),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-                    PrivacySection(
-                        icon = BeamIcons.Archive,
-                        title = stringResource(R.string.privacy_local_storage),
-                        body = stringResource(R.string.privacy_local_storage_desc)
-                    )
-                    PrivacySection(
-                        icon = BeamIcons.Lock,
-                        title = stringResource(R.string.privacy_no_cloud),
-                        body = stringResource(R.string.privacy_no_cloud_desc)
-                    )
-                    PrivacySection(
-                        icon = BeamIcons.Share,
-                        title = stringResource(R.string.privacy_share_to_apps),
-                        body = stringResource(R.string.privacy_share_to_apps_desc)
-                    )
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                        PrivacySection(
+                            icon = BeamIcons.Archive,
+                            title = stringResource(R.string.privacy_local_storage),
+                            body = stringResource(R.string.privacy_local_storage_desc)
+                        )
+                        PrivacySection(
+                            icon = BeamIcons.Lock,
+                            title = stringResource(R.string.privacy_no_cloud),
+                            body = stringResource(R.string.privacy_no_cloud_desc)
+                        )
+                        PrivacySection(
+                            icon = BeamIcons.Share,
+                            title = stringResource(R.string.privacy_share_to_apps),
+                            body = stringResource(R.string.privacy_share_to_apps_desc)
+                        )
+                    }
                 }
             }
         }
-        } // close BeamAdaptiveContent
     }
 }
 

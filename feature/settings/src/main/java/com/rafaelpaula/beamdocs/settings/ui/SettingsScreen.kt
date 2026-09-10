@@ -27,6 +27,7 @@ import com.rafaelpaula.beamdocs.settings.ui.content.SettingsBackupSection
 import com.rafaelpaula.beamdocs.settings.ui.content.SettingsDocumentsSection
 import com.rafaelpaula.beamdocs.settings.ui.content.SettingsPrivacySection
 import com.rafaelpaula.beamdocs.settings.ui.content.SettingsQaSection
+import com.rafaelpaula.beamdocs.settings.ui.content.SettingsVersionCaption
 
 /**
  * The root Settings list.
@@ -102,8 +103,13 @@ internal fun SettingsScreen(
                         onOpenLanguageSheet = { state.languageSheetVisible = true }
                     )
                 }
-                item { SettingsAboutSection(about = binding.about, platform = platform) }
-                item { SettingsTrustFooterLargeText() }
+                item { SettingsAboutSection(platform = platform) }
+                item {
+                    Column {
+                        SettingsTrustFooterLargeText()
+                        SettingsVersionCaption(about = binding.about)
+                    }
+                }
                 item { Spacer(Modifier.height(BeamUi.space12)) }
                 // Debug builds can still override Pro only; screenshot permission is a user setting.
                 if (binding.pro.qaOverrideAvailable) {

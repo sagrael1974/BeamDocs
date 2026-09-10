@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,6 +18,10 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
+/**
+ * One group of Settings rows. The tonal surface carries the grouping, as it does for the Foldery
+ * groups, so the card draws no outline.
+ */
 @Composable
 internal fun SettingsSectionCard(
     content: @Composable ColumnScope.() -> Unit
@@ -27,8 +30,7 @@ internal fun SettingsSectionCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.lg),
-        color = palette.surface,
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        color = palette.surfaceLow
     ) {
         Column(content = content)
     }
@@ -151,7 +153,8 @@ internal fun GroupedSettingsRow(
             if (!last) {
                 HorizontalDivider(
                     modifier = Modifier.padding(start = layout.dividerStart),
-                    color = palette.divider
+                    thickness = BeamUi.borderHairline,
+                    color = palette.borderSoft
                 )
             }
         }
@@ -218,22 +221,22 @@ private fun groupedRowLayoutFor(
     )
 }
 
+/**
+ * A plain icon in a fixed slot, as in the Foldery rows. It used to sit in a tinted container, and
+ * the Sparkle icon borrowed the Pro colours there although Smart naming is not a Pro feature.
+ */
 @Composable
 private fun GroupedRowLeadingIcon(icon: ImageVector, palette: SettingsPalette) {
-    val isProIcon = icon == BeamIcons.Sparkle
-    Surface(
+    Box(
         modifier = Modifier.size(BeamUi.settingsRowIconContainer),
-        shape = RoundedCornerShape(BeamRadius.md),
-        color = if (isProIcon) palette.proCont else palette.surfaceVar
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (isProIcon) palette.pro else palette.iconSecondary,
-                modifier = Modifier.size(BeamUi.iconLg)
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = palette.iconSecondary,
+            modifier = Modifier.size(BeamUi.iconLg)
+        )
     }
 }
 

@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,9 +28,10 @@ internal fun SettingsProCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onUpgradeClick),
+        // The same tonal surface as the groups below, with no outline: the Pro pair on the icon
+        // and the filled action already mark it. Copy, action and behaviour are unchanged.
         shape = RoundedCornerShape(BeamRadius.lg),
-        color = palette.surface,
-        border = BorderStroke(BeamUi.borderThin, palette.proBorder)
+        color = palette.surfaceLow
     ) {
         Column(
             modifier = Modifier.padding(
@@ -45,8 +45,8 @@ internal fun SettingsProCard(
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.settingsProCardRowSpacing)
             ) {
                 Surface(
-                    modifier = Modifier.size(BeamUi.settingsProIconContainer),
-                    shape = RoundedCornerShape(BeamUi.settingsProIconRadius),
+                    modifier = Modifier.size(BeamUi.settingsRowIconContainer),
+                    shape = RoundedCornerShape(BeamRadius.md),
                     color = palette.proCont
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -54,7 +54,7 @@ internal fun SettingsProCard(
                             imageVector = BeamIcons.Sparkle,
                             contentDescription = null,
                             tint = palette.onPro,
-                            modifier = Modifier.size(BeamUi.iconLg)
+                            modifier = Modifier.size(BeamUi.iconMd)
                         )
                     }
                 }
