@@ -38,6 +38,17 @@ internal fun shellPresentationForRoute(route: String?): ShellPresentation = when
     else -> ShellPresentation.TaskFullscreen
 }
 
+/**
+ * Whether the shell scaffold draws the shared snackbar host on [route].
+ *
+ * Document detail is a fullscreen task with its own bottom dock, which the
+ * shell cannot measure: a shell-hosted message there sat on the window edge
+ * over Share, Sign, Remind and More. Detail renders the same host state above
+ * its dock instead, so the shell steps aside rather than showing it twice.
+ */
+internal fun shellRendersSnackbarHost(route: String?): Boolean =
+    route != Routes.DOCUMENT_DETAIL
+
 internal fun selectedBottomDestinationForRoute(
     route: String?,
     documentListOrigin: DocumentListOrigin?

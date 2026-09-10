@@ -90,7 +90,6 @@ internal fun ScanStateEffect(
                     launchSingleTop = true
                 }
                 scanViewModel.resetState()
-                snackbarHostState.showSnackbar(resources.getString(R.string.scan_ready_to_review))
             }
             is ScanUiState.ImportReviewSessionReady -> {
                 scanFlow.stage = ScanFlowStage.ReviewRouteLoading
@@ -109,7 +108,6 @@ internal fun ScanStateEffect(
                     launchSingleTop = true
                 }
                 scanViewModel.resetState()
-                snackbarHostState.showSnackbar(resources.getString(R.string.import_ready_to_review))
             }
             is ScanUiState.Error -> {
                 scanFlow.externalCaptureCoverVisible = false

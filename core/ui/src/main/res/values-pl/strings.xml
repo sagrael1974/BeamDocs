@@ -7,8 +7,6 @@
     <string name="saving">Zapisywanie…</string>
 
     <!-- Document Messages -->
-    <string name="scan_ready_to_review">Skan gotowy do sprawdzenia</string>
-    <string name="import_ready_to_review">PDF gotowy do sprawdzenia</string>
 
     <!-- Document Detail -->
     <string name="detail_title">Szczegóły</string>

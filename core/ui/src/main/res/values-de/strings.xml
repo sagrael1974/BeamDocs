@@ -255,8 +255,6 @@
         <item quantity="other">%d Dokumente</item>
     </plurals>
     <string name="action_show">Anzeigen</string>
-    <string name="scan_ready_to_review">Scan bereit zur Prüfung</string>
-    <string name="import_ready_to_review">PDF bereit zur Prüfung</string>
     <string name="folder_deleted">Ordner gelöscht</string>
     <string name="documents_kept">Dokumente erhalten</string>
     <string name="delete_folder_title">Ordner löschen?</string>

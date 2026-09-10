@@ -1,0 +1,180 @@
+package com.rafaelpaula.beamdocs.core.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+
+/**
+ * The one dialog frame in BeamDocs: window, surface, title, message, content and
+ * the button row.
+ *
+ * [BeamDialog] and [BeamDestructiveConfirmDialog] differ only in what their
+ * confirm button means, so both render through this frame instead of each
+ * repeating the layout. Before it existed the app mixed Material's default
+ * `AlertDialog` - headline title, square buttons, filled or text confirm by call
+ * site - with the hand-built destructive dialog. A guard test pins that nothing
+ * else in production opens a `Dialog` or an `AlertDialog`.
+ *
+ * Dismissal stays with the window: Back and a tap outside the surface both call
+ * [onDismissRequest], so a caller that must not be dismissed while it works
+ * guards inside that lambda, as it did before.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun BeamDialogFrame(
+    title: String,
+    message: String?,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    buttons: @Composable FlowRowScope.() -> Unit,
+    content: (@Composable ColumnScope.() -> Unit)? = null
+) {
+    val palette = BeamColors.current
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = modifier
+                .fillMaxWidth()
+                .widthIn(max = BeamUi.dialogMaxWidth)
+                .padding(horizontal = BeamUi.space24)
+                .semantics { paneTitle = title },
+            shape = RoundedCornerShape(BeamRadius.xl),
+            color = BeamSurface.surfaceFloating,
+            contentColor = palette.text,
+            tonalElevation = BeamElevation.none,
+            shadowElevation = BeamElevation.modal,
+            border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = BeamUi.space24,
+                    vertical = BeamUi.space20
+                )
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                // The body may shrink so the buttons stay on screen in a short
+                // window, the way Material's AlertDialog keeps them.
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(top = BeamUi.space12),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                ) {
+                    message?.let { text ->
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSub
+                        )
+                    }
+                    content?.invoke(this)
+                }
+                Spacer(Modifier.height(BeamUi.space12))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                    content = buttons
+                )
+            }
+        }
+    }
+}
+
+/** What a dialog's confirm button means. The frame owns how each one looks. */
+internal enum class BeamDialogConfirmTone { Neutral, Destructive }
+
+@Composable
+internal fun BeamDialogDismissButton(
+    onClick: () -> Unit,
+    enabled: Boolean = true
+) {
+    val palette = BeamColors.current
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = palette.textSub,
+            disabledContentColor = palette.disabledContent
+        )
+    ) {
+        BeamDialogButtonLabel(stringResource(R.string.cancel))
+    }
+}
+
+@Composable
+internal fun BeamDialogConfirmButton(
+    label: String,
+    onClick: () -> Unit,
+    tone: BeamDialogConfirmTone,
+    enabled: Boolean = true
+) {
+    val palette = BeamColors.current
+    // A neutral confirm is plain primary text. Only a destructive one carries a
+    // tinted container, so an irreversible choice never looks like an ordinary one.
+    val (content, container) = when (tone) {
+        BeamDialogConfirmTone.Neutral -> palette.primary to Color.Transparent
+        BeamDialogConfirmTone.Destructive -> palette.danger to palette.dangerCont
+    }
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
+        shape = RoundedCornerShape(BeamRadius.pill),
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = content,
+            containerColor = container,
+            disabledContentColor = palette.disabledContent
+        )
+    ) {
+        BeamDialogButtonLabel(label)
+    }
+}
+
+@Composable
+private fun BeamDialogButtonLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold
+    )
+}

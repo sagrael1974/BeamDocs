@@ -3,11 +3,9 @@ package com.rafaelpaula.beamdocs.settings.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
 
@@ -54,44 +54,37 @@ internal fun EncryptedBackupPasswordDialog(
         clear()
         onDismiss()
     }
-    AlertDialog(
+    // Back, a tap outside and Cancel all reach this one guarded lambda, and
+    // every path out clears both fields first.
+    BeamDialog(
+        title = title,
         onDismissRequest = { if (!isRunning) dismiss() },
-        title = { Text(title) },
-        text = {
-            EncryptedBackupPasswordFields(
-                body = body,
-                password = password,
-                confirmation = confirmation,
-                requireConfirmation = requireConfirmation,
-                showMismatch = showMismatch,
-                isRunning = isRunning,
-                onPasswordChanged = { password = it },
-                onConfirmationChanged = { confirmation = it }
-            )
-        },
-        confirmButton = {
-            TextButton(
-                enabled = canConfirm,
-                onClick = {
-                    val chars = password.toCharArray()
-                    clear()
-                    onConfirm(chars)
-                }
-            ) {
-                Text(confirmLabel)
-            }
-        },
-        dismissButton = {
-            TextButton(enabled = !isRunning, onClick = dismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
-    )
+        message = body,
+        confirm = BeamDialogAction(
+            label = confirmLabel,
+            onClick = {
+                val chars = password.toCharArray()
+                clear()
+                onConfirm(chars)
+            },
+            enabled = canConfirm
+        ),
+        dismissEnabled = !isRunning
+    ) {
+        EncryptedBackupPasswordFields(
+            password = password,
+            confirmation = confirmation,
+            requireConfirmation = requireConfirmation,
+            showMismatch = showMismatch,
+            isRunning = isRunning,
+            onPasswordChanged = { password = it },
+            onConfirmationChanged = { confirmation = it }
+        )
+    }
 }
 
 @Composable
 private fun EncryptedBackupPasswordFields(
-    body: String,
     password: String,
     confirmation: String,
     requireConfirmation: Boolean,
@@ -101,10 +94,6 @@ private fun EncryptedBackupPasswordFields(
     onConfirmationChanged: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium
-        )
         OutlinedTextField(
             value = password,
             onValueChange = onPasswordChanged,

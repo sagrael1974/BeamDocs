@@ -53,12 +53,18 @@ import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceContent
 
+/**
+ * [snackbarHostState] is the host state the app shell also shows messages on,
+ * such as the signed-copy confirmation that arrives with the navigation. Detail
+ * renders it above its own bottom dock, which the shell cannot measure.
+ */
 @Composable
 fun DocumentDetailRoute(
     args: DocumentDetailRouteArgs,
     navigation: DocumentDetailRouteNavigation,
     reminderNotificationHost: ReminderNotificationHost,
     callbacks: DocumentDetailRouteCallbacks = DocumentDetailRouteCallbacks(),
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     viewModel: DocumentDetailViewModel = hiltViewModel(),
     pdfViewerViewModel: PdfViewerViewModel = hiltViewModel()
 ) {
@@ -112,7 +118,6 @@ fun DocumentDetailRoute(
     val context = LocalContext.current
     val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val routeScope = rememberCoroutineScope()
     val shareManager = rememberShareManager(context)
     var isPreparingShare by remember { mutableStateOf(false) }

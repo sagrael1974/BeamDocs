@@ -363,8 +363,6 @@
         <item quantity="one">%d document</item>
         <item quantity="other">%d documenten</item>
     </plurals>
-    <string name="scan_ready_to_review">Scan klaar om te controleren</string>
-    <string name="import_ready_to_review">PDF klaar om te controleren</string>
     <string name="detail_title">Details</string>
     <string name="detail_created_at">Gemaakt</string>
     <string name="detail_file_type">Type</string>

@@ -1,48 +1,78 @@
 package com.rafaelpaula.beamdocs.design
 
+import com.rafaelpaula.beamdocs.architecture.KotlinSourceAnalyzer
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A modal sheet is one semantic panel, so it may not differ by feature.
+ * A modal sheet, a dialog frame and a dropdown menu are each one semantic
+ * surface, so none of them may differ by feature.
  *
  * Before `BeamBottomSheet` existed the app shipped three sheet backgrounds and
  * two drag handles: twelve call sites repeated the contract by hand, four
  * spelled a different colour, and two left it to Material's defaults entirely.
- * Repeating a contract at every call site is what let them drift, so the check
- * is ownership rather than a per-file colour assertion - a new sheet cannot
- * reintroduce a fourth appearance without failing here.
+ * Dialogs drifted the same way - Material's default `AlertDialog` beside the
+ * hand-built destructive one, with a filled, a text or a coloured-text confirm
+ * chosen per call site. Repeating a contract at every call site is what let them
+ * drift, so the check is ownership rather than a per-file colour assertion.
+ *
+ * Calls are read from the parsed source, not from imports: a wildcard
+ * `androidx.compose.material3.*` import names no component at all.
  */
 class SharedSurfaceOwnershipTest {
 
     @Test
-    fun `only the shared sheet component calls ModalBottomSheet`() {
-        val callers = productionKotlinSources()
-            .filter { file -> file.readText().contains("androidx.compose.material3.ModalBottomSheet") }
-            .map { file -> file.invariantPath.substringAfter("${repositoryRoot.invariantPath}/") }
-            .filterNot { path -> path == SheetOwner }
+    fun `only the shared owners call the Material overlay components`() {
+        val strays = productionKotlinSources().flatMap { file ->
+            val path = file.invariantPath.substringAfter("${repositoryRoot.invariantPath}/")
+            KotlinSourceAnalyzer.analyze(path, file.readText()).memberUsages
+                .filter { usage -> !usage.isCallableReference && usage.receiver == null }
+                .mapNotNull { usage ->
+                    val owners = OverlayOwners[usage.name] ?: return@mapNotNull null
+                    "${usage.name} in $path:${usage.line}".takeUnless { path in owners }
+                }
+        }
 
         assertTrue(
-            "Bottom sheets must go through BeamBottomSheet, not ModalBottomSheet: $callers",
-            callers.isEmpty()
+            "Overlays must go through BeamBottomSheet, BeamDialog, " +
+                "BeamDestructiveConfirmDialog, BeamDropdownMenu or BeamSnackbarHost: $strays",
+            strays.isEmpty()
         )
     }
 
     @Test
     fun `the shared sheet component is discoverable and names the full contract`() {
-        val owner = repositoryRoot.resolve(SheetOwner.replace("/", File.separator))
-        assertTrue("The shared sheet owner is missing: $SheetOwner", owner.isFile)
-
-        val source = owner.readText()
-        listOf(
+        assertOwnerNames(
+            SheetOwner,
             "dragHandle = { BeamBottomSheetDragHandle() }",
             "containerColor = palette.surfaceHigh",
             "contentColor = palette.text",
             "topStart = BeamUi.sheetTopRadius"
-        ).forEach { fragment ->
+        )
+    }
+
+    @Test
+    fun `both dialogs render through the one frame`() {
+        assertOwnerNames(
+            DialogFrameOwner,
+            "color = BeamSurface.surfaceFloating",
+            "shape = RoundedCornerShape(BeamRadius.xl)",
+            "BeamDialogConfirmTone.Destructive -> palette.danger to palette.dangerCont"
+        )
+        listOf(DialogOwner, DestructiveDialogOwner).forEach { owner ->
+            assertOwnerNames(owner, "BeamDialogFrame(")
+        }
+    }
+
+    private fun assertOwnerNames(ownerPath: String, vararg fragments: String) {
+        val owner = repositoryRoot.resolve(ownerPath.replace("/", File.separator))
+        assertTrue("The shared owner is missing: $ownerPath", owner.isFile)
+
+        val source = owner.readText()
+        fragments.forEach { fragment ->
             assertTrue(
-                "The shared sheet must own its $fragment, or call sites will restate it.",
+                "$ownerPath must own its $fragment, or call sites will restate it.",
                 source.contains(fragment)
             )
         }
@@ -65,8 +95,34 @@ class SharedSurfaceOwnershipTest {
         get() = path.replace(File.separatorChar, '/')
 
     companion object {
-        private const val SheetOwner =
-            "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamBottomSheet.kt"
+        private const val Components = "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components"
+        private const val SheetOwner = "$Components/BeamBottomSheet.kt"
+        private const val DialogFrameOwner = "$Components/BeamDialogFrame.kt"
+        private const val DialogOwner = "$Components/BeamDialog.kt"
+        private const val DestructiveDialogOwner = "$Components/BeamDestructiveConfirmDialog.kt"
+        private const val SnackbarOwner = "$Components/BeamSnackbarHost.kt"
+
+        /**
+         * The date and time pickers keep their own container: the calendar grid
+         * cannot reflow, so that dialog scales its density to fit a narrow window
+         * instead of taking the shared frame's width. Signature drawing is a
+         * full-screen canvas that only borrows a dialog window, not a message.
+         */
+        private const val ReminderPickers =
+            "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/DocumentReminderUi.kt"
+        private const val SignatureCanvas =
+            "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/DrawSignatureDialog.kt"
+
+        private val OverlayOwners: Map<String, Set<String>> = mapOf(
+            "ModalBottomSheet" to setOf(SheetOwner),
+            "AlertDialog" to emptySet(),
+            "BasicAlertDialog" to setOf(ReminderPickers),
+            "DatePickerDialog" to emptySet(),
+            "Dialog" to setOf(DialogFrameOwner, SignatureCanvas),
+            "DropdownMenu" to setOf("$Components/BeamMenuRow.kt"),
+            "SnackbarHost" to setOf(SnackbarOwner),
+            "Snackbar" to setOf(SnackbarOwner)
+        )
 
         private val ProductionRoots = listOf("app", "core", "data", "domain", "feature", "ui")
 

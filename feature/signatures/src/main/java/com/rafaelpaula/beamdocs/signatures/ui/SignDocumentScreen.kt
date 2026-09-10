@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
 import android.graphics.Bitmap
@@ -12,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -61,7 +61,7 @@ fun SignDocumentRoute(
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { BeamSnackbarHost(snackbarHostState) }
     ) { padding ->
         SignDocumentSessionHost(
             documentId = documentId,

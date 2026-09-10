@@ -363,8 +363,6 @@
         <item quantity="one">%d document</item>
         <item quantity="other">%d documents</item>
     </plurals>
-    <string name="scan_ready_to_review">Scan prêt à vérifier</string>
-    <string name="import_ready_to_review">PDF prêt à vérifier</string>
     <string name="detail_title">Détails</string>
     <string name="detail_created_at">Créé le</string>
     <string name="detail_file_type">Type</string>

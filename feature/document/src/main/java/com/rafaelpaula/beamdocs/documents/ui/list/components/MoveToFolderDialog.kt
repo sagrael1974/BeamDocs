@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -14,15 +13,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
+import com.rafaelpaula.beamdocs.documents.ui.contract.CreateFolderDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,12 +49,13 @@ fun MoveToFolderDialog(
     if (showCreateDialog) {
         CreateFolderDialog(
             name = newFolderName,
-            onNameChange = { if (it.length <= MAX_FOLDER_NAME_LENGTH) newFolderName = it },
+            onNameChange = { newFolderName = it },
+            onDismiss = { showCreateDialog = false },
             onConfirm = { name ->
                 onCreateAndMove(name)
                 showCreateDialog = false
             },
-            onDismiss = { showCreateDialog = false }
+            confirmLabel = stringResource(R.string.create_and_move)
         )
     }
 }
@@ -155,59 +153,5 @@ private fun MoveTargetRow(
         modifier = Modifier
             .semantics { this.selected = isSelected }
             .clickable(onClick = onClick)
-    )
-}
-
-@Composable
-private fun CreateFolderDialog(
-    name: String,
-    onNameChange: (String) -> Unit,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val palette = BeamColors.current
-    val trimmedName = name.trim()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.new_folder_title)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = onNameChange,
-                    label = { Text(stringResource(R.string.folder_name_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    supportingText = {
-                        Text(
-                            text = "${name.length}/$MAX_FOLDER_NAME_LENGTH",
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.End
-                        )
-                    }
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { if (trimmedName.isNotEmpty()) onConfirm(trimmedName) },
-                enabled = trimmedName.isNotEmpty(),
-                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = palette.primary,
-                    contentColor = palette.onPrimary,
-                    disabledContainerColor = palette.surfaceMuted,
-                    disabledContentColor = palette.textMuted
-                )
-            ) { Text(stringResource(R.string.create_and_move)) }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
-            ) { Text(stringResource(R.string.cancel)) }
-        }
     )
 }

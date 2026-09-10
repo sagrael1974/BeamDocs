@@ -7,19 +7,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 
@@ -29,32 +29,21 @@ internal fun DocumentTypePickerDialog(
     onTypeSelected: (DocumentType) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.document_type_picker_title)) },
-        text = {
-            LazyColumn(modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)) {
-                items(DocumentTypePickerOptions, key = { it.name }) { type ->
-                    DocumentTypeChoiceRow(
-                        label = stringResource(type.labelRes()),
-                        selected = selectedType == type,
-                        icon = BeamIcons.Document,
-                        onClick = { onTypeSelected(type) }
-                    )
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
-            ) {
-                Text(stringResource(R.string.cancel))
+    BeamDialog(
+        title = stringResource(R.string.document_type_picker_title),
+        onDismissRequest = onDismiss
+    ) {
+        LazyColumn(modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)) {
+            items(DocumentTypePickerOptions, key = { it.name }) { type ->
+                DocumentTypeChoiceRow(
+                    label = stringResource(type.labelRes()),
+                    selected = selectedType == type,
+                    icon = BeamIcons.Document,
+                    onClick = { onTypeSelected(type) }
+                )
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -80,6 +69,9 @@ private fun DocumentTypeChoiceRow(
                 )
             }
         },
+        // The row sits on the dialog surface; its own default container would
+        // paint a second surface colour behind every choice.
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     )
 }
