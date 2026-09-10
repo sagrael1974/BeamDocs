@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,8 +51,10 @@ class DocumentReminderPillInstrumentedTest {
     fun aNarrowCardWithLargeTextKeepsStateAndDateWhole() {
         composeRule.setContent { PillScene(width = 140.dp, fontScale = 2f) }
 
-        val state = composeRule.onNodeWithText(overdue(), useUnmergedTree = true)
-        val date = composeRule.onNodeWithText(COMPACT_DATE, useUnmergedTree = true)
+        // Substring lookups: stacked, these are two nodes; forced onto one line, both resolve to
+        // the single clipped node, so the overflow check - not the lookup - is what fails.
+        val state = composeRule.onNodeWithText(overdue(), substring = true, useUnmergedTree = true)
+        val date = composeRule.onNodeWithText(COMPACT_DATE, substring = true, useUnmergedTree = true)
         state.assertIsDisplayed()
         date.assertIsDisplayed()
         assertNoOverflow(state)
@@ -69,10 +72,21 @@ class DocumentReminderPillInstrumentedTest {
 
     private fun overdue(): String = composeRule.activity.getString(R.string.reminder_status_overdue)
 
+    /**
+     * `hasVisualOverflow` is not usable here: a wrap-content `Text` lays its paragraph out at the
+     * incoming max width, so `didOverflowWidth` reads true for a line that fits (measured on A065:
+     * 291 px of text in a 850 px paragraph). What "cut" means is checked directly instead - no
+     * ellipsized line, no line reaching past the laid-out width, nothing clipped vertically.
+     */
     private fun assertNoOverflow(node: SemanticsNodeInteraction) {
         val layouts = mutableListOf<TextLayoutResult>()
         node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        assertFalse("text was cut", layouts.single().hasVisualOverflow)
+        val layout = layouts.single()
+        val cutLine = (0 until layout.lineCount).firstOrNull { line ->
+            layout.isLineEllipsized(line) || layout.getLineRight(line) > layout.size.width + 0.5f
+        }
+        assertNull("text was cut on line $cutLine of ${layout.layoutInput.text}", cutLine)
+        assertFalse("text was cut vertically", layout.didOverflowHeight)
     }
 
     @Composable

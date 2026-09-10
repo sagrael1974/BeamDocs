@@ -838,8 +838,8 @@ card and in the reminder list.
 
 **Zaimplementowany 2026-09-10** na `codex/design-slice12-reminders`; raport w
 §25. Rafael wybrał wariant A: licznik i najpilniejszy termin z tego samego
-zbioru co pełna lista (z „Później”). Test instrumentalny i QA urządzeniowe
-otwarte.
+zbioru co pełna lista (z „Później”). Test instrumentalny przeszedł na
+urządzeniu (33/33, punkt 64); QA urządzeniowe (punkty 65–71) otwarte.
 
 ### Slice 13 — Settings
 
@@ -2624,6 +2624,17 @@ nowo wprowadzone DD.MM.RR.
   rozmiaru, 25 zadań `compileDebugAndroidTestKotlin`, 26 zadań
   `testDebugUnitTest`.
 - PASS: `codex_check.ps1 -Mode ui` (Android lint), exit 0.
+- Poprawka testu po pierwszym przebiegu na A065 (Android 16): pierwsza wersja
+  `DocumentReminderPillInstrumentedTest` była czerwona 2/3 przy działającej
+  pigułce. `hasVisualOverflow` nie nadaje się do `Text` o szerokości treści:
+  akapit ma szerokość limitu, więc `didOverflowWidth` jest prawdziwe dla
+  mieszczącej się linii (zmierzone: tekst 291 px w akapicie 850 px; stan w
+  wąskim przypadku 254 px w 273 px, 1 linia). Asercja sprawdza teraz wprost:
+  żadnej linii z wielokropkiem, żadnej sięgającej poza szerokość, nic uciętego
+  w pionie. Zielone 3/3.
+- Dowód czerwieni pigułki: wymuszona jedna linia w `PillLabelAndValue` —
+  czerwony dokładnie przypadek wąskiej karty przy 200% („text was cut
+  vertically”), dwa pozostałe zielone; przywrócone.
 - Rozmiar: `DocumentCardMeta.kt` 350 linii, `HomeReminderSummaryBar.kt` 147,
   `DocumentReminderUiModel.kt` 137 — w limicie 400. `DocumentsListStreams.kt`
   ma 434 linie, wcześniej 436; to nie plik ekranu ani ViewModel, przekroczenie
@@ -2639,9 +2650,11 @@ nowo wprowadzone DD.MM.RR.
 
 ### QA urządzeniowe — otwarte
 
-64. `connectedDebugAndroidTest` `:feature:document`: w tym
-    `HomeReminderSummaryBarInstrumentedTest` (5) i
-    `DocumentReminderPillInstrumentedTest` (3).
+64. **Zdane 2026-09-10:** `connectedDebugAndroidTest` `:feature:document` na
+    A065 (Android 16): 33/33 według JUnit XML, w tym
+    `HomeReminderSummaryBarInstrumentedTest` 5/5 i
+    `DocumentReminderPillInstrumentedTest` 3/3 (po poprawce asercji, patrz
+    Weryfikacja).
 65. Start z samymi terminami „Później”: pasek widoczny, „Przypomnienia · N”,
     „Najbliższy termin: <data>”; liczba równa licznikowi skrótu na Folderach
     i liczbie kart na liście przypomnień.
