@@ -59,6 +59,16 @@ class InlineSearchFieldInstrumentedTest {
         field().assertIsFocused()
         field().performTextInput(Query)
         composeRule.runOnIdle { assertEquals(Query, host.query) }
+        // Without a visible keyboard this run would pass without ever exercising the IME Back
+        // path - which is exactly what happened while another app kept window focus.
+        val keyboardShown = runCatching {
+            composeRule.waitUntil(KeyboardTimeoutMillis) { imeVisible() }
+        }.isSuccess
+        assertTrue(
+            "The soft keyboard never appeared, so this run cannot prove the IME Back path. " +
+                "Check that the test window has focus and no other app is in front.",
+            keyboardShown
+        )
 
         val presses = mutableListOf<String>()
         while (composeRule.runOnIdle { host.isOpen }) {
@@ -229,6 +239,7 @@ class InlineSearchFieldInstrumentedTest {
     private companion object {
         const val Query = "faktura"
         const val LogTag = "InlineSearchFieldTest"
+        const val KeyboardTimeoutMillis = 5_000L
 
         /** Keyboard, focus and the field itself: anything past this means Back is stuck. */
         const val MaxBackPresses = 5

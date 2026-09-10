@@ -768,8 +768,8 @@ QA urządzeniowe (punkty 41–47) zdane 2026-09-10.
 **Done when:** search looks consistent and means exactly what it meant before.
 
 **Zaimplementowany 2026-09-10** na `codex/design-slice9-search`; raport w §23.
-Nie zamknięty: test instrumentalny nieuruchomiony na urządzeniu, QA
-urządzeniowe (punkty 48–56) otwarte.
+Test instrumentalny przeszedł na urządzeniu (5/5, punkt 48). Nie zamknięty:
+ręczne QA urządzeniowe (punkty 49–56) otwarte.
 
 ### Slice 10 — Home and the empty state
 
@@ -2380,12 +2380,25 @@ zamiast 16 dp.
   `compileDebugAndroidTestKotlin`), testy jednostkowe wszystkich modułów
   (26 zadań `testDebugUnitTest`), ratchet `.dp` na 97.
 - PASS: `codex_check.ps1 -Mode ui` (Android lint), exit 0.
-- **Nieuruchomione:** `InlineSearchFieldInstrumentedTest` — `adb devices` bez
-  urządzenia. Pięć przypadków: sekwencja Back z klawiaturą, strzałka, X, cel
-  dotyku 48 dp, pole i placeholder przy 200%. Test Back naciska do zamknięcia
-  (maks. 5) i przy każdym naciśnięciu sprawdza, że zapytanie przeżywa do
-  naciśnięcia zamykającego i że zamyka się tylko pole bez fokusu; sekwencję
-  (klawiatura/fokus) zapisuje w logcat pod tagiem `InlineSearchFieldTest`.
+- PASS na urządzeniu (A065, Android 16): `InlineSearchFieldInstrumentedTest`
+  5/5 — sekwencja Back z klawiaturą, strzałka, X, cel dotyku 48 dp, pole
+  i placeholder przy 200%. Test Back naciska do zamknięcia (maks. 5), przy
+  każdym naciśnięciu sprawdza, że zapytanie przeżywa do naciśnięcia
+  zamykającego i że zamyka się tylko pole bez fokusu, a przed pętlą wymaga
+  widocznej klawiatury. Zmierzona sekwencja: klawiatura widoczna → Back
+  chowa klawiaturę (fokus i `faktura` zostają) → Back zdejmuje fokus
+  (zapytanie zostaje) → Back zamyka pole i czyści zapytanie. Trzy
+  naciśnięcia, bo pierwsze bierze IME.
+- Harness naprawiony w tym slice: APK testowe bibliotek miało
+  `targetSdkVersion=26` (= `minSdk`), więc Android 16 otwierał
+  `DeprecatedTargetSdkVersionDialog` nad każdą aktywnością testową. Dialog
+  trzymał fokus okna: klawiatura nie pokazywała się (`ImeTracker onFailed at
+  PHASE_SERVER_UPDATE_CLIENT_VISIBILITY`), a Espresso kończyło na
+  `RootViewWithoutFocusException`. Pierwsze dwa przebiegi były przez to
+  czerwone (4/5) — przyczynę pokazał odczyt `mCurrentFocus` w trakcie testu.
+  `AndroidLibraryConventionPlugin`: `testOptions.targetSdk = 35` (jak `:app`);
+  dotyczy tylko APK testowych bibliotek. Bez warunku „klawiatura widoczna”
+  test przeszedłby, nie dotykając ścieżki IME.
 
 ### Ryzyka
 
@@ -2400,8 +2413,9 @@ zamiast 16 dp.
 
 ### QA urządzeniowe — otwarte
 
-48. `connectedDebugAndroidTest` z `InlineSearchFieldInstrumentedTest` na
-    telefonie: 5/5, sekwencja Back odczytana z logcat.
+48. **Zdane 2026-09-10:** `connectedDebugAndroidTest` z
+    `InlineSearchFieldInstrumentedTest` na telefonie: 5/5, sekwencja Back
+    odczytana z logcat (wyżej w „Weryfikacja”).
 49. Start, Ulubione, Foldery i wyszukiwanie w liście folderu: to samo pole
     (ramka, promień, strzałka, X) w trybie jasnym i ciemnym.
 50. Otwórz → wpisz → Back przy widocznej klawiaturze → kolejne Back: zapytanie
