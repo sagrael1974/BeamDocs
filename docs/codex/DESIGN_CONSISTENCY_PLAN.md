@@ -881,6 +881,12 @@ urządzeniowe (punkty 72–78) zdane 2026-09-10.
 
 **Done when:** no leftovers of the old framing remain in the affected flows.
 
+**Zaimplementowany 2026-09-10** na `codex/design-slice14-messages`; raport w
+§27. Rafael zatwierdził zakres z doprecyzowaniami (akcja „Udostępnij”
+podpisanej kopii zostaje, jedna ramka dialogów, mechanika Material snackbara,
+kontrast na `surfaceFloating`) i usunięcie komunikatów „Skan/PDF gotowy do
+sprawdzenia”. QA urządzeniowe otwarte (punkty 79–86).
+
 ### Slice 16 — readable OCR output and consistent copy/share
 
 **Owners to inspect first:** `OcrTextViewer` in `:ui:document-contract`,
@@ -2783,3 +2789,118 @@ Wariant Free przez przełącznik QA Pro (debug).
     paskiem.
 78. Mój podpis: notatka o prywatności w grupie; dodawanie, zamiana i usuwanie
     podpisu działają jak wcześniej.
+
+---
+
+## 27. Raport wykonania — Slice 14 (komunikaty, menu, porządki), 2026-09-10
+
+Gałąź `codex/design-slice14-messages`, baza `37f625d2`.
+
+### Stan zastany
+
+- Arkusze i menu miały już jednego właściciela (`BeamBottomSheet`,
+  `BeamDropdownMenu`); selektory daty i godziny korzystały z mapowanej drabiny
+  powierzchni.
+- Dialogi: sześć domyślnych `AlertDialog` Materiału obok ręcznie zbudowanego
+  `BeamDestructiveConfirmDialog`, z wypełnionym, tekstowym albo czerwonym
+  tekstowym potwierdzeniem zależnie od miejsca. Dwa dialogi „Odrzuć” jednego
+  przepływu PostScan wyglądały inaczej; `MoveToFolderDialog` miał prywatną kopię
+  dialogu nowego folderu.
+- Snackbary: domyślna odwrócona powierzchnia w 11 hostach.
+- Pozycja: host powłoki nie ma dolnego paska na trasach pełnoekranowych, a
+  `contentWindowInsets = 0`. „Skan/PDF gotowy do sprawdzenia” trafiał nad
+  Zapisz/Odrzuć, „Podpisana kopia zapisana” nad dock Detail.
+
+### Wykonano
+
+- [x] `d55469f3` — `BeamDialogFrame` jest jedynym właścicielem okna, powierzchni,
+  tytułu, wiadomości i rzędu przycisków (zawija się przy dużej czcionce).
+  `BeamDialog` (neutralne potwierdzenie jako zwykły tekst `primary`) i
+  `BeamDestructiveConfirmDialog` (pigułka `danger` na `dangerCont`, nowy
+  `confirmEnabled`) renderują przez nią. Przepięte: zgoda na zrzuty ekranu,
+  nowy folder (także w przenoszeniu, z tą samą zachowaną nazwą), zmiana nazwy
+  folderu i dokumentu, typ dokumentu (wiersze bez drugiego koloru tła), hasło
+  backupu (czyszczenie pól bez zmian), oba dialogi odrzucenia PostScan.
+  Back, dotknięcie poza oknem i klawiatura działają przez istniejące lambdy.
+- [x] `ffac629e` — `BeamSnackbarHost`: kolejka, czas, akcje, gest i region live
+  z Materiału; wygląd na `surfaceFloating`, akcja `primary`. Wszystkie 11 hostów,
+  każdy z własną rezerwacją miejsca.
+- [x] `8c6c8f5b` — usunięte „Skan/PDF gotowy do sprawdzenia” i dwa klucze w
+  ośmiu językach.
+- [x] `120b86c4` — Detail renderuje stan hosta powłoki swoim hostem nad dockiem;
+  powłoka pomija swój host na trasie Detail (`shellRendersSnackbarHost`), więc
+  komunikat nie pojawia się dwa razy. Treść, akcja „Udostępnij”, czas i logika
+  udostępniania w `AppShellEffects` bez zmian.
+- [x] `SharedSurfaceOwnershipTest` czyta sparsowane wywołania (PSI):
+  `ModalBottomSheet`, `AlertDialog`, `BasicAlertDialog`, `DatePickerDialog`,
+  `Dialog`, `DropdownMenu`, `SnackbarHost`, `Snackbar` tylko u właścicieli.
+  Wyjątki z uzasadnieniem: selektory przypomnień (skalowanie gęstości) i płótno
+  podpisu (pełny ekran).
+- [x] Dokumentacja: `BeamDocs_UI_System.md` — dwa komponenty i dwa wpisy
+  supersedes; `BeamDocs_Project_Memory.md` — wpis o Slice 14.
+
+Nie ruszone: treść komunikatów, sklejany tekst „N dokumenty przeniesione do X”
+(szyk w innych językach — osobny wątek), `DrawSignatureDialog`, wejście podpisu
+(17), logika backupu, Pro, OCR. Tokeny `dialogButtonRadius` i `buttonHeight`
+mają dalej użytkowników, więc zostają.
+
+### Stany ładowania, błędu i ponawiania w dotkniętych przepływach
+
+Bez zmiany zachowania. Odrzucenie sesji PostScan: w trakcie potwierdzenie
+wyłączone, błąd „nie udało się usunąć” jako snackbar bez ponawiania (ponowne
+naciśnięcie Odrzuć jest ponowieniem). Sprzątanie po sesji: komunikat błędu
+zapisu. Hasło backupu: w trakcie pola, Anuluj i zamykanie wyłączone. Nazwy
+folderu i dokumentu: przycisk wyłączony z komunikatem przy pustej lub za długiej
+nazwie. Komunikaty nie zawierają ścieżek, URI ani tekstu OCR.
+
+### Weryfikacja
+
+- PASS (JUnit XML): `:app` 258, `:core:ui` 26, `:ui:document-contract` 89,
+  `:feature:document` 310, `:feature:postscan` 132, `:feature:settings` 60,
+  `:feature:signatures` 71 — 0 błędów. `SharedSurfaceOwnershipTest` 3/3,
+  `StringResourceContractTest` 6/6, `CrossModuleStringOwnershipTest` 4/4, nowy
+  przypadek w `TopLevelNavigationContractTest`.
+- Strażnik czerwony bez poprawki: przywrócony stary `RenameFolderDialog.kt` —
+  test „only the shared owners…” FAILED.
+- Kontrast na `surfaceFloating` (jasny/ciemny): tekst 13,96/11,68, tekst
+  drugorzędny 5,37/6,95, `primary` 5,02/6,65, `danger` na `dangerCont`
+  4,92/5,36.
+- PASS: `codex_check.ps1 -Mode kotlin` (25 zadań
+  `compileDebugAndroidTestKotlin`, 26 zadań `testDebugUnitTest`), `-Mode ui`
+  (Android lint) i `-Mode docs`, wszystkie exit 0 na `120b86c4`;
+  `git diff --check` czysty.
+- Urządzenie A065 (Android 16, DE), za zgodą Rafaela na podpisanie dokumentu:
+  przed poprawką „Signierte Kopie gespeichert” y 2295–2338 na docku
+  y 2133–2317, akcja „Kopie teilen” na „Mehr”, etykiety docka zasłonięte. Po
+  `120b86c4`: snackbar y 1838–1881, nad dockiem i nad paskiem OCR, etykiety
+  docka widoczne. Działanie akcji „Kopie teilen” na urządzeniu niepotwierdzone
+  — dotknięcie trafiło po wygaśnięciu komunikatu (punkt 82).
+- Na telefonie powstały dwie podpisane kopie tego samego dokumentu testowego;
+  do usunięcia przez Rafaela.
+
+### Ryzyka
+
+- Detail i powłoka dzielą stan hosta: komunikat z Detail może dokończyć się na
+  ekranie docelowym po wyjściu; podczas zanikania przejścia dwa hosty mogą przez
+  chwilę pokazać ten sam komunikat.
+- Jasny motyw: `surfaceFloating` na tle ma kontrast 1,10 — snackbar oddziela
+  cień Materiału.
+
+### QA urządzeniowe — otwarte
+
+79. Dialogi w jasnym i ciemnym motywie, PL i DE, 200%: nowy folder, zmiana
+    nazwy folderu i dokumentu, typ dokumentu, zgoda na zrzuty ekranu — ta sama
+    ramka, przyciski zawijają się bez ucięcia, klawiatura nie zasłania pola.
+80. Back i dotknięcie poza oknem zamykają każdy dialog; hasło backupu w trakcie
+    operacji nie daje się zamknąć, a po anulowaniu pola są puste.
+81. Odrzucenie w PostScan (skan i import, sesja i zapisany dokument): czerwone
+    potwierdzenie, podczas odrzucania wyłączone.
+82. Podpisana kopia: komunikat nad dockiem Detail; „Udostępnij kopię” otwiera
+    arkusz udostępniania.
+83. Snackbary w obu motywach: spokojna powierzchnia, czytelna akcja; komunikat
+    błędu (np. brak aplikacji do udostępnienia) odróżnia się słowami.
+84. Start i Foldery w trybie zaznaczania: komunikat (np. po przeniesieniu) nad
+    paskiem zaznaczania, akcja „Pokaż” działa.
+85. Skan i import do PostScan: brak komunikatu „gotowy do sprawdzenia”, nic nie
+    zasłania Zapisz/Odrzuć.
+86. TalkBack: dialog ogłaszany tytułem, snackbar czytany raz.
