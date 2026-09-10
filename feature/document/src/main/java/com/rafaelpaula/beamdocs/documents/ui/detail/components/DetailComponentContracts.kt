@@ -4,16 +4,27 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
 
-/** One action in the detail bottom rail, as it is drawn. */
+/**
+ * One action in the detail bottom rail, as it is drawn. The label is always
+ * drawn: when four labels no longer fit a row the dock reflows, it does not
+ * fall back to bare icons.
+ */
 @Immutable
 internal data class DetailRailActionSpec(
     val icon: ImageVector,
     val label: String,
     val contentDescription: String,
-    val showLabel: Boolean,
     val enabled: Boolean = true,
     val showAttentionMarker: Boolean = false,
     val isLoading: Boolean = false
+)
+
+/** A rail action together with what it does. A placeholder entry does nothing. */
+@Immutable
+internal data class DetailRailActionEntry(
+    val spec: DetailRailActionSpec,
+    val onClick: () -> Unit = {},
+    val onPress: (() -> Unit)? = null
 )
 
 /**

@@ -2,22 +2,22 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * The bottom chrome is a cross-feature contract: the detail rail, the opening
- * placeholder and the in-place signing action bar all measure themselves from
- * these three functions. They are pure `fontScale -> Dp` (or -> Boolean), so the
- * whole table is worth pinning.
+ * placeholder, the snackbar and the in-place signing action bar all measure
+ * themselves from these functions. They are pure, so the whole table is worth
+ * pinning — including the dock layout, which now decides the height.
  */
 class DetailChromeMetricsTest {
 
     @Test
-    fun `rail shell grows once large text is in play`() {
+    fun `one row keeps the height the dock always had`() {
         val cases = mapOf(
             0.85f to BeamUi.bottomNavShellHeight,
             1.0f to BeamUi.bottomNavShellHeight,
@@ -31,7 +31,19 @@ class DetailChromeMetricsTest {
             assertEquals(
                 "Rail shell height at font scale $fontScale",
                 expected,
-                detailBottomRailShellHeight(fontScale)
+                detailBottomRailShellHeight(fontScale, BeamLabelledBarLayout.SingleRow)
+            )
+        }
+    }
+
+    @Test
+    fun `two rows cost a second row and the gap between them`() {
+        listOf(1.0f, 2.0f).forEach { fontScale ->
+            val oneRow = detailBottomRailShellHeight(fontScale, BeamLabelledBarLayout.SingleRow)
+            assertEquals(
+                "Two-row rail at font scale $fontScale",
+                oneRow * 2 + BeamUi.space4,
+                detailBottomRailShellHeight(fontScale, BeamLabelledBarLayout.TwoRows)
             )
         }
     }
@@ -39,68 +51,86 @@ class DetailChromeMetricsTest {
     @Test
     fun `signing reserves the dock, both gaps and the rail`() {
         listOf(1.0f, 1.7f, 2.0f).forEach { fontScale ->
-            assertEquals(
-                "Signing bottom chrome at font scale $fontScale",
-                DetailCollapsedOcrDockSlotHeight +
-                    BeamUi.space12 +
-                    detailBottomRailShellHeight(fontScale) +
-                    BeamUi.space12,
-                detailSigningBottomChromeHeight(fontScale)
-            )
+            listOf(BeamLabelledBarLayout.SingleRow, BeamLabelledBarLayout.TwoRows).forEach { layout ->
+                assertEquals(
+                    "Signing bottom chrome at font scale $fontScale, layout $layout",
+                    DetailCollapsedOcrDockSlotHeight +
+                        BeamUi.space12 +
+                        detailBottomRailShellHeight(fontScale, layout) +
+                        BeamUi.space12,
+                    detailSigningBottomChromeHeight(fontScale, layout)
+                )
+            }
         }
     }
 
     @Test
-    fun `signing chrome is taller under large text`() {
+    fun `signing chrome is taller under large text and under a reflowed dock`() {
         assertTrue(
             detailSigningBottomChromeHeight(2.0f) > detailSigningBottomChromeHeight(1.0f)
+        )
+        assertTrue(
+            detailSigningBottomChromeHeight(1.0f, BeamLabelledBarLayout.TwoRows) >
+                detailSigningBottomChromeHeight(1.0f, BeamLabelledBarLayout.SingleRow)
         )
     }
 
     @Test
-    fun `dock labels need room for every label and a touch target`() {
-        val labels = List(4) { 60.dp }
-
-        // 4 * 60dp + 3 * 6dp gap = 258dp is the exact fit.
-        assertTrue(showLabels(availableWidth = 258.dp, labelWidths = labels))
-        assertFalse(showLabels(availableWidth = 257.dp, labelWidths = labels))
+    fun `a dock that holds four labels stays on one row`() {
+        assertEquals(
+            BeamLabelledBarLayout.SingleRow,
+            detailDockLayoutFor(railInnerWidth = 336.dp, labelWidths = List(4) { 60.dp })
+        )
     }
 
     @Test
-    fun `dock labels are dropped when an action would fall under the touch target`() {
-        val labels = List(4) { 20.dp }
-
-        // Labels fit, but 4 * 48dp + 3 * 6dp = 210dp is the touch-target floor.
-        assertTrue(showLabels(availableWidth = 210.dp, labelWidths = labels))
-        assertFalse(showLabels(availableWidth = 209.dp, labelWidths = labels))
-    }
-
-    @Test
-    fun `the widest label decides, not the average`() {
-        assertFalse(
-            showLabels(
-                availableWidth = 258.dp,
-                labelWidths = listOf(10.dp, 10.dp, 10.dp, 90.dp)
+    fun `a label that no longer fits reflows the dock instead of disappearing`() {
+        assertEquals(
+            BeamLabelledBarLayout.TwoRows,
+            detailDockLayoutFor(
+                railInnerWidth = 336.dp,
+                labelWidths = listOf(40.dp, 40.dp, 40.dp, 80.dp)
             )
         )
     }
 
     @Test
-    fun `largest font scale and empty labels always hide labels`() {
-        assertFalse(
-            showLabels(availableWidth = 1000.dp, labelWidths = List(4) { 20.dp }, fontScale = 2f)
+    fun `an action under the touch-target floor reflows the dock too`() {
+        assertEquals(
+            BeamLabelledBarLayout.TwoRows,
+            detailDockLayoutFor(railInnerWidth = 160.dp, labelWidths = List(4) { 20.dp })
         )
-        assertFalse(showLabels(availableWidth = 1000.dp, labelWidths = emptyList()))
     }
 
-    private fun showLabels(
-        availableWidth: Dp,
-        labelWidths: List<Dp>,
-        fontScale: Float = 1f
-    ): Boolean =
-        shouldShowDetailDockLabels(
-            availableWidth = availableWidth,
-            labelWidths = labelWidths,
-            fontScale = fontScale
+    @Test
+    fun `two rows are the last layout the dock uses`() {
+        // Nothing fits, not even two columns: the dock still reflows to two rows
+        // and lets the label wrap rather than dropping to a row per action.
+        assertEquals(
+            BeamLabelledBarLayout.TwoRows,
+            detailDockLayoutFor(railInnerWidth = 120.dp, labelWidths = List(4) { 200.dp })
         )
+        assertEquals(
+            BeamLabelledBarLayout.TwoRows,
+            detailDockLayoutFor(railInnerWidth = 120.dp, labelWidths = emptyList())
+        )
+    }
+
+    @Test
+    fun `the rail's inner width is the window minus its margins, capped by the shell`() {
+        assertEquals(
+            360.dp - BeamUi.space16 * 2 - BeamUi.space6 * 2,
+            detailRailInnerWidth(360.dp)
+        )
+        assertEquals(
+            "A tablet-width window is capped by the shell's own maximum",
+            DetailBottomRailMaxWidth - BeamUi.space6 * 2,
+            detailRailInnerWidth(1000.dp)
+        )
+        assertEquals(
+            "A window narrower than its own margins never yields a negative width",
+            Dp.Hairline,
+            detailRailInnerWidth(8.dp)
+        )
+    }
 }

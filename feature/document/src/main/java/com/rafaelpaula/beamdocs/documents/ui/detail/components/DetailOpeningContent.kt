@@ -1,12 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,14 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,7 +24,6 @@ import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceMetrics
@@ -123,103 +116,49 @@ internal fun DetailOpeningContent(
 private fun DetailOpeningControlPanelPlaceholder(
     modifier: Modifier = Modifier
 ) {
-    val palette = BeamColors.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val shellHeight = detailBottomRailShellHeight(density.fontScale)
+    val chrome = rememberDetailBottomChrome()
     val actionLabels = detailRailActionLabels()
-    val actionLabelWidths = rememberDetailRailLabelWidths(actionLabels)
-    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                start = BeamUi.space16,
-                top = BeamUi.space8,
-                end = BeamUi.space16,
-                bottom = BeamUi.space12
-            )
-            .clearAndSetSemantics { },
-        contentAlignment = Alignment.Center
+    DetailRailShell(
+        height = chrome.railHeight,
+        modifier = modifier.clearAndSetSemantics { }
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = DetailBottomRailMaxWidth)
-                .height(shellHeight)
-                .shadow(BeamElevation.raised, shellShape, clip = false)
-                .background(
-                    if (palette.isDark) {
-                        palette.bottomNavContainer.copy(alpha = 0.86f)
-                    } else {
-                        palette.bottomNavContainer
-                    },
-                    shellShape
-                )
-                .border(
-                    width = BeamUi.borderHairline,
-                    color = palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.86f),
-                    shape = shellShape
-                )
-                .padding(horizontal = BeamUi.space6)
-        ) {
-            val showLabels = shouldShowDetailDockLabels(
-                availableWidth = maxWidth,
-                labelWidths = actionLabelWidths,
-                fontScale = density.fontScale
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DetailRailAction(
+        DetailRailRows(
+            entries = listOf(
+                DetailRailActionEntry(
                     spec = DetailRailActionSpec(
                         icon = BeamIcons.Share,
                         label = actionLabels[0],
                         contentDescription = stringResource(R.string.cd_share_document),
-                        showLabel = showLabels,
                         enabled = false
-                    ),
-                    onClick = {},
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
+                    )
+                ),
+                DetailRailActionEntry(
                     spec = DetailRailActionSpec(
                         icon = BeamIcons.Signature,
                         label = actionLabels[1],
                         contentDescription = stringResource(R.string.sign_document_action),
-                        showLabel = showLabels,
                         enabled = false
-                    ),
-                    onClick = {},
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
+                    )
+                ),
+                DetailRailActionEntry(
                     spec = DetailRailActionSpec(
                         icon = BeamIcons.Reminder,
                         label = actionLabels[2],
                         contentDescription = actionLabels[2],
-                        showLabel = showLabels,
                         enabled = false
-                    ),
-                    onClick = {},
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
+                    )
+                ),
+                DetailRailActionEntry(
                     spec = DetailRailActionSpec(
                         icon = BeamIcons.MoreHorizontal,
                         label = actionLabels[3],
                         contentDescription = stringResource(R.string.post_scan_more_actions),
-                        showLabel = showLabels,
                         enabled = false
-                    ),
-                    onClick = {},
-                    modifier = Modifier.weight(1f)
+                    )
                 )
-            }
-        }
+            ),
+            layout = chrome.dockLayout
+        )
     }
 }
 

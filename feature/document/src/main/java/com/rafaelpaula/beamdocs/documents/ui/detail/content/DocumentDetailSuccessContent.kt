@@ -30,7 +30,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
@@ -47,7 +46,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailGoToLastPag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrBottomPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewPanel
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailSigningBottomChromeHeight
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailBottomChrome
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.previewArtifactName
 import com.rafaelpaula.beamdocs.documents.ui.detail.rememberOcrBodyNestedScrollConnection
@@ -357,7 +356,7 @@ private fun ColumnScope.DetailBottomSlot(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = BeamUi.space20)
-                .heightIn(min = detailSigningBottomChromeHeight(LocalDensity.current.fontScale))
+                .heightIn(min = rememberDetailBottomChrome().signingChromeHeight)
         )
         return
     }
