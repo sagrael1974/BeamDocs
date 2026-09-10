@@ -47,7 +47,6 @@ object BeamMotion {
     const val durationQuickExit = 110
     const val durationExitTransform = 140
     const val durationAmbientHintPulse = 1200
-    const val durationAmbientHomeEmpty = 5600
     const val delaySearchEnter = 60
 
     // ─── Easing ─────────────────────────────────────────────────────────────

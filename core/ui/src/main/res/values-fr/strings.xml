@@ -31,7 +31,7 @@
     <string name="action_add_to_favorites">Ajouter aux favoris</string>
     <string name="action_remove_from_favorites">Retirer des favoris</string>
     <string name="favorites_empty_title">Aucun favori</string>
-    <string name="favorites_empty_body">Les documents favoris apparaitront ici.</string>
+    <string name="favorites_empty_body">Choisissez « %1$s » dans le menu du document.</string>
     <string name="documents_header">Documents</string>
     <string name="view_all">Tout voir</string>
     <string name="reminders_screen_title">Rappels</string>
@@ -166,7 +166,6 @@
     <string name="empty_welcome_title_prefix">Votre premier document commence par</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Scannez, enregistrez et gérez vos documents rapidement et en sécurité.</string>
-    <string name="empty_welcome_badge_status">Prêt</string>
 
     <!-- Language -->
     <string name="language">Langue</string>
@@ -244,7 +243,7 @@
     <string name="home_next_step_hint">Maintenez un document appuyé, puis touchez l’icône de dossier.</string>
     <string name="filtered_empty_message">Aucun document trouvé dans cette vue.</string>
     <string name="empty_unsorted_documents">Aucun document non classé.</string>
-    <string name="empty_folder_documents">Ce dossier est vide.</string>
+    <string name="empty_folder_documents">Ce dossier est vide. Choisissez « %1$s » dans le menu du document.</string>
     <string name="empty_folder_view_all_documents">Afficher tous les documents</string>
     <string name="empty_receipts_documents">Aucun reçu dans cette vue.</string>
     <string name="empty_recent_documents">Aucun document récent.</string>

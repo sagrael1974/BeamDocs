@@ -322,16 +322,16 @@ private fun FilteredEmptyState(
             query = query,
             currentFilter = currentFilter
         )
-        Icon(
-            imageVector = when (emptyStateKind) {
-                DocumentListEmptyStateKind.Folder -> BeamIcons.Folder
-                DocumentListEmptyStateKind.SearchResults,
-                DocumentListEmptyStateKind.Default -> BeamIcons.Search
-            },
-            contentDescription = null,
-            modifier = Modifier.size(BeamUi.thumbnailCompact),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
-        )
+        if (emptyStateKind == DocumentListEmptyStateKind.Folder) {
+            EmptyStateMotif(icon = BeamIcons.Folder)
+        } else {
+            Icon(
+                imageVector = BeamIcons.Search,
+                contentDescription = null,
+                modifier = Modifier.size(BeamUi.thumbnailCompact),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+            )
+        }
         Spacer(Modifier.height(BeamUi.space16))
 
         val emptyText = when {
@@ -345,7 +345,10 @@ private fun FilteredEmptyState(
             quickFilter == QuickFilter.Receipts -> stringResource(R.string.empty_receipts_documents)
             quickFilter == QuickFilter.Invoices -> stringResource(R.string.empty_invoices_documents)
             currentFilter is FolderFilter.Unfiled -> stringResource(R.string.empty_unsorted_documents)
-            currentFilter is FolderFilter.Folder -> stringResource(R.string.empty_folder_documents)
+            currentFilter is FolderFilter.Folder -> stringResource(
+                R.string.empty_folder_documents,
+                stringResource(R.string.detail_action_move_short)
+            )
             else -> stringResource(R.string.filtered_empty_message)
         }
 

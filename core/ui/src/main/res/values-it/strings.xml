@@ -31,7 +31,7 @@
     <string name="action_add_to_favorites">Aggiungi ai preferiti</string>
     <string name="action_remove_from_favorites">Rimuovi dai preferiti</string>
     <string name="favorites_empty_title">Nessun preferito</string>
-    <string name="favorites_empty_body">I documenti contrassegnati con una stella appariranno qui.</string>
+    <string name="favorites_empty_body">Scegli «%1$s» nel menu del documento.</string>
     <string name="documents_header">Documenti</string>
     <string name="view_all">Vedi tutti</string>
     <string name="reminders_screen_title">Promemoria</string>
@@ -168,7 +168,6 @@
     <string name="empty_welcome_title_prefix">Il primo documento inizia con</string>
     <string name="empty_welcome_title_accent">Scan</string>
     <string name="empty_welcome_body">Scansiona, salva e gestisci i documenti in modo rapido e sicuro.</string>
-    <string name="empty_welcome_badge_status">Pronto</string>
 
     <!-- Language -->
     <string name="language">Lingua</string>
@@ -244,7 +243,7 @@
     <string name="home_next_step_hint">Tieni premuto un documento, poi tocca l?icona della cartella.</string>
     <string name="filtered_empty_message">Nessun documento trovato in questa vista.</string>
     <string name="empty_unsorted_documents">Nessun documento non ordinato.</string>
-    <string name="empty_folder_documents">Questa cartella è vuota.</string>
+    <string name="empty_folder_documents">Questa cartella è vuota. Scegli «%1$s» nel menu del documento.</string>
     <string name="empty_folder_view_all_documents">Mostra tutti i documenti</string>
     <string name="empty_receipts_documents">Nessuna ricevuta in questa vista.</string>
     <string name="empty_recent_documents">Nessun documento recente.</string>

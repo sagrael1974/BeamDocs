@@ -41,7 +41,7 @@
     <string name="action_add_to_favorites">Dodaj do ulubionych</string>
     <string name="action_remove_from_favorites">Usu&#324; z ulubionych</string>
     <string name="favorites_empty_title">Brak ulubionych</string>
-    <string name="favorites_empty_body">Dokumenty oznaczone gwiazdką pojawią się tutaj.</string>
+    <string name="favorites_empty_body">Wybierz „%1$s” w menu dokumentu.</string>
     <string name="documents_header">Dokumenty</string>
     <string name="view_all">Zobacz wszystkie</string>
     <string name="reminders_screen_title">Przypomnienia</string>
@@ -200,12 +200,11 @@
     <string name="empty_welcome_title_prefix">Pierwszy dokument zaczyna się</string>
     <string name="empty_welcome_title_accent">od skanu</string>
     <string name="empty_welcome_body">Skanuj, zapisuj i zarządzaj dokumentami szybko i bezpiecznie.</string>
-    <string name="empty_welcome_badge_status">Gotowe</string>
     <string name="home_folder_hint_title">Organizuj w folderach</string>
     <string name="home_next_step_hint">Przytrzymaj dokument, a potem stuknij ikonę folderu.</string>
     <string name="filtered_empty_message">Nie znaleziono dokumentów w tym widoku.</string>
     <string name="empty_unsorted_documents">Brak nieprzypisanych dokumentów.</string>
-    <string name="empty_folder_documents">Ten folder jest pusty.</string>
+    <string name="empty_folder_documents">Ten folder jest pusty. Wybierz „%1$s” w menu dokumentu.</string>
     <string name="empty_folder_view_all_documents">Pokaż wszystkie dokumenty</string>
     <string name="empty_receipts_documents">Brak rachunków w tym widoku.</string>
     <string name="empty_recent_documents">Brak ostatnich dokumentów.</string>
