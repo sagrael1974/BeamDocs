@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.settings.usecase.LoadSavedSignatureBitmapUseCase
+import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -76,6 +77,11 @@ class SignatureSettingsViewModel @Inject constructor(
 
     fun saveSignatureFromPdf(uri: OperationalUri) {
         saveSignature(SignatureSource.Pdf(uri))
+    }
+
+    /** Called only once the drawing is confirmed; a closed drawing never reaches the repository. */
+    fun saveDrawnSignature(signature: DrawnSignature) {
+        saveSignature(SignatureSource.Drawn(signature))
     }
 
     private fun saveSignature(source: SignatureSource) {

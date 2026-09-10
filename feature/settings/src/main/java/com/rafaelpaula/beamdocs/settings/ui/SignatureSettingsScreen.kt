@@ -26,7 +26,22 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmationDialog
 import com.rafaelpaula.beamdocs.settings.ui.components.MySignatureSection
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
+import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+
+/**
+ * Shows the signature drawing surface. `:app` supplies it from `:feature:signatures`, which Settings
+ * does not depend on; it calls `onConfirm` only for a drawing the user confirmed.
+ */
+typealias SignatureDrawingSurface = @Composable (onDismiss: () -> Unit, onConfirm: (DrawnSignature) -> Unit) -> Unit
+
+/** Where a new saved signature can come from: a picked photo, a one-page scan or a drawing. */
+class SignatureSources(
+    val onImage: (OperationalUri) -> Unit,
+    val onPdf: (OperationalUri) -> Unit,
+    val onDrawn: (DrawnSignature) -> Unit,
+    val drawingSurface: SignatureDrawingSurface
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,26 +50,26 @@ fun SignatureSettingsScreen(
     signatureBitmap: android.graphics.Bitmap?,
     isImportingSignature: Boolean,
     snackbarHostState: SnackbarHostState,
+    sources: SignatureSources,
     onDeleteSignature: () -> Unit,
-    onSignatureFromImage: (OperationalUri) -> Unit,
-    onSignatureFromPdf: (OperationalUri) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     var showSignatureSourceSheet by remember { mutableStateOf(false) }
+    var showDrawingSurface by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
     val scanLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
-            is ScannerResult.PdfReady -> onSignatureFromPdf(scanResult.uri)
+            is ScannerResult.PdfReady -> sources.onPdf(scanResult.uri)
             else -> Unit
         }
         showSignatureSourceSheet = false
     }
     val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) onSignatureFromImage(OperationalUri.from(uri))
+        if (uri != null) sources.onImage(OperationalUri.from(uri))
         showSignatureSourceSheet = false
     }
     val requestSignatureSource = { showSignatureSourceSheet = true }
@@ -81,6 +96,10 @@ fun SignatureSettingsScreen(
 
         if (showSignatureSourceSheet) {
             SignatureSourceSelectionSheet(
+                onDraw = {
+                    showSignatureSourceSheet = false
+                    showDrawingSurface = true
+                },
                 onScan = {
                     val activity = context as? Activity ?: return@SignatureSourceSelectionSheet
                     scannerClient.startScan(
@@ -92,6 +111,17 @@ fun SignatureSettingsScreen(
                 },
                 onPick = { imageLauncher.launch("image/*") },
                 onDismiss = { showSignatureSourceSheet = false }
+            )
+        }
+
+        if (showDrawingSurface) {
+            // Nothing is stored until the drawing is confirmed, so closing it keeps the current signature.
+            sources.drawingSurface(
+                { showDrawingSurface = false },
+                { drawn ->
+                    showDrawingSurface = false
+                    sources.onDrawn(drawn)
+                }
             )
         }
 

@@ -33,6 +33,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SignatureSourceSelectionSheet(
+    onDraw: () -> Unit,
     onScan: () -> Unit,
     onPick: () -> Unit,
     onDismiss: () -> Unit
@@ -50,6 +51,12 @@ internal fun SignatureSourceSelectionSheet(
                 text = stringResource(R.string.settings_add_signature),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
+            )
+            // Same actions, labels, icons and order as the document signing sheet.
+            SignatureSourceItem(
+                icon = BeamIcons.Edit,
+                title = stringResource(R.string.signature_draw),
+                onClick = onDraw
             )
             SignatureSourceItem(
                 icon = BeamIcons.Scan,

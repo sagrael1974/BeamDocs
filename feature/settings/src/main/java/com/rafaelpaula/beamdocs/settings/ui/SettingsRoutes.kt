@@ -202,6 +202,7 @@ private fun BackupFolderAccessRefreshEffect(viewModel: BackupSettingsViewModel) 
 @Composable
 fun SignatureSettingsRoute(
     onNavigateBack: () -> Unit,
+    drawingSurface: SignatureDrawingSurface,
     viewModel: SignatureSettingsViewModel = hiltViewModel()
 ) {
     val signatureState by viewModel.signatureSettingsState.collectAsStateWithLifecycle()
@@ -226,9 +227,15 @@ fun SignatureSettingsRoute(
         signatureBitmap = signatureState.signatureBitmap,
         isImportingSignature = signatureState.isImportingSignature,
         snackbarHostState = snackbarHostState,
+        sources = remember(viewModel, drawingSurface) {
+            SignatureSources(
+                onImage = viewModel::saveSignatureFromImage,
+                onPdf = viewModel::saveSignatureFromPdf,
+                onDrawn = viewModel::saveDrawnSignature,
+                drawingSurface = drawingSurface
+            )
+        },
         onDeleteSignature = viewModel::deleteSignature,
-        onSignatureFromImage = viewModel::saveSignatureFromImage,
-        onSignatureFromPdf = viewModel::saveSignatureFromPdf,
         onNavigateBack = onNavigateBack
     )
 }
