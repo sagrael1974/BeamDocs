@@ -768,8 +768,8 @@ QA urządzeniowe (punkty 41–47) zdane 2026-09-10.
 **Done when:** search looks consistent and means exactly what it meant before.
 
 **Zaimplementowany 2026-09-10** na `codex/design-slice9-search`; raport w §23.
-Test instrumentalny przeszedł na urządzeniu (5/5, punkt 48). Nie zamknięty:
-ręczne QA urządzeniowe (punkty 49–56) otwarte.
+Test instrumentalny przeszedł na urządzeniu (5/5, punkt 48); QA urządzeniowe
+(punkty 49–56) zdane 2026-09-10.
 
 ### Slice 10 — Home and the empty state
 
@@ -2411,7 +2411,12 @@ zamiast 16 dp.
   klawiatury (punkt 50).
 - Brak lupy w otwartym polu — rozpoznawalność do oceny w QA (punkt 49).
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-10
+
+Rafael sprawdził punkty 49–56 na urządzeniu na buildzie `c6591c5e`
+(`:app:installDebug`, 13:59) i zgłosił: „wszystko funkcjonuje". Pierwsze
+podejście pokazało brak strzałki, bo na telefonie był jeszcze build z 09:56 —
+`connectedDebugAndroidTest` instaluje tylko APK testowe, nie aplikację.
 
 48. **Zdane 2026-09-10:** `connectedDebugAndroidTest` z
     `InlineSearchFieldInstrumentedTest` na telefonie: 5/5, sekwencja Back
