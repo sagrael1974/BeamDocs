@@ -58,11 +58,11 @@ class SettingsCopyContractTest {
 
     @Test
     fun switchRows_doNotAlsoExposeTheParentRowClickAction() {
-        val sharedComponentsSource = settingsSources()
-            .first { it.name == "SettingsSharedComponents.kt" }
+        val groupedRowSource = settingsSources()
+            .first { it.name == "SettingsGroupedRow.kt" }
             .readText()
 
-        assertTrue(sharedComponentsSource.contains("onClick != null && !trailing.atEnd"))
+        assertTrue(groupedRowSource.contains("onClick != null && !trailing.atEnd"))
     }
 
     /** The subtitle used to restate its own title; it now says what the screen actually offers. */

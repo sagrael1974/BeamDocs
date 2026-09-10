@@ -365,7 +365,6 @@ Rules:
 | `bottomNavSelectedItemHeight` | 44dp | Selected nav item container height. |
 | `bottomNavScanSize` | 58dp | Scan FAB visual size. |
 | `bottomNavScanIconSize` | 25dp | Scan FAB visible icon size. |
-| `settingsProIconContainer` | 48dp | Settings Pro row icon container. |
 | `signaturePreviewWidth` | 100dp | Saved signature preview width. |
 | `signaturePreviewHeight` | 64dp | Saved signature preview height. |
 

@@ -382,10 +382,13 @@ Rules:
   default resting border. Folder cards use the same surface-separation
   contract. Selected and accessibility-focused states retain structural
   borders.
-- Settings uses the same canvas/card contract: grouped settings sections are
-  white cards on the global canvas, while ordinary leading icons sit in compact
-  neutral canvas-colored containers with `textSub` tint. Keep Pro and danger
-  icon pairs semantic rather than forcing them into the neutral treatment.
+- **Supersedes, 2026-09-10 (Design Consistency Slice 13):** Settings uses the
+  Foldery group contract, not white outlined cards. Grouped sections and the
+  Pro card sit on the tonal `surfaceLow` surface with no outline; dividers are
+  hairline `borderSoft`. Ordinary leading icons are plain `iconSecondary` icons
+  in a 36dp slot with no visible container. Only the Pro card keeps its
+  semantic `secondary` icon pair; a row icon never borrows it, whatever the
+  glyph.
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
   roles from the Quiet Professional palette; do not swap surface roles
   locally in components to tune one screen in isolation.
@@ -910,9 +913,14 @@ Settings:
 - The root Settings screen is a calm grouped-card menu without visible external
   section headers: Free users may see one Pro card, followed by Documents,
   Privacy & Security, Data & Backup, Appearance and About BeamDocs. Group cards
-  use a quiet surface, subtle border and `BeamRadius.lg`, with no resting shadow.
-- Settings row icons use the existing 42dp neutral container with a visible 28dp
-  icon; the version row remains icon-free. Dividers align after that container.
+  use the tonal `surfaceLow` surface and `BeamRadius.lg`, with no outline and no
+  resting shadow.
+- **Supersedes, 2026-09-10 (Design Consistency Slice 13):** Settings row icons
+  are plain 24dp icons in a 36dp slot, not a 42dp container; dividers align
+  after that slot. The app version is secondary information: a caption under the
+  trust footer, not a row in About BeamDocs.
+- Settings subpages (Privacy, Data & Backup, Signature) share one top bar: back
+  arrow and title on the screen canvas, owned by `SettingsSubpageTopBar`.
 - Document-specific tools open sub-screens instead of overloading the main
   Settings page.
 - Privacy/security and backup controls should use plain language and avoid

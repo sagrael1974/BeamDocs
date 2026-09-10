@@ -859,6 +859,10 @@ urządzeniu (33/33, punkt 64); QA urządzeniowe (punkty 65–71) zdane
 **Done when:** Settings matches the other screens, without redoing the closed IA
 work and without implementing monetization.
 
+**Zaimplementowany 2026-09-10** na `codex/design-slice13-settings`; raport w
+§26. Rafael zatwierdził zakres z wersją jako podpisem pod stopką. QA
+urządzeniowe (punkty 72–78) zdane 2026-09-10.
+
 ### Slice 14 — messages, menus and clean-up
 
 - Unify menus, snackbars, sheets and dialogs through the shared tokens.
@@ -2674,3 +2678,108 @@ dokumentację) i zgłosił: „qa wszystko ok”.
     terminie czyta stan i pełną datę.
 71. Brak przypomnień: brak paska; usunięcie ostatniego przypomnienia chowa
     pasek.
+
+## 26. Raport wykonania — Slice 13 (Ustawienia), 2026-09-10
+
+Zakres zatwierdzony przez Rafaela („zatwierdzam”), z wersją jako podpisem pod
+stopką. Implementacja na `codex/design-slice13-settings`, baza `8710383b`.
+
+### Stan zastany
+
+- Grupy były białymi kartami z cienką ramką; Foldery po Slice 11 mają grupy na
+  tonalnym `surfaceLow` bez ramki i cienkie dzielniki `borderSoft`.
+- Karta Pro miała bursztynową ramkę 1 dp i kontener ikony 48 dp.
+- Ikony wierszy siedziały w kontenerze 42 dp; wiersz „Nazywanie” (ikona
+  `Sparkle`) dostawał kolory Pro przez porównanie ikony, choć nazywanie nie
+  jest funkcją Pro.
+- Wersja była zwykłym wierszem w karcie „O aplikacji”.
+- Trzy podstrony budowały własne paski; pasek Prywatności miał kolor
+  powierzchni Material zamiast tła ekranu.
+- `SettingsSharedComponents.kt` miał 856 linii przy limicie 400.
+
+### Wykonano
+
+- [x] Osobny commit bez zmiany zachowania: karta Pro, wiersz z kartą sekcji i
+  arkusze motywu/języka wydzielone do `SettingsProCard.kt`,
+  `SettingsGroupedRow.kt`, `SettingsSelectionSheets.kt`; tekst przeniesiony
+  skryptem, nie przepisany. Martwy `SettingsSmallAction` (bez wywołań)
+  usunięty. `SettingsCopyContractTest` czyta regułę wiersza z przełącznikiem z
+  pliku, który ją posiada.
+- [x] Karta sekcji: `surfaceLow`, bez ramki. Dzielniki: `borderHairline`,
+  `borderSoft`.
+- [x] Ikony wierszy: zwykła ikona 24 dp w slocie 36 dp (`settingsRowIconContainer`
+  42 → 36 dp), kolor `iconSecondary`; usunięte specjalne kolory Pro dla
+  `Sparkle`.
+- [x] Karta Pro: `surfaceLow`, bez ramki, kontener ikony 36 dp z parą
+  `secondary`. Tekst, wypełniony przycisk, klik i warunek widoczności bez
+  zmian. Usunięte `proBorder`, `settingsProIconContainer`,
+  `settingsProIconRadius`.
+- [x] Wersja: podpis `labelSmall` pod stopką zaufania, dwa zlokalizowane teksty
+  w `FlowRow`, jeden węzeł dostępności. Karta „O aplikacji”: polityka
+  prywatności i ocena.
+- [x] `SettingsSubpageTopBar` — jeden pasek dla Prywatności, Backupu i Podpisu.
+  Prywatność: nagłówek `BeamType.sectionHeader` zamiast `headlineSmall`, dolny
+  odstęp jak na pozostałych podstronach, uprzątnięte nieużywane importy.
+  Notatka o prywatności podpisu w grupie.
+- [x] Dokumentacja: `BeamDocs_UI_System.md` — dwa wpisy supersedes
+  2026-09-10 (kontrakt grup, ikona w slocie, wersja jako podpis, wspólny pasek);
+  `BeamDocs_Project_Memory.md` — wpis o Slice 13; tabela tokenów bez
+  `settingsProIconContainer`.
+
+Nie ruszone: IA ekranu głównego, kolejność i treść wierszy, billing i bramki
+Pro, arkusze motywu/języka/nazywania (Slice 14), wejście podpisu (17), welcome
+(18), rozwijanie backupu (19), klucze tekstów.
+
+### Weryfikacja
+
+- PASS: `:feature:settings:compileDebugKotlin`, `:app:compileDebugKotlin`.
+- PASS (JUnit XML): `:feature:settings:testDebugUnitTest` 60/60, w tym
+  `SettingsCopyContractTest` 8/8, po wydzieleniu i po zmianach wizualnych.
+- PASS: `codex_check.ps1 -Mode kotlin`, exit 0 — 25 zadań
+  `compileDebugAndroidTestKotlin`, 26 zadań `testDebugUnitTest`.
+  `ModuleDependencyDirectionTest` 22/22, `RawDimensionRatchetTest` 2/2,
+  `ColorMigrationGuardTest` 4/4, `StringResourceContractTest` 6/6,
+  `CrossModuleStringOwnershipTest` 4/4.
+- PASS: `codex_check.ps1 -Mode ui` (Android lint), exit 0.
+- PASS: `codex_check.ps1 -Mode docs`, exit 0.
+- PASS: `git diff --check`; brak odwołań do usuniętych symboli
+  (`proBorder`, `settingsProIconContainer`, `settingsProIconRadius`,
+  `SettingsSmallAction`) poza historycznym planem.
+- Rozmiar: największy dotknięty plik `SettingsScreen.kt` ma 308 linii;
+  `SettingsSharedComponents.kt` spadł z 856 do 130.
+- Nie uruchomione: testy Compose (moduł ich nie ma) i QA urządzeniowe —
+  `adb devices` nie pokazał telefonu.
+
+### Ryzyka
+
+- Jasny motyw: `surfaceLow` (`#F0F3F7`) na tle `#F5F7FA` to bardzo słaby
+  kontrast powierzchni — ten sam co w grupach Folderów. Grupowanie niosą
+  odstępy między kartami; czy to wystarcza na Ustawieniach, ocenia QA.
+- Moduł `:feature:settings` nie ma testów Compose; wygląd sprawdza tylko QA.
+
+### QA urządzeniowe — zdane 2026-09-10
+
+Rafael sprawdził punkty 72–78 na A065 (Android 16) na buildzie `d44219f8`
+zainstalowanym przez `:app:installDebug` i zgłosił: „QA w porządku”. Przed
+tym własny podgląd agenta (ciemny motyw, DE, Free, 100%): grupy, ikony, karta
+„O aplikacji” i podpis wersji zgodne z opisem. Obserwacja bez zmiany: pełnej
+szerokości wypełniony przycisk Pro pozostaje najmocniejszym elementem przy
+wąskim ekranie — przycisk jest poza zakresem tego slice’a (§1).
+
+Wariant Free przez przełącznik QA Pro (debug).
+
+72. Ustawienia, jasny i ciemny motyw, Free: karta Pro i grupy na tej samej
+    tonalnej powierzchni bez ramek; grupy wyraźnie oddzielone; karta Pro nie
+    dominuje, a jej tekst i przycisk są jak wcześniej; klik otwiera ten sam ekran.
+73. Pro: brak karty Pro, pierwsza grupa „Dokumenty”.
+74. Ikony wierszy bez kontenera, wyrównane; dzielniki zaczynają się pod
+    tytułem; ikona „Nazywanie” neutralna, nie w kolorach Pro.
+75. Wersja pod stopką zaufania, drugorzędna; karta „O aplikacji” ma dwa
+    wiersze. TalkBack czyta wersję jako jedną linię.
+76. PL i DE przy 200% i ~320 dp: podpis wersji zawija się bez ucięcia; karta
+    Pro i wiersze bez ucięć (wiersze bez ikon przy 200% jak wcześniej).
+77. Podstrony Prywatność, Dane i kopia, Mój podpis: jednakowy pasek na tle
+    ekranu, strzałka wstecz działa; ostatni element nie chowa się pod dolnym
+    paskiem.
+78. Mój podpis: notatka o prywatności w grupie; dodawanie, zamiana i usuwanie
+    podpisu działają jak wcześniej.

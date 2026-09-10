@@ -920,6 +920,13 @@ Current product decisions:
   with the state and full date in the pill's accessibility text. The compact
   due date keeps its existing form, including the two-digit year for another
   year; that is recorded, not changed.
+- Settings matches Foldery as of 2026-09-10 (Design Slice 13), without
+  reopening the root IA. Groups and the Pro card share the tonal `surfaceLow`
+  surface with no outline, row icons are plain, and the three subpages share one
+  back-arrow top bar on the canvas. The Pro card changed appearance only - its
+  copy, filled action and behaviour are untouched. The build line is no longer a
+  row in the About group; it is a caption under the trust footer, and About
+  keeps the privacy policy and store rating.
 - The due-date screen renders the shared document card instead of a bespoke flat
   row, with the menu narrowed to the two due-date actions. The narrowing is not
   cosmetic: the other card actions resolve on `DocumentsRoute`, which that screen
