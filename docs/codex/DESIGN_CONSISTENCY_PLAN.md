@@ -752,8 +752,8 @@ urządzeniowe w §10.
 **Done when:** tests cover both directions, missing values, invalid values and
 ties; the visible group header matches the actual ordering.
 
-**Wykonany 2026-09-10** na `codex/design-slice8-date-sorting`; raport i otwarte
-kryteria urządzeniowe (punkty 41–46) w §22.
+**Wykonany 2026-09-10** na `codex/design-slice8-date-sorting`; raport w §22,
+QA urządzeniowe (punkty 41–47) zdane 2026-09-10.
 
 ### Slice 9 — search
 
@@ -2289,7 +2289,7 @@ i format dat, brak grupowania miesiącami.
   dotyczy dziś grup Folderów i Przypomnień, więc to decyzja o wspólnym
   komponencie, nie o tym slice — do rozstrzygnięcia osobno.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-10
 
 41. Lista dokumentów lub folderu, „Data dokumentu: od najnowszych" i „od
     najstarszych": dokumenty bez daty na końcu w obu kierunkach, pod nagłówkiem
@@ -2308,3 +2308,8 @@ i format dat, brak grupowania miesiącami.
 47. Widok „Ostatnie" przy sortowaniu wg daty dokumentu: gdy najnowszy dokument
     nie ma daty, a starszy ma, nagłówka „Bez daty dokumentu" nie ma nad żadnym
     z nich; gdy dokumenty bez daty są najstarsze, nagłówek stoi tylko nad nimi.
+
+Rafael sprawdził punkty 41–47 na urządzeniu po poprawce z recenzji
+(`8976203e`) i zgłosił: „wszystko pasuje w QA". Ryzyko wielokropka w
+`BeamSubsectionHeader` przy 200% (punkt 45) nie zostało zgłoszone jako defekt;
+decyzja o wspólnym komponencie pozostaje osobna.
