@@ -3,9 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -13,6 +11,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
@@ -87,47 +86,18 @@ internal fun PostScanSessionDiscardDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(
-                    if (isImport) {
-                        R.string.post_scan_discard_import_title
-                    } else {
-                        R.string.post_scan_discard_title
-                    }
-                )
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(
-                    if (isImport) {
-                        R.string.post_scan_discard_import_body
-                    } else {
-                        R.string.post_scan_discard_body
-                    }
-                )
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm, enabled = !isDiscarding) {
-                Text(
-                    text = stringResource(
-                        if (isImport) {
-                            R.string.post_scan_discard_import_confirm
-                        } else {
-                            R.string.post_scan_discard_confirm
-                        }
-                    )
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
-            }
-        }
+    BeamDestructiveConfirmDialog(
+        title = stringResource(
+            if (isImport) R.string.post_scan_discard_import_title else R.string.post_scan_discard_title
+        ),
+        message = stringResource(
+            if (isImport) R.string.post_scan_discard_import_body else R.string.post_scan_discard_body
+        ),
+        confirmLabel = stringResource(
+            if (isImport) R.string.post_scan_discard_import_confirm else R.string.post_scan_discard_confirm
+        ),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        confirmEnabled = !isDiscarding
     )
 }

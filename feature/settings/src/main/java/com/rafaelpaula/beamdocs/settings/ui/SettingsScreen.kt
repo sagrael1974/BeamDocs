@@ -18,6 +18,8 @@ import androidx.core.os.LocaleListCompat
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
@@ -190,20 +192,14 @@ private fun ScreenshotPermissionConsentDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    BeamDialog(
+        title = stringResource(R.string.screenshots_allowed_dialog_title),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.screenshots_allowed_dialog_title)) },
-        text = { Text(stringResource(R.string.screenshots_allowed_dialog_message)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.screenshots_allowed_dialog_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        message = stringResource(R.string.screenshots_allowed_dialog_message),
+        confirm = BeamDialogAction(
+            label = stringResource(R.string.screenshots_allowed_dialog_confirm),
+            onClick = onConfirm
+        )
     )
 }
 
