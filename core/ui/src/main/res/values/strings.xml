@@ -16,8 +16,6 @@
     <string name="documents_header">Documents</string>
 
     <!-- Document Messages -->
-    <string name="scan_ready_to_review">Scan ready to review</string>
-    <string name="import_ready_to_review">PDF ready to review</string>
 
     <!-- Document Detail -->
     <string name="detail_title">Details</string>
