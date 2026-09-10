@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
@@ -59,7 +60,7 @@ fun SignatureSettingsScreen(
     val requestSignatureSource = { showSignatureSourceSheet = true }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { BeamSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             SettingsSubpageTopBar(

@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
@@ -56,7 +57,7 @@ internal fun SettingsScreen(
 
     Scaffold(
         topBar = { SettingsTopBar() },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { BeamSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         BeamAdaptiveContent(

@@ -36,7 +36,7 @@ class SharedSurfaceOwnershipTest {
 
         assertTrue(
             "Overlays must go through BeamBottomSheet, BeamDialog, " +
-                "BeamDestructiveConfirmDialog or BeamDropdownMenu: $strays",
+                "BeamDestructiveConfirmDialog, BeamDropdownMenu or BeamSnackbarHost: $strays",
             strays.isEmpty()
         )
     }
@@ -100,6 +100,7 @@ class SharedSurfaceOwnershipTest {
         private const val DialogFrameOwner = "$Components/BeamDialogFrame.kt"
         private const val DialogOwner = "$Components/BeamDialog.kt"
         private const val DestructiveDialogOwner = "$Components/BeamDestructiveConfirmDialog.kt"
+        private const val SnackbarOwner = "$Components/BeamSnackbarHost.kt"
 
         /**
          * The date and time pickers keep their own container: the calendar grid
@@ -118,7 +119,9 @@ class SharedSurfaceOwnershipTest {
             "BasicAlertDialog" to setOf(ReminderPickers),
             "DatePickerDialog" to emptySet(),
             "Dialog" to setOf(DialogFrameOwner, SignatureCanvas),
-            "DropdownMenu" to setOf("$Components/BeamMenuRow.kt")
+            "DropdownMenu" to setOf("$Components/BeamMenuRow.kt"),
+            "SnackbarHost" to setOf(SnackbarOwner),
+            "Snackbar" to setOf(SnackbarOwner)
         )
 
         private val ProductionRoots = listOf("app", "core", "data", "domain", "feature", "ui")
