@@ -1,10 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,15 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
 import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
-import com.rafaelpaula.beamdocs.documents.ui.list.components.TopLevelInlineSearchRow
+import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineDocumentSearchRow
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
 
 /** No documents yet: header, inline search and the welcome hero. */
@@ -50,7 +45,7 @@ internal fun HomeEmptyDashboard(
             selectionCount = data.selectedIds.size,
             onClearSelection = callbacks.onClearSelection
         )
-        HomeInlineSearchRow(search = search)
+        InlineDocumentSearchRow(search = search)
         AnimatedVisibility(
             visible = heroVisible,
             modifier = Modifier.weight(1f),
@@ -96,7 +91,7 @@ internal fun HomeSingleDocumentDashboard(
             )
         }
         item {
-            HomeInlineSearchRow(
+            InlineDocumentSearchRow(
                 search = search,
                 modifier = Modifier.padding(top = HOME_HEADER_TO_RECENT_SECTION_SPACING)
             )
@@ -148,7 +143,7 @@ internal fun HomePopulatedDashboard(
             callbacks = callbacks,
             importAction = importAction
         )
-        HomeInlineSearchRow(search = search)
+        InlineDocumentSearchRow(search = search)
         data.nextReminder?.let { next ->
             HomeReminderSummaryBar(
                 activeCount = data.activeReminderCount,
@@ -187,29 +182,6 @@ private fun HomeDashboardTopBar(
         importPdfEnabled = importAction.enabled,
         onImportPdfClick = importAction.onClick
     )
-}
-
-@Composable
-private fun HomeInlineSearchRow(
-    search: InlineSearchBinding,
-    modifier: Modifier = Modifier
-) {
-    AnimatedVisibility(
-        visible = search.state.expanded || search.query.isNotBlank(),
-        modifier = modifier,
-        enter = fadeIn(animationSpec = BeamMotion.fast()) +
-            expandVertically(animationSpec = BeamMotion.fast()),
-        exit = fadeOut(animationSpec = BeamMotion.fast()) +
-            shrinkVertically(animationSpec = BeamMotion.fast())
-    ) {
-        TopLevelInlineSearchRow(
-            query = search.query,
-            placeholder = stringResource(R.string.search_documents_pro),
-            openRequestVersion = search.state.openRequestVersion,
-            onQueryChange = search.onQueryChange,
-            onFocusChanged = search.onFocusChanged
-        )
-    }
 }
 
 private fun homeRecentLayout(

@@ -289,7 +289,11 @@ internal fun DocumentsScreenBinding.homeSearchBinding(
         state = state.homeSearch,
         onOpen = state::openHomeSearch,
         onQueryChange = { callbacks.onAction(DocumentsAction.SearchQueryChanged(it)) },
-        onFocusChanged = state::setHomeSearchFocused
+        onFocusChanged = state::setHomeSearchFocused,
+        onClose = {
+            state.collapseHomeSearch()
+            callbacks.onAction(DocumentsAction.SearchQueryChanged(""))
+        }
     )
 
 internal fun DocumentsScreenBinding.favoritesSearchBinding(
@@ -300,5 +304,9 @@ internal fun DocumentsScreenBinding.favoritesSearchBinding(
         state = state.favoritesSearch,
         onOpen = state::openFavoritesSearch,
         onQueryChange = { callbacks.onAction(DocumentsAction.SearchQueryChanged(it)) },
-        onFocusChanged = state::setFavoritesSearchFocused
+        onFocusChanged = state::setFavoritesSearchFocused,
+        onClose = {
+            state.collapseFavoritesSearch()
+            callbacks.onAction(DocumentsAction.SearchQueryChanged(""))
+        }
     )

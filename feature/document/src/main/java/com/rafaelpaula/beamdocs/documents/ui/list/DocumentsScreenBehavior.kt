@@ -3,8 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalFocusManager
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineSearchBackHandler
 
 /** Route-driven side effects of the documents screen: bulk move, filter entry and root reporting. */
 @Composable
@@ -40,8 +40,9 @@ internal fun DocumentsScreenEffects(
 }
 
 /**
- * Back behaviour of the documents screen, in the order the surfaces unwind: search focus, search
- * field, search mode, selection, then the drill-down or the route back target.
+ * Back behaviour of the documents screen, in the order the surfaces unwind: the inline search
+ * field (its focus, then the field), search mode, selection, then the drill-down or the route
+ * back target.
  */
 @Composable
 internal fun DocumentsScreenBackHandlers(
@@ -49,35 +50,25 @@ internal fun DocumentsScreenBackHandlers(
     modes: DocumentsScreenModes,
     state: DocumentsScreenState
 ) {
-    val focusManager = LocalFocusManager.current
-    val searchQuery = binding.filters.searchQuery
     val onAction = binding.callbacks.onAction
 
-    BackHandler(enabled = modes.isHomeRoot && state.homeSearch.focused) {
-        focusManager.clearFocus()
-    }
+    val homeSearch = binding.homeSearchBinding(state)
+    InlineSearchBackHandler(
+        enabled = modes.isHomeRoot,
+        focused = homeSearch.state.focused,
+        expanded = homeSearch.state.expanded,
+        query = homeSearch.query,
+        onClose = homeSearch.onClose
+    )
 
-    BackHandler(
-        enabled = modes.isHomeRoot &&
-            !state.homeSearch.focused &&
-            (state.homeSearch.expanded || searchQuery.isNotBlank())
-    ) {
-        state.collapseHomeSearch()
-        onAction(DocumentsAction.SearchQueryChanged(""))
-    }
-
-    BackHandler(enabled = modes.isFavoritesRoot && state.favoritesSearch.focused) {
-        focusManager.clearFocus()
-    }
-
-    BackHandler(
-        enabled = modes.isFavoritesRoot &&
-            !state.favoritesSearch.focused &&
-            (state.favoritesSearch.expanded || searchQuery.isNotBlank())
-    ) {
-        state.collapseFavoritesSearch()
-        onAction(DocumentsAction.SearchQueryChanged(""))
-    }
+    val favoritesSearch = binding.favoritesSearchBinding(state)
+    InlineSearchBackHandler(
+        enabled = modes.isFavoritesRoot,
+        focused = favoritesSearch.state.focused,
+        expanded = favoritesSearch.state.expanded,
+        query = favoritesSearch.query,
+        onClose = favoritesSearch.onClose
+    )
 
     BackHandler(enabled = state.isSearchMode) {
         state.isSearchMode = false

@@ -50,7 +50,8 @@ internal fun InlineDocumentSearchRow(
             placeholder = stringResource(R.string.search_documents_pro),
             openRequestVersion = search.state.openRequestVersion,
             onQueryChange = search.onQueryChange,
-            onFocusChanged = search.onFocusChanged
+            onFocusChanged = search.onFocusChanged,
+            onClose = search.onClose
         )
     }
 }

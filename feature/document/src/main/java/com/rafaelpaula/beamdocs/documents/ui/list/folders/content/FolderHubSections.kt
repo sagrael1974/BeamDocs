@@ -62,6 +62,7 @@ internal fun LazyListScope.folderHubSections(
                 interaction.showCreateFolderSheet.value = true
             },
             onSearchQueryChange = actions.onSearchQueryChange,
+            onSearchClose = { interaction.closeSearch(actions.onSearchQueryChange) },
             onSearchFieldFocusChanged = { interaction.searchFieldFocused.value = it }
         )
     }

@@ -152,6 +152,7 @@
     <string name="cd_document_selected">Zaznaczony</string>
     <string name="cd_paywall_close">Zamknij ekran subskrypcji</string>
     <string name="cd_search_clear">Wyczyść wyszukiwanie</string>
+    <string name="cd_search_close">Zamknij wyszukiwanie</string>
     <string name="cd_signature_preview">Podgląd podpisu</string>
 
     <!-- Settings -->

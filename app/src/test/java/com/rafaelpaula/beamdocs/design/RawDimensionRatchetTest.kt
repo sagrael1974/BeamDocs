@@ -94,6 +94,10 @@ class RawDimensionRatchetTest {
         /**
          * Lower this whenever a slice removes literals. Never raise it.
          *
+         * 97 - Slice 9 unified the search fields: the inline field's fixed 40dp
+         * row and 40dp clear button became `BeamUi.searchFieldMinHeight` and the
+         * 48dp touch target.
+         *
          * 121 - the adaptive shortcut slice dropped the two chip width caps that
          * fought FlowRow, and the folder icon tile plus the row divider inset now
          * read BeamUi.folderRowIconContainer.
@@ -118,7 +122,7 @@ class RawDimensionRatchetTest {
          * what is left of that appearance reads BeamUi through
          * `PdfWorkspaceMetrics`.
          */
-        private const val MaxRawDimensionLiterals = 99
+        private const val MaxRawDimensionLiterals = 97
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

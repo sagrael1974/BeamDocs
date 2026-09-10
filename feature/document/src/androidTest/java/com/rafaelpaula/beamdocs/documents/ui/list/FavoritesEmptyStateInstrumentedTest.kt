@@ -59,7 +59,8 @@ class FavoritesEmptyStateInstrumentedTest {
                     state = InlineSearchState(),
                     onOpen = {},
                     onQueryChange = {},
-                    onFocusChanged = {}
+                    onFocusChanged = {},
+                    onClose = {}
                 ),
                 filters = DocumentsFilterBinding(
                     searchQuery = "",

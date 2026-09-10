@@ -103,7 +103,9 @@ internal data class InlineSearchBinding(
     val state: InlineSearchState,
     val onOpen: () -> Unit,
     val onQueryChange: (String) -> Unit,
-    val onFocusChanged: (Boolean) -> Unit
+    val onFocusChanged: (Boolean) -> Unit,
+    /** Collapses the field and clears the query; the close arrow and Back both run it. */
+    val onClose: () -> Unit
 )
 
 /** Header toolbar above the plain document list. */
