@@ -839,7 +839,8 @@ card and in the reminder list.
 **Zaimplementowany 2026-09-10** na `codex/design-slice12-reminders`; raport w
 §25. Rafael wybrał wariant A: licznik i najpilniejszy termin z tego samego
 zbioru co pełna lista (z „Później”). Test instrumentalny przeszedł na
-urządzeniu (33/33, punkt 64); QA urządzeniowe (punkty 65–71) otwarte.
+urządzeniu (33/33, punkt 64); QA urządzeniowe (punkty 65–71) zdane
+2026-09-10.
 
 ### Slice 13 — Settings
 
@@ -2648,7 +2649,11 @@ nowo wprowadzone DD.MM.RR.
 - Przypadek z pigułką na wąskiej karcie i przy 200% sprawdza test
   instrumentalny; wygląd dwulinijkowej pigułki ocenia QA.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-10
+
+Rafael sprawdził punkty 65–71 na urządzeniu na buildzie z kodem `d9907fa0`
+(zainstalowanym przez `:app:installDebug`; `33ab5ef6` zmienia tylko test i
+dokumentację) i zgłosił: „qa wszystko ok”.
 
 64. **Zdane 2026-09-10:** `connectedDebugAndroidTest` `:feature:document` na
     A065 (Android 16): 33/33 według JUnit XML, w tym
