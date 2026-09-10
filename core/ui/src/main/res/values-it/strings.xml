@@ -22,7 +22,7 @@
     <string name="delete">Elimina</string>
     <string name="action_delete">Elimina</string>
 
-    <string name="recent_documents">Documenti recenti</string>
+    <string name="recent_documents">Aggiunti di recente</string>
     <string name="all_documents">Tutti</string>
     <string name="search_documents_pro">Cerca documenti</string>
     <string name="bottom_nav_home">Inizio</string>
@@ -56,6 +56,7 @@
     <string name="document_date">del %1$s</string>
     <string name="sort_document_date_desc">Data del documento: più recente prima</string>
     <string name="sort_document_date_asc">Data del documento: meno recente prima</string>
+    <string name="sort_group_without_document_date">Senza data del documento</string>
     <plurals name="page_count">
         <item quantity="one">%d pagina</item>
         <item quantity="other">%d pagine</item>
@@ -157,8 +158,8 @@
 
     <!-- Sorting -->
     <string name="sort_title">Ordina documenti</string>
-    <string name="sort_date_desc">Data (Recenti)</string>
-    <string name="sort_date_asc">Data (Meno recenti)</string>
+    <string name="sort_date_desc">Data di aggiunta: più recente prima</string>
+    <string name="sort_date_asc">Data di aggiunta: meno recente prima</string>
     <string name="sort_name_asc">Nome (A-Z)</string>
     <string name="sort_name_desc">Nome (Z-A)</string>
     <string name="sort_page_count">Numero di pagine</string>

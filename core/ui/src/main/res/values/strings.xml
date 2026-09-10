@@ -41,7 +41,7 @@
     <string name="delete">Delete</string>
     <string name="action_delete">Delete</string>
 
-    <string name="recent_documents">Recent Documents</string>
+    <string name="recent_documents">Recently added</string>
     <string name="all_documents">All Documents</string>
     <string name="view_all">View All</string>
     <string name="reminders_screen_title">Reminders</string>
@@ -66,6 +66,7 @@
     <string name="document_date">Dated %1$s</string>
     <string name="sort_document_date_desc">Document date: newest first</string>
     <string name="sort_document_date_asc">Document date: oldest first</string>
+    <string name="sort_group_without_document_date">No document date</string>
     <plurals name="page_count">
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
@@ -179,8 +180,8 @@
 
     <!-- Sorting -->
     <string name="sort_title">Sort documents</string>
-    <string name="sort_date_desc">Date (Newest)</string>
-    <string name="sort_date_asc">Date (Oldest)</string>
+    <string name="sort_date_desc">Date added: newest first</string>
+    <string name="sort_date_asc">Date added: oldest first</string>
     <string name="sort_name_asc">Name (A-Z)</string>
     <string name="sort_name_desc">Name (Z-A)</string>
     <string name="sort_page_count">Page Count</string>

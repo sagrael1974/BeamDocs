@@ -1101,10 +1101,18 @@ Home:
 - Current production uses a vertical recent-document list, not a carousel.
   Document cards use the same `HomeDocumentCard` visual contract as Ulubione
   and Foldery/search lists.
-- Populated Start keeps the document list direct: no `Ostatnie dokumenty`
-  section heading and no in-content `Szybkie akcje` module. Scan remains the
-  separate shell action, while Import PDF stays discoverable in the top action
-  pill and empty Start CTA.
+- Populated Start keeps the document list direct: no in-content `Szybkie akcje`
+  module. **Supersedes, 2026-09-10 (Design Consistency Slice 8):** the recent
+  list carries the section heading `Ostatnio dodane` (`recent_documents`), which
+  names its existing order by date added. The earlier "no `Ostatnie dokumenty`
+  heading" claim was stale: `RecentDocumentsSection` already drew one. Scan
+  remains the separate shell action, while Import PDF stays discoverable in the
+  top action pill and empty Start CTA.
+- Sorting by document date puts every missing or invalid document date last,
+  in both directions, under the list heading `Bez daty dokumentu`; that group
+  and equal dates read newest added first, then by id. Sorting by date added is
+  labelled as such (`Data dodania: …`). Folder sorting is a separate rule and
+  unchanged. Owner: `DocumentsListStreams.sortedFor`.
 - Start supports the same saved-document management basics as the other list
   surfaces: tap opens, long-press enters multi-select, and the three-dot menu
   opens per-document actions.

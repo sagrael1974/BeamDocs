@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -30,15 +31,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSubsectionHeader
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -55,6 +60,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListPresentation
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
+import com.rafaelpaula.beamdocs.documents.ui.list.undatedGroupStartIndex
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
@@ -116,6 +122,16 @@ internal fun DocumentsList(
         return
     }
 
+    val undatedGroupStart = remember(documents, filters.sortOrder) {
+        documents.undatedGroupStartIndex(filters.sortOrder)
+    }
+    val cards = DocumentListCards(
+        selectedIds = selectedIds,
+        callbacks = callbacks,
+        remindersByDocumentId = remindersByDocumentId,
+        presentation = presentation
+    )
+
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = layout.listState,
@@ -130,34 +146,19 @@ internal fun DocumentsList(
             ),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
-            items(documents, key = { it.id }) { doc ->
-                val isSelected = selectedIds.contains(doc.id)
-                HomeDocumentCard(
-                    document = doc,
-                    callbacks = DocumentCardCallbacks(
-                        onClick = {
-                            if (selectedIds.isNotEmpty()) {
-                                onAction(DocumentsAction.ToggleSelection(doc.id))
-                            } else {
-                                onAction(DocumentsAction.DocumentClick(doc))
-                            }
-                        },
-                        onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
-                        onAction = onAction,
-                        onMenuExpandedChange = callbacks.onDocumentMenuExpandedChange,
-                        onPressStart = { callbacks.onDocumentPressStart(doc) },
-                        thumbnails = callbacks.thumbnails
-                    ),
-                    selection = DocumentCardSelection(
-                        isSelected = isSelected,
-                        isSelectionMode = selectedIds.isNotEmpty()
-                    ),
-                    reminder = remindersByDocumentId[doc.id],
-                    presentation = presentation.card,
-                    modifier = Modifier
-                        .testTag(DocumentListTestTags.card(doc.id))
-                        .animateItem()
-                )
+            documentCards(documents.subList(0, undatedGroupStart ?: documents.size), cards)
+            if (undatedGroupStart != null) {
+                item(key = UndatedGroupHeaderKey) {
+                    BeamSubsectionHeader(
+                        title = stringResource(R.string.sort_group_without_document_date),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = BeamUi.space8)
+                            .semantics { heading() }
+                            .animateItem()
+                    )
+                }
+                documentCards(documents.subList(undatedGroupStart, documents.size), cards)
             }
 
             if (documents.isNotEmpty() && presentation.showNextStepHint) {
@@ -185,6 +186,52 @@ internal fun DocumentsList(
                 }
             }
         }
+    }
+}
+
+private const val UndatedGroupHeaderKey = "undated_document_group_header"
+
+/** What every card of [DocumentsList] shares, so both date groups emit their cards the same way. */
+private class DocumentListCards(
+    val selectedIds: Set<Long>,
+    val callbacks: DocumentsListCallbacks,
+    val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
+    val presentation: DocumentsListPresentation
+)
+
+@OptIn(ExperimentalFoundationApi::class)
+private fun LazyListScope.documentCards(documents: List<DocumentUiModel>, cards: DocumentListCards) {
+    val selectedIds = cards.selectedIds
+    val callbacks = cards.callbacks
+    val onAction = callbacks.onAction
+    items(documents, key = { it.id }) { doc ->
+        val isSelected = selectedIds.contains(doc.id)
+        HomeDocumentCard(
+            document = doc,
+            callbacks = DocumentCardCallbacks(
+                onClick = {
+                    if (selectedIds.isNotEmpty()) {
+                        onAction(DocumentsAction.ToggleSelection(doc.id))
+                    } else {
+                        onAction(DocumentsAction.DocumentClick(doc))
+                    }
+                },
+                onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
+                onAction = onAction,
+                onMenuExpandedChange = callbacks.onDocumentMenuExpandedChange,
+                onPressStart = { callbacks.onDocumentPressStart(doc) },
+                thumbnails = callbacks.thumbnails
+            ),
+            selection = DocumentCardSelection(
+                isSelected = isSelected,
+                isSelectionMode = selectedIds.isNotEmpty()
+            ),
+            reminder = cards.remindersByDocumentId[doc.id],
+            presentation = cards.presentation.card,
+            modifier = Modifier
+                .testTag(DocumentListTestTags.card(doc.id))
+                .animateItem()
+        )
     }
 }
 

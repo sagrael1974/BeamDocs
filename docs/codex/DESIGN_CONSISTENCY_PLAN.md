@@ -752,6 +752,9 @@ urządzeniowe w §10.
 **Done when:** tests cover both directions, missing values, invalid values and
 ties; the visible group header matches the actual ordering.
 
+**Wykonany 2026-09-10** na `codex/design-slice8-date-sorting`; raport w §22,
+QA urządzeniowe (punkty 41–47) zdane 2026-09-10.
+
 ### Slice 9 — search
 
 - Unify the active field, clearing the query and closing search.
@@ -2193,3 +2196,120 @@ surowych `.dp` zszedł 105 → 99.
 Rafael sprawdził punkty 37–40 na A065 i zgłosił: „testy qa zdane". Automatyczne
 testy instrumentalne tej gałęzi (`DetailDockLabelsInstrumentedTest`,
 `SignedCopyMarkerInstrumentedTest`) przeszły na tym samym urządzeniu 7/7.
+
+## 22. Raport wykonania — Slice 8 (sortowanie i brak daty dokumentu), 2026-09-10
+
+Zakres zatwierdzony przez Rafaela: reguła sortowania wg daty dokumentu, nagłówek
+grupy bez daty, jednoznaczne etykiety sortowania, nagłówek Start i jedno
+mapowanie etykiet. Implementacja na `codex/design-slice8-date-sorting`, baza
+`5d63cf17`.
+
+### Wykonano
+
+- [x] `sortedFor` dla `DOCUMENT_DATE_*`: dokumenty z datą w wybranym kierunku,
+  brakująca lub niepoprawna data (`invalid`, `2026-02-30`) na końcu **w obu**
+  kierunkach. W grupie bez daty i przy równej dacie: data dodania malejąco,
+  potem id rosnąco. Wcześniej brak daty podstawiał `createdAt`, więc dokument
+  bez daty mieszał się z datowanymi według daty dodania. Każda data jest
+  parsowana raz, nie w komparatorze.
+- [x] Nagłówek „Bez daty dokumentu" na liście. Pozycję liczy
+  `undatedGroupStartIndex`, obok `sortedFor`, na liście **po** filtrach — więc
+  nagłówek stoi nad grupą, którą nazywa. Predykat jest ten sam co w sortowaniu:
+  `formattedDocumentDate` jest `null` dokładnie wtedy, gdy
+  `DocumentDate.parseEpochMillis` odrzuca datę. Gdy nic nie ma daty, nagłówek
+  stoi nad pierwszą kartą.
+- [x] Nagłówek pojawia się na wszystkich trzech powierzchniach, które czytają
+  to sortowanie — lista dokumentów/folderu, Ulubione i wyniki wyszukiwania na
+  Start — bo `sortOrder` jest wspólny dla ViewModelu. Dotarł tam przez
+  `DocumentsFilterBinding`, który wszystkie trzy już przekazują; żadna
+  sygnatura na limicie 8 parametrów nie urosła.
+- [x] Karty listy wydzielone do `LazyListScope.documentCards`, ciało przeniesione
+  bez zmian, żeby `DocumentsList` nie przekroczył 120 linii po podziale na grupy.
+- [x] Nagłówek to istniejący `BeamSubsectionHeader` (ten sam co grupy Folderów
+  i Przypomnień) z `heading()` dla TalkBack.
+- [x] Etykiety: `sort_date_desc`/`sort_date_asc` → „Data dodania: od
+  najnowszych / od najstarszych", `recent_documents` → „Ostatnio dodane",
+  nowy klucz `sort_group_without_document_date`. Osiem lokalizacji, istniejące
+  klucze bez zmian.
+- [x] `SortDialog` czyta `SortOrder.labelRes()`. Mapowanie etykiet było
+  skopiowane w dwóch miejscach (`SortOrderUi.kt` i `SortOption`).
+- [x] `BeamDocs_Project_Memory.md`: `supersedes` dla „Start bez nagłówka
+  `Ostatnie dokumenty`" — `RecentDocumentsSection` i tak rysował nagłówek, więc
+  zapis był nieaktualny — oraz reguła sortowania z właścicielem.
+
+Nie ruszone: `FolderHubSort`, kolejność Start (`getRecentDocuments`), wartości
+i format dat, brak grupowania miesiącami.
+
+### Weryfikacja
+
+- Dowód czerwieni: nowe przypadki uruchomione na starym `sortedFor` — 4 z 5
+  czerwone. Piąty („niepoprawna data liczy się jako brak") przechodził też na
+  starym kodzie, bo testowe `createdAt` są małe i stary klucz i tak spadał na
+  koniec; pozostałe cztery pokrywają ten sam predykat.
+- PASS: `DocumentsListSortingTest` 9/9 (sortowanie w obu kierunkach, brak
+  i niepoprawna data, remisy, pozycja nagłówka dla każdego `SortOrder`),
+  `StringResourceContractTest` 6/6, `:feature:document:compileDebugAndroidTestKotlin`.
+- PASS: `scripts/codex_check.ps1 -Mode kotlin` (architektura i limity rozmiaru,
+  kompilacja wszystkich źródeł testów łącznie z `androidTest`, testy jednostkowe
+  wszystkich modułów, ratchet `.dp` bez zmiany) oraz `-Mode ui` (Android lint),
+  oba exit 0.
+- PASS: `git diff --check`.
+- Testy instrumentalne nie były uruchamiane; wygląd nagłówka niesprawdzony na
+  urządzeniu.
+
+### Poprawka po recenzji Rafaela (2026-09-10, przed zamknięciem)
+
+- [x] **P2: nagłówek mógł objąć dokumenty z datą w widoku „Ostatnie".**
+  `applyQuickFilter(QuickFilter.Recent)` sortuje ponownie według daty dodania
+  **po** `sortedFor`, a `undatedGroupStartIndex` zakładał, że od pierwszego
+  dokumentu bez daty wszystkie dalsze też jej nie mają. Najnowszy dokument bez
+  daty i starszy z datą dostawały wspólny nagłówek „Bez daty dokumentu".
+- Nagłówek wynika teraz z kolejności, którą widać: indeks jest zwracany tylko
+  wtedy, gdy wszystkie pokazane dokumenty bez daty tworzą jeden blok na końcu
+  listy. Kolejność „Ostatnie" (10 najnowszych, od najnowszych) celowo bez
+  zmian — to osobna reguła; kopiowanie wiedzy o niej do listy dałoby drugiego
+  właściciela tej samej polityki. Warunek chroni też przed każdym przyszłym
+  przestawieniem kolejności po sortowaniu.
+- Inne miejsca, które mogłyby przestawić kolejność, sprawdzone: pozostałe
+  szybkie filtry i wyszukiwanie tylko filtrują; sortowanie w
+  `FolderHubSearchStateHolder` dotyczy folderów.
+- Testy łańcucha sortowanie → `Recent` → nagłówek: nowszy dokument bez daty nad
+  starszym z datą (brak nagłówka), dokumenty bez daty nadal na końcu (nagłówek
+  zostaje) oraz lista, w której dokumenty bez daty nie tworzą bloku na końcu.
+  Na kodzie sprzed poprawki 2 z 3 czerwone; trzeci przechodził i ma
+  przechodzić — pilnuje, żeby poprawka nie wyłączyła prawdziwego nagłówka.
+- Weryfikacja poprawki: `DocumentsListSortingTest` 12/12, pełne
+  `codex_check.ps1 -Mode kotlin` i `-Mode ui` exit 0, `git diff --check` czysty.
+  Na urządzeniu niesprawdzone (punkt 47).
+
+### Ryzyka
+
+- `BeamSubsectionHeader` ma `maxLines = 1` z wielokropkiem. Przy 200% na ~320 dp
+  „Bez daty dokumentu" / „Ohne Dokumentdatum" może zostać ucięty. Ten sam limit
+  dotyczy dziś grup Folderów i Przypomnień, więc to decyzja o wspólnym
+  komponencie, nie o tym slice — do rozstrzygnięcia osobno.
+
+### QA urządzeniowe — zdane 2026-09-10
+
+41. Lista dokumentów lub folderu, „Data dokumentu: od najnowszych" i „od
+    najstarszych": dokumenty bez daty na końcu w obu kierunkach, pod nagłówkiem
+    „Bez daty dokumentu". Przy sortowaniu wg daty dodania, nazwy i liczby stron
+    nagłówka nie ma.
+42. Folder, w którym każdy dokument ma datę: brak nagłówka. Folder bez żadnej
+    daty: nagłówek nad pierwszą kartą.
+43. Po wybraniu sortowania wg daty dokumentu: Ulubione i wyszukiwanie na Start
+    pokazują nagłówek przy tej samej grupie.
+44. Okno sortowania PL i DE: „Data dodania: …" wyraźnie różni się od „Data
+    dokumentu: …"; etykieta w nagłówku listy nie jest ucięta.
+45. Start pokazuje „Ostatnio dodane". PL i DE przy 200% na 320 dp: czy nagłówek
+    grupy bez daty dostaje wielokropek (ryzyko wyżej).
+46. Zaznaczanie, menu karty i otwieranie dokumentu w grupie bez daty działają
+    jak w grupie datowanej; TalkBack czyta nagłówek jako nagłówek.
+47. Widok „Ostatnie" przy sortowaniu wg daty dokumentu: gdy najnowszy dokument
+    nie ma daty, a starszy ma, nagłówka „Bez daty dokumentu" nie ma nad żadnym
+    z nich; gdy dokumenty bez daty są najstarsze, nagłówek stoi tylko nad nimi.
+
+Rafael sprawdził punkty 41–47 na urządzeniu po poprawce z recenzji
+(`8976203e`) i zgłosił: „wszystko pasuje w QA". Ryzyko wielokropka w
+`BeamSubsectionHeader` przy 200% (punkt 45) nie zostało zgłoszone jako defekt;
+decyzja o wspólnym komponencie pozostaje osobna.
