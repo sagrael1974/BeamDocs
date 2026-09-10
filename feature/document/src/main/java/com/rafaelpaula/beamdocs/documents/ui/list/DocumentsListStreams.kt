@@ -395,14 +395,20 @@ internal fun List<DocumentItem>.sortedFor(order: SortOrder): List<DocumentItem> 
 
 /**
  * Where the "no document date" header goes: the first undated document of a list ordered by
- * document date, or null when the order does not group them or nothing shown lacks a date.
+ * document date, or null when the order does not group them, nothing shown lacks a date, or the
+ * undated documents shown do not form one trailing block.
  *
- * Reads the list as shown, after filtering. `formattedDocumentDate` is null exactly when
- * [DocumentDate.parseEpochMillis] rejects the date, which is the predicate [sortedFor] groups by.
+ * Reads the list as shown, after filtering, and trusts only that order: a quick filter may re-sort
+ * after [sortedFor] (Recent orders by date added), and a header must never sit above a dated
+ * document. `formattedDocumentDate` is null exactly when [DocumentDate.parseEpochMillis] rejects
+ * the date, which is the predicate [sortedFor] groups by.
  */
 internal fun List<DocumentUiModel>.undatedGroupStartIndex(order: SortOrder): Int? {
     if (order != SortOrder.DOCUMENT_DATE_DESC && order != SortOrder.DOCUMENT_DATE_ASC) return null
-    return indexOfFirst { it.formattedDocumentDate == null }.takeIf { it >= 0 }
+    val start = indexOfFirst { it.formattedDocumentDate == null }
+    if (start < 0) return null
+    val undatedBlockEndsTheList = (start until size).all { this[it].formattedDocumentDate == null }
+    return start.takeIf { undatedBlockEndsTheList }
 }
 
 /**

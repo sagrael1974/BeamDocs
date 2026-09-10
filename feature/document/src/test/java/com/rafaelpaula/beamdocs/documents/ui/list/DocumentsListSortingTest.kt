@@ -98,6 +98,49 @@ class DocumentsListSortingTest {
         assertEquals(0, shown.undatedGroupStartIndex(SortOrder.DOCUMENT_DATE_ASC))
     }
 
+    @Test
+    fun `the Recent view re-sorts by date added, so a newer undated document gets no header over a dated one`() {
+        val newestUndated = document(id = 20L, createdAt = 2_000L, analysisDate = null)
+        val olderDated = document(id = 21L, createdAt = 1_000L, analysisDate = "2026-03-01")
+        val order = SortOrder.DOCUMENT_DATE_DESC
+
+        val shown = applyQuickFilter(
+            documents = listOf(newestUndated, olderDated).sortedFor(order).map(DocumentItem::toUiModel),
+            filter = QuickFilter.Recent,
+            nowMillis = 0L
+        )
+
+        assertEquals(listOf(20L, 21L), shown.map(DocumentUiModel::id))
+        assertNull(shown.undatedGroupStartIndex(order))
+    }
+
+    @Test
+    fun `the Recent view keeps the header when its undated documents still end the list`() {
+        val olderUndated = document(id = 30L, createdAt = 1_000L, analysisDate = null)
+        val newerDated = document(id = 31L, createdAt = 2_000L, analysisDate = "2026-03-01")
+        val order = SortOrder.DOCUMENT_DATE_ASC
+
+        val shown = applyQuickFilter(
+            documents = listOf(olderUndated, newerDated).sortedFor(order).map(DocumentItem::toUiModel),
+            filter = QuickFilter.Recent,
+            nowMillis = 0L
+        )
+
+        assertEquals(listOf(31L, 30L), shown.map(DocumentUiModel::id))
+        assertEquals(1, shown.undatedGroupStartIndex(order))
+    }
+
+    @Test
+    fun `a list whose undated documents are not one trailing block gets no header`() {
+        val shown = listOf(
+            document(id = 40L, createdAt = 3L, analysisDate = null),
+            document(id = 41L, createdAt = 2L, analysisDate = "2026-03-01"),
+            document(id = 42L, createdAt = 1L, analysisDate = null)
+        ).map(DocumentItem::toUiModel)
+
+        assertNull(shown.undatedGroupStartIndex(SortOrder.DOCUMENT_DATE_DESC))
+    }
+
     private fun document(id: Long, createdAt: Long, analysisDate: String?) = DocumentItem(
         id = id,
         fileName = "Document $id.pdf",
