@@ -927,6 +927,16 @@ Current product decisions:
   copy, filled action and behaviour are untouched. The build line is no longer a
   row in the About group; it is a caption under the trust footer, and About
   keeps the privacy policy and store rating.
+- Dialogs and snackbars have one owner each as of 2026-09-10 (Design Slice 14).
+  Every dialog renders through `BeamDialogFrame`: `BeamDialog` for a neutral
+  decision or input, `BeamDestructiveConfirmDialog` for an irreversible one, so
+  title, message, buttons and surface no longer vary by call site - the two
+  PostScan discard dialogs of one flow used to differ. Every snackbar uses
+  `BeamSnackbarHost`: Material's mechanics on `surfaceFloating` instead of the
+  inverse slab; a success and a failure share the look and the message says
+  which. The "Scan/PDF ready to review" snackbars are gone: they announced a
+  screen that was already showing and sat over Save and Discard.
+  `SharedSurfaceOwnershipTest` pins the owners from parsed calls.
 - The due-date screen renders the shared document card instead of a bespoke flat
   row, with the menu narrowed to the two due-date actions. The narrowing is not
   cosmetic: the other card actions resolve on `DocumentsRoute`, which that screen

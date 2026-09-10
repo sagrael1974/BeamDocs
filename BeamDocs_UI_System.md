@@ -459,7 +459,9 @@ Preferred BeamDocs component vocabulary:
 | `BeamEmptyState` | Calm empty/result/error state with one clear next action. |
 | `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. |
 | `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. |
-| `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature and comparable deletion/forget flows. |
+| `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. |
+| `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, Cancel and a plain primary confirm. |
+| `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action. The caller keeps its own bottom reservation above sticky bars and docks. |
 | `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. |
 | `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |
 | Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets, use equal footprints unless a workflow explicitly needs a dominant sticky CTA, and allow labels to wrap before truncating. |
@@ -957,6 +959,20 @@ Rules:
   checkmark.
 - Dialog copy must be privacy-safe and must not expose raw paths, URIs,
   exception messages or OCR text.
+- **Supersedes, 2026-09-10 (Design Consistency Slice 14):** no dialog uses
+  Material's default `AlertDialog`. Every dialog renders through
+  `BeamDialogFrame` on `surfaceFloating`: `titleMedium` title, `textSub`
+  message, Cancel in `textSub`, and a confirm that is plain primary text for an
+  ordinary choice or a tinted danger pill for an irreversible one. The frame
+  owns the button row, which wraps rather than squeezing at large font scale.
+  Back and a tap outside still dismiss unless the caller guards its lambda. The
+  date/time pickers keep their own density-scaled container.
+- **Supersedes, 2026-09-10 (Design Consistency Slice 14):** snackbars are not
+  the inverse surface. `BeamSnackbarHost` puts them on `surfaceFloating` with a
+  primary action, so a routine confirmation is not the loudest element on
+  screen. A success and a failure share the look; the message names which. A
+  message that only announces the screen the user is already looking at is not
+  shown.
 
 ---
 
