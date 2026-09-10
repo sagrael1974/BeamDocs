@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,12 +36,22 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class SignatureRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
+class SignatureRepository internal constructor(
+    private val context: Context,
     private val drawnSignatureRenderer: DrawnSignatureRenderer,
     private val cipher: DocumentEnvelopeCipher,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val files: SignatureFileWriter
 ) : SavedSignatureRepository {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        drawnSignatureRenderer: DrawnSignatureRenderer,
+        cipher: DocumentEnvelopeCipher,
+        privacyLogger: PrivacyLogger
+    ) : this(context, drawnSignatureRenderer, cipher, privacyLogger, SignatureFileWriter())
+
     private val signatureTrigger = MutableStateFlow(0)
 
     override val savedSignatureFlow: Flow<SignatureItem?> = signatureTrigger
@@ -65,7 +76,7 @@ class SignatureRepository @Inject constructor(
         migrateLegacyDefaultIfNeeded()
         defaultSignatureFile
             .takeIf { it.exists() }
-            ?.let { SignatureItem(ref = it.absolutePath, createdAt = it.lastModified()) }
+            ?.let(::signatureItemFor)
     }
 
     override suspend fun loadSignatureBytes(ref: String): ByteArray? = withContext(Dispatchers.IO) {
@@ -89,12 +100,20 @@ class SignatureRepository @Inject constructor(
     private val transientSignatureFile: File
         get() = File(transientDir, "transient_signature.enc")
 
+    /**
+     * Replaces the default only once the new signature is completely written, so a failed render,
+     * encryption or move keeps the previous default. Cancellation propagates; it can only land
+     * while waiting for [files], before anything is written.
+     */
     override suspend fun saveAsDefault(source: SignatureSource): SignatureItem? = withContext(Dispatchers.IO) {
         val startMs = SystemClock.elapsedRealtime()
-        runCatching {
-            val bitmap = renderFinalBitmap(source) ?: return@withContext null
-            writePng(bitmap, defaultSignatureFile)
-        }.onSuccess {
+        try {
+            val saved = files.locked {
+                val bitmap = renderFinalBitmap(source) ?: return@locked false
+                replace(defaultSignatureFile) { staging -> writePng(bitmap, staging) }
+                true
+            }
+            if (!saved) return@withContext null
             privacyLogger.debug(
                 SafeErrorCode.of(source.savedMarker),
                 PrivacyMetadata.of(
@@ -102,46 +121,69 @@ class SignatureRepository @Inject constructor(
                 )
             )
             refreshSignature()
-        }.onFailure { privacyLogger.error(SafeErrorCode.of(source.importFailedMarker)) }.getOrNull()
+            signatureItemFor(defaultSignatureFile)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Throwable) {
+            privacyLogger.error(SafeErrorCode.of(source.importFailedMarker))
+            null
+        }
     }
 
     override suspend fun prepareTransient(source: SignatureSource): SignatureItem? = withContext(Dispatchers.IO) {
-        runCatching {
-            val bitmap = renderFinalBitmap(source) ?: return@withContext null
-            // A single, overwritten file — a session's transient never accumulates.
-            // Deliberately does NOT touch defaultSignatureFile or refreshSignature.
-            writePng(bitmap, transientSignatureFile)
-        }.onSuccess {
+        try {
+            val prepared = files.locked {
+                val bitmap = renderFinalBitmap(source) ?: return@locked false
+                // A single, replaced file — a session's transient never accumulates.
+                // Deliberately does NOT touch defaultSignatureFile or refreshSignature.
+                replace(transientSignatureFile) { staging -> writePng(bitmap, staging) }
+                true
+            }
+            if (!prepared) return@withContext null
             privacyLogger.debug(SafeErrorCode.of("signature_transient_prepared"))
-        }.onFailure { privacyLogger.error(SafeErrorCode.of(source.importFailedMarker)) }.getOrNull()
+            signatureItemFor(transientSignatureFile)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Throwable) {
+            privacyLogger.error(SafeErrorCode.of(source.importFailedMarker))
+            null
+        }
     }
 
+    /** Same replacement guarantee as [saveAsDefault]: a failed promote keeps the previous default. */
     override suspend fun promoteToDefault(transient: SignatureItem): SignatureItem? = withContext(Dispatchers.IO) {
-        runCatching {
-            val transientFile = File(transient.ref)
-            if (!transientFile.exists()) return@withContext null
-            // Both are already encrypted with the same envelope — a byte copy is enough.
-            transientFile.copyTo(defaultSignatureFile, overwrite = true)
-            SignatureItem(
-                ref = defaultSignatureFile.absolutePath,
-                createdAt = defaultSignatureFile.lastModified()
-            )
-        }.onSuccess {
+        try {
+            val promoted = files.locked {
+                val transientFile = File(transient.ref)
+                if (!transientFile.isFile) return@locked false
+                // Both are already encrypted with the same envelope — a byte copy is enough.
+                replace(defaultSignatureFile) { staging -> transientFile.copyTo(staging, overwrite = true) }
+                true
+            }
+            if (!promoted) return@withContext null
             privacyLogger.debug(SafeErrorCode.of("signature_promoted_to_default"))
             refreshSignature()
-        }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_promote_failed")) }.getOrNull()
+            signatureItemFor(defaultSignatureFile)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Throwable) {
+            privacyLogger.error(SafeErrorCode.of("signature_promote_failed"))
+            null
+        }
     }
 
     override suspend fun deleteDefaultSignature() = withContext(Dispatchers.IO) {
-        if (defaultSignatureFile.exists()) {
-            secureDelete(defaultSignatureFile)
-            refreshSignature()
+        val deleted = files.locked {
+            defaultSignatureFile.exists().also { exists ->
+                if (exists) secureDelete(defaultSignatureFile)
+            }
         }
+        if (deleted) refreshSignature()
     }
 
     override suspend fun clearTransient() {
         withContext(Dispatchers.IO) {
-            secureDelete(transientSignatureFile)
+            files.locked { secureDelete(transientSignatureFile) }
         }
     }
 
@@ -176,7 +218,7 @@ class SignatureRepository @Inject constructor(
     }
 
     /** Compresses [bitmap] to PNG and writes it to [targetFile] encrypted at rest (S6). */
-    private fun writePng(bitmap: Bitmap, targetFile: File): SignatureItem {
+    private fun writePng(bitmap: Bitmap, targetFile: File) {
         val plainTemp = File(context.cacheDir, "sig-write-${System.nanoTime()}.png")
         try {
             FileOutputStream(plainTemp).use { out ->
@@ -188,11 +230,10 @@ class SignatureRepository @Inject constructor(
             bitmap.recycle()
             secureDelete(plainTemp)
         }
-        return SignatureItem(
-            ref = targetFile.absolutePath,
-            createdAt = targetFile.lastModified()
-        )
     }
+
+    private fun signatureItemFor(file: File): SignatureItem =
+        SignatureItem(ref = file.absolutePath, createdAt = file.lastModified())
 
     /** Overwrites the file's bytes with zeros before deleting, so no readable image lingers. */
     private fun secureDelete(file: File) {
@@ -216,16 +257,21 @@ class SignatureRepository @Inject constructor(
     }
 
     /** One-time, idempotent: encrypt a pre-S6 plaintext default signature, then wipe it. */
-    private fun migrateLegacyDefaultIfNeeded() {
-        val legacy = legacyPlainDefaultFile
-        if (!legacy.exists()) return
-        runCatching {
-            defaultSignatureFile.parentFile?.mkdirs()
-            cipher.encrypt(legacy, defaultSignatureFile)
-        }.onSuccess {
-            secureDelete(legacy)
-            privacyLogger.debug(SafeErrorCode.of("signature_migrated_to_encrypted"))
-        }.onFailure {
+    private suspend fun migrateLegacyDefaultIfNeeded() {
+        if (!legacyPlainDefaultFile.exists()) return
+        try {
+            val migrated = files.locked {
+                // Re-checked under the lock: a concurrent reader may have migrated it already.
+                val legacy = legacyPlainDefaultFile
+                if (!legacy.exists()) return@locked false
+                replace(defaultSignatureFile) { staging -> cipher.encrypt(legacy, staging) }
+                secureDelete(legacy)
+                true
+            }
+            if (migrated) privacyLogger.debug(SafeErrorCode.of("signature_migrated_to_encrypted"))
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Throwable) {
             privacyLogger.error(SafeErrorCode.of("signature_migration_failed"))
         }
     }
