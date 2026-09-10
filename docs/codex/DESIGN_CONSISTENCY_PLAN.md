@@ -861,7 +861,7 @@ work and without implementing monetization.
 
 **Zaimplementowany 2026-09-10** na `codex/design-slice13-settings`; raport w
 §26. Rafael zatwierdził zakres z wersją jako podpisem pod stopką. QA
-urządzeniowe (punkty 72–78) otwarte.
+urządzeniowe (punkty 72–78) zdane 2026-09-10.
 
 ### Slice 14 — messages, menus and clean-up
 
@@ -2757,9 +2757,16 @@ Pro, arkusze motywu/języka/nazywania (Slice 14), wejście podpisu (17), welcome
   odstępy między kartami; czy to wystarcza na Ustawieniach, ocenia QA.
 - Moduł `:feature:settings` nie ma testów Compose; wygląd sprawdza tylko QA.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-10
 
-Przed QA: `:app:installDebug`. Wariant Free przez przełącznik QA Pro (debug).
+Rafael sprawdził punkty 72–78 na A065 (Android 16) na buildzie `d44219f8`
+zainstalowanym przez `:app:installDebug` i zgłosił: „QA w porządku”. Przed
+tym własny podgląd agenta (ciemny motyw, DE, Free, 100%): grupy, ikony, karta
+„O aplikacji” i podpis wersji zgodne z opisem. Obserwacja bez zmiany: pełnej
+szerokości wypełniony przycisk Pro pozostaje najmocniejszym elementem przy
+wąskim ekranie — przycisk jest poza zakresem tego slice’a (§1).
+
+Wariant Free przez przełącznik QA Pro (debug).
 
 72. Ustawienia, jasny i ciemny motyw, Free: karta Pro i grupy na tej samej
     tonalnej powierzchni bez ramek; grupy wyraźnie oddzielone; karta Pro nie
