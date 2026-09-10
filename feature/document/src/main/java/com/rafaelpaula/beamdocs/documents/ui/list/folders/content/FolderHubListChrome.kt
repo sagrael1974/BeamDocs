@@ -82,6 +82,7 @@ internal fun LazyListScope.folderUtilityHeaderSection(
     onResetFilters: () -> Unit,
     onCreateFolderClick: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
+    onSearchClose: () -> Unit,
     onSearchFieldFocusChanged: (Boolean) -> Unit
 ) {
     item {
@@ -110,7 +111,8 @@ internal fun LazyListScope.folderUtilityHeaderSection(
                     placeholder = stringResource(R.string.folder_search_placeholder),
                     openRequestVersion = searchOpenRequestVersion,
                     onQueryChange = onSearchQueryChange,
-                    onFocusChanged = onSearchFieldFocusChanged
+                    onFocusChanged = onSearchFieldFocusChanged,
+                    onClose = onSearchClose
                 )
                 Spacer(modifier = Modifier.height(BeamUi.space12))
             }

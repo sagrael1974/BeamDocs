@@ -31,6 +31,12 @@ internal class FolderHubInteractionState(
     val isSelectionMode: Boolean
         get() = selectedFolderIds.value.isNotEmpty()
 
+    /** Closing search clears the query and collapses the field; Back and the close arrow share it. */
+    fun closeSearch(onSearchQueryChange: (String) -> Unit) {
+        onSearchQueryChange("")
+        searchExpanded.value = false
+    }
+
     fun toggleFolderSelection(folderId: Long) {
         val current = selectedFolderIds.value
         selectedFolderIds.value = if (folderId in current) {

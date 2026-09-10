@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +19,7 @@ import androidx.compose.ui.focus.FocusManager
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
+import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineSearchBackHandler
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.CreateFolderBottomSheet
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderHubSections
 import kotlinx.coroutines.delay
@@ -35,16 +35,13 @@ internal fun FolderHubContent(
     val state = rememberFolderHubContentState(data = data, search = search, filters = filters)
     val interaction = state.interaction
     val searchFocusManager = LocalFocusManager.current
-    BackHandler(enabled = interaction.searchFieldFocused.value) {
-        searchFocusManager.clearFocus()
-    }
-    BackHandler(
-        enabled = !interaction.searchFieldFocused.value &&
-            (state.query.isNotBlank() || interaction.searchExpanded.value)
-    ) {
-        actions.onSearchQueryChange("")
-        interaction.searchExpanded.value = false
-    }
+    InlineSearchBackHandler(
+        enabled = true,
+        focused = interaction.searchFieldFocused.value,
+        expanded = interaction.searchExpanded.value,
+        query = state.query,
+        onClose = { interaction.closeSearch(actions.onSearchQueryChange) }
+    )
     FolderHubHostEffects(state = state, search = search, actions = actions)
     BeamAdaptiveContent { layout ->
         val rootListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
@@ -166,8 +163,7 @@ private fun FolderHubScrollEffects(
     LaunchedEffect(search.createdFolder?.version) {
         val created = search.createdFolder ?: return@LaunchedEffect
         focusManager.clearFocus()
-        onSearchQueryChange("")
-        interaction.searchExpanded.value = false
+        interaction.closeSearch(onSearchQueryChange)
         withTimeoutOrNull<Unit>(FolderCreateFromSearchTimeoutMillis) {
             var currentIndex = latestVisibleFolderItems.indexOfFirst { item ->
                 item.folder?.id == created.folder.id

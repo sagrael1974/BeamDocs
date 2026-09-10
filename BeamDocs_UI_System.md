@@ -582,7 +582,15 @@ Start / Home:
   read as an abstract inverted triangle at small mobile sizes.
 - Search on Start is a header action in the redesign target. When search opens a
   full list/drill-down, that surface can use the shared subtle search field
-  language with a stable 52dp height and 48dp utility targets.
+  language with a minimum 52dp height that grows with font scale and 48dp
+  utility targets.
+- **2026-09-10, Slice 9:** every search surface (Start, Ulubione, Foldery and
+  document-list search mode) renders the one field `TopLevelInlineSearchRow`,
+  coloured by `BeamPalette.searchFieldColors()`. Its leading close arrow
+  releases focus, collapses the field and clears the query; the trailing clear
+  button only empties the text and keeps the field open. System Back on a
+  focused field releases focus first and on an unfocused open field closes it;
+  while the soft keyboard is visible, the IME takes the first Back.
 - Populated Start groups top actions in one borderless tonal pill: left
   `Importuj PDF` using `BeamIcons.Import`, right Search using `BeamIcons.Search`.
   Use equal 48dp touch targets, neutral icon color and no visible labels inside

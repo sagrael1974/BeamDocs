@@ -272,7 +272,7 @@ data class BeamPalette(
     val bottomNavScanContent: Color,
 )
 
-private val BeamPaletteDark = BeamPalette(
+internal val BeamPaletteDark = BeamPalette(
     isDark = true,
     bg = BackgroundDark,
     surfaceLowest = SurfaceLowestDark,
@@ -365,7 +365,7 @@ private val BeamPaletteDark = BeamPalette(
     bottomNavScanContent = BottomNavScanContentDark,
 )
 
-private val BeamPaletteLight = BeamPalette(
+internal val BeamPaletteLight = BeamPalette(
     isDark = false,
     bg = BackgroundLight,
     surfaceLowest = SurfaceLowestLight,
@@ -580,6 +580,8 @@ object BeamUi {
     val documentMetadataItemMinHeight = 20.dp
     val compactPillPaddingVertical = 2.dp
     val searchIconButtonVisualSize = 40.dp
+    /** A minimum, not a fixed height: the search field grows with its text at a large font scale. */
+    val searchFieldMinHeight = 52.dp
     // Small state dot marking "something is active here" on a pill or icon action.
     val attentionDot = 6.dp
     // Diagonal nudge that lifts an attention dot off the corner of the icon it annotates.

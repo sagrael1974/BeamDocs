@@ -320,6 +320,30 @@ class LightModePaletteContractTest {
             contrastRatio(SurfaceLowDark, OnSurfaceVariantDark) >= 4.5
         )
     }
+
+    /**
+     * Slice 9. Every search surface reads [searchFieldColors]. Its placeholder used to
+     * draw `textTertiary` at 0.78 alpha, about 3.2:1 in light mode. Each role is
+     * composited over the field container and the result is measured, so any alpha -
+     * not only the old one - fails here.
+     */
+    @Test
+    fun searchFieldContentStaysReadableOnItsContainer() {
+        listOf("light" to BeamPaletteLight, "dark" to BeamPaletteDark).forEach { (mode, palette) ->
+            val colors = palette.searchFieldColors()
+            assertTrue(
+                "The $mode search field container must be opaque, was alpha ${colors.container.alpha}",
+                colors.container.alpha == 1f
+            )
+            listOf("text" to colors.text, "placeholder" to colors.placeholder).forEach { (role, color) ->
+                val ratio = contrastRatio(colors.container, color.compositeOver(colors.container))
+                assertTrue("Search $role in $mode mode must reach 4.5:1, was $ratio", ratio >= 4.5)
+            }
+            val iconRatio = contrastRatio(colors.container, colors.icon.compositeOver(colors.container))
+            assertTrue("Search icons in $mode mode must reach 3:1, was $iconRatio", iconRatio >= 3.0)
+        }
+    }
+
     private fun assertContrastAtLeast(background: Color, foreground: Color, minimum: Double) {
         val actual = contrastRatio(background, foreground)
         assertTrue("Expected contrast >= $minimum but was $actual", actual >= minimum)

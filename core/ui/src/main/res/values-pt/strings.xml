@@ -227,6 +227,7 @@
     <string name="cd_document_selected">Selecionado</string>
     <string name="cd_paywall_close">Fechar tela de assinatura</string>
     <string name="cd_search_clear">Limpar pesquisa</string>
+    <string name="cd_search_close">Fechar pesquisa</string>
     <string name="cd_signature_preview">Pré-visualização da assinatura</string>
     <string name="upgrade_to_pro_desc">Free inclui todos os recursos até 60 documentos. Pro oferece documentos ilimitados.</string>
     <string name="paywall_free_title">Free</string>

@@ -767,6 +767,10 @@ QA urządzeniowe (punkty 41–47) zdane 2026-09-10.
 
 **Done when:** search looks consistent and means exactly what it meant before.
 
+**Zaimplementowany 2026-09-10** na `codex/design-slice9-search`; raport w §23.
+Test instrumentalny przeszedł na urządzeniu (5/5, punkt 48); QA urządzeniowe
+(punkty 49–56) zdane 2026-09-10.
+
 ### Slice 10 — Home and the empty state
 
 - Simplify the empty screen: a compact document motif, a short message, scan and
@@ -2313,3 +2317,133 @@ Rafael sprawdził punkty 41–47 na urządzeniu po poprawce z recenzji
 (`8976203e`) i zgłosił: „wszystko pasuje w QA". Ryzyko wielokropka w
 `BeamSubsectionHeader` przy 200% (punkt 45) nie zostało zgłoszone jako defekt;
 decyzja o wspólnym komponencie pozostaje osobna.
+
+
+## 23. Raport wykonania — Slice 9 (wyszukiwanie), 2026-09-10
+
+Zakres zatwierdzony przez Rafaela z trzema doprecyzowaniami: funkcja kontrastu
+zostaje w kodzie testowym; duży tekst i Back sprawdzane na rzeczywistym
+komponencie z klawiaturą; bez zakładania z góry liczby naciśnięć Back.
+Implementacja na `codex/design-slice9-search`, baza `f8b8a003`.
+
+### Wykonano
+
+- [x] Jedno pole na czterech powierzchniach: Start, Ulubione, Foldery i tryb
+  wyszukiwania listy dokumentów. `SearchTopAppBarField` (pigułka
+  `surfaceMuted`, bez ramki) usunięty; `SearchTopAppBar` renderuje
+  `TopLevelInlineSearchRow` i nie ma już własnej strzałki obok pola.
+- [x] Prywatna kopia `HomeInlineSearchRow` (identyczna z
+  `InlineDocumentSearchRow`) usunięta; Start wywołuje wspólny wiersz.
+- [x] Strzałka na początku pola zdejmuje fokus, zwija pole i czyści zapytanie.
+  X czyści tylko tekst — pole zostaje otwarte z fokusem. Nowy klucz
+  `cd_search_close` w 8 lokalizacjach, istniejące klucze bez zmian.
+- [x] Wysokość: `heightIn(min = BeamUi.searchFieldMinHeight)` (52 dp) zamiast
+  sztywnego `height(48 dp)` z wewnętrznym wierszem 40 dp. Tekst ma pionowy
+  padding 8 dp, placeholder mieści do dwóch linii, przyciski mają jawnie
+  48 dp. `BeamDocs_UI_System.md`: „stable 52dp” doprecyzowane na minimum
+  52 dp rosnące ze skalą czcionki.
+- [x] Kolory pola należą do `:core:ui`: `BeamPalette.searchFieldColors()`.
+  Placeholder to `textSub` bez alfy (było `textTertiary` z alfą 0,78/0,88).
+  Palety zmieniły widoczność z `private` na `internal`, żeby test modułu je
+  czytał.
+- [x] Reguła Back: `inlineSearchBackStep` + `InlineSearchBackHandler` — jedno
+  miejsce dla Start, Ulubionych i Folderów (były trzy kopie pary handlerów).
+  Każda para zastąpiona w tej samej pozycji, więc priorytet względem
+  zaznaczenia i powrotu z drill-downu bez zmian. Zamknięcie po utworzeniu
+  folderu z wyszukiwania też idzie przez `FolderHubInteractionState.closeSearch`.
+- [x] `ImeAction.Search`: klawisz chowa klawiaturę; zapytanie i fokus zostają.
+
+Nie ruszone: zakres i filtry wyszukiwania, dwa stany „brak wyników”
+(`FilteredEmptyState`, `FolderHubSearchEmpty`), nagłówek „Wyniki” w Folderach,
+handler Back trybu wyszukiwania listy (jedno Back nadal zamyka), zapytanie
+w `DocumentsViewModel`.
+
+Zamierzone zmiany widoczne dla użytkownika: strzałka zamknięcia na Start,
+w Ulubionych i Folderach; w liście dokumentów jedna strzałka w polu zamiast
+strzałki obok pola; lupa w polu ustępuje strzałce; placeholder ciemniejszy
+i w stylu wpisywanego tekstu (`buttonLabel` zamiast `cardMeta`); ikony 20 dp
+zamiast 16 dp.
+
+### Weryfikacja
+
+- Dowód czerwieni: nowy test kontrastu uruchomiony na starym placeholderze —
+  czerwony, „Search placeholder in light mode must reach 4.5:1, was 3.23”.
+  Test nie wymienia wartości alfy; mierzy kolor złożony na tle pola, więc
+  każda alfa obniżająca kontrast go zatrzyma.
+- PASS (liczby z JUnit XML): `LightModePaletteContractTest` 15/15,
+  `InlineSearchBackStepTest` 3/3, `StringResourceContractTest` 6/6.
+- PASS: `:feature:document:compileDebugAndroidTestKotlin`,
+  `:app:compileDebugKotlin`, `git diff --check`.
+- `RawDimensionRatchetTest`: sufit obniżony 99 → 97 (dwa `40.dp` usunięte).
+- PASS: `codex_check.ps1 -Mode kotlin`, exit 0 — architektura i limity
+  rozmiaru, kompilacja wszystkich źródeł testów (25 zadań
+  `compileDebugAndroidTestKotlin`), testy jednostkowe wszystkich modułów
+  (26 zadań `testDebugUnitTest`), ratchet `.dp` na 97.
+- PASS: `codex_check.ps1 -Mode ui` (Android lint), exit 0.
+- PASS na urządzeniu (A065, Android 16): `InlineSearchFieldInstrumentedTest`
+  5/5 — sekwencja Back z klawiaturą, strzałka, X, cel dotyku 48 dp, pole
+  i placeholder przy 200%. Test Back naciska do zamknięcia (maks. 5), przy
+  każdym naciśnięciu sprawdza, że zapytanie przeżywa do naciśnięcia
+  zamykającego i że zamyka się tylko pole bez fokusu, a przed pętlą wymaga
+  widocznej klawiatury. Zmierzona sekwencja: klawiatura widoczna → Back
+  chowa klawiaturę (fokus i `faktura` zostają) → Back zdejmuje fokus
+  (zapytanie zostaje) → Back zamyka pole i czyści zapytanie. Trzy
+  naciśnięcia, bo pierwsze bierze IME.
+- Harness naprawiony w tym slice: APK testowe bibliotek miało
+  `targetSdkVersion=26` (= `minSdk`), więc Android 16 otwierał
+  `DeprecatedTargetSdkVersionDialog` nad każdą aktywnością testową. Dialog
+  trzymał fokus okna: klawiatura nie pokazywała się (`ImeTracker onFailed at
+  PHASE_SERVER_UPDATE_CLIENT_VISIBILITY`), a Espresso kończyło na
+  `RootViewWithoutFocusException`. Pierwsze dwa przebiegi były przez to
+  czerwone (4/5) — przyczynę pokazał odczyt `mCurrentFocus` w trakcie testu.
+  `AndroidLibraryConventionPlugin`: `testOptions.targetSdk = 35` (jak `:app`);
+  dotyczy tylko APK testowych bibliotek. Bez warunku „klawiatura widoczna”
+  test przeszedłby, nie dotykając ścieżki IME.
+- Po zmianie `targetSdk` testy instrumentalne wszystkich bibliotek na A065
+  (ekran włączony przed i po): `:core:storage` 3/3, `:data:documents` 61/61,
+  `:data:settings` 1/1, `:data:signatures` 6/6, `:feature:document` 26/26,
+  `:ui:pdf-viewer` 5/7. Dwa czerwone przypadki
+  `PdfWorkspacePageRequestInstrumentedTest`
+  (`thePagerFollowsAPageRequestedAfterAnAsynchronousOpen`: pager zgłasza
+  stronę 1, `[0, 2]`; `theFirstPageNeedsNoSpecialCase`: `expected:<0> but
+  was:<1>`) są czerwone również przy starym `targetSdk 26` — przebieg bazowy
+  na tym samym telefonie, w tej samej orientacji poziomej. To istniejący
+  problem podglądu PDF sprzed Slice 9 (test z §18 nie miał zapisanego
+  przebiegu na urządzeniu), poza zakresem tego slice.
+
+### Ryzyka
+
+- Test instrumentalny hostuje prawdziwe pole i prawdziwy handler, ale nie cały
+  `DocumentsScreen`. Powrót z dokumentu i współpraca z nawigacją są sprawdzane
+  tylko ręcznie (punkt 53).
+- Na Start pierwszy znak przełącza `HomePopulatedDashboard` na
+  `HomeSearchResultsContent`, więc pole jest nową instancją, a fokus wraca
+  przez `openRequestVersion`. Tak było przed slice; możliwe mignięcie
+  klawiatury (punkt 50).
+- Brak lupy w otwartym polu — rozpoznawalność do oceny w QA (punkt 49).
+
+### QA urządzeniowe — zdane 2026-09-10
+
+Rafael sprawdził punkty 49–56 na urządzeniu na buildzie `c6591c5e`
+(`:app:installDebug`, 13:59) i zgłosił: „wszystko funkcjonuje". Pierwsze
+podejście pokazało brak strzałki, bo na telefonie był jeszcze build z 09:56 —
+`connectedDebugAndroidTest` instaluje tylko APK testowe, nie aplikację.
+
+48. **Zdane 2026-09-10:** `connectedDebugAndroidTest` z
+    `InlineSearchFieldInstrumentedTest` na telefonie: 5/5, sekwencja Back
+    odczytana z logcat (wyżej w „Weryfikacja”).
+49. Start, Ulubione, Foldery i wyszukiwanie w liście folderu: to samo pole
+    (ramka, promień, strzałka, X) w trybie jasnym i ciemnym.
+50. Otwórz → wpisz → Back przy widocznej klawiaturze → kolejne Back: zapytanie
+    zostaje, dopóki pole się nie zamknie; zamknięcie czyści zapytanie. Start:
+    brak migania klawiatury po pierwszym znaku.
+51. Strzałka: jedno dotknięcie zamyka pole i chowa klawiaturę. X: czyści
+    tekst, pole i klawiatura zostają.
+52. Lista folderu w trybie wyszukiwania: jedna strzałka; Back zamyka jak
+    przed zmianą.
+53. Otwarcie dokumentu z wyników i powrót: zapytanie i wyniki jak przed
+    zmianą (Start, Ulubione, Foldery).
+54. Klawisz „Szukaj” na klawiaturze chowa ją; wyniki i fokus zostają.
+55. PL i DE przy 150% i 200%, także na ~320 dp: pole rośnie, placeholder
+    nie jest ucięty w pionie, strzałka i X nie nachodzą na tekst.
+56. TalkBack: „Zamknij wyszukiwanie”, „Wyczyść wyszukiwanie” i opis pola.

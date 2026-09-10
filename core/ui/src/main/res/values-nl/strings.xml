@@ -227,6 +227,7 @@
     <string name="cd_document_selected">Geselecteerd</string>
     <string name="cd_paywall_close">Abonnementsscherm sluiten</string>
     <string name="cd_search_clear">Zoekopdracht wissen</string>
+    <string name="cd_search_close">Zoekopdracht sluiten</string>
     <string name="cd_signature_preview">Voorvertoning handtekening</string>
     <string name="upgrade_to_pro_desc">Free bevat alle functies tot 60 documenten. Pro biedt onbeperkte documenten.</string>
     <string name="paywall_free_title">Free</string>

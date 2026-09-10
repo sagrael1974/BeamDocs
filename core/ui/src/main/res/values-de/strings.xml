@@ -136,6 +136,7 @@
     <string name="cd_document_selected">Ausgewählt</string>
     <string name="cd_paywall_close">Paywall schließen</string>
     <string name="cd_search_clear">Suche leeren</string>
+    <string name="cd_search_close">Suche schließen</string>
     <string name="cd_signature_preview">Unterschriftenvorschau</string>
 
     <!-- Settings -->
