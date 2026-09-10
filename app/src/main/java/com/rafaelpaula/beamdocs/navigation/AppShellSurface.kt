@@ -73,7 +73,11 @@ internal fun AppShellSurface(
                         )
                     }
                 },
-                snackbarHost = { BeamSnackbarHost(snackbarHostState) },
+                snackbarHost = {
+                    if (layout.renderShellSnackbarHost) {
+                        BeamSnackbarHost(snackbarHostState)
+                    }
+                },
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 containerColor = MaterialTheme.colorScheme.background
             ) { shellPadding ->

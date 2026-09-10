@@ -244,6 +244,32 @@ class TopLevelNavigationContractTest {
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.PAYWALL))
     }
 
+    /**
+     * Detail draws the shared host state above its own dock. A shell host there
+     * put "signed copy saved" over Share / Sign / Remind / More on a device, and
+     * a second host would show every message twice.
+     */
+    @Test
+    fun `detail hosts shell snackbars above its dock instead of the shell`() {
+        assertFalse(shellRendersSnackbarHost(Routes.DOCUMENT_DETAIL))
+
+        listOf(
+            Routes.DOCUMENTS,
+            Routes.FOLDERS,
+            Routes.FAVORITES,
+            Routes.SETTINGS,
+            Routes.DOCUMENT_LIST,
+            Routes.DOCUMENT_REMINDERS,
+            Routes.PDF_VIEWER,
+            Routes.POST_SCAN_REVIEW,
+            Routes.POST_SCAN_REVIEW_SESSION,
+            Routes.SIGN_DOCUMENT,
+            null
+        ).forEach { route ->
+            assertTrue("shell must host snackbars on $route", shellRendersSnackbarHost(route))
+        }
+    }
+
     @Test
     fun `top level route keeps list chrome visible after a stale detail transition`() {
         val coordinator = DocumentTransitionCoordinator()

@@ -84,7 +84,8 @@ internal data class AppShellLayout(
     val renderBottomShellSlot: Boolean,
     val bottomShellSlotEnabled: Boolean,
     val renderAppScaffold: Boolean,
-    val hideAppScaffoldForScanFlow: Boolean
+    val hideAppScaffoldForScanFlow: Boolean,
+    val renderShellSnackbarHost: Boolean
 )
 
 internal fun deriveAppShellLayout(
@@ -121,7 +122,8 @@ internal fun deriveAppShellLayout(
             startupState != StartupState.Loading &&
             startupState != StartupState.Locked,
         renderAppScaffold = !scanFlow.active || onPostScanRoute,
-        hideAppScaffoldForScanFlow = scanFlow.active && !scanFlow.finalContentReady
+        hideAppScaffoldForScanFlow = scanFlow.active && !scanFlow.finalContentReady,
+        renderShellSnackbarHost = shellRendersSnackbarHost(currentRoute)
     )
 }
 

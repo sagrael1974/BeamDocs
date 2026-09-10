@@ -77,6 +77,7 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
             reminderNotificationHost = rememberReminderNotificationHost(
                 graph.callbacks.onTrustedExternalActivityStarted
             ),
+            snackbarHostState = graph.chrome.snackbarHostState,
             args = DocumentDetailRouteArgs(
                 documentId = id,
                 // Chrome is visible from the first frame: only the exit fade
