@@ -70,17 +70,24 @@ fun buildReminderUiModels(
         }
 }
 
-fun upcomingHomeReminders(
-    reminders: List<DocumentReminderUiModel>,
-    maxCount: Int = 3
-): List<DocumentReminderUiModel> =
-    reminders
-        .filter { it.isActiveHomeReminder() }
-        .sortedWith(homeReminderComparator())
-        .take(maxCount)
+/**
+ * The count and the most urgent due date Start's summary bar shows.
+ *
+ * Both halves read one set - [reminders] is what the full reminder list and the
+ * Foldery shortcut read too - so the number on Start is the number of entries the
+ * tap leads to. `Later` due dates count as well: the bar is labelled
+ * `Przypomnienia`, not a seven-day window.
+ */
+data class ReminderSummary(
+    val count: Int,
+    val mostUrgent: DocumentReminderUiModel
+)
 
-fun activeHomeReminderCount(reminders: List<DocumentReminderUiModel>): Int =
-    reminders.count { it.isActiveHomeReminder() }
+/** `null` when there is nothing to summarize, which is also when Start hides the bar. */
+fun reminderSummary(reminders: List<DocumentReminderUiModel>): ReminderSummary? =
+    reminders.minWithOrNull(reminderUrgencyComparator())?.let { mostUrgent ->
+        ReminderSummary(count = reminders.size, mostUrgent = mostUrgent)
+    }
 
 fun groupedReminders(reminders: List<DocumentReminderUiModel>): List<ReminderGroupUiModel> =
     ReminderGroup.entries.mapNotNull { group ->
@@ -92,7 +99,7 @@ fun groupedReminders(reminders: List<DocumentReminderUiModel>): List<ReminderGro
         }
     }
 
-private fun homeReminderComparator(): Comparator<DocumentReminderUiModel> =
+private fun reminderUrgencyComparator(): Comparator<DocumentReminderUiModel> =
     compareBy<DocumentReminderUiModel> {
         when (it.status.group) {
             ReminderGroup.OVERDUE -> 0
@@ -100,9 +107,6 @@ private fun homeReminderComparator(): Comparator<DocumentReminderUiModel> =
             ReminderGroup.LATER -> 2
         }
     }.thenBy { it.dueDateIso }
-
-private fun DocumentReminderUiModel.isActiveHomeReminder(): Boolean =
-    status.group == ReminderGroup.OVERDUE || status.group == ReminderGroup.UPCOMING
 
 private val compactDueDateFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd.MM", Locale.ROOT)

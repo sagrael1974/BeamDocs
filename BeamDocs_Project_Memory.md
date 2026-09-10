@@ -910,6 +910,16 @@ Current product decisions:
   single-line due-date summary bar as a second entry - a count and the most
   urgent date, never a list. This supersedes the older `no reminder widget on
   Start` rule; `BeamDocs_App_Flow.md` records why and what still stands.
+- Reminder counts mean one thing as of 2026-09-10 (Design Slice 12). Start's
+  bar, the Foldery shortcut and the full Przypomnienia list read the same set -
+  committed reminders after the existing validation, `Later` included - and the
+  bar picks its most urgent due date from that set with the existing urgency
+  order. Before, Start counted only overdue plus upcoming. An overdue due date
+  is named in words everywhere it appears: the bar's second line and the card
+  pill (`Po terminie · 31.08`, stacking under the state instead of truncating),
+  with the state and full date in the pill's accessibility text. The compact
+  due date keeps its existing form, including the two-digit year for another
+  year; that is recorded, not changed.
 - The due-date screen renders the shared document card instead of a bespoke flat
   row, with the menu narrowed to the two due-date actions. The narrowing is not
   cosmetic: the other card actions resolve on `DocumentsRoute`, which that screen
@@ -1130,11 +1140,12 @@ Home:
 - Empty Ulubione and an empty folder name their existing next step by the menu
   entry's own resource (`Dodaj do ulubionych`, `Przenieś do folderu`), so the
   hint cannot drift from the document menu.
-- Saved local reminders belong to Foldery, not Start. Start should not render
-  an upcoming-reminders widget. When any saved reminder exists, the Foldery
-  bottom-nav item may show a subtle clock indicator; the Foldery root owns the
-  `Przypomnienia` widget and `Zobacz wszystkie` entry into the full reminders screen.
-  Przypomnienia are not a top-level bottom-nav destination in the redesign target.
+- Saved local reminders have two entries: the Foldery `Przypomnienia` shortcut
+  and Start's single-line summary bar (supersedes 2026-08-30, count semantics
+  2026-09-10 - see the reminder entries above). Start still renders no reminder
+  card section or list, and the Foldery bottom-nav item shows no clock
+  indicator. Przypomnienia are not a top-level bottom-nav destination in the
+  redesign target.
 - Bottom navigation target has four selectable top-level destinations:
   `Start`, `Foldery`, `Ulubione` and `Ustawienia`.
 - The bottom shell renders `Skanuj` as a separate right-side primary action,
@@ -1152,7 +1163,8 @@ Folders:
   custom folder row cards with icon, name, calm document-count metadata and
   options only. The shortcut row shows only existing actionable states:
   `Bez folderu` opens unassigned documents and `Przypomnienia` opens the saved
-  reminders list. The row has no heading, no counts and no `Ostatnie` shortcut.
+  reminders list. The row has no heading and no `Ostatnie` shortcut; since
+  Design Slice 11 (2026-09-06) each shortcut shows its count.
 - Folders root must not show a `Recent scans` carousel. Recent documents belong
   on Home; Foldery is now a dedicated organizer with quick organization
   shortcuts, supporting activity context and folder rows only.

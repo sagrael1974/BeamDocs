@@ -44,6 +44,9 @@
     <string name="reminder_status_tomorrow">Domani</string>
     <string name="reminder_status_upcoming">Imminente</string>
     <string name="reminder_status_later">Più tardi</string>
+    <string name="home_reminders_next_today">Prossima scadenza: oggi</string>
+    <string name="home_reminders_next_tomorrow">Prossima scadenza: domani</string>
+    <string name="home_reminders_next_date">Prossima scadenza: %1$s</string>
     <string name="reminder_delete">Elimina promemoria</string>
     <string name="reminder_delete_title">Eliminare il promemoria?</string>
     <string name="reminder_delete_body">Rimuove la scadenza di “%1$s” e annulla la sua notifica.</string>

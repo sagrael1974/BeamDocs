@@ -13,6 +13,9 @@
     <string name="reminder_status_tomorrow">Morgen</string>
     <string name="reminder_status_upcoming">Anstehend</string>
     <string name="reminder_status_later">Später</string>
+    <string name="home_reminders_next_today">Nächste Fälligkeit: heute</string>
+    <string name="home_reminders_next_tomorrow">Nächste Fälligkeit: morgen</string>
+    <string name="home_reminders_next_date">Nächste Fälligkeit: %1$s</string>
     <string name="reminder_delete">Erinnerung löschen</string>
     <string name="reminder_delete_title">Erinnerung löschen?</string>
     <string name="reminder_delete_body">Entfernt den Termin für „%1$s” und bricht die Benachrichtigung ab.</string>

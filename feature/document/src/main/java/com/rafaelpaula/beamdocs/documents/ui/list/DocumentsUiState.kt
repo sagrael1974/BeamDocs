@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.annotation.StringRes
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
 
 sealed class DocumentsUiState {
     data object Loading : DocumentsUiState()
@@ -9,7 +10,7 @@ sealed class DocumentsUiState {
     data class Success(
         val documents: List<DocumentUiModel>,
         val homeViewCounts: HomeViewCounts = HomeViewCounts(),
-        val homeReminders: List<DocumentReminderUiModel> = emptyList(),
+        val reminderSummary: ReminderSummary? = null,
         val allReminders: List<DocumentReminderUiModel> = emptyList(),
         /**
          * Every document a reminder can point at, keyed by id.

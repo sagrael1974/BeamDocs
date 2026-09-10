@@ -12,14 +12,14 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardData
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
 
 @Stable
 internal data class HomeRootData(
     val documents: List<DocumentUiModel>,
     val counts: HomeViewCounts,
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
-    val activeReminderCount: Int,
-    val nextReminder: DocumentReminderUiModel?
+    val reminderSummary: ReminderSummary?
 )
 
 /**
@@ -43,8 +43,7 @@ internal fun HomeRootContent(
             remindersByDocumentId = data.remindersByDocumentId,
             selectedIds = selectedIds,
             totalDocumentCount = data.counts.all,
-            activeReminderCount = data.activeReminderCount,
-            nextReminder = data.nextReminder
+            reminderSummary = data.reminderSummary
         ),
         search = search,
         callbacks = HomeDashboardCallbacks(

@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DocumentReminderUiModelTest {
@@ -46,68 +47,93 @@ class DocumentReminderUiModelTest {
         )
     }
 
+    /** No reminders: nothing to summarize, so Start renders no bar. */
     @Test
-    fun `home reminders show max three overdue and upcoming sorted by due date`() {
-        val reminders = buildReminderUiModels(
-            reminders = listOf(
-                reminder("later", 5, "2026-06-20"),
-                reminder("upcoming-2", 4, "2026-06-10"),
-                reminder("overdue-2", 3, "2026-06-05"),
-                reminder("today", 2, "2026-06-07"),
-                reminder("overdue-1", 1, "2026-06-01")
-            ),
-            documents = documents,
-            today = today
-        )
-
-        val home = upcomingHomeReminders(reminders)
-
-        assertEquals(
-            listOf("overdue-1", "overdue-2", "today"),
-            home.map { it.reminderId }
-        )
-    }
-
-    @Test
-    fun `home active reminder count ignores later reminders`() {
-        val reminders = buildReminderUiModels(
-            reminders = listOf(
-                reminder("overdue", 1, "2026-06-06"),
-                reminder("today", 2, "2026-06-07"),
-                reminder("later", 5, "2026-06-15")
-            ),
-            documents = documents,
-            today = today
-        )
-
-        assertEquals(2, activeHomeReminderCount(reminders))
+    fun `summary is absent without reminders`() {
+        assertNull(reminderSummary(emptyList()))
     }
 
     /**
-     * The home summary bar reads its count here and its date from
-     * [upcomingHomeReminders]. Both had to come from different helpers: the preview
-     * list is capped, so a count taken off it would silently stop at three.
+     * Later due dates are reminders the full list shows, so the bar shows too. Before
+     * Slice 12 this state rendered no bar at all while Foldery counted the entries.
      */
     @Test
-    fun `home active reminder count is not capped by the home preview limit`() {
+    fun `summary counts later only reminders and names the earliest`() {
+        val reminders = buildReminderUiModels(
+            reminders = listOf(
+                reminder("later-2", 5, "2026-07-20"),
+                reminder("later-1", 4, "2026-06-15")
+            ),
+            documents = documents,
+            today = today
+        )
+
+        val summary = reminderSummary(reminders)
+
+        assertEquals(2, summary?.count)
+        assertEquals("later-1", summary?.mostUrgent?.reminderId)
+    }
+
+    @Test
+    fun `summary count is every reminder beyond three and the earliest overdue leads`() {
         val sevenDocuments = (1L..7L).map { id -> document(id = id, name = "Doc $id") }
         val reminders = buildReminderUiModels(
             reminders = listOf(
-                reminder("overdue-1", 1, "2026-06-01"),
-                reminder("overdue-2", 2, "2026-06-05"),
+                reminder("upcoming-3", 7, "2026-06-14"),
+                reminder("later", 6, "2026-06-30"),
                 reminder("today", 3, "2026-06-07"),
+                reminder("overdue-2", 2, "2026-06-05"),
                 reminder("tomorrow", 4, "2026-06-08"),
-                reminder("upcoming-1", 5, "2026-06-10"),
-                reminder("upcoming-2", 6, "2026-06-12"),
-                reminder("upcoming-3", 7, "2026-06-14")
+                reminder("overdue-1", 1, "2026-06-01"),
+                reminder("upcoming-1", 5, "2026-06-10")
             ),
             documents = sevenDocuments,
             today = today
         )
 
-        assertEquals(3, upcomingHomeReminders(reminders).size)
-        assertEquals(7, activeHomeReminderCount(reminders))
-        assertEquals("overdue-1", upcomingHomeReminders(reminders).first().reminderId)
+        val summary = reminderSummary(reminders)
+
+        assertEquals(7, summary?.count)
+        assertEquals("overdue-1", summary?.mostUrgent?.reminderId)
+    }
+
+    @Test
+    fun `summary over mixed overdue and future reminders keeps the overdue first`() {
+        val reminders = buildReminderUiModels(
+            reminders = listOf(
+                reminder("later", 5, "2026-06-20"),
+                reminder("tomorrow", 3, "2026-06-08"),
+                reminder("overdue", 1, "2026-06-06")
+            ),
+            documents = documents,
+            today = today
+        )
+
+        val summary = reminderSummary(reminders)
+
+        assertEquals(3, summary?.count)
+        assertEquals("overdue", summary?.mostUrgent?.reminderId)
+        assertEquals(ReminderStatus.OVERDUE, summary?.mostUrgent?.status)
+    }
+
+    /** The number on Start is the number of entries the full list it opens shows. */
+    @Test
+    fun `summary count equals the entries of the grouped full list`() {
+        val reminders = buildReminderUiModels(
+            reminders = listOf(
+                reminder("overdue", 1, "2026-06-01"),
+                reminder("today", 2, "2026-06-07"),
+                reminder("upcoming", 4, "2026-06-12"),
+                reminder("later", 5, "2026-06-20")
+            ),
+            documents = documents,
+            today = today
+        )
+
+        assertEquals(
+            groupedReminders(reminders).sumOf { it.reminders.size },
+            reminderSummary(reminders)?.count
+        )
     }
 
     @Test

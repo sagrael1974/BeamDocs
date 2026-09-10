@@ -44,6 +44,9 @@
     <string name="reminder_status_tomorrow">Morgen</string>
     <string name="reminder_status_upcoming">Aankomend</string>
     <string name="reminder_status_later">Later</string>
+    <string name="home_reminders_next_today">Volgende vervaldatum: vandaag</string>
+    <string name="home_reminders_next_tomorrow">Volgende vervaldatum: morgen</string>
+    <string name="home_reminders_next_date">Volgende vervaldatum: %1$s</string>
     <string name="reminder_delete">Herinnering verwijderen</string>
     <string name="reminder_delete_title">Herinnering verwijderen?</string>
     <string name="reminder_delete_body">Hiermee wordt de datum van “%1$s” gewist en de melding geannuleerd.</string>

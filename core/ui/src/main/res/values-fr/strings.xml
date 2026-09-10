@@ -44,6 +44,9 @@
     <string name="reminder_status_tomorrow">Demain</string>
     <string name="reminder_status_upcoming">À venir</string>
     <string name="reminder_status_later">Plus tard</string>
+    <string name="home_reminders_next_today">Prochaine échéance : aujourd’hui</string>
+    <string name="home_reminders_next_tomorrow">Prochaine échéance : demain</string>
+    <string name="home_reminders_next_date">Prochaine échéance : %1$s</string>
     <string name="reminder_delete">Supprimer le rappel</string>
     <string name="reminder_delete_title">Supprimer le rappel ?</string>
     <string name="reminder_delete_body">Supprime l’échéance de « %1$s » et annule sa notification.</string>

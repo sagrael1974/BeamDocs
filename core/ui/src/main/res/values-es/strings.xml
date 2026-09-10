@@ -44,6 +44,9 @@
     <string name="reminder_status_tomorrow">Mañana</string>
     <string name="reminder_status_upcoming">Próxima</string>
     <string name="reminder_status_later">Más tarde</string>
+    <string name="home_reminders_next_today">Próxima fecha límite: hoy</string>
+    <string name="home_reminders_next_tomorrow">Próxima fecha límite: mañana</string>
+    <string name="home_reminders_next_date">Próxima fecha límite: %1$s</string>
     <string name="reminder_delete">Eliminar recordatorio</string>
     <string name="reminder_delete_title">¿Eliminar recordatorio?</string>
     <string name="reminder_delete_body">Esto borra la fecha de “%1$s” y cancela su notificación.</string>
