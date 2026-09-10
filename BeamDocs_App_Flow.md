@@ -60,7 +60,7 @@ graph TD
     Settings["Ustawienia"]
     Backup["Data & Backup"]
     SignatureSettings["Signature Settings"]
-    SignatureSource["Signature scan / photo picker"]
+    SignatureSource["Signature draw / scan / photo"]
     Privacy["Privacy"]
     Paywall["Paywall"]
 
@@ -116,8 +116,7 @@ graph TD
     Settings --> Backup
     Settings --> SignatureSettings
     Settings -->|"BeamDocs Free i Pro"| Welcome
-    SignatureSettings -->|"Free: add / replace signature"| Paywall
-    SignatureSettings -->|"Pro: scan or pick signature"| SignatureSource
+    SignatureSettings -->|"add / replace: draw, scan or photo"| SignatureSource
     Settings -->|"Free: upgrade / restore Pro"| Paywall
     Privacy --> Settings
     Backup --> Settings
@@ -755,13 +754,18 @@ therefore uses capacity for Free users.
 Flow:
 
 ```text
-choose saved signature / scan / gallery -> place signature -> save signed copy -> open signed document detail
+choose saved signature / draw / scan / photo -> place signature -> save signed copy -> open signed document detail
 ```
 
 Rules:
 
 - never overwrite the original PDF
 - saved signature is local and private
+- Draw, Scan and Photo keep the same labels and order in signing and in
+  Settings > My signature; a signature made while signing goes only into the
+  signed copy unless the user opts to save it for next time
+- in Settings a new signature replaces the saved one only once it is completely
+  stored; closing the drawing or a failed save keeps the previous one
 - temporary handles/guides are UI only and must never be written into the PDF
 - signing UI must explain that BeamDocs creates a signed copy and leaves the original unchanged
 
