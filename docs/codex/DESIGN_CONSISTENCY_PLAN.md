@@ -2178,7 +2178,7 @@ surowych `.dp` zszedł 105 → 99.
   (chip w `DetailCollapsedOcrDock`) i używa tokenów Beam. Bez drugiego wariantu
   nie ma czego ujednolicać; punkt zamknięty jako nieaktualny.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-10
 
 37. PL i DE, 100/150/200%, jasny i ciemny: cztery etykiety docka są widoczne
     zawsze; przy braku miejsca dock ma dwa rzędy po dwie akcje, a podgląd
@@ -2189,3 +2189,7 @@ surowych `.dp` zszedł 105 → 99.
     TalkBack czyta powód; zwykły dokument nie ma markera.
 40. Ekran otwierania dokumentu: szkielet docka ma ten sam kształt i wysokość co
     dock, który po nim wchodzi — bez przeskoku.
+
+Rafael sprawdził punkty 37–40 na A065 i zgłosił: „testy qa zdane". Automatyczne
+testy instrumentalne tej gałęzi (`DetailDockLabelsInstrumentedTest`,
+`SignedCopyMarkerInstrumentedTest`) przeszły na tym samym urządzeniu 7/7.
