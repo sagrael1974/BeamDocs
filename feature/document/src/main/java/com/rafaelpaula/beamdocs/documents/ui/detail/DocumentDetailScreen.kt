@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -47,7 +46,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorConten
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOpeningContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.FIRST_PAGE_INDEX
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailSigningBottomChromeHeight
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentActions
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentCallbacks
@@ -130,6 +128,7 @@ fun DocumentDetailScreen(
         topBar = {
             DocumentDetailTopBar(
                 title = doc?.displayName ?: stringResource(R.string.detail_title),
+                isSignedCopy = doc?.isSignedCopy == true,
                 detailChromeVisible = state.detailChromeVisible,
                 detailChromeAlpha = detailChromeAlpha,
                 showOverflow = doc != null,

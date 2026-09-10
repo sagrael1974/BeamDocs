@@ -332,6 +332,7 @@
     <string name="no_folder">Geen map</string>
     <string name="sign_document_action">Document ondertekenen</string>
     <string name="sign_document_action_short">Ondertekenen</string>
+    <string name="cd_sign_document_already_signed">Document ondertekenen: dit document is al een ondertekende kopie</string>
     <string name="sign_document_title">Document ondertekenen</string>
     <string name="add_signature_prompt">Voeg je handtekening toe om deze PDF lokaal te ondertekenen.</string>
     <string name="signature_first_time_body">Scan deze of kies één keer een foto. Uw handtekening en pdf blijven op dit apparaat.</string>

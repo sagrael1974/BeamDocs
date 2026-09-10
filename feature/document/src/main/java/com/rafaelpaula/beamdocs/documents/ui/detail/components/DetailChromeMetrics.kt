@@ -1,11 +1,87 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
+import com.rafaelpaula.beamdocs.core.ui.layout.beamLabelledBarLayoutFor
+import com.rafaelpaula.beamdocs.core.ui.layout.beamLabelledBarRowCount
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 internal val DetailBottomRailMaxWidth = 520.dp
 internal val DetailCollapsedOcrDockSlotHeight = 56.dp
+
+/** How many actions the detail dock carries: share, sign, remind, more. */
+internal const val DetailRailActionCount = 4
+
+/**
+ * The dock's composition and the height every neighbour has to reserve for it.
+ *
+ * The rail reflows instead of dropping its labels, so its height is no longer a
+ * constant: it follows the layout the measured labels allow. Everything that
+ * reserves room for the bottom chrome — the in-place signing action bar, the
+ * snackbar, the opening placeholder — reads the same value from here.
+ */
+@Immutable
+internal data class DetailBottomChrome(
+    val dockLayout: BeamLabelledBarLayout,
+    val railHeight: Dp,
+    val signingChromeHeight: Dp
+)
+
+/**
+ * Derived from ambient values only — font scale, window width and the four
+ * measured labels — so every call site computes the same chrome without the
+ * screen having to thread it through the tree.
+ */
+@Composable
+internal fun rememberDetailBottomChrome(): DetailBottomChrome {
+    val fontScale = LocalDensity.current.fontScale
+    val labelWidths = rememberDetailRailLabelWidths(detailRailActionLabels())
+    val windowWidth = LocalConfiguration.current.screenWidthDp.dp
+    val layout = detailDockLayoutFor(
+        railInnerWidth = detailRailInnerWidth(windowWidth),
+        labelWidths = labelWidths
+    )
+    return DetailBottomChrome(
+        dockLayout = layout,
+        railHeight = detailBottomRailShellHeight(fontScale, layout),
+        signingChromeHeight = detailSigningBottomChromeHeight(fontScale, layout)
+    )
+}
+
+/**
+ * Room the rail's rows actually have: the screen minus the rail's own margins,
+ * capped at the shell's maximum width, minus the shell's inner padding.
+ */
+internal fun detailRailInnerWidth(windowWidth: Dp): Dp =
+    ((windowWidth - BeamUi.space16 * 2).coerceAtMost(DetailBottomRailMaxWidth) - BeamUi.space6 * 2)
+        .coerceAtLeast(Dp.Hairline)
+
+/**
+ * The dock never hides a label. A row that cannot hold four labelled actions —
+ * a long translation, a large font scale, a narrow window — becomes two rows of
+ * two, which is also the last layout the dock uses: with the label budget
+ * doubled there is nothing left that a wrapped label cannot hold.
+ */
+internal fun detailDockLayoutFor(
+    railInnerWidth: Dp,
+    labelWidths: List<Dp>
+): BeamLabelledBarLayout {
+    val layout = beamLabelledBarLayoutFor(
+        barInnerWidth = railInnerWidth,
+        labelWidths = labelWidths,
+        minimumItemWidth = BeamUi.minTouchTarget
+    )
+    return if (layout == BeamLabelledBarLayout.SingleRow) {
+        BeamLabelledBarLayout.SingleRow
+    } else {
+        BeamLabelledBarLayout.TwoRows
+    }
+}
 
 /**
  * The in-place signing editor must reserve the same bottom viewport contract as
@@ -13,27 +89,33 @@ internal val DetailCollapsedOcrDockSlotHeight = 56.dp
  * Keeping this value here makes the cross-feature contract explicit without
  * making signatures depend on document UI implementation details.
  */
-internal fun detailSigningBottomChromeHeight(fontScale: Float): Dp =
+internal fun detailSigningBottomChromeHeight(
+    fontScale: Float,
+    layout: BeamLabelledBarLayout = BeamLabelledBarLayout.SingleRow
+): Dp =
     DetailCollapsedOcrDockSlotHeight +
         BeamUi.space12 +
-        detailBottomRailShellHeight(fontScale) +
+        detailBottomRailShellHeight(fontScale, layout) +
         BeamUi.space12
 
-internal fun detailBottomRailShellHeight(fontScale: Float): Dp =
-    if (fontScale >= 1.7f) {
+/**
+ * One row keeps exactly the height it had before the dock could reflow; each
+ * further row costs another row plus the gap between them. The row height is
+ * the single-row shell, which leaves a two-line label room to wrap.
+ */
+internal fun detailBottomRailShellHeight(
+    fontScale: Float,
+    layout: BeamLabelledBarLayout = BeamLabelledBarLayout.SingleRow
+): Dp {
+    val rows = beamLabelledBarRowCount(layout, DetailRailActionCount)
+    return detailBottomRailRowHeight(fontScale) * rows + BeamUi.space4 * (rows - 1)
+}
+
+private fun detailBottomRailRowHeight(fontScale: Float): Dp =
+    if (fontScale >= LargeTextFontScale) {
         BeamUi.bottomNavLargeTextShellHeight
     } else {
         BeamUi.bottomNavShellHeight
     }
 
-internal fun shouldShowDetailDockLabels(
-    availableWidth: Dp,
-    labelWidths: List<Dp>,
-    fontScale: Float,
-    actionGap: Dp = BeamUi.space6,
-    minimumActionWidth: Dp = BeamUi.minTouchTarget
-): Boolean {
-    if (fontScale >= 2f || labelWidths.isEmpty()) return false
-    val actionWidth = (availableWidth - actionGap * (labelWidths.size - 1)) / labelWidths.size
-    return actionWidth >= minimumActionWidth && labelWidths.all { it <= actionWidth }
-}
+private const val LargeTextFontScale = 1.7f

@@ -332,6 +332,7 @@
     <string name="no_folder">Sin carpeta</string>
     <string name="sign_document_action">Firmar documento</string>
     <string name="sign_document_action_short">Firmar</string>
+    <string name="cd_sign_document_already_signed">Firmar documento: este documento ya es una copia firmada</string>
     <string name="sign_document_title">Firmar documento</string>
     <string name="add_signature_prompt">Añade tu firma para firmar este PDF localmente.</string>
     <string name="signature_first_time_body">Escanéala o elige una foto una vez. Tu firma y tu PDF permanecen en este dispositivo.</string>

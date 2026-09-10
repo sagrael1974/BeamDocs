@@ -332,6 +332,7 @@
     <string name="no_folder">Sem pasta</string>
     <string name="sign_document_action">Assinar documento</string>
     <string name="sign_document_action_short">Assinar</string>
+    <string name="cd_sign_document_already_signed">Assinar documento: este documento já é uma cópia assinada</string>
     <string name="sign_document_title">Assinar documento</string>
     <string name="add_signature_prompt">Adicione sua assinatura para assinar este PDF localmente.</string>
     <string name="signature_first_time_body">Digitalize-a ou escolha uma foto uma vez. Sua assinatura e seu PDF permanecem neste dispositivo.</string>

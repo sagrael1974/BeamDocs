@@ -67,6 +67,8 @@ import androidx.compose.ui.zIndex
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
+import com.rafaelpaula.beamdocs.core.ui.layout.beamLabelledBarLayoutFor
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
@@ -217,10 +219,8 @@ private fun BottomNavPill(
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth()
         ) {
-            val layout = bottomNavLayoutFor(
-                singleColumnLabelWidth = bottomNavLabelAvailableWidth(maxWidth, 4),
-                twoColumnLabelWidth = bottomNavLabelAvailableWidth(maxWidth, 2),
-                fullRowLabelWidth = bottomNavLabelAvailableWidth(maxWidth, 1),
+            val layout = beamLabelledBarLayoutFor(
+                barInnerWidth = maxWidth,
                 labelWidths = navLabelWidths
             )
             BottomNavDestinationGrid(
@@ -275,22 +275,22 @@ private data class BottomNavItemState(
     val selected: Boolean,
     val isFirst: Boolean,
     val isLast: Boolean,
-    val layout: BottomNavLayout,
+    val layout: BeamLabelledBarLayout,
     val enabled: Boolean
 )
 
 @Composable
 private fun BottomNavDestinationGrid(
-    layout: BottomNavLayout,
+    layout: BeamLabelledBarLayout,
     selectedDestination: BottomDestination?,
     onDestinationClick: (String) -> Unit,
     visuals: BottomNavVisuals,
     enabled: Boolean
 ) {
     val rows = when (layout) {
-        BottomNavLayout.FourColumns -> listOf(bottomDestinations)
-        BottomNavLayout.TwoByTwo -> bottomDestinations.chunked(2)
-        BottomNavLayout.FullWidthRows -> bottomDestinations.map(::listOf)
+        BeamLabelledBarLayout.SingleRow -> listOf(bottomDestinations)
+        BeamLabelledBarLayout.TwoRows -> bottomDestinations.chunked(2)
+        BeamLabelledBarLayout.RowPerItem -> bottomDestinations.map(::listOf)
     }
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -338,7 +338,7 @@ private fun BeamDocsBottomNavigationItem(
         label = "bottomNavSelectedContainer"
     )
     val label = stringResource(destination.labelRes)
-    val isRow = state.layout == BottomNavLayout.FullWidthRows
+    val isRow = state.layout == BeamLabelledBarLayout.RowPerItem
     val itemContentModifier = Modifier
         .fillMaxWidth()
         .heightIn(min = BeamUi.bottomNavSelectedItemHeight)

@@ -2090,3 +2090,106 @@ potwierdził działanie podglądu. Commit `a6a496b5` nosi tag `device-ok/2026-09
 Otwarte pozostają punkty 30-36 z §10 (ten sam PDF A4 i nie-A4, tryb jasny
 i ciemny, PL/DE, 100/150/200%, przekazanie indeksu strony, błąd renderu) oraz
 wizualne porównanie PostScan z Detail. PR #53 czeka na polecenie Rafaela.
+## 21. Raport wykonania — Slice 6 (porządki w Detail), 2026-09-10
+
+Zakres uzgodniony z Rafaelem: etykiety docka, marker podpisanej kopii, usunięcie
+martwego `DetailHeader.kt`. Margines podglądu (Detail 20 dp vs PostScan 16 dp)
+świadomie poza zakresem — patrz „Poza zakresem" niżej.
+
+### Stan zastany
+
+Dwa punkty listy Slice 6 były już spełnione wcześniejszymi slice'ami i nie
+wymagały zmian:
+
+- dolny dock niesie „Udostępnij / Podpisz / Przypomnij / Więcej";
+- górne overflow i dolne „Więcej" otwierają jeden arkusz
+  (`overlays.showOverflowSheet` → `DetailOverflowSheetContent`); reguły menu nie
+  są zduplikowane, żadna akcja nie zniknęła.
+
+### 6a — dock przelewa się zamiast gubić etykiety
+
+`shouldShowDetailDockLabels` chowało wszystkie cztery etykiety, gdy jedna nie
+mieściła się w rzędzie, oraz bezwarunkowo przy skali czcionki ≥ 200%. Teraz
+etykiety są mierzone i przy braku miejsca dock przechodzi w dwa rzędy po dwie
+akcje; etykieta może się zawinąć do dwóch linii. Ikona bez nazwy nie jest już
+żadnym stanem docka.
+
+Reguła dopasowania istniała już w powłoce nawigacji, więc została przeniesiona
+do `:core:ui` jako `beamLabelledBarLayoutFor` (`BeamLabelledBarLayout`:
+`SingleRow` / `TwoRows` / `RowPerItem`) i czytają ją oba paski. Nawigacja
+zachowuje dotychczasowe zachowanie; dock dokłada próg dotyku 48 dp, którego
+nawigacja nie używa.
+
+Wysokość szyny zależy teraz od jej układu, więc wszystko, co rezerwuje dolny
+pas — pasek akcji podpisywania, snackbar, szkielet otwierania — bierze wartość
+z `rememberDetailBottomChrome()`, a nie z samej skali czcionki. Wysokość
+jednego rzędu jest identyczna jak dotąd (70/88 dp), więc przy 100% nic się nie
+przesuwa. Chrom szyny był zduplikowany między żywym dockiem a szkieletem
+otwierania — teraz to jeden komponent (`DetailRailShell`).
+
+### 6b — widoczna podpisana kopia
+
+Detail wyłącza „Podpisz" dla podpisanej kopii (ponowny podpis nakładałby drugi
+podpis na dokument, który już go niesie), ale nic tego nie tłumaczyło: kontrolka
+była martwa, a sam fakt bycia podpisaną kopią nie pojawiał się na ekranie —
+tylko na karcie listy. Tytuł niesie teraz marker podpisu (ikona + opis
+`signed_status`), a wyłączona akcja podaje powód przez nowy klucz
+`cd_sign_document_already_signed` (8 lokalizacji).
+
+### 6c — usunięty martwy nagłówek
+
+`DetailHeader.kt` nie miał wywołań; trzymała go wyłącznie lista plików w
+`ColorMigrationGuardTest`, czyli bramka pilnowała martwego kodu. Plik usunięty,
+bramka przepięta na plik, który faktycznie rysuje marker podpisu. Ratchet
+surowych `.dp` zszedł 105 → 99.
+
+### Pliki
+
+- `core/ui/.../layout/LabelledBarLayout.kt` (nowy) + test w `:core:ui`.
+- `app/.../navigation/BottomNavLabelPolicy.kt` i jego test — usunięte,
+  `AppShellComponents.kt` przepięty na wspólną regułę.
+- `feature/document/.../detail/components/DetailChromeMetrics.kt`,
+  `DetailActionRail.kt`, `DetailRailShell.kt` (nowy), `DetailComponentContracts.kt`,
+  `DetailOpeningContent.kt`, `DetailHeader.kt` (usunięty).
+- `feature/document/.../detail/DocumentDetailScreen.kt`,
+  `DocumentDetailScreenParts.kt`, `content/DocumentDetailSuccessContent.kt`.
+- Testy: `DetailChromeMetricsTest` (przepisany), `LabelledBarLayoutTest`,
+  `DetailDockLabelsInstrumentedTest`, `SignedCopyMarkerInstrumentedTest`.
+- `core/ui/src/main/res/values*/strings.xml` — jeden nowy klucz w 8 lokalizacjach.
+- Bramki: `ColorMigrationGuardTest`, `RawDimensionRatchetTest`.
+
+### Weryfikacja
+
+- Pełna `scripts/codex_check.ps1 -Mode kotlin` PASS (exit 0) po 6a oraz po
+  6b + 6c: architektura, kompilacja aplikacji, wszystkie źródła testów łącznie
+  z `androidTest`, testy jednostkowe wszystkich modułów.
+- `:feature:document:compileDebugAndroidTestKotlin` PASS.
+- `git diff --check` czysty.
+- Testy instrumentalne nie były uruchomione na urządzeniu — QA urządzeniowe
+  poniżej jest otwarte.
+
+### Poza zakresem
+
+- Margines podglądu: Detail używa `BeamUi.space20`, PostScan adaptacyjnego
+  `screenPaddingHorizontal` (16 dp na telefonie). Wg §1 normą treści telefonu
+  jest 20 dp, więc odstaje PostScan, a zmiana dotknęłaby także Home i Folderów.
+  Decyzja Rafaela: zgłosić osobno, nie ruszać w Slice 6.
+- „Ujednolicenie obramowania wejścia w tekst OCR": w kodzie jest jedno wejście
+  (chip w `DetailCollapsedOcrDock`) i używa tokenów Beam. Bez drugiego wariantu
+  nie ma czego ujednolicać; punkt zamknięty jako nieaktualny.
+
+### QA urządzeniowe — zdane 2026-09-10
+
+37. PL i DE, 100/150/200%, jasny i ciemny: cztery etykiety docka są widoczne
+    zawsze; przy braku miejsca dock ma dwa rzędy po dwie akcje, a podgląd
+    traci dokładnie tę wysokość — nic nie jest przycięte ani zasłonięte.
+38. Tryb podpisywania i snackbar „zapisano podpisaną kopię" przy dwurzędowym
+    docku: pasek podpisywania i snackbar nadal rezerwują pełną wysokość szyny.
+39. Podpisana kopia: marker przy tytule widoczny, „Podpisz" wyłączone,
+    TalkBack czyta powód; zwykły dokument nie ma markera.
+40. Ekran otwierania dokumentu: szkielet docka ma ten sam kształt i wysokość co
+    dock, który po nim wchodzi — bez przeskoku.
+
+Rafael sprawdził punkty 37–40 na A065 i zgłosił: „testy qa zdane". Automatyczne
+testy instrumentalne tej gałęzi (`DetailDockLabelsInstrumentedTest`,
+`SignedCopyMarkerInstrumentedTest`) przeszły na tym samym urządzeniu 7/7.
