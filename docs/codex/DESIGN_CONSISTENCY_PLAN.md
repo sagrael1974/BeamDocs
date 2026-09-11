@@ -1024,8 +1024,8 @@ plans, so one feature list plus one capacity comparison), no first-view text
 retells another, the Continue bar must never cover content at 200 %, and the
 tests cover per-entry default, recreation, semantics and large text. Details
 start collapsed on first run and expanded from Settings. Implemented on
-`codex/design-welcome`; report in §30. Onboarding and localization keys are
-protected areas.
+`codex/design-welcome`; report in §30. Device QA (points 105–112) passed
+2026-09-11. Onboarding and localization keys are protected areas.
 
 **Owners:** `WelcomeValueScreen`, `welcome/WelcomeValueHeader`,
 `WelcomeFeatureTable`, `WelcomeValueCatalog`, `WelcomeContinueBar`, existing VM.
@@ -3257,7 +3257,11 @@ Billing, klucze katalogu funkcji i statusu.
   przewinąć, żeby je zobaczyć.
 - Nowe tłumaczenia es/fr/it/nl/pt nie były czytane przez native speakera.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-11
+
+Rafael sprawdził punkty 105–112 na A065 (Android 16) na buildzie `f3133340`
+(z poprawką umlautów) zainstalowanym przez `:app:installDebug` i zgłosił: „qa w
+porządku”.
 
 105. Wyczyszczone dane aplikacji: pierwszy start pokazuje wordmark, tytuł, trzy
      korzyści, Free do 60 / Pro bez limitu z „Pro – wkrótce”, zwinięte
