@@ -970,7 +970,8 @@ zachowane anulowanie korutyn i polityka Pro bez zmian. QA urządzeniowe (punkty
 
 **Status:** proposed 2026-09-10 from Rafael's report ("przesuwanie jest trochę
 toporne, nie zawsze łapie"); scope approved 2026-09-11 with the page-edge rule
-below. Implemented on `codex/design-signature-gestures`; report in §29.
+below. Implemented on `codex/design-signature-gestures`; report in §29. Device
+QA (points 97–104) passed 2026-09-11.
 Signature placement is a protected area.
 
 **Page-edge rule (approved 2026-09-11):** the touch areas are cut to the page, so
@@ -3129,7 +3130,8 @@ akcje TalkBack i stringi, `SignatureScalePolicy` i clamp, model
   krawędzie; siódmy dotyczy tylko strefy nad obrazem. Plik przywrócony bajt w
   bajt.
 - PASS: `codex_check.ps1 -Mode kotlin` (25 zadań `compileDebugAndroidTestKotlin`,
-  26 zadań `testDebugUnitTest`), exit 0; `git diff --check` czysty.
+  26 zadań `testDebugUnitTest`), `-Mode ui` (Android lint) i `-Mode docs`,
+  wszystkie exit 0 na `3f4ad300`; `git diff --cached --check` czysty.
 
 ### Ryzyka
 
@@ -3137,11 +3139,10 @@ akcje TalkBack i stringi, `SignatureScalePolicy` i clamp, model
   rozmiar zamiast przewracać stronę w Detail.
 - Fokus TalkBack obejmuje teraz strefę chwytu, więc przy małym podpisie jest
   nieco większy niż obraz.
-- Nie sprawdzone na urządzeniu (telefon niepodłączony w trakcie slice).
+### QA urządzeniowe — zdane 2026-09-11
 
-### QA urządzeniowe — do wykonania
-
-Build z tej gałęzi przez `:app:installDebug`.
+Rafael sprawdził punkty 97–104 na A065 (Android 16) na buildzie `3f4ad300`
+zainstalowanym przez `:app:installDebug` i zgłosił: „QA zdane”.
 
 97. Detail › Podpisz, domyślny mały podpis: przeciągnij ze środka, z lewej i
     prawej krawędzi, z górnej i dolnej krawędzi — zawsze przesuwa, rozmiar bez
