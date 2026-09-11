@@ -138,9 +138,11 @@ First launch may show `Poznaj BeamDocs` before Start:
   as seen
 - Settings may open the same informational screen as `BeamDocs Free i Pro`, but
   that variant only closes/navigates back and does not write the first-run flag
-- the screen explains all core features, local processing/privacy, Free up to
-  60 saved documents and Pro as unlimited capacity; it must not launch purchase
-  or Google Play Billing work
+- the screen explains the core benefits, local processing/privacy, Free up to
+  60 saved documents and Pro as unlimited capacity; the complete feature list
+  sits behind a labelled disclosure, collapsed on first run and expanded from
+  Settings, and expanding it neither marks first run as seen nor navigates; it
+  must not launch purchase or Google Play Billing work
 
 ### Start / Home Route
 

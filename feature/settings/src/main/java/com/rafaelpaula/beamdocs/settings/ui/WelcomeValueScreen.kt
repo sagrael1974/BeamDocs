@@ -1,12 +1,11 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,21 +14,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomeBenefitList
 import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomeContinueBar
-import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomeFeatureSectionCard
-import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomeHero
-import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomePlanStatusPanel
-import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomePrivacyPanel
-import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomeTrustChips
+import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomeDetailsToggle
+import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomeFeatureSectionList
+import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomeHeader
+import com.rafaelpaula.beamdocs.settings.ui.welcome.WelcomePlanComparison
+import com.rafaelpaula.beamdocs.settings.ui.welcome.welcomeDetailsInitiallyExpanded
 import com.rafaelpaula.beamdocs.settings.ui.welcome.welcomeFeatureSections
 import kotlinx.coroutines.launch
 
@@ -72,45 +73,48 @@ internal fun WelcomeValueScreen(
     onClose: () -> Unit
 ) {
     val firstRun = mode == WelcomeValueMode.FirstRun
-    val largeText = LocalDensity.current.fontScale >= 1.5f
+    var detailsExpanded by rememberSaveable(mode) {
+        mutableStateOf(welcomeDetailsInitiallyExpanded(mode))
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Box(
+        // The action sits below the list, not over it: however tall a wrapped label or a large font
+        // makes the bar, the list ends where the bar begins and nothing can scroll behind it.
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 contentPadding = PaddingValues(
                     start = BeamUi.space20,
                     end = BeamUi.space20,
                     top = if (firstRun) BeamUi.space32 else BeamUi.space12,
-                    bottom = BeamUi.space24 + BeamUi.buttonHeight
+                    bottom = BeamUi.space24
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space24)
             ) {
-                item {
-                    WelcomeHero(
-                        titleRes = if (firstRun) {
-                            R.string.welcome_value_title
-                        } else {
-                            R.string.welcome_value_settings_title
-                        },
-                        onClose = onClose.takeIf { !firstRun }
+                item(key = "header") {
+                    WelcomeHeader(firstRun = firstRun, onClose = onClose)
+                }
+                item(key = "benefits") { WelcomeBenefitList() }
+                item(key = "plans") { WelcomePlanComparison(isPro = isPro) }
+                item(key = "details") {
+                    WelcomeDetailsToggle(
+                        expanded = detailsExpanded,
+                        onToggle = { detailsExpanded = !detailsExpanded }
                     )
                 }
-                item { WelcomeTrustChips() }
-                item { WelcomePrivacyPanel() }
-                items(welcomeFeatureSections()) { section ->
-                    WelcomeFeatureSectionCard(section = section)
-                }
-                item { WelcomePlanStatusPanel(isPro = isPro) }
-                item {
-                    Spacer(Modifier.height(if (largeText) BeamUi.space48 else BeamUi.space24))
+                if (detailsExpanded) {
+                    items(welcomeFeatureSections(), key = { it.titleRes }) { section ->
+                        WelcomeFeatureSectionList(section = section)
+                    }
                 }
             }
 
@@ -122,8 +126,7 @@ internal fun WelcomeValueScreen(
                         R.string.welcome_value_cta_settings
                     }
                 ),
-                onContinue = onContinue,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                onContinue = onContinue
             )
         }
     }

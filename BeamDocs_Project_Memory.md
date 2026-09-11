@@ -962,6 +962,17 @@ Current product decisions:
   move-over-resize choice for small objects and WCAG 2.5.7). **Supersedes** the
   four invisible 48 dp corner resize zones (Signature Flow S7-B, S8-A): at the
   default ~86 × 29 dp size they covered the whole image and no drag moved it.
+- `Poznaj BeamDocs` is short as of 2026-09-11 (Design Slice 18). One layout
+  serves both routes: title (under the wordmark on first run, with a close
+  button from Settings), three benefits (scan or import, organize and find, no
+  account with documents, OCR and Smart kept on the device), one capacity
+  comparison (Free up to 60, Pro unlimited, and the current entitlement status)
+  and a labelled `Wszystkie funkcje` disclosure with the feature list from
+  `welcomeFeatureSections()`. The list starts collapsed on first run and
+  expanded from Settings; expanding never completes onboarding. The Continue bar
+  sits below the list, never over it. **Supersedes** the per-row Free/Pro
+  comparison table, the trust chips and the separate privacy panel: every row
+  but capacity was identical and privacy was stated three times.
 - The due-date screen renders the shared document card instead of a bespoke flat
   row, with the menu narrowed to the two due-date actions. The narrowing is not
   cosmetic: the other card actions resolve on `DocumentsRoute`, which that screen

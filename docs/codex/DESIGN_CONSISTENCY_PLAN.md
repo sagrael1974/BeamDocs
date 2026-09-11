@@ -1018,6 +1018,15 @@ resizing happens only from the visible handle, the − / + controls or a pinch.
 
 ### Slice 18 — shorter welcome, complete information
 
+**Status:** scope approved 2026-09-11 with Rafael's corrections: the Free/Pro
+table goes rather than hiding behind the disclosure (every feature is in both
+plans, so one feature list plus one capacity comparison), no first-view text
+retells another, the Continue bar must never cover content at 200 %, and the
+tests cover per-entry default, recreation, semantics and large text. Details
+start collapsed on first run and expanded from Settings. Implemented on
+`codex/design-welcome`; report in §30. Device QA (points 105–112) passed
+2026-09-11. Onboarding and localization keys are protected areas.
+
 **Owners:** `WelcomeValueScreen`, `welcome/WelcomeValueHeader`,
 `WelcomeFeatureTable`, `WelcomeValueCatalog`, `WelcomeContinueBar`, existing VM.
 
@@ -3162,3 +3171,111 @@ zainstalowanym przez `:app:installDebug` i zgłosił: „QA zdane”.
 104. Te same punkty 97, 98 i 101 w samodzielnym ekranie podpisywania
      (`SignDocumentRoute` → `SigningPage`): lista dokumentów › menu karty ›
      Podpisz.
+
+## 30. Raport wykonania — Slice 18 (krótsze powitanie), 2026-09-11
+
+Gałąź `codex/design-welcome`, baza `c2046466`. Zakres zatwierdzony 2026-09-11 z
+poprawkami Rafaela: tabela znika zamiast chować się za rozwinięciem, żaden
+tekst pierwszego widoku nie powtarza innego, przycisk nie może zasłonić treści
+przy 200 %, testy mają objąć domyślny stan dla obu wejść, odtworzenie, TalkBack
+i duże czcionki.
+
+### Stan zastany
+
+- Pierwszy widok: kafelek z ikoną, tytuł, opis, trzy chipy, panel prywatności i
+  tabela 13 wierszy „✓ Free ✓ Pro”, w której różnił się tylko limit. Prywatność
+  padała trzy razy, limit dwa razy (wiersz tabeli i panel „Pro – wkrótce”).
+- Przycisk leżał w `Box` nad listą; odstęp dolny był stały
+  (`space24 + buttonHeight`) plus spacer przy `fontScale ≥ 1.5`.
+
+### Wykonano
+
+- [x] Jeden układ dla obu tras: tytuł (pod wordmarkiem na pierwszym starcie, z
+  X w Ustawieniach), trzy korzyści (skanuj lub importuj; porządkuj i znajduj;
+  bez konta — dokumenty, OCR i Smart zostają na urządzeniu), jedno zestawienie
+  pojemności (Free do 60, Pro bez limitu, bieżący status uprawnień) i przycisk
+  „Wszystkie funkcje” nad listą funkcji z `welcomeFeatureSections()`.
+- [x] Lista funkcji bez kolumn planów; sekcja „Limit” usunięta z katalogu, bo
+  limit stoi raz w zestawieniu.
+- [x] `welcomeDetailsInitiallyExpanded`: pierwszy start zwinięte, Ustawienia
+  rozwinięte. Stan w `rememberSaveable(mode)`, stabilne klucze elementów listy.
+  Przycisk ma rolę Button i `stateDescription` „Rozwinięte/Zwinięte”; nie
+  wywołuje Continue i nie zapisuje flagi.
+- [x] Przycisk Continue pod listą (`Column`, lista `weight(1f)`), nie nad nią —
+  zmiana kontenera zamiast pomiaru; stały odstęp i spacer dużej czcionki usunięte.
+- [x] Pliki: `WelcomeFeatureTable.kt` → `WelcomeFeatureDetails.kt`,
+  `WelcomePlanStatus.kt` → `WelcomePlanComparison.kt`; nagłówek i korzyści w
+  `WelcomeValueHeader.kt`.
+- [x] Stringi w 8 locale: 10 nowych kluczy (6 korzyści, podpis zestawienia,
+  etykieta i dwa stany rozwinięcia), 12 osieroconych usuniętych (opis, 3 chipy,
+  2 panelu prywatności, sekcja limitu, 3 opisy dostępności tabeli, 2 opisy
+  statusu).
+- [x] `:feature:settings` dostaje zależności `androidTest` Compose i
+  `WelcomeValueScreenInstrumentedTest` (8 przypadków).
+- [x] Dokumentacja: plan §3, `BeamDocs_Project_Memory.md` (wpis i supersedes),
+  `BeamDocs_App_Flow.md` (rola ekranu).
+
+Nie ruszone: `WelcomeValueRoute`, `WelcomeValueViewModel`, `ShellDestinations`
+(Back, `popUpTo`, `navigateUp`), `WelcomeContinueBar`, kolejność App Lock, brak
+Billing, klucze katalogu funkcji i statusu.
+
+### Weryfikacja
+
+- PASS (JUnit XML): `WelcomeValueCatalogTest` 7/7; `:app`
+  `StringResourceContractTest` 6/6 i `CrossModuleStringOwnershipTest` 4/4.
+- Test czerwony bez poprawki: po wstawieniu `false` do domyślnego rozwinięcia
+  `settings_opensWithTheDetailsExpanded` FAILED (6/7); plik przywrócony bajt w
+  bajt.
+- PASS: `codex_check.ps1 -Mode kotlin` (25 różnych zadań
+  `compileDebugAndroidTestKotlin`, w tym `:feature:settings`, i 25 zadań
+  `testDebugUnitTest`), `-Mode ui` i `-Mode docs`, wszystkie exit 0;
+  `git diff --check` czysty.
+- PASS na A065 (Android 16, język urządzenia niemiecki): `:app:installDebug` na
+  `c0947bfa` i `:feature:settings:connectedDebugAndroidTest` —
+  `WelcomeValueScreenInstrumentedTest` 8/8.
+- Test czerwony bez poprawki (na urządzeniu): po przywróceniu starego kontenera
+  (`Box`, przycisk wyrównany do dołu nad listą, stały odstęp
+  `space24 + buttonHeight` i spacer dużej czcionki)
+  `atTwiceTheFontScaleTheLastFeatureScrollsClearOfTheButton` FAILED: ostatnia
+  funkcja kończyła się na 894,9 dp, pod górną krawędzią przycisku na 822,5 dp.
+  Wariant ze zwiniętą listą przechodził także na starym układzie, bo stały
+  odstęp wystarczał na krótszą treść. Plik przywrócony bajt w bajt.
+
+### Poprawka po uwadze Rafaela (QA, 2026-09-11)
+
+- Niemieckie teksty pisane bez umlautów: trzy nowe stringi powitania przejęły
+  zapis „ue/oe/ae” z sąsiednich starych kluczy. Poprawiona cała rodzina w
+  `values-de` (6 wierszy): `hinzufügen`, `Schließen`, `nötig`, `Vorschläge`,
+  `Gerät`, `Privatsphäre`, `Verschlüsselter`. Pozostałe słowa z „ae/oe/ue/ss”
+  (np. `neue`, `Steuern`, `aktuelle`, `abgeschlossen`) są poprawne; zgubionych
+  umlautów typu „fur/uber” brak. Klucze bez zmian; testy stringów 6/6 i 4/4,
+  build zainstalowany na A065.
+
+### Ryzyka
+
+- W Ustawieniach zestawienie stoi pod trzema korzyściami; przy 200 % trzeba
+  przewinąć, żeby je zobaczyć.
+- Nowe tłumaczenia es/fr/it/nl/pt nie były czytane przez native speakera.
+
+### QA urządzeniowe — zdane 2026-09-11
+
+Rafael sprawdził punkty 105–112 na A065 (Android 16) na buildzie `f3133340`
+(z poprawką umlautów) zainstalowanym przez `:app:installDebug` i zgłosił: „qa w
+porządku”.
+
+105. Wyczyszczone dane aplikacji: pierwszy start pokazuje wordmark, tytuł, trzy
+     korzyści, Free do 60 / Pro bez limitu z „Pro – wkrótce”, zwinięte
+     „Wszystkie funkcje” i przycisk „Zacznij za darmo”.
+106. Rozwiń i zwiń listę; rozwiń i obróć ekran — lista zostaje rozwinięta.
+107. Back na pierwszym starcie przenosi do tła; po powrocie powitanie nadal jest
+     (także jeśli wcześniej rozwinięto listę).
+108. „Zacznij za darmo” → Start; ponowne uruchomienie nie pokazuje powitania.
+109. Ustawienia › BeamDocs Free i Pro: tytuł i X, lista od razu rozwinięta;
+     Gotowe, X i Back wracają do Ustawień; zwinięta lista po obrocie zostaje
+     zwinięta.
+110. TalkBack: „Wszystkie funkcje” czyta przycisk i stan; korzyść to jeden
+     element (tytuł i opis); wiersz planu czyta plan z limitem.
+111. PL i DE, czcionka 200 % i największy rozmiar wyświetlania: ostatnia funkcja
+     i przycisk rozwijania dają się przewinąć ponad „Zacznij za darmo” / „Gotowe”,
+     nic nie jest ucięte.
+112. Jasny i ciemny motyw: zestawienie i lista czytelne na tonalnej powierzchni.
