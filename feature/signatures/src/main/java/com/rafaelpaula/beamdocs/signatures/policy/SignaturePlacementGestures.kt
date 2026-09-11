@@ -16,43 +16,6 @@ data class SignaturePageFrame(
 )
 
 /**
- * A corner of the selection frame. Carries only the geometry the resize math needs:
- * which way a drag grows the signature, and which edge stays pinned while it does.
- * The alignment used to draw the handle is a presentation concern and stays in UI.
- */
-enum class SignatureEditCorner(
-    val horizontalDirection: Float,
-    val verticalDirection: Float,
-    val anchorsRight: Boolean,
-    val anchorsBottom: Boolean
-) {
-    TopStart(
-        horizontalDirection = -1f,
-        verticalDirection = -1f,
-        anchorsRight = true,
-        anchorsBottom = true
-    ),
-    TopEnd(
-        horizontalDirection = 1f,
-        verticalDirection = -1f,
-        anchorsRight = false,
-        anchorsBottom = true
-    ),
-    BottomStart(
-        horizontalDirection = -1f,
-        verticalDirection = 1f,
-        anchorsRight = true,
-        anchorsBottom = false
-    ),
-    BottomEnd(
-        horizontalDirection = 1f,
-        verticalDirection = 1f,
-        anchorsRight = false,
-        anchorsBottom = false
-    )
-}
-
-/**
  * Turns a pointer gesture into the next [SignaturePlacement]. This is the single
  * implementation of "where does the signature end up" for both signing surfaces;
  * previously the standalone page and the in-place overlay each carried their own
@@ -93,38 +56,28 @@ object SignaturePlacementGestures {
         )
     }
 
-    /** Dragging one of the four corner handles: resize anchored on the opposite corner. */
-    fun cornerDrag(
+    /**
+     * Dragging the resize handle at the bottom-end corner: the top-left corner stays
+     * pinned, so the signature grows toward the finger.
+     */
+    fun handleDrag(
         placement: SignaturePlacement,
         frame: SignaturePageFrame,
-        corner: SignatureEditCorner,
         dragX: Float,
         dragY: Float
     ): SignaturePlacement {
         val oldWidth = frame.widthPx * placement.widthPercent
-        val oldHeight = oldWidth / frame.signatureAspectRatio
         // The drag is one-dimensional for the user; follow whichever axis they moved
         // further, converted to a width delta so the aspect ratio is preserved.
-        val horizontalDelta = dragX * corner.horizontalDirection
-        val verticalDelta = dragY * corner.verticalDirection * frame.signatureAspectRatio
-        val sizeDelta = if (abs(horizontalDelta) >= abs(verticalDelta)) {
-            horizontalDelta
-        } else {
-            verticalDelta
-        }
+        val verticalDelta = dragY * frame.signatureAspectRatio
+        val sizeDelta = if (abs(dragX) >= abs(verticalDelta)) dragX else verticalDelta
         val newWidthPercent = SignatureScalePolicy.clampWidth(
             (oldWidth + sizeDelta) / frame.widthPx
         )
-        val newWidth = frame.widthPx * newWidthPercent
-        val newHeight = newWidth / frame.signatureAspectRatio
-        val oldX = frame.widthPx * placement.xPercent
-        val oldY = frame.heightPx * placement.yPercent
-        val newX = if (corner.anchorsRight) oldX + oldWidth - newWidth else oldX
-        val newY = if (corner.anchorsBottom) oldY + oldHeight - newHeight else oldY
         return placement.withClampedOffset(
             frame = frame,
-            xPx = newX,
-            yPx = newY,
+            xPx = frame.widthPx * placement.xPercent,
+            yPx = frame.heightPx * placement.yPercent,
             widthPercent = newWidthPercent
         )
     }
