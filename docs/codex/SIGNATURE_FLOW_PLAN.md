@@ -598,6 +598,8 @@ Rozbieżności / decyzje:
 
 **Kryteria akceptacji:** uchwyty narożne faktycznie skalują; suwak usunięty; pozycjonowanie z dokładnością do ~1 mm papieru przy zoomie.
 
+> **Supersedes 2026-09-11 (Design Consistency Slice 17b):** cztery niewidoczne strefy narożne 48 dp z Increment B zniknęły. Przy domyślnym podpisie (~86 × 29 dp) zakrywały cały obraz i żaden drag go nie przesuwał. Obowiązuje `SignatureGrabPolicy`: obraz przesuwa, rozmiar zmienia tylko gałka w prawym dolnym rogu, −/+ i pinch. Źródło prawdy: `BeamDocs_Project_Memory.md`.
+
 ### Nota implementacyjna S7 — Increment A+B+C (C zrobione 2026-08-03; zoom wycofany 2026-08-03)
 
 Layout przerobiony na wzór viewera (`PdfViewerRoute`): dokument w zaokrąglonej karcie (`Surface`, `palette.surface`, `BeamRadius.lg`) na `weight(1f)`, prawie pełna szerokość; licznik jako pill w prawym górnym rogu (`SigningPageIndicator`, reużywa `R.string.pdf_viewer_page_indicator` i styl viewera). Panel źródła + suwak + Zapisz/Anuluj w `BottomSheetScaffold` — rozwinięty w pustym stanie, `partialExpand()` po wybraniu podpisu (`LaunchedEffect(hasSignature)`). `SignSheetPeekHeight = 132.dp`. Weryfikacja: iteracja na screenshotach użytkownika (ekran ma `FLAG_SECURE`, `adb screencap` wychodzi czarny — agent nie podejrzy sam, potrzebne zrzuty od użytkownika). Wszystko w `SignDocumentScreen.kt`, gesty NIETKNIĘTE (suwak zostaje, narożniki dekoracyjne).
@@ -628,7 +630,7 @@ Layout przerobiony na wzór viewera (`PdfViewerRoute`): dokument w zaokrąglonej
 
 ### Nota implementacyjna S8 — Increment A+B (zaimplementowane 2026-08-03; czeka na QA TalkBack)
 
-**A — fix clampu (#9):** overlay podpisu stracił `.sizeIn(minWidth/​minHeight = 48dp)`; prostokąt dotyku = prostokąt grafiki, ten sam, na którym liczy się clamp — koniec rozjazdu. Dostępność małych podpisów pokrywają narożniki 48dp (już były) + akcje a11y (niżej).
+**A — fix clampu (#9):** overlay podpisu stracił `.sizeIn(minWidth/​minHeight = 48dp)`; prostokąt dotyku = prostokąt grafiki, ten sam, na którym liczy się clamp — koniec rozjazdu. Dostępność małych podpisów pokrywają narożniki 48dp (już były) + akcje a11y (niżej). *(Supersedes 2026-09-11, Design Slice 17b: prostokąt dotyku to teraz strefa chwytu z `SignatureGrabPolicy`, co najmniej 48 dp, a clamp dalej liczy się na prostokącie grafiki; narożniki usunięte.)*
 
 **A — semantyka overlaya (#10):** overlay ma `contentDescription` ze stanem (`signature_overlay_state` = „Podpis, strona N, X% od lewej, Y% od góry", odczytywany z bieżącego `placement`, więc re-anonsuje przy zmianie) i sześć `CustomAccessibilityAction` (przesuń ↑↓←→ o 1%, powiększ/zmniejsz o 2%) — alternatywa dla gestu ciągnięcia (WCAG 2.2 SC 2.5.7).
 

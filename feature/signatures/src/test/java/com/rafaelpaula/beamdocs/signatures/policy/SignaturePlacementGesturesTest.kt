@@ -94,13 +94,12 @@ class SignaturePlacementGesturesTest {
     }
 
     @Test
-    fun `dragging the bottom-end corner outward keeps the top-left pinned`() {
+    fun `dragging the resize handle outward keeps the top-left pinned`() {
         val start = placement(x = 0.3f, y = 0.3f)
 
-        val result = SignaturePlacementGestures.cornerDrag(
+        val result = SignaturePlacementGestures.handleDrag(
             placement = start,
             frame = frame,
-            corner = SignatureEditCorner.BottomEnd,
             dragX = 100f,
             dragY = 0f
         )
@@ -111,43 +110,35 @@ class SignaturePlacementGesturesTest {
     }
 
     @Test
-    fun `dragging the top-start corner outward keeps the bottom-right pinned`() {
-        val start = placement(x = 0.3f, y = 0.3f)
-        val bottomPx = frame.heightPx * start.yPercent +
-            frame.widthPx * start.widthPercent / frame.signatureAspectRatio
-
-        val result = SignaturePlacementGestures.cornerDrag(
-            placement = start,
-            frame = frame,
-            corner = SignatureEditCorner.TopStart,
-            dragX = -100f,
-            dragY = 0f
-        )
-
-        assertEquals(0.3f, result.widthPercent, 0.0001f)
-        // The left edge moved out by the full width delta ...
-        assertEquals(0.2f, result.xPercent, 0.0001f)
-        // ... and the bottom edge stayed where it was.
-        val newBottomPx = frame.heightPx * result.yPercent +
-            frame.widthPx * result.widthPercent / frame.signatureAspectRatio
-        assertEquals(bottomPx, newBottomPx, 0.01f)
-    }
-
-    @Test
-    fun `the corner drag follows whichever axis the finger moved further`() {
+    fun `the handle drag follows whichever axis the finger moved further`() {
         val start = placement(x = 0.3f, y = 0.3f)
 
-        // A mostly vertical drag on the bottom-end corner: the vertical delta wins and
-        // is converted to a width delta through the aspect ratio.
-        val result = SignaturePlacementGestures.cornerDrag(
+        // A mostly vertical drag: the vertical delta wins and is converted to a width
+        // delta through the aspect ratio.
+        val result = SignaturePlacementGestures.handleDrag(
             placement = start,
             frame = frame,
-            corner = SignatureEditCorner.BottomEnd,
             dragX = 10f,
             dragY = 50f
         )
 
         assertEquals(0.3f, result.widthPercent, 0.0001f)
+    }
+
+    @Test
+    fun `shrinking with the handle stops at the minimum width without moving the signature`() {
+        val start = placement(x = 0.3f, y = 0.3f)
+
+        val result = SignaturePlacementGestures.handleDrag(
+            placement = start,
+            frame = frame,
+            dragX = -500f,
+            dragY = 0f
+        )
+
+        assertEquals(SignatureScalePolicy.MIN_WIDTH_PERCENT, result.widthPercent, 0.0001f)
+        assertEquals(0.3f, result.xPercent, 0.0001f)
+        assertEquals(0.3f, result.yPercent, 0.0001f)
     }
 
     @Test

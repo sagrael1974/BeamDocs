@@ -969,8 +969,16 @@ zachowane anulowanie korutyn i polityka Pro bez zmian. QA urządzeniowe (punkty
 ### Slice 17b — reliable signature grab and move
 
 **Status:** proposed 2026-09-10 from Rafael's report ("przesuwanie jest trochę
-toporne, nie zawsze łapie"); scope not yet approved. Separate branch
-`codex/design-signature-gestures`; signature placement is a protected area.
+toporne, nie zawsze łapie"); scope approved 2026-09-11 with the page-edge rule
+below. Implemented on `codex/design-signature-gestures`; report in §29. Device
+QA (points 97–104) passed 2026-09-11.
+Signature placement is a protected area.
+
+**Page-edge rule (approved 2026-09-11):** the touch areas are cut to the page, so
+at the bottom-end page edge the outward part of the handle is gone. Move keeps the
+whole image and only the corner under the knob still resizes; the − / + controls
+and a pinch still resize. Letting the handle slide inward over the image was
+rejected because it brings back the reported defect at the edge.
 
 **Owners:** `SignaturePlacementFrame` (`SignatureEditCorners`),
 `SignaturePlacementGestures`, `SignatureEditCorner`; `SignatureOverlay` and
@@ -3062,3 +3070,95 @@ zainstalowanym przez `:app:installDebug` i zgłosił: „QA pasuje”.
 95. PL i DE, 200%, jasny i ciemny motyw: tytuł, zdanie o celu i przyciski arkusza
     oraz dialogu rysowania bez ucięcia.
 96. TalkBack: arkusz czyta tytuł i zdanie o celu, potem trzy opcje.
+
+## 29. Raport wykonania — Slice 17b (chwytanie i przesuwanie podpisu), 2026-09-11
+
+Gałąź `codex/design-signature-gestures`, baza `7e162b9f`. Zakres zatwierdzony
+2026-09-11 razem z regułą krawędzi strony (wariant A: przesuwanie ma
+pierwszeństwo), sprawdzoną wcześniej ze źródłami: Figma przy małym obiekcie
+zostawia przesuwanie i chowa uchwyty, a WCAG 2.5.7 uznaje przyciski −/+ za
+alternatywę dla przeciągania.
+
+### Stan zastany
+
+- `SignaturePlacementFrame` rysował jedną gałkę (prawy dolny róg), ale kładł
+  cztery niewidoczne pola `minTouchTarget` wewnątrz prostokąta podpisu. Każde
+  konsumowało przeciągnięcie, więc nadrzędny `detectTransformGestures` nie
+  przesuwał.
+- Domyślny podpis 3:1 ma ok. 86 × 29 dp. Pola kurczyły się do 48 × 29 dp, a lewa
+  i prawa para miały razem 96 dp, czyli zakrywały cały obraz. Każde
+  przeciągnięcie zmieniało rozmiar, a przy minimalnej szerokości zmniejszanie
+  nic nie robiło.
+
+### Wykonano
+
+- [x] `SignatureGrabPolicy` (czysta, JVM): strefy w pikselach strony. Przesuwanie
+  obejmuje cały obraz, powiększony symetrycznie do co najmniej 48 dp na każdej
+  osi. Uchwyt to kwadrat 48 dp, który wchodzi na obraz tylko rogiem pod gałką
+  (12 dp, przy bardzo płaskim podpisie połowa boku) i wystaje na zewnątrz. Obie
+  strefy są przycięte do strony. `grabAt` zwraca Resize tylko w uchwycie.
+- [x] `SignatureGrabGestures`: jedna obsługa dotyku. Decyzja przesuń / zmień
+  rozmiar zapada przy dotknięciu i trwa do puszczenia palca. Przesuwanie z
+  pinchem korzysta z tej samej reguły progu dotyku co `detectTransformGestures`,
+  a zmiana rozmiaru z tej samej co `detectDragGestures`.
+- [x] `SignaturePlacementFrame`: prostokąt dotyku = strefy chwytu, obraz i ramka
+  w środku na dotychczasowej pozycji. Ramka rysuje tylko obrys i gałkę; trzy
+  kropki w pozostałych rogach znikają, bo sugerowały nieistniejące uchwyty.
+  Semantyka i sześć akcji TalkBack bez zmian.
+- [x] `SignaturePlacementGestures.cornerDrag(corner)` → `handleDrag`: matematyka
+  prawego dolnego rogu 1:1, enum `SignatureEditCorner` usunięty (został jeden
+  róg).
+- [x] `RawDimensionRatchetTest` 81 → 80 (usunięte `3.dp` kropek).
+- [x] Dokumentacja: plan §3 (status i reguła krawędzi), `BeamDocs_Project_Memory.md`
+  (wpis i supersedes), `SIGNATURE_FLOW_PLAN.md` (supersedes przy S7-B i S8-A).
+
+Nie ruszone: `SignatureOverlay`, `SigningPage`, pasek −/+ (`SignatureHandleBar`),
+akcje TalkBack i stringi, `SignatureScalePolicy` i clamp, model
+`SignaturePlacement`, viewer i pager, zapis PDF.
+
+### Weryfikacja
+
+- PASS (JUnit XML): `:feature:signatures` 78/78, w tym nowy
+  `SignatureGrabPolicyTest` 7/7 (środek i krawędzie małego płaskiego podpisu
+  przesuwają, większa strefa ruchu bez zmiany rozmiaru, róg pod gałką i obszar
+  na zewnątrz zmieniają rozmiar, prawa dolna i lewa górna krawędź strony, bardzo
+  płaski podpis, duży podpis) i `SignaturePlacementGesturesTest` 8/8 (nowy
+  przypadek: zmniejszanie zatrzymuje się na minimalnej szerokości bez
+  przesunięcia). `:app` `RawDimensionRatchetTest` 2/2.
+- Test czerwony bez poprawki: po wstawieniu starego zachowania („każdy punkt
+  obrazu zmienia rozmiar”) `SignatureGrabPolicyTest` 6/7 FAILED, w tym środek i
+  krawędzie; siódmy dotyczy tylko strefy nad obrazem. Plik przywrócony bajt w
+  bajt.
+- PASS: `codex_check.ps1 -Mode kotlin` (25 zadań `compileDebugAndroidTestKotlin`,
+  26 zadań `testDebugUnitTest`), `-Mode ui` (Android lint) i `-Mode docs`,
+  wszystkie exit 0 na `3f4ad300`; `git diff --cached --check` czysty.
+
+### Ryzyka
+
+- Przeciągnięcie zaczęte do ok. 36 dp za prawym dolnym rogiem podpisu zmienia
+  rozmiar zamiast przewracać stronę w Detail.
+- Fokus TalkBack obejmuje teraz strefę chwytu, więc przy małym podpisie jest
+  nieco większy niż obraz.
+### QA urządzeniowe — zdane 2026-09-11
+
+Rafael sprawdził punkty 97–104 na A065 (Android 16) na buildzie `3f4ad300`
+zainstalowanym przez `:app:installDebug` i zgłosił: „QA zdane”.
+
+97. Detail › Podpisz, domyślny mały podpis: przeciągnij ze środka, z lewej i
+    prawej krawędzi, z górnej i dolnej krawędzi — zawsze przesuwa, rozmiar bez
+    zmian.
+98. Przeciągnij gałkę w prawym dolnym rogu na zewnątrz i do środka — zmienia
+    rozmiar, lewy górny róg stoi; przy minimum dalsze zmniejszanie nic nie robi.
+99. Wolne i szybkie przeciągnięcia (także szybki ruch zaraz po dotknięciu) —
+    podpis jedzie za palcem bez skoku, przesuwanie nigdy nie zamienia się w
+    zmianę rozmiaru.
+100. Chwyt tuż nad i tuż pod małym podpisem (kilka dp poza tuszem) — przesuwa.
+101. Podpis dosunięty do prawej dolnej krawędzi strony: brzeg obrazu przesuwa,
+     róg pod gałką zmienia rozmiar, −/+ i pinch działają.
+102. Pinch dwoma palcami na podpisie skaluje; −/+ i akcje TalkBack działają jak
+     przed zmianą.
+103. Swipe strony zaczęty poza podpisem przewraca stronę w Detail; zaczęty na
+     podpisie przesuwa podpis.
+104. Te same punkty 97, 98 i 101 w samodzielnym ekranie podpisywania
+     (`SignDocumentRoute` → `SigningPage`): lista dokumentów › menu karty ›
+     Podpisz.

@@ -951,6 +951,17 @@ Current product decisions:
   on-screen drawing", "Do not use finger drawing as the signature creation
   model" and the note that Free users hit a paywall before add/replace - none of
   them matched the code.
+- A placed signature is grabbed through one pointer handler as of 2026-09-11
+  (Design Slice 17b). `SignatureGrabPolicy` decides move or resize at touch-down
+  and the decision holds until release: the whole image moves, grown to at least
+  the 48 dp touch target for a small signature, and only the bottom-end knob
+  resizes, from a 48 dp square that overlaps the image by the corner under the
+  knob and extends outward. Both areas are cut to the page, so at the bottom-end
+  page edge the image still moves and resizing falls to the knob corner, the
+  − / + controls or a pinch (Rafael, 2026-09-11, checked against Figma's
+  move-over-resize choice for small objects and WCAG 2.5.7). **Supersedes** the
+  four invisible 48 dp corner resize zones (Signature Flow S7-B, S8-A): at the
+  default ~86 × 29 dp size they covered the whole image and no drag moved it.
 - The due-date screen renders the shared document card instead of a bespoke flat
   row, with the menu narrowed to the two due-date actions. The narrowing is not
   cosmetic: the other card actions resolve on `DocumentsRoute`, which that screen
