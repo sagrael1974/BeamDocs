@@ -3230,9 +3230,16 @@ Billing, klucze katalogu funkcji i statusu.
   `compileDebugAndroidTestKotlin`, w tym `:feature:settings`, i 25 zadań
   `testDebugUnitTest`), `-Mode ui` i `-Mode docs`, wszystkie exit 0;
   `git diff --check` czysty.
-- NIE URUCHOMIONE: `WelcomeValueScreenInstrumentedTest` i QA urządzeniowe —
-  żaden telefon nie był podłączony (`adb devices` pusty). Kompiluje się w bramce,
-  ale nie jest dowodem, dopóki nie przejdzie na A065.
+- PASS na A065 (Android 16, język urządzenia niemiecki): `:app:installDebug` na
+  `c0947bfa` i `:feature:settings:connectedDebugAndroidTest` —
+  `WelcomeValueScreenInstrumentedTest` 8/8.
+- Test czerwony bez poprawki (na urządzeniu): po przywróceniu starego kontenera
+  (`Box`, przycisk wyrównany do dołu nad listą, stały odstęp
+  `space24 + buttonHeight` i spacer dużej czcionki)
+  `atTwiceTheFontScaleTheLastFeatureScrollsClearOfTheButton` FAILED: ostatnia
+  funkcja kończyła się na 894,9 dp, pod górną krawędzią przycisku na 822,5 dp.
+  Wariant ze zwiniętą listą przechodził także na starym układzie, bo stały
+  odstęp wystarczał na krótszą treść. Plik przywrócony bajt w bajt.
 
 ### Ryzyka
 
@@ -3258,4 +3265,3 @@ Billing, klucze katalogu funkcji i statusu.
      i przycisk rozwijania dają się przewinąć ponad „Zacznij za darmo” / „Gotowe”,
      nic nie jest ucięte.
 112. Jasny i ciemny motyw: zestawienie i lista czytelne na tonalnej powierzchni.
-113. `:feature:settings:connectedDebugAndroidTest` na A065 — 8/8.
