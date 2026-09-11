@@ -3241,6 +3241,16 @@ Billing, klucze katalogu funkcji i statusu.
   Wariant ze zwiniętą listą przechodził także na starym układzie, bo stały
   odstęp wystarczał na krótszą treść. Plik przywrócony bajt w bajt.
 
+### Poprawka po uwadze Rafaela (QA, 2026-09-11)
+
+- Niemieckie teksty pisane bez umlautów: trzy nowe stringi powitania przejęły
+  zapis „ue/oe/ae” z sąsiednich starych kluczy. Poprawiona cała rodzina w
+  `values-de` (6 wierszy): `hinzufügen`, `Schließen`, `nötig`, `Vorschläge`,
+  `Gerät`, `Privatsphäre`, `Verschlüsselter`. Pozostałe słowa z „ae/oe/ue/ss”
+  (np. `neue`, `Steuern`, `aktuelle`, `abgeschlossen`) są poprawne; zgubionych
+  umlautów typu „fur/uber” brak. Klucze bez zmian; testy stringów 6/6 i 4/4,
+  build zainstalowany na A065.
+
 ### Ryzyka
 
 - W Ustawieniach zestawienie stoi pod trzema korzyściami; przy 200 % trzeba
