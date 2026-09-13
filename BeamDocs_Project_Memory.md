@@ -1165,13 +1165,18 @@ Adaptive/layout direction:
   plural forms the header does not need.
 - 2026-09-13, design consistency Slice 15 (final audit, plan §37): every
   application slice of `docs/codex/DESIGN_CONSISTENCY_PLAN.md` is implemented.
-  A03, A05, A07, A08 and A10 are verified in code, tests and device QA; A04 and
-  A09 are verified except the amber unfiled card state and the reminder
-  date/time pickers; A01 and A06 are fixed in code and tests but their device
-  acceptance (plan §10 points 1–10) was never run; A02 is closed for page
-  coverage, synthetic encoding and viewer parity, while `CONTROL::` markers and
-  column order remain a source/platform limitation. Open device evidence and
-  surviving risks are listed only in plan §37.
+  A01, A03, A05, A07, A08 and A10 are verified in code, tests and device QA;
+  A04, A06 and A09 are verified except the amber unfiled card state, the
+  focused-border colour and a long folder name, and the shell import menu; A02
+  is closed for page coverage, synthetic encoding and viewer parity, while
+  `CONTROL::` markers and column order remain a source/platform limitation.
+  Open device evidence and surviving risks are listed only in plan §37.
+- The slice 15 device run found that PostScan Save/Discard stacked only at
+  font scale 1.7+, so "Dokument speichern" wrapped at 150% and the two buttons
+  had unequal heights. They now also stack when a measured label does not fit
+  its half on one line (`postScanActionsStacked`, which calls the shared
+  `beamLabelledBarLayoutFor`); the busy label is measured too, so the row does
+  not flip while saving.
 
 ## Current Screens
 

@@ -1346,9 +1346,10 @@ is discoverable without concealing active work, failures or privacy differences.
 **Done when:** the evidence is complete and the limitations are explicit.
 
 **Wykonany 2026-09-13** na `codex/design-final-audit`; raport i macierz A01–A10
-w §37. Slice wyłącznie dokumentacyjny: przegląd nie znalazł nowej wady
-wizualnej do naprawy w zakresie planu, tylko luki w dowodach urządzeniowych
-i nieaktualne statusy dokumentów.
+w §37. Przegląd dokumentów znalazł luki w dowodach i nieaktualne statusy;
+przebieg QA 141–145 na syntetycznych PDF-ach znalazł zawijanie etykiety Zapisz
+przy 150 % (poprawione: mierzone spiętrzenie przycisków) oraz import ciężkiego
+PDF-a bez wyjścia (zapisane jako osobne ustalenie).
 
 ---
 
@@ -4270,14 +4271,14 @@ dowodem tylko tam, gdzie kod nadal się z nimi zgadza.
   Zadania testowe były UP-TO-DATE, więc liczby pochodzą z JUnit XML
   przebiegu z tego samego dnia na identycznym drzewie źródeł (Slice 16), a nie
   z nowego wykonania.
-- Urządzenie: A065 (Android 16 / API 36) było podłączone, ale **syntetycznych
-  reprodukcji na telefonie w tym slice nie wykonano.** Telefon zawiera
-  prawdziwe dokumenty: aplikacja otworzyła się na prywatnym dokumencie w
-  Detail, `screencap` daje czarny obraz (`FLAG_SECURE`), a `uiautomator dump`
-  czyta surowy tekst OCR. Po jednym zrzucie przerwałem pracę na urządzeniu i
-  usunąłem plik zrzutu z telefonu; nic z jego treści nie trafiło do repozytorium
-  ani do tego raportu. Dowody urządzeniowe poniżej to wyłącznie zapisane
-  przebiegi QA Rafaela i testy instrumentalne z wcześniejszych slice'ów.
+- Urządzenie: A065 (Android 16 / API 36). Telefon zawiera prawdziwe dokumenty:
+  przy pierwszym uruchomieniu aplikacja otworzyła się na prywatnym dokumencie
+  w Detail, `screencap` daje czarny obraz (`FLAG_SECURE`), a `uiautomator dump`
+  przeczytał surowy tekst OCR. Pracę przerwałem, plik zrzutu usunąłem z
+  telefonu; nic z jego treści nie trafiło do repozytorium ani do raportu.
+  Po zgodzie Rafaela przebieg QA 141–145 wykonałem na syntetycznych PDF-ach z
+  filtrowanym odczytem ekranu (sekcja niżej). Pozostałe dowody urządzeniowe to
+  zapisane przebiegi QA Rafaela i testy instrumentalne z wcześniejszych slice'ów.
 
 ### Macierz A01–A10
 
@@ -4286,15 +4287,15 @@ Status: **zweryfikowane** = poprawka w kodzie, test i zdane QA urządzeniowe;
 
 | ID | Status | Kod dziś | Dowód automatyczny | Dowód urządzeniowy | Co zostaje |
 | --- | --- | --- | --- | --- | --- |
-| A01 High | odroczone | `postScanReviewSections` dodaje `Values` bezwarunkowo, propozycja Smart pod nimi (`PostScanReviewFormContracts.kt`) | `PostScanReviewSectionsTest` 4/4, czerwony bez poprawki (§9) | brak: §10 punkty 1–10 nigdy nie uruchomione | odbiór na urządzeniu z oczekującą propozycją Smart (punkt 4) i zapisem tego, co widać (punkt 10) |
+| A01 High | zweryfikowane | `postScanReviewSections` dodaje `Values` bezwarunkowo, propozycja Smart pod nimi (`PostScanReviewFormContracts.kt`) | `PostScanReviewSectionsTest` 4/4, czerwony bez poprawki (§9) | QA 141 (niżej): nazwa y 1641 → folder y 1799 → pasek propozycji y 2006 → przyciski y 2165; zapis bez otwierania arkusza dał dokument o wpisanej nazwie | — |
 | A02 High | odroczone częściowo | pokrycie stron (16c), triage kodowania (16d), jeden tekst przeglądarki (`OcrViewerText.prepare`, 16) | `OcrViewerTextTest` 6/6, `OcrSourceTriagePolicyTest` 15/15; `OcrNativeTextShapeInstrumentedTest` 8/8 na A065 | QA 126–131, 132–136, 137–140 zdane | znaczniki `CONTROL::` i kolejność kolumn to warstwa tekstu PDF i ekstrakcja platformy (brak prostokątów w API 36) — bez dowodu, co usunąć, filtr nie powstał; prawdziwy `101729` niesprawdzony; charakterystyka tylko API 36 |
 | A03 High | zweryfikowane | `LabelledBarLayout` (`:core:ui`): cztery kolumny → dwa rzędy → wiersze; `AppShellComponents` bez trybu icon-only | `LabelledBarLayoutTest` 11/11, `TopLevelNavigationContractTest` 15/15 | QA Rafaela 2026-09-06, tag `device-ok/2026-09-06` | — |
 | A04 High | zweryfikowane z wyjątkiem | tytuł `maxLines = 2` (`HomeDocumentCard`), mierzona linia metadanych `documentMetaFitsOneLine` | `DocumentCardTest` 12/12 | §10 punkty 15–17, 19, 20 zdane 2026-09-06 | bursztynowy stan `isUnfiledAttention` (punkt 18) nieodtworzony na sprzęcie — wymaga dokumentu starszego niż trzy dni |
 | A05 High | zweryfikowane | tekst `FilteredEmptyState` bez alphy; alpha 0,2 zostaje tylko na dekoracyjnej ikonie wyszukiwania bez opisu | `LightModePaletteContractTest` 15/15 (kontrast kolorów złożonych, §8: 5,9:1 i 5,7:1) | QA Slice 10 punkt 61 (pusty folder) i Slice 9 punkty 49–56 zdane | §10 punkt 14 (podpowiedź porządkowania i OCR) wyłącznie w teście, nie oglądany osobno |
-| A06 Medium | odroczone | pole nazwy z obramowaniem `borderSoft` → `focusedBorder`, wiersz folderu z `ChevronRight` i jednym celem (`PostScanReviewSummary`) | kompilacja i bramki; brak testu Compose w `:feature:postscan` | brak: §10 punkty 3, 5, 6, 8 | jak A01 |
+| A06 Medium | zweryfikowane z wyjątkiem | pole nazwy z obramowaniem `borderSoft` → `focusedBorder`, wiersz folderu z `ChevronRight` i jednym celem (`PostScanReviewSummary`) | kompilacja i bramki; brak testu Compose w `:feature:postscan` | QA 142 (niżej): pole nad klawiaturą, stuknięcie chevronu otwiera wybór folderu, wiersz to jeden węzeł „Ordner, <nazwa>”, pusta nazwa blokuje Zapisz | kolor obramowania fokusu (punkt 5) — `FLAG_SECURE` czerni zrzut, jest tylko dowód z kodu i flaga `focused`; długa nazwa folderu (punkt 8) niesprawdzona |
 | A07 Medium | zweryfikowane | arkusz Ustawień: `onDraw`, `onScan`, `onPick` (`SignatureSettingsScreen`) | `SignatureSettingsViewModelTest` 5/5, `SignatureFileWriterTest` 7/7 (§28) | QA 87–96, tag `device-ok/2026-09-10-signature` | — |
 | A08 Medium | zweryfikowane | brak `WelcomeFeatureTable`; `welcomeDetailsInitiallyExpanded` | `WelcomeValueCatalogTest` 7/7; `WelcomeValueScreenInstrumentedTest` 8/8 na A065 | QA 105–112, tag `device-ok/2026-09-11-welcome` | — |
-| A09 Medium | zweryfikowane z wyjątkiem | `Theme.kt` mapuje wszystkie role `surfaceContainer*`, `surfaceDim`, `surfaceBright`, `surfaceTint = Transparent` | `LightModePaletteContractTest` 15/15, `SharedSurfaceOwnershipTest` 3/3 | dialogi i snackbary w obu motywach (QA 79, 83), arkusz podpisu (QA 95), Backup (QA 120) | selektory daty/godziny przypomnień (§10 punkt 11) i menu importu (punkt 13) nieoglądane; selektory są jawnym wyjątkiem strażnika powierzchni |
+| A09 Medium | zweryfikowane z wyjątkiem | `Theme.kt` mapuje wszystkie role `surfaceContainer*`, `surfaceDim`, `surfaceBright`, `surfaceTint = Transparent` | `LightModePaletteContractTest` 15/15, `SharedSurfaceOwnershipTest` 3/3 | dialogi i snackbary w obu motywach (QA 79, 83), arkusz podpisu (QA 95), Backup (QA 120); selektory daty i godziny przypomnień na A065 w teście komponentu (QA 144, niżej) | menu importu w powłoce (punkt 13) nieoglądane |
 | A10 Medium | zweryfikowane | `pdfCopiesExpanded` przez `rememberSaveable { false }`, zwinięte podsumowanie z `BackupPdfCopiesSummary` | `BackupPdfCopiesSummaryTest` 9/9; testy urządzeniowe 48/48 w 8 językach (§31) | QA 113–120 z smoke czterech operacji, tag `device-ok/2026-09-13-backup-disclosure` | — |
 
 Żadne ustalenie nie jest „nieudane”. Żadne odroczone nie jest oznaczone jako
@@ -4312,7 +4313,7 @@ naprawione.
 | Kontrast | spełnione dla jasnego motywu w teście | ciemny motyw bez własnej asercji — §8 i §27 podają pomiary, nie bramkę |
 | Interakcja | spełnione tam, gdzie sprawdzone | 48 dp w paskach i wierszach Ustawień (§31); import w powłoce przez długie przytrzymanie ma widoczne alternatywy (wejście na Start, pusty stan, akcja dostępności) |
 | Adaptacja | częściowo | PL/DE 150/200 % sprawdzone w większości slice'ów; podgląd Detail w poziomie odłożony (§6); podniesiona gęstość sprawdzona tylko w Slice 18 (Slice 7 zmieniał szerokość, nie gęstość) |
-| Informacja zwrotna | ryzyko | kurtyna przekazania skan → przegląd zdejmuje się wyłącznie sygnałem `finalReady`; stan „trwa długo” istnieje, twardego wyjścia awaryjnego nie ma (`ScanFlowEffects`, ryzyko z 4b) |
+| Informacja zwrotna | niespełnione dla ciężkiego importu | nakładka przygotowania przeglądu zdejmuje się wyłącznie sygnałem `finalReady`, a Back jest wtedy połykany; stan „trwa długo” istnieje, wyjścia awaryjnego nie ma. Zaobserwowane w QA: ponad 7 minut bez wyjścia (ustalenie niżej) |
 
 Tablica: wiersz „OCR output” wymieniał narzędzie ponowienia, które 16a usunął —
 poprawione w tym slice. Pozostałe wiersze odpowiadają kodowi.
@@ -4322,18 +4323,18 @@ poprawione w tym slice. Pozostałe wiersze odpowiadają kodowi.
 Na podstawie położenia w kodzie i zapisanych przebiegów, nie ze statycznej
 klatki: nawigacja i Skanuj w dolnym pasku (QA 1a); Więcej w dolnym doku
 Detail (QA 37–40); Podpisz w tym samym doku (QA 37–40, 97–104); Zapisz w
-dolnym pasku PostScan (odbiór urządzeniowy otwarty, §10 punkty 1–2). Import
+dolnym pasku PostScan (QA 141 i 143: y 2128–2254 przy 100 %, przy 150 % i
+200 % na górze stosu). Import
 jedną ręką prowadzi przez długie przytrzymanie Skanuj albo przez wejście u góry
 Startu — w pomiarze zasięgu kciuka niesprawdzone. Wejście do podpisu w
 Ustawieniach nie było mierzone pod tym kątem.
 
 ### Ustalenia audytu
 
-- **Średnie — luka dowodowa w najważniejszym przepływie.** Ekran potwierdzenia
-  po skanie (A01, A06) i wspólny podgląd PDF (3b, 4a, 4b: §10 punkty 23–36)
-  weszły na `main` bez przebiegu swoich kryteriów na telefonie. Kod i testy
-  JVM są spójne; `:feature:postscan` nie ma testów Compose. Pewność: wysoka co
-  do luki, nieznany stan wizualny.
+- **Średnie — luka dowodowa w podglądzie PDF.** Wspólny podgląd (3b, 4a, 4b:
+  §10 punkty 23–36) wszedł na `main` bez przebiegu swoich kryteriów na
+  telefonie. Luka dla ekranu potwierdzenia po skanie (A01, A06) jest zamknięta
+  przebiegiem QA 141–143 niżej; `:feature:postscan` nadal nie ma testów Compose.
 - **Średnie — czerwony test urządzeniowy przekazania strony.** Dwa przypadki
   `PdfWorkspacePageRequestInstrumentedTest` są czerwone na A065 od
   2026-09-10 (§23), także przy starym `targetSdk`. Dotyczą mechanizmu, którego
@@ -4351,40 +4352,98 @@ etykietami (powłoka, zaznaczanie, dok Detail, panel OCR), wspólnej karty
 dokumentu, jednej tacy podglądu PDF, rozwinięcia w Backup i powitaniu,
 braku ręcznego „Ponów OCR”.
 
-Gotowość: **wymaga pracy** — nie z powodu znanej wady wizualnej, lecz
-brakujących dowodów urządzeniowych dla PostScan i podglądu PDF. Ocena 7/10;
-ocena nie zastępuje dowodów z macierzy.
+Gotowość: **wymaga pracy** — importu ciężkiego PDF-a bez wyjścia i brakujących
+dowodów urządzeniowych dla podglądu PDF. Wada układu przycisków PostScan z
+QA 143 jest poprawiona w tym slice. Ocena 7/10; ocena nie zastępuje dowodów z
+macierzy.
 
 ### Kontrole niewykonane
 
-- Syntetyczne reprodukcje A01–A10 na urządzeniu (powód wyżej).
-- §10 punkty 1–14 (Slice 5 i 1), 18 (część), 21 (Foldery), 23 (3b), 24–29
-  (4a), 30–36 (4b); §32 punkty 121–125 (16a).
+- Syntetyczne reprodukcje na urządzeniu poza QA 141–145.
+- §10 punkt 5 (kolor obramowania fokusu), 8 (długa nazwa folderu), 12–14
+  (arkusze Slice 1, menu importu, podpowiedzi listy), 18 (część), 21 (Foldery),
+  23 (3b), 24–29 (4a), 30–36 (4b, w tym 32 nieosiągalny przez import); §32
+  punkty 121–125 (16a).
+- Punkt 143 w PL i pozostałych językach na telefonie; skan aparatem.
 - TalkBack „na ucho” dla ekranów bez zapisanego przebiegu TalkBack.
 - Asercja kontrastu ciemnego motywu; API 35; czytanie es/fr/it/nl/pt przez
   native speakera.
 - `-Mode ui` — slice nie zmienia kodu ani zasobów.
 - CI GitHuba (`[skip ci]`, limit minut do ok. 2026-09-27).
 
-### Proponowane QA urządzeniowe (na syntetycznych PDF-ach)
+### QA urządzeniowe 141–145 — wykonane przez agenta 2026-09-13
 
-Najmniejszy zestaw zamykający odroczone A01, A06 i A09 oraz ryzyko 4b.
-Potrzebny jest syntetyczny PDF z czytelnym tekstem (propozycja Smart) i drugi
-wielostronicowy; bez prywatnych dokumentów.
+Na prośbę Rafaela („możesz sprawdzić sam”). A065, Android 16, język urządzenia
+niemiecki, ciemny motyw systemu. Tylko syntetyczne PDF-y `AuditQA_*.pdf`
+wgrane do `Download`: jednostronicowa faktura jako sam obraz (OCR i propozycja
+Smart), pięć stron z tekstem natywnym, trzynaście ciężkich stron obrazu.
+Stan ekranu czytany z `uiautomator dump` przez filtr, który wypisuje tylko
+etykiety interfejsu i nazwy `AuditQA`; `screencap` jest czarny (`FLAG_SECURE`).
+Filtr raz przepuścił nazwę istniejącego folderu w transkrypcji sesji; nie ma
+jej w repozytorium ani w tym raporcie.
 
-141. Import syntetycznego PDF, wejście na przegląd przed końcem OCR: nazwa i
-     folder widoczne nad paskiem propozycji; zapis bez otwierania arkusza daje
-     nazwę widoczną w polu (A01, §10 punkty 4 i 10).
-142. Pole nazwy z klawiaturą w obu motywach: obramowanie focusu i karetka
-     widoczne, pole nie jest zasłonięte; wiersz folderu klikalny na całej
-     szerokości z chevronem (A06, punkty 3, 5, 6).
-143. PL i DE przy 150 % i 200 %: Odrzuć i Zapisz bez ucięcia, przy 200 %
-     spiętrzone, Zapisz nad Odrzuć (punkty 1–2).
-144. Przypomnienie w Detail: selektor daty i godziny w jasnym i ciemnym
-     motywie bez lawendowego tła; menu importu w powłoce na tym samym tle co
-     pozostałe menu (A09, punkty 11 i 13).
-145. Dokument wielostronicowy: w przeglądzie przejdź na stronę 3, zapisz —
-     kurtyna i gotowy przegląd pokazują stronę 3 i `3 / M` (punkt 32).
+141. **Zaliczone.** Import faktury, przegląd przed końcem OCR: nazwa (y 1641),
+     folder (y 1799), pasek „Vorgeschlagener Dokumentname” (y 2006), przyciski
+     (y 2165). Pole zmienione na `AuditQAWlasna`, zapis bez otwierania arkusza
+     (`postscan.event.saved`) — karta na Start nosi wpisaną nazwę. Informacja
+     o nienaruszonym oryginale ostatnia, nad przyciskami (punkty 4, 9, 10).
+142. **Zaliczone z wyjątkiem koloru.** Pole nazwy z fokusem przesuwa się nad
+     klawiaturę (y 1088–1214, `mInputShown=true`). Stuknięcie w chevron wiersza
+     folderu otwiera „Ordner auswählen”; wiersz ma jeden węzeł „Ordner,
+     <nazwa>”. Pusta nazwa: „Der Name darf nicht leer sein.” i Zapisz
+     `enabled=false`, po wpisaniu `enabled=true` (punkty 3, 6, 7). Kolor
+     obramowania fokusu niewidoczny na zrzucie.
+143. **Niezaliczone przed poprawką, zaliczone po niej** (DE). Przed: przy 150 %
+     przyciski w rzędzie, „Dokument speichern” w dwóch liniach (166 px), Zapisz
+     208 px wysokości, Odrzuć 126 px. Po poprawce (niżej): 100 % rząd, obie
+     etykiety w jednej linii, po 482 px szerokości i 12 dp odstępu; 150 % i
+     200 % spiętrzone, Zapisz nad Odrzuć, pełna szerokość, 32 px (12 dp)
+     odstępu, etykieta w jednej linii. PL i pozostałe języki nieuruchomione na
+     telefonie; reguła jest mierzona, nie zależy od języka.
+144. **Zaliczone w teście komponentu.** Selektory w aplikacji dziedziczą
+     `FLAG_SECURE` (brak `securePolicy`, domyślnie `Inherit`), więc zrzut z
+     aplikacji jest czarny. Tymczasowy test instrumentalny w `:feature:document`
+     (nie w repozytorium, usunięty po przebiegu) wyrenderował
+     `ReminderDatePickerDialog` i `ReminderTimePickerDialog` w `ScannerAppTheme`
+     i odczytał dominujący kolor dialogu, 4/4 na A065: jasny `#E8EDF3`, ciemny
+     `#27334A` (`SurfaceRaised`, rola `surfaceContainerHigh`), tarcza godziny
+     `#DDE3EA` / `#33415C` (`SurfaceHighest`), akcent `Primary`. Bez lawendy
+     Material (`#ECE6F0` / `#2B2930`). W aplikacji otwarcie i anulowanie
+     selektora daty w arkuszu przypomnienia działa; przypomnienie nie zostało
+     zapisane.
+145. **Nieosiągalne przez import.** Sesja importu przechodzi w `Finalizing` po
+     45 ms od `ReadyForReview` (log `postscan_session.ui_state`); w
+     `Finalizing` ekran nie ma licznika stron ani przewijania (tabela 4a), a mały
+     PDF wchodzi od razu jako `Finalized` z `handoff_preview_ready page=0`.
+     Przekazanie strony 3 nie ma więc okna do sprawdzenia przez import; ścieżka
+     skanu wymaga aparatu i nie była uruchamiana. Punkt 32 z §10 zostaje otwarty.
+
+### Poprawka po QA — przyciski Zapisz/Odrzuć (punkt 143)
+
+- Slice 5 wymaga spiętrzenia, „gdy etykiety się nie mieszczą”; kod spiętrzał
+  tylko według `BeamUi.adaptivePolicyFor` (skala czcionki od 1,7 lub szerokość
+  poniżej 320 dp). `SaveActions` mierzy teraz etykiety (`rememberTextMeasurer`,
+  styl przycisku, dłuższa z „Zapisz” i „Zapisywanie”) i spiętrza również,
+  gdy `beamLabelledBarLayoutFor` — ta sama reguła co powłoka i dok Detail — nie
+  daje jednego rzędu. Czysta funkcja `postScanActionsStacked`.
+- `SaveActionsLayoutTest` (JVM, 4): obie etykiety mieszczą się → rząd;
+  zawinięta etykieta Zapisz → stos; długa etykieta Odrzuć → stos; polityka skali
+  nadal spiętrza sama. Na starej regule (tylko polityka) dokładnie 2 z 4
+  FAILED; plik przywrócony.
+
+### Nowe ustalenie z przebiegu
+
+- **Wysokie — import ciężkiego PDF-a bez wyjścia.** `AuditQA_Gross.pdf`
+  (38 MB, 13 stron obrazu z szumem, poniżej limitu 50 MB) został na ekranie
+  „PDF wird zur Prüfung vorbereitet…” ponad 7 minut (16:54:47 → 17:02:06), proces
+  przy ok. 160 % CPU, bufor logu zalany `Waiting for a blocking GC Alloc`
+  (~4800 wpisów). Back nie działa: `ShellBackHandlers`
+  (`AppShellEffects.kt`) połyka go, dopóki `scanFlow.active` albo
+  `preparingReviewTransition`, a nakładka czeka tylko na `finalReady`
+  (`ScanFlowEffects`), bez limitu czasu. Wyjście dało dopiero zabicie procesu
+  (instalacja buildu). Dokument jest skrajny (szum nie kompresuje się), więc
+  próg dla prawdziwych skanów jest nieznany; przyczyna (pętla alokacji) nie jest
+  ustalona — potrzebny osobny slice z profilem, nie zgadywanie.
 
 ### Opis zmiany końcowej planu
 
@@ -4406,4 +4465,11 @@ migracji schematu, przetwarzania w chmurze i zmian billing.
   statusy 16a–16d, status Slice 15, ten raport.
 - `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md` — wiersz OCR bez ponowienia,
   z notką pokrycia.
-- `BeamDocs_Project_Memory.md` — wpis Slice 15.
+- `BeamDocs_Project_Memory.md` — wpis Slice 15 i reguła przycisków PostScan.
+- `BeamDocs_UI_System.md` — przyciski Zapisz/Odrzuć korzystają z mierzonej
+  reguły pasków z etykietami.
+- `feature/postscan/.../components/SaveActions.kt` — mierzone spiętrzenie
+  (`postScanActionsStacked`).
+- `feature/postscan/.../components/SaveActionsLayoutTest.kt` — nowy test JVM.
+- `core/ui/.../layout/LabelledBarLayout.kt` — KDoc wymienia trzech
+  użytkowników reguły.
