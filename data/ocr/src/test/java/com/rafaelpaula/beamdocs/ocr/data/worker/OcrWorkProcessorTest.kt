@@ -48,6 +48,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -593,6 +594,49 @@ class OcrWorkProcessorTest {
         assertEquals(OcrTextSource.NATIVE_PDF_TEXT, analyzer.receivedDocumentText?.source)
         assertEquals(OcrExtractionSource.NATIVE_PDF_TEXT.name, repository.successUpdate?.artifact?.sourceKind)
         assertEquals("ANDROID_NATIVE_PDF_TEXT", repository.successUpdate?.artifact?.engine)
+    }
+
+    // Baseline before Slice 16c: cancellation is caught like any other failure. These pin the
+    // current defect so 16c can prove the change; they are not the target contract.
+
+    @Test
+    fun `baseline - cancellation during extraction is turned into a retry`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(error = CancellationException("worker stopped"))
+
+        val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.RETRY, outcome)
+        assertEquals(listOf(StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING)), repository.statusUpdates)
+        assertEquals(OcrFlowEvent.RETRY_SCHEDULED, repository.flowObserver.events.last().event)
+    }
+
+    @Test
+    fun `baseline - cancellation during extraction on the last attempt writes FAILED`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(error = CancellationException("worker stopped"))
+
+        val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 2)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertEquals(StatusUpdate(DOCUMENT_ID, null, OcrStatus.FAILED), repository.statusUpdates.last())
+        assertEquals(OcrFlowEvent.FINAL_FAILURE_WRITTEN, repository.flowObserver.events.last().event)
+    }
+
+    @Test
+    fun `baseline - cancellation during analysis writes FAILED with the extracted text`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(text = "Readable text", pageCount = 1, successfulPages = 1, failedPages = 0)
+        )
+        val analyzer = FakeAnalyzer(error = CancellationException("worker stopped"))
+
+        val outcome = processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertEquals(StatusUpdate(DOCUMENT_ID, "Readable text", OcrStatus.FAILED), repository.statusUpdates.last())
+        assertNull(repository.successUpdate)
+        assertEquals(OcrFlowEvent.ANALYSIS_FAILED, repository.flowObserver.events.last().event)
     }
 
     private fun processor(

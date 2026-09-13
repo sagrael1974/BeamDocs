@@ -1031,6 +1031,11 @@ an explicit evidence limitation, not a successful reproduction.
 baseline behavior and name the contracts/files 16c must change. No production
 triage change or viewer cleanup in this slice.
 
+**Zaimplementowany 2026-09-13** na `codex/ocr-16b-characterization` (baza 16a);
+raport i lista kontraktów dla 16c w §33. Hipoteza niewidocznego znacznika
+odtworzona; mechanizm A02 dla znaków (poprawny obraz, błędna ekstrakcja) nie.
+16c przekazany następnemu agentowi (decyzja Rafaela 2026-09-13).
+
 ### Slice 16c — preserve good pages and report incomplete extraction (pending)
 
 **Depends on:** 16b. **Owners/files:** `OcrSourceTriagePolicy`, `OcrTextExtractor`
@@ -3819,3 +3824,101 @@ Na buildzie z `:app:installDebug`:
      ponowienia OCR.
 125. Świeży import testowego PDF: OCR startuje sam w tle i kończy się statusem
      gotowym — automatyczne OCR bez zmian.
+
+## 33. Raport wykonania — Slice 16b (charakterystyka tekstu natywnego i OCR), 2026-09-13
+
+Gałąź `codex/ocr-16b-characterization`, baza 16a (`9c416244`). Tylko testy i
+zależności testowe `:data:ocr`; kod produkcyjny bez zmian. Wszystkie dane są
+syntetyczne, log testu urządzeniowego zawiera tylko liczby i flagi.
+
+### Wykonano
+
+- [x] `data/ocr/build.gradle.kts`: `androidTestImplementation` dla
+  `androidx.test.ext:junit` i `androidx.test:runner` (runner ustawia konwencja).
+- [x] `OcrSourceTriageBaselineTest` (JVM, 7): 40 stron natywnych, pusta strona
+  59 z 80, pusta strona w środku, strona z samym nagłówkiem, krótki dokument ze
+  stronami, które same przechodzą, legalny tekst (8 języków aplikacji, matematyka,
+  ligatura, dosłowny znacznik, znaki łączące, cyrylica/greka/CJK) i tekst z
+  symbolami w miejscu liter.
+- [x] `OcrWorkProcessorTest` +3 przypadki bazowe anulowania (ekstrakcja na
+  pierwszej i ostatniej próbie, analiza).
+- [x] `OcrManagerBaselineInstrumentedTest` (6): prawdziwy `PdfRenderer` i ML Kit
+  na PDF-ach zbudowanych w teście (`PdfDocument` z warstwą tekstu, strona tylko
+  z bitmapą, pusta strona, ręcznie złożony PDF z tekstem w trybie `3 Tr` i
+  fontem Helvetica zadeklarowanym jako `MacRomanEncoding` z bajtami Latin-1).
+
+### Wyniki (A065, Android 16 / API 36, przebieg 13:18)
+
+| Przypadek | Źródło | Strony (pokryte/wszystkie) | Rozpoznane strony | Rozpoznania ML Kit | Czas |
+| --- | --- | --- | --- | --- | --- |
+| 3 strony z tekstem | natywny | 3/3 | — | 0 | 5 ms |
+| tekst, pusta, tekst | OCR (`PAGE_TOO_SHORT`) | 3/3 | 0–2 | 6 | 779 ms |
+| tekst + skan | OCR (`PAGE_TOO_SHORT`) | 2/2 | 0–1 | 2 | 365 ms |
+| pusta + 40 z tekstem | OCR (`PAGE_TOO_SHORT`) | 40/41, `truncated` | 0–39 | 43 | 5353 ms |
+| ręczny PDF, 1 strona | natywny | 1/1 | — | 0 | 10 ms |
+| ręczny PDF + pusta | OCR (`PAGE_TOO_SHORT`) | 2/2 | 0–1 | 5 | 733 ms |
+
+- Odtworzone: tekst narysowany niewidocznie (`3 Tr`) wraca z ekstrakcji natywnej
+  (`CONTROL::` obecny), a OCR bitmapy go nie widzi. Wyjaśnia to znaczniki z A02
+  jako treść warstwy tekstu PDF, nie tokeny BeamDocs.
+- Odtworzone: jedna odrzucona strona wysyła wszystkie strony do OCR (także przy
+  skanie obok strony z tekstem), a OCR kończy się po stronie 40 — tekst strony 41
+  nie trafia do wyniku, choć strona ma warstwę tekstu.
+- Nieodtworzone: mechanizm znaków z A02. Font z deklaracją MacRoman i bajtami
+  Latin-1 daje `‰`/`¸` zarówno w ekstrakcji, jak i na obrazie; OCR nie przywraca
+  `ä`/`ü`. A02 wymaga fontu, który rysuje poprawne glify, a mapuje je źle — tego
+  prosty font nie odtwarza. To ograniczenie dowodu, nie potwierdzenie przyczyny;
+  16d nie może zakładać, że OCR naprawi takie znaki.
+- JVM: triage przyjmuje dziś tekst `M¸nchen`/`Gl‰ubiger` bez zastrzeżeń; krótki
+  dokument (75 liter) odrzuca trzy strony, które przechodzą osobno; tekst
+  niełaciński przechodzi natywnie, a rozpoznawanie ML Kit jest tylko łacińskie
+  (`TextRecognizerOptions.DEFAULT_OPTIONS`) — fallback dla takich stron nie ma
+  wartości.
+- Anulowanie: w ekstrakcji → `RETRY` (próba 0) albo `FAILED` (ostatnia próba); w
+  analizie → `FAILED` z tekstem. W `OcrManager` anulowanie w pętli stron liczy
+  się jako błąd strony, w zewnętrznym `catch` daje `null` (`FAILED`), a
+  `runCatching` wokół ekstrakcji natywnej i ponowienia high-res przechwytuje je
+  (odczyt kodu, bez testu urządzeniowego).
+
+### Kontrakty i pliki, które zmienia 16c
+
+- `OcrExtractionResult` (`domain/ocr/.../OcrTextExtractor.kt`): `pageCount` =
+  długość prefiksu, jedno `source` na dokument, `wasTruncated` bez konsumenta,
+  domyślne `sourceReport`/`qualitySummary` budowane jako `0 until pageCount`.
+- `CanonicalOcrLayoutBuilder.fromExtraction`: strony `0 until pageCount`, jedno
+  `extraction.source` dla każdej strony, tekst awaryjny tylko na stronie 0.
+- `OcrSourceTriagePolicy.evaluateNativeText`: pierwsza odrzucona strona → OCR
+  wszystkich; minimum dokumentu odrzuca przyjęte strony. `NativePdfTextPolicy`
+  (bez wywołań produkcyjnych) do usunięcia.
+- `OcrManager` (499 linii): ekstrakcja natywna „wszystko albo nic”,
+  `pagesToOcr = min(strony, 40)`, `catch`/`runCatching` bez przepuszczenia
+  anulowania; logika wyboru stron do wydzielenia przed rozbudową.
+- `TextCleaner.cleanToDocumentText(extraction)`: jedno `OcrTextSource` na dokument.
+- `OcrArtifactPersistence`: jedno `sourceKind`/`engine`; pokrycie i źródła stron
+  nie są zapisywane.
+- `OcrWorkProcessor`: `failedPages > 0` → sukces ze zdarzeniem
+  `PARTIAL_FAILURE` tylko w obserwatorze; `catch (Exception)` wokół analizy i
+  całości.
+- `DocumentsRepositoryImpl.updateOcrStatus`: `FAILED`/`NO_TEXT` nadpisuje
+  `documents.extractedText` i czyści analizę; wiersz artefaktu zostaje, ale
+  `DocumentOcrArtifactDao.updateStatus` nie ma wywołań — stany inne niż `READY`
+  nie są zapisywane. Detail czyta układ tylko przy `READY` i dokumencie `DONE`.
+- UI: żaden ekran nie pokazuje obcięcia ani pominiętych stron.
+
+### Weryfikacja
+
+- PASS (JUnit XML): `:data:ocr:testDebugUnitTest` 68/68, w tym
+  `OcrSourceTriageBaselineTest` 7 i 3 nowe przypadki `OcrWorkProcessorTest`.
+- PASS na A065 (pion): `:data:ocr:connectedDebugAndroidTest` 6/6 z asercjami;
+  drugi przebieg (13:20) dał te same źródła, strony i flagi, czasy 6–5348 ms.
+- PASS: `codex_check.ps1 -Mode kotlin` (25 zadań `compileDebugAndroidTestKotlin`,
+  w tym `:data:ocr`) i `-Mode docs`, exit 0; `git diff --check` czysty.
+- Testy bazowe opisują zachowanie do zmiany, więc nie ma dla nich „czerwonego
+  dowodu” — 16c musi je świadomie odwrócić.
+
+### Ryzyka
+
+- Czasy i liczba rozpoznań zależą od urządzenia i heurystyk ponowień; test
+  sprawdza strony i źródło, nie liczby rozpoznań.
+- Przypadek znaków A02 nie jest odtworzony; potrzebny byłby font z własnym
+  kodowaniem glifów bez poprawnego `ToUnicode`, którego nie generujemy.
