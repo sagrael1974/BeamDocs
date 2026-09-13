@@ -52,7 +52,7 @@ class WelcomeValueScreenInstrumentedTest {
     fun firstRunOpensWithTheFeatureListCollapsed() {
         composeRule.setContent { Scene(WelcomeValueMode.FirstRun) }
 
-        toggle().assert(hasState(R.string.welcome_value_details_collapsed))
+        toggle().assert(hasState(R.string.settings_disclosure_collapsed))
         composeRule.onAllNodesWithText(string(FirstFeature)).assertCountEquals(0)
     }
 
@@ -60,7 +60,7 @@ class WelcomeValueScreenInstrumentedTest {
     fun settingsOpensWithTheFeatureListExpanded() {
         composeRule.setContent { Scene(WelcomeValueMode.Settings) }
 
-        toggle().assert(hasState(R.string.welcome_value_details_expanded))
+        toggle().assert(hasState(R.string.settings_disclosure_expanded))
         list().performScrollToNode(hasText(string(FirstFeature)))
         composeRule.onNodeWithText(string(FirstFeature)).assertIsDisplayed()
     }
@@ -74,13 +74,13 @@ class WelcomeValueScreenInstrumentedTest {
             .assertHasClickAction()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .performClick()
-        toggle().assert(hasState(R.string.welcome_value_details_expanded))
+        toggle().assert(hasState(R.string.settings_disclosure_expanded))
         list().performScrollToNode(hasText(string(LastFeature)))
         composeRule.onNodeWithText(string(LastFeature)).assertIsDisplayed()
 
         list().performScrollToNode(hasText(string(R.string.welcome_value_details_toggle)))
         toggle().performClick()
-        toggle().assert(hasState(R.string.welcome_value_details_collapsed))
+        toggle().assert(hasState(R.string.settings_disclosure_collapsed))
         composeRule.onAllNodesWithText(string(LastFeature)).assertCountEquals(0)
 
         composeRule.runOnIdle { assertEquals("Expanding the details must not continue", 0, continued) }
@@ -94,7 +94,7 @@ class WelcomeValueScreenInstrumentedTest {
 
         restoration.emulateSavedInstanceStateRestore()
 
-        toggle().assert(hasState(R.string.welcome_value_details_expanded))
+        toggle().assert(hasState(R.string.settings_disclosure_expanded))
     }
 
     /** The Settings default must not come back over the user's own choice after recreation. */
@@ -106,7 +106,7 @@ class WelcomeValueScreenInstrumentedTest {
 
         restoration.emulateSavedInstanceStateRestore()
 
-        toggle().assert(hasState(R.string.welcome_value_details_collapsed))
+        toggle().assert(hasState(R.string.settings_disclosure_collapsed))
     }
 
     @Test

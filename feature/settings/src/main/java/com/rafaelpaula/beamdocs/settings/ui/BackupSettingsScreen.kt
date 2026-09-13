@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,6 +31,7 @@ import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupPasswordDi
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupEncryptedSection
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupPdfCopiesSection
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupSafetyNote
+import com.rafaelpaula.beamdocs.settings.ui.content.BackupSectionDisclosure
 
 /**
  * The Backup screen: the recommended encrypted archive, and the advanced plain PDF copies.
@@ -100,13 +102,17 @@ internal fun BackupSettingsScreen(
 }
 
 @Composable
-private fun BackupSettingsContent(
+internal fun BackupSettingsContent(
     binding: BackupSettingsBinding,
     modifier: Modifier,
     onFolderClick: () -> Unit,
     onRestoreFromFile: () -> Unit,
     onOpenRestorePreview: () -> Unit
 ) {
+    // A new visit starts collapsed and recreation keeps the user's choice. Nothing the section
+    // reports opens it on its own - not the settings arriving, a mirror switched on or a failure -
+    // because the collapsed summary already shows those and the layout must not move by itself.
+    var pdfCopiesExpanded by rememberSaveable { mutableStateOf(false) }
     BeamAdaptiveContent(modifier = modifier) { metrics ->
         LazyColumn(
             modifier = Modifier
@@ -132,6 +138,10 @@ private fun BackupSettingsContent(
                 BackupPdfCopiesSection(
                     settings = binding.settings,
                     pdfCopies = binding.pdfCopies,
+                    disclosure = BackupSectionDisclosure(
+                        expanded = pdfCopiesExpanded,
+                        onToggle = { pdfCopiesExpanded = !pdfCopiesExpanded }
+                    ),
                     onOpenRestorePreview = onOpenRestorePreview
                 )
             }

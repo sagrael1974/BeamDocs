@@ -427,6 +427,7 @@
     <string name="backup_folder_saved_backup_started">Pasta salva. Backup iniciado.</string>
     <string name="backup_folder_saved_auto_enabled">Pasta salva. Backup automático ativado.</string>
     <string name="backup_auto_access_lost_desc">Acesso perdido. Escolha a pasta novamente para ativar.</string>
+    <string name="backup_auto_access_lost_enabled_desc">Ativadas, mas nenhuma cópia é criada: acesso à pasta perdido. Escolha a pasta novamente.</string>
     <string name="backup_auto_disabled_folder_desc">Desativado. Pasta: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Ativado. Pasta: %1$s.</string>
     <string name="backup_auto_choose_folder_first">Escolha uma pasta para cópias automáticas.</string>
@@ -602,8 +603,8 @@
     <string name="welcome_value_benefit_local_body">Seus documentos, o reconhecimento de texto e as sugestões Smart ficam neste dispositivo.</string>
     <string name="welcome_value_plans_caption">Free e Pro incluem todos os recursos.</string>
     <string name="welcome_value_details_toggle">Todos os recursos</string>
-    <string name="welcome_value_details_expanded">Expandido</string>
-    <string name="welcome_value_details_collapsed">Recolhido</string>
+    <string name="settings_disclosure_expanded">Expandido</string>
+    <string name="settings_disclosure_collapsed">Recolhido</string>
     <string name="welcome_value_section_scan_pdf">Digitalização e PDF</string>
     <string name="welcome_value_feature_scan_pdf">Digitalizar para PDF</string>
     <string name="welcome_value_feature_import_pdf">Importar PDFs</string>

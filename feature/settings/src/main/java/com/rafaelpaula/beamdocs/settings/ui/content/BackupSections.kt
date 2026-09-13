@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -67,15 +66,18 @@ internal fun BackupEncryptedSection(
 }
 
 /**
- * The advanced flow: plain PDF copies mirrored into the same folder.
+ * The advanced flow: plain PDF copies mirrored into the same folder, behind a disclosure.
  *
- * Both actions stay outlined so the only filled button on the screen belongs to the recommended
- * encrypted backup.
+ * The explanation that these are readable copies, not the library backup, is visible in both
+ * states. Collapsed, the section still reports what the automatic copies are doing and any copy
+ * that is running or needs action; expanded, it shows the controls. Collapsing hides controls only,
+ * it never stops a run or changes a setting.
  */
 @Composable
 internal fun BackupPdfCopiesSection(
     settings: BackupSettings,
     pdfCopies: BackupPdfCopiesBinding,
+    disclosure: BackupSectionDisclosure,
     onOpenRestorePreview: () -> Unit
 ) {
     BackupSettingsSection(
@@ -83,37 +85,73 @@ internal fun BackupPdfCopiesSection(
         description = stringResource(R.string.backup_pdf_copies_desc),
         // The rank marker is a section label, never a title prefix: an "Advanced:" prefix does not
         // survive PL/DE word order.
-        sectionLabel = stringResource(R.string.backup_advanced_section)
+        sectionLabel = stringResource(R.string.backup_advanced_section),
+        disclosure = disclosure
     ) {
-        BackupToggleRow(
-            title = stringResource(R.string.backup_pdf_auto_title),
-            subtitle = autoBackupSubtitle(settings),
-            checked = settings.autoBackupEnabled,
-            onCheckedChange = pdfCopies.onAutoBackupToggleRequested,
-            onClick = { pdfCopies.onAutoBackupToggleRequested(!settings.autoBackupEnabled) }
-        )
-        BackupStatusRow(
-            title = stringResource(R.string.backup_pdf_last_title),
-            subtitle = backupLastOutcomeText(settings)
-        )
-        BackupActionButton(
-            label = if (pdfCopies.isBackupRunning) {
-                stringResource(R.string.backup_running)
-            } else {
-                stringResource(R.string.backup_pdf_copy_now_action)
-            },
-            icon = BeamIcons.Backup,
-            enabled = !pdfCopies.isBackupRunning,
-            outlined = true,
-            onClick = pdfCopies.onBackupNow
-        )
-        BackupActionButton(
-            label = stringResource(R.string.backup_pdf_restore_action),
-            icon = BeamIcons.Restore,
-            outlined = true,
-            onClick = onOpenRestorePreview
-        )
+        if (disclosure.expanded) {
+            BackupPdfCopiesControls(settings, pdfCopies, onOpenRestorePreview)
+        } else {
+            BackupPdfCopiesSummary(settings, pdfCopies.isBackupRunning)
+        }
     }
+}
+
+/**
+ * Read-only lines for the collapsed section: the automatic copies status always, the last copy only
+ * when [pdfCopiesLastCopyAttention] says it needs to be seen.
+ */
+@Composable
+private fun BackupPdfCopiesSummary(settings: BackupSettings, isBackupRunning: Boolean) {
+    BackupStatusRow(
+        title = stringResource(R.string.backup_pdf_auto_title),
+        subtitle = autoBackupSubtitle(settings)
+    )
+    val lastCopy = pdfCopiesLastCopyAttention(settings, isBackupRunning) ?: return
+    BackupStatusRow(
+        title = stringResource(R.string.backup_pdf_last_title),
+        subtitle = if (lastCopy == LastPdfCopyAttention.Running) {
+            stringResource(R.string.backup_running)
+        } else {
+            backupLastOutcomeText(settings)
+        }
+    )
+}
+
+/** Both actions stay outlined so the only filled button on the screen is the encrypted backup. */
+@Composable
+private fun BackupPdfCopiesControls(
+    settings: BackupSettings,
+    pdfCopies: BackupPdfCopiesBinding,
+    onOpenRestorePreview: () -> Unit
+) {
+    BackupToggleRow(
+        title = stringResource(R.string.backup_pdf_auto_title),
+        subtitle = autoBackupSubtitle(settings),
+        checked = settings.autoBackupEnabled,
+        onCheckedChange = pdfCopies.onAutoBackupToggleRequested,
+        onClick = { pdfCopies.onAutoBackupToggleRequested(!settings.autoBackupEnabled) }
+    )
+    BackupStatusRow(
+        title = stringResource(R.string.backup_pdf_last_title),
+        subtitle = backupLastOutcomeText(settings)
+    )
+    BackupActionButton(
+        label = if (pdfCopies.isBackupRunning) {
+            stringResource(R.string.backup_running)
+        } else {
+            stringResource(R.string.backup_pdf_copy_now_action)
+        },
+        icon = BeamIcons.Backup,
+        enabled = !pdfCopies.isBackupRunning,
+        outlined = true,
+        onClick = pdfCopies.onBackupNow
+    )
+    BackupActionButton(
+        label = stringResource(R.string.backup_pdf_restore_action),
+        icon = BeamIcons.Restore,
+        outlined = true,
+        onClick = onOpenRestorePreview
+    )
 }
 
 /** Why the chosen folder is a normal Android folder the user can reach without BeamDocs. */
@@ -136,9 +174,9 @@ internal fun BackupSafetyNote() {
         Text(
             text = stringResource(R.string.backup_android_folder_note),
             style = MaterialTheme.typography.bodySmall,
-            color = palette.textTertiary,
-            maxLines = 4,
-            overflow = TextOverflow.Clip
+            // No line cap: the note sits in a scrolling list, and at 200 % the German text needs
+            // more than the four lines it used to be clipped to.
+            color = palette.textTertiary
         )
     }
 }

@@ -1054,6 +1054,15 @@ comparison table, and all existing factual information remains accessible.
 
 ### Slice 19 — backup progressive disclosure
 
+**Status:** scope approved 2026-09-13 with Rafael's corrections: every visit
+starts collapsed and recreation keeps the user's choice, nothing the section
+reports (settings arriving, automation switched on, a failure) expands it, the
+collapsed summary also names a lost folder and a pending first full copy, the
+disclosure is one shared component with neutral keys and an unchanged welcome,
+and the 200 % checks cover cut text and reachable actions in PL/DE. Implemented
+on `codex/design-backup-disclosure`; report in §31. Device QA (points 113–120)
+passed 2026-09-13. Localization keys are a protected area.
+
 **Owners:** `BackupSettingsScreen.BackupSettingsContent`, `content/BackupSections`,
 `BackupSectionComponents`; read existing binding/state, do not replace it.
 
@@ -3279,3 +3288,221 @@ porządku”.
      i przycisk rozwijania dają się przewinąć ponad „Zacznij za darmo” / „Gotowe”,
      nic nie jest ucięte.
 112. Jasny i ciemny motyw: zestawienie i lista czytelne na tonalnej powierzchni.
+
+## 31. Raport wykonania — Slice 19 (kopie PDF za rozwinięciem), 2026-09-13
+
+Gałąź `codex/design-backup-disclosure`, baza `ab69bc68`. Zakres zatwierdzony
+2026-09-13 z poprawkami Rafaela: nowe wejście zaczyna od zwinięcia, a
+odtworzenie ekranu zachowuje wybór użytkownika; ani wczytanie ustawień, ani
+włączenie automatyzacji, ani błąd nie rozwijają sekcji same. Zwinięte
+podsumowanie pokazuje też utratę dostępu do folderu i nieukończoną pierwszą
+kopię. Wspólny komponent rozwinięcia z neutralnymi kluczami, bez zmiany
+powitania. Przy 200 % test uciętych tekstów i dostępności akcji w PL/DE;
+kliknięcia w teście potwierdzają callbacki, wykonanie operacji — smoke na
+telefonie.
+
+### Stan zastany
+
+- „Kopie PDF do folderu” zawsze rozwinięte pod szyfrowanym backupem:
+  przełącznik automatycznych kopii, ostatnia kopia i dwa przyciski.
+- Semantyka rozwinięcia (rola, stan, 48 dp, strzałka) istniała tylko w
+  `WelcomeDetailsToggle`, z kluczami `welcome_value_details_expanded/collapsed`.
+
+### Wykonano
+
+- [x] Nagłówek „Kopie PDF do folderu” pod etykietą „Zaawansowane” jest
+  przyciskiem rozwinięcia. Opis (czytelne kopie, nie biblioteka BeamDocs) jest
+  widoczny w obu stanach.
+- [x] Zwinięte: status automatycznych kopii zawsze (brak folderu, utracony
+  dostęp, pierwsza pełna kopia jeszcze niewykonana, włączone, wyłączone) oraz
+  ostatnia kopia, gdy trwa, nie powiodła się albo zakończyła z problemami.
+  Reguły są w czystych funkcjach `autoCopiesStatus` i
+  `pdfCopiesLastCopyAttention` (`content/BackupPdfCopiesSummary.kt`);
+  `autoBackupSubtitle` korzysta z tej samej kolejności zamiast własnej.
+- [x] Stan rozwinięcia: `rememberSaveable { false }` w `BackupSettingsContent`,
+  nad listą, bez zależności od stanu ustawień.
+- [x] `components/SettingsDisclosureToggle`: rola Button, `stateDescription`,
+  48 dp, strzałka; etykietę rysuje wywołujący. `WelcomeDetailsToggle` go składa,
+  wygląd powitania bez zmian. Klucze w 8 locale przemianowane na
+  `settings_disclosure_expanded/collapsed`; jedynymi konsumentami były toggle
+  powitania i jego test.
+- [x] Wady znalezione przez nowy test przy 200 %, poprawione w slice:
+  - niemiecka notatka o Google Drive ucięta przez `maxLines = 4` — limit zdjęty,
+    lista się przewija;
+  - w `GroupedSettingsRow` przy dużej czcionce etykieta akcji („Wybierz
+    ponownie”) spadała pod wiersz, poza obszar kliknięcia. Obszar kliknięcia
+    obejmuje teraz wiersz i to, co pod nim. Dotyczy tylko wierszy z treścią po
+    prawej i `atEnd = false` (folder i przełącznik na ekranie Backup); wiersze
+    głównych Ustawień mają `atEnd = true`.
+- [x] `BackupSettingsContent` z `private` na `internal`, żeby test klikał
+  „Przywróć z kopii” bez otwierania systemowego pickera.
+- [x] `BackupSettingsScreenInstrumentedTest` (10 przypadków) i
+  `BackupPdfCopiesSummaryTest` (8).
+- [x] Dokumentacja: plan §3, `BeamDocs_Project_Memory.md` (wpis i supersedes),
+  `BeamDocs_UI_System.md` (reguła rozwinięcia w Ustawieniach).
+
+Nie ruszone: `BackupSettingsViewModel`, `BackupSettingsBinding`, koordynatory,
+`BackupFolderSelectionPolicy`, route, okna hasła, arkusz podglądu, `.bdbak`,
+uprawnienia SAF, harmonogram i worker, domyślnie wyłączone automatyczne kopie,
+model danych, treść tekstów.
+
+### Weryfikacja
+
+- PASS (JUnit XML): `:feature:settings:testDebugUnitTest` 70/70, w tym
+  `BackupPdfCopiesSummaryTest` 8/8, `BackupSettingsCopyContractTest` 2/2,
+  `BackupSettingsViewModelTest` 11/11, `WelcomeValueCatalogTest` 7/7.
+- PASS na A065 (Android 16, pion, język urządzenia niemiecki):
+  `BackupSettingsScreenInstrumentedTest` 10/10 i
+  `WelcomeValueScreenInstrumentedTest` 8/8.
+- Testy czerwone bez poprawki (pliki przywrócone, hash zgodny z kopią):
+  - bez gałęzi „kopia trwa” w `pdfCopiesLastCopyAttention` —
+    `aRunningCopy_isShown_overThePreviousOutcome` (JVM) i
+    `collapsedShowsARunningCopyAndALastCopyThatNeedsAction` (urządzenie) FAILED;
+  - rozwinięcie startowe zależne od błędu ostatniej kopii —
+    `nothingTheSectionReportsOpensItOnItsOwn` FAILED;
+  - status automatycznych kopii tylko przy „Włączone” —
+    `collapsedStillShowsWhatTheAutomaticCopiesAreDoing` oraz oba testy 200 %
+    FAILED („never rendered” dla komunikatu o utraconym dostępie);
+  - na kodzie sprzed poprawek oba testy 200 % FAILED: niemiecka notatka
+    `didOverflowHeight`, „Wybierz ponownie” / „Erneut wählen” bez akcji
+    kliknięcia.
+- PASS: `codex_check.ps1 -Mode kotlin` po ostatniej zmianie kodu (25 różnych
+  zadań `compileDebugAndroidTestKotlin`, w tym `:feature:settings`, 25 zadań
+  `testDebugUnitTest` i 36 zadań `test`), `-Mode ui` i `-Mode docs`, wszystkie
+  exit 0; `git diff --check` czysty; `:app:installDebug` na A065.
+- Pułapki pomiaru: pierwsze dwa przebiegi na urządzeniu były nieważne — telefon
+  leżał poziomo (autoobracanie), układ miał 1931 px, dotyk trafiał poza okno i
+  czerwone były także niezmienione testy powitania. `GetTextLayoutResult`
+  odbudowuje akapit w maksymalnej szerokości, więc test porównuje szerokość
+  znaków w linii z polem (z 1 px luzu), a nie prawą krawędź.
+
+### Ryzyka
+
+- 1 px luzu w teście ucięcia przepuści ucięcie o jeden piksel.
+- Dotknięcie etykiety pod wierszem jest sprawdzone dotykiem wstrzykniętym w test
+  Compose we wszystkich 8 językach (patrz „Kontrola po uwagach Rafaela”), nie
+  palcem na telefonie z systemową czcionką 200 % — punkt QA 119.
+- ~~`backup_auto_access_lost_desc` („…aby włączyć”) przy włączonych
+  automatycznych kopiach brzmi, jakby były wyłączone~~ — poprawione tego samego
+  dnia osobnym stanem i kluczem.
+- Tłumaczenia es/fr/it/nl/pt (w tym nowego statusu) nie były czytane przez
+  native speakera; ich układ przy 200 % jest sprawdzony testem.
+
+### QA urządzeniowe — zdane 2026-09-13
+
+Rafael sprawdził punkty 113–120 na A065 (Android 16) na buildzie z kodem
+`a751af69` (status utraconego folderu, podpis do 5 linii) zainstalowanym przez
+`:app:installDebug` i zgłosił: „QA zdane”. Obejmuje to smoke czterech operacji
+z punktu 116.
+
+113. Ustawienia › Dane i backup, świeże wejście: „Backup BeamDocs” w całości,
+     „Zaawansowane / Kopie PDF do folderu” zwinięte, z opisem i statusem
+     automatycznych kopii.
+114. Rozwiń i obróć ekran — zostaje rozwinięte; wyjdź i wejdź ponownie — zwinięte.
+115. Rozwiń, włącz automatyczne kopie, zwiń: status widoczny („Włączone, ale
+     pełna pierwsza kopia…” albo „Włączony. Folder: …”). Uruchom „Utwórz kopie
+     PDF teraz”, zwiń — „Trwa backup” widoczne, kopia kończy się normalnie.
+116. Smoke czterech operacji: Utwórz backup (hasło, plik `.bdbak`), Przywróć z
+     kopii (plik, hasło), Utwórz kopie PDF teraz, Przywróć PDF-y z folderu
+     (podgląd, przywrócenie). Przywracanie tworzy kopie dokumentów.
+117. Utrata dostępu (np. usunięty folder kopii): po powrocie zwinięta sekcja
+     pokazuje „Utracono dostęp…” i sama się nie rozwija.
+118. TalkBack: nagłówek czyta „Kopie PDF do folderu”, przycisk i stan; „Wszystkie
+     funkcje” w powitaniu bez zmian.
+119. PL i DE, czcionka 200 %: nic nie ucięte (także notatka o Google Drive);
+     dotknięcie napisu „Wybierz ponownie” / „Zmień folder” pod wierszem otwiera
+     wybór folderu.
+120. Jasny i ciemny motyw: nagłówek, strzałka i status czytelne.
+
+### Kontrola po uwagach Rafaela (2026-09-13)
+
+Zakres: kompletność kluczy w 8 językach, Backup zwinięty i rozwinięty przy
+200 % w każdym języku (ucięcia, przewijanie, rzeczywiste obszary dotyku,
+szczególnie „Wybierz ponownie”), wspólny nagłówek na powitaniu, mylący status
+utraconego dostępu, pozostałe użycia `GroupedSettingsRow`, powrót z systemowego
+pickera i ponowne wejście.
+
+Poprawione:
+
+- [x] Status utraconego folderu ma dwa stany: przy włączonych kopiach nowy klucz
+  `backup_auto_access_lost_enabled_desc` („Włączone, ale kopie nie są tworzone:
+  utracono dostęp do folderu. Wybierz folder ponownie.”) w 8 językach; przy
+  wyłączonych zostaje „…aby włączyć”. `AutoCopiesStatus.AccessLostWhileOn` /
+  `AccessLostWhileOff`; utrata folderu wyprzedza też niewykonaną pierwszą kopię.
+- [x] Nowy status nie mieścił się po rozwinięciu: wiersz przełącznika miał przy
+  200 % 3 linie podpisu z wielokropkiem, tekst potrzebuje 4 we wszystkich
+  językach poza angielskim. `BackupToggleRow` przekazuje `forceExpandedText`
+  (podpis do 5 linii); wspólny komponent bez zmian.
+
+Klucze (wszystkie 8 plików, CRLF bez wyjątków; `StringResourceContractTest`
+6/6, `CrossModuleStringOwnershipTest` 4/4): `settings_disclosure_expanded`,
+`settings_disclosure_collapsed` i `backup_auto_access_lost_enabled_desc` są w
+en, de, es, fr, it, nl, pl, pt; starych nazw `welcome_value_details_expanded/
+collapsed` nie ma w kodzie ani zasobach.
+
+Wyniki na A065 (pion przez cały przebieg, 19 próbek orientacji), 48/48:
+`SettingsDisclosureLargeTextInstrumentedTest` 24/24 (8 języków × Backup
+zwinięty, Backup rozwinięty, powitanie), `BackupSettingsScreenInstrumentedTest`
+9/9, `WelcomeValueScreenInstrumentedTest` 8/8,
+`GroupedSettingsRowInstrumentedTest` 7/7.
+
+Dotyk jest wstrzykiwany w środek widocznego napisu (pełne hit-testing Compose,
+nie akcja semantyki) i musi dać dokładnie jedno wywołanie właściwej funkcji.
+Wymiary to obszar dotyku kontrolki, do której napis należy. Przy 200 %:
+
+| Język | Zwinięte: teksty / ucięte | Koniec listy | „Wybierz ponownie” | Utwórz / Przywróć z kopii | Nagłówek PDF | Rozwinięte: teksty / ucięte | Wiersz auto-kopii | Kopie teraz / Przywróć PDF | Powitanie |
+|---|---|---|---|---|---|---|---|---|---|
+| en | 18 / 0 | cała notatka widoczna | 379 × 174 dp → folder | 339 × 53 / 339 × 53 | 347 × 48 | 20 / 0 | 379 × 229 | 339 × 90 / 339 × 90 | 371 × 48 |
+| de | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 90 | 347 × 48 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+| es | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 90 | 347 × 48 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+| fr | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 90 | 347 × 68 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+| it | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 90 | 347 × 48 | 20 / 0 | 379 × 266 | 339 × 53 / 339 × 90 | 371 × 48 |
+| nl | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 53 | 347 × 68 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+| pl | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 53 | 347 × 48 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+| pt | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 90 | 347 × 48 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+
+W każdym języku: dotknięcie tytułu i statusu wiersza automatycznych kopii oraz
+przełącznika wywołuje jedną zmianę automatycznych kopii. Przełącznik rysuje się
+52 × 32 dp; dotyk w jego środku i 60 px (23 dp) nad i pod nim trafia w tę samą
+akcję (przełącznik albo wiersz). Nagłówek powitania: rola Button, stan w danym
+języku, dotyk napisu rozwija i zwija, Continue nie jest wywoływane.
+
+`GroupedSettingsRow` — wszystkie 7 wariantów wywołań (wiersze nawigacji,
+wartość, ikona zewnętrzna, przełącznik na końcu, etykieta i przełącznik nie na
+końcu, wiersz informacyjny) przy 1× i 2×: obszar kliknięcia to cały wiersz,
+każdy tekst go wywołuje; przełącznik na końcu nadal sam przejmuje dotyk (tytuł
+takiego wiersza nic nie robi — zachowanie sprzed slice'u); wiersz informacyjny
+nie ma celu dotyku.
+
+Dowód regresji: te same dwie klasy uruchomione na `SettingsGroupedRow.kt` z
+`ab69bc68` (plik przywrócony, hash zgodny). Czerwone są dokładnie oczekiwane
+przypadki: `aTrailingLabel_staysInsideTheTargetWhenItMovesBelowTheRow` i
+`aTrailingSwitchNotAtTheEnd_…` przy 2× (obszar kliknięcia kończył się na
+241,5 dp, wiersz na 296 i 301,7 dp) oraz 16 testów Backup, bo napis „Wybierz
+ponownie” nie należał do żadnej klikalnej kontrolki. Pozostałe 5 wariantów
+wiersza i 8 testów powitania przechodzi także na starym kodzie — główne
+Ustawienia zachowują się tak samo.
+
+Powrót z pickera i ponowne wejście: test z `NavHost` — rozwinięcie, aktywność
+`CREATED` → `RESUMED` (tak zachowuje się przykrycie systemowym pickerem),
+sekcja rozwinięta; `popBackStack` i ponowne `navigate`, sekcja zwinięta. Potwierdzone także w
+prawdziwej aplikacji na A065 (build z `:app:installDebug`, sterowanie przez adb,
+stan odczytany z `uiautomator dump`): Ustawienia › Daten & Backup — nowe
+wejście zwinięte ze statusem automatycznych kopii; po rozwinięciu „Aus Backup
+wiederherstellen” otwiera `documentsui` `PickActivity`, zamknięty dwoma Back
+(pierwszy zamyka panel pickera) — sekcja nadal rozwinięta; Back do Ustawień
+(widoczna „App-Sperre”) i ponowne wejście — zwinięta, status widoczny. Wybór
+folderu („Wybierz ponownie”) nie był otwierany na urządzeniu; ten sam cykl
+aktywności obejmuje test.
+
+Bramki po ostatniej zmianie kodu: `codex_check.ps1 -Mode kotlin` (25 zadań
+`compileDebugAndroidTestKotlin`, 25 `testDebugUnitTest`, 36 `test`), `-Mode ui`
+i `-Mode docs`, exit 0; `BackupPdfCopiesSummaryTest` 9/9, a na starym zachowaniu
+statusu (jeden stan utraconego folderu) 2 przypadki FAILED, plik przywrócony.
+
+Testy wywołań a pełne operacje: wszystkie powyższe testy potwierdzają, że
+dotknięcie wywołuje właściwą funkcję. Żaden nie tworzy ani nie przywraca backupu.
+Pełny smoke czterech operacji (punkt 116) pozostaje niepotwierdzony.
+
+`screen_off_timeout`: poprzednia wartość nie została zapisana przed zmianą na
+600000 ms, więc nie da się jej przywrócić automatycznie.

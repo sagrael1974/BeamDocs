@@ -427,6 +427,7 @@
     <string name="backup_running">Copiando</string>
     <string name="backup_android_folder_note">Android puede bloquear escrituras en carpetas de Google Drive. Elige una carpeta local para copias más seguras.</string>
     <string name="backup_auto_access_lost_desc">Acceso perdido. Elige la carpeta de nuevo para activar.</string>
+    <string name="backup_auto_access_lost_enabled_desc">Activadas, pero no se crean copias: se perdió el acceso a la carpeta. Elige la carpeta de nuevo.</string>
     <string name="backup_auto_disabled_folder_desc">Desactivada. Carpeta: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Activada. Carpeta: %1$s.</string>
     <string name="backup_auto_choose_folder_first">Elige una carpeta para copias automáticas.</string>
@@ -602,8 +603,8 @@
     <string name="welcome_value_benefit_local_body">Tus documentos, el reconocimiento de texto y las sugerencias Smart se quedan en este dispositivo.</string>
     <string name="welcome_value_plans_caption">Free y Pro incluyen todas las funciones.</string>
     <string name="welcome_value_details_toggle">Todas las funciones</string>
-    <string name="welcome_value_details_expanded">Desplegado</string>
-    <string name="welcome_value_details_collapsed">Contraído</string>
+    <string name="settings_disclosure_expanded">Desplegado</string>
+    <string name="settings_disclosure_collapsed">Contraído</string>
     <string name="welcome_value_section_scan_pdf">Escaneo y PDF</string>
     <string name="welcome_value_feature_scan_pdf">Escanear a PDF</string>
     <string name="welcome_value_feature_import_pdf">Importar PDF</string>

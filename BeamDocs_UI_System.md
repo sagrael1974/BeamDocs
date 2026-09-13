@@ -923,6 +923,13 @@ Settings:
   trust footer, not a row in About BeamDocs.
 - Settings subpages (Privacy, Data & Backup, Signature) share one top bar: back
   arrow and title on the screen canvas, owned by `SettingsSubpageTopBar`.
+- A Settings disclosure (the welcome feature list, the backup PDF copies) uses
+  `SettingsDisclosureToggle`: a button role, an expanded/collapsed state
+  description, a 48dp target and the chevron. The caller draws the label at its
+  own heading level. A collapsed disclosure must still show anything the user
+  has to act on or know is running; it never hides enabled automation or a
+  failure behind an innocent heading, and state it reports never expands it by
+  itself (Design Consistency Slice 19).
 - Document-specific tools open sub-screens instead of overloading the main
   Settings page.
 - Privacy/security and backup controls should use plain language and avoid

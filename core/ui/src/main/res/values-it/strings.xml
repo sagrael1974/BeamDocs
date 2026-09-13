@@ -427,6 +427,7 @@
     <string name="backup_folder_saved_backup_started">Cartella salvata. Backup avviato.</string>
     <string name="backup_folder_saved_auto_enabled">Cartella salvata. Backup automatico attivato.</string>
     <string name="backup_auto_access_lost_desc">Accesso perso. Scegli di nuovo la cartella per attivare.</string>
+    <string name="backup_auto_access_lost_enabled_desc">Attive, ma non vengono create copie: accesso alla cartella perso. Scegli di nuovo la cartella.</string>
     <string name="backup_auto_disabled_folder_desc">Disattivato. Cartella: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Attivato. Cartella: %1$s.</string>
     <string name="backup_auto_choose_folder_first">Scegli una cartella per le copie automatiche.</string>
@@ -602,8 +603,8 @@
     <string name="welcome_value_benefit_local_body">Documenti, riconoscimento del testo e suggerimenti Smart restano su questo dispositivo.</string>
     <string name="welcome_value_plans_caption">Free e Pro includono tutte le funzioni.</string>
     <string name="welcome_value_details_toggle">Tutte le funzioni</string>
-    <string name="welcome_value_details_expanded">Espanso</string>
-    <string name="welcome_value_details_collapsed">Compresso</string>
+    <string name="settings_disclosure_expanded">Espanso</string>
+    <string name="settings_disclosure_collapsed">Compresso</string>
     <string name="welcome_value_section_scan_pdf">Scansione e PDF</string>
     <string name="welcome_value_feature_scan_pdf">Scansiona in PDF</string>
     <string name="welcome_value_feature_import_pdf">Importa PDF</string>

@@ -455,6 +455,7 @@
     <string name="backup_android_folder_note">Android może blokować zapisy w folderach Google Drive. Wybierz folder lokalny dla pewniejszych kopii.</string>
     <string name="backup_auto_choose_folder_first">Wybierz folder, aby włączyć automatyczne kopie.</string>
     <string name="backup_auto_access_lost_desc">Utracono dostęp. Wybierz folder ponownie, aby włączyć.</string>
+    <string name="backup_auto_access_lost_enabled_desc">Włączone, ale kopie nie są tworzone: utracono dostęp do folderu. Wybierz folder ponownie.</string>
     <string name="backup_auto_disabled_folder_desc">Wyłączony. Folder: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Włączony. Folder: %1$s.</string>
     <string name="backup_finished">Backup zakończony.</string>
@@ -670,8 +671,8 @@
     <string name="welcome_value_benefit_local_body">Dokumenty, rozpoznawanie tekstu i sugestie Smart zostaj&#261; na tym urz&#261;dzeniu.</string>
     <string name="welcome_value_plans_caption">Free i Pro zawieraj&#261; wszystkie funkcje.</string>
     <string name="welcome_value_details_toggle">Wszystkie funkcje</string>
-    <string name="welcome_value_details_expanded">Rozwini&#281;te</string>
-    <string name="welcome_value_details_collapsed">Zwini&#281;te</string>
+    <string name="settings_disclosure_expanded">Rozwini&#281;te</string>
+    <string name="settings_disclosure_collapsed">Zwini&#281;te</string>
     <string name="welcome_value_section_scan_pdf">Skanowanie i PDF</string>
     <string name="welcome_value_feature_scan_pdf">Skanowanie do PDF</string>
     <string name="welcome_value_feature_import_pdf">Import PDF</string>

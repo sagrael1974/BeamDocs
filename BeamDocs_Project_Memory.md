@@ -973,6 +973,22 @@ Current product decisions:
   sits below the list, never over it. **Supersedes** the per-row Free/Pro
   comparison table, the trust chips and the separate privacy panel: every row
   but capacity was identical and privacy was stated three times.
+- Backup settings keep the PDF copies behind a disclosure as of 2026-09-13
+  (Design Slice 19). `Backup BeamDocs` (folder, last backup, the filled Create
+  and the outlined Restore) stays fully visible. Under `Zaawansowane`, the
+  `Kopie PDF do folderu` heading is a button with an expanded/collapsed state;
+  its explanation that these are readable copies, not the library backup, shows
+  in both states. Collapsed, the section still shows the automatic-copies status
+  in every case (no folder, first full copy still pending, on, off, and a lost
+  folder, which says copies are not being made when they are switched on and
+  how to enable them when they are off) and the last copy when it is running,
+  failed or completed with issues;
+  `autoCopiesStatus` and `pdfCopiesLastCopyAttention` own those rules. Every
+  visit starts collapsed, recreation keeps the user's choice, and nothing the
+  section reports opens it on its own - neither the settings arriving, a mirror
+  switched on nor a failure - so the layout never moves by itself (Rafael,
+  2026-09-13). Collapsing never stops a run or changes a setting. **Supersedes**
+  the always-expanded PDF-copies controls under the encrypted backup.
 - The due-date screen renders the shared document card instead of a bespoke flat
   row, with the menu narrowed to the two due-date actions. The narrowing is not
   cosmetic: the other card actions resolve on `DocumentsRoute`, which that screen
