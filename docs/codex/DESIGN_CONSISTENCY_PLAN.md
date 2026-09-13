@@ -916,8 +916,12 @@ then only the PDF text-extraction/serialization producer needed to reproduce A02
   recognition rules and background scheduling unchanged. If reproduction proves
   a storage/producer change is necessary, record the exact additional boundary
   and propose a separate scoped slice instead of quietly expanding this one.
-- Keep existing NONE/PENDING/PROCESSING/NO_TEXT/FAILED and retry behavior. Do not
-  add a quality score or claim "corrected" text without a supported signal.
+- Keep existing NONE/PENDING/PROCESSING/NO_TEXT/FAILED and internal worker retry
+  behavior. Rafael's 2026-09-13 confirmation supersedes the earlier requirement
+  to preserve a user-facing retry action: do not expose or reintroduce
+  `Ponów OCR`. QA uses a fresh test-PDF import, not manual reprocessing of a
+  stored document. Do not add a quality score or claim "corrected" text without
+  a supported signal. See Slice 16b for the proposed producer-side investigation.
 
 **Verification:** fixtures for canonical and fallback paths, legitimate lookalike
 text, DE/PL characters, multi-column/page boundaries, entity offsets and copy/share
@@ -927,6 +931,83 @@ private screenshot payloads in test fixtures or logs.
 **Done when:** the reproduced presentation defect is fixed without losing valid
 text, both output paths agree, and any remaining extraction-quality limitation is
 reported honestly. A filter without evidence of what it removes is not a fix.
+
+### Slice 16b — native PDF text triage (proposal; not implemented)
+
+**Plan correction, 2026-09-13:** this records the reviewed proposal, not approval
+to change protected OCR behavior. The manual `Ponów OCR` QA prerequisite is
+withdrawn. No application code changes are part of this documentation update.
+
+**Owners:** `OcrSourceTriagePolicy` in `:domain:ocr`, `OcrManager` and
+`OcrSourceTriagePolicyTest` in `:data:ocr`; inspect `OcrWorkProcessor` and the
+existing artifact persistence boundary for failure characterization. Slice 16
+continues to own viewer/copy/share parity; no viewer extraction is required
+merely to add a triage reason.
+
+**Evidence before implementation:**
+
+- A02 suggests damaged embedded text; a screenshot, absence of `CONTROL::` in
+  source code and API availability do not prove the source used for that file.
+  Compare local native extraction, rendered page and bitmap OCR. Treat the
+  exact Latin-1/MacRoman explanation and hidden-marker origin as hypotheses
+  until reproduced. Keep private PDF/text payloads out of logs and fixtures.
+- Current policy checks page/document character and word counts. Although it
+  evaluates pages individually, one rejected page switches the entire document
+  to bitmap OCR; it does not preserve native text on other pages.
+- Native extraction reads every page; bitmap OCR is capped by BeamDocs'
+  `PdfProcessingPolicy.MAX_OCR_PAGES = 40`. This is an application limit.
+  A suspect character on page 60 of an 80-page PDF can therefore cause fallback
+  to OCR of pages 1–40 and reduce searchable text coverage. Do not describe
+  this change as preserving per-page source selection.
+
+**Proposed change and implementation prerequisites:**
+
+- Consider `NATIVE_TEXT_ENCODING_SUSPECT` only after specifying contextual
+  signals and thresholds. A blanket special-character blacklist is not an
+  acceptable rule. Distinguish ordinary line breaks/tabs from suspicious
+  controls, and test legitimate multilingual, mathematical and private-use
+  content as well as replacement characters and corrupted words.
+- Before enabling the new rejection rule, resolve and document the long-PDF
+  coverage policy with Rafael. Do not silently reduce coverage, raise the
+  processing limit or introduce mixed native/OCR page assembly in this slice.
+  Those alternatives have different scope, performance and data implications.
+- Characterize empty OCR, partial failure, final failure and cancellation after
+  native-text rejection, including what is persisted and shown. Do not report
+  an empty or incomplete fallback as a fully repaired document or silently
+  replace existing usable artifacts. Any required persistence change needs its
+  own explicit scope before implementation.
+- Preserve original PDFs, local processing, scheduler/retry policy and data
+  model. Log only sanitized reason codes/aggregate metadata. No cloud OCR,
+  guessing replacement letters, broad marker deletion or automatic reprocessing.
+- Existing stored OCR results remain unchanged. Fresh processing after the fix
+  is the only affected path in this proposal. Repair of historical results is a
+  separate product decision, not a reason to restore a manual OCR action.
+- A PDF containing only marker-like text with otherwise accepted encoding may
+  still retain those markers. Do not close all of A02 based solely on an
+  encoding-suspicion test; record remaining marker/reading-order limitations.
+
+**Verification required after implementation:**
+
+1. Synthetic corrupted and legitimate text cases across supported languages;
+   include punctuation, math, line breaks/tabs and literal `CONTROL::` text.
+   Show that a representative regression fails on the original policy.
+2. Multi-page cases with one rejected page; 40-, 41- and 80-page documents,
+   including a suspect page after page 40. Assert actual output coverage and
+   the approved behavior, not only the returned reason enum.
+3. Empty/failed/partial/cancelled fallback and artifact/status invariants through
+   the existing worker/persistence tests. Preserve current internal retries.
+4. A synthetic PDF through real `PdfRenderer` on API 35+ and bitmap recognition;
+   report explicitly if the synthetic font does not reproduce the defect.
+5. On-device QA through a fresh import and normal save of the test PDF; verify
+   viewer text, copy/share parity, entity offsets and search for expected words.
+   Never require `Ponów OCR` or deletion of the original library document.
+6. Full `codex_check.ps1 -Mode kotlin`, relevant instrumented tests and
+   `git diff --check`; distinguish proposed checks from executed results.
+
+**Done when:** the reproduced extraction defect improves, legitimate text and
+approved coverage/failure contracts are preserved, and remaining limitations
+are recorded. Promote the approved triage rule to Project Memory before treating
+it as baseline. Reverting the code does not repair already stored OCR results.
 
 ### Slice 17 — consistent signature creation entry
 

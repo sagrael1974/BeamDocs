@@ -1358,9 +1358,14 @@ Document Detail:
   requirement ideas are superseded by the current explicit `Podpisz` action.
 - External PDF preview is explicit-only through overflow `Open externally`;
   document taps and primary preview paths must stay inside BeamDocs.
-- The OCR action opens the in-layout OCR text panel with copy/share/retry
-  actions and canonical OCR block rhythm when available; OCR text is not part of
-  the main Detail content.
+- The OCR action opens the in-layout OCR text panel with copy/share actions
+  and canonical OCR block rhythm when available; OCR text is not part of the
+  main Detail content. **Supersedes, 2026-09-13 (Rafael's confirmed decision):**
+  do not expose or reintroduce a manual `Ponów OCR` action. Earlier references
+  to panel retry actions are superseded; existing code may still lag this
+  target. This does not remove WorkManager retries or internal high-resolution
+  recognition retries. Triage-fix QA uses a fresh import of a test PDF; existing
+  stored OCR results stay unchanged without a separately approved repair plan.
 - The Detail action row uses equal action footprints. Share is the default
   emphasized action through color, stronger label weight and subtle filled
   background rather than oversized width.
