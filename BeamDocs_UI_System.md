@@ -561,6 +561,13 @@ Start / Home:
   rows with the icon beside the text. Never shrink the type, ellipsize a label
   or fall back to icon-only actions. The bar may grow taller than the
   navigation layer, which is safe because both layers stay measured.
+- PostScanReview Discard and Save keep one row of equal halves only while both
+  measured labels fit their half on one line; otherwise they stack full width,
+  Save above Discard, 12dp apart. The fit uses the shared
+  `beamLabelledBarLayoutFor` rule (navigation shell, Detail dock), and Save is
+  measured with its busy label so saving never flips the layout. The font-scale
+  policy still stacks on its own. Decided 2026-09-13 after the slice 15 device
+  run found "Dokument speichern" wrapping at 150% with unequal button heights.
 - Both shell layers stay composed and measured, so entering or leaving
   selection can never move list content. The inactive layer takes neither touch
   nor accessibility focus.
