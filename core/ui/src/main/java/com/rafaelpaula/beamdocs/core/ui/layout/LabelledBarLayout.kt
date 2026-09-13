@@ -8,8 +8,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * measured. Hiding, abbreviating or ellipsizing an action is not an allowed
  * fallback: the bar reflows instead, and its host reserves the taller height.
  *
- * Two bars share this decision — the navigation shell and the document detail
- * dock — so the rule lives here rather than in either of them.
+ * Three surfaces share this decision — the navigation shell, the document
+ * detail dock and the PostScan Discard/Save row — so the rule lives here rather
+ * than in any of them.
  */
 enum class BeamLabelledBarLayout {
     /** Every action on one row. */
