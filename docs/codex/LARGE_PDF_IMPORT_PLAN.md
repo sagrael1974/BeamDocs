@@ -1,6 +1,6 @@
 # Large PDF import recovery
 
-Status: implemented, full Kotlin gate passed; user workflow QA pending, 2026-09-13.
+Status: implemented, full Kotlin gate and Rafael's device QA passed, 2026-09-13.
 Rafael authorized the heavy-import fix and will
 perform user-facing device QA if needed.
 
@@ -79,7 +79,7 @@ declined claim with no thumbnail, including real Room insertion rollback.
   without any newly reserved artifact. `:app:installDebug` passed on A065.
 - Scoped diff has no whitespace errors. No new module dependency, migration,
   localization key, file-size-limit change or engineering-limit exception.
-- UI interaction QA is left to Rafael as requested. No release bundle/R8 or GitHub
+- Rafael confirmed device QA passed on 2026-09-13. No release bundle/R8 or GitHub
   CI run; the task prepares a debug QA build and retains the temporary CI pause.
 - Local diagnostic logs are under ignored `tmp/large-pdf-import/`.
 
@@ -93,7 +93,11 @@ continued notification guard together. The reviewer also identified the existing
 render-cancellation cleanup gap addressed above. The final review follow-up was
 interrupted by the review agent's usage limit; final test results remain required.
 
-## Rafael's remaining QA
+## Rafael's device QA — passed 2026-09-13
+
+Rafael confirmed the requested QA passed and authorized PR creation, merge and
+cleanup. The checklist below records the requested coverage; no additional
+timings or per-case observations were supplied.
 
 - Import a large image PDF under 50 MB, wait for review, save and reopen it.
 - If preparation exceeds nine seconds, confirm review controls appear; Back must
