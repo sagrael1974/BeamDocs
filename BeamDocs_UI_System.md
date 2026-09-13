@@ -888,12 +888,12 @@ Document Detail:
   dominant; keep it under roughly half of the first viewport and let the PDF
   image use the available width inside that shorter frame.
 - The OCR panel content should prioritize the recognized text surface. Keep
-  copy/share/retry as a compact bottom toolbar, with `Udostępnij`, `Kopiuj` and
-  `Ponów OCR` using stable 48dp+ targets, instead of a top action row that
-  competes with the text.
+  copy/share as a compact bottom toolbar, with `Kopiuj` and `Udostępnij` using
+  stable 48dp+ targets, instead of a top action row that competes with the text.
+  There is no manual OCR rerun action (Project Memory, 2026-09-13).
 - OCR states share the same panel container: pending/processing show clear
   local-processing copy/progress, ready prioritizes selectable text and word
-  count, no-text explains the empty result, and failed offers one retry path.
+  count, and no-text/failed explain the result without offering a manual rerun.
   The panel should avoid nested card chrome around the recognized text.
 - Back behavior is part of the Detail design contract: first Back collapses an
   open OCR panel, second Back returns to the originating list. Predictive Back

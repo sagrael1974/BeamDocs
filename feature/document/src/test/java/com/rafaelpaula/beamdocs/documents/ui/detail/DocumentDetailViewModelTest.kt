@@ -1583,7 +1583,6 @@ class DocumentDetailViewModelTest {
             documentActions = DocumentDetailDocumentActions(
                 repository = documentsRepository,
                 smartOrganization = smartOrganization,
-                ocrScheduler = ocrScheduler,
                 pdfCommands = pdfCommands,
                 deleteDocument = DeleteDocumentUseCase(documentsRepository, ocrScheduler),
                 errorTracker = errorTracker

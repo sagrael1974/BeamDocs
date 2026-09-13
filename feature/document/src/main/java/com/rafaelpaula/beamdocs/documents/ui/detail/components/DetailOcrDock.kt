@@ -63,7 +63,6 @@ internal fun DetailOcrBottomPanel(
     bodyNestedScrollConnection: NestedScrollConnection,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
-    onRetryOcr: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -102,17 +101,12 @@ internal fun DetailOcrBottomPanel(
             ),
             actions = OcrTextViewerActions(
                 canShare = true,
-                canRetryOcr = document.ocrStatus != OcrStatus.PENDING &&
-                    document.ocrStatus != OcrStatus.PROCESSING,
                 onCopyAll = onCopyAll,
-                onShareText = onShareText,
-                onRetryOcr = onRetryOcr
+                onShareText = onShareText
             ),
             chrome = ocrTextViewerChrome(
                 copyLabel = stringResource(R.string.ocr_text_copy_all),
                 shareLabel = stringResource(R.string.ocr_text_share_text),
-                moreLabel = stringResource(R.string.ocr_text_more_actions),
-                useMoreMenu = true,
                 includeNavigationBarPadding = true,
                 bodyNestedScrollConnection = bodyNestedScrollConnection
             ),

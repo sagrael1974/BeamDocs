@@ -100,8 +100,7 @@ internal fun DocumentDetailSuccessContent(
             DetailOcrPanelSlot(
                 state = state,
                 dragHandleModifier = dragHandleModifier,
-                bodyNestedScrollConnection = ocrBodyNestedScrollConnection,
-                onAction = actions.onAction
+                bodyNestedScrollConnection = ocrBodyNestedScrollConnection
             )
         }
     ) { isOcrPanelOpen ->
@@ -196,8 +195,7 @@ private fun rememberInPlaceSigningSession(
 private fun DetailOcrPanelSlot(
     state: DocumentDetailContentState,
     dragHandleModifier: Modifier,
-    bodyNestedScrollConnection: NestedScrollConnection,
-    onAction: (DocumentDetailAction) -> Unit
+    bodyNestedScrollConnection: NestedScrollConnection
 ) {
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
@@ -211,8 +209,7 @@ private fun DetailOcrPanelSlot(
             clipboardManager.setText(AnnotatedString(text))
             Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
         },
-        onShareText = { text -> sharePlainText(context, text) },
-        onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) }
+        onShareText = { text -> sharePlainText(context, text) }
     )
 }
 

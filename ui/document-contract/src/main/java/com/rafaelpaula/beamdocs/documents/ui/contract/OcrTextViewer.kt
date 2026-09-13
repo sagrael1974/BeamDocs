@@ -29,9 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,9 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
-import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuDivider
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -73,29 +68,24 @@ data class OcrTextViewerContent(
 )
 
 /**
- * What the viewer can do with that text. [canShare] and [canRetryOcr] describe
- * which of the callbacks the host is willing to serve, so the toolbar decides
- * what to render from one object instead of from parallel flags.
+ * What the viewer can do with that text. [canShare] describes whether the host
+ * serves [onShareText], so the toolbar decides what to render from one object
+ * instead of from parallel flags.
  */
 data class OcrTextViewerActions(
     val canShare: Boolean,
-    val canRetryOcr: Boolean,
     val onCopyAll: (String) -> Unit,
-    val onShareText: (String) -> Unit,
-    val onRetryOcr: () -> Unit
+    val onShareText: (String) -> Unit
 )
 
 /**
- * How the host wants the viewer to sit inside it: the action labels it prefers,
- * whether the secondary actions collapse into a "more" menu, and the scroll and
- * inset handling the surrounding sheet needs. Built by
+ * How the host wants the viewer to sit inside it: the action labels it prefers
+ * and the scroll and inset handling the surrounding sheet needs. Built by
  * [ocrTextViewerChrome] so the default labels stay in one place.
  */
 data class OcrTextViewerChrome(
     val copyLabel: String,
     val shareLabel: String,
-    val moreLabel: String,
-    val useMoreMenu: Boolean = false,
     val includeNavigationBarPadding: Boolean = false,
     val bodyNestedScrollConnection: NestedScrollConnection? = null
 )
@@ -104,15 +94,11 @@ data class OcrTextViewerChrome(
 fun ocrTextViewerChrome(
     copyLabel: String = stringResource(R.string.document_text_panel_copy),
     shareLabel: String = stringResource(R.string.share),
-    moreLabel: String = stringResource(R.string.post_scan_action_more),
-    useMoreMenu: Boolean = false,
     includeNavigationBarPadding: Boolean = false,
     bodyNestedScrollConnection: NestedScrollConnection? = null
 ): OcrTextViewerChrome = OcrTextViewerChrome(
     copyLabel = copyLabel,
     shareLabel = shareLabel,
-    moreLabel = moreLabel,
-    useMoreMenu = useMoreMenu,
     includeNavigationBarPadding = includeNavigationBarPadding,
     bodyNestedScrollConnection = bodyNestedScrollConnection
 )
@@ -189,7 +175,6 @@ private fun DocumentTextPanel(
 
         DocumentTextActionToolbar(
             plainText = layoutData.plainText,
-            isRetrying = isRefreshing,
             palette = palette,
             actions = actions,
             chrome = chrome,
@@ -252,14 +237,12 @@ private fun DocumentTextPanelHeader(
 @Composable
 private fun DocumentTextActionToolbar(
     plainText: String,
-    isRetrying: Boolean,
     palette: PostScanPalette,
     actions: OcrTextViewerActions,
     chrome: OcrTextViewerChrome,
     modifier: Modifier = Modifier
 ) {
     val hasText = plainText.isNotBlank()
-    var moreExpanded by remember { mutableStateOf(false) }
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = Color.Transparent,
@@ -277,7 +260,7 @@ private fun DocumentTextActionToolbar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(BeamUi.bottomNavShellHeight)
+                    .heightIn(min = BeamUi.bottomNavShellHeight)
                     .padding(horizontal = BeamUi.space20),
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
                 verticalAlignment = Alignment.CenterVertically
@@ -298,47 +281,6 @@ private fun DocumentTextActionToolbar(
                         enabled = hasText
                     )
                 }
-                if (chrome.useMoreMenu) {
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        DocumentTextActionButton(
-                            modifier = Modifier.fillMaxWidth(),
-                            icon = BeamIcons.MoreHorizontal,
-                            label = chrome.moreLabel,
-                            onClick = { moreExpanded = true },
-                            enabled = true
-                        )
-                        BeamDropdownMenu(
-                            expanded = moreExpanded,
-                            onDismissRequest = { moreExpanded = false }
-                        ) {
-                            BeamMenuRow(
-                                icon = BeamIcons.Restore,
-                                label = stringResource(R.string.ocr_retry),
-                                onClick = {
-                                    moreExpanded = false
-                                    actions.onRetryOcr()
-                                },
-                                enabled = actions.canRetryOcr && !isRetrying
-                            )
-                            BeamMenuDivider()
-                            BeamMenuRow(
-                                icon = BeamIcons.Info,
-                                label = stringResource(R.string.ocr_text_info),
-                                onClick = { moreExpanded = false },
-                                enabled = false
-                            )
-                        }
-                    }
-                } else if (actions.canRetryOcr || isRetrying) {
-                    DocumentTextActionButton(
-                        modifier = Modifier.weight(1f),
-                        icon = BeamIcons.Restore,
-                        label = stringResource(R.string.ocr_retry),
-                        onClick = actions.onRetryOcr,
-                        enabled = !isRetrying,
-                        loading = isRetrying
-                    )
-                }
             }
         }
     }
@@ -350,8 +292,7 @@ private fun DocumentTextActionButton(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
-    enabled: Boolean,
-    loading: Boolean = false
+    enabled: Boolean
 ) {
     TextButton(
         modifier = modifier.heightIn(min = BeamUi.bottomNavItemHeight),
@@ -363,15 +304,11 @@ private fun DocumentTextActionButton(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
-            if (loading) {
-                CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconSm))
-            } else {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(BeamUi.iconSm)
-                )
-            }
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
             Text(
                 text = label,
                 maxLines = 2,

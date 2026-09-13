@@ -48,7 +48,6 @@ sealed class DocumentDetailAction {
     data object ForgetCorrectionMemoryForIssuer : DocumentDetailAction()
     data object DeleteClick : DocumentDetailAction()
     data object DeleteOrphanClick : DocumentDetailAction()
-    data object RetryOcr : DocumentDetailAction()
     data object StartPreSaveHeaderRecognition : DocumentDetailAction()
     data object CancelPreSaveHeaderRecognition : DocumentDetailAction()
     data class SeedPreSaveHeaderRecognition(

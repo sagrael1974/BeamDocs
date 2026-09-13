@@ -20,7 +20,6 @@ sealed interface DocumentViewerEvent {
     data object ShowOcr : DocumentViewerEvent
     data object CollapseOcr : DocumentViewerEvent
     data class SetOcrPanelPosition(val position: OcrPanelPosition) : DocumentViewerEvent
-    data object RetryOcr : DocumentViewerEvent
 }
 
 sealed interface OcrUiState {

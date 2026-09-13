@@ -124,7 +124,6 @@ class DocumentViewerState internal constructor(
             DocumentViewerEvent.ShowOcr -> openOcr()
             DocumentViewerEvent.CollapseOcr -> collapseOcr()
             is DocumentViewerEvent.SetOcrPanelPosition -> updatePanelPosition(event.position)
-            DocumentViewerEvent.RetryOcr -> Unit
         }
     }
 
