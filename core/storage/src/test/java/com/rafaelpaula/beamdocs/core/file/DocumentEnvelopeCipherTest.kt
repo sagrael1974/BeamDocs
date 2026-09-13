@@ -15,6 +15,27 @@ class DocumentEnvelopeCipherTest {
     private val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
 
     @Test
+    fun `authentication failure removes unpublished plaintext for both envelope versions`() {
+        val dir = tempDir("beamdocs-failed-plaintext")
+        try {
+            val source = dir.resolve("source.pdf").also { it.writeBytes(sampleBytes(600 * 1024)) }
+            for (legacy in listOf(false, true)) {
+                val encrypted = dir.resolve("secure.bdpdf")
+                if (legacy) cipher.encryptV1(source, encrypted) else cipher.encrypt(source, encrypted)
+                val bytes = encrypted.readBytes()
+                bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+                encrypted.writeBytes(bytes)
+                val output = dir.resolve("readable.pdf")
+                assertTrue(runCatching { cipher.decrypt(encrypted, output) }.isFailure)
+                assertFalse(output.exists())
+                assertTrue(encrypted.exists())
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `encrypt writes v2 envelope that decrypts to original bytes`() {
         val dir = tempDir("beamdocs-cipher")
         val source = dir.resolve("source.pdf").also { it.writeBytes(byteArrayOf(1, 2, 3, 4, 5)) }

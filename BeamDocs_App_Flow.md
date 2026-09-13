@@ -366,6 +366,16 @@ acceptance limits remain 150 pages and 50 MB for every tier, with narrower
 operation-specific safety caps where local rendering work is heavier. Restore
 is never capacity limited.
 
+2026-09-13 large-import recovery **supersedes the indefinite blocking curtain in
+the June 18/21 transition notes for imports only**: once the import session review route is active,
+its preparation curtain may remain for at most nine seconds without readiness.
+Then only the curtain and shell Back interception are released; the existing
+session screen owns Back and the explicit discard confirmation. The acquisition
+guard remains active so pending notification navigation cannot replace review. Finalization
+continues until the user chooses to discard. The timer never deletes a document,
+never changes the source PDF, and does not release acquisition before a session
+and its review route exist. Fast imports retain their normal preview handoff.
+
 PDF import uses Android Storage Access Framework with
 `ActivityResultContracts.OpenDocument()` / `ACTION_OPEN_DOCUMENT` and the
 `application/pdf` MIME type, then follows the same save/review path. After a URI

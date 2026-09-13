@@ -65,6 +65,7 @@ internal class ScanFlowUiState(
     var finalContentReady by finalContentReadyState
     var finalReady by finalReadyState
     var postScanExitCoverVisible by postScanExitCoverVisibleState
+    var slowImportReviewExposed by mutableStateOf(false)
 
     val preparingReviewTransition: PreparingReviewTransition?
         get() = preparingReviewSource?.let { source ->
@@ -99,6 +100,7 @@ internal class ScanFlowUiState(
     }
 
     fun clearPreparingReview() {
+        slowImportReviewExposed = false
         DebugTimelineLogger.mark("nav.preparing_review.clear")
         preparingReviewSource = null
         preparingReviewSessionId = null
@@ -107,6 +109,7 @@ internal class ScanFlowUiState(
     }
 
     fun beginPreparingReview(source: PreparingReviewSource, sessionId: String?) {
+        slowImportReviewExposed = false
         val keepCurrentHandoffPreview = preparingReviewSource == source && preparingReviewSource != null ||
             handoffPreview != null
         DebugTimelineLogger.mark(
@@ -138,6 +141,7 @@ internal class ScanFlowUiState(
      * it is waiting for.
      */
     fun resetToIdle(keepPostScanExitCover: Boolean = false) {
+        slowImportReviewExposed = false
         stage = ScanFlowStage.Idle
         externalCaptureCoverVisible = false
         pendingImportLaunch = false

@@ -9,7 +9,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.security.SecureRandom
 import javax.crypto.Cipher
-import javax.crypto.CipherInputStream
 import javax.crypto.CipherOutputStream
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -66,7 +65,12 @@ class DocumentEnvelopeCipher @Inject constructor(
     /** Decrypts [inputFile] into [outputFile], dispatching on the on-disk format (v1 or v2). */
     fun decrypt(inputFile: File, outputFile: File) {
         outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { output -> decryptInto(inputFile, output) }
+        try {
+            FileOutputStream(outputFile).use { output -> decryptInto(inputFile, output) }
+        } catch (failure: Throwable) {
+            outputFile.delete()
+            throw failure
+        }
     }
 
     /**
@@ -188,9 +192,7 @@ class DocumentEnvelopeCipher @Inject constructor(
             init(Cipher.DECRYPT_MODE, keyProvider.getOrCreateKey(), GCMParameterSpec(TAG_BITS, nonce))
             updateAAD(HEADER_V1)
         }
-        CipherInputStream(rawInput, cipher).use { decryptedInput ->
-            decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
-        }
+        readDocumentCipher(rawInput, output, cipher)
     }
 
     // --- v2 (envelope) -------------------------------------------------------
@@ -256,9 +258,7 @@ class DocumentEnvelopeCipher @Inject constructor(
                 init(Cipher.DECRYPT_MODE, SecretKeySpec(dekBytes, AES), GCMParameterSpec(TAG_BITS, contentNonce))
                 updateAAD(aadContent(dekNonce, wrappedDek, contentNonce))
             }
-            CipherInputStream(rawInput, contentCipher).use { decryptedInput ->
-                decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
-            }
+            readDocumentCipher(rawInput, output, contentCipher)
         } finally {
             dekBytes.fill(0)
         }

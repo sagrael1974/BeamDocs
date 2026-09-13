@@ -97,6 +97,17 @@ Out of scope unless explicitly approved:
 
 ### Storage Boundary
 
+- Document envelope reads use reusable, geometrically grown output buffers and
+  explicit GCM `doFinal` authentication. Failed decryption removes its unpublished
+  plaintext output; callers expose a readable cache entry only after success.
+  This preserves V1/V2 compatibility and avoids Android CipherInputStream's
+  repeated allocation of a growing message-sized buffer (2026-09-13).
+- Pending-session finalization includes thumbnail rendering in promoted-artifact
+  failure cleanup. Cancellation cleans unclaimed promoted output in a
+  non-cancellable context while preserving staged input. A missing thumbnail
+  still requires transactional document insertion and session claim, so discard
+  cannot leave an inserted row whose PDF was rolled back.
+
 - New local document files, generated thumbnails and canonical OCR/Smart
   artifact payloads must go through `SecureDocumentStore`, which is owned by
   `:core:storage`.

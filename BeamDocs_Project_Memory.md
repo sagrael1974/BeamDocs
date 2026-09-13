@@ -2301,6 +2301,12 @@ Treat it as a release-candidate activity; keep follow-up fixes narrow.
 
 ## Open Follow-Ups
 
+- 2026-09-13 large-import fix: envelope decryption reuses output buffers instead
+  of CipherInputStream's repeated message-sized allocations. After nine seconds
+  on an import session review without readiness, the shell exposes the existing
+  review and discard confirmation; it never automatically discards. Verification
+  and remaining user device QA: `docs/codex/LARGE_PDF_IMPORT_PLAN.md`.
+
 Near-term:
 - Smart Naming V2 approved slices A-G are now implemented. Detailed mode may
   use only a shortened, validated document number; amounts remain excluded from
