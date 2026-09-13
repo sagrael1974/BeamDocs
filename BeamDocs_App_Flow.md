@@ -354,7 +354,10 @@ document. A page that errors mid-OCR is recorded as failed and the text of the
 other pages is persisted as a normal DONE result, with its page coverage in
 the canonical OCR artifact. An extraction without any text is FAILED when a
 page failed and NO_TEXT otherwise. A stopped worker is neither a failure nor a
-retry.
+retry. A native page whose text repeats suspect-encoding damage (Slice 16d) is
+treated as a page without usable native text: it uses the same budget, and its
+OCR text replaces the native text only when it passes the same page rules.
+Otherwise the page is shown as unread or skipped, never with the damaged text.
 
 Free users have every app feature and may create up to 60 committed documents.
 Pro users may create unlimited committed documents. A scan, import, signed copy

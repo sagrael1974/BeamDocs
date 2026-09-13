@@ -33,8 +33,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The real `PdfRenderer -> ML Kit` path with per-page source selection (design plan §3, Slice 16c),
- * on synthetic PDFs built here. Each case records the page outcomes, which pages bitmap OCR
+ * The real `PdfRenderer -> ML Kit` path with per-page source selection (design plan §3, Slices 16c
+ * and 16d: page coverage and suspect-encoding triage), on synthetic PDFs built here. Each case records the page outcomes, which pages bitmap OCR
  * recognized, how many recognitions ran and how long extraction took. The log line carries counts
  * and flags only, never recognized text. Native text needs API 35; the page budget over many
  * scanned pages is covered on the JVM by `OcrPageAssemblerTest` instead of 40+ recognitions here.
@@ -111,30 +111,61 @@ class OcrManagerPageCoverageInstrumentedTest {
     }
 
     @Test
-    fun invisibleMarkerAndMacRomanFontOnANativePage() {
+    fun correctGlyphsWithAWrongUnicodeMapAreReplacedByBitmapOcr() {
         assumeTrue(Build.VERSION.SDK_INT >= NativeTextApi)
-        val run = extract(handcraftedPdf(withBlankSecondPage = false))
-        report("handcrafted-native", run, *markerFlags(run.result))
+        val run = extract(handcraftedPdf(damage = Damage.UNICODE_MAP_ONLY))
+        report("wrong-tounicode", run, *markerFlags(run.result))
 
-        // Native extraction returns text drawn invisibly and the glyphs the declared encoding names.
-        assertEquals(OcrDocumentSource.NATIVE_PDF_TEXT, run.result.source)
-        assertTrue(run.result.text.contains("CONTROL::"))
-        assertTrue(run.result.text.contains('‰'))
+        // The page draws ä and ü, but its text layer maps them to ‰ and ¸ (the A02 shape). Triage
+        // rejects the layer as suspect encoding; OCR reads the drawn glyphs instead.
+        assertEquals(setOf(0), run.recognizedPages)
+        assertEquals(listOf(OcrPageOutcome.OCR_TEXT), run.outcomes)
+        assertFalse(run.result.text.contains('‰'))
+        assertFalse(run.result.text.contains('¸'))
+        assertTrue(run.result.text.contains('ä'))
+        assertTrue(run.result.text.contains('ü'))
         assertTrue(run.result.text.contains("Kundennummer"))
     }
 
     @Test
-    fun handcraftedNativePageKeepsItsTextNextToABlankPage() {
+    fun damagedGlyphsGoToBitmapOcrWithoutUsingTheSuspectText() {
         assumeTrue(Build.VERSION.SDK_INT >= NativeTextApi)
-        val run = extract(handcraftedPdf(withBlankSecondPage = true))
-        report("handcrafted-blank", run, *markerFlags(run.result))
+        val run = extract(handcraftedPdf(damage = Damage.GLYPHS_AND_TEXT))
+        report("macroman-glyphs", run, *markerFlags(run.result))
 
-        // The blank page no longer sends the native page through bitmap OCR, so its text layer,
-        // invisible marker included, is what the result holds. Encoding triage is Slice 16d.
+        // Here the glyphs themselves show ‰ and ¸, so OCR cannot restore the umlauts. It reads the
+        // page without them, which passes as a replacement; the suspect native layer is never used.
+        assertEquals(setOf(0), run.recognizedPages)
+        assertEquals(listOf(OcrPageOutcome.OCR_TEXT), run.outcomes)
+        assertFalse(run.result.text.contains("CONTROL::"))
+        assertFalse(run.result.text.contains('‰'))
+        assertFalse(run.result.text.contains('¸'))
+        assertTrue(run.result.text.contains("Kundennummer"))
+    }
+
+    @Test
+    fun anAcceptedHandcraftedPageKeepsItsTextAndMarkerNextToABlankPage() {
+        assumeTrue(Build.VERSION.SDK_INT >= NativeTextApi)
+        val run = extract(handcraftedPdf(damage = Damage.NONE, blankPagesAfter = 1))
+        report("handcrafted-clean-blank", run, *markerFlags(run.result))
+
+        // No encoding evidence: the text layer, invisible literal marker included, stays native and
+        // only the blank page is recognized.
         assertEquals(OcrDocumentSource.MIXED, run.result.source)
         assertEquals(setOf(1), run.recognizedPages)
         assertTrue(run.result.text.contains("CONTROL::"))
         assertTrue(run.result.text.contains("Kundennummer"))
+    }
+
+    @Test
+    fun aSuspectPageAfterTheBudgetIsSkippedAndItsTextIsNotUsed() {
+        assumeTrue(Build.VERSION.SDK_INT >= NativeTextApi)
+        val run = extract(handcraftedPdf(damage = Damage.UNICODE_MAP_ONLY, blankPagesBefore = BitmapOcrBudget))
+        report("budget-then-suspect", run, *markerFlags(run.result))
+
+        assertEquals((0 until BitmapOcrBudget).toSet(), run.recognizedPages)
+        assertEquals(listOf(BitmapOcrBudget), run.result.coverage.skippedPageIndices)
+        assertFalse(run.result.text.contains("Kundennummer"))
     }
 
     @Test
@@ -279,30 +310,60 @@ class OcrManagerPageCoverageInstrumentedTest {
         return bitmap
     }
 
+    /** How the handcrafted page's umlaut line is damaged. */
+    private enum class Damage {
+        /** No umlaut line: nothing on the page is encoding evidence. */
+        NONE,
+
+        /** MacRomanEncoding over Latin-1 bytes: the drawn glyphs and the text layer both show ‰ and ¸. */
+        GLYPHS_AND_TEXT,
+
+        /** WinAnsiEncoding draws ä and ü, but a ToUnicode map names them ‰ and ¸ in the text layer. */
+        UNICODE_MAP_ONLY
+    }
+
     /**
-     * One page written by hand: two visible Helvetica lines, the marker drawn with text render
-     * mode 3 (invisible), and a line in a Helvetica declared as MacRomanEncoding whose bytes are
-     * Latin-1 umlauts. An optional blank second page has no text layer.
+     * One text page written by hand: two visible Helvetica lines, the marker drawn with text render
+     * mode 3 (invisible) and, unless [damage] is NONE, a line of three umlaut words in font F2.
+     * Blank pages without a text layer may come before and after it.
      */
-    private fun handcraftedPdf(withBlankSecondPage: Boolean): File {
+    private fun handcraftedPdf(damage: Damage, blankPagesBefore: Int = 0, blankPagesAfter: Int = 0): File {
         val content = buildString {
             append("BT /F1 12 Tf 0 Tr 50 780 Td (Rechnung Kundennummer Zahlungsziel Betrag) Tj ET\n")
             append("BT /F1 12 Tf 0 Tr 50 760 Td (Bankverbindung Postfach Vertragsnummer Beitrag) Tj ET\n")
             append("BT /F1 12 Tf 3 Tr 50 740 Td (<===[CONTROL::NEWPAGE00H]===>) Tj ET\n")
-            append("BT /F2 12 Tf 0 Tr 50 720 Td (Gl").append(latin1(0xE4)).append("ubiger M")
-                .append(latin1(0xFC)).append("nchen Vorst").append(latin1(0xE4)).append("nde) Tj ET\n")
+            if (damage != Damage.NONE) {
+                append("BT /F2 12 Tf 0 Tr 50 720 Td (Gl").append(latin1(0xE4)).append("ubiger M")
+                    .append(latin1(0xFC)).append("nchen Vorst").append(latin1(0xE4)).append("nde) Tj ET\n")
+            }
         }
-        val kids = if (withBlankSecondPage) "3 0 R 6 0 R" else "3 0 R"
+        // Objects 1-6 are fixed; blank pages follow from object 7 and the content stream comes last.
+        val blankIds = (0 until blankPagesBefore + blankPagesAfter).map { 7 + it }
+        val contentId = 7 + blankIds.size
+        val kids = (blankIds.take(blankPagesBefore) + 3 + blankIds.drop(blankPagesBefore))
+            .joinToString(" ") { "$it 0 R" }
+        val damagedFont = when (damage) {
+            Damage.UNICODE_MAP_ONLY -> "/Encoding /WinAnsiEncoding /ToUnicode 6 0 R"
+            else -> "/Encoding /MacRomanEncoding"
+        }
+        val unicodeMap = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n" +
+            "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n" +
+            "/CMapName /Adobe-Identity-UCS def /CMapType 2 def\n" +
+            "1 begincodespacerange <00> <FF> endcodespacerange\n" +
+            "1 beginbfrange <20> <7E> <0020> endbfrange\n" +
+            "2 beginbfchar <E4> <2030> <FC> <00B8> endbfchar\n" +
+            "endcmap CMapName currentdict /CMap defineresource pop end end"
         val objects = listOf(
             "<< /Type /Catalog /Pages 2 0 R >>",
-            "<< /Type /Pages /Kids [$kids] /Count ${if (withBlankSecondPage) 2 else 1} >>",
+            "<< /Type /Pages /Kids [$kids] /Count ${1 + blankIds.size} >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $PageWidth $PageHeight] " +
-                "/Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 7 0 R >>",
+                "/Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents $contentId 0 R >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /MacRomanEncoding >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $PageWidth $PageHeight] /Resources << >> >>",
-            "<< /Length ${content.length} >>\nstream\n$content\nendstream"
-        )
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica $damagedFont >>",
+            "<< /Length ${unicodeMap.length} >>\nstream\n$unicodeMap\nendstream"
+        ) + blankIds.map {
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $PageWidth $PageHeight] /Resources << >> >>"
+        } + "<< /Length ${content.length} >>\nstream\n$content\nendstream"
         val out = StringBuilder("%PDF-1.4\n")
         val offsets = objects.mapIndexed { index, body ->
             val offset = out.length
@@ -327,6 +388,7 @@ class OcrManagerPageCoverageInstrumentedTest {
     private companion object {
         const val Tag = "OcrPageCoverage"
         const val NativeTextApi = 35
+        const val BitmapOcrBudget = 40
         const val PageWidth = 595
         const val PageHeight = 842
     }

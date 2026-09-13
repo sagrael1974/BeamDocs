@@ -232,6 +232,10 @@ Out of scope unless explicitly approved:
   page indices and outcome enum names only, no text. It adds no Room column,
   no log value beyond page counts and no new storage location. Diagnostic
   events carry counts of failed and skipped pages, never page text.
+- Encoding triage (Slice 16d) runs on device over text already in memory. It
+  logs only the reason enum, a count of suspect pages and the page index of a
+  rejected OCR candidate - never the damaged words, characters or page text.
+  Test fixtures are synthetic.
 - Smart Organization decisions must use stable model/domain keys, not localized
   UI strings.
 - Smart Naming V2 must treat document names as a privacy-sensitive derived

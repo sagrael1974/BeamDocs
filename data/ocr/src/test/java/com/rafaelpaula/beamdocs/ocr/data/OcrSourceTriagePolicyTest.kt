@@ -136,20 +136,74 @@ class OcrSourceTriagePolicyTest {
     }
 
     @Test
-    fun `native text with symbols where letters belong is still accepted before encoding triage`() {
-        // Slice 16d owns suspect-encoding detection; per-page triage alone does not reject this.
-        val damaged = "Postfach 12 34 56, 80000 M¸nchen. Gl‰ubiger-Nummer DE00 TEST 0000. " +
-            "Vorst‰nde und Aufsichtsrat der Beispiel AG, D‹SSELDORF. <===[CONTROL::NEWPAGE00H]===>"
+    fun `native text with symbols where letters belong is suspect encoding and goes to OCR`() {
+        val report = OcrSourceTriagePolicy.evaluateNativeText(listOf(nativePage(0), CodePageDamage, nativePage(2)))
 
-        val report = OcrSourceTriagePolicy.evaluateNativeText(listOf(damaged))
+        assertEquals(OcrDocumentSource.MIXED, report.selectedSource)
+        assertEquals(OcrSourceFallbackReason.NATIVE_TEXT_ENCODING_SUSPECT, report.pageDecisions[1].reason)
+        assertEquals(OcrExtractionSource.OCR, report.pageDecisions[1].selectedSource)
+        assertEquals(listOf(0, 2), report.pageDecisions.filter { it.selectedSource == OcrExtractionSource.NATIVE_PDF_TEXT }.map { it.pageIndex })
+        assertEquals(1, report.encodingSuspectPageCount)
+    }
 
-        assertEquals(OcrDocumentSource.NATIVE_PDF_TEXT, report.selectedSource)
+    @Test
+    fun `each reproducible kind of repeated damage is suspect`() {
+        DamagedSamples.forEach { (name, sample) ->
+            val report = OcrSourceTriagePolicy.evaluateNativeText(listOf(sample))
+
+            assertEquals(name, OcrSourceFallbackReason.NATIVE_TEXT_ENCODING_SUSPECT, report.pageDecisions.single().reason)
+        }
+    }
+
+    @Test
+    fun `a single damaged word is not evidence`() {
+        val page = "Rechnung der E•Trade Bank, Kundennummer 4711, Betrag 45,00 EUR, zahlbar bis Freitag."
+
+        val report = OcrSourceTriagePolicy.evaluateNativeText(listOf(page))
+
+        assertEquals(OcrSourceFallbackReason.NATIVE_TEXT_ACCEPTED, report.pageDecisions.single().reason)
+    }
+
+    @Test
+    fun `three damaged words spread over a long page stay under the density threshold`() {
+        // 3 damaged words in 400 words: under one per 100 words. 300 words would already be suspect.
+        val filler = List(397) { "Vertragsbedingung" }.joinToString(" ")
+
+        val sparse = OcrSourceTriagePolicy.evaluateNativeText(listOf("$filler M¸nchen Gl‰ubiger Vorst‰nde"))
+        val dense = OcrSourceTriagePolicy.evaluateNativeText(
+            listOf(List(297) { "Vertragsbedingung" }.joinToString(" ") + " M¸nchen Gl‰ubiger Vorst‰nde")
+        )
+
+        assertEquals(OcrSourceFallbackReason.NATIVE_TEXT_ACCEPTED, sparse.pageDecisions.single().reason)
+        assertEquals(OcrSourceFallbackReason.NATIVE_TEXT_ENCODING_SUSPECT, dense.pageDecisions.single().reason)
+    }
+
+    @Test
+    fun `an OCR candidate replaces suspect native text only when it passes the same page rules`() {
+        val repaired = "Postfach 12 34 56, 80000 München. Gläubiger-Nummer DE00 TEST 0000. " +
+            "Vorstände und Aufsichtsrat der Beispiel AG, DÜSSELDORF."
+
+        assertTrue(OcrSourceTriagePolicy.acceptsEncodingSuspectReplacement(repaired))
+        assertFalse(OcrSourceTriagePolicy.acceptsEncodingSuspectReplacement(CodePageDamage))
+        assertFalse(OcrSourceTriagePolicy.acceptsEncodingSuspectReplacement(""))
+        assertFalse(OcrSourceTriagePolicy.acceptsEncodingSuspectReplacement("Anlage 2"))
     }
 
     private fun nativePage(index: Int): String =
         "Seite ${index + 1} Rechnung Kundennummer Zahlungsziel Betrag Bankverbindung"
 
     private companion object {
+        /** A wrong single-byte code page for umlauts, as characterized in Slice 16b, with a literal marker. */
+        const val CodePageDamage = "Postfach 12 34 56, 80000 M¸nchen. Gl‰ubiger-Nummer DE00 TEST 0000. " +
+            "Vorst‰nde und Aufsichtsrat der Beispiel AG, D‹SSELDORF. <===[CONTROL::NEWPAGE00H]===>"
+
+        val DamagedSamples = listOf(
+            "code page for umlauts" to CodePageDamage,
+            "utf-8 read as windows-1252" to "Rechnung fÃ¼r MÃ¼ller & SÃ¶hne GmbH, DÃ¼sseldorf. StÃ¼ck 3, Betrag 45,00 EUR.",
+            "windows-1250 read as windows-1252" to "Termin p³atnoœci up³ywa jutro, kwota nale¿noœci 45 z³oty dla d³u¿nika.",
+            "replacement characters" to "Rechnung f�r M�ller, Gl�ubiger in D�sseldorf, Betrag 45,00 EUR."
+        )
+
         val LegitimateSamples = listOf(
             "pl" to "Faktura VAT numer 12/2026 dla Łódź, ulica Żółkiewskiego 5, termin płatności w piątek.",
             "de" to "Rechnung für Müller & Söhne GmbH, Straße 12, Düsseldorf. Größe: 3 Stück, Betrag 45,00 €.",
@@ -162,7 +216,15 @@ class OcrSourceTriagePolicyTest {
             "maths" to "Wartość 5 ‰ oraz 12 ÷ 4 = 3, x² + y² ≤ r², pH ≈ 7,4; Pﬂicht; ID DE34-OVA-0000; v2.0.1-rc.",
             "markers" to "The manual shows the print token <===[CONTROL::NEWPAGE00H]===> as a literal example here.",
             "combining" to "Café Zürich São Paulo written with combining accents in a plain paragraph.",
-            "cyrillic-greek-cjk" to "Счёт на оплату № 17 от 12 сентября 2026 года. Τιμολόγιο αριθμός 17, Αθήνα. 請求書 番号 17 東京都"
+            "cyrillic-greek-cjk" to "Счёт на оплату № 17 от 12 сентября 2026 года. Τιμολόγιο αριθμός 17, Αθήνα. 請求書 番号 17 東京都",
+            "gender forms" to "Liebe Lehrer:innen und Schüler*innen, bitte informieren Sie Kolleg/innen bis Freitag.",
+            "urls and paths" to "Siehe https://example.org/ä-seite?x=1&y=2, user@example.com oder C:\\Daten\\Rechnungen.",
+            "paired quotes" to "ООО«Ромашка» заключило договор с ЗАО«Вектор», а „Beispiel“ GmbH bestätigte «Zahlung».",
+            "apostrophes" to "Rock´n´Roll im O’Neill’s Pub, geht´s heute? L’hôtel d’Artagnan, rock‘n‘roll.",
+            "catalan middle dot" to "El Col·legi d’Advocats i la paral·lela intel·ligència de Barcelona.",
+            "japanese punctuation" to "東京都、大阪府 「請求書」・ジョン・スミス様。 お支払い期限は、金曜日です。 番号「17」",
+            "chemistry and units" to "H₂O und CO₂-Ausstoß, Fläche 12 m², Temperatur 21 °C, ½ Liter Wasser täglich.",
+            "private use" to "Firmenlogo${Char(0xE000)}Zeichen und Symbol ${Char(0xF8FF)} im Briefkopf der Rechnung."
         )
     }
 }

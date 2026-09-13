@@ -233,6 +233,88 @@ class OcrPageAssemblerTest {
         assertTrue(entities.any { it.startOffset >= scannedStart })
     }
 
+    @Test
+    fun `a suspect encoding page is replaced by its OCR text and its neighbours stay native`() = runTest {
+        val recognizer = FakeRecognizer(texts = mapOf(1 to RepairedPage))
+
+        val result = assembleTriaged(listOf(nativePage(0), SuspectPage, nativePage(2)), recognizer)
+
+        assertEquals("${nativePage(0)}\n\n$RepairedPage\n\n${nativePage(2)}", result.text)
+        assertEquals(
+            listOf(OcrPageOutcome.NATIVE_TEXT, OcrPageOutcome.OCR_TEXT, OcrPageOutcome.NATIVE_TEXT),
+            result.coverage.pages.map { it.outcome }
+        )
+        assertEquals(listOf(1), recognizer.recognizedPages)
+        assertTrue(result.coverage.isComplete)
+        assertEquals(result.text, CanonicalOcrLayoutBuilder.fromExtraction(result).extractedTextSnapshot)
+    }
+
+    @Test
+    fun `an OCR candidate repeating the damage leaves the page unread instead of using either text`() = runTest {
+        val failedPages = mutableListOf<Int>()
+        val rejectedPages = mutableListOf<Int>()
+
+        val result = assembleTriaged(
+            pageTexts = listOf(nativePage(0), SuspectPage),
+            recognizer = FakeRecognizer(texts = mapOf(1 to SuspectPage)),
+            onPageFailed = failedPages::add,
+            onReplacementRejected = rejectedPages::add
+        )
+
+        assertEquals(nativePage(0), result.text)
+        assertEquals(listOf(OcrPageOutcome.NATIVE_TEXT, OcrPageOutcome.OCR_FAILED), result.coverage.pages.map { it.outcome })
+        assertEquals(listOf(1), rejectedPages)
+        assertTrue(failedPages.isEmpty())
+        assertEquals(result.text, CanonicalOcrLayoutBuilder.fromExtraction(result).extractedTextSnapshot)
+    }
+
+    @Test
+    fun `an empty OCR candidate for a suspect page is reported as unread, not as a page without text`() = runTest {
+        val result = assembleTriaged(listOf(nativePage(0), SuspectPage), FakeRecognizer())
+
+        assertEquals(listOf(OcrPageOutcome.NATIVE_TEXT, OcrPageOutcome.OCR_FAILED), result.coverage.pages.map { it.outcome })
+        assertEquals(listOf(1), result.coverage.failedPageIndices)
+        assertFalse(result.coverage.isComplete)
+    }
+
+    @Test
+    fun `a short OCR result for a page without native text is kept without replacement validation`() = runTest {
+        val result = assembleTriaged(listOf(nativePage(0), ""), FakeRecognizer(texts = mapOf(1 to "Anlage 2")))
+
+        assertEquals("${nativePage(0)}\n\nAnlage 2", result.text)
+        assertEquals(listOf(OcrPageOutcome.NATIVE_TEXT, OcrPageOutcome.OCR_TEXT), result.coverage.pages.map { it.outcome })
+    }
+
+    @Test
+    fun `a suspect page after the budget is spent is skipped and its native text is not used`() = runTest {
+        val pageTexts = listOf(nativePage(0)) + List(PdfProcessingPolicy.MAX_OCR_PAGES) { "" } + SuspectPage
+        val recognizer = FakeRecognizer()
+
+        val result = assembleTriaged(pageTexts, recognizer)
+
+        assertEquals((1..40).toList(), recognizer.recognizedPages)
+        assertEquals(listOf(41), result.coverage.skippedPageIndices)
+        assertEquals(nativePage(0), result.text)
+    }
+
+    private suspend fun assembleTriaged(
+        pageTexts: List<String>,
+        recognizer: FakeRecognizer,
+        onPageFailed: (Int) -> Unit = {},
+        onReplacementRejected: (Int) -> Unit = {}
+    ): OcrExtractionResult =
+        OcrPageAssembler.assemble(
+            plan = OcrPagePlanner.plan(
+                report = OcrSourceTriagePolicy.evaluateNativeText(pageTexts),
+                pageCount = pageTexts.size,
+                bitmapOcrBudget = PdfProcessingPolicy.MAX_OCR_PAGES
+            ),
+            nativePages = pageTexts.mapIndexed { index, text -> OcrNativePageText(text, blocksFor(index, text)) },
+            recognize = recognizer::recognize,
+            onPageFailed = onPageFailed,
+            onReplacementRejected = onReplacementRejected
+        )
+
     private suspend fun assemble(
         routes: List<OcrPageRoute>,
         nativeTexts: List<String>,
@@ -277,6 +359,10 @@ class OcrPageAssemblerTest {
     }
 
     private companion object {
+        /** Native text a wrong code page damaged (Slice 16d), and what the page actually shows. */
+        const val SuspectPage = "Postfach 12 34 56, 80000 M¸nchen. Gl‰ubiger-Nummer DE00 TEST 0000. Vorst‰nde der Beispiel AG."
+        const val RepairedPage = "Postfach 12 34 56, 80000 München. Gläubiger-Nummer DE00 TEST 0000. Vorstände der Beispiel AG."
+
         fun nativePage(index: Int): String =
             "Seite ${index + 1} Rechnung Kundennummer Zahlungsziel Betrag Bankverbindung"
 

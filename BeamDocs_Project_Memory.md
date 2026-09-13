@@ -1615,7 +1615,22 @@ Current Smart/OCR baseline:
   normal `DONE`. Cancellation propagates through extraction, language detection
   and analysis without writing success or `FAILED` and without a retry. Detail's
   OCR panel shows failed and skipped page numbers for incomplete coverage.
-  `NativePdfTextPolicy` is deleted. Encoding triage (16d) remains pending.
+  `NativePdfTextPolicy` is deleted.
+- **Slice 16d landed, 2026-09-13 (encoding triage):** a native page with enough
+  text is `NATIVE_TEXT_ENCODING_SUSPECT` when damage repeats - at least 3
+  damaged words and at least one per 100 words. A damaged word holds U+FFFD, or
+  a non-ASCII symbol, number sign or lone quote/bracket between two cased
+  letters in a token of 4+ letters (`OcrNativeEncodingEvidence`, `:domain:ocr`).
+  ASCII punctuation, uncased scripts, apostrophe-like joiners, paired quotes,
+  digits with symbols, short tokens and private-use characters are never
+  evidence; letter-for-letter mis-mappings stay undetected. A suspect page
+  goes to bitmap OCR under 16c's budget and keeps the candidate only when
+  `OcrSourceTriagePolicy.acceptsEncodingSuspectReplacement` passes it (same
+  page minimum, no repeated damage). An empty, short or damaged candidate, or a
+  suspect page past the budget, contributes no text and is reported as
+  unread/skipped; the suspect native text is never used. No new strings,
+  enum outcome, Room column or engine; `CONTROL::` markers are not stripped.
+  Thresholds come from synthetic fixtures, not from the real A02 document.
 - Slice 05 adds deterministic OCR quality scoring. `OcrQualityScorer` produces
   page-level score/band/reason metrics and an artifact-safe JSON quality
   summary with no raw OCR text. `OcrManager` now recognizes each OCR page once

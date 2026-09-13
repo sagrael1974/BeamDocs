@@ -104,7 +104,8 @@ data class OcrExtractionEvent(
     val fallbackReason: String? = null,
     val nativeTextAttempted: Boolean? = null,
     val nativeTextPages: Int? = null,
-    val ocrPages: Int? = null
+    val ocrPages: Int? = null,
+    val encodingSuspectPages: Int? = null
 )
 
 enum class OcrExtractionStage {

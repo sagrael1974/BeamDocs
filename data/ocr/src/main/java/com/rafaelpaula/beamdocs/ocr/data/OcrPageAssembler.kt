@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrPageQuality
 import com.rafaelpaula.beamdocs.core.ocr.OcrPageRoute
 import com.rafaelpaula.beamdocs.core.ocr.OcrPlannedPage
 import com.rafaelpaula.beamdocs.core.ocr.OcrQualityScorer
+import com.rafaelpaula.beamdocs.core.ocr.OcrSourceTriagePolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -32,6 +33,10 @@ internal data class OcrRecognizedPage(
  * their own text layer and bitmap pages are recognized one at a time. A page whose recognition
  * throws is recorded as failed and every other page is kept; its rejected native text is never
  * used instead. Cancellation is not a page failure: it propagates and no result is produced.
+ *
+ * A page OCRed because its native text was suspect encoding keeps its candidate only when triage
+ * accepts it as a replacement. An empty, too short or itself damaged candidate leaves the page
+ * unread, recorded as failed, so coverage reports it instead of dropping the page silently.
  */
 internal object OcrPageAssembler {
 
@@ -39,7 +44,8 @@ internal object OcrPageAssembler {
         plan: List<OcrPlannedPage>,
         nativePages: List<OcrNativePageText>,
         recognize: suspend (pageIndex: Int) -> OcrRecognizedPage,
-        onPageFailed: (pageIndex: Int) -> Unit
+        onPageFailed: (pageIndex: Int) -> Unit,
+        onReplacementRejected: (pageIndex: Int) -> Unit = {}
     ): OcrExtractionResult {
         val pageTexts = mutableListOf<String>()
         val blocks = mutableListOf<OcrExtractedTextBlock>()
@@ -72,6 +78,12 @@ internal object OcrPageAssembler {
                     }
                     if (page == null) {
                         onPageFailed(planned.pageIndex)
+                        OcrPageOutcome.OCR_FAILED
+                    } else if (
+                        planned.replacesEncodingSuspectText &&
+                        !OcrSourceTriagePolicy.acceptsEncodingSuspectReplacement(page.text)
+                    ) {
+                        onReplacementRejected(planned.pageIndex)
                         OcrPageOutcome.OCR_FAILED
                     } else {
                         pageTexts += page.text

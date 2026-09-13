@@ -1149,6 +1149,10 @@ Confirm accepted pages avoid extra OCR, compare cost with 16b/16c and run full
 the accepted corpus or coverage regressions. Report unverified A02 aspects and
 promote only measured rules to the owner documents. No manual `Ponów OCR` QA.
 
+**Zaimplementowany 2026-09-13** na `codex/ocr-16d-encoding-triage`; raport w §35.
+Bez migracji, nowych stringów i nowego wyniku strony. QA urządzeniowe (punkty
+132–136) otwarte.
+
 **Rollback for 16c/16d:** revert each code slice independently; retain decoding
 support for any new artifacts already written. Reverting code does not repair
 or downgrade stored results. No destructive artifact rewrite as rollback.
@@ -4045,3 +4049,105 @@ Na buildzie z `:app:installDebug`; plik `Download/ocr16c-qa-41-scanned.pdf`
 130. Dokument sprzed 16c z rozpoznanym tekstem: panel bez notki, tekst bez zmian.
 131. Import PDF-a z pustą stroną między stronami z tekstem (jeśli dostępny): brak
      notki, tekst obu stron w panelu.
+
+## 35. Raport wykonania — Slice 16d (triage podejrzanego kodowania), 2026-09-13
+
+Gałąź `codex/ocr-16d-encoding-triage`, baza `main` `c3a56f8d`. Zakres z §3 16d;
+bez migracji Room, nowych kolumn, stringów i silnika OCR.
+
+### Wykonano
+
+- [x] `OcrNativeEncodingEvidence` (`:domain:ocr`, internal): słowo uszkodzone to
+  token z U+FFFD albo ze znakiem spoza ASCII (symbol, znak liczbowy, samotny
+  cudzysłów/nawias) między dwiema literami z wielkością liter, w tokenie z co
+  najmniej 4 literami. Strona podejrzana: co najmniej 3 uszkodzone słowa i co
+  najmniej jedno na 100 słów.
+- [x] `OcrSourceTriagePolicy`: powód `NATIVE_TEXT_ENCODING_SUSPECT` po progu
+  długości strony; `acceptsEncodingSuspectReplacement(ocrText)` — kandydat OCR
+  musi spełnić te same reguły strony (długość, brak powtarzalnych uszkodzeń).
+  Raport liczy `encodingSuspectPageCount`.
+- [x] `OcrPagePlanner`: strona podejrzana zajmuje slot budżetu 16c i ma
+  `replacesEncodingSuspectText`. `OcrPageAssembler`: kandydat odrzucony (pusty,
+  za krótki, uszkodzony) → `OCR_FAILED` przez `onReplacementRejected`; tekst
+  natywny nigdy nie jest użyty. Strona podejrzana za budżetem → `SKIPPED_BY_BUDGET`.
+  Zwykłe strony OCR (pusta/brak warstwy tekstu) bez walidacji — jak w 16c.
+- [x] Logi: `SOURCE_TRIAGE_DONE` z `encodingSuspectPages`, odrzucony kandydat jako
+  `ocr_encoding_suspect_replacement_rejected` z indeksem strony. Bez tekstu.
+- [x] Dokumentacja: `BeamDocs_Project_Memory.md`, `BeamDocs_App_Flow.md`,
+  `BeamDocs_Security_Privacy_Architecture.md`.
+
+Nie ruszone: `PdfProcessingPolicy`, progi długości strony, `OcrQualityScorer`
+(wybór źródła nie opiera się na wyniku jakości), ponowienia high-res/preprocess,
+`OcrWorkProcessor`, schemat, stringi i notka UI, istniejące artefakty, znaczniki
+`CONTROL::` (ASCII nie jest dowodem).
+
+### Korpus i progi (syntetyczne)
+
+- Pozytywne (JVM, z oczekiwanym tekstem w `OcrPageAssemblerTest`): zła strona
+  kodowa umlautów (`M¸nchen`, `Gl‰ubiger`, `D‹SSELDORF`), UTF-8 czytane jako
+  Windows-1252 (`MÃ¼ller`), Windows-1250 jako Windows-1252 (`p³atnoœci`,
+  `nale¿noœci`), U+FFFD.
+- Negatywne (bez odrzucenia): 8 języków aplikacji, matematyka, dosłowny
+  znacznik, znaki łączące, cyrylica/greka/CJK, formy `Lehrer:innen`/`Schüler*innen`,
+  URL i ścieżki, sparowane cudzysłowy (`ООО«Ромашка»`, „…“), apostrofy (`´`, `’`,
+  `‘`), katalońskie `l·l`, interpunkcja japońska, `H₂O`/`m²`/`°C`/`½`, znaki
+  prywatne, jedno uszkodzone słowo (`E•Trade`), 3 uszkodzenia na 400 słów.
+- Znane przeoczenia: zamiana litery na literę (`œ` zamiast `ś`, `Ÿ` w `StraÃŸe`),
+  rzadkie uszkodzenia (< 1 na 100 słów), tokeny krótsze niż 4 litery (`fÃ¼r`).
+- Znane fałszywe trafienia (teoretyczne, niespotkane w korpusie): nazwy własne
+  z symbolem spoza ASCII w środku słowa, powtórzone co najmniej 3 razy na
+  stronę o gęstości ≥ 1%.
+- Progi nie są wyprowadzone z prawdziwego dokumentu A02 (`101729`); ten pozostaje
+  niedostępny i nieodtworzony 1:1.
+
+### Weryfikacja
+
+- PASS (JUnit XML): `:data:ocr:testDebugUnitTest` 97/97 (`OcrSourceTriagePolicyTest`
+  15, `OcrPageAssemblerTest` 13, `OcrPagePlannerTest` 9, `OcrWorkProcessorTest` 23).
+- Czerwony dowód (kopie plików, hash przed/po zgodny): wyłączone wykrywanie →
+  dokładnie 9 nowych testów FAILED (triage 4, asembler 4, planer 1); wyłączona
+  walidacja kandydata → dokładnie 2 FAILED (kandydat pusty i uszkodzony).
+- PASS na A065 (Android 16 / API 36): `OcrManagerPageCoverageInstrumentedTest`
+  9/9, dwa przebiegi (drugi z przypiętymi wynikami). Nowy fixture odtwarza kształt
+  A02: Helvetica `WinAnsiEncoding` rysuje `ä`/`ü`, a `ToUnicode` mapuje je na
+  `‰`/`¸` — warstwa tekstu uszkodzona, glify poprawne.
+- PASS po ostatniej zmianie kodu: `codex_check.ps1 -Mode kotlin` (25 zadań
+  `compileDebugAndroidTestKotlin`, testy jednostkowe wszystkich modułów) i
+  `-Mode docs`, exit 0; `git diff --check` czysty. CI GitHuba nie uruchomione (`[skip ci]`, limit minut).
+
+| Przypadek (API 36) | 16c | 16d: źródło, strony OCR, rozpoznania, czas |
+| --- | --- | --- |
+| błędny `ToUnicode` (glify poprawne) | natywny z `‰`/`¸` | OCR, [0], 1, 190 ms; `ä`/`ü` są, `‰`/`¸` brak |
+| `MacRomanEncoding` (uszkodzone glify) | natywny z `‰`/`¸` i znacznikiem | OCR, [0], 1, 209 ms; bez `‰`/`¸`, bez umlautów (OCR ich nie odtworzy) |
+| ręczny czysty + pusta | MIXED, [1], 4, 684 ms | MIXED, [1], 4, 738 ms; znacznik zostaje |
+| 40 pustych + podejrzana | — | OCR 0–39, 160, 23 986 ms; strona 41 pominięta, jej tekst nieużyty |
+| 3 natywne / pusta + 40 natywnych | 0 / 4 rozpoznania | 0 / 4 rozpoznania (7 ms / 570 ms) — przyjęte strony bez dodatkowego OCR |
+
+### Ryzyka
+
+- Strona podejrzana, dla której OCR nie da użytecznego tekstu, traci tekst
+  (notka „Nie udało się odczytać stron”) zamiast pokazać uszkodzony — zgodnie z
+  zasadą 16c, ale to widoczna zmiana dla dokumentów z fałszywym trafieniem.
+- ML Kit rozpoznaje tylko alfabet łaciński: podejrzana strona w innym piśmie
+  (np. cyrylica z uszkodzeniami) prawie na pewno skończy jako nieodczytana.
+- Kształt A02 odtworzony syntetycznie; zachowanie na prawdziwym `101729` i
+  kolejność czytania/znaczniki pozostają otwarte w A02.
+- Każda strona podejrzana kosztuje jedno OCR z budżetu 40; dokument z wieloma
+  takimi stronami może pominąć późniejsze strony bez warstwy tekstu.
+
+### QA urządzeniowe — otwarte
+
+Na buildzie z `:app:installDebug`; syntetyczne pliki `Download/ocr16d-qa-suspect.pdf`
+i `Download/ocr16d-qa-budget.pdf` są już na telefonie:
+
+132. Świeży import `ocr16d-qa-suspect.pdf` (2 strony): OCR gotowe, bez notki; w
+     panelu strona 1 „Seite 1 Rechnung Beispiel GmbH”, strona 2 słowa jak
+     „Gläubiger München … Gebühr” bez znaków `‰`, `¸`, `¦`.
+133. Kopiowanie i udostępnianie tekstu dają ten sam tekst; wyszukiwanie „Prüfung”
+     znajduje dokument.
+134. Świeży import `ocr16d-qa-budget.pdf` (42 strony, OCR ok. pół minuty): notka
+     „Tekst jest niepełny” / „Nierozpoznane, osiągnięto limit stron: 42”; w tekście
+     tylko strona 1, bez `M¸nchen`.
+135. Świeży import zwykłego PDF-a z tekstem (np. faktura): brak notki, tekst jak
+     dotąd, bez widocznego spowolnienia.
+136. Dokument zaimportowany przed 16d: panel i tekst bez zmian.
