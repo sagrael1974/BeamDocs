@@ -1151,7 +1151,7 @@ promote only measured rules to the owner documents. No manual `Ponów OCR` QA.
 
 **Zaimplementowany 2026-09-13** na `codex/ocr-16d-encoding-triage`; raport w §35.
 Bez migracji, nowych stringów i nowego wyniku strony. QA urządzeniowe (punkty
-132–136) otwarte.
+132–136) zdane 2026-09-13.
 
 **Rollback for 16c/16d:** revert each code slice independently; retain decoding
 support for any new artifacts already written. Reverting code does not repair
@@ -4135,7 +4135,10 @@ Nie ruszone: `PdfProcessingPolicy`, progi długości strony, `OcrQualityScorer`
 - Każda strona podejrzana kosztuje jedno OCR z budżetu 40; dokument z wieloma
   takimi stronami może pominąć późniejsze strony bez warstwy tekstu.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-13
+
+Potwierdzenie Rafaela: QA dobre. Merge bez CI GitHuba na jego prośbę (limit
+minut Actions); CI do uruchomienia później.
 
 Na buildzie z `:app:installDebug`; syntetyczne pliki `Download/ocr16d-qa-suspect.pdf`
 i `Download/ocr16d-qa-budget.pdf` są już na telefonie:
