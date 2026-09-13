@@ -19,7 +19,6 @@ the lesson once the owner document and an automated gate make it redundant.
 - Do not reintroduce a rejected user action as a QA prerequisite. Check the
   current product decision in Project Memory; OCR triage QA uses a fresh test
   import, not a user-facing manual OCR rerun.
-
 - Before declaring an architecture slice blocked, inspect existing contracts
   and every consumer. Distinguish a missing implementation from a missing
   contract; do not infer ownership from adjacent modules.

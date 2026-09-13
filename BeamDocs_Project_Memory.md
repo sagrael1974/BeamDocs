@@ -1584,11 +1584,13 @@ Current Smart/OCR baseline:
   selected source, fallback reason and native/OCR page counts. This is reporting
   only; no UI, Smart weighting, scorer or debug bundle behavior changed.
 - **2026-09-13 accepted OCR implementation target, pending (Design Consistency
-  16b–16d):** characterize native-text defects, then preserve accepted native
+  16a–16d):** remove the manual OCR rerun action, characterize native-text
+  defects, then preserve accepted native
   pages and OCR only rejected/unavailable pages, then enable evidence-backed
   encoding triage. Supersedes whole-document fallback as the target: budget
   40 distinct bitmap-OCR pages in document order, not the first 40 PDF pages;
-  retain other native pages with original indices. Persist mixed-source and
+  retain other native pages with original indices. The whole-document minimum
+  never rejects accepted pages or reruns OCR. Persist mixed-source and
   incomplete-coverage metadata compatibly and expose failed/skipped coverage.
   Preserve original PDFs, internal retry bounds, local processing and historical
   OCR results; no manual rerun, automatic migration or new engine. Current code
