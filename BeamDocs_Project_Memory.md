@@ -1583,6 +1583,16 @@ Current Smart/OCR baseline:
   `OcrFlowObserver` receives sanitized `SOURCE_TRIAGE_DONE` metadata such as
   selected source, fallback reason and native/OCR page counts. This is reporting
   only; no UI, Smart weighting, scorer or debug bundle behavior changed.
+- **2026-09-13 accepted OCR implementation target, pending (Design Consistency
+  16b–16d):** characterize native-text defects, then preserve accepted native
+  pages and OCR only rejected/unavailable pages, then enable evidence-backed
+  encoding triage. Supersedes whole-document fallback as the target: budget
+  40 distinct bitmap-OCR pages in document order, not the first 40 PDF pages;
+  retain other native pages with original indices. Persist mixed-source and
+  incomplete-coverage metadata compatibly and expose failed/skipped coverage.
+  Preserve original PDFs, internal retry bounds, local processing and historical
+  OCR results; no manual rerun, automatic migration or new engine. Current code
+  still uses whole-document fallback until these slices pass their gates.
 - Slice 05 adds deterministic OCR quality scoring. `OcrQualityScorer` produces
   page-level score/band/reason metrics and an artifact-safe JSON quality
   summary with no raw OCR text. `OcrManager` now recognizes each OCR page once
