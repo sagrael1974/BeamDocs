@@ -53,7 +53,10 @@ enum class OcrPageOutcome(val pageSource: OcrExtractionSource?) {
     /** Bitmap OCR finished without error and recognized nothing; not proof the page is blank. */
     OCR_NO_TEXT(OcrExtractionSource.OCR),
 
-    /** Bitmap OCR was attempted and failed; the page contributes no text. */
+    /**
+     * Bitmap OCR was attempted and failed, or recognized nothing usable in place of native text rejected
+     * as suspect encoding; the page contributes no text.
+     */
     OCR_FAILED(OcrExtractionSource.OCR),
 
     /** The page needed bitmap OCR after the page budget was spent and was not processed. */

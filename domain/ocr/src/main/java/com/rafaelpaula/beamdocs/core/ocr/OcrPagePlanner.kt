@@ -14,28 +14,33 @@ object OcrPagePlanner {
         bitmapOcrBudget: Int
     ): List<OcrPlannedPage> {
         require(bitmapOcrBudget >= 0) { "bitmapOcrBudget must not be negative" }
-        val nativePages = report.pageDecisions
-            .filter { it.selectedSource == OcrExtractionSource.NATIVE_PDF_TEXT }
-            .map { it.pageIndex }
-            .toSet()
+        val decisions = report.pageDecisions.associateBy { it.pageIndex }
         var claimedSlots = 0
         return (0 until pageCount).map { pageIndex ->
+            val decision = decisions[pageIndex]
             val route = when {
-                pageIndex in nativePages -> OcrPageRoute.NATIVE_TEXT
+                decision?.selectedSource == OcrExtractionSource.NATIVE_PDF_TEXT -> OcrPageRoute.NATIVE_TEXT
                 claimedSlots < bitmapOcrBudget -> {
                     claimedSlots++
                     OcrPageRoute.BITMAP_OCR
                 }
                 else -> OcrPageRoute.SKIPPED_BY_BUDGET
             }
-            OcrPlannedPage(pageIndex = pageIndex, route = route)
+            OcrPlannedPage(
+                pageIndex = pageIndex,
+                route = route,
+                replacesEncodingSuspectText =
+                    decision?.reason == OcrSourceFallbackReason.NATIVE_TEXT_ENCODING_SUSPECT
+            )
         }
     }
 }
 
 data class OcrPlannedPage(
     val pageIndex: Int,
-    val route: OcrPageRoute
+    val route: OcrPageRoute,
+    /** The page's native text was rejected as suspect encoding; its OCR candidate must be validated. */
+    val replacesEncodingSuspectText: Boolean = false
 )
 
 enum class OcrPageRoute {

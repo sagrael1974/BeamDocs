@@ -80,4 +80,5 @@ private fun OcrExtractionEvent.toMetadata(): Map<String, String> = buildMap {
     nativeTextAttempted?.let { put("nativeTextAttempted", it.toString()) }
     nativeTextPages?.let { put("nativeTextPages", it.toString()) }
     ocrPages?.let { put("ocrPages", it.toString()) }
+    encodingSuspectPages?.let { put("encodingSuspectPages", it.toString()) }
 }

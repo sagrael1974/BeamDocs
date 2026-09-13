@@ -86,6 +86,15 @@ class OcrPagePlannerTest {
         assertEquals(listOf(0, 1, 2), plan.map { it.pageIndex })
     }
 
+    @Test
+    fun `a suspect encoding page claims a budget slot and is marked for candidate validation`() {
+        val suspect = "Postfach 80000 M¸nchen, Gl‰ubiger-Nummer 0000, Vorst‰nde der Beispiel AG."
+        val plan = planFor(listOf(nativePage(0), suspect, ""))
+
+        assertEquals(listOf(1, 2), plan.pagesOn(OcrPageRoute.BITMAP_OCR))
+        assertEquals(listOf(1), plan.filter { it.replacesEncodingSuspectText }.map { it.pageIndex })
+    }
+
     private fun planFor(pageTexts: List<String>): List<OcrPlannedPage> =
         OcrPagePlanner.plan(
             report = OcrSourceTriagePolicy.evaluateNativeText(pageTexts),

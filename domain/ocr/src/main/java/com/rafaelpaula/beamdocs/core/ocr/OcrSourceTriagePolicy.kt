@@ -68,11 +68,21 @@ object OcrSourceTriagePolicy {
             }
         )
 
+    /**
+     * Whether bitmap OCR of a page whose native text was [OcrSourceFallbackReason.NATIVE_TEXT_ENCODING_SUSPECT]
+     * may stand in for that text. The candidate must pass the same page rules native text passes -
+     * enough text, and not the repeated damage that rejected the native layer. A candidate that fails
+     * is not a result for the page, and the rejected native text is not used in its place either.
+     */
+    fun acceptsEncodingSuspectReplacement(ocrText: String): Boolean = pageFallbackReason(ocrText) == null
+
     private fun pageFallbackReason(text: String): OcrSourceFallbackReason? = when {
         text.count(Char::isLetterOrDigit) < MIN_PAGE_TEXT_CHARS ->
             OcrSourceFallbackReason.NATIVE_TEXT_PAGE_TOO_SHORT
         wordCount(text) < MIN_PAGE_WORDS ->
             OcrSourceFallbackReason.NATIVE_TEXT_PAGE_TOO_SHORT
+        OcrNativeEncodingEvidence.isSuspect(text) ->
+            OcrSourceFallbackReason.NATIVE_TEXT_ENCODING_SUSPECT
         else -> null
     }
 
@@ -91,6 +101,8 @@ data class OcrSourceTriageReport(
 ) {
     val nativeTextPageCount: Int = pageDecisions.count { it.selectedSource == OcrExtractionSource.NATIVE_PDF_TEXT }
     val bitmapOcrPageCount: Int = pageDecisions.count { it.selectedSource == OcrExtractionSource.OCR }
+    val encodingSuspectPageCount: Int =
+        pageDecisions.count { it.reason == OcrSourceFallbackReason.NATIVE_TEXT_ENCODING_SUSPECT }
 
     /** The triage outcome before the bitmap OCR page budget is applied. */
     val selectedSource: OcrDocumentSource = when {
@@ -111,5 +123,8 @@ enum class OcrSourceFallbackReason {
     NATIVE_TEXT_UNAVAILABLE,
     NATIVE_TEXT_EXTRACTION_FAILED,
     NATIVE_TEXT_EMPTY_DOCUMENT,
-    NATIVE_TEXT_PAGE_TOO_SHORT
+    NATIVE_TEXT_PAGE_TOO_SHORT,
+
+    /** The page has enough text, but it repeats damage a wrong glyph-to-character mapping leaves. */
+    NATIVE_TEXT_ENCODING_SUSPECT
 }

@@ -103,7 +103,17 @@ class OcrManager @Inject constructor(
                         )
                     }
                 },
-                onPageFailed = { pageIndex -> recordPageFailure(pageIndex, pageCount, observer) }
+                onPageFailed = { pageIndex ->
+                    recordPageFailure(pageIndex, pageCount, observer, SafeErrorCode.of("ocr_page_failed"))
+                },
+                onReplacementRejected = { pageIndex ->
+                    recordPageFailure(
+                        pageIndex,
+                        pageCount,
+                        observer,
+                        SafeErrorCode.of("ocr_encoding_suspect_replacement_rejected")
+                    )
+                }
             )
             recordExtractionDone(result.coverage, observer)
             result
@@ -183,7 +193,12 @@ class OcrManager @Inject constructor(
             }
         }
 
-    private fun recordPageFailure(pageIndex: Int, pageCount: Int, observer: OcrExtractionObserver) {
+    private fun recordPageFailure(
+        pageIndex: Int,
+        pageCount: Int,
+        observer: OcrExtractionObserver,
+        code: SafeErrorCode
+    ) {
         observer.record(
             OcrExtractionEvent(
                 stage = OcrExtractionStage.PAGE_FAILED,
@@ -192,7 +207,7 @@ class OcrManager @Inject constructor(
             )
         )
         privacyLogger.warn(
-            SafeErrorCode.of("ocr_page_failed"),
+            code,
             PrivacyMetadata.of("pageIndex" to PrivacySafeString.count(pageIndex))
         )
     }
@@ -438,7 +453,8 @@ class OcrManager @Inject constructor(
             fallbackReason = fallbackReason?.name,
             nativeTextAttempted = nativeTextAttempted,
             nativeTextPages = nativeTextPageCount,
-            ocrPages = bitmapOcrPageCount
+            ocrPages = bitmapOcrPageCount,
+            encodingSuspectPages = encodingSuspectPageCount
         )
 
     private data class NativePageRead(
