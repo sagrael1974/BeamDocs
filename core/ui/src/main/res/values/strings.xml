@@ -662,8 +662,8 @@
     <string name="welcome_value_benefit_local_body">Documents, text recognition, and Smart suggestions stay on this device.</string>
     <string name="welcome_value_plans_caption">Free and Pro include all features.</string>
     <string name="welcome_value_details_toggle">All features</string>
-    <string name="welcome_value_details_expanded">Expanded</string>
-    <string name="welcome_value_details_collapsed">Collapsed</string>
+    <string name="settings_disclosure_expanded">Expanded</string>
+    <string name="settings_disclosure_collapsed">Collapsed</string>
     <string name="welcome_value_section_scan_pdf">Scan and PDF</string>
     <string name="welcome_value_feature_scan_pdf">Scan to PDF</string>
     <string name="welcome_value_feature_import_pdf">Import PDFs</string>

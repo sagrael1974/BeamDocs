@@ -602,8 +602,8 @@
     <string name="welcome_value_benefit_local_body">Seus documentos, o reconhecimento de texto e as sugestões Smart ficam neste dispositivo.</string>
     <string name="welcome_value_plans_caption">Free e Pro incluem todos os recursos.</string>
     <string name="welcome_value_details_toggle">Todos os recursos</string>
-    <string name="welcome_value_details_expanded">Expandido</string>
-    <string name="welcome_value_details_collapsed">Recolhido</string>
+    <string name="settings_disclosure_expanded">Expandido</string>
+    <string name="settings_disclosure_collapsed">Recolhido</string>
     <string name="welcome_value_section_scan_pdf">Digitalização e PDF</string>
     <string name="welcome_value_feature_scan_pdf">Digitalizar para PDF</string>
     <string name="welcome_value_feature_import_pdf">Importar PDFs</string>

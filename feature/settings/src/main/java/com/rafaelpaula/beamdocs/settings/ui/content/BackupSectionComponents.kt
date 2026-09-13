@@ -28,13 +28,22 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.GroupedRowTrailing
 import com.rafaelpaula.beamdocs.settings.ui.GroupedSettingsRow
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPalette
+import com.rafaelpaula.beamdocs.settings.ui.components.SettingsDisclosureToggle
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
+
+/** A section whose rows can be hidden under its title. The explanation stays visible either way. */
+internal data class BackupSectionDisclosure(
+    val expanded: Boolean,
+    val onToggle: () -> Unit
+)
 
 /**
  * One backup section: a heading with its optional rank marker, an explanation, and the rows.
  *
  * At large font scales the recommended marker stacks under the title instead of competing with it
  * for the same line, because neither the Polish nor the German marker fits beside a wrapped title.
+ * With a [disclosure] the title itself becomes the toggle; what the rows show in each state is the
+ * caller's decision.
  */
 @Composable
 internal fun BackupSettingsSection(
@@ -42,6 +51,7 @@ internal fun BackupSettingsSection(
     description: String,
     recommended: String? = null,
     sectionLabel: String? = null,
+    disclosure: BackupSectionDisclosure? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = settingsPalette()
@@ -55,7 +65,16 @@ internal fun BackupSettingsSection(
             if (sectionLabel != null) {
                 BackupSectionLabel(label = sectionLabel, palette = palette)
             }
-            if (stackRecommended) {
+            if (disclosure != null) {
+                SettingsDisclosureToggle(
+                    expanded = disclosure.expanded,
+                    onToggle = disclosure.onToggle,
+                    // The toggle insets its label by space4, so the title lines up with the rows.
+                    modifier = Modifier.padding(horizontal = BeamUi.space16)
+                ) {
+                    BackupSectionTitle(title = title, palette = palette, modifier = Modifier.weight(1f))
+                }
+            } else if (stackRecommended) {
                 Column(
                     modifier = Modifier.padding(horizontal = BeamUi.space20),
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space4)

@@ -17,17 +17,15 @@ import java.util.Date
  */
 @Composable
 internal fun autoBackupSubtitle(settings: BackupSettings): String =
-    when {
-        settings.treeUri == null -> stringResource(R.string.backup_auto_choose_folder_first)
-        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST ->
-            stringResource(R.string.backup_auto_access_lost_desc)
-        settings.autoBackupEnabled && !settings.initialFullBackupCompleted ->
-            stringResource(R.string.backup_auto_initial_full_pending)
-        settings.autoBackupEnabled -> stringResource(
+    when (autoCopiesStatus(settings)) {
+        AutoCopiesStatus.NoFolder -> stringResource(R.string.backup_auto_choose_folder_first)
+        AutoCopiesStatus.AccessLost -> stringResource(R.string.backup_auto_access_lost_desc)
+        AutoCopiesStatus.InitialCopyPending -> stringResource(R.string.backup_auto_initial_full_pending)
+        AutoCopiesStatus.On -> stringResource(
             R.string.backup_auto_enabled_folder_desc,
             backupFolderDisplayName(settings)
         )
-        else -> stringResource(
+        AutoCopiesStatus.Off -> stringResource(
             R.string.backup_auto_disabled_folder_desc,
             backupFolderDisplayName(settings)
         )

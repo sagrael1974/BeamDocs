@@ -76,10 +76,11 @@ internal fun GroupedSettingsRow(
         )
 
         Column {
-            Row(
+            // The click area spans the row and whatever moved below it, so a trailing label that drops
+            // under the labels at large text stays as tappable as it is inside the row at normal size.
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = layout.minHeight)
                     .then(
                         if (onClick != null && !trailing.atEnd) {
                             Modifier.clickable(
@@ -91,63 +92,69 @@ internal fun GroupedSettingsRow(
                             Modifier
                         }
                     )
-                    .padding(
-                        horizontal = BeamUi.space20,
-                        vertical = BeamUi.settingsRowVerticalPadding
-                    ),
-                verticalAlignment = if (adaptivePolicy.useLargeTextRows) {
-                    Alignment.Top
-                } else {
-                    Alignment.CenterVertically
-                },
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                icon?.takeIf { layout.showLeadingIcon }?.let { leadingIcon ->
-                    GroupedRowLeadingIcon(icon = leadingIcon, palette = palette)
-                }
-                GroupedRowLabels(
-                    title = title,
-                    subtitle = subtitle,
-                    trailing = trailing,
-                    layout = layout,
-                    palette = palette,
-                    modifier = Modifier.weight(1f)
-                )
-                if (layout.valueAtEnd) {
-                    Text(
-                        text = trailing.value.orEmpty(),
-                        modifier = Modifier.widthIn(max = BeamUi.settingsTrailingValueMaxWidth),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.textMuted,
-                        textAlign = TextAlign.End,
-                        maxLines = 2,
-                        overflow = TextOverflow.Clip
-                    )
-                }
-                if (layout.trailingAtEnd) {
-                    trailing.content?.invoke()
-                }
-                if (layout.showChevron) {
-                    Icon(
-                        imageVector = trailing.icon ?: BeamIcons.ChevronRight,
-                        contentDescription = null,
-                        tint = palette.textTertiary,
-                        modifier = Modifier.size(BeamUi.iconMd)
-                    )
-                }
-            }
-            if (layout.trailingBelowRow) {
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = layout.minHeight)
                         .padding(
-                            start = BeamUi.space20,
-                            end = BeamUi.space20,
-                            bottom = BeamUi.space12
+                            horizontal = BeamUi.space20,
+                            vertical = BeamUi.settingsRowVerticalPadding
                         ),
-                    contentAlignment = Alignment.CenterStart
+                    verticalAlignment = if (adaptivePolicy.useLargeTextRows) {
+                        Alignment.Top
+                    } else {
+                        Alignment.CenterVertically
+                    },
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
-                    trailing.content?.invoke()
+                    icon?.takeIf { layout.showLeadingIcon }?.let { leadingIcon ->
+                        GroupedRowLeadingIcon(icon = leadingIcon, palette = palette)
+                    }
+                    GroupedRowLabels(
+                        title = title,
+                        subtitle = subtitle,
+                        trailing = trailing,
+                        layout = layout,
+                        palette = palette,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (layout.valueAtEnd) {
+                        Text(
+                            text = trailing.value.orEmpty(),
+                            modifier = Modifier.widthIn(max = BeamUi.settingsTrailingValueMaxWidth),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.textMuted,
+                            textAlign = TextAlign.End,
+                            maxLines = 2,
+                            overflow = TextOverflow.Clip
+                        )
+                    }
+                    if (layout.trailingAtEnd) {
+                        trailing.content?.invoke()
+                    }
+                    if (layout.showChevron) {
+                        Icon(
+                            imageVector = trailing.icon ?: BeamIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = palette.textTertiary,
+                            modifier = Modifier.size(BeamUi.iconMd)
+                        )
+                    }
+                }
+                if (layout.trailingBelowRow) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = BeamUi.space20,
+                                end = BeamUi.space20,
+                                bottom = BeamUi.space12
+                            ),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        trailing.content?.invoke()
+                    }
                 }
             }
             if (!last) {

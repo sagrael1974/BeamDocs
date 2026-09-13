@@ -602,8 +602,8 @@
     <string name="welcome_value_benefit_local_body">Documenten, tekstherkenning en Smart-suggesties blijven op dit apparaat.</string>
     <string name="welcome_value_plans_caption">Free en Pro bevatten alle functies.</string>
     <string name="welcome_value_details_toggle">Alle functies</string>
-    <string name="welcome_value_details_expanded">Uitgevouwen</string>
-    <string name="welcome_value_details_collapsed">Samengevouwen</string>
+    <string name="settings_disclosure_expanded">Uitgevouwen</string>
+    <string name="settings_disclosure_collapsed">Samengevouwen</string>
     <string name="welcome_value_section_scan_pdf">Scannen en PDF</string>
     <string name="welcome_value_feature_scan_pdf">Scannen naar PDF</string>
     <string name="welcome_value_feature_import_pdf">PDF\'s importeren</string>

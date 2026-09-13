@@ -656,8 +656,8 @@
     <string name="welcome_value_benefit_local_body">Dokumente, Texterkennung und Smart-Vorschläge bleiben auf diesem Gerät.</string>
     <string name="welcome_value_plans_caption">Free und Pro enthalten alle Funktionen.</string>
     <string name="welcome_value_details_toggle">Alle Funktionen</string>
-    <string name="welcome_value_details_expanded">Ausgeklappt</string>
-    <string name="welcome_value_details_collapsed">Eingeklappt</string>
+    <string name="settings_disclosure_expanded">Ausgeklappt</string>
+    <string name="settings_disclosure_collapsed">Eingeklappt</string>
     <string name="welcome_value_section_scan_pdf">Scannen und PDF</string>
     <string name="welcome_value_feature_scan_pdf">Als PDF scannen</string>
     <string name="welcome_value_feature_import_pdf">PDF importieren</string>
