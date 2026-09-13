@@ -26,9 +26,10 @@ class OcrTextEntityReader @Inject constructor(
         return read(layout, countryCode)
     }
 
-    private fun read(
+    /** Entities of an already formatted layout; their offsets index [OcrTextLayout.plainText] as given. */
+    fun read(
         layout: OcrTextLayout,
-        countryCode: String?
+        countryCode: String? = DEFAULT_COUNTRY_CODE
     ): OcrTextEntityReadResult =
         OcrTextEntityReadResult(
             layout = layout,

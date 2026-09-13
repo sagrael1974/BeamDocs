@@ -937,6 +937,11 @@ private screenshot payloads in test fixtures or logs.
 text, both output paths agree, and any remaining extraction-quality limitation is
 reported honestly. A filter without evidence of what it removes is not a fix.
 
+**Zaimplementowany 2026-09-13** na `codex/ocr-16-output-parity`; raport w §36.
+Bez filtra i bez zmian producenta: żaden artefakt strukturalny nie jest
+rozpoznawalny w samym tekście, więc znaczniki i kolejność kolumn zostają jako
+ograniczenie źródła/platformy. QA urządzeniowe (punkty 137–140) otwarte.
+
 ### OCR delivery revision — 2026-09-13
 
 Rafael accepted the direction and requested this plan update. The pending
@@ -4154,3 +4159,87 @@ i `Download/ocr16d-qa-budget.pdf` są już na telefonie:
 135. Świeży import zwykłego PDF-a z tekstem (np. faktura): brak notki, tekst jak
      dotąd, bez widocznego spowolnienia.
 136. Dokument zaimportowany przed 16d: panel i tekst bez zmian.
+
+## 36. Raport wykonania — Slice 16 (jeden tekst przeglądarki, zamknięcie A02), 2026-09-13
+
+Gałąź `codex/ocr-16-output-parity`, baza `main` `bb9f7781`. Zakres z §3 Slice 16;
+bez zmian producenta OCR, artefaktów, schematu, wyszukiwania, Smart i stringów.
+
+### Wykonano
+
+- [x] `OcrNativeTextShapeInstrumentedTest` (`:data:ocr`, 8): co zwraca natywna
+  ekstrakcja `PdfRenderer` dla kształtów, które decydują o czytelności, na
+  syntetycznych PDF-ach.
+- [x] `OcrViewerText.prepare` (`:ui:document-contract`): logika wyboru układu,
+  bloków, encji, liczby słów i notki pokrycia wyjęta z composable
+  `rememberOcrLayoutData`. Wyświetlany, zaznaczany, kopiowany i udostępniany
+  tekst to jeden `plainText`; encje liczone są na tym samym układzie
+  (`OcrTextEntityReader.read(layout)`, teraz publiczne), a nie na tekście
+  sformatowanym drugi raz. Przy okazji fallback nie wykrywa już encji na
+  surowym tekście, gdy układ kanoniczny jest używany.
+- [x] `OcrTextViewer.kt` 552 → 503 linie (plik był ponad limitem 400 przed
+  slice; nie jest plikiem `*Screen.kt`, gate go nie mierzy). Nieaktualny KDoc o
+  nakładce PostScan poprawiony.
+- [x] Dokumentacja: `BeamDocs_Project_Memory.md` (wpis Slice 16, nieaktualny
+  opis przeglądarki z PostScan i ponowieniem).
+
+### Charakterystyka (A065, Android 16 / API 36)
+
+| Przypadek | Natywny tekst | Wynik ekstrakcji |
+| --- | --- | --- |
+| dwie kolumny rysowane wierszami | `Links Eins … Rechts Eins`, wiersz = linia | natywny, 1 blok, 2 linie |
+| dwie kolumny rysowane kolumnami | kolejność strumienia | natywny, 1 blok, 4 linie |
+| prawa kolumna narysowana pierwsza | prawa przed lewą | natywny, 1 blok, 4 linie |
+| miękki `U+00AD` i twardy dywiz na końcu linii | oba jako `-` | natywny, linie bez `\r` |
+| PL/DE przez `PdfDocument` | `Zażółć gęślą jaźń`, `Größe Straße` dokładnie | natywny |
+| słowa rozdzielone tylko pozycją (`TJ`) | spacja wstawiona | (za krótka strona → OCR, niesprawdzane) |
+| dwie linie w jednym `BT…ET` | rozdzielone `\r\n` | (za krótka strona) |
+| dwie strony | jedna treść na stronę | (za krótkie strony) |
+
+- Każda strona to jedna treść z `\r\n` między liniami i **bez prostokątów**
+  (`bounds` puste). Bez geometrii nie da się odtworzyć kolejności kolumn ani
+  odróżnić niewidocznego tekstu (`3 Tr`, 16b) od dosłownego.
+- Wniosek dla A02: znaczniki `CONTROL::` i słaba kolejność czytania pochodzą z
+  warstwy tekstu PDF i ekstrakcji platformy, nie z serializacji ani
+  przeglądarki. W tekście przeglądarki nie ma artefaktu strukturalnego, który
+  można usunąć z dowodem, więc nie dodano filtra ani zgadywania akapitów,
+  dehyphenacji czy kolejności. Znaki (16d) są zamknięte syntetycznie.
+
+### Weryfikacja
+
+- PASS (JUnit XML): `:ui:document-contract:testDebugUnitTest` 99/99, w tym
+  `OcrViewerTextTest` 6 (układ kanoniczny z pominiętą stroną, PL/DE, dosłowny
+  znacznik i tekst techniczny, offsety encji i podświetlenie IBAN za brakującą
+  stroną, fallback z CRLF, nieczytelny układ, brak tekstu);
+  `:domain:documents:test` 286/286.
+- Czerwony dowód (kopia pliku, hash przed/po zgodny): encje liczone na
+  zapisanym tekście zamiast na wyświetlanym układzie → dokładnie 1 FAILED
+  (offsety encji za brakującą stroną). Refaktor zachowuje zachowanie sprzed
+  slice, więc stary kod nie ma czerwonego testu — testy pilnują parytetu na
+  przyszłość.
+- PASS na A065: `OcrNativeTextShapeInstrumentedTest` 8/8 z przypiętymi wynikami.
+- PASS po ostatniej zmianie kodu: `codex_check.ps1 -Mode kotlin` (25 zadań
+  `compileDebugAndroidTestKotlin`, testy jednostkowe wszystkich modułów) i
+  `-Mode docs`, exit 0; `git diff --check` czysty. CI GitHuba nie uruchomione
+  (`[skip ci]`, limit minut).
+
+### Ryzyka
+
+- Znaczniki z warstwy tekstu i kolejność kolumn zostają widoczne tak, jak je
+  zwraca platforma; prawdziwy dokument `101729` nadal niesprawdzony.
+- Charakterystyka tylko na API 36; PDFium w API 35 może zwracać inne separatory.
+- `OcrTextEntityReader.read(layout)` jest nowym publicznym API `:domain:documents`.
+- Zaznaczenie przez kilka bloków Compose łączy je `\n`, „Kopiuj wszystko” —
+  `\n\n`; różni się tylko separator, słowa nie są sklejane.
+
+### QA urządzeniowe — otwarte
+
+Na buildzie z `:app:installDebug`:
+
+137. Detail → panel OCR dokumentu z tekstem (np. faktura): tekst, podświetlenia
+     (IBAN, daty, kwoty) i liczba słów jak przed slice.
+138. „Kopiuj wszystko” i wklejenie w notatce: dokładnie tekst z panelu, bloki
+     rozdzielone pustą linią; „Udostępnij tekst” daje ten sam tekst.
+139. Zaznaczenie fragmentu przez dwa bloki i kopiowanie: słowa nie są sklejone.
+140. Dokument z niepełnym pokryciem albo skan po OCR: notka i tekst jak dotąd;
+     PL i DE przy czcionce 200 %: układ panelu bez zmian.
