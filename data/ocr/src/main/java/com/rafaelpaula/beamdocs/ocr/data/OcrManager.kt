@@ -14,12 +14,13 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextBlock
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionCoverage
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionStage
-import com.rafaelpaula.beamdocs.core.ocr.OcrPageQuality
+import com.rafaelpaula.beamdocs.core.ocr.OcrPagePlanner
 import com.rafaelpaula.beamdocs.core.ocr.OcrQualityBand
 import com.rafaelpaula.beamdocs.core.ocr.OcrQualityScorer
 import com.rafaelpaula.beamdocs.core.ocr.OcrSourceTriagePolicy
@@ -29,7 +30,9 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -69,90 +72,43 @@ class OcrManager @Inject constructor(
 
         var pfd: ParcelFileDescriptor? = null
         var renderer: PdfRenderer? = null
-        val fullText = StringBuilder()
-        val blocks = mutableListOf<OcrExtractedTextBlock>()
-        val pageQuality = mutableListOf<OcrPageQuality>()
-        var sourceReport: OcrSourceTriageReport? = null
-        var successfulPages = 0
-        var failedPages = 0
 
         try {
             observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_OPEN_STARTED))
             pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
-            renderer = PdfRenderer(pfd)
+            val openRenderer = PdfRenderer(pfd).also { renderer = it }
+            val pageCount = openRenderer.pageCount
 
-            val nativeResult = extractNativePdfTextIfUsable(renderer, observer)
-            sourceReport = nativeResult.report
-            nativeResult.result?.let { return@withContext it }
+            val nativeRead = readNativePages(openRenderer)
+            observer.record(nativeRead.report.toExtractionEvent(pageCount))
 
-            // Bitmap OCR renders and recognizes each page, so a long document is
-            // capped to its first MAX_OCR_PAGES pages instead of being rejected.
-            // The page text usually needed to name, categorize and find a document
-            // lives at its head; the remaining pages are reported as not covered.
-            val documentPageCount = renderer.pageCount
-            val pagesToOcr = minOf(documentPageCount, PdfProcessingPolicy.MAX_OCR_PAGES)
-            if (pagesToOcr < documentPageCount) {
-                privacyLogger.debug(
-                    SafeErrorCode.of("ocr_pdf_head_only"),
-                    PrivacyMetadata.of(
-                        "documentPageCount" to PrivacySafeString.count(documentPageCount),
-                        "ocrPageCount" to PrivacySafeString.count(pagesToOcr)
-                    )
-                )
-            }
-
-            for (i in 0 until pagesToOcr) {
-                coroutineContext.ensureActive()
-                val page = renderer.openPage(i)
-                try {
-                    val finalPage = runBitmapOcrWithOptionalHighResRetry(
-                        page = page,
-                        pageIndex = i,
-                        pageCount = renderer.pageCount,
-                        observer = observer
-                    )
-
-                    fullText.append(finalPage.text).append("\n\n")
-                    blocks += finalPage.blocks
-                    pageQuality += finalPage.quality
-                    successfulPages++
-                } catch (e: Exception) {
-                    failedPages++
-                    observer.record(
-                        OcrExtractionEvent(
-                            stage = OcrExtractionStage.PAGE_FAILED,
-                            pageIndex = i,
-                            pageCount = renderer.pageCount
+            // Pages needing bitmap OCR share a budget of MAX_OCR_PAGES distinct pages, taken in
+            // document order. Native pages never use it, and pages past it are reported as skipped
+            // instead of failing or truncating the document.
+            val plan = OcrPagePlanner.plan(
+                report = nativeRead.report,
+                pageCount = pageCount,
+                bitmapOcrBudget = PdfProcessingPolicy.MAX_OCR_PAGES
+            )
+            val result = OcrPageAssembler.assemble(
+                plan = plan,
+                nativePages = nativeRead.pages,
+                recognize = { pageIndex ->
+                    openRenderer.openPage(pageIndex).use { page ->
+                        runBitmapOcrWithOptionalHighResRetry(
+                            page = page,
+                            pageIndex = pageIndex,
+                            pageCount = pageCount,
+                            observer = observer
                         )
-                    )
-                    privacyLogger.warn(
-                        SafeErrorCode.of("ocr_page_failed"),
-                        PrivacyMetadata.of("pageIndex" to PrivacySafeString.count(i))
-                    )
-                } finally {
-                    page.close()
-                }
-            }
-
-            observer.record(
-                OcrExtractionEvent(
-                    stage = OcrExtractionStage.EXTRACTION_DONE,
-                    pageCount = pagesToOcr,
-                    successfulPages = successfulPages,
-                    failedPages = failedPages
-                )
+                    }
+                },
+                onPageFailed = { pageIndex -> recordPageFailure(pageIndex, pageCount, observer) }
             )
-            OcrExtractionResult(
-                text = fullText.toString().trim(),
-                pageCount = pagesToOcr,
-                successfulPages = successfulPages,
-                failedPages = failedPages,
-                documentPageCount = documentPageCount,
-                blocks = blocks,
-                source = OcrExtractionSource.OCR,
-                sourceReport = sourceReport ?: OcrSourceTriagePolicy.nativeUnavailable(pagesToOcr),
-                qualitySummary = OcrQualityScorer.summarize(pageQuality)
-            )
+            recordExtractionDone(result.coverage, observer)
+            result
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_OPEN_FAILED))
             privacyLogger.error(SafeErrorCode.of("ocr_pdf_open_or_render_failed"))
@@ -173,42 +129,39 @@ class OcrManager @Inject constructor(
     ): OcrRenderPolicy.BitmapSize =
         OcrRenderPolicy.calculateBitmapSize(pageWidth, pageHeight, mode)
 
-    private fun extractNativePdfTextIfUsable(
-        renderer: PdfRenderer,
-        observer: OcrExtractionObserver
-    ): NativePdfTextTriageResult {
+    private suspend fun readNativePages(renderer: PdfRenderer): NativePageRead {
         if (Build.VERSION.SDK_INT < NATIVE_PDF_TEXT_API) {
-            val report = OcrSourceTriagePolicy.nativeUnavailable(renderer.pageCount)
-            observer.record(report.toExtractionEvent(renderer.pageCount))
-            return NativePdfTextTriageResult(result = null, report = report)
+            return NativePageRead(
+                report = OcrSourceTriagePolicy.nativeUnavailable(renderer.pageCount),
+                pages = emptyList()
+            )
         }
 
-        return runCatching { extractNativePdfText(renderer) }
-            .map { result ->
-                observer.record(result.report.toExtractionEvent(renderer.pageCount))
-                result
+        return runCatching { extractNativePageTexts(renderer) }
+            .map { pages ->
+                NativePageRead(
+                    report = OcrSourceTriagePolicy.evaluateNativeText(pages.map { it.text }),
+                    pages = pages
+                )
             }
-            .getOrElse {
+            .getOrElse { error ->
+                if (error is CancellationException) throw error
                 privacyLogger.debug(SafeErrorCode.of("ocr_native_pdf_text_unavailable"))
-                val report = OcrSourceTriagePolicy.nativeExtractionFailed(renderer.pageCount)
-                observer.record(report.toExtractionEvent(renderer.pageCount))
-                NativePdfTextTriageResult(result = null, report = report)
+                NativePageRead(
+                    report = OcrSourceTriagePolicy.nativeExtractionFailed(renderer.pageCount),
+                    pages = emptyList()
+                )
             }
     }
 
     @RequiresApi(NATIVE_PDF_TEXT_API)
-    private fun extractNativePdfText(renderer: PdfRenderer): NativePdfTextTriageResult {
-        val pageTexts = mutableListOf<String>()
-        val blocks = mutableListOf<OcrExtractedTextBlock>()
-
-        for (pageIndex in 0 until renderer.pageCount) {
+    private suspend fun extractNativePageTexts(renderer: PdfRenderer): List<OcrNativePageText> =
+        (0 until renderer.pageCount).map { pageIndex ->
+            currentCoroutineContext().ensureActive()
             renderer.openPage(pageIndex).use { page ->
                 val contents = page.textContents
                     .mapNotNull { it.text.trim().takeIf(String::isNotBlank) }
-                val pageText = contents.joinToString("\n").trim()
-                pageTexts += pageText
-
-                contents.forEachIndexed { blockIndex, blockText ->
+                val blocks = contents.mapIndexedNotNull { blockIndex, blockText ->
                     val lines = blockText.lines()
                         .map { it.trim() }
                         .filter { it.isNotBlank() }
@@ -220,46 +173,51 @@ class OcrManager @Inject constructor(
                                 lineIndex = lineIndex
                             )
                         }
-                    if (lines.isNotEmpty()) {
-                        blocks += OcrExtractedTextBlock(
-                            pageIndex = pageIndex,
-                            blockIndex = blockIndex,
-                            lines = lines
-                        )
+                    if (lines.isEmpty()) {
+                        null
+                    } else {
+                        OcrExtractedTextBlock(pageIndex = pageIndex, blockIndex = blockIndex, lines = lines)
                     }
                 }
+                OcrNativePageText(text = contents.joinToString("\n").trim(), blocks = blocks)
             }
         }
 
-        val report = OcrSourceTriagePolicy.evaluateNativeText(pageTexts)
-        if (report.selectedSource != OcrExtractionSource.NATIVE_PDF_TEXT) {
-            return NativePdfTextTriageResult(result = null, report = report)
-        }
+    private fun recordPageFailure(pageIndex: Int, pageCount: Int, observer: OcrExtractionObserver) {
+        observer.record(
+            OcrExtractionEvent(
+                stage = OcrExtractionStage.PAGE_FAILED,
+                pageIndex = pageIndex,
+                pageCount = pageCount
+            )
+        )
+        privacyLogger.warn(
+            SafeErrorCode.of("ocr_page_failed"),
+            PrivacyMetadata.of("pageIndex" to PrivacySafeString.count(pageIndex))
+        )
+    }
 
-        return NativePdfTextTriageResult(
-            result = OcrExtractionResult(
-                text = pageTexts.joinToString("\n\n").trim(),
-                pageCount = renderer.pageCount,
-                successfulPages = renderer.pageCount,
-                failedPages = 0,
-                blocks = blocks,
-                source = OcrExtractionSource.NATIVE_PDF_TEXT,
-                sourceReport = report,
-                qualitySummary = OcrQualityScorer.summarize(
-                    pageTexts.mapIndexed { pageIndex, pageText ->
-                        val pageBlocks = blocks.filter { it.pageIndex == pageIndex }
-                        OcrQualityScorer.scorePage(
-                            pageIndex = pageIndex,
-                            source = OcrExtractionSource.NATIVE_PDF_TEXT,
-                            text = pageText,
-                            blockCount = pageBlocks.size,
-                            lineCount = pageBlocks.sumOf { it.lines.size },
-                            usedPreprocessFallback = false
-                        )
-                    }
+    private fun recordExtractionDone(coverage: OcrExtractionCoverage, observer: OcrExtractionObserver) {
+        val failedPages = coverage.failedPageIndices.size
+        val skippedPages = coverage.skippedPageIndices.size
+        if (skippedPages > 0) {
+            privacyLogger.debug(
+                SafeErrorCode.of("ocr_bitmap_page_budget_exhausted"),
+                PrivacyMetadata.of(
+                    "documentPageCount" to PrivacySafeString.count(coverage.totalPages),
+                    "ocrPageCount" to PrivacySafeString.count(coverage.bitmapOcrAttemptedPageCount),
+                    "skippedPageCount" to PrivacySafeString.count(skippedPages)
                 )
-            ),
-            report = report
+            )
+        }
+        observer.record(
+            OcrExtractionEvent(
+                stage = OcrExtractionStage.EXTRACTION_DONE,
+                pageCount = coverage.totalPages,
+                successfulPages = coverage.totalPages - failedPages - skippedPages,
+                failedPages = failedPages,
+                skippedPages = skippedPages
+            )
         )
     }
 
@@ -269,7 +227,7 @@ class OcrManager @Inject constructor(
         pageCount: Int,
         usedPreprocessFallback: Boolean,
         observer: OcrExtractionObserver
-    ): RecognizedOcrPage {
+    ): OcrRecognizedPage {
         val image = InputImage.fromBitmap(bitmap, 0)
         observer.record(
             OcrExtractionEvent(
@@ -296,7 +254,7 @@ class OcrManager @Inject constructor(
             lineCount = blocks.sumOf { it.lines.size },
             usedPreprocessFallback = usedPreprocessFallback
         )
-        return RecognizedOcrPage(
+        return OcrRecognizedPage(
             text = result.text,
             blocks = blocks,
             quality = quality
@@ -308,7 +266,7 @@ class OcrManager @Inject constructor(
         pageIndex: Int,
         pageCount: Int,
         observer: OcrExtractionObserver
-    ): RecognizedOcrPage {
+    ): OcrRecognizedPage {
         val baselineSize = calculateOcrBitmapSize(
             pageWidth = page.width,
             pageHeight = page.height,
@@ -343,7 +301,8 @@ class OcrManager @Inject constructor(
                 size = highResSize,
                 observer = observer
             )
-        }.getOrElse {
+        }.getOrElse { error ->
+            if (error is CancellationException) throw error
             privacyLogger.debug(SafeErrorCode.of("ocr_high_res_retry_failed"))
             return baselinePage
         }
@@ -366,7 +325,7 @@ class OcrManager @Inject constructor(
         pageCount: Int,
         size: OcrRenderPolicy.BitmapSize,
         observer: OcrExtractionObserver
-    ): RecognizedOcrPage {
+    ): OcrRecognizedPage {
         observer.record(
             OcrExtractionEvent(
                 stage = OcrExtractionStage.PAGE_RENDER_STARTED,
@@ -405,7 +364,7 @@ class OcrManager @Inject constructor(
         pageIndex: Int,
         pageCount: Int,
         observer: OcrExtractionObserver
-    ): RecognizedOcrPage {
+    ): OcrRecognizedPage {
         val baselinePage = recognizePage(
             bitmap = bitmap,
             pageIndex = pageIndex,
@@ -471,12 +430,6 @@ class OcrManager @Inject constructor(
             }
         }
 
-    private data class RecognizedOcrPage(
-        val text: String,
-        val blocks: List<OcrExtractedTextBlock>,
-        val quality: OcrPageQuality
-    )
-
     private fun OcrSourceTriageReport.toExtractionEvent(pageCount: Int): OcrExtractionEvent =
         OcrExtractionEvent(
             stage = OcrExtractionStage.SOURCE_TRIAGE_DONE,
@@ -484,13 +437,13 @@ class OcrManager @Inject constructor(
             selectedSource = selectedSource.name,
             fallbackReason = fallbackReason?.name,
             nativeTextAttempted = nativeTextAttempted,
-            nativeTextPages = pageDecisions.count { it.selectedSource == OcrExtractionSource.NATIVE_PDF_TEXT },
-            ocrPages = pageDecisions.count { it.selectedSource == OcrExtractionSource.OCR }
+            nativeTextPages = nativeTextPageCount,
+            ocrPages = bitmapOcrPageCount
         )
 
-    private data class NativePdfTextTriageResult(
-        val result: OcrExtractionResult?,
-        val report: OcrSourceTriageReport
+    private data class NativePageRead(
+        val report: OcrSourceTriageReport,
+        val pages: List<OcrNativePageText>
     )
 
     private companion object {

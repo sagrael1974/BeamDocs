@@ -228,6 +228,10 @@ Out of scope unless explicitly approved:
   derived Smart artifact JSON should be stored as `SecureDocumentStore` text
   artifact refs, not inline plaintext payloads. Legacy inline payloads remain
   restore/read compatible only until migration removes them.
+- Page coverage (Slice 16c) lives inside the canonical layout JSON artifact:
+  page indices and outcome enum names only, no text. It adds no Room column,
+  no log value beyond page counts and no new storage location. Diagnostic
+  events carry counts of failed and skipped pages, never page text.
 - Smart Organization decisions must use stable model/domain keys, not localized
   UI strings.
 - Smart Naming V2 must treat document names as a privacy-sensitive derived

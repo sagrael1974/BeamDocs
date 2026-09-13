@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
-import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
+import com.rafaelpaula.beamdocs.core.ocr.OcrDocumentSource
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
 import java.text.Normalizer
 import java.util.Locale
@@ -99,8 +99,9 @@ class TextCleaner @Inject constructor() {
         Normalizer.normalize(value.replace("ł", "l").replace("Ł", "l"), Normalizer.Form.NFD)
             .replace(Regex("\\p{Mn}+"), "")
 
-    private fun OcrExtractionSource.toDocumentTextSource() = when (this) {
-        OcrExtractionSource.OCR -> OcrTextSource.OCR
-        OcrExtractionSource.NATIVE_PDF_TEXT -> OcrTextSource.NATIVE_PDF_TEXT
+    private fun OcrDocumentSource.toDocumentTextSource() = when (this) {
+        OcrDocumentSource.OCR -> OcrTextSource.OCR
+        OcrDocumentSource.NATIVE_PDF_TEXT -> OcrTextSource.NATIVE_PDF_TEXT
+        OcrDocumentSource.MIXED -> OcrTextSource.MIXED
     }
 }

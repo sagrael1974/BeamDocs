@@ -29,7 +29,8 @@ object CanonicalOcrLayoutCodec {
             layoutVersion = root.intField("layoutVersion") ?: CanonicalOcrLayoutContract.LAYOUT_VERSION,
             readingOrderVersion = root.intField("readingOrderVersion")
                 ?: CanonicalOcrLayoutContract.READING_ORDER_VERSION,
-            pages = root.arrayField("pages").map { it.jsonObject.toPage() }
+            pages = root.arrayField("pages").map { it.jsonObject.toPage() },
+            coverage = (root["coverage"] as? JsonObject)?.toCoverage()
         )
     }
 
@@ -39,14 +40,49 @@ object CanonicalOcrLayoutCodec {
     fun extractedTextHash(text: String): String =
         sha256(text.trim())
 
-    private fun CanonicalOcrLayout.toJsonObject(): JsonObject =
+    private fun CanonicalOcrLayout.toJsonObject(): JsonObject {
+        val fields = linkedMapOf<String, JsonElement>(
+            "layoutVersion" to JsonPrimitive(layoutVersion),
+            "readingOrderVersion" to JsonPrimitive(readingOrderVersion),
+            "pages" to JsonArray(pages.map { it.toJsonObject() })
+        )
+        // Unknown coverage is left out rather than written as null, so such a layout keeps its
+        // encoding and hash.
+        coverage?.let { fields["coverage"] = it.toJsonObject() }
+        return JsonObject(fields)
+    }
+
+    private fun OcrExtractionCoverage.toJsonObject(): JsonObject =
         JsonObject(
             linkedMapOf(
-                "layoutVersion" to JsonPrimitive(layoutVersion),
-                "readingOrderVersion" to JsonPrimitive(readingOrderVersion),
-                "pages" to JsonArray(pages.map { it.toJsonObject() })
+                "totalPages" to JsonPrimitive(totalPages),
+                "pages" to JsonArray(
+                    pages.map { page ->
+                        JsonObject(
+                            linkedMapOf(
+                                "pageIndex" to JsonPrimitive(page.pageIndex),
+                                "outcome" to JsonPrimitive(page.outcome.name)
+                            )
+                        )
+                    }
+                )
             )
         )
+
+    /** Coverage that is unreadable or does not list every page once, in order, decodes as unknown. */
+    private fun JsonObject.toCoverage(): OcrExtractionCoverage? {
+        val totalPages = intField("totalPages") ?: return null
+        val pages = arrayField("pages").map { element ->
+            val page = element as? JsonObject ?: return null
+            val outcomeName = page.stringField("outcome") ?: return null
+            OcrPageCoverage(
+                pageIndex = page.intField("pageIndex") ?: return null,
+                outcome = enumValues<OcrPageOutcome>().firstOrNull { it.name == outcomeName } ?: return null
+            )
+        }
+        if (pages.map { it.pageIndex } != (0 until totalPages).toList()) return null
+        return OcrExtractionCoverage(totalPages = totalPages, pages = pages)
+    }
 
     private fun CanonicalOcrPage.toJsonObject(): JsonObject =
         JsonObject(

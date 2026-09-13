@@ -3,22 +3,28 @@ package com.rafaelpaula.beamdocs.core.ocr
 object OcrSourceTriagePolicy {
 
     fun nativeUnavailable(pageCount: Int): OcrSourceTriageReport =
-        ocrFallbackReport(
+        allPagesNeedBitmapOcr(
             pageCount = pageCount,
             nativeTextAttempted = false,
             fallbackReason = OcrSourceFallbackReason.NATIVE_TEXT_UNAVAILABLE
         )
 
     fun nativeExtractionFailed(pageCount: Int): OcrSourceTriageReport =
-        ocrFallbackReport(
+        allPagesNeedBitmapOcr(
             pageCount = pageCount,
             nativeTextAttempted = true,
             fallbackReason = OcrSourceFallbackReason.NATIVE_TEXT_EXTRACTION_FAILED
         )
 
+    /**
+     * Decides every page on its own text. A rejected page sends only itself to bitmap OCR, and an
+     * accepted page keeps its native text whatever its neighbours hold. No whole-document minimum
+     * overrides a page decision: a short document can be correct, and whether its text is useful
+     * enough for Smart Organization is for the Smart owners to judge, not for source triage.
+     */
     fun evaluateNativeText(pageTexts: List<String>): OcrSourceTriageReport {
         if (pageTexts.isEmpty()) {
-            return ocrFallbackReport(
+            return allPagesNeedBitmapOcr(
                 pageCount = 0,
                 nativeTextAttempted = true,
                 fallbackReason = OcrSourceFallbackReason.NATIVE_TEXT_EMPTY_DOCUMENT
@@ -38,48 +44,20 @@ object OcrSourceTriagePolicy {
             )
         }
 
-        val rejectedPage = pageDecisions.firstOrNull { it.selectedSource == OcrExtractionSource.OCR }
-        if (rejectedPage != null) {
-            return OcrSourceTriageReport(
-                nativeTextAttempted = true,
-                selectedSource = OcrExtractionSource.OCR,
-                fallbackReason = rejectedPage.reason,
-                pageDecisions = pageTexts.indices.map { pageIndex ->
-                    OcrPageSourceDecision(
-                        pageIndex = pageIndex,
-                        selectedSource = OcrExtractionSource.OCR,
-                        reason = rejectedPage.reason
-                    )
-                }
-            )
-        }
-
-        val documentText = pageTexts.joinToString(" ")
-        val documentReason = documentFallbackReason(documentText)
-        if (documentReason != null) {
-            return ocrFallbackReport(
-                pageCount = pageTexts.size,
-                nativeTextAttempted = true,
-                fallbackReason = documentReason
-            )
-        }
-
         return OcrSourceTriageReport(
             nativeTextAttempted = true,
-            selectedSource = OcrExtractionSource.NATIVE_PDF_TEXT,
-            fallbackReason = null,
+            fallbackReason = pageDecisions.firstOrNull { it.selectedSource == OcrExtractionSource.OCR }?.reason,
             pageDecisions = pageDecisions
         )
     }
 
-    private fun ocrFallbackReport(
+    private fun allPagesNeedBitmapOcr(
         pageCount: Int,
         nativeTextAttempted: Boolean,
         fallbackReason: OcrSourceFallbackReason
     ): OcrSourceTriageReport =
         OcrSourceTriageReport(
             nativeTextAttempted = nativeTextAttempted,
-            selectedSource = OcrExtractionSource.OCR,
             fallbackReason = fallbackReason,
             pageDecisions = (0 until pageCount).map { pageIndex ->
                 OcrPageSourceDecision(
@@ -98,29 +76,29 @@ object OcrSourceTriagePolicy {
         else -> null
     }
 
-    private fun documentFallbackReason(text: String): OcrSourceFallbackReason? = when {
-        text.count(Char::isLetterOrDigit) < MIN_DOCUMENT_TEXT_CHARS ->
-            OcrSourceFallbackReason.NATIVE_TEXT_DOCUMENT_TOO_SHORT
-        wordCount(text) < MIN_DOCUMENT_WORDS ->
-            OcrSourceFallbackReason.NATIVE_TEXT_DOCUMENT_TOO_SHORT
-        else -> null
-    }
-
     private fun wordCount(text: String): Int =
         text.split(Regex("\\s+")).count { token -> token.any(Char::isLetterOrDigit) }
 
-    private const val MIN_DOCUMENT_TEXT_CHARS = 80
-    private const val MIN_DOCUMENT_WORDS = 8
     private const val MIN_PAGE_TEXT_CHARS = 24
     private const val MIN_PAGE_WORDS = 3
 }
 
 data class OcrSourceTriageReport(
     val nativeTextAttempted: Boolean,
-    val selectedSource: OcrExtractionSource,
+    /** Why the first page that needs bitmap OCR was rejected; null when every page keeps native text. */
     val fallbackReason: OcrSourceFallbackReason?,
     val pageDecisions: List<OcrPageSourceDecision>
-)
+) {
+    val nativeTextPageCount: Int = pageDecisions.count { it.selectedSource == OcrExtractionSource.NATIVE_PDF_TEXT }
+    val bitmapOcrPageCount: Int = pageDecisions.count { it.selectedSource == OcrExtractionSource.OCR }
+
+    /** The triage outcome before the bitmap OCR page budget is applied. */
+    val selectedSource: OcrDocumentSource = when {
+        nativeTextPageCount > 0 && bitmapOcrPageCount > 0 -> OcrDocumentSource.MIXED
+        nativeTextPageCount > 0 -> OcrDocumentSource.NATIVE_PDF_TEXT
+        else -> OcrDocumentSource.OCR
+    }
+}
 
 data class OcrPageSourceDecision(
     val pageIndex: Int,
@@ -133,6 +111,5 @@ enum class OcrSourceFallbackReason {
     NATIVE_TEXT_UNAVAILABLE,
     NATIVE_TEXT_EXTRACTION_FAILED,
     NATIVE_TEXT_EMPTY_DOCUMENT,
-    NATIVE_TEXT_PAGE_TOO_SHORT,
-    NATIVE_TEXT_DOCUMENT_TOO_SHORT
+    NATIVE_TEXT_PAGE_TOO_SHORT
 }

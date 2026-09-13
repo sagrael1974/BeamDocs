@@ -2,7 +2,9 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextBlock
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionCoverage
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
+import com.rafaelpaula.beamdocs.core.ocr.OcrPageOutcome
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextQuality
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
 import org.junit.Assert.assertEquals
@@ -50,9 +52,7 @@ class TextCleanerTest {
     fun `should preserve OCR page and block layout from extraction result`() {
         val extraction = OcrExtractionResult(
             text = "Invoice\nTotal 123 PLN\nFooter",
-            pageCount = 2,
-            successfulPages = 2,
-            failedPages = 0,
+            coverage = OcrExtractionCoverage.uniform(2, OcrPageOutcome.OCR_TEXT),
             blocks = listOf(
                 OcrExtractedTextBlock(
                     pageIndex = 0,

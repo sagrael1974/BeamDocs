@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.ocr.data.worker
 
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionCoverage
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -8,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 class OcrWorkProcessor @Inject constructor(
@@ -19,6 +21,10 @@ class OcrWorkProcessor @Inject constructor(
     private val privacyLogger: PrivacyLogger
 ) {
 
+    /**
+     * Runs OCR for one document. Cancellation propagates unchanged: a stopped worker writes no
+     * success, no failure and asks for no retry, because WorkManager decides what happens next.
+     */
     suspend fun process(documentId: Long, runAttemptCount: Int): OcrWorkOutcome {
         privacyLogger.debug(
             SafeErrorCode.of("ocr_work_started"),
@@ -44,7 +50,6 @@ class OcrWorkProcessor @Inject constructor(
             // No resolved path means the data layer could not locate the PDF; there is nothing to
             // extract, which is the same outcome as an extraction that produced nothing.
             val extractionResult = extraction.extract(documentId, document.pdfPath, flowObserver)
-            val text = extractionResult?.text
 
             if (extractionResult == null) {
                 repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
@@ -53,82 +58,57 @@ class OcrWorkProcessor @Inject constructor(
                 return OcrWorkOutcome.SUCCESS
             }
 
-            if (text != null && extractionResult.hasText) {
-                val normalizedText = text.replace(Regex("[\\s\\n\\r]+"), " ").trim()
-                if (normalizedText.isBlank()) {
-                    repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
-                    flowObserver.record(documentId, OcrFlowEvent.NO_TEXT)
-                    privacyLogger.debug(SafeErrorCode.of("ocr_no_readable_text"), ocrMetadata(documentId))
-                    return OcrWorkOutcome.SUCCESS
-                }
-
-                if (extractionResult.failedPages > 0) {
-                    // Some pages failed to OCR, but the pages that succeeded produced
-                    // usable text. Persist that text as a normal success instead of
-                    // discarding the whole document as FAILED; record the partial
-                    // failure for observability and fall through to the success path.
-                    flowObserver.record(
-                        documentId = documentId,
-                        event = OcrFlowEvent.PARTIAL_FAILURE,
-                        metadata = mapOf(
-                            "pageCount" to extractionResult.pageCount.toString(),
-                            "successfulPages" to extractionResult.successfulPages.toString(),
-                            "failedPages" to extractionResult.failedPages.toString()
-                        )
-                    )
-                    privacyLogger.warn(
-                        SafeErrorCode.of("ocr_partial_page_failure"),
-                        ocrMetadata(
-                            documentId,
-                            "pageCount" to PrivacySafeString.count(extractionResult.pageCount),
-                            "successfulPages" to PrivacySafeString.count(extractionResult.successfulPages),
-                            "failedPages" to PrivacySafeString.count(extractionResult.failedPages)
-                        )
-                    )
-                }
-
-                val analysisPayload = try {
-                    flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_STARTED)
-                    analysis.analyze(extractionResult, document.createdAt) {
-                        privacyLogger.debug(SafeErrorCode.of("language_id_detection_failed"), ocrMetadata(documentId))
-                    }
-                } catch (e: Exception) {
-                    privacyLogger.error(SafeErrorCode.of("document_analysis_failed"), ocrMetadata(documentId))
-                    repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
-                    flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_FAILED)
-                    return OcrWorkOutcome.SUCCESS
-                }
-                flowObserver.record(
-                    documentId = documentId,
-                    event = OcrFlowEvent.ANALYSIS_DONE,
-                    metadata = mapOf(
-                        "documentType" to analysisPayload.analysis.documentType.name,
-                        "confidenceBand" to confidenceBand(analysisPayload.analysis.confidence.overall)
-                    )
-                )
-
-                artifactPersistence.persistSuccess(
-                    documentId = documentId,
-                    normalizedText = normalizedText,
-                    extraction = extractionResult,
-                    payload = analysisPayload
-                )
-                flowObserver.record(documentId, OcrFlowEvent.SUCCESS_WRITTEN)
-
-                privacyLogger.debug(
-                    SafeErrorCode.of("document_analysis_done"),
-                    ocrMetadata(
-                        documentId,
-                        "documentType" to PrivacySafeString.safe(analysisPayload.analysis.documentType.categoryKey)
-                    )
-                )
-                OcrWorkOutcome.SUCCESS
-            } else {
-                repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
-                flowObserver.record(documentId, OcrFlowEvent.NO_TEXT)
-                privacyLogger.debug(SafeErrorCode.of("ocr_no_readable_text"), ocrMetadata(documentId))
-                OcrWorkOutcome.SUCCESS
+            val normalizedText = extractionResult.text.replace(Regex("[\\s\\n\\r]+"), " ").trim()
+            if (!extractionResult.hasText || normalizedText.isBlank()) {
+                return writeResultWithoutText(documentId, extractionResult.coverage)
             }
+
+            if (!extractionResult.coverage.isComplete) {
+                // Failed or skipped pages leave the text incomplete. The pages that produced text
+                // are still persisted as a normal success, and the coverage travels with them.
+                recordIncompleteCoverage(documentId, extractionResult.coverage)
+            }
+
+            val analysisPayload = try {
+                flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_STARTED)
+                analysis.analyze(extractionResult, document.createdAt) {
+                    privacyLogger.debug(SafeErrorCode.of("language_id_detection_failed"), ocrMetadata(documentId))
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (e: Exception) {
+                privacyLogger.error(SafeErrorCode.of("document_analysis_failed"), ocrMetadata(documentId))
+                repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
+                flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_FAILED)
+                return OcrWorkOutcome.SUCCESS
+            }
+            flowObserver.record(
+                documentId = documentId,
+                event = OcrFlowEvent.ANALYSIS_DONE,
+                metadata = mapOf(
+                    "documentType" to analysisPayload.analysis.documentType.name,
+                    "confidenceBand" to confidenceBand(analysisPayload.analysis.confidence.overall)
+                )
+            )
+
+            artifactPersistence.persistSuccess(
+                documentId = documentId,
+                normalizedText = normalizedText,
+                extraction = extractionResult,
+                payload = analysisPayload
+            )
+            flowObserver.record(documentId, OcrFlowEvent.SUCCESS_WRITTEN)
+
+            privacyLogger.debug(
+                SafeErrorCode.of("document_analysis_done"),
+                ocrMetadata(
+                    documentId,
+                    "documentType" to PrivacySafeString.safe(analysisPayload.analysis.documentType.categoryKey)
+                )
+            )
+            OcrWorkOutcome.SUCCESS
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             privacyLogger.error(SafeErrorCode.of("ocr_processor_failed"), ocrMetadata(documentId))
             if (runAttemptCount < MAX_RETRY_ATTEMPTS) {
@@ -149,6 +129,50 @@ class OcrWorkProcessor @Inject constructor(
             }
         }
     }
+
+    /**
+     * An extraction without text means "no text" only when no page failed. A failed page may hold
+     * text, so its absence is not evidence that the document has none.
+     */
+    private suspend fun writeResultWithoutText(
+        documentId: Long,
+        coverage: OcrExtractionCoverage
+    ): OcrWorkOutcome {
+        if (coverage.failedPageIndices.isEmpty()) {
+            repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
+            flowObserver.record(documentId, OcrFlowEvent.NO_TEXT)
+            privacyLogger.debug(SafeErrorCode.of("ocr_no_readable_text"), ocrMetadata(documentId))
+        } else {
+            repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+            flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_FAILED, coverageMetadata(coverage))
+            privacyLogger.debug(SafeErrorCode.of("ocr_extraction_failed"), ocrMetadata(documentId))
+        }
+        return OcrWorkOutcome.SUCCESS
+    }
+
+    private fun recordIncompleteCoverage(documentId: Long, coverage: OcrExtractionCoverage) {
+        flowObserver.record(
+            documentId = documentId,
+            event = OcrFlowEvent.INCOMPLETE_COVERAGE,
+            metadata = coverageMetadata(coverage)
+        )
+        privacyLogger.warn(
+            SafeErrorCode.of("ocr_incomplete_page_coverage"),
+            ocrMetadata(
+                documentId,
+                "pageCount" to PrivacySafeString.count(coverage.totalPages),
+                "failedPages" to PrivacySafeString.count(coverage.failedPageIndices.size),
+                "skippedPages" to PrivacySafeString.count(coverage.skippedPageIndices.size)
+            )
+        )
+    }
+
+    private fun coverageMetadata(coverage: OcrExtractionCoverage): Map<String, String> =
+        mapOf(
+            "pageCount" to coverage.totalPages.toString(),
+            "failedPages" to coverage.failedPageIndices.size.toString(),
+            "skippedPages" to coverage.skippedPageIndices.size.toString()
+        )
 
     private fun confidenceBand(confidence: Float): String = when {
         confidence >= 0.7f -> "HIGH"

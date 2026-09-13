@@ -249,6 +249,9 @@
     <string name="detail_meta_no_text">No text</string>
     <string name="detail_ocr_show_recognized_text">Show recognized text</string>
     <string name="ocr_text_empty_body">No recognized text is available for this document yet.</string>
+    <string name="ocr_coverage_incomplete_title">Text is incomplete</string>
+    <string name="ocr_coverage_failed_pages">Could not read pages: %1$s</string>
+    <string name="ocr_coverage_skipped_pages">Not recognized, page limit reached: %1$s</string>
     <string name="detail_action_move_short">Move to folder</string>
     <string name="move_to_folder">Move to folder</string>
     <string name="documents_moved_to">documents moved to</string>

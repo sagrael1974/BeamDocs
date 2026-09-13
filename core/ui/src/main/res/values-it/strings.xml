@@ -269,6 +269,9 @@
     <string name="detail_meta_no_text">Nessun testo</string>
     <string name="detail_ocr_show_recognized_text">Mostra il testo riconosciuto</string>
     <string name="ocr_text_empty_body">Non è ancora disponibile testo riconosciuto per questo documento.</string>
+    <string name="ocr_coverage_incomplete_title">Il testo è incompleto</string>
+    <string name="ocr_coverage_failed_pages">Impossibile leggere le pagine: %1$s</string>
+    <string name="ocr_coverage_skipped_pages">Non riconosciute, limite di pagine raggiunto: %1$s</string>
     <string name="detail_action_move_short">Sposta nella cartella</string>
     <string name="move_to_folder">Sposta nella cartella</string>
     <string name="privacy">Privacy</string>

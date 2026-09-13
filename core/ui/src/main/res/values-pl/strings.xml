@@ -253,6 +253,9 @@
     <string name="detail_meta_no_text">Brak tekstu</string>
     <string name="detail_ocr_show_recognized_text">Pokaż rozpoznany tekst</string>
     <string name="ocr_text_empty_body">Dla tego dokumentu nie ma jeszcze rozpoznanego tekstu.</string>
+    <string name="ocr_coverage_incomplete_title">Tekst jest niepełny</string>
+    <string name="ocr_coverage_failed_pages">Nie udało się odczytać stron: %1$s</string>
+    <string name="ocr_coverage_skipped_pages">Nierozpoznane, osiągnięto limit stron: %1$s</string>
     <string name="detail_action_move_short">Przenieś do folderu</string>
     <string name="move_to_folder">Przenieś do folderu</string>
     <string name="documents_moved_to">dokumenty przeniesione do</string>

@@ -1596,8 +1596,26 @@ Current Smart/OCR baseline:
   never rejects accepted pages or reruns OCR. Persist mixed-source and
   incomplete-coverage metadata compatibly and expose failed/skipped coverage.
   Preserve original PDFs, internal retry bounds, local processing and historical
-  OCR results; no manual rerun, automatic migration or new engine. Current code
-  still uses whole-document fallback until these slices pass their gates.
+  OCR results; no manual rerun, automatic migration or new engine.
+- **Slice 16c landed, 2026-09-13 (supersedes Slice 04's whole-document fallback
+  and the first-40-pages OCR cap):** `OcrSourceTriagePolicy` decides each page
+  on its own text and has no whole-document minimum; `OcrPagePlanner` gives
+  pages needing bitmap OCR a budget of `MAX_OCR_PAGES` (40) distinct pages in
+  document order, native pages never use it, and later pages are
+  `SKIPPED_BY_BUDGET`. `OcrPageAssembler` (`:data:ocr`, JVM-tested) builds one
+  result in original page order with one source per page.
+  `OcrExtractionResult` carries `OcrExtractionCoverage` (one `OcrPageOutcome`
+  per page: native text, OCR text, OCR no text, OCR failed, skipped) instead of
+  a prefix `pageCount`/`documentPageCount`; the document source is
+  `NATIVE_PDF_TEXT`, `OCR` or `MIXED` (artifact `sourceKind`, and
+  `OcrTextSource.MIXED` for Smart, which gets no native bonus). Canonical layout
+  version 2 stores per-page sources and the coverage; version 1 artifacts decode
+  with unknown coverage and are not rewritten. A result without text is
+  `FAILED` when any page failed and `NO_TEXT` otherwise; partial text is a
+  normal `DONE`. Cancellation propagates through extraction, language detection
+  and analysis without writing success or `FAILED` and without a retry. Detail's
+  OCR panel shows failed and skipped page numbers for incomplete coverage.
+  `NativePdfTextPolicy` is deleted. Encoding triage (16d) remains pending.
 - Slice 05 adds deterministic OCR quality scoring. `OcrQualityScorer` produces
   page-level score/band/reason metrics and an artifact-safe JSON quality
   summary with no raw OCR text. `OcrManager` now recognizes each OCR page once

@@ -28,7 +28,7 @@ enum class OcrFlowEvent {
     EXTRACTION_DONE,
     EXTRACTION_FAILED,
     NO_TEXT,
-    PARTIAL_FAILURE,
+    INCOMPLETE_COVERAGE,
     ANALYSIS_STARTED,
     ANALYSIS_DONE,
     ANALYSIS_FAILED,
@@ -74,6 +74,7 @@ private fun OcrExtractionEvent.toMetadata(): Map<String, String> = buildMap {
     height?.let { put("height", it.toString()) }
     successfulPages?.let { put("successfulPages", it.toString()) }
     failedPages?.let { put("failedPages", it.toString()) }
+    skippedPages?.let { put("skippedPages", it.toString()) }
     selectedSource?.let { put("selectedSource", it) }
     fallbackReason?.let { put("fallbackReason", it) }
     nativeTextAttempted?.let { put("nativeTextAttempted", it.toString()) }

@@ -10,31 +10,37 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.ocr.OcrDocumentSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
-import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionStage
+import com.rafaelpaula.beamdocs.core.ocr.OcrPageOutcome
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * What the real `PdfRenderer -> ML Kit` path does before Slice 16c (design plan §3, 16b), on
- * synthetic PDFs built here. Each case records the selected source, the covered pages, how many
- * recognitions ran and how long extraction took. The log line carries counts and flags only,
- * never recognized text.
+ * The real `PdfRenderer -> ML Kit` path with per-page source selection (design plan §3, Slice 16c),
+ * on synthetic PDFs built here. Each case records the page outcomes, which pages bitmap OCR
+ * recognized, how many recognitions ran and how long extraction took. The log line carries counts
+ * and flags only, never recognized text. Native text needs API 35; the page budget over many
+ * scanned pages is covered on the JVM by `OcrPageAssemblerTest` instead of 40+ recognitions here.
  */
 @RunWith(AndroidJUnit4::class)
-class OcrManagerBaselineInstrumentedTest {
+class OcrManagerPageCoverageInstrumentedTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val manager = OcrManager(PrivacyLogger())
@@ -51,33 +57,43 @@ class OcrManagerBaselineInstrumentedTest {
         val run = extract(generatedPdf(List(3) { Page.Native(pageText(it)) }))
         report("native-3", run, "hasLastPage" to run.result.text.contains(token(2)))
 
-        assertEquals(OcrExtractionSource.NATIVE_PDF_TEXT, run.result.source)
+        assertEquals(OcrDocumentSource.NATIVE_PDF_TEXT, run.result.source)
         assertEquals(0, run.recognitions)
+        assertTrue(run.result.coverage.isComplete)
         assertTrue(run.result.text.contains(token(2)))
     }
 
     @Test
-    fun oneBlankPageBetweenNativePages() {
+    fun oneBlankPageBetweenNativePagesKeepsBothNeighbours() {
+        assumeTrue(Build.VERSION.SDK_INT >= NativeTextApi)
         val run = extract(generatedPdf(listOf(Page.Native(pageText(0)), Page.Blank, Page.Native(pageText(2)))))
         report("native-blank-native", run)
 
-        // Baseline: the blank page sends both native neighbours through bitmap OCR as well.
-        assertEquals(OcrExtractionSource.OCR, run.result.source)
-        assertEquals(setOf(0, 1, 2), run.recognizedPages)
+        assertEquals(OcrDocumentSource.MIXED, run.result.source)
+        assertEquals(setOf(1), run.recognizedPages)
+        assertEquals(
+            listOf(OcrPageOutcome.NATIVE_TEXT, OcrPageOutcome.OCR_NO_TEXT, OcrPageOutcome.NATIVE_TEXT),
+            run.outcomes
+        )
+        assertTrue(run.result.text.contains(token(0)))
+        assertTrue(run.result.text.contains(token(2)))
     }
 
     @Test
-    fun oneScannedPageNextToANativePage() {
+    fun oneScannedPageNextToANativePageRecognizesOnlyTheScan() {
+        assumeTrue(Build.VERSION.SDK_INT >= NativeTextApi)
         val run = extract(generatedPdf(listOf(Page.Native(pageText(0)), Page.Scanned(pageText(1)))))
         report("native-scanned", run, "hasScannedToken" to run.result.text.contains(token(1)))
 
-        // Baseline: the page without a text layer sends the native page through OCR too.
-        assertEquals(OcrExtractionSource.OCR, run.result.source)
-        assertEquals(setOf(0, 1), run.recognizedPages)
+        assertEquals(OcrDocumentSource.MIXED, run.result.source)
+        assertEquals(setOf(1), run.recognizedPages)
+        assertEquals(listOf(OcrPageOutcome.NATIVE_TEXT, OcrPageOutcome.OCR_TEXT), run.outcomes)
+        assertTrue(run.result.text.contains(token(0)))
     }
 
     @Test
-    fun fortyOnePagesWithABlankFirstPage() {
+    fun fortyOnePagesWithABlankFirstPageKeepsThePageAfterForty() {
+        assumeTrue(Build.VERSION.SDK_INT >= NativeTextApi)
         val pages = listOf(Page.Blank) + (1..40).map { Page.Native(pageText(it)) }
         val run = extract(generatedPdf(pages))
         report(
@@ -87,12 +103,11 @@ class OcrManagerBaselineInstrumentedTest {
             "hasPage41Token" to run.result.text.contains(token(40))
         )
 
-        // Baseline: native text of 40 pages is discarded and OCR stops after the first 40 pages.
-        assertEquals(OcrExtractionSource.OCR, run.result.source)
-        assertEquals(40, run.result.pageCount)
-        assertEquals(41, run.result.documentPageCount)
-        assertEquals((0 until 40).toSet(), run.recognizedPages)
-        assertFalse(run.result.text.contains(token(40)))
+        assertEquals(setOf(0), run.recognizedPages)
+        assertEquals(41, run.result.coverage.totalPages)
+        assertEquals(40, run.result.coverage.nativeTextPageCount)
+        assertTrue(run.result.coverage.isComplete)
+        assertTrue(run.result.text.contains(token(40)))
     }
 
     @Test
@@ -102,21 +117,60 @@ class OcrManagerBaselineInstrumentedTest {
         report("handcrafted-native", run, *markerFlags(run.result))
 
         // Native extraction returns text drawn invisibly and the glyphs the declared encoding names.
-        assertEquals(OcrExtractionSource.NATIVE_PDF_TEXT, run.result.source)
+        assertEquals(OcrDocumentSource.NATIVE_PDF_TEXT, run.result.source)
         assertTrue(run.result.text.contains("CONTROL::"))
         assertTrue(run.result.text.contains('‰'))
         assertTrue(run.result.text.contains("Kundennummer"))
     }
 
     @Test
-    fun invisibleMarkerAndMacRomanFontThroughBitmapOcr() {
+    fun handcraftedNativePageKeepsItsTextNextToABlankPage() {
+        assumeTrue(Build.VERSION.SDK_INT >= NativeTextApi)
         val run = extract(handcraftedPdf(withBlankSecondPage = true))
-        report("handcrafted-ocr", run, *markerFlags(run.result))
+        report("handcrafted-blank", run, *markerFlags(run.result))
 
-        // Bitmap OCR reads only what is painted: no invisible marker.
-        assertEquals(OcrExtractionSource.OCR, run.result.source)
-        assertFalse(run.result.text.contains("CONTROL::"))
+        // The blank page no longer sends the native page through bitmap OCR, so its text layer,
+        // invisible marker included, is what the result holds. Encoding triage is Slice 16d.
+        assertEquals(OcrDocumentSource.MIXED, run.result.source)
+        assertEquals(setOf(1), run.recognizedPages)
+        assertTrue(run.result.text.contains("CONTROL::"))
         assertTrue(run.result.text.contains("Kundennummer"))
+    }
+
+    @Test
+    fun cancellationStopsRecognitionWithoutAPageFailureOrAResult() {
+        val file = generatedPdf(List(3) { Page.Scanned(pageText(it)) })
+        val events = mutableListOf<OcrExtractionEvent>()
+        var result: OcrExtractionResult? = null
+
+        runBlocking {
+            val job = launch(Dispatchers.Default) {
+                val job = coroutineContext.job
+                val observer = object : OcrExtractionObserver {
+                    override fun record(event: OcrExtractionEvent) {
+                        synchronized(events) { events += event }
+                        if (event.stage == OcrExtractionStage.PAGE_RECOGNITION_STARTED) job.cancel()
+                    }
+                }
+                result = manager.extract(file.absolutePath, observer)
+            }
+            job.join()
+            assertTrue(job.isCancelled)
+        }
+
+        val stages = synchronized(events) { events.map { it.stage } }
+        Log.i(Tag, "cancelled api=${Build.VERSION.SDK_INT} recognitionsStarted=${stages.count { it == OcrExtractionStage.PAGE_RECOGNITION_STARTED }}")
+        assertNull(result)
+        assertEquals(1, stages.count { it == OcrExtractionStage.PAGE_RECOGNITION_STARTED })
+        assertFalse(stages.contains(OcrExtractionStage.PAGE_FAILED))
+        assertFalse(stages.contains(OcrExtractionStage.PDF_OPEN_FAILED))
+        assertFalse(stages.contains(OcrExtractionStage.EXTRACTION_DONE))
+
+        // The renderer and file descriptor were released: the same file extracts again in full.
+        val rerun = extract(file)
+        report("after-cancellation", rerun)
+        assertEquals(setOf(0, 1, 2), rerun.recognizedPages)
+        assertTrue(rerun.result.coverage.isComplete)
     }
 
     private fun markerFlags(result: OcrExtractionResult): Array<Pair<String, Boolean>> = arrayOf(
@@ -139,7 +193,9 @@ class OcrManagerBaselineInstrumentedTest {
         val recognitions: Int,
         val recognizedPages: Set<Int>,
         val millis: Long
-    )
+    ) {
+        val outcomes: List<OcrPageOutcome> = result.coverage.pages.map { it.outcome }
+    }
 
     private fun extract(file: File): Run {
         val events = mutableListOf<OcrExtractionEvent>()
@@ -163,13 +219,14 @@ class OcrManagerBaselineInstrumentedTest {
     }
 
     private fun report(name: String, run: Run, vararg flags: Pair<String, Boolean>) {
-        val result = run.result
+        val coverage = run.result.coverage
         Log.i(
             Tag,
-            "$name api=${Build.VERSION.SDK_INT} source=${result.source} " +
-                "fallback=${result.sourceReport.fallbackReason} " +
-                "pages=${result.pageCount}/${result.documentPageCount} truncated=${result.wasTruncated} " +
-                "successful=${result.successfulPages} failed=${result.failedPages} " +
+            "$name api=${Build.VERSION.SDK_INT} source=${run.result.source} " +
+                "pages=${coverage.totalPages} native=${coverage.nativeTextPageCount} " +
+                "ocrAttempted=${coverage.bitmapOcrAttemptedPageCount} " +
+                "noText=${run.outcomes.count { it == OcrPageOutcome.OCR_NO_TEXT }} " +
+                "failed=${coverage.failedPageIndices.size} skipped=${coverage.skippedPageIndices.size} " +
                 "recognitions=${run.recognitions} recognizedPages=${run.recognizedPages.sorted()} " +
                 "ms=${run.millis} " + flags.joinToString(" ") { "${it.first}=${it.second}" }
         )
@@ -225,7 +282,7 @@ class OcrManagerBaselineInstrumentedTest {
     /**
      * One page written by hand: two visible Helvetica lines, the marker drawn with text render
      * mode 3 (invisible), and a line in a Helvetica declared as MacRomanEncoding whose bytes are
-     * Latin-1 umlauts. An optional blank second page sends the document to bitmap OCR.
+     * Latin-1 umlauts. An optional blank second page has no text layer.
      */
     private fun handcraftedPdf(withBlankSecondPage: Boolean): File {
         val content = buildString {
@@ -265,10 +322,10 @@ class OcrManagerBaselineInstrumentedTest {
     private fun latin1(code: Int): String = code.toChar().toString()
 
     private fun newFile(): File =
-        File.createTempFile("ocr-baseline-", ".pdf", context.cacheDir).also { files += it }
+        File.createTempFile("ocr-coverage-", ".pdf", context.cacheDir).also { files += it }
 
     private companion object {
-        const val Tag = "OcrBaseline"
+        const val Tag = "OcrPageCoverage"
         const val NativeTextApi = 35
         const val PageWidth = 595
         const val PageHeight = 842

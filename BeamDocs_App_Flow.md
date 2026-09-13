@@ -345,12 +345,16 @@ bounded to 50 MB while copying into app storage; provider metadata cannot
 bypass that limit. Invalid files and partial oversized copies are deleted and
 surfaced as localized import/save errors. Signing keeps a separate 30-page
 safety cap.
-Bitmap OCR is not a rejection cap: a document longer than `MAX_OCR_PAGES`
-(40) is OCR'd for its first 40 pages instead of being rejected — the head of a
-document carries the text needed to name, categorize and find it — and the
-remaining pages are reported as not covered rather than failing the document.
-A page that errors mid-OCR no longer fails the whole document either; the text
-from the pages that succeeded is persisted as a normal DONE result.
+OCR selects a source per page (Slice 16c, 2026-09-13). A page whose own text
+layer passes triage keeps that text whatever its neighbours hold; only pages
+without usable native text go to bitmap OCR. Those pages share a budget of
+`MAX_OCR_PAGES` (40) distinct pages in document order; native pages never use
+it, and pages past it are recorded as skipped instead of rejecting the
+document. A page that errors mid-OCR is recorded as failed and the text of the
+other pages is persisted as a normal DONE result, with its page coverage in
+the canonical OCR artifact. An extraction without any text is FAILED when a
+page failed and NO_TEXT otherwise. A stopped worker is neither a failure nor a
+retry.
 
 Free users have every app feature and may create up to 60 committed documents.
 Pro users may create unlimited committed documents. A scan, import, signed copy
@@ -723,7 +727,9 @@ Primary action rules:
   time and reminder option only, without a note field
 - OCR action row -> persistent in-layout OCR panel with collapsed, half and
   expanded states, selectable text, copy/share and accessibility actions; no
-  manual OCR rerun (Project Memory supersedes, 2026-09-13)
+  manual OCR rerun (Project Memory supersedes, 2026-09-13). When the stored
+  coverage lists failed or skipped pages, the panel names them above the text;
+  unknown coverage of older artifacts shows nothing
 - overflow Open externally -> external PDF viewer via explicit user choice only
 - overflow Move to folder -> existing folder picker/create-move behavior
 - overflow Document information -> creation date, PDF type, file size when

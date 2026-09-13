@@ -2,10 +2,17 @@ package com.rafaelpaula.beamdocs.core.ocr
 
 object CanonicalOcrLayoutBuilder {
 
+    /**
+     * One canonical page per page that went through native text or bitmap OCR, keeping its original
+     * index and its own source. Skipped pages have no layout page; the coverage carries them.
+     */
     fun fromExtraction(extraction: OcrExtractionResult): CanonicalOcrLayout {
         val blocksByPage = extraction.blocks.groupBy { it.pageIndex }
-        val pages = (0 until extraction.pageCount).map { pageIndex ->
-            val source = extraction.source.name
+        val processedPages = extraction.coverage.pages.filter { it.outcome.pageSource != null }
+        val flatTextPageIndex = processedPages.firstOrNull()?.pageIndex
+        val pages = processedPages.map { pageCoverage ->
+            val pageIndex = pageCoverage.pageIndex
+            val source = requireNotNull(pageCoverage.outcome.pageSource).name
             val pageBlocks = blocksByPage[pageIndex]
                 ?.sortedBy { it.blockIndex }
                 ?.mapIndexed { orderIndex, block ->
@@ -15,11 +22,11 @@ object CanonicalOcrLayoutBuilder {
                         readingOrderIndex = orderIndex
                     )
                 }
-                ?: fallbackBlocksForPage(
-                    extraction = extraction,
-                    pageIndex = pageIndex,
-                    source = source
-                )
+                ?: if (pageIndex == flatTextPageIndex) {
+                    flatTextBlocks(extraction = extraction, pageIndex = pageIndex, source = source)
+                } else {
+                    emptyList()
+                }
 
             CanonicalOcrPage(
                 pageIndex = pageIndex,
@@ -34,7 +41,8 @@ object CanonicalOcrLayoutBuilder {
         return CanonicalOcrLayout(
             layoutVersion = CanonicalOcrLayoutContract.LAYOUT_VERSION,
             readingOrderVersion = CanonicalOcrLayoutContract.READING_ORDER_VERSION,
-            pages = pages
+            pages = pages,
+            coverage = extraction.coverage
         )
     }
 
@@ -68,12 +76,13 @@ object CanonicalOcrLayoutBuilder {
         )
     }
 
-    private fun fallbackBlocksForPage(
+    /** Text with no block structure has no page of its own; it stays on the first processed page. */
+    private fun flatTextBlocks(
         extraction: OcrExtractionResult,
         pageIndex: Int,
         source: String
     ): List<CanonicalOcrBlock> {
-        if (pageIndex != 0 || extraction.text.isBlank()) return emptyList()
+        if (extraction.text.isBlank()) return emptyList()
 
         return extraction.text
             .split(Regex("\\n\\s*\\n"))

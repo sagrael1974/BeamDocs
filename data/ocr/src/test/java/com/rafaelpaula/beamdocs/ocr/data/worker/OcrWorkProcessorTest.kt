@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionCoverage
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
@@ -11,6 +12,8 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionStage
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextBlock
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
+import com.rafaelpaula.beamdocs.core.ocr.OcrPageCoverage
+import com.rafaelpaula.beamdocs.core.ocr.OcrPageOutcome
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
@@ -55,6 +58,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 
@@ -90,9 +95,7 @@ class OcrWorkProcessorTest {
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
                 text = "Invoice\n\nTotal 123 PLN",
-                pageCount = 1,
-                successfulPages = 1,
-                failedPages = 0
+                coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_TEXT)
             )
         )
         val analyzer = FakeAnalyzer(
@@ -130,7 +133,7 @@ class OcrWorkProcessorTest {
         assertEquals("OCR", artifact.sourceKind)
         assertEquals("ML_KIT_TEXT_RECOGNITION_LATIN", artifact.engine)
         assertEquals(1, artifact.artifactVersion)
-        assertEquals(1, artifact.layoutVersion)
+        assertEquals(2, artifact.layoutVersion)
         assertEquals(1, artifact.readingOrderVersion)
         assertEquals(1, artifact.derivedTextVersion)
         assertEquals("Invoice\n\nTotal 123 PLN", artifact.extractedTextSnapshot)
@@ -182,9 +185,7 @@ class OcrWorkProcessorTest {
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
                 text = "Loose note with no reliable document type",
-                pageCount = 1,
-                successfulPages = 1,
-                failedPages = 0
+                coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_TEXT)
             )
         )
         val analyzer = FakeAnalyzer(
@@ -213,7 +214,7 @@ class OcrWorkProcessorTest {
     fun `process marks no text when extraction is blank`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(
-            result = OcrExtractionResult(text = "   ", pageCount = 1, successfulPages = 1, failedPages = 0)
+            result = OcrExtractionResult(text = "   ", coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_NO_TEXT))
         )
 
         val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
@@ -298,36 +299,87 @@ class OcrWorkProcessorTest {
     }
 
     @Test
-    fun `process persists usable text as success on partial page failure`() = runTest {
+    fun `process persists the pages that produced text and records their coverage`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val coverage = OcrExtractionCoverage(
+            totalPages = 4,
+            pages = listOf(
+                OcrPageCoverage(0, OcrPageOutcome.NATIVE_TEXT),
+                OcrPageCoverage(1, OcrPageOutcome.OCR_FAILED),
+                OcrPageCoverage(2, OcrPageOutcome.OCR_TEXT),
+                OcrPageCoverage(3, OcrPageOutcome.SKIPPED_BY_BUDGET)
+            )
+        )
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Page one text\n\nPage three text",
+                coverage = coverage,
+                blocks = listOf(
+                    textBlock(pageIndex = 0, text = "Page one text"),
+                    textBlock(pageIndex = 2, text = "Page three text")
+                )
+            )
+        )
+        val analyzer = FakeAnalyzer()
+
+        val outcome = processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        // Only PROCESSING is written; the document holds readable text from the pages that produced it.
+        assertEquals(
+            StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
+            repository.statusUpdates.single()
+        )
+        val update = requireNotNull(repository.successUpdate)
+        assertEquals("Page one text Page three text", update.text)
+        val artifact = requireNotNull(update.artifact)
+        assertEquals(DocumentOcrArtifactStatus.READY, artifact.status)
+        assertEquals("MIXED", artifact.sourceKind)
+        assertEquals("ANDROID_NATIVE_PDF_TEXT+ML_KIT_TEXT_RECOGNITION_LATIN", artifact.engine)
+        assertEquals("Page one text\n\nPage three text", artifact.extractedTextSnapshot)
+        val layout = CanonicalOcrLayoutCodec.decode(requireNotNull(artifact.layoutJson))
+        assertEquals(coverage, layout.coverage)
+        assertEquals(listOf(0, 1, 2), layout.pages.map { it.pageIndex })
+        assertEquals(listOf("NATIVE_PDF_TEXT", "OCR", "OCR"), layout.pages.map { it.source })
+        assertEquals(OcrTextSource.MIXED, analyzer.receivedDocumentText?.source)
+        val incomplete = repository.flowObserver.events.first { it.event == OcrFlowEvent.INCOMPLETE_COVERAGE }
+        assertEquals(
+            mapOf("pageCount" to "4", "failedPages" to "1", "skippedPages" to "1"),
+            incomplete.metadata
+        )
+        assertEquals(OcrFlowEvent.SUCCESS_WRITTEN, repository.flowObserver.events.last().event)
+    }
+
+    @Test
+    fun `process marks failed, not no text, when a page failed and no page produced text`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
-                text = "Page one text",
-                pageCount = 2,
-                successfulPages = 1,
-                failedPages = 1
+                text = "",
+                coverage = OcrExtractionCoverage(
+                    totalPages = 2,
+                    pages = listOf(
+                        OcrPageCoverage(0, OcrPageOutcome.OCR_NO_TEXT),
+                        OcrPageCoverage(1, OcrPageOutcome.OCR_FAILED)
+                    )
+                )
             )
         )
 
         val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
 
         assertEquals(OcrWorkOutcome.SUCCESS, outcome)
-        // Only PROCESSING is written; the document is NOT marked FAILED because it
-        // holds readable text from the pages that succeeded.
         assertEquals(
-            StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
-            repository.statusUpdates.single()
+            listOf(
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING),
+                StatusUpdate(DOCUMENT_ID, null, OcrStatus.FAILED)
+            ),
+            repository.statusUpdates
         )
-        val update = requireNotNull(repository.successUpdate)
-        assertEquals("Page one text", update.text)
-        assertEquals(DocumentOcrArtifactStatus.READY, update.artifact?.status)
-        // The partial failure is still recorded for observability, ahead of success.
-        val partial = repository.flowObserver.events.first { it.event == OcrFlowEvent.PARTIAL_FAILURE }
-        assertEquals(
-            mapOf("pageCount" to "2", "successfulPages" to "1", "failedPages" to "1"),
-            partial.metadata
-        )
-        assertEquals(OcrFlowEvent.SUCCESS_WRITTEN, repository.flowObserver.events.last().event)
+        assertNull(repository.successUpdate)
+        val last = repository.flowObserver.events.last()
+        assertEquals(OcrFlowEvent.EXTRACTION_FAILED, last.event)
+        assertEquals(mapOf("pageCount" to "2", "failedPages" to "1", "skippedPages" to "0"), last.metadata)
     }
 
     @Test
@@ -336,9 +388,7 @@ class OcrWorkProcessorTest {
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
                 text = "Readable text",
-                pageCount = 1,
-                successfulPages = 1,
-                failedPages = 0
+                coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_TEXT)
             )
         )
         val analyzer = FakeAnalyzer(error = IllegalStateException("analysis failed"))
@@ -393,9 +443,7 @@ class OcrWorkProcessorTest {
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
                 text = "Invoice text",
-                pageCount = 1,
-                successfulPages = 1,
-                failedPages = 0
+                coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_TEXT)
             ),
             extractionEvents = listOf(
                 OcrExtractionEvent(
@@ -457,9 +505,7 @@ class OcrWorkProcessorTest {
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
                 text = "Invoice\nTotal 123 PLN",
-                pageCount = 1,
-                successfulPages = 1,
-                failedPages = 0,
+                coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_TEXT),
                 blocks = listOf(
                     OcrExtractedTextBlock(
                         pageIndex = 0,
@@ -491,9 +537,7 @@ class OcrWorkProcessorTest {
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
                 text = "Invoice FV/123/2026\nSeller ACME Energy GmbH",
-                pageCount = 1,
-                successfulPages = 1,
-                failedPages = 0
+                coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_TEXT)
             )
         )
         val analyzer = FakeAnalyzer()
@@ -510,9 +554,7 @@ class OcrWorkProcessorTest {
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
                 text = "Rechnung\nVersicherung\nFinanzamt",
-                pageCount = 1,
-                successfulPages = 1,
-                failedPages = 0
+                coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_TEXT)
             )
         )
         val analyzer = FakeAnalyzer()
@@ -556,9 +598,7 @@ class OcrWorkProcessorTest {
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
                 text = "Readable text",
-                pageCount = 1,
-                successfulPages = 1,
-                failedPages = 0
+                coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_TEXT)
             )
         )
         val analyzer = FakeAnalyzer()
@@ -581,10 +621,7 @@ class OcrWorkProcessorTest {
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
                 text = "Invoice FV/123/2026\nSeller ACME Energy GmbH\nTotal due 123,45 EUR",
-                pageCount = 1,
-                successfulPages = 1,
-                failedPages = 0,
-                source = OcrExtractionSource.NATIVE_PDF_TEXT
+                coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.NATIVE_TEXT)
             )
         )
         val analyzer = FakeAnalyzer()
@@ -596,48 +633,86 @@ class OcrWorkProcessorTest {
         assertEquals("ANDROID_NATIVE_PDF_TEXT", repository.successUpdate?.artifact?.engine)
     }
 
-    // Baseline before Slice 16c: cancellation is caught like any other failure. These pin the
-    // current defect so 16c can prove the change; they are not the target contract.
+    // Cancellation is traced through the whole OCR flow (design plan §3, Slice 16c): a stopped
+    // worker writes neither success nor FAILED and asks for no retry.
 
     @Test
-    fun `baseline - cancellation during extraction is turned into a retry`() = runTest {
+    fun `cancellation during extraction propagates without a retry`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(error = CancellationException("worker stopped"))
 
-        val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
+        assertCancelled { processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0) }
 
-        assertEquals(OcrWorkOutcome.RETRY, outcome)
-        assertEquals(listOf(StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING)), repository.statusUpdates)
-        assertEquals(OcrFlowEvent.RETRY_SCHEDULED, repository.flowObserver.events.last().event)
+        assertStoppedWithoutOutcome(repository)
     }
 
     @Test
-    fun `baseline - cancellation during extraction on the last attempt writes FAILED`() = runTest {
+    fun `cancellation during extraction on the last attempt does not write FAILED`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(error = CancellationException("worker stopped"))
 
-        val outcome = processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 2)
+        assertCancelled { processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 2) }
 
-        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
-        assertEquals(StatusUpdate(DOCUMENT_ID, null, OcrStatus.FAILED), repository.statusUpdates.last())
-        assertEquals(OcrFlowEvent.FINAL_FAILURE_WRITTEN, repository.flowObserver.events.last().event)
+        assertStoppedWithoutOutcome(repository)
     }
 
     @Test
-    fun `baseline - cancellation during analysis writes FAILED with the extracted text`() = runTest {
+    fun `cancellation during analysis does not write FAILED with the extracted text`() = runTest {
         val repository = FakeDocumentsRepository()
-        val extractor = FakeOcrTextExtractor(
-            result = OcrExtractionResult(text = "Readable text", pageCount = 1, successfulPages = 1, failedPages = 0)
-        )
         val analyzer = FakeAnalyzer(error = CancellationException("worker stopped"))
 
-        val outcome = processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+        assertCancelled {
+            processor(repository, FakeOcrTextExtractor(), analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+        }
 
-        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
-        assertEquals(StatusUpdate(DOCUMENT_ID, "Readable text", OcrStatus.FAILED), repository.statusUpdates.last())
-        assertNull(repository.successUpdate)
-        assertEquals(OcrFlowEvent.ANALYSIS_FAILED, repository.flowObserver.events.last().event)
+        assertStoppedWithoutOutcome(repository)
     }
+
+    @Test
+    fun `cancellation during language detection is not treated as an unavailable detector`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val analyzer = FakeAnalyzer()
+
+        assertCancelled {
+            processor(
+                repository = repository,
+                extractor = FakeOcrTextExtractor(),
+                analyzer = analyzer,
+                languageDetector = FakeLanguageDetector(error = CancellationException("worker stopped"))
+            ).process(DOCUMENT_ID, runAttemptCount = 0)
+        }
+
+        assertStoppedWithoutOutcome(repository)
+        assertNull(analyzer.receivedDocumentText)
+    }
+
+    private suspend fun assertCancelled(block: suspend () -> Unit) {
+        try {
+            block()
+            fail("Expected the cancellation to propagate")
+        } catch (_: CancellationException) {
+        }
+    }
+
+    private fun assertStoppedWithoutOutcome(repository: FakeDocumentsRepository) {
+        assertEquals(listOf(StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING)), repository.statusUpdates)
+        assertNull(repository.successUpdate)
+        val outcomeEvents = setOf(
+            OcrFlowEvent.RETRY_SCHEDULED,
+            OcrFlowEvent.FINAL_FAILURE_WRITTEN,
+            OcrFlowEvent.ANALYSIS_FAILED,
+            OcrFlowEvent.EXTRACTION_FAILED,
+            OcrFlowEvent.NO_TEXT,
+            OcrFlowEvent.SUCCESS_WRITTEN
+        )
+        assertTrue(repository.flowObserver.events.none { it.event in outcomeEvents })
+    }
+
+    private fun textBlock(pageIndex: Int, text: String) = OcrExtractedTextBlock(
+        pageIndex = pageIndex,
+        blockIndex = 0,
+        lines = listOf(OcrExtractedTextLine(text, pageIndex = pageIndex, blockIndex = 0, lineIndex = 0))
+    )
 
     private fun processor(
         repository: FakeDocumentsRepository,
@@ -697,17 +772,14 @@ class OcrWorkProcessorTest {
     private class FakeOcrTextExtractor(
         private val result: OcrExtractionResult? = OcrExtractionResult(
             text = "Readable text",
-            pageCount = 1,
-            successfulPages = 1,
-            failedPages = 0
+            coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_TEXT)
         ),
         private val error: Exception? = null,
         private val extractionEvents: List<OcrExtractionEvent> = listOf(
             OcrExtractionEvent(
                 stage = OcrExtractionStage.EXTRACTION_DONE,
-                pageCount = result?.pageCount,
-                successfulPages = result?.successfulPages,
-                failedPages = result?.failedPages
+                pageCount = result?.coverage?.totalPages,
+                failedPages = result?.coverage?.failedPageIndices?.size
             )
         )
     ) : OcrTextExtractor {
