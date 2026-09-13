@@ -31,6 +31,9 @@ data class OcrTextLine(
 enum class OcrTextSource {
     OCR,
     NATIVE_PDF_TEXT,
+
+    /** Native PDF text on some pages, bitmap OCR on others. */
+    MIXED,
     MANUAL_FIXTURE
 }
 

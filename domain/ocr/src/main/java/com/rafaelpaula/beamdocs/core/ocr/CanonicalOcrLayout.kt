@@ -3,14 +3,27 @@ package com.rafaelpaula.beamdocs.core.ocr
 data class CanonicalOcrLayout(
     val layoutVersion: Int,
     val readingOrderVersion: Int,
-    val pages: List<CanonicalOcrPage>
+    val pages: List<CanonicalOcrPage>,
+    /**
+     * Per-page extraction outcome. Null means unknown: artifacts written before layout version 2
+     * carry none, and their coverage must not be read as complete.
+     */
+    val coverage: OcrExtractionCoverage? = null
 ) {
+    /**
+     * Pages without text (recognized as empty or failed) add no separator, so the snapshot, its hash
+     * and entity offsets match the text the viewer assembles from the same pages.
+     */
     val extractedTextSnapshot: String =
-        pages.joinToString(separator = "\n\n") { page ->
-            page.blocks.joinToString(separator = "\n\n") { block ->
-                block.lines.joinToString(separator = "\n") { it.text }
+        pages
+            .map { page ->
+                page.blocks.joinToString(separator = "\n\n") { block ->
+                    block.lines.joinToString(separator = "\n") { it.text }
+                }
             }
-        }.trim()
+            .filter { it.isNotEmpty() }
+            .joinToString(separator = "\n\n")
+            .trim()
 }
 
 data class CanonicalOcrPage(
@@ -56,7 +69,8 @@ data class CanonicalOcrPoint(
 )
 
 object CanonicalOcrLayoutContract {
-    const val LAYOUT_VERSION = 1
+    /** 2 adds per-page source and [CanonicalOcrLayout.coverage]; version 1 layouts still decode. */
+    const val LAYOUT_VERSION = 2
     const val READING_ORDER_VERSION = 1
     const val DERIVED_TEXT_VERSION = 1
     const val COORD_UNIT_UNKNOWN = "UNKNOWN"

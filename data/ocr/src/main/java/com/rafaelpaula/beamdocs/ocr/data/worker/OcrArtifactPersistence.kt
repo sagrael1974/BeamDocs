@@ -4,7 +4,7 @@ import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutContract
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayout
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
-import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
+import com.rafaelpaula.beamdocs.core.ocr.OcrDocumentSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrQualityScorer
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionSuggestionStatus
@@ -92,14 +92,16 @@ class OcrArtifactPersistence @Inject constructor(
         )
     }
 
-    private fun OcrExtractionSource.engineName(): String = when (this) {
-        OcrExtractionSource.OCR -> ENGINE_ML_KIT_LATIN
-        OcrExtractionSource.NATIVE_PDF_TEXT -> ENGINE_ANDROID_NATIVE_PDF_TEXT
+    private fun OcrDocumentSource.engineName(): String = when (this) {
+        OcrDocumentSource.OCR -> ENGINE_ML_KIT_LATIN
+        OcrDocumentSource.NATIVE_PDF_TEXT -> ENGINE_ANDROID_NATIVE_PDF_TEXT
+        OcrDocumentSource.MIXED -> "$ENGINE_ANDROID_NATIVE_PDF_TEXT+$ENGINE_ML_KIT_LATIN"
     }
 
-    private fun OcrExtractionSource.engineVersion(): String = when (this) {
-        OcrExtractionSource.OCR -> ENGINE_VERSION_ML_KIT_BUNDLED_LATIN
-        OcrExtractionSource.NATIVE_PDF_TEXT -> ENGINE_VERSION_ANDROID_PLATFORM
+    private fun OcrDocumentSource.engineVersion(): String = when (this) {
+        OcrDocumentSource.OCR -> ENGINE_VERSION_ML_KIT_BUNDLED_LATIN
+        OcrDocumentSource.NATIVE_PDF_TEXT -> ENGINE_VERSION_ANDROID_PLATFORM
+        OcrDocumentSource.MIXED -> "$ENGINE_VERSION_ANDROID_PLATFORM+$ENGINE_VERSION_ML_KIT_BUNDLED_LATIN"
     }
 
     private companion object {

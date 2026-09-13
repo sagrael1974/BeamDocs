@@ -244,6 +244,9 @@
     <string name="detail_meta_no_text">Kein Text</string>
     <string name="detail_ocr_show_recognized_text">Erkannten Text anzeigen</string>
     <string name="ocr_text_empty_body">Für dieses Dokument ist noch kein erkannter Text verfügbar.</string>
+    <string name="ocr_coverage_incomplete_title">Text ist unvollständig</string>
+    <string name="ocr_coverage_failed_pages">Seiten nicht lesbar: %1$s</string>
+    <string name="ocr_coverage_skipped_pages">Nicht erkannt, Seitenlimit erreicht: %1$s</string>
     <string name="detail_action_move_short">In Ordner verschieben</string>
     <string name="move_to_folder">In Ordner verschieben</string>
     <string name="documents_moved_to">Dokumente verschoben nach</string>

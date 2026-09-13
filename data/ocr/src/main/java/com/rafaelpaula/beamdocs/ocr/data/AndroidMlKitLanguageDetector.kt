@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguageConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -43,7 +44,8 @@ class AndroidMlKitLanguageDetector @Inject constructor(
                         confidenceBand = confidenceBand(language.confidence)
                     )
                 }
-        }.getOrElse {
+        }.getOrElse { error ->
+            if (error is CancellationException) throw error
             privacyLogger.debug(
                 SafeErrorCode.of("language_id_unavailable"),
                 PrivacyMetadata.of("source" to PrivacySafeString.safe(text.source.name))

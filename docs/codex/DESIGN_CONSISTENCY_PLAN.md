@@ -1110,6 +1110,10 @@ bitmap work obeys its budget, incomplete coverage survives persistence and is
 visible, old artifacts remain readable, and cancellation/failure contracts pass.
 Update Project Memory, App Flow and applicable privacy/artifact documentation.
 
+**Zaimplementowany 2026-09-13** na `codex/ocr-16c-page-coverage`; raport w §34.
+Bez migracji schematu. QA urządzeniowe świeżego importu (punkty 126–131) zdane
+2026-09-13.
+
 ### Slice 16d — detect suspect native encoding conservatively (pending)
 
 **Depends on:** 16c; do not enable this with whole-document fallback.
@@ -3922,3 +3926,122 @@ syntetyczne, log testu urządzeniowego zawiera tylko liczby i flagi.
   sprawdza strony i źródło, nie liczby rozpoznań.
 - Przypadek znaków A02 nie jest odtworzony; potrzebny byłby font z własnym
   kodowaniem glifów bez poprawnego `ToUnicode`, którego nie generujemy.
+
+## 34. Raport wykonania — Slice 16c (zachowanie stron i pokrycie), 2026-09-13
+
+Gałąź `codex/ocr-16c-page-coverage`, baza `main` `e1fc70bb`. Zakres z §3 16c i
+listy kontraktów z §33; bez migracji Room i bez nowych kolumn.
+
+### Wykonano
+
+- [x] `OcrSourceTriagePolicy`: decyzja per strona; odrzucona strona wysyła do OCR
+  tylko siebie; minimum dokumentu (80 znaków / 8 słów) usunięte z triage razem z
+  `NATIVE_TEXT_DOCUMENT_TOO_SHORT`. `selectedSource` raportu to
+  `NATIVE_PDF_TEXT`/`OCR`/`MIXED`.
+- [x] `OcrPagePlanner` (`:domain:ocr`): budżet 40 różnych stron OCR bitmapy w
+  kolejności dokumentu; strony natywne go nie zużywają, reszta
+  `SKIPPED_BY_BUDGET`; ponowienia strony w tym samym slocie.
+- [x] `OcrPageAssembler` (`:data:ocr`, wydzielony z `OcrManager`, testowalny na
+  JVM): jeden wynik w oryginalnej kolejności stron, jedno źródło na stronę;
+  błąd strony → `OCR_FAILED` bez utraty innych stron i bez użycia odrzuconego
+  tekstu natywnego; anulowanie nie jest błędem strony.
+- [x] `OcrExtractionResult`: `coverage: OcrExtractionCoverage` (natywny tekst,
+  tekst OCR, OCR bez tekstu, błąd, pominięta) zamiast `pageCount`/
+  `documentPageCount`/`successfulPages`/`failedPages`/`wasTruncated`; nieużywany
+  `sourceReport` usunięty z wyniku. Źródło dokumentu `OcrDocumentSource`
+  (`sourceKind` artefaktu `MIXED`, silnik `ANDROID_NATIVE_PDF_TEXT+ML_KIT_…`),
+  `OcrTextSource.MIXED` dla Smart (bez bonusu natywnego, jak dotąd dla takich
+  dokumentów).
+- [x] Układ kanoniczny v2: strony z własnym indeksem i źródłem, strony pominięte
+  tylko w `coverage`; kodek zapisuje `coverage`, v1 bez niej dekoduje się z
+  pokryciem nieznanym (`null`), niespójne pokrycie też jako nieznane.
+- [x] Wada znaleziona testem, poprawiona: strona bez tekstu dodawała pusty
+  separator do `extractedTextSnapshot`, więc snapshot, jego hash i offsety encji
+  różniły się od tekstu przeglądarki.
+- [x] `OcrWorkProcessor`: brak tekstu + błąd strony → `FAILED`, bez błędu →
+  `NO_TEXT`; częściowy tekst → zwykłe `DONE` z pokryciem i zdarzeniem
+  `INCOMPLETE_COVERAGE` (zastępuje `PARTIAL_FAILURE`, liczniki bez tekstu).
+- [x] Anulowanie przepuszczane w `OcrManager` (zewnętrzny `catch`, ekstrakcja
+  natywna, ponowienie high-res), `OcrPageAssembler`, `OcrWorkProcessor` (analiza i
+  zewnętrzny `catch`), `OcrDocumentAnalysis` i `AndroidMlKitLanguageDetector`
+  (dwa `runCatching` wokół wykrywania języka, nieujęte w liście z §33).
+- [x] Panel OCR w Detail: `OcrCoverageNotice` (`:ui:document-contract`) pokazuje
+  „Tekst jest niepełny” i numery stron nieodczytanych/pominiętych jako zakresy
+  („3, 7–9”, „41–80”), tylko przy `DONE` i znanym, niepełnym pokryciu. Trzy klucze
+  `ocr_coverage_*` w 8 locale.
+- [x] `NativePdfTextPolicy` usunięty (brak wywołań w `main`/`test`/`androidTest`);
+  jego przypadki w `OcrSourceTriagePolicyTest`. Testy bazowe 16b odwrócone:
+  `OcrSourceTriageBaselineTest` → `OcrSourceTriagePolicyTest`,
+  `OcrManagerBaselineInstrumentedTest` → `OcrManagerPageCoverageInstrumentedTest`,
+  trzy `baseline - cancellation …` → kontrakt anulowania.
+- [x] Dokumentacja: `BeamDocs_Project_Memory.md` (supersedes Slice 04 i limitu
+  pierwszych 40 stron), `BeamDocs_App_Flow.md`,
+  `BeamDocs_Security_Privacy_Architecture.md`.
+
+Nie ruszone: `PdfProcessingPolicy` (50 MB / 150 stron / `MAX_OCR_PAGES = 40`),
+progi stron triage, `OcrQualityScorer`, retry WorkManagera i ponowienia
+high-res/preprocessingu, harmonogram OCR, schemat Room, zapis transakcyjny
+`updateOcrSuccessWithArtifact`, wyszukiwanie, reguły Smart, istniejące artefakty.
+
+### Weryfikacja
+
+- PASS (JUnit XML): `:data:ocr:testDebugUnitTest` 87/87 (`OcrPagePlannerTest` 8,
+  `OcrPageAssemblerTest` 8 z przypadkami 80 stron/strona 59, 80-stronicowy skan,
+  tekst i encje za pominiętą stroną przez zapisany układ; `OcrSourceTriagePolicyTest`
+  11; `CanonicalOcrLayoutCodecTest` 8 z fixturem v1; `OcrWorkProcessorTest` 23),
+  `:ui:document-contract` `OcrCoverageNoticeTest` 4/4, `TextCleanerTest` 3/3.
+- Czerwony dowód: po przywróceniu starych `catch` w `OcrWorkProcessor` i
+  `OcrDocumentAnalysis` (pliki z kopii, hash przed/po zgodny) 4/23 FAILED —
+  dokładnie cztery testy anulowania. Poprawkę snapshotu pokazał czerwony
+  `OcrWorkProcessorTest` przed zmianą.
+- PASS na A065 (Android 16 / API 36): `OcrManagerPageCoverageInstrumentedTest`
+  7/7, `DetailOcrCoverageNoticeInstrumentedTest` 32/32 (8 języków × 1×/2× ×
+  niepełne/nieznane pokrycie; żadna linia notki nie ucięta).
+
+| Przypadek (API 36) | 16b: źródło, rozpoznania, czas | 16c: źródło, strony OCR, rozpoznania, czas |
+| --- | --- | --- |
+| tekst, pusta, tekst | OCR, 6, 779 ms | MIXED, [1], 4, 612 ms |
+| tekst + skan | OCR, 2, 365 ms | MIXED, [1], 1, 162 ms |
+| pusta + 40 z tekstem | OCR 0–39, 43, 5353 ms, strona 41 utracona | MIXED, [0], 4, 580 ms, strona 41 jest |
+| ręczny PDF + pusta | OCR, 5, 733 ms | MIXED, [1], 4, 684 ms (znacznik z warstwy tekstu zostaje — 16d) |
+| anulowanie przy 1. rozpoznaniu | — | brak wyniku, 0 `PAGE_FAILED`, ponowny odczyt pliku 3/3 |
+
+- PASS po ostatniej zmianie kodu: `codex_check.ps1 -Mode kotlin` (25 zadań
+  `compileDebugAndroidTestKotlin`; JUnit XML m.in. `:ui:document-contract` 93/93,
+  `:feature:document` 310/310, `:app` 258/258), `-Mode ui` i `-Mode docs`, exit 0;
+  `git diff --check` czysty; `:app:installDebug` na A065.
+
+### Ryzyka
+
+- Dokument z pustą stroną obok tekstu ma teraz tekst natywny zamiast OCR całości;
+  tekst warstwy PDF (w tym niewidoczne znaczniki i błędne kodowanie z A02) trafia
+  do wyniku częściej niż przed 16c. Wykrywanie podejrzanego kodowania to 16d.
+- Krótki dokument natywny nie jest już przepuszczany przez OCR; o użyteczności
+  dla Smart decydują jego reguły (bez zmian w tym slice).
+- Wynik bez tekstu przy błędzie strony to teraz `FAILED`, nie `NO_TEXT`.
+- Po anulowaniu dokument zostaje w `PROCESSING` do następnego uruchomienia pracy
+  przez WorkManagera.
+- Szczytowe zużycie pamięci nie było mierzone; przetwarzanie stron pozostaje
+  szeregowe, a limity bitmap bez zmian. Ścieżka bez natywnego tekstu (API < 35)
+  sprawdzona tylko na JVM.
+- Teksty es/fr/it/nl/pt bez korekty native speakera; czytnik ekranu może różnie
+  czytać półpauzę w „41–80”.
+
+### QA urządzeniowe — zdane 2026-09-13
+
+Potwierdzenie Rafaela: QA zdane, panel OCR po świeżym imporcie pokazuje notkę.
+
+Na buildzie z `:app:installDebug`; plik `Download/ocr16c-qa-41-scanned.pdf`
+(41 stron obrazu, syntetyczny) jest już na telefonie:
+
+126. Świeży import tego PDF-a: OCR kończy się gotowym tekstem; w panelu OCR notka
+     „Tekst jest niepełny” / „Nierozpoznane, osiągnięto limit stron: 41”.
+127. Tekst stron 1–40 w panelu, kopiowaniu i udostępnianiu; wyszukiwanie po
+     „Seite 40” znajduje dokument.
+128. PL i DE przy systemowej czcionce 200 %: notka w całości, tekst pod nią się
+     przewija, pasek akcji bez zmian.
+129. Świeży import zwykłego PDF-a z tekstem: brak notki, OCR tak szybki jak dotąd
+     lub szybszy.
+130. Dokument sprzed 16c z rozpoznanym tekstem: panel bez notki, tekst bez zmian.
+131. Import PDF-a z pustą stroną między stronami z tekstem (jeśli dostępny): brak
+     notki, tekst obu stron w panelu.

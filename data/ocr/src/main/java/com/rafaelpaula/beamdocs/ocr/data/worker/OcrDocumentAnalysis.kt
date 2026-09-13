@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligen
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrStructuralSegmenter
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -34,7 +35,8 @@ class OcrDocumentAnalysis @Inject constructor(
         val namingMode = settingsRepository.documentNamingModeFlow.first()
         val nameLanguage = DocumentNameLanguageResolver.resolve(settingsRepository.languageFlow.first())
         val detectedLanguage = runCatching { languageDetector.detect(documentText) }
-            .getOrElse {
+            .getOrElse { error ->
+                if (error is CancellationException) throw error
                 onLanguageDetectionFailure()
                 null
             }

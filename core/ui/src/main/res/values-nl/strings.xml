@@ -269,6 +269,9 @@
     <string name="detail_meta_no_text">Geen tekst</string>
     <string name="detail_ocr_show_recognized_text">Herkende tekst tonen</string>
     <string name="ocr_text_empty_body">Er is nog geen herkende tekst beschikbaar voor dit document.</string>
+    <string name="ocr_coverage_incomplete_title">Tekst is onvolledig</string>
+    <string name="ocr_coverage_failed_pages">Pagina’s niet leesbaar: %1$s</string>
+    <string name="ocr_coverage_skipped_pages">Niet herkend, paginalimiet bereikt: %1$s</string>
     <string name="detail_action_move_short">Naar map verplaatsen</string>
     <string name="move_to_folder">Naar map verplaatsen</string>
     <string name="privacy">Privacy</string>

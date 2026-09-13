@@ -156,6 +156,16 @@ private fun DocumentTextPanel(
                 palette = palette
             )
 
+            if (content.ocrStatus == OcrStatus.DONE) {
+                layoutData.coverageNotice?.let { notice ->
+                    OcrCoverageNoticeView(
+                        notice = notice,
+                        palette = palette,
+                        modifier = Modifier.padding(horizontal = BeamUi.space20)
+                    )
+                }
+            }
+
             OcrRecognizedTextSurface(
                 layoutData = layoutData,
                 modifier = Modifier
@@ -462,13 +472,16 @@ private fun rememberOcrLayoutData(
 ): OcrLayoutData {
     val entityReader = remember { OcrTextEntityReader.default() }
     val fallbackReadResult = remember(text, entityReader) { entityReader.read(text) }
-    val layout = remember(layoutJson, fallbackReadResult.layout) {
-        layoutJson
-            ?.let { json -> runCatching { CanonicalOcrLayoutCodec.decode(json) }.getOrNull() }
-            ?.let { canonical -> CanonicalOcrTextLayoutMapper.toLayout(canonical) }
+    val canonical = remember(layoutJson) {
+        layoutJson?.let { json -> runCatching { CanonicalOcrLayoutCodec.decode(json) }.getOrNull() }
+    }
+    val layout = remember(canonical, fallbackReadResult.layout) {
+        canonical
+            ?.let { CanonicalOcrTextLayoutMapper.toLayout(it) }
             ?.takeIf { it.blocks.isNotEmpty() && it.plainText.isNotBlank() }
             ?: fallbackReadResult.layout
     }
+    val coverageNotice = remember(canonical) { OcrCoverageNotice.from(canonical?.coverage) }
     val entitySpans = remember(layout.plainText, entityReader) {
         entityReader.read(layout.plainText).entities
     }
@@ -488,7 +501,8 @@ private fun rememberOcrLayoutData(
         plainText = layout.plainText,
         readableBlocks = readableBlocks,
         entitySpans = entitySpans,
-        wordCountText = wordCountText
+        wordCountText = wordCountText,
+        coverageNotice = coverageNotice
     )
 }
 
@@ -513,7 +527,8 @@ private data class OcrLayoutData(
     val plainText: String,
     val readableBlocks: List<OcrTextBlock>,
     val entitySpans: List<OcrTextEntitySpan>,
-    val wordCountText: String
+    val wordCountText: String,
+    val coverageNotice: OcrCoverageNotice?
 )
 
 fun buildHighlightedBlockText(
