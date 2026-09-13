@@ -3,8 +3,6 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
@@ -13,8 +11,8 @@ import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import javax.inject.Inject
 
 /**
- * The actions that change one opened document: its favorite flag, its name, its type, its OCR
- * retry, its A4 copy and its deletion.
+ * The actions that change one opened document: its favorite flag, its name, its type, its A4 copy
+ * and its deletion.
  *
  * Renaming and changing the type also feed correction memory, which is
  * [DocumentSmartOrganizationCommands]' decision, not this one — a correction is recorded only after
@@ -25,7 +23,6 @@ import javax.inject.Inject
 class DocumentDetailDocumentActions @Inject constructor(
     private val repository: DocumentsRepository,
     private val smartOrganization: DocumentSmartOrganizationCommands,
-    private val ocrScheduler: OcrScheduler,
     private val pdfCommands: DocumentPdfCommands,
     private val deleteDocument: DeleteDocumentUseCase,
     private val errorTracker: ErrorTracker
@@ -82,17 +79,6 @@ class DocumentDetailDocumentActions @Inject constructor(
         } catch (e: Exception) {
             errorTracker.logNonFatal(e, "change_document_type_failed")
             events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
-        }
-    }
-
-    suspend fun retryOcr(events: DocumentDetailEventEmitter, doc: DocumentDetailUiModel) {
-        try {
-            repository.updateOcrStatus(doc.id, null, OcrStatus.PENDING)
-            ocrScheduler.enqueue(doc.id)
-        } catch (e: Exception) {
-            errorTracker.logNonFatal(e, "detail_ocr_retry_enqueue_failed")
-            repository.updateOcrStatus(doc.id, null, OcrStatus.FAILED)
-            events.send(DocumentDetailEvent.ShowError(R.string.ocr_status_failed))
         }
     }
 

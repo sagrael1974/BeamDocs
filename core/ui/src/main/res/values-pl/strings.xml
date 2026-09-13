@@ -99,9 +99,8 @@
     <string name="ocr_status_none_body">Tekst nie został jeszcze wyodrębniony. Nadal możesz uporządkować i zapisać ten dokument.</string>
     <string name="ocr_status_pending_body">BeamDocs wyodrębni tekst w tle, żeby dokument łatwiej było później znaleźć.</string>
     <string name="ocr_status_processing_body">Rozpoznawanie tekstu działa lokalnie na tym urządzeniu.</string>
-    <string name="ocr_status_no_text_body">BeamDocs nie znalazł czytelnego tekstu. Możesz ponowić OCR albo uporządkować dokument ręcznie.</string>
-    <string name="ocr_status_failed_body">Nie udało się odczytać tekstu z tego skanu. Spróbuj ponownie uruchomić OCR albo kontynuuj ręcznie.</string>
-    <string name="ocr_retry">Ponów OCR</string>
+    <string name="ocr_status_no_text_body">BeamDocs nie znalazł czytelnego tekstu. Możesz uporządkować dokument ręcznie.</string>
+    <string name="ocr_status_failed_body">Nie udało się odczytać tekstu z tego skanu. Możesz kontynuować ręcznie.</string>
     <string name="retry">Spróbuj ponownie</string>
     <string name="back">Wróć</string>
 
@@ -243,8 +242,6 @@
     <string name="ocr_text_copy_all">Kopiuj cały tekst</string>
     <string name="document_text_panel_copy">Kopiuj</string>
     <string name="ocr_text_share_text">Udostępnij tekst</string>
-    <string name="ocr_text_more_actions">Więcej</string>
-    <string name="ocr_text_info">Informacje o OCR</string>
     <string name="ocr_text_copied">Tekst OCR skopiowany</string>
     <string name="ocr_text_title">Rozpoznany tekst</string>
     <string name="ocr_panel_expand">Rozwiń</string>

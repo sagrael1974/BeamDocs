@@ -158,10 +158,6 @@ class DocumentDetailViewModel @Inject constructor(
                 documentActions.changeDocumentType(eventEmitter, doc, action.documentType)
             }
 
-            is DocumentDetailAction.RetryOcr -> withDoc { doc ->
-                documentActions.retryOcr(eventEmitter, doc)
-            }
-
             is DocumentDetailAction.DeleteClick,
             is DocumentDetailAction.DeleteOrphanClick -> deleteDocument()
 

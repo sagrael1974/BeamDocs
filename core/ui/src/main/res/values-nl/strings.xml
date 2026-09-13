@@ -87,9 +87,8 @@
     <string name="ocr_status_none_body">Tekst is nog niet uitgelezen. Je kunt dit document toch organiseren en opslaan.</string>
     <string name="ocr_status_pending_body">BeamDocs haalt tekst op de achtergrond op, zodat je dit document later makkelijker vindt.</string>
     <string name="ocr_status_processing_body">Tekstherkenning draait lokaal op dit apparaat.</string>
-    <string name="ocr_status_no_text_body">BeamDocs heeft geen leesbare tekst gevonden. Je kunt OCR opnieuw proberen of dit document handmatig organiseren.</string>
-    <string name="ocr_status_failed_body">Tekstherkenning kon deze scan niet lezen. Probeer OCR opnieuw of ga handmatig verder.</string>
-    <string name="ocr_retry">OCR opnieuw proberen</string>
+    <string name="ocr_status_no_text_body">BeamDocs heeft geen leesbare tekst gevonden. Je kunt dit document handmatig organiseren.</string>
+    <string name="ocr_status_failed_body">Tekstherkenning kon deze scan niet lezen. Je kunt handmatig verdergaan.</string>
     <string name="confirm">Bevestigen</string>
     <string name="retry">Opnieuw proberen</string>
     <string name="back">Terug</string>
@@ -259,8 +258,6 @@
     <string name="ocr_text_copy_all">Alle tekst kopiëren</string>
     <string name="document_text_panel_copy">Kopiëren</string>
     <string name="ocr_text_share_text">Tekst delen</string>
-    <string name="ocr_text_more_actions">Meer</string>
-    <string name="ocr_text_info">OCR-informatie</string>
     <string name="ocr_text_copied">OCR-tekst gekopieerd</string>
     <string name="ocr_text_title">Herkende tekst</string>
     <string name="ocr_panel_expand">Uitvouwen</string>

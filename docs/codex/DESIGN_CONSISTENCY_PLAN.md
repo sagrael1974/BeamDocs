@@ -979,6 +979,10 @@ the toolbar button and the "more" menu row), `DetailOcrDock`,
 **Done when:** no user-facing manual OCR rerun remains, internal retry tests pass
 unchanged and no orphaned contract or resource is left.
 
+**Zaimplementowany 2026-09-13** na `codex/ocr-16a-remove-manual-retry`; raport w
+§32. Test urządzeniowy znalazł w tym samym pasku stałą wysokość, która ucinała
+etykiety przy 200 %; poprawione w slice. QA urządzeniowe (punkty 121–125) otwarte.
+
 ### Slice 16b — reproduce and characterize native-text defects (pending)
 
 **Depends on:** 16a. **Owners/files:** `OcrSourceTriagePolicyTest` (JVM rules over
@@ -3732,3 +3736,86 @@ Pełny smoke czterech operacji (punkt 116) pozostaje niepotwierdzony.
 
 `screen_off_timeout`: poprzednia wartość nie została zapisana przed zmianą na
 600000 ms, więc nie da się jej przywrócić automatycznie.
+
+## 32. Raport wykonania — Slice 16a (usunięcie ręcznego „Ponów OCR”), 2026-09-13
+
+Gałąź `codex/ocr-16a-remove-manual-retry`, baza `c1c25718` (korekta planu OCR na
+`codex/ocr-triage-plan-correction`). Decyzja produktowa Rafaela z 2026-09-13;
+zakres slice'u zatwierdzony razem z korektą planu.
+
+### Stan zastany
+
+- Panel OCR w Detail miał pasek „Kopiuj cały tekst”, „Udostępnij tekst” i
+  „Więcej”. Menu „Więcej” zawierało „Ponów OCR” i wyłączony wiersz „Informacje o
+  OCR” bez akcji.
+- „Ponów OCR” ustawiał `PENDING` i kolejkował OCR (`DocumentDetailDocumentActions.retryOcr`).
+  `DocumentViewerEvent.RetryOcr` nie miał obsługi (`-> Unit`).
+- Teksty „brak tekstu” i „błąd OCR” namawiały do ponowienia OCR we wszystkich
+  8 językach.
+
+### Wykonano
+
+- [x] Usunięte: akcja w pasku i menu „Więcej”, `OcrTextViewerActions.canRetryOcr`/
+  `onRetryOcr`, `OcrTextViewerChrome.moreLabel`/`useMoreMenu`, parametr
+  `onRetryOcr` w `DetailOcrBottomPanel` i `DetailOcrPanelSlot`,
+  `DocumentDetailAction.RetryOcr` z obsługą w ViewModelu,
+  `DocumentDetailDocumentActions.retryOcr` razem z zależnością od `OcrScheduler`,
+  `DocumentViewerEvent.RetryOcr`, stan ładowania przycisku.
+- [x] Klucze `ocr_retry`, `ocr_text_info`, `ocr_text_more_actions` usunięte w 8
+  locale; `post_scan_action_more` i `ocr_status_failed` zostają (inni konsumenci).
+- [x] `ocr_status_no_text_body` i `ocr_status_failed_body` w 8 językach mówią, że
+  można kontynuować ręcznie, bez wezwania do ponowienia OCR.
+- [x] Wada znaleziona przez nowy test, poprawiona w slice: wiersz paska miał
+  stałą wysokość 70 dp (`height(bottomNavShellHeight)`), więc przy 200 % etykieta
+  „Kopiuj cały tekst” / „Gesamten Text kopieren” była ucięta w pionie. Teraz
+  `heightIn(min = …)` — pasek rośnie, tekst OCR nad nim ma `weight(1f)`.
+- [x] `DetailOcrPanelActionsInstrumentedTest` (PL/DE × 1×/2× × DONE/FAILED).
+- [x] Dokumentacja: plan §3 16a, `BeamDocs_Project_Memory.md`,
+  `BeamDocs_App_Flow.md`, `BeamDocs_UI_System.md`.
+
+Nie ruszone: `OcrWorkProcessor` i jego retry WorkManagera, ponowienia
+high-res/preprocessingu w `OcrManager`, `OcrScheduler` i pozostali jego
+wywołujący (zapis po skanie, A4, przywracanie, usuwanie), statusy OCR, treść
+panelu, arkusz Detail, podgląd PDF.
+
+### Weryfikacja
+
+- PASS na A065 (Android 16, pion): `DetailOcrPanelActionsInstrumentedTest` 16/16.
+- Testy czerwone bez poprawek (zmiany odłożone `git stash`, test z wymaganym przez
+  stary kod `onRetryOcr = {}`, pliki przywrócone, hash diffu i testu zgodny):
+  8/16 FAILED — przy 1× w PL i DE znaleziony węzeł „Więcej” / „Mehr”, przy 2×
+  etykieta ucięta (`height overflow true`). Przed poprawką wysokości, na kodzie
+  16a, czerwone były dokładnie 4 przypadki 2×.
+- Gałęzie wywołań: `grep` po `RetryOcr`, `retryOcr`, `ocr_retry`, `ocr_text_info`,
+  `ocr_text_more_actions`, `useMoreMenu`, `moreLabel`, `canRetryOcr` w `main`,
+  `test`, `androidTest` i zasobach — brak trafień. Ikony `Restore`, `Info`,
+  `MoreHorizontal` mają innych konsumentów.
+- PASS: `codex_check.ps1 -Mode kotlin` po ostatniej zmianie kodu (25 zadań
+  `compileDebugAndroidTestKotlin`, w tym `:feature:document`; wykonane
+  `:ui:document-contract:testDebugUnitTest` 89/89 i
+  `:feature:document:testDebugUnitTest` 310/310 według JUnit XML),
+  `-Mode ui` i `-Mode docs`, exit 0; `git diff --check` czysty.
+
+### Ryzyka
+
+- Dokument z `FAILED`/`NO_TEXT` nie ma już drogi do ponownego OCR z aplikacji —
+  to zamierzona decyzja produktowa; naprawa istniejących wyników wymaga osobnego
+  planu.
+- Nowe teksty es/fr/it/nl/pt nie były czytane przez native speakera.
+- Test sprawdza pasek w wyizolowanym panelu 360 × 640 dp, nie w pełnym ekranie
+  Detail z systemową czcionką — punkt QA 123.
+
+### QA urządzeniowe — otwarte
+
+Na buildzie z `:app:installDebug`:
+
+121. Detail dokumentu z rozpoznanym tekstem › panel OCR (połowa i pełny): w pasku
+     tylko „Kopiuj cały tekst” i „Udostępnij tekst”, bez „Więcej” i „Ponów OCR”.
+122. „Kopiuj cały tekst” pokazuje komunikat i wkleja tekst; „Udostępnij tekst”
+     otwiera systemowy arkusz.
+123. Systemowa czcionka 200 %, PL i DE: etykiety paska całe, pasek wyższy, tekst
+     nad nim przewija się, przeciąganie i Back zwijają panel.
+124. Dokument z `FAILED` albo `NO_TEXT` (jeśli jest): komunikat bez wezwania do
+     ponowienia OCR.
+125. Świeży import testowego PDF: OCR startuje sam w tle i kończy się statusem
+     gotowym — automatyczne OCR bez zmian.

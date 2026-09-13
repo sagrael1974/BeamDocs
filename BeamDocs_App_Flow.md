@@ -722,7 +722,8 @@ Primary action rules:
 - Reminder -> add/edit/delete one local due date; v1 stores date, notification
   time and reminder option only, without a note field
 - OCR action row -> persistent in-layout OCR panel with collapsed, half and
-  expanded states, selectable text, copy/share/retry and accessibility actions
+  expanded states, selectable text, copy/share and accessibility actions; no
+  manual OCR rerun (Project Memory supersedes, 2026-09-13)
 - overflow Open externally -> external PDF viewer via explicit user choice only
 - overflow Move to folder -> existing folder picker/create-move behavior
 - overflow Document information -> creation date, PDF type, file size when

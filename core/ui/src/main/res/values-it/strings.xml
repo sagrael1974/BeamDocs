@@ -87,9 +87,8 @@
     <string name="ocr_status_none_body">Il testo non è ancora stato estratto. Puoi comunque organizzare e salvare questo documento.</string>
     <string name="ocr_status_pending_body">BeamDocs estrarrà il testo in background per rendere il documento più facile da trovare.</string>
     <string name="ocr_status_processing_body">Il riconoscimento del testo è in esecuzione localmente su questo dispositivo.</string>
-    <string name="ocr_status_no_text_body">BeamDocs non ha trovato testo leggibile. Puoi riprovare l?OCR o organizzare il documento manualmente.</string>
-    <string name="ocr_status_failed_body">Il riconoscimento del testo non ha potuto leggere questa scansione. Riprova l?OCR o continua manualmente.</string>
-    <string name="ocr_retry">Riprova OCR</string>
+    <string name="ocr_status_no_text_body">BeamDocs non ha trovato testo leggibile. Puoi organizzare il documento manualmente.</string>
+    <string name="ocr_status_failed_body">Il riconoscimento del testo non ha potuto leggere questa scansione. Puoi continuare manualmente.</string>
     <string name="back">Indietro</string>
     <string name="confirm">Conferma</string>
     <string name="retry">Riprova</string>
@@ -259,8 +258,6 @@
     <string name="ocr_text_copy_all">Copia tutto il testo</string>
     <string name="document_text_panel_copy">Copia</string>
     <string name="ocr_text_share_text">Condividi testo</string>
-    <string name="ocr_text_more_actions">Altro</string>
-    <string name="ocr_text_info">Informazioni OCR</string>
     <string name="ocr_text_copied">Testo OCR copiato</string>
     <string name="ocr_text_title">Testo riconosciuto</string>
     <string name="ocr_panel_expand">Espandi</string>

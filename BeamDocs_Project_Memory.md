@@ -1362,9 +1362,12 @@ Document Detail:
   and canonical OCR block rhythm when available; OCR text is not part of the
   main Detail content. **Supersedes, 2026-09-13 (Rafael's confirmed decision):**
   do not expose or reintroduce a manual `Ponów OCR` action. Earlier references
-  to panel retry actions are superseded; existing code may still lag this
-  target. This does not remove WorkManager retries or internal high-resolution
-  recognition retries. Triage-fix QA uses a fresh import of a test PDF; existing
+  to panel retry actions are superseded. Slice 16a (2026-09-13) removed the
+  action, its Detail handling, the panel's "more" menu that held it and the
+  `ocr_retry`/`ocr_text_info`/`ocr_text_more_actions` strings; no-text/failed
+  copy no longer suggests rerunning OCR, and the panel toolbar row grows with
+  large text instead of clipping its labels. This does not remove WorkManager
+  retries or internal high-resolution recognition retries. Triage-fix QA uses a fresh import of a test PDF; existing
   stored OCR results stay unchanged without a separately approved repair plan.
 - The Detail action row uses equal action footprints. Share is the default
   emphasized action through color, stronger label weight and subtle filled
