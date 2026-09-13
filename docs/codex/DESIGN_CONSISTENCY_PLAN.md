@@ -940,7 +940,8 @@ reported honestly. A filter without evidence of what it removes is not a fix.
 **Zaimplementowany 2026-09-13** na `codex/ocr-16-output-parity`; raport w §36.
 Bez filtra i bez zmian producenta: żaden artefakt strukturalny nie jest
 rozpoznawalny w samym tekście, więc znaczniki i kolejność kolumn zostają jako
-ograniczenie źródła/platformy. QA urządzeniowe (punkty 137–140) otwarte.
+ograniczenie źródła/platformy. QA urządzeniowe (punkty 137–140) zdane
+2026-09-13.
 
 ### OCR delivery revision — 2026-09-13
 
@@ -4232,7 +4233,10 @@ bez zmian producenta OCR, artefaktów, schematu, wyszukiwania, Smart i stringów
 - Zaznaczenie przez kilka bloków Compose łączy je `\n`, „Kopiuj wszystko” —
   `\n\n`; różni się tylko separator, słowa nie są sklejane.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-13
+
+Potwierdzenie Rafaela: QA ok. Merge bez CI GitHuba (limit minut Actions); CI do
+uruchomienia później.
 
 Na buildzie z `:app:installDebug`:
 
