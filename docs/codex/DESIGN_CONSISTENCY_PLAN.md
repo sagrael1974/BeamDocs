@@ -1061,7 +1061,7 @@ collapsed summary also names a lost folder and a pending first full copy, the
 disclosure is one shared component with neutral keys and an unchanged welcome,
 and the 200 % checks cover cut text and reachable actions in PL/DE. Implemented
 on `codex/design-backup-disclosure`; report in §31. Device QA (points 113–120)
-open. Localization keys are a protected area.
+passed 2026-09-13. Localization keys are a protected area.
 
 **Owners:** `BackupSettingsScreen.BackupSettingsContent`, `content/BackupSections`,
 `BackupSectionComponents`; read existing binding/state, do not replace it.
@@ -3388,7 +3388,12 @@ model danych, treść tekstów.
 - Tłumaczenia es/fr/it/nl/pt (w tym nowego statusu) nie były czytane przez
   native speakera; ich układ przy 200 % jest sprawdzony testem.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-13
+
+Rafael sprawdził punkty 113–120 na A065 (Android 16) na buildzie z kodem
+`a751af69` (status utraconego folderu, podpis do 5 linii) zainstalowanym przez
+`:app:installDebug` i zgłosił: „QA zdane”. Obejmuje to smoke czterech operacji
+z punktu 116.
 
 113. Ustawienia › Dane i backup, świeże wejście: „Backup BeamDocs” w całości,
      „Zaawansowane / Kopie PDF do folderu” zwinięte, z opisem i statusem
