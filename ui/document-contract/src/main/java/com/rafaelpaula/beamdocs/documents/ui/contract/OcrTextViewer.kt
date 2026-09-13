@@ -46,15 +46,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextBlock
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
-import com.rafaelpaula.beamdocs.documents.domain.ocr.formatting.CanonicalOcrTextLayoutMapper
 
 /**
  * What the recognized-text viewer shows. Plain data: the caller resolves the
@@ -104,8 +101,9 @@ fun ocrTextViewerChrome(
 )
 
 /**
- * The recognized-text viewer as a sheet body. The only entry point: both the
- * Detail dock and the post-scan overlay host it inside their own sheet.
+ * The recognized-text viewer as a sheet body. The only entry point: the Detail
+ * dock hosts it inside its own sheet. What it renders, copies and shares is one
+ * [OcrViewerText].
  */
 @Composable
 fun OcrTextViewerSheetContent(
@@ -130,9 +128,11 @@ private fun DocumentTextPanel(
     modifier: Modifier = Modifier
 ) {
     val palette = postScanPalette()
-    val safeText = content.text.orEmpty()
-    val layoutData = rememberOcrLayoutData(safeText, content.layoutJson)
-    val substatus = ocrViewerSubstatus(content.ocrStatus, layoutData.wordCountText)
+    val viewerText = remember(content.text, content.layoutJson) {
+        OcrViewerText.prepare(text = content.text, layoutJson = content.layoutJson)
+    }
+    val wordCountText = pluralStringResource(R.plurals.ocr_word_count, viewerText.wordCount, viewerText.wordCount)
+    val substatus = ocrViewerSubstatus(content.ocrStatus, wordCountText)
     val isRefreshing = content.ocrStatus == OcrStatus.PENDING ||
         content.ocrStatus == OcrStatus.PROCESSING
 
@@ -157,7 +157,7 @@ private fun DocumentTextPanel(
             )
 
             if (content.ocrStatus == OcrStatus.DONE) {
-                layoutData.coverageNotice?.let { notice ->
+                viewerText.coverageNotice?.let { notice ->
                     OcrCoverageNoticeView(
                         notice = notice,
                         palette = palette,
@@ -167,7 +167,7 @@ private fun DocumentTextPanel(
             }
 
             OcrRecognizedTextSurface(
-                layoutData = layoutData,
+                viewerText = viewerText,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = BeamUi.space20)
@@ -184,7 +184,7 @@ private fun DocumentTextPanel(
         Spacer(modifier = Modifier.height(BeamUi.space20))
 
         DocumentTextActionToolbar(
-            plainText = layoutData.plainText,
+            plainText = viewerText.plainText,
             palette = palette,
             actions = actions,
             chrome = chrome,
@@ -331,7 +331,7 @@ private fun DocumentTextActionButton(
 
 @Composable
 private fun OcrRecognizedTextSurface(
-    layoutData: OcrLayoutData,
+    viewerText: OcrViewerText,
     modifier: Modifier,
     textColor: Color,
     highlightColor: Color,
@@ -341,7 +341,7 @@ private fun OcrRecognizedTextSurface(
     bodyNestedScrollConnection: NestedScrollConnection? = null
 ) {
     val contentAlpha by animateFloatAsState(
-        targetValue = if (isRefreshing && layoutData.readableBlocks.isNotEmpty()) 0.58f else 1f,
+        targetValue = if (isRefreshing && viewerText.readableBlocks.isNotEmpty()) 0.58f else 1f,
         label = "ocrTextRefreshAlpha"
     )
     val scrollState = rememberScrollState()
@@ -367,7 +367,7 @@ private fun OcrRecognizedTextSurface(
                     .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                if (layoutData.readableBlocks.isEmpty()) {
+                if (viewerText.readableBlocks.isEmpty()) {
                     Text(
                         text = ocrEmptyBodyForStatus(ocrStatus),
                         style = MaterialTheme.typography.bodyMedium,
@@ -379,10 +379,10 @@ private fun OcrRecognizedTextSurface(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
                         ) {
-                            layoutData.readableBlocks.forEach { block ->
+                            viewerText.readableBlocks.forEach { block ->
                                 OcrTextBlockView(
                                     block = block,
-                                    entitySpans = layoutData.entitySpans,
+                                    entitySpans = viewerText.entitySpans,
                                     textColor = textColor,
                                     highlightColor = highlightColor
                                 )
@@ -466,47 +466,6 @@ private fun OcrTextBlockView(
 }
 
 @Composable
-private fun rememberOcrLayoutData(
-    text: String,
-    layoutJson: String?
-): OcrLayoutData {
-    val entityReader = remember { OcrTextEntityReader.default() }
-    val fallbackReadResult = remember(text, entityReader) { entityReader.read(text) }
-    val canonical = remember(layoutJson) {
-        layoutJson?.let { json -> runCatching { CanonicalOcrLayoutCodec.decode(json) }.getOrNull() }
-    }
-    val layout = remember(canonical, fallbackReadResult.layout) {
-        canonical
-            ?.let { CanonicalOcrTextLayoutMapper.toLayout(it) }
-            ?.takeIf { it.blocks.isNotEmpty() && it.plainText.isNotBlank() }
-            ?: fallbackReadResult.layout
-    }
-    val coverageNotice = remember(canonical) { OcrCoverageNotice.from(canonical?.coverage) }
-    val entitySpans = remember(layout.plainText, entityReader) {
-        entityReader.read(layout.plainText).entities
-    }
-    val readableBlocks = remember(layout) {
-        layout.blocks.filter { block -> block.lines.any { it.text.isNotBlank() } }
-    }
-    val wordCount = remember(layout.plainText) {
-        layout.plainText
-            .trim()
-            .takeIf { it.isNotBlank() }
-            ?.split(Regex("\\s+"))
-            ?.size
-            ?: 0
-    }
-    val wordCountText = pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
-    return OcrLayoutData(
-        plainText = layout.plainText,
-        readableBlocks = readableBlocks,
-        entitySpans = entitySpans,
-        wordCountText = wordCountText,
-        coverageNotice = coverageNotice
-    )
-}
-
-@Composable
 private fun ocrViewerSubstatus(
     ocrStatus: OcrStatus?,
     wordCountText: String
@@ -522,14 +481,6 @@ private fun ocrViewerSubstatus(
     }
     return statusText ?: wordCountText
 }
-
-private data class OcrLayoutData(
-    val plainText: String,
-    val readableBlocks: List<OcrTextBlock>,
-    val entitySpans: List<OcrTextEntitySpan>,
-    val wordCountText: String,
-    val coverageNotice: OcrCoverageNotice?
-)
 
 fun buildHighlightedBlockText(
     block: OcrTextBlock,

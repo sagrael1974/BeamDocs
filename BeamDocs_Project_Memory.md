@@ -845,8 +845,8 @@ Current product decisions:
   confidence must never perform a silent rename, and `USER` or `SMART_APPLIED`
   names remain user-owned across tiers.
 - OCR text viewing from 2026-07-15 uses the persistent in-layout
-  `DocumentViewer` panel in Detail and the existing tall PostScan bottom sheet.
-  Copy/share/retry actions stay reachable in the recognized-text surface, text
+  `DocumentViewer` panel in Detail. Copy/share actions stay reachable in the
+  recognized-text surface (the manual retry was removed in Slice 16a), text
   remains selectable, and the viewer surface does not change OCR extraction,
   date parsing or Smart Naming behavior.
 - Receipt Smart Recognition guards from 2026-07-05 block receipt-like sales
@@ -1631,6 +1631,20 @@ Current Smart/OCR baseline:
   unread/skipped; the suspect native text is never used. No new strings,
   enum outcome, Room column or engine; `CONTROL::` markers are not stripped.
   Thresholds come from synthetic fixtures, not from the real A02 document.
+- **Slice 16 landed, 2026-09-13 (viewer text parity, A02 closure):**
+  `OcrViewerText.prepare` (`:ui:document-contract`, JVM-tested) is the one
+  text the recognized-text viewer renders, selects, copies and shares. The
+  canonical layout decides blocks and page order, stored flat text is the
+  fallback, and entity spans come from `OcrTextEntityReader.read(layout)` on
+  that exact layout. Nothing is filtered or rewritten. On-device
+  characterization (`OcrNativeTextShapeInstrumentedTest`, API 36):
+  `PdfRenderer` returns one text content per page with CRLF between lines and
+  no bounds, columns in content-stream order, two columns on one baseline
+  merged into one line, and soft hyphens as `-`; Polish/German letters are
+  exact. The A02 remainder is source/platform-bound: invisible `CONTROL::`
+  markers are text-layer content that cannot be told from literal text without
+  geometry or render mode, and column order cannot be rebuilt without bounds.
+  Both stay visible as extracted. No producer, storage, search or Smart change.
 - Slice 05 adds deterministic OCR quality scoring. `OcrQualityScorer` produces
   page-level score/band/reason metrics and an artifact-safe JSON quality
   summary with no raw OCR text. `OcrManager` now recognizes each OCR page once
