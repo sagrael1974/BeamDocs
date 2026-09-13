@@ -979,8 +979,10 @@ Current product decisions:
   `Kopie PDF do folderu` heading is a button with an expanded/collapsed state;
   its explanation that these are readable copies, not the library backup, shows
   in both states. Collapsed, the section still shows the automatic-copies status
-  in every case (no folder, access lost, first full copy still pending, on, off)
-  and the last copy when it is running, failed or completed with issues;
+  in every case (no folder, first full copy still pending, on, off, and a lost
+  folder, which says copies are not being made when they are switched on and
+  how to enable them when they are off) and the last copy when it is running,
+  failed or completed with issues;
   `autoCopiesStatus` and `pdfCopiesLastCopyAttention` own those rules. Every
   visit starts collapsed, recreation keeps the user's choice, and nothing the
   section reports opens it on its own - neither the settings arriving, a mirror

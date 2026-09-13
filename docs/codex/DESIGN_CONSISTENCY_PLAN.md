@@ -3379,12 +3379,14 @@ model danych, treść tekstów.
 ### Ryzyka
 
 - 1 px luzu w teście ucięcia przepuści ucięcie o jeden piksel.
-- Dotknięcie etykiety pod wierszem jest sprawdzone na drzewie semantyki, nie
-  palcem przy 200 % — punkt QA 119.
-- `backup_auto_access_lost_desc` („…aby włączyć”) przy włączonych
-  automatycznych kopiach brzmi, jakby były wyłączone — istniejąca treść, poza
-  zakresem.
-- es/fr/it/nl/pt przy 200 % niesprawdzone.
+- Dotknięcie etykiety pod wierszem jest sprawdzone dotykiem wstrzykniętym w test
+  Compose we wszystkich 8 językach (patrz „Kontrola po uwagach Rafaela”), nie
+  palcem na telefonie z systemową czcionką 200 % — punkt QA 119.
+- ~~`backup_auto_access_lost_desc` („…aby włączyć”) przy włączonych
+  automatycznych kopiach brzmi, jakby były wyłączone~~ — poprawione tego samego
+  dnia osobnym stanem i kluczem.
+- Tłumaczenia es/fr/it/nl/pt (w tym nowego statusu) nie były czytane przez
+  native speakera; ich układ przy 200 % jest sprawdzony testem.
 
 ### QA urządzeniowe — otwarte
 
@@ -3406,3 +3408,96 @@ model danych, treść tekstów.
      dotknięcie napisu „Wybierz ponownie” / „Zmień folder” pod wierszem otwiera
      wybór folderu.
 120. Jasny i ciemny motyw: nagłówek, strzałka i status czytelne.
+
+### Kontrola po uwagach Rafaela (2026-09-13)
+
+Zakres: kompletność kluczy w 8 językach, Backup zwinięty i rozwinięty przy
+200 % w każdym języku (ucięcia, przewijanie, rzeczywiste obszary dotyku,
+szczególnie „Wybierz ponownie”), wspólny nagłówek na powitaniu, mylący status
+utraconego dostępu, pozostałe użycia `GroupedSettingsRow`, powrót z systemowego
+pickera i ponowne wejście.
+
+Poprawione:
+
+- [x] Status utraconego folderu ma dwa stany: przy włączonych kopiach nowy klucz
+  `backup_auto_access_lost_enabled_desc` („Włączone, ale kopie nie są tworzone:
+  utracono dostęp do folderu. Wybierz folder ponownie.”) w 8 językach; przy
+  wyłączonych zostaje „…aby włączyć”. `AutoCopiesStatus.AccessLostWhileOn` /
+  `AccessLostWhileOff`; utrata folderu wyprzedza też niewykonaną pierwszą kopię.
+- [x] Nowy status nie mieścił się po rozwinięciu: wiersz przełącznika miał przy
+  200 % 3 linie podpisu z wielokropkiem, tekst potrzebuje 4 we wszystkich
+  językach poza angielskim. `BackupToggleRow` przekazuje `forceExpandedText`
+  (podpis do 5 linii); wspólny komponent bez zmian.
+
+Klucze (wszystkie 8 plików, CRLF bez wyjątków; `StringResourceContractTest`
+6/6, `CrossModuleStringOwnershipTest` 4/4): `settings_disclosure_expanded`,
+`settings_disclosure_collapsed` i `backup_auto_access_lost_enabled_desc` są w
+en, de, es, fr, it, nl, pl, pt; starych nazw `welcome_value_details_expanded/
+collapsed` nie ma w kodzie ani zasobach.
+
+Wyniki na A065 (pion przez cały przebieg, 19 próbek orientacji), 48/48:
+`SettingsDisclosureLargeTextInstrumentedTest` 24/24 (8 języków × Backup
+zwinięty, Backup rozwinięty, powitanie), `BackupSettingsScreenInstrumentedTest`
+9/9, `WelcomeValueScreenInstrumentedTest` 8/8,
+`GroupedSettingsRowInstrumentedTest` 7/7.
+
+Dotyk jest wstrzykiwany w środek widocznego napisu (pełne hit-testing Compose,
+nie akcja semantyki) i musi dać dokładnie jedno wywołanie właściwej funkcji.
+Wymiary to obszar dotyku kontrolki, do której napis należy. Przy 200 %:
+
+| Język | Zwinięte: teksty / ucięte | Koniec listy | „Wybierz ponownie” | Utwórz / Przywróć z kopii | Nagłówek PDF | Rozwinięte: teksty / ucięte | Wiersz auto-kopii | Kopie teraz / Przywróć PDF | Powitanie |
+|---|---|---|---|---|---|---|---|---|---|
+| en | 18 / 0 | cała notatka widoczna | 379 × 174 dp → folder | 339 × 53 / 339 × 53 | 347 × 48 | 20 / 0 | 379 × 229 | 339 × 90 / 339 × 90 | 371 × 48 |
+| de | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 90 | 347 × 48 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+| es | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 90 | 347 × 48 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+| fr | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 90 | 347 × 68 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+| it | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 90 | 347 × 48 | 20 / 0 | 379 × 266 | 339 × 53 / 339 × 90 | 371 × 48 |
+| nl | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 53 | 347 × 68 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+| pl | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 53 | 347 × 48 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+| pt | 18 / 0 | cała notatka widoczna | 379 × 174 → folder | 339 × 53 / 339 × 90 | 347 × 48 | 20 / 0 | 379 × 266 | 339 × 90 / 339 × 90 | 371 × 48 |
+
+W każdym języku: dotknięcie tytułu i statusu wiersza automatycznych kopii oraz
+przełącznika wywołuje jedną zmianę automatycznych kopii. Przełącznik rysuje się
+52 × 32 dp; dotyk w jego środku i 60 px (23 dp) nad i pod nim trafia w tę samą
+akcję (przełącznik albo wiersz). Nagłówek powitania: rola Button, stan w danym
+języku, dotyk napisu rozwija i zwija, Continue nie jest wywoływane.
+
+`GroupedSettingsRow` — wszystkie 7 wariantów wywołań (wiersze nawigacji,
+wartość, ikona zewnętrzna, przełącznik na końcu, etykieta i przełącznik nie na
+końcu, wiersz informacyjny) przy 1× i 2×: obszar kliknięcia to cały wiersz,
+każdy tekst go wywołuje; przełącznik na końcu nadal sam przejmuje dotyk (tytuł
+takiego wiersza nic nie robi — zachowanie sprzed slice'u); wiersz informacyjny
+nie ma celu dotyku.
+
+Dowód regresji: te same dwie klasy uruchomione na `SettingsGroupedRow.kt` z
+`ab69bc68` (plik przywrócony, hash zgodny). Czerwone są dokładnie oczekiwane
+przypadki: `aTrailingLabel_staysInsideTheTargetWhenItMovesBelowTheRow` i
+`aTrailingSwitchNotAtTheEnd_…` przy 2× (obszar kliknięcia kończył się na
+241,5 dp, wiersz na 296 i 301,7 dp) oraz 16 testów Backup, bo napis „Wybierz
+ponownie” nie należał do żadnej klikalnej kontrolki. Pozostałe 5 wariantów
+wiersza i 8 testów powitania przechodzi także na starym kodzie — główne
+Ustawienia zachowują się tak samo.
+
+Powrót z pickera i ponowne wejście: test z `NavHost` — rozwinięcie, aktywność
+`CREATED` → `RESUMED` (tak zachowuje się przykrycie systemowym pickerem),
+sekcja rozwinięta; `popBackStack` i ponowne `navigate`, sekcja zwinięta. Potwierdzone także w
+prawdziwej aplikacji na A065 (build z `:app:installDebug`, sterowanie przez adb,
+stan odczytany z `uiautomator dump`): Ustawienia › Daten & Backup — nowe
+wejście zwinięte ze statusem automatycznych kopii; po rozwinięciu „Aus Backup
+wiederherstellen” otwiera `documentsui` `PickActivity`, zamknięty dwoma Back
+(pierwszy zamyka panel pickera) — sekcja nadal rozwinięta; Back do Ustawień
+(widoczna „App-Sperre”) i ponowne wejście — zwinięta, status widoczny. Wybór
+folderu („Wybierz ponownie”) nie był otwierany na urządzeniu; ten sam cykl
+aktywności obejmuje test.
+
+Bramki po ostatniej zmianie kodu: `codex_check.ps1 -Mode kotlin` (25 zadań
+`compileDebugAndroidTestKotlin`, 25 `testDebugUnitTest`, 36 `test`), `-Mode ui`
+i `-Mode docs`, exit 0; `BackupPdfCopiesSummaryTest` 9/9, a na starym zachowaniu
+statusu (jeden stan utraconego folderu) 2 przypadki FAILED, plik przywrócony.
+
+Testy wywołań a pełne operacje: wszystkie powyższe testy potwierdzają, że
+dotknięcie wywołuje właściwą funkcję. Żaden nie tworzy ani nie przywraca backupu.
+Pełny smoke czterech operacji (punkt 116) pozostaje niepotwierdzony.
+
+`screen_off_timeout`: poprzednia wartość nie została zapisana przed zmianą na
+600000 ms, więc nie da się jej przywrócić automatycznie.
