@@ -1358,9 +1358,14 @@ Document Detail:
   requirement ideas are superseded by the current explicit `Podpisz` action.
 - External PDF preview is explicit-only through overflow `Open externally`;
   document taps and primary preview paths must stay inside BeamDocs.
-- The OCR action opens the in-layout OCR text panel with copy/share/retry
-  actions and canonical OCR block rhythm when available; OCR text is not part of
-  the main Detail content.
+- The OCR action opens the in-layout OCR text panel with copy/share actions
+  and canonical OCR block rhythm when available; OCR text is not part of the
+  main Detail content. **Supersedes, 2026-09-13 (Rafael's confirmed decision):**
+  do not expose or reintroduce a manual `Ponów OCR` action. Earlier references
+  to panel retry actions are superseded; existing code may still lag this
+  target. This does not remove WorkManager retries or internal high-resolution
+  recognition retries. Triage-fix QA uses a fresh import of a test PDF; existing
+  stored OCR results stay unchanged without a separately approved repair plan.
 - The Detail action row uses equal action footprints. Share is the default
   emphasized action through color, stronger label weight and subtle filled
   background rather than oversized width.
@@ -1578,6 +1583,18 @@ Current Smart/OCR baseline:
   `OcrFlowObserver` receives sanitized `SOURCE_TRIAGE_DONE` metadata such as
   selected source, fallback reason and native/OCR page counts. This is reporting
   only; no UI, Smart weighting, scorer or debug bundle behavior changed.
+- **2026-09-13 accepted OCR implementation target, pending (Design Consistency
+  16a–16d):** remove the manual OCR rerun action, characterize native-text
+  defects, then preserve accepted native
+  pages and OCR only rejected/unavailable pages, then enable evidence-backed
+  encoding triage. Supersedes whole-document fallback as the target: budget
+  40 distinct bitmap-OCR pages in document order, not the first 40 PDF pages;
+  retain other native pages with original indices. The whole-document minimum
+  never rejects accepted pages or reruns OCR. Persist mixed-source and
+  incomplete-coverage metadata compatibly and expose failed/skipped coverage.
+  Preserve original PDFs, internal retry bounds, local processing and historical
+  OCR results; no manual rerun, automatic migration or new engine. Current code
+  still uses whole-document fallback until these slices pass their gates.
 - Slice 05 adds deterministic OCR quality scoring. `OcrQualityScorer` produces
   page-level score/band/reason metrics and an artifact-safe JSON quality
   summary with no raw OCR text. `OcrManager` now recognizes each OCR page once

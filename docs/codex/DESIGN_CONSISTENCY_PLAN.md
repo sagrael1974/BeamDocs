@@ -2,6 +2,8 @@
 
 **Status:** revised implementation target; application changes not implemented.
 **Decision owner:** Rafael.
+**OCR revision:** 2026-09-13 — planned slices 16a–16d replace the single-rule
+triage proposal; implementation and device verification remain pending.
 **Written:** 2026-09-04, after a code-assisted review of two earlier drafts.
 **Revised:** 2026-09-06, following the screenshot/code audit and Rafael's explicit
 authorization to incorporate the recommendations and revise earlier decisions,
@@ -65,7 +67,9 @@ difference is never a reason to withdraw an approved decision.
 - Preserve save/discard outcomes, OCR scheduling, Smart decision/learning rules,
   signature placement and signed-copy behavior, reminder scheduling, privacy,
   permissions and legal entitlement checks. Bounded additions are explicit:
-  readable OCR presentation (16), access to existing signature drawing from
+  readable OCR presentation (16), removal of the manual OCR rerun action (16a),
+  page-aware OCR extraction/coverage and conservative native-text triage
+  (16b–16d), access to existing signature drawing from
   Settings (17), shorter welcome presentation (18), and progressive disclosure
   in backup settings (19). They do not authorize new engines, cloud processing,
   automatic renames, new billing gates or a new backup format.
@@ -235,7 +239,7 @@ into reports, fixtures, logs or external design services.
 | ID / priority | Observed evidence and code owner | Resolution / acceptance slice |
 | --- | --- | --- |
 | A01 High | `101334`: Smart strip replaces current name/folder; `PostScanReviewFormColumn.PostScanReviewScrollColumn` branches between strip and summary. | 5: current Save values always visible; accepting a suggestion remains explicit. |
-| A02 High | `101729`: technical-looking markers, damaged characters and weak reading order in OCR output; `OcrTextViewer.rememberOcrLayoutData`, `OcrTextEntityReader`, `CanonicalOcrTextLayoutMapper`. Origin is not yet diagnosed. | 16: reproduce both text paths; preserve legitimate content while fixing supported presentation defects; copy/share parity. |
+| A02 High | `101729`: technical-looking markers, damaged characters and weak reading order in OCR output; source-specific cause remains unverified. Whole-document native rejection and first-40-page OCR are confirmed in code. | 16b: reproduce; 16c: preserve pages and report coverage; 16d: conservative encoding triage; 16: presentation/copy/share parity. Do not close marker/order defects without evidence. |
 | A03 High | `101908`: icon-only shell; `BottomNavLabelPolicy.shouldShowBottomNavLabels` drops all labels when one does not fit; Scan has semantics but no visible name. | 1a: revised labelled shell, measured fallback and unchanged routing/acquisition behavior. |
 | A04 High | `100528`, `101908`: shortened date/name and wrapping status pills; `HomeDocumentCard.DocumentCardTextColumn`, `DocumentCardMeta`. | 7: two-line title at normal scale, complete dates, quieter metadata, preserved status meaning. |
 | A05 High | `100802`: faint empty-folder instruction; `DocumentsList.FilteredEmptyState` uses `onSurfaceVariant` at 0.7 alpha (about 3.1:1 on current light background). | 1: fix composited contrast; 9/10: verify empty/no-results guidance. |
@@ -916,8 +920,13 @@ then only the PDF text-extraction/serialization producer needed to reproduce A02
   recognition rules and background scheduling unchanged. If reproduction proves
   a storage/producer change is necessary, record the exact additional boundary
   and propose a separate scoped slice instead of quietly expanding this one.
-- Keep existing NONE/PENDING/PROCESSING/NO_TEXT/FAILED and retry behavior. Do not
-  add a quality score or claim "corrected" text without a supported signal.
+- Keep existing NONE/PENDING/PROCESSING/NO_TEXT/FAILED and internal worker retry
+  behavior. Rafael's 2026-09-13 confirmation supersedes the earlier requirement
+  to preserve a user-facing retry action: do not expose or reintroduce
+  `Ponów OCR`. QA uses a fresh test-PDF import, not manual reprocessing of a
+  stored document. Do not add a quality score or claim "corrected" text without
+  a supported signal. Slice 16a removes the existing action; slices 16b–16d own
+  producer-side investigation and changes.
 
 **Verification:** fixtures for canonical and fallback paths, legitimate lookalike
 text, DE/PL characters, multi-column/page boundaries, entity offsets and copy/share
@@ -927,6 +936,215 @@ private screenshot payloads in test fixtures or logs.
 **Done when:** the reproduced presentation defect is fixed without losing valid
 text, both output paths agree, and any remaining extraction-quality limitation is
 reported honestly. A filter without evidence of what it removes is not a fix.
+
+### OCR delivery revision — 2026-09-13
+
+Rafael accepted the direction and requested this plan update. The pending
+slices below replace the earlier single-step 16b proposal. They are implementation
+targets, not completed work. Order: **16a -> 16b -> 16c -> 16d**, followed by
+final verification of Slice 16 presentation/parity and A02. No manual `Ponów OCR`,
+automatic historical reprocessing, new OCR engine or cloud processing.
+
+**Code-review correction, 2026-09-13 (approved by Rafael):** the manual rerun
+action still exists in code and gets its own slice 16a. JVM tests cover rules
+over page-text lists; the `PdfRenderer -> ML Kit` path needs instrumentation,
+which `:data:ocr` does not have yet. Cancellation is traced through the whole
+OCR flow, not a fixed list of catch sites. The whole-document minimum never
+rejects accepted pages. `NativePdfTextPolicy` has no production caller.
+
+### Slice 16a — remove the manual OCR rerun action (pending)
+
+**Decision:** Rafael, 2026-09-13; recorded as a supersedes in Project Memory. No
+further product approval is needed for this scope.
+**Owners/files:** `OcrTextViewer` (`OcrTextViewerActions.canRetryOcr`/`onRetryOcr`,
+the toolbar button and the "more" menu row), `DetailOcrDock`,
+`DocumentDetailSuccessContent`, `DocumentDetailAction.RetryOcr` and its
+`DocumentDetailViewModel` handler, `DocumentDetailDocumentActions`,
+`DocumentViewerEvent.RetryOcr`, the `ocr_retry` string and their tests.
+
+- Remove the user-facing action, its handling and the contracts it leaves
+  unused. Search every module (`main`, `test`, `androidTest`) before deleting a
+  contract, event, string or scheduler call; keep anything another caller uses.
+- Keep WorkManager retry (`OcrWorkProcessor`), internal high-resolution and
+  preprocessing recognition retries, OCR scheduling after save, OCR statuses and
+  their existing explanations. Do not add another manual entry point.
+- Check status copy and the "more" menu after removal: no text may point to the
+  removed action, and a menu must not be left with only disabled content.
+
+**Verification:** `:ui:document-contract:testDebugUnitTest`,
+`:feature:document:testDebugUnitTest`, the `:app` localization gate, full
+`-Mode kotlin` and `-Mode ui`; device check of the Detail OCR panel in PL/DE at
+100% and 200% font scale.
+
+**Done when:** no user-facing manual OCR rerun remains, internal retry tests pass
+unchanged and no orphaned contract or resource is left.
+
+### Slice 16b — reproduce and characterize native-text defects (pending)
+
+**Depends on:** 16a. **Owners/files:** `OcrSourceTriagePolicyTest` (JVM rules over
+page-text lists), `OcrWorkProcessorTest`, new instrumented tests in `:data:ocr`;
+inspect existing artifact persistence tests. `:data:ocr` has no instrumentation
+dependencies or test configuration yet; add them in this slice. Synthetic
+fixtures belong with their owning tests.
+
+- Compare native extraction, rendered pages and bitmap OCR through real
+  `PdfRenderer` on API 35+. Record the source actually selected. Treat the exact
+  Latin-1/MacRoman explanation and invisible `CONTROL::` origin as hypotheses
+  until reproduced; do not embed private document text in fixtures or logs.
+- Characterize the current whole-document fallback: one empty/short/rejected
+  page discards all native pages, while bitmap OCR covers only pages 1–40.
+  Include 40/41/80-page inputs, a problem at page 60, a blank page and a mixture
+  of scanned/native pages. Tests of current behavior are characterization, not
+  acceptance of that behavior as the target. Page-count and page-position rules
+  are characterized on JVM over page-text lists. The instrumented
+  `PdfRenderer -> ML Kit` path uses a small set of synthetic PDFs with a bounded,
+  recorded number of recognitions; it does not run 80 ML Kit recognitions per
+  scenario.
+- Trace page count/source/quality metadata through extraction, canonical layout,
+  artifact serialization, search snapshot and UI. Identify exact consumers that
+  assume a single source or a contiguous prefix. Inspect legacy artifact readers
+  before choosing a backward-compatible coverage representation in 16c.
+- Characterize empty OCR, all-page failure, partial failure and cancellation.
+  Distinguish no recognized text from a failed attempt. Check whether existing
+  artifacts survive failure; do not infer preservation from transaction naming.
+- Trace cancellation through the whole flow; the known sites are a starting
+  point, not a closed list. Today `OcrWorkProcessor` catches it in the outer
+  catch (retry or `FAILED`) and around `analysis.analyze` (`FAILED`), and
+  `OcrManager` catches it per page, in its outer catch and in the `runCatching`
+  around native extraction and the high-resolution retry.
+- Use legitimate text in all eight UI languages plus technical/mathematical
+  text, literal markers and non-Latin examples. App locale is not document
+  language. The current recognizer is Latin; record that fallback limitation.
+
+**Verification:** `:data:ocr:testDebugUnitTest` (triage and worker rules),
+`:data:ocr:connectedDebugAndroidTest` for the synthetic on-device
+native/render/OCR comparison and full `codex_check.ps1 -Mode kotlin` for test-code
+changes. Report reproducible defects, unsupported hypotheses, baseline latency
+and native/OCR invocation counts. A font that fails to reproduce the defect is
+an explicit evidence limitation, not a successful reproduction.
+
+**Done when:** checked-in synthetic cases and a concise result table demonstrate
+baseline behavior and name the contracts/files 16c must change. No production
+triage change or viewer cleanup in this slice.
+
+### Slice 16c — preserve good pages and report incomplete extraction (pending)
+
+**Depends on:** 16b. **Owners/files:** `OcrSourceTriagePolicy`, `OcrTextExtractor`
+(result/source contracts), `OcrManager`, `OcrArtifactPersistence`,
+`OcrWorkProcessor`, existing canonical-layout codec/builders and document artifact
+read/write owners. UI coverage mapping belongs to the existing shared document
+contract used by Detail/PostScan; strings belong to `:core:ui` in all eight locales.
+Resolve exact codec/repository paths from 16b before edits. Extract oversized
+orchestration along existing ownership boundaries before extending it; the pure
+page-selection/assembly rule leaves `OcrManager` first so JVM tests reach it.
+Delete `NativePdfTextPolicy` (no production caller) after re-checking every
+consumer; keep its useful cases at `OcrSourceTriagePolicyTest`.
+
+- Evaluate and select a source per page. Preserve accepted native pages, OCR
+  only pages requiring it, and assemble one result in original page order.
+  Keep original page indices even when pages are skipped. Use one text source
+  per page initially; no fragment-level native/OCR merging or guessed paragraphs.
+- The whole-document minimum (today 80 letters/digits and 8 words) must not
+  reject accepted pages or run OCR again. A short document can be correct.
+  Whether its text is useful enough for Smart is evaluated separately by the
+  Smart owners, not by source triage.
+- Replace the first-40-pages fallback with a budget of **40 distinct pages
+  requiring bitmap OCR**, visited in document order. Native pages do not consume
+  that budget. A page attempted and failed consumes one slot; an internal retry
+  of that page uses the same slot and retains current bounded retry rules.
+  Keep PDF size/page limits, bitmap/memory limits and serial page processing.
+- An 80-page document with one rejected page at index 59 retains the 79 native
+  pages and OCRs that page. An 80-page scan OCRs its first 40 pages and reports
+  the other 40 as skipped. Pre-API-35/native-unavailable behavior uses the same
+  bounded bitmap path; no new platform-extension support is implied.
+- Represent per-page source and outcome explicitly: native, OCR, no recognized
+  text, failed, or skipped by budget; support an honest mixed-source aggregate.
+  Separate total pages, attempted pages and coverage. A successful empty result
+  is not proof the physical page is blank. Do not overload `pageCount` to mean
+  both a prefix length and arbitrary covered pages.
+- Carry coverage/source metadata through the existing artifact boundary and UI,
+  with versioned backward-compatible decoding. Old artifacts with no coverage
+  metadata have unknown coverage, not invented full coverage. No database schema
+  migration is planned; if 16b proves one necessary, specify it separately before
+  implementation rather than silently extending scope.
+- Preserve usable pages on partial failure; distinguish full completion, partial
+  result, no recognized text and extraction failure in persisted metadata and
+  presentation. Show a localized, accessible incomplete-result explanation for
+  failed/skipped pages, including actual page identities when available. No
+  successful-repair claim for empty/failed OCR. Do not promote rejected native
+  text to trusted output merely because its fallback failed.
+- Keep original PDF and existing stored usable artifacts safe on failure. Text,
+  layout, hashes and entity offsets must describe the same selected result;
+  normalized search text may retain its existing whitespace projection.
+  Preserve transactional writes and existing search query/Smart decision rules.
+- Rethrow `CancellationException` at every catch/runCatching boundary on the OCR
+  path traced in 16b, including the catch around `analysis.analyze`; close
+  pages/renderers and release bitmap resources. Cancellation must not become a
+  successful partial result, ordinary page failure or worker retry. Tests prove
+  that after cancellation no success or `FAILED` status is written and no retry
+  is scheduled.
+- Preserve background scheduling, existing internal retry limits, no manual
+  rerun and no processing of historical documents. Scope explicitly includes
+  mixed-source/coverage artifact metadata and corresponding UI/localization.
+
+**Verification:** actual assembled text/page identities for native-only,
+OCR-only, mixed, blank/short and 40/41/80-page cases; native/OCR call counts;
+codec round trips and legacy fixtures; partial/all-failed/empty/cancelled work;
+transaction failure and resource cleanup. Verify viewer/copy/share/entity offsets
+and search across pages before and after a skipped page. On device test fresh
+import/save on API 35+ and native-unavailable path, measure latency/peak memory
+against 16b, and check coverage copy in eight locales plus PL/DE 200% layout.
+Run full `-Mode kotlin`, `-Mode ui`, relevant instrumentation and diff checks.
+
+**Done when:** accepted native pages never disappear due to another page,
+bitmap work obeys its budget, incomplete coverage survives persistence and is
+visible, old artifacts remain readable, and cancellation/failure contracts pass.
+Update Project Memory, App Flow and applicable privacy/artifact documentation.
+
+### Slice 16d — detect suspect native encoding conservatively (pending)
+
+**Depends on:** 16c; do not enable this with whole-document fallback.
+**Owners/files:** `OcrSourceTriagePolicy` and reason contract, existing native
+triage tests and synthetic PDF instrumented fixtures in `:data:ocr`.
+
+- Add `NATIVE_TEXT_ENCODING_SUSPECT` only for contextual, reproducible evidence.
+  Set explicit thresholds from the 16b corpus; document false positives and
+  missed cases. Test replacement characters, anomalous symbol sequences inside
+  words and repeated corruption, while preserving ordinary whitespace, valid
+  accents, combining marks, math, private-use content and literal markers.
+  No single broad special-character blacklist or app-locale dictionary rule.
+- Suspicion requests OCR of that page under 16c's budget. Validate the candidate
+  against the demonstrated corruption and usable-result contract. Do not choose
+  native versus OCR by the existing quantity/structure quality score alone.
+  Failed/empty/unusable candidates follow 16c's incomplete-result policy.
+- Do not guess replacement letters, repair bytes speculatively, delete every
+  `CONTROL::`, introduce a new engine or run OCR on every accepted page.
+  A marker-only defect or ambiguous reading order may remain; track it separately
+  under A02 instead of expanding the encoding heuristic to hide it.
+- Record only sanitized reason/aggregate counts. No real OCR text in diagnostic
+  logs or committed fixtures; retain on-device processing and existing storage
+  protection. Historical OCR artifacts remain unchanged.
+
+**Verification:** positive and negative multilingual corpus with expected text,
+not only reason enums; prove a representative regression fails on old behavior.
+Real PdfRenderer -> OCR -> persisted artifact -> viewer/copy/share/search on a
+fresh test import, including a suspect page after page 40 and exhausted budget.
+Confirm accepted pages avoid extra OCR, compare cost with 16b/16c and run full
+`-Mode kotlin`, targeted instrumentation and diff checks.
+
+**Done when:** reproduced encoding defects improve without false rejection of
+the accepted corpus or coverage regressions. Report unverified A02 aspects and
+promote only measured rules to the owner documents. No manual `Ponów OCR` QA.
+
+**Rollback for 16c/16d:** revert each code slice independently; retain decoding
+support for any new artifacts already written. Reverting code does not repair
+or downgrade stored results. No destructive artifact rewrite as rollback.
+
+**Technical references:** [Android text extraction](https://developer.android.com/reference/android/graphics/pdf/PdfRenderer.Page),
+[text bounds](https://developer.android.com/reference/android/graphics/pdf/content/PdfPageTextContent),
+[ML Kit input guidelines](https://developers.google.com/ml-kit/vision/text-recognition/v2/android),
+[Kotlin cancellation](https://kotlinlang.org/docs/exception-handling.html).
+These support API constraints, not proof of the cause of A02.
 
 ### Slice 17 — consistent signature creation entry
 
@@ -1115,15 +1333,20 @@ is discoverable without concealing active work, failures or privacy differences.
 - The shared component receives state and emits events. Opening a source,
   finalization and cleanup stay outside Compose.
 - Moved files take a new package; page-internal declarations stay `internal`.
-- No database migration, no new permission, no change to the stored document
-  format.
+- No database migration, no new permission, no change to the original PDF
+  format. Slice 16c explicitly permits backward-compatible OCR artifact metadata
+  for mixed sources and incomplete coverage; it does not permit a schema migration.
 - Navigation geometry/labels (1a), bottom-menu access (6), sorting of missing
-  dates (8), OCR presentation (16), drawing entry (17), welcome presentation (18)
+  dates (8), OCR presentation (16), manual rerun removal (16a),
+  extraction/coverage/triage (16b–16d),
+  drawing entry (17), welcome presentation (18)
   and backup disclosure (19) are explicit bounded changes, not blanket claims of
   "visual only". Each updates its owning documentation and relevant tests.
-- Do not change purchase/Free/Pro behavior, saved-document names, OCR/search
-  indexing, Smart inference/learning, notification timing, PDF output, backup
-  format or App Lock. Existing protections apply equally to new entry points.
+- Do not change purchase/Free/Pro behavior, saved-document names, search query
+  semantics or index architecture, Smart inference/learning, notification timing, PDF output, backup
+  format or App Lock. Slices 16c–16d deliberately change extracted input to
+  search/Smart through existing owners, not their business rules. Existing
+  protections apply equally to new entry points.
 - The protected data considered are PDF/page images, OCR text, recognized entity
   values, signature strokes/images, paths/URIs and backup credentials. Keep
   audit artifacts local or synthetic and never use them as telemetry.
@@ -1196,6 +1419,8 @@ as the change it describes.
 | 5; 3–4b | `:feature:postscan:testDebugUnitTest`; for PDF also `:core:storage:testDebugUnitTest`, `:data:documents:testDebugUnitTest`, architecture tests and the explicit three-level 4a/4b cases. |
 | 7–12 | `:feature:document:testDebugUnitTest`, existing card/folder/reminder tests and the changed sort owner's tests; synthetic list screenshots. |
 | 16 | `:domain:documents:test`, `:ui:document-contract:testDebugUnitTest`; locate and run canonical-layout mapper tests at their current owning module before moving expectations. |
+| 16a | `:ui:document-contract:testDebugUnitTest`, `:feature:document:testDebugUnitTest`, the `:app` localization gate; full `-Mode kotlin` and `-Mode ui`. |
+| 16b–16d | `:data:ocr:testDebugUnitTest` (`:domain:ocr` has no test sources; its OCR policies are tested there), `:data:ocr:connectedDebugAndroidTest` from 16b, affected artifact/codec and shared document UI tests; full `-Mode kotlin` for every code slice. 16c also runs `-Mode ui`; each slice's device/coverage/failure checks are specified above. |
 | 17–19 | `:feature:settings:testDebugUnitTest`, `:feature:signatures:testDebugUnitTest` where signing changes, existing welcome/backup-copy tests and host navigation tests; device entry-point matrix. |
 
 These are Gradle tasks, invoked via `gradlew.bat <tasks> --console=plain`.
@@ -1214,7 +1439,7 @@ a pass.
 | A · `codex/design-foundations` | 0, 1 | Board and owner decisions are recorded in section 11; Slice 1's token, contrast and shared-sheet work is implemented (section 8). This branch also contains the independent Foldery slice below. |
 | B · `codex/design-readability` | 5, 7 | A only. Deliver visible Save values and legible cards on the current PDF implementation. Slice 5 is implemented (section 9); slice 7 is implemented (section 14). |
 | C · `codex/design-navigation` | 1a, 2, 6 | A only technically; deliver after B to keep review focused. Labelled shell, measured bars and reachable document actions. |
-| D · `codex/design-ocr-output` | 16 | A only; high-priority reproduced defect. Does not wait for shared PDF work. |
+| D · `codex/design-ocr-output` | 16a -> 16b -> 16c -> 16d, then 16 parity/A02 closure | A only externally; internal order is mandatory. Each slice gets a scoped commit/PR; no encoding rejection before page-preserving assembly. Does not wait for shared PDF work. |
 | Standalone Foldery · `codex/design-foundations` | 11 + Foldery dot from 12 | Implemented on the current shell/tokens; automated checks passed, device visual QA open. |
 | E · `codex/design-screens` | 9, 10, remaining 12, 13, 14 | A–C integration: reuse the new cards, shell and tokens, preserve root Settings IA. Slice 11 and its Foldery dot correction are delivered independently on the current shell; integrate visually again after shell changes. |
 | F · separate `codex/design-signature-entry`, `codex/design-welcome`, `codex/design-backup-disclosure` PRs | 17; 18; 19 | A/E integration as needed. Each entry/subpage change is independently reviewed with its protected-boundary checks. |
@@ -1242,9 +1467,10 @@ baseline. Re-audit dependent slices if an earlier shared contract is reverted.
   heights, fit and viewport space in Slice 0/1a rather than asking again whether
   navigation may change. Do not implement an unmeasured 2×2 fallback as a visual
   guess or claim one-handed usability from a static frame.
-- **OCR origin:** A02 is confirmed visually, its producer is not. Slice 16 starts
-  with reproduction and reports any deeper extraction work that exceeds the
-  bounded output change. Do not let that investigation block unrelated slices.
+- **OCR origin:** A02 is confirmed visually, its exact cause is not. Slice 16b
+  owns reproduction; 16c owns page preservation/coverage and 16d encoding triage.
+  Slice 16 owns presentation parity. Marker and reading-order defects remain
+  open unless verified independently. Do not block unrelated stages on this work.
 - **Carrying the page index out of PostScan:** deliberately deferred. Slice 4b
   preserves it inside the staging-to-document handover; leaving PostScan still
   opens the next workspace at its current default page. This is a scope choice,
