@@ -455,6 +455,7 @@
     <string name="backup_android_folder_note">Android może blokować zapisy w folderach Google Drive. Wybierz folder lokalny dla pewniejszych kopii.</string>
     <string name="backup_auto_choose_folder_first">Wybierz folder, aby włączyć automatyczne kopie.</string>
     <string name="backup_auto_access_lost_desc">Utracono dostęp. Wybierz folder ponownie, aby włączyć.</string>
+    <string name="backup_auto_access_lost_enabled_desc">Włączone, ale kopie nie są tworzone: utracono dostęp do folderu. Wybierz folder ponownie.</string>
     <string name="backup_auto_disabled_folder_desc">Wyłączony. Folder: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Włączony. Folder: %1$s.</string>
     <string name="backup_finished">Backup zakończony.</string>

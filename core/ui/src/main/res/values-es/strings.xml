@@ -427,6 +427,7 @@
     <string name="backup_running">Copiando</string>
     <string name="backup_android_folder_note">Android puede bloquear escrituras en carpetas de Google Drive. Elige una carpeta local para copias más seguras.</string>
     <string name="backup_auto_access_lost_desc">Acceso perdido. Elige la carpeta de nuevo para activar.</string>
+    <string name="backup_auto_access_lost_enabled_desc">Activadas, pero no se crean copias: se perdió el acceso a la carpeta. Elige la carpeta de nuevo.</string>
     <string name="backup_auto_disabled_folder_desc">Desactivada. Carpeta: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Activada. Carpeta: %1$s.</string>
     <string name="backup_auto_choose_folder_first">Elige una carpeta para copias automáticas.</string>

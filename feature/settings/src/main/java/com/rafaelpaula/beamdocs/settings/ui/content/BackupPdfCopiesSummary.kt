@@ -8,10 +8,15 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
  * What the automatic PDF copies are doing, checked in this order: a folder that is missing or no
  * longer reachable outranks the switch, and a switched-on mirror whose first full copy has not run
  * yet is never reported as plainly on.
+ *
+ * A lost folder is two states, because they need different words: switched off, choosing the
+ * folder again is how to enable copies; switched on, copies are silently not being made and the
+ * user has to know that.
  */
 internal enum class AutoCopiesStatus {
     NoFolder,
-    AccessLost,
+    AccessLostWhileOn,
+    AccessLostWhileOff,
     InitialCopyPending,
     On,
     Off
@@ -20,7 +25,9 @@ internal enum class AutoCopiesStatus {
 internal fun autoCopiesStatus(settings: BackupSettings): AutoCopiesStatus =
     when {
         settings.treeUri == null -> AutoCopiesStatus.NoFolder
-        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST -> AutoCopiesStatus.AccessLost
+        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST && settings.autoBackupEnabled ->
+            AutoCopiesStatus.AccessLostWhileOn
+        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST -> AutoCopiesStatus.AccessLostWhileOff
         settings.autoBackupEnabled && !settings.initialFullBackupCompleted ->
             AutoCopiesStatus.InitialCopyPending
         settings.autoBackupEnabled -> AutoCopiesStatus.On

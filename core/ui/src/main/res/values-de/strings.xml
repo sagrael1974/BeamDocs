@@ -429,6 +429,7 @@
     <string name="backup_android_folder_note">Android kann Schreibzugriffe in Google-Drive-Ordnern blockieren. Wähle für zuverlässigere Backups einen lokalen Ordner.</string>
     <string name="backup_auto_choose_folder_first">Wähle einen Ordner für automatische Kopien.</string>
     <string name="backup_auto_access_lost_desc">Zugriff verloren. Wähle den Ordner erneut, um zu aktivieren.</string>
+    <string name="backup_auto_access_lost_enabled_desc">Aktiv, aber es werden keine Kopien erstellt: Zugriff auf den Ordner verloren. Wähle den Ordner erneut.</string>
     <string name="backup_auto_disabled_folder_desc">Aus. Ordner: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Ein. Ordner: %1$s.</string>
     <string name="backup_finished">Backup abgeschlossen.</string>

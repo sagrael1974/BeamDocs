@@ -427,6 +427,7 @@
     <string name="backup_folder_saved_backup_started">Map opgeslagen. Back-up gestart.</string>
     <string name="backup_folder_saved_auto_enabled">Map opgeslagen. Automatische back-up ingeschakeld.</string>
     <string name="backup_auto_access_lost_desc">Toegang verloren. Kies de map opnieuw om in te schakelen.</string>
+    <string name="backup_auto_access_lost_enabled_desc">Aan, maar er worden geen kopieën gemaakt: toegang tot de map verloren. Kies de map opnieuw.</string>
     <string name="backup_auto_disabled_folder_desc">Uit. Map: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Aan. Map: %1$s.</string>
     <string name="backup_auto_choose_folder_first">Kies een map voor automatische kopieën.</string>

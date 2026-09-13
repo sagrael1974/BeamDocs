@@ -427,6 +427,7 @@
     <string name="backup_folder_saved_backup_started">Dossier enregistré. Sauvegarde lancée.</string>
     <string name="backup_folder_saved_auto_enabled">Dossier enregistré. Sauvegarde automatique activée.</string>
     <string name="backup_auto_access_lost_desc">Accès perdu. Choisissez à nouveau le dossier pour activer.</string>
+    <string name="backup_auto_access_lost_enabled_desc">Activées, mais aucune copie n’est créée : accès au dossier perdu. Choisissez à nouveau le dossier.</string>
     <string name="backup_auto_disabled_folder_desc">Désactivée. Dossier : %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Activée. Dossier : %1$s.</string>
     <string name="backup_auto_choose_folder_first">Choisissez un dossier pour les copies auto.</string>

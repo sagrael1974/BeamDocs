@@ -233,6 +233,9 @@ internal fun BackupToggleRow(
         icon = null,
         title = title,
         subtitle = subtitle,
+        // The subtitle is a status sentence, not a hint: at 200 % the lost-folder status needs four
+        // lines in every language but English, and the default three would end it in an ellipsis.
+        forceExpandedText = true,
         trailing = GroupedRowTrailing(
             content = {
                 Switch(

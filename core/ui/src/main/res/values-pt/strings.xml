@@ -427,6 +427,7 @@
     <string name="backup_folder_saved_backup_started">Pasta salva. Backup iniciado.</string>
     <string name="backup_folder_saved_auto_enabled">Pasta salva. Backup automático ativado.</string>
     <string name="backup_auto_access_lost_desc">Acesso perdido. Escolha a pasta novamente para ativar.</string>
+    <string name="backup_auto_access_lost_enabled_desc">Ativadas, mas nenhuma cópia é criada: acesso à pasta perdido. Escolha a pasta novamente.</string>
     <string name="backup_auto_disabled_folder_desc">Desativado. Pasta: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Ativado. Pasta: %1$s.</string>
     <string name="backup_auto_choose_folder_first">Escolha uma pasta para cópias automáticas.</string>

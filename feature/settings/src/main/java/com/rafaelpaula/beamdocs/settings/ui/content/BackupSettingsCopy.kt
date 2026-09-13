@@ -19,7 +19,8 @@ import java.util.Date
 internal fun autoBackupSubtitle(settings: BackupSettings): String =
     when (autoCopiesStatus(settings)) {
         AutoCopiesStatus.NoFolder -> stringResource(R.string.backup_auto_choose_folder_first)
-        AutoCopiesStatus.AccessLost -> stringResource(R.string.backup_auto_access_lost_desc)
+        AutoCopiesStatus.AccessLostWhileOn -> stringResource(R.string.backup_auto_access_lost_enabled_desc)
+        AutoCopiesStatus.AccessLostWhileOff -> stringResource(R.string.backup_auto_access_lost_desc)
         AutoCopiesStatus.InitialCopyPending -> stringResource(R.string.backup_auto_initial_full_pending)
         AutoCopiesStatus.On -> stringResource(
             R.string.backup_auto_enabled_folder_desc,

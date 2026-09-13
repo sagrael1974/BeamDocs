@@ -19,11 +19,23 @@ class BackupPdfCopiesSummaryTest {
     }
 
     @Test
-    fun aLostFolder_outranksTheSwitch_inBothPositions() {
+    fun aLostFolder_outranksTheSwitch_andSaysWhetherCopiesWereMeantToRun() {
         val lost = configured().copy(folderAccessState = BackupFolderAccessState.ACCESS_LOST)
 
-        assertEquals(AutoCopiesStatus.AccessLost, autoCopiesStatus(lost.copy(autoBackupEnabled = true)))
-        assertEquals(AutoCopiesStatus.AccessLost, autoCopiesStatus(lost.copy(autoBackupEnabled = false)))
+        assertEquals(AutoCopiesStatus.AccessLostWhileOn, autoCopiesStatus(lost.copy(autoBackupEnabled = true)))
+        assertEquals(AutoCopiesStatus.AccessLostWhileOff, autoCopiesStatus(lost.copy(autoBackupEnabled = false)))
+    }
+
+    /** A lost folder also outranks a pending first copy: nothing can be copied until it is chosen again. */
+    @Test
+    fun aLostFolder_outranksAPendingFirstCopy() {
+        val lostAndPending = configured().copy(
+            folderAccessState = BackupFolderAccessState.ACCESS_LOST,
+            autoBackupEnabled = true,
+            initialFullBackupCompleted = false
+        )
+
+        assertEquals(AutoCopiesStatus.AccessLostWhileOn, autoCopiesStatus(lostAndPending))
     }
 
     @Test
