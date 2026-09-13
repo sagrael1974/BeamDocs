@@ -1111,7 +1111,8 @@ visible, old artifacts remain readable, and cancellation/failure contracts pass.
 Update Project Memory, App Flow and applicable privacy/artifact documentation.
 
 **Zaimplementowany 2026-09-13** na `codex/ocr-16c-page-coverage`; raport w §34.
-Bez migracji schematu. QA urządzeniowe świeżego importu (punkty 126–131) otwarte.
+Bez migracji schematu. QA urządzeniowe świeżego importu (punkty 126–131) zdane
+2026-09-13.
 
 ### Slice 16d — detect suspect native encoding conservatively (pending)
 
@@ -4026,7 +4027,9 @@ high-res/preprocessingu, harmonogram OCR, schemat Room, zapis transakcyjny
 - Teksty es/fr/it/nl/pt bez korekty native speakera; czytnik ekranu może różnie
   czytać półpauzę w „41–80”.
 
-### QA urządzeniowe — otwarte
+### QA urządzeniowe — zdane 2026-09-13
+
+Potwierdzenie Rafaela: QA zdane, panel OCR po świeżym imporcie pokazuje notkę.
 
 Na buildzie z `:app:installDebug`; plik `Download/ocr16c-qa-41-scanned.pdf`
 (41 stron obrazu, syntetyczny) jest już na telefonie:
