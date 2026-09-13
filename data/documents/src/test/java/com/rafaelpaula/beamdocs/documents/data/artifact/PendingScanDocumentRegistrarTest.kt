@@ -32,6 +32,11 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -96,6 +101,22 @@ class PendingScanDocumentRegistrarTest {
                 intentIds = { INTENT_ID }
             )
         )
+    }
+
+    @Test
+    fun `cancellation during render removes promotion in an active cleanup context`() = runTest(dispatcher) {
+        givenSession()
+        val entered = CompletableDeferred<Unit>()
+        artifactStore.beforeRead = {
+            entered.complete(Unit)
+            awaitCancellation()
+        }
+        val job = launch { registrar.savePendingDocument(SESSION_ID) }
+        entered.await()
+        job.cancelAndJoin()
+        assertTrue(job.isCancelled)
+        assertEquals(listOf(PROMOTED_PDF to ArtifactKind.DOCUMENT_PDF), artifacts.removed)
+        assertEquals(emptyList<ArtifactState>(), database.states())
     }
 
     @Test
@@ -331,6 +352,7 @@ class PendingScanDocumentRegistrarTest {
         }
 
         override suspend fun remove(stored: String?, kind: ArtifactKind) {
+            kotlin.coroutines.coroutineContext.ensureActive()
             removed += stored to kind
         }
 
@@ -341,6 +363,7 @@ class PendingScanDocumentRegistrarTest {
 
     /** Only the read the renderer performs is real here; the rest of the contract is unused. */
     private class FakeDocumentArtifactStore : DocumentArtifactStore {
+        var beforeRead: suspend () -> Unit = {}
         private val paths = mutableMapOf<ArtifactRef, String>()
 
         fun readable(ref: ArtifactRef, path: String) {
@@ -356,6 +379,7 @@ class PendingScanDocumentRegistrarTest {
             purpose: ReadablePdfPurpose,
             block: suspend (File) -> T
         ): ArtifactReadResult<T> {
+            beforeRead()
             val path = paths[ref] ?: return ArtifactReadResult.Missing
             return ArtifactReadResult.Success(block(File(path)))
         }

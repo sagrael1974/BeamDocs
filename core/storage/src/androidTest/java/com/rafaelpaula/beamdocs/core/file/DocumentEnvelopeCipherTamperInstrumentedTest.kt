@@ -12,12 +12,8 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * On-device (Conscrypt) counterpart to the JVM tamper cases in `DocumentEnvelopeCipherTest`.
  *
- * The v2 content layer decrypts through [javax.crypto.CipherInputStream], whose propagation of a GCM
- * authentication-tag failure at EOF is provider-dependent (the OpenJDK/libcore implementation has
- * historically swallowed `BadPaddingException`). The JVM unit tests therefore validate tamper
- * rejection only for the desktop provider. This test runs the same content-layer tamper on the real
- * Android runtime, so a regression to silent truncated plaintext would fail here. See the envelope
- * plan security review.
+ * The content reader explicitly finalizes GCM and propagates authentication failure. JVM tests
+ * cover the desktop provider; these cases verify the real Android provider as well.
  *
  * The content payload is deliberately larger than the cipher's 256 KB streaming buffer so the tag is
  * verified during a genuine multi-read `doFinal`, not a single-shot decrypt.

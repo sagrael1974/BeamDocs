@@ -96,6 +96,17 @@ class RoomArtifactCommitStoreTest {
     }
 
     @Test
+    fun aDeclinedRowWithoutNewArtifactsStillRollsBackItsInsert() = runBlocking {
+        val documentId = store.commitRow<Long>(INTENT, 0) {
+            database.documentsDao().insert(document(FIXED_ID))
+            null
+        }
+        assertNull(documentId)
+        assertEquals(0, database.documentsDao().getCommittedCount())
+        assertEquals(0, database.artifactCommitJournalDao().openCount())
+    }
+
+    @Test
     fun aDeclinedRowRollsBackItsInsertAndKeepsTheJournal() = runBlocking {
         val reserved = store.reserve(INTENT, listOf(ArtifactKind.DOCUMENT_PDF))
 

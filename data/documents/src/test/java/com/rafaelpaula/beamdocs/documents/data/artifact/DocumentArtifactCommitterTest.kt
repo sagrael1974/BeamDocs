@@ -59,6 +59,18 @@ class DocumentArtifactCommitterTest {
     }
 
     @Test
+    fun `missing thumbnail still rolls back a declined session claim`() = runTest(dispatcher) {
+        val result = committer.commitThumbnail<Long>(null) {
+            database.writeOwningRow("promoted-pdf", null)
+            null
+        }
+        assertEquals(DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN), result)
+        assertTrue(database.ownerColumns.isEmpty())
+        assertTrue(database.openIntents().isEmpty())
+        assertTrue(database.states().isEmpty())
+    }
+
+    @Test
     fun `commit hands the row fresh refs and removes the plaintext sources`() = runTest(dispatcher) {
         val result = committer.commit(PDF_SOURCE, THUMBNAIL_SOURCE) { pdfRef, thumbnailRef ->
             database.writeOwningRow(pdfRef, thumbnailRef)

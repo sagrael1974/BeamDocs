@@ -122,7 +122,8 @@ internal fun deriveAppShellLayout(
             startupState != StartupState.Loading &&
             startupState != StartupState.Locked,
         renderAppScaffold = !scanFlow.active || onPostScanRoute,
-        hideAppScaffoldForScanFlow = scanFlow.active && !scanFlow.finalContentReady,
+        hideAppScaffoldForScanFlow = scanFlow.active && !scanFlow.finalContentReady &&
+            !scanFlow.slowImportReviewExposed,
         renderShellSnackbarHost = shellRendersSnackbarHost(currentRoute)
     )
 }

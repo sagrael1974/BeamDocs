@@ -148,9 +148,9 @@ internal fun ShellBackHandlers(
     }
 
     BackHandler(
-        enabled = scanFlow.active ||
+        enabled = !scanFlow.slowImportReviewExposed && (scanFlow.active ||
             scanFlow.preparingReviewTransition != null ||
-            scanFlow.showExternalCaptureCover
+            scanFlow.showExternalCaptureCover)
     ) {
         // The scan/import commit is preparing a pending review. Keep navigation stable until it resolves.
     }

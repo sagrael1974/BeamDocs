@@ -300,6 +300,10 @@ internal fun ShellRouteEffects(
         }
     }
 
+    LaunchedEffect(currentRoute, scanFlow.preparingReviewSessionId) {
+        scanFlow.exposeSlowImportReview(currentRoute)
+    }
+
     LaunchedEffect(scanFlow.preparingReviewTransition != null) {
         if (scanFlow.preparingReviewTransition == null) return@LaunchedEffect
         delay(PREPARING_REVIEW_LONG_DELAY_MILLIS)

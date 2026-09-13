@@ -14,6 +14,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentR
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * The staged-to-document handoff of a finalized scan session, start to finish.
@@ -63,8 +65,9 @@ class PendingScanDocumentRegistrar @Inject constructor(
                 ?.let { PendingScanDocumentResult.Existing(it.id) }
                 ?: PendingScanDocumentResult.PdfUnavailable
 
-        val rendered = thumbnails.render(staged, promoted)
+        var rendered: String? = null
         val commit = try {
+            rendered = thumbnails.render(staged, promoted)
             committer.commitThumbnail(rendered) { thumbnailRef ->
                 val insertedId = dao.insertPendingSessionDocument(entityOf(session, promoted, thumbnailRef))
                 if (insertedId == -1L) {
@@ -100,8 +103,13 @@ class PendingScanDocumentRegistrar @Inject constructor(
 
     /** The staged artifact is deliberately absent here: it is the session's, and it stays. */
     private suspend fun discardProduced(rendered: String?, promotedLocator: String) {
-        thumbnails.discard(rendered)
-        artifacts.remove(promotedLocator, ArtifactKind.DOCUMENT_PDF)
+        withContext(NonCancellable) {
+            try {
+                thumbnails.discard(rendered)
+            } finally {
+                artifacts.remove(promotedLocator, ArtifactKind.DOCUMENT_PDF)
+            }
+        }
     }
 
     private fun entityOf(

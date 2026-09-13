@@ -22,6 +22,9 @@ it must not become a second product or UI specification.
 
 ## Agent And Harness
 
+- `docs/codex/LARGE_PDF_IMPORT_PLAN.md` - large-import allocation diagnosis and
+  recovery through the existing session discard confirmation.
+
 - `AGENTS.md` - short agent map and repository entry point.
 - `AI_LESSONS.md` - short, expiring lessons from recurring agent failures.
 - `docs/codex/PROJECT_HARNESS.md` - Codex-ready local development harness.

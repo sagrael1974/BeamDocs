@@ -283,14 +283,14 @@ private fun ScanFlowOverlays(scanFlow: ScanFlowUiState) {
             null -> R.string.preparing_review_scan
         }
     )
-    if (scanFlow.active) {
+    if (scanFlow.active && !scanFlow.slowImportReviewExposed) {
         ScanFlowShell(
             stage = scanFlow.stage,
             handoffPreview = scanFlow.handoffPreview,
             reviewPreparationMessage = reviewPreparationMessage,
             finalReviewReady = scanFlow.finalReady
         )
-    } else {
+    } else if (!scanFlow.slowImportReviewExposed) {
         if (scanFlow.showExternalCaptureCover) {
             ExternalCaptureCover()
         }

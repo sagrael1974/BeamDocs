@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import com.rafaelpaula.beamdocs.core.navigation.Routes
+import kotlinx.coroutines.delay
 
 internal enum class ScanFlowStage {
     Idle,
@@ -30,6 +31,16 @@ internal fun scanFlowShellMessage(stage: ScanFlowStage): ScanFlowShellMessage? =
  * that never reaches that sink cannot strand the app under a blank surface.
  */
 internal const val POST_SCAN_EXIT_COVER_TIMEOUT_MILLIS = 1_200L
+
+/** Only removes the curtain: the session continues and owns explicit discard confirmation. */
+internal suspend fun ScanFlowUiState.exposeSlowImportReview(route: String?) {
+    if (route != Routes.POST_SCAN_REVIEW_SESSION || preparingReviewSource != PreparingReviewSource.Import) return
+    val sessionId = preparingReviewSessionId ?: return
+    delay(PREPARING_REVIEW_LONG_DELAY_MILLIS)
+    if (preparingReviewSessionId == sessionId && !finalReady) {
+        slowImportReviewExposed = true
+    }
+}
 
 /**
  * True while the post-scan exit cover must survive the reset that a top-level

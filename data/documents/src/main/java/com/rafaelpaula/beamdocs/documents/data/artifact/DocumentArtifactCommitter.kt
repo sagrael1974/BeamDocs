@@ -96,7 +96,7 @@ class DocumentArtifactCommitter internal constructor(
      * journalled first, written into the row inside the committing transaction.
      *
      * A `null` [thumbnailSourcePath] means there is nothing to adopt, so there is nothing to reserve
-     * and no journal row to close: [writeRow] runs on its own. A missing thumbnail must never turn a
+     * and no journal row to close: [writeRow] still runs in a transaction. A missing thumbnail must never turn a
      * saveable document into a failed one.
      */
     suspend fun <T : Any> commitThumbnail(
@@ -104,7 +104,9 @@ class DocumentArtifactCommitter internal constructor(
         writeRow: suspend (thumbnailRef: String?) -> T?
     ): DocumentCommitResult<T> {
         if (thumbnailSourcePath == null) {
-            val written = withContext(dispatchers.io) { writeRow(null) }
+            val written = withContext(dispatchers.io) {
+                store.commitRow(intentIds(), 0) { writeRow(null) }
+            }
                 ?: return DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
             return DocumentCommitResult.Committed(written)
         }
