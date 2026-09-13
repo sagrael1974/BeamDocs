@@ -1163,6 +1163,15 @@ Adaptive/layout direction:
 - `selection_count` reads `Zaznaczono: N` in all eight locales. The previous
   `%d zaznaczono` inherited English word order and would have forced Polish
   plural forms the header does not need.
+- 2026-09-13, design consistency Slice 15 (final audit, plan §37): every
+  application slice of `docs/codex/DESIGN_CONSISTENCY_PLAN.md` is implemented.
+  A03, A05, A07, A08 and A10 are verified in code, tests and device QA; A04 and
+  A09 are verified except the amber unfiled card state and the reminder
+  date/time pickers; A01 and A06 are fixed in code and tests but their device
+  acceptance (plan §10 points 1–10) was never run; A02 is closed for page
+  coverage, synthetic encoding and viewer parity, while `CONTROL::` markers and
+  column order remain a source/platform limitation. Open device evidence and
+  surviving risks are listed only in plan §37.
 
 ## Current Screens
 
