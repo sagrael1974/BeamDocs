@@ -14,6 +14,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -28,10 +29,11 @@ internal fun SettingsProCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onUpgradeClick),
-        // The same tonal surface as the groups below, with no outline: the Pro pair on the icon
-        // and the filled action already mark it. Copy, action and behaviour are unchanged.
+        // The same group surface and outline as the sections below; the Pro pair on the icon and
+        // the filled action are what mark it. Copy, action and behaviour are unchanged.
         shape = RoundedCornerShape(BeamRadius.lg),
-        color = palette.surfaceLow
+        color = BeamSurface.groupContainer,
+        border = BeamSurface.groupBorder
     ) {
         Column(
             modifier = Modifier.padding(
