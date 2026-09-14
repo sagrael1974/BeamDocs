@@ -4339,6 +4339,15 @@ Ustawieniach nie było mierzone pod tym kątem.
   `PdfWorkspacePageRequestInstrumentedTest` są czerwone na A065 od
   2026-09-10 (§23), także przy starym `targetSdk`. Dotyczą mechanizmu, którego
   wymaga punkt 32 (strona 3 po zapisie). Istniejący problem, nie tego slice'u.
+  **Rozstrzygnięte 2026-09-14 — wada testu, nie pagera.** Test podawał tylko
+  `onVisiblePageChanged`, a `PdfWorkspaceCallbacks` domyślnie kieruje tam
+  też `onPageNeedsRender`. Strony bez wpisu w `slots` są `Empty` i proszą o
+  render, więc `reportedPages` mieszało prośby o render ze zgłoszeniami strony.
+  Każdy host produkcyjny podaje oba callbacki osobno. Po rozdzieleniu:
+  `:ui:pdf-viewer` 7/7 na A065 w pionie, bez obrotu w logcacie. Wcześniejsze
+  przebiegi (09-10 i pierwszy z 09-14) szły w poziomie: aktywność testowa
+  obracała się z czujnika, choć ekran startowy był w pionie — stąd też
+  chwilowo czerwone testy geometrii tacy (`was:<411.42856>`).
 - **Niskie — sprzeczność w `BeamDocs_UI_System.md`.** Tabela etykiet wymaga
   `Przenieś do folderu` także dla akcji zbiorczych, a opis trybu zaznaczania
   i zasób `bulk_action_move` mówią `Przenieś`. Otwarte od §13; wybór należy do
