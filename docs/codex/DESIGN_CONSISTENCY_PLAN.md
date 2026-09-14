@@ -4352,6 +4352,15 @@ Ustawieniach nie było mierzone pod tym kątem.
   `Przenieś do folderu` także dla akcji zbiorczych, a opis trybu zaznaczania
   i zasób `bulk_action_move` mówią `Przenieś`. Otwarte od §13; wybór należy do
   Rafaela (tekst i lokalizacja), więc nie ruszałem.
+  **Rozstrzygnięte 2026-09-14** (decyzja Rafaela): polski zasób brzmi
+  `Przenieś do folderu`, jak pozostałe siedem języków; `BeamDocs_UI_System.md`
+  i `BeamDocs_App_Flow.md` poprawione. Pomiar tymczasowym testem
+  instrumentalnym na A065 (`BulkActionBar` w stałej szerokości 320/360/411 dp,
+  skala 1,0/1,3/1,5/2,0, PL/DE/EN): układ PL bez zmiany w żadnym z 12
+  przypadków, etykieta najwyżej w 2 liniach, wysokość paska PL po zmianie nie
+  przekracza DE w tej samej konfiguracji (np. 360 dp: 93,3/106,7/115,8/196,6 dp
+  wobec DE 93,3/106,7/190,1/196,6 dp; przed zmianą PL 78,5/85,7/91,8/196,6 dp).
+  Test usunięty po pomiarze; QA całego ekranu w PL nieuruchomione.
 - **Niskie — tytuł Detail.** `DocumentDetailTitle` ma jedną linię z
   `MiddleEllipsis`. Reguła dwóch linii ze Slice 7 dotyczy kart, tablica nie
   określa tytułu paska Detail; bez zmiany, do świadomej decyzji.

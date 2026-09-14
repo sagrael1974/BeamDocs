@@ -14,6 +14,7 @@ object Routes {
     const val SETTINGS_SIGNATURE = "settings/signature"
     const val DOCUMENT_REMINDERS = "documents/reminders?origin={origin}"
     const val DOCUMENT_DETAIL = "documentDetail/{id}"
+    // Reserved route, currently unreachable from the UI - see DOCUMENT_OPEN_PERFORMANCE_PLAN §10.1.
     const val PDF_VIEWER = "pdfViewer/{id}"
     const val POST_SCAN_REVIEW = "postScanReview/{id}"
     const val POST_SCAN_REVIEW_SESSION = "postScanReview/session/{sessionId}"

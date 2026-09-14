@@ -552,9 +552,9 @@ Start / Home:
   not compete with Scan.
 - Selection mode replaces the navigation layer in the same measured slot. Its
   bar carries a caption naming the mode, a tonal Sage container matching the
-  selection state layer, and `Przenieś`, `Udostępnij`, `Usuń`. The error accent
-  belongs to `Usuń` alone; every action keeps its icon, its label and a 48dp
-  touch target.
+  selection state layer, and `Przenieś do folderu`, `Udostępnij`, `Usuń`. The
+  error accent belongs to `Usuń` alone; every action keeps its icon, its label
+  and a 48dp touch target.
 - Bulk actions are always labelled. Three equal columns are used while the
   longest unbreakable word of every label fits its column, and the label wraps
   onto more lines when it needs to; otherwise the actions become full-width
