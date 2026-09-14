@@ -1,0 +1,89 @@
+package com.rafaelpaula.beamdocs.documents.ui.detail.content
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailSigningState
+import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
+import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+
+/**
+ * The in-place signing session, if signing is armed and installed.
+ *
+ * The source sheet exists to pick ink, so it opens only when the session has
+ * none — gated on the load resolving, because on the loading frame `hasSignature`
+ * is still false and deciding then flashes the sheet open and shut the moment the
+ * saved default arrives.
+ */
+@Composable
+internal fun rememberInPlaceSigningSession(
+    state: DocumentDetailContentState,
+    holders: DocumentDetailContentHolders,
+    signingUi: InPlaceSigningUi?,
+    actions: DocumentDetailContentActions
+): InPlaceSigningSession? {
+    val signing = holders.signing
+    val session: InPlaceSigningSession? = if (signing.signingMode && signingUi != null) {
+        signingUi.rememberSession(
+            documentId = state.document.id,
+            currentPageIndex = state.previewPdfState.visiblePage,
+            snackbarHostState = holders.snackbarHostState,
+            onExit = { signing.signingMode = false },
+            onSignedCopySaved = actions.onSignedCopySaved,
+            onNavigateToCapacityPaywall = actions.onNavigateToSigningCapacityPaywall
+        )
+    } else {
+        null
+    }
+    LaunchedEffect(session?.isLoading, session?.hasSignature) {
+        val loaded = session ?: return@LaunchedEffect
+        if (loaded.isLoading) return@LaunchedEffect
+        signing.showSignatureSources = !loaded.hasSignature
+    }
+    // Keep the signing VM's page synced to the viewer's authoritative visible
+    // page (drives which page gets edited/saved). Effect-based rather than via
+    // the onVisiblePageChanged callback so it stays reliable on manual swipes.
+    LaunchedEffect(session, state.previewPdfState.visiblePage) {
+        session?.onPageChanged(state.previewPdfState.visiblePage)
+    }
+    return session
+}
+
+/** Where the signature comes from. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DetailSignatureSourceSheet(
+    signingUi: InPlaceSigningUi,
+    session: InPlaceSigningSession,
+    signing: DocumentDetailSigningState
+) {
+    val signatureSourceSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    BeamBottomSheet(
+        onDismissRequest = {
+            // Two-close rule: no signature yet → leave signing entirely
+            // (no dead-end); signature placed → just close the sheet.
+            if (session.hasSignature) {
+                signing.showSignatureSources = false
+            } else {
+                signing.signingMode = false
+            }
+        },
+        sheetState = signatureSourceSheetState
+    ) {
+        signingUi.SourceSheetContent(
+            session = session,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space20)
+                .navigationBarsPadding()
+                .padding(bottom = BeamUi.space16)
+        )
+    }
+}

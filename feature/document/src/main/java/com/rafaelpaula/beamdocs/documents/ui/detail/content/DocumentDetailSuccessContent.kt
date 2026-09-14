@@ -3,64 +3,41 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.content
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
-import com.rafaelpaula.beamdocs.core.ui.components.BeamPageOverlaySurface
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailCollapsedOcrDock
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailControlPanelActions
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentControlPanel
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailGoToLastPageHint
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrBottomPanel
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewCallbacks
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailBottomChrome
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
-import com.rafaelpaula.beamdocs.documents.ui.detail.previewArtifactName
 import com.rafaelpaula.beamdocs.documents.ui.detail.rememberOcrBodyNestedScrollConnection
 import com.rafaelpaula.beamdocs.documents.ui.contract.sharePlainText
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewer
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerUiState
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailSigningState
-import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
-import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceTrayBox
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
-import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
 /**
  * The detail screen once the document has loaded: the shared PDF viewer, the OCR
@@ -148,48 +125,6 @@ internal fun DocumentDetailSuccessContent(
     }
 }
 
-/**
- * The in-place signing session, if signing is armed and installed.
- *
- * The source sheet exists to pick ink, so it opens only when the session has
- * none — gated on the load resolving, because on the loading frame `hasSignature`
- * is still false and deciding then flashes the sheet open and shut the moment the
- * saved default arrives.
- */
-@Composable
-private fun rememberInPlaceSigningSession(
-    state: DocumentDetailContentState,
-    holders: DocumentDetailContentHolders,
-    signingUi: InPlaceSigningUi?,
-    actions: DocumentDetailContentActions
-): InPlaceSigningSession? {
-    val signing = holders.signing
-    val session: InPlaceSigningSession? = if (signing.signingMode && signingUi != null) {
-        signingUi.rememberSession(
-            documentId = state.document.id,
-            currentPageIndex = state.previewPdfState.visiblePage,
-            snackbarHostState = holders.snackbarHostState,
-            onExit = { signing.signingMode = false },
-            onSignedCopySaved = actions.onSignedCopySaved,
-            onNavigateToCapacityPaywall = actions.onNavigateToSigningCapacityPaywall
-        )
-    } else {
-        null
-    }
-    LaunchedEffect(session?.isLoading, session?.hasSignature) {
-        val loaded = session ?: return@LaunchedEffect
-        if (loaded.isLoading) return@LaunchedEffect
-        signing.showSignatureSources = !loaded.hasSignature
-    }
-    // Keep the signing VM's page synced to the viewer's authoritative visible
-    // page (drives which page gets edited/saved). Effect-based rather than via
-    // the onVisiblePageChanged callback so it stays reliable on manual swipes.
-    LaunchedEffect(session, state.previewPdfState.visiblePage) {
-        session?.onPageChanged(state.previewPdfState.visiblePage)
-    }
-    return session
-}
-
 /** The recognized-text panel the viewer hosts. */
 @Composable
 private fun DetailOcrPanelSlot(
@@ -210,124 +145,6 @@ private fun DetailOcrPanelSlot(
             Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
         },
         onShareText = { text -> sharePlainText(context, text) }
-    )
-}
-
-/**
- * The page preview and everything anchored to it: the signature overlay, the
- * affordance that reopens the source sheet, and the jump-to-last-page hint.
- */
-@Composable
-private fun DetailPreviewArea(
-    state: DocumentDetailContentState,
-    holders: DocumentDetailContentHolders,
-    signingUi: InPlaceSigningUi?,
-    signingSession: InPlaceSigningSession?,
-    callbacks: DocumentDetailContentCallbacks,
-    isOcrPanelOpen: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val signing = holders.signing
-    val previewPdfState = state.previewPdfState
-    var firstPageContentSettledReported by remember(state.document.id) { mutableStateOf(false) }
-    // The tray box, not a plain Box: the signing affordance and the page hint are anchored to the
-    // tray, so they have to follow it when it is shorter than the room Detail gave it.
-    PdfWorkspaceTrayBox(
-        pageLayout = PdfWorkspacePageLayout.Horizontal,
-        modifier = modifier
-    ) {
-        DetailPreviewPanel(
-            document = state.document,
-            previewPdfState = previewPdfState,
-            callbacks = DetailPreviewCallbacks(
-                onVisiblePageChanged = callbacks.onVisiblePageChanged,
-                onPageNeedsRender = callbacks.onPageNeedsRender,
-                onRetryPage = callbacks.onRetryPage,
-                onFirstPageContentSettled = {
-                    if (!firstPageContentSettledReported) {
-                        firstPageContentSettledReported = true
-                        callbacks.onPdfFirstPageRendered()
-                    }
-                },
-                onFirstDraw = {
-                    callbacks.onPreviewPanelFirstDraw(previewArtifactName(previewPdfState))
-                }
-            ),
-            chromeAlpha = state.detailChromeAlpha,
-            zoomEnabled = !signing.signingMode,
-            pageOverlay = { pageIndex ->
-                // Show the signature on the page the viewer is actually showing
-                // (authoritative), following manual swipes. Its placement is that
-                // page's own (or the per-page default).
-                if (signingUi != null && signingSession != null && signingSession.hasSignature &&
-                    pageIndex == previewPdfState.visiblePage
-                ) {
-                    signingUi.PageOverlay(session = signingSession, pageIndex = pageIndex)
-                }
-            },
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (isOcrPanelOpen && !signing.signingMode) {
-                        Modifier
-                            .pointerInput(Unit) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        event.changes.forEach { it.consume() }
-                                    }
-                                }
-                            }
-                            .clearAndSetSemantics { }
-                    } else {
-                        Modifier
-                    }
-                )
-        )
-
-        if (signingSession != null) {
-            DetailSigningPreviewAffordances(
-                previewPdfState = previewPdfState,
-                onChangeSignature = { signing.showSignatureSources = true },
-                onRequestPageScroll = callbacks.onRequestPageScroll
-            )
-        }
-    }
-}
-
-/**
- * What signing adds on top of the preview. The jump-to-last-page hint is anchored
- * to the viewport, not to a page: routing it through `pageOverlay` would render it
- * against the page cell and could briefly double during a swipe. It sits at
- * BottomCenter so it can never collide with the TopEnd page indicator.
- */
-@Composable
-private fun BoxScope.DetailSigningPreviewAffordances(
-    previewPdfState: PdfViewerUiState,
-    onChangeSignature: () -> Unit,
-    onRequestPageScroll: (Int) -> Unit
-) {
-    // Re-open the source sheet to change/add a signature — never resizes the document.
-    BeamPageOverlaySurface(
-        onClick = onChangeSignature,
-        modifier = Modifier
-            .align(Alignment.TopStart)
-            .padding(BeamUi.space8),
-        contentPadding = PaddingValues(BeamUi.space8)
-    ) {
-        Icon(
-            BeamIcons.Signature,
-            contentDescription = stringResource(R.string.add_signature_prompt),
-            modifier = Modifier.size(BeamUi.iconSm)
-        )
-    }
-    // Move/resize controls are tethered to the signature inside SignatureOverlay
-    // (WCAG 2.5.7 non-drag alternative), so no screen-docked bar here.
-    val lastPageIndex = previewPdfState.pageCount - 1
-    DetailGoToLastPageHint(
-        visible = previewPdfState.pageCount > 1 && previewPdfState.visiblePage < lastPageIndex,
-        onClick = { onRequestPageScroll(lastPageIndex) },
-        modifier = Modifier.align(Alignment.BottomCenter)
     )
 }
 
@@ -398,38 +215,6 @@ private fun ColumnScope.DetailBottomSlot(
                 }
             )
     )
-}
-
-/** Where the signature comes from. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DetailSignatureSourceSheet(
-    signingUi: InPlaceSigningUi,
-    session: InPlaceSigningSession,
-    signing: DocumentDetailSigningState
-) {
-    val signatureSourceSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    BeamBottomSheet(
-        onDismissRequest = {
-            // Two-close rule: no signature yet → leave signing entirely
-            // (no dead-end); signature placed → just close the sheet.
-            if (session.hasSignature) {
-                signing.showSignatureSources = false
-            } else {
-                signing.signingMode = false
-            }
-        },
-        sheetState = signatureSourceSheetState
-    ) {
-        signingUi.SourceSheetContent(
-            session = session,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.space20)
-                .navigationBarsPadding()
-                .padding(bottom = BeamUi.space16)
-        )
-    }
 }
 
 private val DetailBottomRailHeight = BeamUi.bottomNavShellHeight
