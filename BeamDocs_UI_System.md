@@ -568,6 +568,13 @@ Start / Home:
   measured with its busy label so saving never flips the layout. The font-scale
   policy still stacks on its own. Decided 2026-09-13 after the slice 15 device
   run found "Dokument speichern" wrapping at 150% with unequal button heights.
+- The signing bar's Cancel and Save share one row, split 1:2, only while each
+  measured label (Save with its icon) fits its own share on one line; otherwise
+  they stack full width, Save above Cancel. The label room comes from the shared
+  `beamLabelAvailableWidth`, measured inside the host's margins, and the font-scale
+  policy still stacks on its own. Stacked, a long label may wrap between words;
+  it must never break inside one. Decided 2026-09-14 after the landscape Detail
+  device run found "Abbrech/en" in the column beside the page.
 - Both shell layers stay composed and measured, so entering or leaving
   selection can never move list content. The inactive layer takes neither touch
   nor accessibility focus.

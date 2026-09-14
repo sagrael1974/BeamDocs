@@ -24,14 +24,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -162,6 +166,12 @@ internal fun SignaturePromoteToggle(
 }
 
 
+/**
+ * Cancel and Save: side by side while both labels fit their share of the row
+ * ([signatureActionsFitOneRow]), stacked when one would wrap or when
+ * [useStackedActions] - the adaptive font-scale policy - asks for it. The row width
+ * is measured here, inside whatever margins the host put around the bar.
+ */
 @Composable
 internal fun SignatureBottomActions(
     state: SignDocumentUiState,
@@ -174,46 +184,84 @@ internal fun SignatureBottomActions(
     // While saving, the Cancel button aborts the in-flight save instead of navigating
     // back — so a long save is always cancellable, and stays enabled.
     val cancelClick = if (state.isSaving) onCancelSave else onCancel
-    if (useStackedActions) {
-        Column(
-            modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            SignatureSaveButton(
-                state = state,
-                onSave = onSave,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedButton(
-                onClick = cancelClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.minTouchTarget),
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+    val labelWidths = rememberSignatureActionLabelWidths()
+    BoxWithConstraints(modifier = modifier) {
+        val stacked = useStackedActions || !signatureActionsFitOneRow(
+            rowWidth = maxWidth,
+            cancelLabelWidth = labelWidths.cancel,
+            saveContentWidth = labelWidths.saveContent
+        )
+        if (stacked) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
-                Text(stringResource(R.string.cancel))
+                SignatureSaveButton(
+                    state = state,
+                    onSave = onSave,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    onClick = cancelClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = BeamUi.minTouchTarget),
+                    shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(SignatureActionRowGap)
+            ) {
+                OutlinedButton(
+                    onClick = cancelClick,
+                    modifier = Modifier
+                        .weight(SignatureCancelActionWeight.toFloat())
+                        .heightIn(min = BeamUi.minTouchTarget),
+                    shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+                SignatureSaveButton(
+                    state = state,
+                    onSave = onSave,
+                    modifier = Modifier.weight(SignatureSaveActionWeight.toFloat())
+                )
             }
         }
-    } else {
-        Row(
-            modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            OutlinedButton(
-                onClick = cancelClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = BeamUi.minTouchTarget),
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-            SignatureSaveButton(
-                state = state,
-                onSave = onSave,
-                modifier = Modifier.weight(2f)
-            )
+    }
+}
+
+private data class SignatureActionLabelWidths(val cancel: Dp, val saveContent: Dp)
+
+/**
+ * Measures the labels as the buttons draw them. Save's content is its icon, the
+ * gap and the label, and the label does not change while saving - only the icon
+ * turns into a spinner of the same size - so the row cannot flip mid-save.
+ */
+@Composable
+private fun rememberSignatureActionLabelWidths(): SignatureActionLabelWidths {
+    val density = LocalDensity.current
+    val style = MaterialTheme.typography.labelLarge
+    val cancel = stringResource(R.string.cancel)
+    val save = stringResource(R.string.save_signed_copy)
+    val textMeasurer = rememberTextMeasurer()
+    return remember(cancel, save, density, style) {
+        fun widthOf(label: String): Dp = with(density) {
+            textMeasurer.measure(
+                text = AnnotatedString(label),
+                style = style,
+                maxLines = 1,
+                softWrap = false
+            ).size.width.toDp()
         }
+        SignatureActionLabelWidths(
+            cancel = widthOf(cancel),
+            saveContent = BeamUi.signatureActionIconSize + BeamUi.space8 + widthOf(save)
+        )
     }
 }
 
