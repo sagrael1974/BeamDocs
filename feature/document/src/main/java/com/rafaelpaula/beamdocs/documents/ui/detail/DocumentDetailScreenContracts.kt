@@ -29,8 +29,7 @@ data class DocumentDetailScreenState(
 data class DocumentDetailViewerCallbacks(
     val onVisiblePageChanged: (Int, Int) -> Unit,
     val onPageNeedsRender: (Int, Int) -> Unit,
-    val onRetryPage: (Int, Int) -> Unit,
-    val onRequestPageScroll: (Int) -> Unit = {}
+    val onRetryPage: (Int, Int) -> Unit
 )
 
 /**

@@ -107,7 +107,6 @@
     <string name="signature_unavailable_too_large_body">Ce PDF est trop volumineux pour être signé pour le moment. Le fichier original n’a pas été modifié.</string>
     <string name="signature_error_invalid_page">Cette page ne peut plus être signée. Reviens en arrière et réessaie.</string>
     <string name="signature_go_to_found_field">Aller au champ de signature trouvé</string>
-    <string name="signature_go_to_last_page">Aller à la dernière page</string>
     <string name="signature_nudge_up">Déplacer la signature vers le haut</string>
     <string name="signature_nudge_down">Déplacer la signature vers le bas</string>
     <string name="signature_nudge_left">Déplacer la signature vers la gauche</string>

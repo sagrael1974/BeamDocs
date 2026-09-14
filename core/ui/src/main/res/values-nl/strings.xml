@@ -109,7 +109,6 @@
     <string name="signature_unavailable_too_large_body">Deze PDF is momenteel te groot om te ondertekenen. Het originele bestand is niet gewijzigd.</string>
     <string name="signature_error_invalid_page">Deze pagina kan niet meer worden ondertekend. Ga terug en probeer opnieuw.</string>
     <string name="signature_go_to_found_field">Ga naar gevonden handtekeningveld</string>
-    <string name="signature_go_to_last_page">Naar laatste pagina</string>
     <string name="signature_nudge_up">Handtekening omhoog verplaatsen</string>
     <string name="signature_nudge_down">Handtekening omlaag verplaatsen</string>
     <string name="signature_nudge_left">Handtekening naar links verplaatsen</string>

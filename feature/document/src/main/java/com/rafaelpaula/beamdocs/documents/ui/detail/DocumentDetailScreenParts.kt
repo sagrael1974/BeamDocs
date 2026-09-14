@@ -103,7 +103,6 @@ internal fun DocumentDetailScaffoldContent(
                 holders = holders,
                 callbacks = DocumentDetailContentCallbacks(
                     onVisiblePageChanged = viewerCallbacks.onVisiblePageChanged,
-                    onRequestPageScroll = viewerCallbacks.onRequestPageScroll,
                     onPageNeedsRender = viewerCallbacks.onPageNeedsRender,
                     onRetryPage = viewerCallbacks.onRetryPage,
                     onPdfFirstPageRendered = telemetry.onPdfFirstPageRendered,
