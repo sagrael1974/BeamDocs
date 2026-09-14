@@ -487,8 +487,8 @@ code.
   `:core:settings` for settings state/actions, `:core:platform` for
   platform-facing backup/signature contracts, and domain modules for clean
   result/state models. It must not depend directly on data modules.
-- `:feature:signatures` owns the sign-document route, signature placement UI and
-  signing ViewModel. It must not depend on `:feature:scan`; shared scanner
+- `:feature:signatures` owns the in-place signing UI that Detail hosts through
+  `:ui:signing-contract`, signature placement UI and the signing ViewModel. It must not depend on `:feature:scan`; shared scanner
   behavior comes through `:core:scanner`, and saved-signature/PDF-signing work
   must go through `:core:platform` / `:domain:signatures` contracts rather than
   `:data:signatures`.

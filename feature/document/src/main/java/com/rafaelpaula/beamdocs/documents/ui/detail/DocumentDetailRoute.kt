@@ -89,6 +89,7 @@ fun DocumentDetailRoute(
     DocumentDetailPdfWorkspaceEntry(
         document = previewDocument,
         canAttach = previewDocument != null && hasStableShellDrawn && isRouteForeground.value,
+        opensOnLastPage = remember(documentId) { args.startSigning },
         pdfViewerViewModel = pdfViewerViewModel
     )
 
@@ -146,7 +147,8 @@ fun DocumentDetailRoute(
             thumbnailHandoff = args.thumbnailHandoff,
             isPreparingShare = isPreparingShare,
             detailChromeVisible = args.detailChromeVisible,
-            openReminderSheet = args.openReminderSheet
+            openReminderSheet = args.openReminderSheet,
+            startSigning = args.startSigning
         ),
         viewerCallbacks = DocumentDetailViewerCallbacks(
             onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
@@ -193,6 +195,7 @@ private fun detailScreenActions(
     onNavigateBack = navigation.onNavigateBack,
     onAction = viewModel::onAction,
     onOpenReminderSheetConsumed = { callbacks.onOpenReminderSheetConsumed(documentId) },
+    onStartSigningConsumed = { callbacks.onStartSigningConsumed(documentId) },
     onSignedCopySaved = navigation.onSignedCopySaved,
     onNavigateToSigningCapacityPaywall = {
         navigation.onNavigateToPaywall(PaywallSource.DOCUMENT_LIMIT)
@@ -234,11 +237,17 @@ private fun rememberRouteForegroundState(): MutableState<Boolean> {
  * which restores the saved page). Since slice 2 made `openResolvedDocument`
  * synchronous, that re-open wins the race and resets the viewer to page 0, dropping
  * the saved page. Resume is handled solely by the lifecycle observer.
+ *
+ * [opensOnLastPage] starts the viewer on the last page instead of the first, so a
+ * document opened to be signed never visibly scrolls there. The caller reads it once
+ * on entry: the screen consumes the signing request as soon as it arms signing, which
+ * can happen before the viewer is allowed to attach.
  */
 @Composable
 private fun DocumentDetailPdfWorkspaceEntry(
     document: DocumentDetailUiModel?,
     canAttach: Boolean,
+    opensOnLastPage: Boolean,
     pdfViewerViewModel: PdfViewerViewModel
 ) {
     val context = LocalContext.current
@@ -271,11 +280,16 @@ private fun DocumentDetailPdfWorkspaceEntry(
                 fileName = document.fileName,
                 thumbnailUri = document.thumbnailUri,
                 pageCount = document.pageCount,
+                initialPage = detailEntryPage(opensOnLastPage, document.pageCount),
                 targetWidthPx = predictedPreviewWidthPx
             )
         }
     }
 }
+
+/** The page the viewer opens on: the first, or the last for a document opened to be signed. */
+internal fun detailEntryPage(opensOnLastPage: Boolean, pageCount: Int): Int =
+    if (opensOnLastPage) (pageCount - 1).coerceAtLeast(0) else 0
 
 /** Viewer and share resources follow the route's own foreground window. */
 @Composable

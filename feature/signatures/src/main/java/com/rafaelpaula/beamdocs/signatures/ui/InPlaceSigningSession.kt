@@ -60,7 +60,13 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
 
     @Composable
     override fun ActionBar(session: InPlaceSigningSession, modifier: Modifier) {
-        SignatureActionBar(session = session.asSignDocumentSession(), modifier = modifier)
+        val signing = session.asSignDocumentSession()
+        val unavailableReason = signing.state.unavailableReason
+        if (unavailableReason != null) {
+            SigningUnavailableCard(reason = unavailableReason, onBack = signing.onCancel, modifier = modifier)
+        } else {
+            SignatureActionBar(session = signing, modifier = modifier)
+        }
     }
 
     // Sessions only ever come from rememberSession above, so this is a programming

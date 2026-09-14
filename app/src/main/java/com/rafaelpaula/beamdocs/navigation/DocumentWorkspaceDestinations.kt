@@ -23,12 +23,11 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteArgs
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteNavigation
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerRoute
-import com.rafaelpaula.beamdocs.paywall.PaywallSource
-import com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute
 import kotlinx.coroutines.delay
 
 /**
- * The single-document surfaces: detail, the standalone viewer and signing.
+ * The single-document surfaces: detail, which also hosts signing, and the
+ * standalone viewer.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 internal fun NavGraphBuilder.documentWorkspaceDestinations(
@@ -87,6 +86,7 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
                 detailChromeVisible =
                     documentTransitionCoordinator.chromeState != DocumentFlowChromeState.ExitingDetail,
                 openReminderSheet = documentTransitionCoordinator.shouldOpenReminderSheet(id),
+                startSigning = documentTransitionCoordinator.shouldStartSigning(id),
                 thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
                 routeTelemetryKey = backStackEntry.id,
                 routeEnteredAtMillis = routeEnteredAtMillis
@@ -101,11 +101,6 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
                 },
                 onNavigateToPaywall = { source ->
                     navController.navigate(Routes.paywall(source)) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToSignDocument = { documentId ->
-                    navController.navigate(Routes.signDocument(documentId)) {
                         launchSingleTop = true
                     }
                 },
@@ -135,6 +130,9 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
                 },
                 onOpenReminderSheetConsumed = { documentId ->
                     documentTransitionCoordinator.consumeReminderSheetRequest(documentId)
+                },
+                onStartSigningConsumed = { documentId ->
+                    documentTransitionCoordinator.consumeSigningRequest(documentId)
                 }
             )
         )
@@ -153,30 +151,6 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
             documentId = id,
             onNavigateBack = { navController.popBackStack() },
             platform = rememberPdfViewerRoutePlatform()
-        )
-    }
-
-    composable(
-        route = Routes.SIGN_DOCUMENT,
-        arguments = listOf(navArgument("id") { type = NavType.LongType })
-    ) { backStackEntry ->
-        val id = backStackEntry.arguments?.getLong("id") ?: return@composable
-        SignDocumentRoute(
-            documentId = id,
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToSignedDocument = { signedId ->
-                beginDocumentDetailFadeNavigation(
-                    navController = navController,
-                    documentTransitionCoordinator = documentTransitionCoordinator,
-                    documentId = signedId,
-                    popUpToDocuments = true
-                )
-            },
-            onNavigateToCapacityPaywall = {
-                navController.navigate(Routes.paywall(PaywallSource.DOCUMENT_LIMIT)) {
-                    launchSingleTop = true
-                }
-            }
         )
     }
 }

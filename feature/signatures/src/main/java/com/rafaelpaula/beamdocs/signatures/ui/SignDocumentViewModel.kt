@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
-import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,7 +14,6 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
-import com.rafaelpaula.beamdocs.signatures.usecase.RenderSigningPageUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyError
 import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
@@ -36,7 +34,6 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SignDocumentViewModel @Inject constructor(
     private val loadSigningSessionUseCase: LoadSigningSessionUseCase,
-    private val renderSigningPageUseCase: RenderSigningPageUseCase,
     private val detectSignatureFieldUseCase: DetectSignatureFieldUseCase,
     private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase,
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase,
@@ -56,10 +53,6 @@ class SignDocumentViewModel @Inject constructor(
 
     private val _events = Channel<SignDocumentEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
-
-    // One-shot page scrolls the pager applies (OCR jump / "go to found field").
-    private val _scrollToPage = Channel<Int>(Channel.BUFFERED)
-    val scrollToPage = _scrollToPage.receiveAsFlow()
 
     // Survives configuration changes (ViewModel is retained) so OCR runs once.
     private var detectionStarted = false
@@ -128,11 +121,11 @@ class SignDocumentViewModel @Inject constructor(
                     // ratio — no visible resize once the real page reports in.
                     applyDefaultSizing()
 
-                    // "Sign where you are" (v2.3): when the host provides the page
-                    // the user is viewing, signing stays there — no forced jump to
+                    // "Sign where you are" (v2.3): the host provides the page the
+                    // user is viewing and signing stays there — no forced jump to
                     // the contract's last page; paging reaches the others (the
-                    // last-page hint was removed 2026-09-14). Standalone entry (no
-                    // entryPage) still defaults to the last page via the use case.
+                    // last-page hint was removed 2026-09-14). Without an entry page
+                    // the use case's default, the last page, applies.
 
                     if (result.unavailableReason == null && !detectionStarted) {
                         detectionStarted = true
@@ -141,12 +134,6 @@ class SignDocumentViewModel @Inject constructor(
                 }
             }
         }
-    }
-
-    /** Renders a page bitmap on demand for the pager; not held in UI state. */
-    suspend fun renderPage(pageIndex: Int): Bitmap? {
-        val documentId = _uiState.value.document?.id ?: return null
-        return renderSigningPageUseCase(documentId, pageIndex)
     }
 
     fun onPageChanged(pageIndex: Int) {
@@ -216,11 +203,6 @@ class SignDocumentViewModel @Inject constructor(
         SigningPlacementReducer.resize(_uiState.value, deltaWidthPercent)?.let(::updatePlacement)
     }
 
-    /** User tapped the opt-in action to jump to the detected field. */
-    fun goToFoundField() {
-        _uiState.value.pendingFieldSuggestion?.let(::applyFieldSuggestion)
-    }
-
     fun saveSignedCopy() {
         val state = _uiState.value
         if (state.isSaving || state.saveCompleted) return
@@ -277,13 +259,9 @@ class SignDocumentViewModel @Inject constructor(
     private fun detectSignatureField(documentId: Long, pageCount: Int) {
         viewModelScope.launch {
             val suggestion = detectSignatureFieldUseCase(documentId, pageCount) ?: return@launch
-            val state = _uiState.value
-            if (state.userMovedSignature) {
-                // Don't steal control — offer it instead.
-                _uiState.value = state.copy(pendingFieldSuggestion = suggestion)
-            } else {
-                applyFieldSuggestion(suggestion)
-            }
+            // Never steal control from a signature the user already moved.
+            if (_uiState.value.userMovedSignature) return@launch
+            applyFieldSuggestion(suggestion)
         }
     }
 
@@ -292,7 +270,6 @@ class SignDocumentViewModel @Inject constructor(
         savedStateHandle[KEY_PLACEMENTS] = HashMap(updated.placementByPage)
         savedStateHandle[KEY_PAGE_INDEX] = suggestion.pageIndex
         _uiState.value = updated
-        _scrollToPage.trySend(suggestion.pageIndex)
     }
 
     private suspend fun selectSignature(

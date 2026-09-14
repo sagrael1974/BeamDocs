@@ -19,11 +19,9 @@ import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 
 /**
- * State + callbacks of one signing session, independent of where it is hosted: the
- * standalone [SignDocumentRoute] and the detail screen's in-place flow build the
- * same session and hand it to the same composables. It is also what the host-facing
+ * State + callbacks of one signing session. It is what the host-facing
  * [InPlaceSigningSession] contract exposes to `:feature:document`, which sees only
- * the interface.
+ * the interface; the signing composables read the concrete class.
  *
  * Screens take this instead of a callback per action, so there is one description of
  * what a user can do while signing rather than one per entry point.
@@ -40,7 +38,6 @@ class SignDocumentSession(
     val onResizeSignature: (Float) -> Unit,
     val onPageAspectRatio: (Float) -> Unit,
     private val pageChanged: (Int) -> Unit,
-    val onGoToFoundField: () -> Unit,
     val onSave: () -> Unit,
     val onCancelSave: () -> Unit,
     val onCancel: () -> Unit,
@@ -50,13 +47,14 @@ class SignDocumentSession(
 
     override val hasSignature: Boolean get() = state.signaturePreview != null
 
+    override val isUnavailable: Boolean get() = state.unavailableReason != null
+
     override fun onPageChanged(pageIndex: Int) = pageChanged(pageIndex)
 }
 
 /**
  * Binds [viewModel] into a [SignDocumentSession], including the scan and photo-picker
- * launchers the signature sources need. Both hosts build their session here, so the
- * two entry points cannot drift apart in what an action does.
+ * launchers the signature sources need.
  *
  * Drawing is the one source the session cannot own: the dialog is host chrome, so the
  * host raises it through [onDrawSignature] and feeds the result back to the ViewModel.
@@ -103,7 +101,6 @@ internal fun rememberSignDocumentSession(
             onResizeSignature = viewModel::resizeSignature,
             onPageAspectRatio = viewModel::onPageAspectRatio,
             pageChanged = viewModel::onPageChanged,
-            onGoToFoundField = viewModel::goToFoundField,
             onSave = viewModel::saveSignedCopy,
             onCancelSave = viewModel::cancelSave,
             onCancel = viewModel::back,

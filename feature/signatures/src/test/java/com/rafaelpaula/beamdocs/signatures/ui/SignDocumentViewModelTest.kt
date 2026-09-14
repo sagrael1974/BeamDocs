@@ -14,7 +14,6 @@ import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
-import com.rafaelpaula.beamdocs.signatures.usecase.RenderSigningPageUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
@@ -46,7 +45,6 @@ import org.mockito.kotlin.whenever
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class SignDocumentViewModelTest {
     private val loadSigningSessionUseCase: LoadSigningSessionUseCase = mock()
-    private val renderSigningPageUseCase: RenderSigningPageUseCase = mock()
     private val detectSignatureFieldUseCase: DetectSignatureFieldUseCase = mock()
     private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase = mock()
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase = mock()
@@ -77,7 +75,6 @@ class SignDocumentViewModelTest {
     private fun viewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
         SignDocumentViewModel(
             loadSigningSessionUseCase = loadSigningSessionUseCase,
-            renderSigningPageUseCase = renderSigningPageUseCase,
             detectSignatureFieldUseCase = detectSignatureFieldUseCase,
             selectSigningSignatureUseCase = selectSigningSignatureUseCase,
             saveSignedCopyUseCase = saveSignedCopyUseCase,
@@ -340,7 +337,6 @@ class SignDocumentViewModelTest {
         assertEquals(3, vm.uiState.value.currentPageIndex)
         assertEquals(0.4f, vm.uiState.value.currentPlacement.xPercent)
         assertTrue(vm.uiState.value.foundSignatureField)
-        assertNull(vm.uiState.value.pendingFieldSuggestion)
     }
 
     @Test
@@ -360,15 +356,10 @@ class SignDocumentViewModelTest {
 
         vm.load(7L, SessionKey)
 
-        // Stayed on the user's page; the field is offered, not applied.
+        // Stayed on the user's page; the detected field is not applied.
         assertEquals(19, vm.uiState.value.currentPageIndex)
-        assertNotNull(vm.uiState.value.pendingFieldSuggestion)
-        assertEquals(3, vm.uiState.value.pendingFieldSuggestion!!.pageIndex)
-
-        // Opting in applies it.
-        vm.goToFoundField()
-        assertEquals(3, vm.uiState.value.currentPageIndex)
-        assertNull(vm.uiState.value.pendingFieldSuggestion)
+        assertFalse(vm.uiState.value.foundSignatureField)
+        assertFalse(3 in vm.uiState.value.placementByPage)
     }
 
     @Test

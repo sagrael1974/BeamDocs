@@ -140,10 +140,6 @@ class DocumentDetailViewModel @Inject constructor(
                 eventEmitter.trySend(DocumentDetailEvent.PrintDocument(doc))
             }
 
-            is DocumentDetailAction.SignClick -> currentDoc()?.let { doc ->
-                eventEmitter.trySend(DocumentDetailEvent.NavigateToSignDocument(doc.id))
-            }
-
             is DocumentDetailAction.CreateA4Copy -> createA4Copy()
 
             is DocumentDetailAction.ToggleFavorite -> withDoc { doc ->

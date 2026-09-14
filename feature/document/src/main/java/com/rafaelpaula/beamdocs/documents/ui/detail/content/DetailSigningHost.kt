@@ -20,7 +20,8 @@ import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
  * The source sheet exists to pick ink, so it opens only when the session has
  * none — gated on the load resolving, because on the loading frame `hasSignature`
  * is still false and deciding then flashes the sheet open and shut the moment the
- * saved default arrives.
+ * saved default arrives. A document that cannot be signed gets no sheet: the
+ * action bar explains why instead.
  */
 @Composable
 internal fun rememberInPlaceSigningSession(
@@ -42,10 +43,9 @@ internal fun rememberInPlaceSigningSession(
     } else {
         null
     }
-    LaunchedEffect(session?.isLoading, session?.hasSignature) {
+    LaunchedEffect(session?.isLoading, session?.hasSignature, session?.isUnavailable) {
         val loaded = session ?: return@LaunchedEffect
-        if (loaded.isLoading) return@LaunchedEffect
-        signing.showSignatureSources = !loaded.hasSignature
+        signatureSourcesAfterLoad(loaded)?.let { signing.showSignatureSources = it }
     }
     // Keep the signing VM's page synced to the viewer's authoritative visible
     // page (drives which page gets edited/saved). Effect-based rather than via
@@ -55,6 +55,13 @@ internal fun rememberInPlaceSigningSession(
     }
     return session
 }
+
+/**
+ * Whether the source sheet is open once [session] has loaded, or `null` while it is
+ * still loading and nothing may be decided yet.
+ */
+internal fun signatureSourcesAfterLoad(session: InPlaceSigningSession): Boolean? =
+    if (session.isLoading) null else !session.hasSignature && !session.isUnavailable
 
 /** Where the signature comes from. */
 @OptIn(ExperimentalMaterial3Api::class)

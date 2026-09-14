@@ -31,6 +31,8 @@ internal class DocumentTransitionCoordinator : ViewModel() {
 
     private var pendingReminderSheetDocumentId: Long? by mutableStateOf(null)
 
+    private var pendingSigningDocumentId: Long? by mutableStateOf(null)
+
     private var pendingSignedCopyToastDocumentId: Long? by mutableStateOf(null)
 
     private var placedSourceThumbnailKeys: Set<DocumentSharedKey> by mutableStateOf(emptySet())
@@ -43,6 +45,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
         this.thumbnailHandoff = thumbnailHandoff
         reverseTransitionUsesSharedThumbnail = false
         pendingReminderSheetDocumentId = null
+        pendingSigningDocumentId = null
         chromeState = DocumentFlowChromeState.EnteringDetail
     }
 
@@ -114,6 +117,28 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     }
 
     /**
+     * "Sign" in a document card menu opens Detail, which owns the only signing
+     * surface, with signing armed on arrival. It rides across the navigation the
+     * same one-shot way the reminder sheet request does.
+     */
+    fun requestSigning(documentId: Long) {
+        pendingSigningDocumentId = documentId
+    }
+
+    fun shouldStartSigning(documentId: Long): Boolean =
+        pendingSigningDocumentId == documentId
+
+    fun consumeSigningRequest(documentId: Long) {
+        if (pendingSigningDocumentId == documentId) {
+            pendingSigningDocumentId = null
+        }
+    }
+
+    fun clearSigningRequest() {
+        pendingSigningDocumentId = null
+    }
+
+    /**
      * A signed copy was just saved. The confirmation snackbar belongs on the destination
      * the user lands on (the signed copy in detail) — not on the signing surface that
      * is being torn down — so it rides across the navigation as a one-shot, the same
@@ -167,6 +192,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
         thumbnailHandoff = null
         reverseTransitionUsesSharedThumbnail = false
         pendingReminderSheetDocumentId = null
+        pendingSigningDocumentId = null
         chromeState = DocumentFlowChromeState.List
     }
 

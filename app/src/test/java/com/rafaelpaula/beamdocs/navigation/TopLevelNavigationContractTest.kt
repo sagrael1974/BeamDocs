@@ -235,7 +235,6 @@ class TopLevelNavigationContractTest {
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.DOCUMENT_DETAIL))
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.POST_SCAN_REVIEW))
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.POST_SCAN_REVIEW_SESSION))
-        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.SIGN_DOCUMENT))
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.SETTINGS_BACKUP))
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.SETTINGS_PRIVACY))
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.SETTINGS_SIGNATURE))
@@ -263,11 +262,34 @@ class TopLevelNavigationContractTest {
             Routes.PDF_VIEWER,
             Routes.POST_SCAN_REVIEW,
             Routes.POST_SCAN_REVIEW_SESSION,
-            Routes.SIGN_DOCUMENT,
             null
         ).forEach { route ->
             assertTrue("shell must host snackbars on $route", shellRendersSnackbarHost(route))
         }
+    }
+
+    @Test
+    fun `a signing request arms only its own document and fires once`() {
+        val coordinator = DocumentTransitionCoordinator()
+
+        coordinator.requestSigning(documentId = 7L)
+
+        assertTrue(coordinator.shouldStartSigning(7L))
+        assertFalse(coordinator.shouldStartSigning(8L))
+        coordinator.consumeSigningRequest(8L)
+        assertTrue("another document must not consume it", coordinator.shouldStartSigning(7L))
+        coordinator.consumeSigningRequest(7L)
+        assertFalse(coordinator.shouldStartSigning(7L))
+    }
+
+    @Test
+    fun `opening a document without signing drops a stale signing request`() {
+        val coordinator = DocumentTransitionCoordinator()
+        coordinator.requestSigning(documentId = 7L)
+
+        coordinator.clearSigningRequest()
+
+        assertFalse(coordinator.shouldStartSigning(7L))
     }
 
     @Test

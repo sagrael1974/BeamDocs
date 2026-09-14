@@ -39,11 +39,9 @@ import kotlin.math.roundToInt
  * The movable, resizable signature itself: the image, its selection frame with the
  * resize handle, the drag and pinch gestures and the TalkBack alternatives to them.
  *
- * Both signing surfaces host this — the standalone [SigningPage] inside its own
- * page bitmap, and [SignatureOverlay] inside the shared viewer's page cell — so
- * placement behaves identically in the two entry points instead of each carrying
- * its own copy of the same gesture and accessibility wiring. The host owns the page
- * rectangle and passes it as [pageSizePx]; everything here is expressed against it.
+ * [SignatureOverlay] hosts this inside the shared viewer's page cell. The host owns
+ * the page rectangle and passes it as [pageSizePx]; everything here is expressed
+ * against it.
  */
 @Composable
 internal fun SignaturePlacementFrame(

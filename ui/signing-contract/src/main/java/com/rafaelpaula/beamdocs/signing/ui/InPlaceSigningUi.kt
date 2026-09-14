@@ -74,7 +74,10 @@ interface InPlaceSigningUi {
         modifier: Modifier,
     )
 
-    /** Docked Save/Cancel bar for the placement phase, for the host's bottom slot. */
+    /**
+     * Docked Save/Cancel bar for the placement phase, for the host's bottom slot. For
+     * an unavailable session it shows the reason and a way back out of signing.
+     */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
     fun ActionBar(
@@ -94,6 +97,13 @@ interface InPlaceSigningSession {
 
     /** Ink is selected and placed — drives the overlay and the "two-close rule". */
     val hasSignature: Boolean
+
+    /**
+     * The document cannot be signed (over the page or size limit, or unreadable).
+     * The action bar then explains why instead of offering Save, so the host must
+     * not open the source sheet or offer to change the signature.
+     */
+    val isUnavailable: Boolean
 
     /** Reports the viewer's authoritative visible page; decides what gets signed. */
     fun onPageChanged(pageIndex: Int)

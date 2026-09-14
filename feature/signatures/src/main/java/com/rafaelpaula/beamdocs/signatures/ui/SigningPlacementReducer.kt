@@ -108,8 +108,7 @@ internal object SigningPlacementReducer {
         return state.copy(
             currentPageIndex = suggestion.pageIndex,
             placementByPage = state.placementByPage + (suggestion.pageIndex to placement),
-            foundSignatureField = true,
-            pendingFieldSuggestion = null
+            foundSignatureField = true
         )
     }
 

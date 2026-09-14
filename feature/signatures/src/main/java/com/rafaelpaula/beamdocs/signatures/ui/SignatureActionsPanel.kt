@@ -48,9 +48,8 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 
 /**
- * Source-picker content (draw / saved / gallery / photo) for the body of a source
- * `BeamBottomSheet` — the detail screen's in-place sheet and the standalone signing
- * screen's sheet alike. The host owns the sheet and its "two-close rule" (dismiss =
+ * Source-picker content (draw / saved / gallery / photo) for the body of the detail
+ * screen's in-place source `BeamBottomSheet`. The host owns the sheet and its "two-close rule" (dismiss =
  * exit signing when no signature yet, else back to placement); this only renders the
  * options.
  */
@@ -75,8 +74,7 @@ internal fun SignatureSourceSheetContent(
 /**
  * Docked bottom action bar for the in-place placement phase: Save (primary) +
  * Cancel, plus the "original stays unchanged" reassurance. Save is disabled until a
- * signature is placed and after a completed save (terminal), matching the standalone
- * screen.
+ * signature is placed and after a completed save (terminal).
  */
 @Composable
 internal fun SignatureActionBar(

@@ -81,6 +81,9 @@ graph TD
     Favorites -->|"Open document"| Detail
     Favorites -->|"Search / multi-select"| Favorites
     Favorites -->|"Right-side Skanuj action"| Scanner
+    Home -->|"Card menu: Sign opens Detail with signing armed"| Sign
+    Folders -->|"Card menu: Sign opens Detail with signing armed"| Sign
+    Favorites -->|"Card menu: Sign opens Detail with signing armed"| Sign
 
     Scanner -->|"Cancelled"| Home
     Scanner -->|"Success"| SaveDoc
@@ -794,12 +797,19 @@ Rules:
 - in Settings a new signature replaces the saved one only once it is completely
   stored; closing the drawing or a failed save keeps the previous one
 - temporary handles/guides are UI only and must never be written into the PDF
+- Detail is the only signing surface (Rafael, 2026-09-14). Sign in Detail's
+  action rail signs in place; Sign in a document card menu (Start, a filtered
+  list, Foldery, Ulubione) opens Detail with signing armed, and Back then leaves
+  signing before it leaves the document. There is no separate signing screen
 - in Detail, signing starts on the page in view and paging is the only way to
   another page: no jump-to-last-page control floats over the page, in either
   orientation (Rafael, 2026-09-14; Project Memory supersedes the v2.3 hint).
-  Signing opened without a page in view still starts on the last page
-- rotating the screen while signing, in Detail or on the standalone signing
-  screen, keeps signing as it was: the signature, its placement, the
+  A document opened from a card menu to be signed has no page in view yet, so
+  Detail opens it on its last page, without scrolling there on screen
+- a document over the signing limits (more than 30 pages, too large a file) or
+  one that cannot be read shows why in place of Save and Cancel, before
+  anything is placed; it offers no signature source and Back leaves signing
+- rotating the screen while signing keeps signing as it was: the signature, its placement, the
   keep-signature choice and a save in progress. Leaving signing and starting
   again still drops a one-off signature. After the process was killed, signing
   reopens without the one-off signature (Rafael, 2026-09-14). An open drawing
