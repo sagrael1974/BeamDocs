@@ -326,6 +326,16 @@ Current product decisions:
   signing opened without a page in view still defaults to the last page.
   Accepted cost: up to 29 swipes on a 30-page document. Rule:
   `BeamDocs_App_Flow.md`, Sign Document.
+- Supersedes the standalone signing route kept for list entry points (Rafael,
+  2026-09-14): `signDocument/{id}` and its screen are gone, and Detail is the
+  only signing surface. Sign in a document card menu opens Detail with signing
+  armed through a one-shot `DocumentTransitionCoordinator` request, on the last
+  page (option B; option A, the first page, was rejected because it made the
+  swipes the norm for list signing). The standalone screen's explanation for a
+  document over the signing limits moved into Detail's signing bar, so that
+  entry lost nothing. Also removed with it: the floating move pill, the "go to
+  found field" button and the unused `DocumentDetailAction.SignClick` path.
+  Rule: `BeamDocs_App_Flow.md`, Sign Document.
 - Document Viewer Flow final contract from 2026-07-15 makes saved-document
   entry a coordinated local viewer flow: list cards pass only `documentId` to
   Detail, `PdfViewerUiState` owns page, zoom, pan and renderer state, and

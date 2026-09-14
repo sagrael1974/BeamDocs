@@ -105,7 +105,13 @@ fun DocumentDetailScreen(
     )
 
     val viewerState = rememberDocumentViewerState()
-    DocumentDetailSigningModeEffects(signing = signing)
+    DocumentDetailSigningEntry(
+        startSigning = state.startSigning,
+        documentId = doc?.id,
+        signing = signing,
+        onCollapseOcr = viewerState::collapseOcr,
+        onConsumed = actions.onStartSigningConsumed
+    )
 
     // While signing in place, hardware/predictive back exits signing mode and
     // returns to the normal detail view — not out of the document.

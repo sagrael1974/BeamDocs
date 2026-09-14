@@ -27,7 +27,6 @@ object BeamSecurityPolicy {
         BeamSecurityRoutes.PDF_VIEWER,
         BeamSecurityRoutes.POST_SCAN_REVIEW,
         BeamSecurityRoutes.POST_SCAN_REVIEW_SESSION,
-        BeamSecurityRoutes.SIGN_DOCUMENT,
         BeamSecurityRoutes.SETTINGS_BACKUP,
         BeamSecurityRoutes.SETTINGS_SIGNATURE
     )

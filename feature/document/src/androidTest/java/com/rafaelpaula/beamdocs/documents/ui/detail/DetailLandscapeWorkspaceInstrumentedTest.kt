@@ -432,6 +432,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
     private object FakeSession : InPlaceSigningSession {
         override val isLoading: Boolean = false
         override val hasSignature: Boolean = true
+        override val isUnavailable: Boolean = false
         override fun onPageChanged(pageIndex: Int) = Unit
     }
 

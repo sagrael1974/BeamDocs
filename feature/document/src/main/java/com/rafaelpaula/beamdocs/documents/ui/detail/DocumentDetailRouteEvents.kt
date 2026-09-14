@@ -60,9 +60,6 @@ internal fun DocumentDetailEvents(
                 is DocumentDetailEvent.PrintDocument ->
                     handlePrint(context, event.uiModel, viewModel, shareManager)
 
-                is DocumentDetailEvent.NavigateToSignDocument ->
-                    navigation.onNavigateToSignDocument(event.documentId)
-
                 is DocumentDetailEvent.NavigateToPaywall ->
                     navigation.onNavigateToPaywall(event.source)
 

@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.signatures.ui
 
 import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
@@ -42,9 +41,6 @@ data class SignDocumentUiState(
     val placementByPage: Map<Int, SignaturePlacement> = emptyMap(),
     val foundSignatureField: Boolean = false,
     val userMovedSignature: Boolean = false,
-    // A detected field the user hasn't jumped to yet, because they already moved
-    // the signature — surfaced as an opt-in "go to found field" action, not applied.
-    val pendingFieldSuggestion: SignatureFieldSuggestion? = null,
     val errorMessage: String? = null
 ) {
     /**

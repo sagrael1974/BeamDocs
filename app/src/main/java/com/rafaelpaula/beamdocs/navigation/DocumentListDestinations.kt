@@ -116,9 +116,9 @@ internal fun NavGraphBuilder.documentListDestinations(
                         }
                     },
                     onNavigateToSignDocument = { id ->
-                        navController.navigate(Routes.signDocument(id)) {
-                            launchSingleTop = true
-                        }
+                        beginDocumentDetailFadeNavigation(
+                            navController, documentTransitionCoordinator, id, startSigning = true
+                        )
                     },
                     onNavigateToDocumentList = { filter ->
                         navController.navigate(
@@ -229,9 +229,9 @@ internal fun NavGraphBuilder.documentListDestinations(
                         }
                     },
                     onNavigateToSignDocument = { id ->
-                        navController.navigate(Routes.signDocument(id)) {
-                            launchSingleTop = true
-                        }
+                        beginDocumentDetailFadeNavigation(
+                            navController, documentTransitionCoordinator, id, startSigning = true
+                        )
                     },
                     onNavigateBackFromDocumentList = { navController.popBackStack() }
                 ),
@@ -308,9 +308,9 @@ internal fun NavGraphBuilder.documentListDestinations(
                         }
                     },
                     onNavigateToSignDocument = { id ->
-                        navController.navigate(Routes.signDocument(id)) {
-                            launchSingleTop = true
-                        }
+                        beginDocumentDetailFadeNavigation(
+                            navController, documentTransitionCoordinator, id, startSigning = true
+                        )
                     },
                     onNavigateToDocumentList = { filter ->
                         navController.navigate(
@@ -391,9 +391,9 @@ internal fun NavGraphBuilder.documentListDestinations(
                         }
                     },
                     onNavigateToSignDocument = { id ->
-                        navController.navigate(Routes.signDocument(id)) {
-                            launchSingleTop = true
-                        }
+                        beginDocumentDetailFadeNavigation(
+                            navController, documentTransitionCoordinator, id, startSigning = true
+                        )
                     }
                 ),
                 viewModel = documentsViewModel

@@ -100,7 +100,7 @@ internal fun DetailPreviewArea(
                 )
         )
 
-        if (signingSession != null) {
+        if (signingSession != null && !signingSession.isUnavailable) {
             DetailSigningPreviewAffordances(
                 onChangeSignature = { signing.showSignatureSources = true }
             )

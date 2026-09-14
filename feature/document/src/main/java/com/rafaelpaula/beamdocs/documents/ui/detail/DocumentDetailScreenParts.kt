@@ -58,6 +58,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerBackResult
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 
 /**
  * What the detail screen renders around the loaded document, computed once by the
@@ -244,11 +245,28 @@ internal fun rememberRetainedOcrText(document: DocumentDetailUiModel?): String? 
     return currentOcrText ?: retainedOcrText
 }
 
-/** Signing mode is entered from the detail dock; this only cleans up after it. */
+/**
+ * Signing is entered from the detail dock, or armed by a document card menu that
+ * opened this document to sign it. The request is consumed even when signing is not
+ * installed, otherwise it would survive and fire on some later visit.
+ */
 @Composable
-internal fun DocumentDetailSigningModeEffects(
-    signing: DocumentDetailSigningState
+internal fun DocumentDetailSigningEntry(
+    startSigning: Boolean,
+    documentId: Long?,
+    signing: DocumentDetailSigningState,
+    onCollapseOcr: () -> Unit,
+    onConsumed: () -> Unit
 ) {
+    val signingUi = LocalInPlaceSigningUi.current
+    LaunchedEffect(startSigning, documentId) {
+        if (!startSigning || documentId == null) return@LaunchedEffect
+        if (signingUi != null) {
+            onCollapseOcr()
+            signing.signingMode = true
+        }
+        onConsumed()
+    }
     // Leaving signing mode always closes the source picker. Whether it *opens* is
     // decided where the session is hosted, once the session has loaded — opening it
     // here would flash it over a session that already carries a saved signature.
