@@ -74,8 +74,8 @@ fun DocumentDetailScreen(
     // the document id, so this holder is not either.
     val overlays = remember { DocumentDetailOverlayState() }
     // In-place signing state, keyed on the document: a new document must not
-    // inherit an armed session.
-    val signing = remember(state.documentId) { DocumentDetailSigningState() }
+    // inherit an armed session. It survives rotation.
+    val signing = rememberDocumentDetailSigningState(state.documentId)
     val successState = state.uiState as? DocumentDetailUiState.Success
     val doc = successState?.document
     val ocrText = rememberRetainedOcrText(doc)

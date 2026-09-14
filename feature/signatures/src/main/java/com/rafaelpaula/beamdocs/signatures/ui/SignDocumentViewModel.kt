@@ -64,7 +64,20 @@ class SignDocumentViewModel @Inject constructor(
     // Survives configuration changes (ViewModel is retained) so OCR runs once.
     private var detectionStarted = false
 
-    fun load(documentId: Long, initialPageIndex: Int? = null) {
+    // The document and session key the current state was loaded for. Deliberately not
+    // in SavedStateHandle: after process death the one-off signature is gone, so the
+    // session has to load again.
+    private var loadedSession: Pair<Long, String>? = null
+
+    /**
+     * Loads [documentId] for the session identified by [sessionKey]. The same session
+     * composing again - an activity recreated by rotation - keeps the signature, its
+     * placement and the keep-signature choice; only a new session starts clean.
+     */
+    fun load(documentId: Long, sessionKey: String, initialPageIndex: Int? = null) {
+        val session = documentId to sessionKey
+        if (loadedSession == session) return
+        loadedSession = session
         viewModelScope.launch {
             _uiState.value = SignDocumentUiState(isLoading = true)
             // Entering the screen starts from a clean slate: drop any transient left

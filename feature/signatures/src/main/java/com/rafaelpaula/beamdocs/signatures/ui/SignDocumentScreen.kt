@@ -98,8 +98,10 @@ internal fun SignDocumentSessionHost(
         onDrawSignature = { showDrawDialog = true }
     )
 
+    // The session key lets a rotation re-run this without resetting the session.
+    val sessionKey = rememberSigningSessionKey()
     LaunchedEffect(documentId) {
-        viewModel.load(documentId)
+        viewModel.load(documentId, sessionKey)
     }
 
     LaunchedEffect(Unit) {

@@ -101,8 +101,10 @@ internal fun rememberInPlaceSigningSession(
     // Load once per document. Keyed on documentId ONLY: [currentPageIndex] just seeds
     // the entry page at first run — re-keying on it would reload on every page swipe and
     // wipe the placed signature. Ongoing page changes flow through onPageChanged instead.
+    // The session key lets a rotation re-run this without resetting the session.
+    val sessionKey = rememberSigningSessionKey()
     LaunchedEffect(documentId) {
-        viewModel.load(documentId, currentPageIndex)
+        viewModel.load(documentId, sessionKey, currentPageIndex)
     }
 
     LaunchedEffect(Unit) {
