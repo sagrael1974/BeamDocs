@@ -34,6 +34,7 @@ class PdfWorkspacePageRequestInstrumentedTest {
     @Test
     fun thePagerFollowsAPageRequestedAfterAnAsynchronousOpen() {
         val reportedPages = mutableListOf<Int>()
+        val renderRequests = mutableListOf<Int>()
         val state = mutableStateOf(PdfViewerUiState())
 
         composeRule.setContent {
@@ -41,7 +42,8 @@ class PdfWorkspacePageRequestInstrumentedTest {
             PdfWorkspaceContent(
                 uiState = uiState,
                 callbacks = PdfWorkspaceCallbacks(
-                    onVisiblePageChanged = { pageIndex, _ -> reportedPages += pageIndex }
+                    onVisiblePageChanged = { pageIndex, _ -> reportedPages += pageIndex },
+                    onPageNeedsRender = { pageIndex, _ -> renderRequests += pageIndex }
                 ),
                 config = PdfWorkspaceConfig(pageLayout = PdfWorkspacePageLayout.Horizontal)
             )
@@ -49,6 +51,7 @@ class PdfWorkspacePageRequestInstrumentedTest {
         composeRule.waitForIdle()
         // Whatever the empty surface said about itself is not what this test is about.
         reportedPages.clear()
+        renderRequests.clear()
 
         // The session opens on the page the user was handed - five pages, page three.
         state.value = PdfViewerUiState(
@@ -60,16 +63,17 @@ class PdfWorkspacePageRequestInstrumentedTest {
         composeRule.waitForIdle()
 
         assertFalse(
-            "the pager reported page one back at the host after the open: $reportedPages",
+            "the pager reported page one back at the host after the open: $reportedPages (renders: $renderRequests)",
             reportedPages.contains(0)
         )
-        assertEquals(2, reportedPages.lastOrNull())
+        assertEquals("renders: $renderRequests", 2, reportedPages.lastOrNull())
     }
 
     /** A host that is on page one asks for page one, and nothing about that is special. */
     @Test
     fun theFirstPageNeedsNoSpecialCase() {
         val reportedPages = mutableListOf<Int>()
+        val renderRequests = mutableListOf<Int>()
         val state = mutableStateOf(PdfViewerUiState())
 
         composeRule.setContent {
@@ -77,13 +81,15 @@ class PdfWorkspacePageRequestInstrumentedTest {
             PdfWorkspaceContent(
                 uiState = uiState,
                 callbacks = PdfWorkspaceCallbacks(
-                    onVisiblePageChanged = { pageIndex, _ -> reportedPages += pageIndex }
+                    onVisiblePageChanged = { pageIndex, _ -> reportedPages += pageIndex },
+                    onPageNeedsRender = { pageIndex, _ -> renderRequests += pageIndex }
                 ),
                 config = PdfWorkspaceConfig(pageLayout = PdfWorkspacePageLayout.Horizontal)
             )
         }
         composeRule.waitForIdle()
         reportedPages.clear()
+        renderRequests.clear()
 
         state.value = PdfViewerUiState(
             pageCount = 3,
@@ -93,7 +99,7 @@ class PdfWorkspacePageRequestInstrumentedTest {
         )
         composeRule.waitForIdle()
 
-        assertEquals(0, reportedPages.lastOrNull())
+        assertEquals("reported: $reportedPages, renders: $renderRequests", 0, reportedPages.lastOrNull())
     }
 
     /**
