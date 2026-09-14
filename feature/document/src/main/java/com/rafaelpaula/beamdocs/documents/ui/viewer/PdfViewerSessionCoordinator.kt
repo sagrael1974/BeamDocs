@@ -137,11 +137,6 @@ class PdfViewerSessionCoordinator @Inject constructor(
         scheduleAdjacentPrefetch(pageIndex, targetWidthPx)
     }
 
-    fun requestPageScroll(pageIndex: Int) {
-        if (pageIndex !in 0 until _uiState.value.pageCount) return
-        _uiState.value = _uiState.value.copy(pageScrollRequest = nextPageScrollRequest(pageIndex))
-    }
-
     fun onPageNeedsRender(pageIndex: Int, targetWidthPx: Int) {
         if (pageIndex !in 0 until _uiState.value.pageCount) return
         lastTargetWidthPx = targetWidthPx
