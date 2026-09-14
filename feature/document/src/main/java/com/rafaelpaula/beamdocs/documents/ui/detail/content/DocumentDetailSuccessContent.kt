@@ -1,9 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.content
 
 import android.widget.Toast
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +26,9 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailCollapsedOc
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailControlPanelActions
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentControlPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrBottomPanel
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceFrame
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailBottomChrome
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.rememberOcrBodyNestedScrollConnection
 import com.rafaelpaula.beamdocs.documents.ui.contract.sharePlainText
@@ -67,12 +67,16 @@ internal fun DocumentDetailSuccessContent(
     )
     val ocrActionFocusRequester = remember { FocusRequester() }
     val ocrBodyNestedScrollConnection = rememberOcrBodyNestedScrollConnection(holders.viewerState)
+    // One arrangement for signing and for reading: the column beside the page keeps
+    // its width in both, so starting to sign never resizes the page.
+    val workspaceLayout = rememberDetailWorkspaceLayout()
 
     DocumentViewer(
         state = DocumentViewerUiState(panelPosition = holders.viewerState.panelPosition),
         viewerState = holders.viewerState,
         ocrActionFocusRequester = ocrActionFocusRequester,
         collapsedPanelBottomInset = DetailCollapsedOcrBottomInset,
+        ocrPanelWidth = workspaceLayout.sideColumnWidth,
         ocrPanel = { _, _, dragHandleModifier ->
             DetailOcrPanelSlot(
                 state = state,
@@ -86,33 +90,32 @@ internal fun DocumentDetailSuccessContent(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-            ) {
-                DetailPreviewArea(
-                    state = state,
-                    holders = holders,
-                    signingUi = signingUi,
-                    signingSession = signingSession,
-                    callbacks = callbacks,
-                    isOcrPanelOpen = isOcrPanelOpen,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = BeamUi.space20)
-                )
-                DetailBottomSlot(
-                    state = state,
-                    holders = holders,
-                    signingUi = signingUi,
-                    signingSession = signingSession,
-                    callbacks = callbacks,
-                    actions = actions,
-                    isOcrPanelOpen = isOcrPanelOpen,
-                    ocrActionFocusRequester = ocrActionFocusRequester
-                )
-            }
+            DetailWorkspaceFrame(
+                layout = workspaceLayout,
+                preview = { previewModifier ->
+                    DetailPreviewArea(
+                        state = state,
+                        holders = holders,
+                        signingUi = signingUi,
+                        signingSession = signingSession,
+                        callbacks = callbacks,
+                        isOcrPanelOpen = isOcrPanelOpen,
+                        modifier = previewModifier
+                    )
+                },
+                dock = {
+                    DetailBottomSlot(
+                        state = state,
+                        holders = holders,
+                        signingUi = signingUi,
+                        signingSession = signingSession,
+                        callbacks = callbacks,
+                        actions = actions,
+                        isOcrPanelOpen = isOcrPanelOpen,
+                        ocrActionFocusRequester = ocrActionFocusRequester
+                    )
+                }
+            )
         }
 
         if (signingUi != null && signingSession != null && holders.signing.showSignatureSources) {
@@ -165,12 +168,17 @@ private fun ColumnScope.DetailBottomSlot(
     ocrActionFocusRequester: FocusRequester
 ) {
     if (signingUi != null && signingSession != null) {
+        // Stacked, the bar reserves the dock's height so the page above keeps its size.
+        // Beside the page the column already holds the page's size; a reserve there
+        // would only push the bar's own buttons further down the column.
+        val reservesDockHeight = !rememberDetailWorkspaceLayout().isSideBySide
+        val signingChromeHeight = rememberDetailBottomChrome().signingChromeHeight
         signingUi.ActionBar(
             session = signingSession,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = BeamUi.space20)
-                .heightIn(min = rememberDetailBottomChrome().signingChromeHeight)
+                .then(if (reservesDockHeight) Modifier.heightIn(min = signingChromeHeight) else Modifier)
         )
         return
     }

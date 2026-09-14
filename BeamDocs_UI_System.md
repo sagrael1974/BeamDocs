@@ -853,6 +853,18 @@ Document Detail:
 - The saved-document workspace should minimize empty chrome around the rendered
   page; center the page in a large usable frame and keep pinch/double-tap zoom
   available through the shared transform helper.
+- Detail in a compact-height window (below `BeamUi.compactHeightBreakpoint`,
+  at least `BeamUi.mediumWidthBreakpoint` wide) moves its dock into a column
+  beside the page. The column starts at `BeamUi.sidePanePreferredWidth`, grows
+  with the text scale, widens further to the first width where the rail's own
+  fit rule holds one row, and never takes more than half the window; it keeps its
+  width while signing and scrolls when the dock is taller than the window, so
+  the page never resizes and no action is pushed out of reach or squeezed. The
+  rail measures its labels against the column, not the window. Beside the page
+  the signing bar keeps its own height: the dock-height reserve exists only to
+  hold the stacked page's size. `detailWorkspaceLayoutFor` is
+  the only owner of this decision; the opening placeholder, the snackbar and the
+  OCR panel read it. Portrait and wider-than-tall windows keep the stacked layout.
 - List-to-Detail motion uses shared element motion only for the tapped
   thumbnail. Card text, dates, folder/page metadata, badges, favorite/menu
   actions, app chrome and Detail action rail must never sit inside the shared

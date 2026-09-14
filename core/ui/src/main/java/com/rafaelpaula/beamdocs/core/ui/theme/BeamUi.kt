@@ -571,6 +571,14 @@ object BeamUi {
     val pickerDialogMaxWidth = 360.dp
     val pickerDialogMaxHeight = 568.dp
 
+    // Window breakpoints (Android window size classes)
+    /** Below this window height a phone lies in landscape; stacking panes vertically starves the content. */
+    val compactHeightBreakpoint = 480.dp
+    /** The first window width that holds two panes side by side. */
+    val mediumWidthBreakpoint = 600.dp
+    /** A supporting side pane's starting width, before it adapts to the room and the text scale. */
+    val sidePanePreferredWidth = 360.dp
+
     // Thumbnail Sizes
     val thumbnailCompact = 64.dp
     val thumbnailMedium = 72.dp

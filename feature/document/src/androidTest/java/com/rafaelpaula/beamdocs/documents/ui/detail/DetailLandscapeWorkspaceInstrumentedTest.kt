@@ -1,0 +1,433 @@
+package com.rafaelpaula.beamdocs.documents.ui.detail
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.Configuration
+import android.content.res.Resources
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ComposableTarget
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceLayout
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceTestTags
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailWorkspaceLayout
+import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentActions
+import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentHolders
+import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentState
+import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailSuccessContent
+import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
+import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
+import java.util.Locale
+import kotlin.math.abs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+
+/**
+ * The loaded Detail content in a phone-landscape window: the dock sits beside the
+ * page, every action stays reachable in Polish and German up to 200 % text even
+ * when the column is shorter than the dock, and starting to sign never resizes
+ * the page. Portrait keeps the stacked layout.
+ *
+ * The scene draws at density 1 so a 919 dp landscape window fits the test
+ * activity in either orientation; the window itself is the configuration the
+ * layout reads, not the device's. The real navigation-bar inset is still applied
+ * in pixels, which at density 1 makes the scene shorter than the phone, never
+ * taller. The signing UI is a stand-in whose bar height each test chooses.
+ */
+@RunWith(Parameterized::class)
+class DetailLandscapeWorkspaceInstrumentedTest(
+    private val languageTag: String,
+    private val fontScale: Float,
+    private val contentHeightDp: Int
+) {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private lateinit var holders: DocumentDetailContentHolders
+    private lateinit var workspaceLayout: DetailWorkspaceLayout
+
+    private val locale: Locale get() = Locale.forLanguageTag(languageTag)
+
+    private fun string(id: Int): String =
+        localizedContext(composeRule.activity, locale).getString(id)
+
+    private val case: String get() = "$languageTag ${fontScale}x ${contentHeightDp}dp"
+
+    @Test
+    fun theDockSitsBesideThePageAndThePageKeepsTheHeight() {
+        setScene(LandscapeWidthDp, LandscapeHeightDp)
+
+        val preview = bounds(DetailWorkspaceTestTags.Preview)
+        val column = bounds(DetailWorkspaceTestTags.SideColumn)
+
+        assertTrue("$case: page ${preview.right} runs into the column ${column.left}", preview.right <= column.left + 1f)
+        assertEquals("$case: column width", workspaceLayout.sideColumnWidth.value, column.width, 1f)
+        assertTrue(
+            "$case: column ${column.width} outside [preferred, half the window]",
+            column.width >= BeamUi.sidePanePreferredWidth.value - 1f && column.width <= LandscapeWidthDp / 2f + 1f
+        )
+        assertEquals("$case: the page takes the column's full height", column.height, preview.height, 1f)
+        if (fontScale == 1f) {
+            // Portrait holds the four actions on one row; the column must not cost
+            // a second row at the default text size.
+            val tops = railDescriptions().map { description ->
+                composeRule.onNode(hasContentDescription(description) and hasClickAction())
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+                    .top
+            }
+            assertTrue("$case: rail rows at $tops", tops.all { abs(it - tops.first()) <= 1f })
+        }
+    }
+
+    @Test
+    fun everyActionStaysReachable() {
+        setScene(LandscapeWidthDp, LandscapeHeightDp)
+        val column = composeRule.onNodeWithTag(DetailWorkspaceTestTags.SideColumn).getUnclippedBoundsInRoot()
+
+        actionDescriptions().forEach { description ->
+            val action = composeRule.onNode(hasContentDescription(description) and hasClickAction())
+            scrollIntoViewIfScrollable(action)
+            action.assertIsDisplayed().assertIsEnabled()
+            // Unclipped: a clipped rectangle always fits its parent, which is exactly
+            // how an action pushed past the column's edge would hide.
+            val bounds = action.getUnclippedBoundsInRoot()
+            assertTrue(
+                "$case: $description at $bounds is not wholly inside the column $column",
+                bounds.top >= column.top - 1.dp && bounds.bottom <= column.bottom + 1.dp &&
+                    bounds.left >= column.left - 1.dp && bounds.right <= column.right + 1.dp
+            )
+        }
+        // A column that cannot scroll squeezes the dock instead of pushing it out:
+        // everything stays inside, but the targets shrink and the labels are cut.
+        // The scene draws at density 1, so layout pixels are dp here.
+        railDescriptions().forEach { description ->
+            val height = composeRule.onNode(hasContentDescription(description) and hasClickAction())
+                .fetchSemanticsNode()
+                .size
+                .height
+            assertTrue(
+                "$case: $description is $height dp tall, under the touch target",
+                height >= BeamUi.minTouchTarget.value
+            )
+        }
+        railLabels().forEach { label ->
+            val node = composeRule.onNodeWithText(label, useUnmergedTree = true)
+            scrollIntoViewIfScrollable(node)
+            assertNull("$case: label $label", node.cutDescription())
+        }
+    }
+
+    @Test
+    fun signingDoesNotResizeThePage() {
+        setScene(LandscapeWidthDp, LandscapeHeightDp)
+        val previewBefore = bounds(DetailWorkspaceTestTags.Preview)
+        val columnBefore = composeRule.onAllNodesWithTag(DetailWorkspaceTestTags.SideColumn)
+            .fetchSemanticsNodes()
+            .singleOrNull()
+            ?.boundsInRoot
+
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+
+        // The page first: it is the promise, and it must hold before anything about the column.
+        assertSameRect("$case: page", previewBefore, bounds(DetailWorkspaceTestTags.Preview))
+        assertNotNull("$case: no column beside the page", columnBefore)
+        val signingBar = composeRule.onNodeWithText(FakeSigningBarLabel)
+        scrollIntoViewIfScrollable(signingBar)
+        signingBar.assertIsDisplayed()
+        assertSameRect("$case: column", columnBefore!!, bounds(DetailWorkspaceTestTags.SideColumn))
+    }
+
+    @Test
+    fun theSigningBarBesideThePageKeepsItsOwnHeight() {
+        setScene(LandscapeWidthDp, LandscapeHeightDp, signingUi = ShortSigningUi)
+
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+
+        // Stacked, the host stretches the bar to the dock's height so the page keeps
+        // its size. Beside the page that reserve would only push the buttons away.
+        val height = composeRule.onNodeWithTag(FakeSigningBarTag).fetchSemanticsNode().size.height
+        assertEquals("$case: signing bar height", ShortSigningBarHeight.value, height.toFloat(), 1f)
+    }
+
+    @Test
+    fun portraitKeepsTheStackedLayout() {
+        setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp)
+
+        composeRule.onNodeWithTag(DetailWorkspaceTestTags.SideColumn).assertDoesNotExist()
+        val preview = bounds(DetailWorkspaceTestTags.Preview)
+        actionDescriptions().forEach { description ->
+            val action = composeRule.onNode(hasContentDescription(description) and hasClickAction())
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot
+            assertTrue("$case: $description sits under the page", action.top >= preview.bottom - 1f)
+        }
+    }
+
+    private fun setScene(
+        windowWidthDp: Int,
+        windowHeightDp: Int,
+        heightDp: Int = contentHeightDp,
+        signingUi: InPlaceSigningUi = TallSigningUi
+    ) {
+        composeRule.setContent {
+            ScannerAppTheme {
+                val baseContext = LocalContext.current
+                val context = remember(baseContext) { localizedContext(baseContext, locale) }
+                val configuration = remember(context) {
+                    Configuration(context.resources.configuration).apply {
+                        screenWidthDp = windowWidthDp
+                        screenHeightDp = windowHeightDp
+                        orientation = if (windowWidthDp > windowHeightDp) {
+                            Configuration.ORIENTATION_LANDSCAPE
+                        } else {
+                            Configuration.ORIENTATION_PORTRAIT
+                        }
+                    }
+                }
+                val viewerState = rememberDocumentViewerState()
+                val sceneHolders = remember {
+                    DocumentDetailContentHolders(
+                        viewerState = viewerState,
+                        signing = DocumentDetailSigningState(),
+                        overlays = DocumentDetailOverlayState(),
+                        snackbarHostState = SnackbarHostState()
+                    )
+                }
+                holders = sceneHolders
+                CompositionLocalProvider(
+                    LocalContext provides context,
+                    LocalConfiguration provides configuration,
+                    LocalResources provides context.resources,
+                    LocalDensity provides Density(density = 1f, fontScale = fontScale),
+                    LocalInPlaceSigningUi provides signingUi
+                ) {
+                    workspaceLayout = rememberDetailWorkspaceLayout()
+                    Box(modifier = Modifier.size(width = windowWidthDp.dp, height = heightDp.dp)) {
+                        DetailScene(sceneHolders)
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    @Composable
+    private fun DetailScene(sceneHolders: DocumentDetailContentHolders) {
+        DocumentDetailSuccessContent(
+            state = DocumentDetailContentState(
+                document = DocumentDetailUiModel(
+                    id = 1L,
+                    fileName = "Synthetic.pdf",
+                    displayName = "Synthetic",
+                    formattedDate = "14 Sep 2026, 12:00",
+                    pageCount = 1,
+                    thumbnailUri = null,
+                    fileUri = "",
+                    ocrStatus = OcrStatus.DONE,
+                    extractedText = null
+                ),
+                previewPdfState = PdfViewerUiState(pageCount = 1),
+                ocrText = null,
+                isPreparingShare = false,
+                isSmartSuggestionHandled = true,
+                detailChromeVisible = true,
+                detailChromeAlpha = 1f
+            ),
+            holders = sceneHolders,
+            callbacks = DocumentDetailContentCallbacks(
+                onVisiblePageChanged = { _, _ -> },
+                onRequestPageScroll = {},
+                onPageNeedsRender = { _, _ -> },
+                onRetryPage = { _, _ -> },
+                onPdfFirstPageRendered = {},
+                onPreviewPanelFirstDraw = {},
+                onControlPanelFirstDraw = {}
+            ),
+            actions = DocumentDetailContentActions(
+                onSharePress = {},
+                onSignedCopySaved = {},
+                onNavigateToSigningCapacityPaywall = {},
+                onAction = {}
+            )
+        )
+    }
+
+    /** The OCR row and the four rail actions, by the descriptions they announce. */
+    private fun actionDescriptions(): List<String> = listOf(
+        string(R.string.ocr_text_show),
+        string(R.string.cd_share_document),
+        string(R.string.sign_document_action),
+        string(R.string.post_scan_action_add_reminder),
+        string(R.string.post_scan_more_actions)
+    )
+
+    private fun railDescriptions(): List<String> = actionDescriptions().drop(1)
+
+    private fun railLabels(): List<String> = listOf(
+        string(R.string.post_scan_action_share),
+        string(R.string.sign_document_action_short),
+        string(R.string.post_scan_action_add_reminder),
+        string(R.string.post_scan_action_more)
+    )
+
+    private fun bounds(tag: String): Rect =
+        composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
+    private fun assertSameRect(message: String, expected: Rect, actual: Rect) {
+        val drift = listOf(
+            expected.left - actual.left,
+            expected.top - actual.top,
+            expected.width - actual.width,
+            expected.height - actual.height
+        ).maxOf { abs(it) }
+        assertTrue("$message moved from $expected to $actual", drift <= 1f)
+    }
+
+    /**
+     * Scrolls the node's container when there is one. A dock that fits needs no
+     * scroll container, and reachability must not depend on having one.
+     */
+    private fun scrollIntoViewIfScrollable(node: SemanticsNodeInteraction) {
+        try {
+            node.performScrollTo()
+        } catch (error: AssertionError) {
+            if (error.message?.contains("Scroll SemanticsAction") != true) throw error
+        }
+    }
+
+    /** Null when the whole text fits; otherwise which line is cut and how. */
+    private fun SemanticsNodeInteraction.cutDescription(): String? {
+        val layouts = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.firstOrNull() ?: return "no text layout"
+        val cutLine = (0 until layout.lineCount).firstOrNull { line ->
+            layout.isLineEllipsized(line) ||
+                layout.getLineRight(line) - layout.getLineLeft(line) > layout.size.width + 1f
+        }
+        if (cutLine == null && !layout.didOverflowHeight) return null
+        return "line $cutLine of ${layout.lineCount}, height overflow ${layout.didOverflowHeight}"
+    }
+
+    private object FakeSession : InPlaceSigningSession {
+        override val isLoading: Boolean = false
+        override val hasSignature: Boolean = true
+        override fun onPageChanged(pageIndex: Int) = Unit
+    }
+
+    /** A signing surface whose bar is exactly [barHeight] tall unless the host stretches it. */
+    private class FakeSigningUi(private val barHeight: Dp) : InPlaceSigningUi {
+        @Composable
+        @ComposableTarget("androidx.compose.ui.UiComposable")
+        override fun rememberSession(
+            documentId: Long,
+            currentPageIndex: Int?,
+            snackbarHostState: SnackbarHostState,
+            onExit: () -> Unit,
+            onSignedCopySaved: (newDocumentId: Long) -> Unit,
+            onNavigateToCapacityPaywall: () -> Unit
+        ): InPlaceSigningSession = FakeSession
+
+        @Composable
+        @ComposableTarget("androidx.compose.ui.UiComposable")
+        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) = Unit
+
+        @Composable
+        @ComposableTarget("androidx.compose.ui.UiComposable")
+        override fun SourceSheetContent(session: InPlaceSigningSession, modifier: Modifier) = Unit
+
+        @Composable
+        @ComposableTarget("androidx.compose.ui.UiComposable")
+        override fun ActionBar(session: InPlaceSigningSession, modifier: Modifier) {
+            // The host's modifier comes first, so a reserve it adds still wins over the bar's own height.
+            Box(modifier = modifier.testTag(FakeSigningBarTag).height(barHeight)) {
+                Text(FakeSigningBarLabel)
+            }
+        }
+    }
+
+    companion object {
+        /** A065 in landscape; the content height below it is what the scaffold leaves. */
+        private const val LandscapeWidthDp = 919
+        private const val LandscapeHeightDp = 411
+        private const val PortraitWidthDp = 411
+        private const val PortraitHeightDp = 919
+        private const val PortraitContentHeightDp = 780
+        private const val FakeSigningBarLabel = "Synthetic signing bar"
+        private const val FakeSigningBarTag = "synthetic_signing_bar"
+
+        /** Far taller than the column: the worst case for the page size. */
+        private val TallSigningUi = FakeSigningUi(barHeight = 400.dp)
+
+        /** Shorter than the dock's reserve, so a stretched bar is visible. */
+        private val ShortSigningBarHeight = 40.dp
+        private val ShortSigningUi = FakeSigningUi(barHeight = ShortSigningBarHeight)
+
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0} {1}x {2}dp")
+        fun cases(): List<Array<Any>> =
+            listOf("pl", "de").flatMap { tag ->
+                listOf(1f, 2f).flatMap { scale ->
+                    // 280 dp is what A065 leaves under the top bar; 220 dp is tighter
+                    // than any phone and overflows the dock at a large text scale.
+                    listOf(280, 220).map { height -> arrayOf<Any>(tag, scale, height) }
+                }
+            }
+
+        private fun localizedContext(base: Context, locale: Locale): Context {
+            val configuration = Configuration(base.resources.configuration).apply { setLocale(locale) }
+            val localized: Resources = base.createConfigurationContext(configuration).resources
+            return object : ContextWrapper(base) {
+                override fun getResources(): Resources = localized
+            }
+        }
+    }
+}

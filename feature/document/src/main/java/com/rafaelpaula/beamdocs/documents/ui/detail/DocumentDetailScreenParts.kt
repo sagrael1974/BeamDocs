@@ -1,13 +1,16 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -45,6 +48,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorConten
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOpeningContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailBottomChrome
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentActions
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentHolders
@@ -170,16 +174,26 @@ internal fun detailTopBarBackAction(
 
 /**
  * The snackbar sits above the bottom slot, which is scaffold content rather than
- * `bottomBar`, so its height has to be reserved here by hand.
+ * `bottomBar`, so its height has to be reserved here by hand. Beside the page the
+ * slot is a column at the end edge, and the snackbar stays over that column
+ * instead of spreading across the page.
  */
 @Composable
 internal fun DetailSnackbarHost(snackbarHostState: SnackbarHostState) {
-    BeamSnackbarHost(
-        hostState = snackbarHostState,
-        modifier = Modifier
-            .navigationBarsPadding()
-            .padding(bottom = rememberDetailBottomChrome().signingChromeHeight)
-    )
+    val workspace = rememberDetailWorkspaceLayout()
+    val hostModifier = Modifier
+        .navigationBarsPadding()
+        .padding(bottom = rememberDetailBottomChrome().signingChromeHeight)
+    if (!workspace.isSideBySide) {
+        BeamSnackbarHost(hostState = snackbarHostState, modifier = hostModifier)
+        return
+    }
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
+        BeamSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = hostModifier.width(workspace.sideColumnWidth)
+        )
+    }
 }
 
 /**
