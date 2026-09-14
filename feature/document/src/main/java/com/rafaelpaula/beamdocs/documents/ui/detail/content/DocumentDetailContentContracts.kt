@@ -37,7 +37,6 @@ internal class DocumentDetailContentHolders(
 @Stable
 internal data class DocumentDetailContentCallbacks(
     val onVisiblePageChanged: (Int, Int) -> Unit,
-    val onRequestPageScroll: (Int) -> Unit,
     val onPageNeedsRender: (Int, Int) -> Unit,
     val onRetryPage: (Int, Int) -> Unit,
     val onPdfFirstPageRendered: () -> Unit,

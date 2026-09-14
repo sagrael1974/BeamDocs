@@ -317,6 +317,15 @@ Current product decisions:
   variant B). Before, the stacked chrome left an A065 page about 90-110 dp tall.
   The signing contract and the portrait layout are unchanged. Rule and sizes:
   `BeamDocs_UI_System.md`, Detail workspace.
+- Supersedes the v2.3 "sign where you are" last-page hint (Rafael, 2026-09-14):
+  signing in Detail no longer floats a "Go to last page" button over the page,
+  in either orientation. In landscape it covered the lower part of an A065 page
+  about 190 dp wide, where a signature usually goes, and moving it into the side
+  column would have grown a column that already overflows at 200 % text.
+  Signing still starts on the page in view and paging reaches the others;
+  signing opened without a page in view still defaults to the last page.
+  Accepted cost: up to 29 swipes on a 30-page document. Rule:
+  `BeamDocs_App_Flow.md`, Sign Document.
 - Document Viewer Flow final contract from 2026-07-15 makes saved-document
   entry a coordinated local viewer flow: list cards pass only `documentId` to
   Detail, `PdfViewerUiState` owns page, zoom, pan and renderer state, and

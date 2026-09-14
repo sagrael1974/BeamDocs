@@ -13,7 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposableTarget
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
@@ -26,8 +29,10 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -90,6 +95,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
 
     private lateinit var holders: DocumentDetailContentHolders
     private lateinit var workspaceLayout: DetailWorkspaceLayout
+    private var pdfState by mutableStateOf(PdfViewerUiState(pageCount = 1))
 
     private val locale: Locale get() = Locale.forLanguageTag(languageTag)
 
@@ -241,6 +247,44 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         }
     }
 
+    @Test
+    fun signingOnAnEarlierPageAddsNothingOverTheLandscapePage() {
+        assertSigningOnAnEarlierPageAddsNothingOverThePage(LandscapeWidthDp, LandscapeHeightDp, contentHeightDp)
+    }
+
+    @Test
+    fun signingOnAnEarlierPageAddsNothingOverThePortraitPage() {
+        assertSigningOnAnEarlierPageAddsNothingOverThePage(PortraitWidthDp, PortraitHeightDp, PortraitContentHeightDp)
+    }
+
+    /**
+     * Signing before the last page used to float a jump-to-last-page button over the
+     * page, where the signature goes (removed by Rafael, 2026-09-14). Paging is how
+     * the user reaches another page, so every page carries the same controls.
+     */
+    private fun assertSigningOnAnEarlierPageAddsNothingOverThePage(
+        windowWidthDp: Int,
+        windowHeightDp: Int,
+        heightDp: Int
+    ) {
+        pdfState = PdfViewerUiState(pageCount = MultiPageCount, visiblePage = MultiPageCount - 1)
+        setScene(windowWidthDp, windowHeightDp, heightDp = heightDp)
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+        val onLastPage = pageControlCount()
+        assertTrue("$case: no signature source control over the page", onLastPage >= 1)
+
+        composeRule.runOnIdle { pdfState = pdfState.copy(visiblePage = 0) }
+        composeRule.waitForIdle()
+
+        assertEquals("$case: controls over the first of $MultiPageCount pages", onLastPage, pageControlCount())
+    }
+
+    private fun pageControlCount(): Int =
+        composeRule.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag(DetailWorkspaceTestTags.Preview)))
+            .fetchSemanticsNodes()
+            .size
+
     private fun setScene(
         windowWidthDp: Int,
         windowHeightDp: Int,
@@ -304,7 +348,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
                     ocrStatus = OcrStatus.DONE,
                     extractedText = null
                 ),
-                previewPdfState = PdfViewerUiState(pageCount = 1),
+                previewPdfState = pdfState,
                 ocrText = null,
                 isPreparingShare = false,
                 isSmartSuggestionHandled = true,
@@ -314,7 +358,6 @@ class DetailLandscapeWorkspaceInstrumentedTest(
             holders = sceneHolders,
             callbacks = DocumentDetailContentCallbacks(
                 onVisiblePageChanged = { _, _ -> },
-                onRequestPageScroll = {},
                 onPageNeedsRender = { _, _ -> },
                 onRetryPage = { _, _ -> },
                 onPdfFirstPageRendered = {},
@@ -430,6 +473,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         private const val PortraitWidthDp = 411
         private const val PortraitHeightDp = 919
         private const val PortraitContentHeightDp = 780
+        private const val MultiPageCount = 3
         private const val FakeSigningBarLabel = "Synthetic signing bar"
         private const val FakeSigningBarTag = "synthetic_signing_bar"
 

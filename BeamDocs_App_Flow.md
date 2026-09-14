@@ -794,6 +794,10 @@ Rules:
 - in Settings a new signature replaces the saved one only once it is completely
   stored; closing the drawing or a failed save keeps the previous one
 - temporary handles/guides are UI only and must never be written into the PDF
+- in Detail, signing starts on the page in view and paging is the only way to
+  another page: no jump-to-last-page control floats over the page, in either
+  orientation (Rafael, 2026-09-14; Project Memory supersedes the v2.3 hint).
+  Signing opened without a page in view still starts on the last page
 - signing UI must explain that BeamDocs creates a signed copy and leaves the original unchanged
 
 ### Settings

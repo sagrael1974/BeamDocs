@@ -117,8 +117,8 @@ class SignDocumentViewModel @Inject constructor(
 
                     // "Sign where you are" (v2.3): when the host provides the page
                     // the user is viewing, signing stays there — no forced jump to
-                    // the contract's last page. Multi-page docs surface a discreet
-                    // "sign on last page?" hint instead. Standalone entry (no
+                    // the contract's last page; paging reaches the others (the
+                    // last-page hint was removed 2026-09-14). Standalone entry (no
                     // entryPage) still defaults to the last page via the use case.
 
                     if (result.unavailableReason == null && !detectionStarted) {

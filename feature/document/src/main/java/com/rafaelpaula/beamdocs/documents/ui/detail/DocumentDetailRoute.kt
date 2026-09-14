@@ -151,8 +151,7 @@ fun DocumentDetailRoute(
         viewerCallbacks = DocumentDetailViewerCallbacks(
             onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
             onPageNeedsRender = pdfViewerViewModel::onPageNeedsRender,
-            onRetryPage = pdfViewerViewModel::retryPage,
-            onRequestPageScroll = pdfViewerViewModel::requestPageScroll
+            onRetryPage = pdfViewerViewModel::retryPage
         ),
         telemetry = detailTelemetryCallbacks(
             documentId = documentId,

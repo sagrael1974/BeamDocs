@@ -109,7 +109,6 @@
     <string name="signature_unavailable_too_large_body">Este PDF é grande demais para assinar no momento. O arquivo original não foi alterado.</string>
     <string name="signature_error_invalid_page">Esta página não pode mais ser assinada. Volte e tente novamente.</string>
     <string name="signature_go_to_found_field">Ir para o campo de assinatura encontrado</string>
-    <string name="signature_go_to_last_page">Ir para a última página</string>
     <string name="signature_nudge_up">Mover assinatura para cima</string>
     <string name="signature_nudge_down">Mover assinatura para baixo</string>
     <string name="signature_nudge_left">Mover assinatura para a esquerda</string>
