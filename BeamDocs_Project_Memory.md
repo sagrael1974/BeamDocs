@@ -306,6 +306,11 @@ Current product decisions:
   well as route disposal/back and ViewModel clearing, covering background and
   App Lock transitions. Debug-only render/cache metrics remain a follow-up
   rather than production state.
+- Supersedes the preview-tap entry above: Detail is preview-first and nothing
+  navigates to `pdfViewer/{id}` any more. The route, `PdfViewerRoute` and its
+  secure-window entry are kept as a reserved, UI-unreachable route by decision
+  (`DOCUMENT_OPEN_PERFORMANCE_PLAN.md` §10.1, option A, 2026-07-31); removal is
+  a separate ticket, not a cleanup.
 - Document Viewer Flow final contract from 2026-07-15 makes saved-document
   entry a coordinated local viewer flow: list cards pass only `documentId` to
   Detail, `PdfViewerUiState` owns page, zoom, pan and renderer state, and

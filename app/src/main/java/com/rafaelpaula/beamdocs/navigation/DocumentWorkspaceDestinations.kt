@@ -141,6 +141,7 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
         }
     }
 
+    // Reserved route, currently unreachable from the UI - see DOCUMENT_OPEN_PERFORMANCE_PLAN §10.1.
     composable(
         route = Routes.PDF_VIEWER,
         arguments = listOf(navArgument("id") { type = NavType.LongType }),

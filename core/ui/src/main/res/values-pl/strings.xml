@@ -517,7 +517,7 @@
     <string name="quick_filter_invoices">Faktury</string>
     <string name="signed_status">Podpisany</string>
 
-    <string name="bulk_action_move">Przenieś</string>
+    <string name="bulk_action_move">Przenieś do folderu</string>
     <string name="bulk_action_share">Udostępnij</string>
     <string name="bulk_action_delete">Usuń</string>
     <string name="cd_bulk_share">Udostępnij wybrane dokumenty</string>

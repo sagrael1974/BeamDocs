@@ -264,7 +264,7 @@ Ulubione is the cross-folder favorite document surface:
 - use the same saved-document open path as Foldery/search lists
 - support search and multi-select like the full document list
 - keep favorite independent from folder, OCR, signature and file state
-- `Przenieś` changes folder while preserving favorite state
+- `Przenieś do folderu` changes folder while preserving favorite state
 - `Usuń z ulubionych` changes only the favorite flag
 
 ### Scan / Import
