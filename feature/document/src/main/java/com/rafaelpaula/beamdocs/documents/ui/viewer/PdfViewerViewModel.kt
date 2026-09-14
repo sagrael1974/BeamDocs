@@ -102,7 +102,6 @@ class PdfViewerViewModel @Inject constructor(
     fun onPrintClick() = emitExternalAction { PdfViewerEvent.PrintDocument(it.toDomainDocument(), it.displayName) }
     fun onOpenExternallyClick() = emitExternalAction { PdfViewerEvent.OpenExternally(it.toDomainDocument()) }
     fun onVisiblePageChanged(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.onVisiblePageChanged(pageIndex, targetWidthPx)
-    fun requestPageScroll(pageIndex: Int) = sessionCoordinator.requestPageScroll(pageIndex)
     fun onPageNeedsRender(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.onPageNeedsRender(pageIndex, targetWidthPx)
     fun retryPage(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.retryPage(pageIndex, targetWidthPx)
     fun startConditionalPreload(documentId: Long, pdfPath: String, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.startConditionalPreload(documentId, pdfPath, targetWidthPx)
