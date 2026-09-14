@@ -389,6 +389,20 @@ Rules:
   in a 36dp slot with no visible container. Only the Pro card keeps its
   semantic `secondary` icon pair; a row icon never borrows it, whatever the
   glyph.
+- **Supersedes, 2026-09-14 (group surface contrast):** the light tonal groups
+  without an outline read too weakly against the `#F5F7FA` canvas. Foldery
+  groups (including Nieprzypisane and the loading rows), the Settings sections
+  and the Pro card take `BeamSurface.groupContainer` and
+  `BeamSurface.groupBorder`: light mode is white `surface` with a
+  `borderSoft` outline at `borderHairline` (0.5dp), no shadow and no tonal
+  elevation; dark mode keeps `surfaceLow` and draws no outline. One outline
+  surrounds the whole group - a Foldery row draws only its slice of it, and no
+  single row or setting is outlined. The outline sits under selected and
+  focused borders. `BeamRadius.lg`, spacing and the inner dividers are
+  unchanged, and Home document cards keep their 2dp lift. If the outline fades
+  on straight edges on a device at normal scale, raise only
+  `groupBorderWidth` to `borderThin` after ruling out a clipping defect; never
+  compensate with a darker colour or a shadow.
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
   roles from the Quiet Professional palette; do not swap surface roles
   locally in components to tune one screen in isolation.
@@ -649,7 +663,8 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
   order, destinations and hiding during search; no new overdue calculation.
 - At font scale >= 1.5 shortcuts stack full-width; otherwise two share a row.
   Labels wrap and touch targets stay >= 48dp.
-- Folder groups have tonal fill without a decorative outer border; folder
+- Folder groups have tonal fill without a decorative outer border (superseded
+  2026-09-14: see the group surface contrast supersedes entry); folder
   icons lose their frame. Separators are quiet inset hairlines. Selected,
   focused and pressed feedback remain intact.
 - Show pinned/other group headings only when both groups exist in the current
@@ -943,8 +958,10 @@ Settings:
 - The root Settings screen is a calm grouped-card menu without visible external
   section headers: Free users may see one Pro card, followed by Documents,
   Privacy & Security, Data & Backup, Appearance and About BeamDocs. Group cards
-  use the tonal `surfaceLow` surface and `BeamRadius.lg`, with no outline and no
-  resting shadow.
+  use the shared `BeamSurface` group surface and `BeamRadius.lg` with no resting
+  shadow: white with a hairline `borderSoft` outline in light mode, tonal
+  `surfaceLow` without an outline in dark mode (supersedes the outline-free
+  light groups, 2026-09-14).
 - **Supersedes, 2026-09-10 (Design Consistency Slice 13):** Settings row icons
   are plain 24dp icons in a 36dp slot, not a 42dp container; dividers align
   after that slot. The app version is secondary information: a caption under the

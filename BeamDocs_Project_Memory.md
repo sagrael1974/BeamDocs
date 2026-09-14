@@ -948,6 +948,17 @@ Current product decisions:
   copy, filled action and behaviour are untouched. The build line is no longer a
   row in the About group; it is a caption under the trust footer, and About
   keeps the privacy policy and store rating.
+- **Supersedes the outline-free light groups, 2026-09-14 (group surface
+  contrast).** On the light canvas the tonal `surfaceLow` groups barely
+  separated from the page. Foldery groups, Nieprzypisane, the Settings sections
+  and the Pro card now share `BeamSurface`'s group roles: white with a 0.5dp
+  `borderSoft` outline around the whole group and no shadow in light mode,
+  unchanged tonal `surfaceLow` without an outline in dark mode. Layout,
+  spacing, type, icons, radius and inner dividers are unchanged; Home document
+  cards keep their stronger 2dp lift. `BeamDocs_UI_System.md` owns the
+  contract, `SharedSurfaceOwnershipTest` pins the three owners and
+  `FolderGroupSurfaceRenderInstrumentedTest` checks the segmented outline in
+  pixels.
 - Dialogs and snackbars have one owner each as of 2026-09-10 (Design Slice 14).
   Every dialog renders through `BeamDialogFrame`: `BeamDialog` for a neutral
   decision or input, `BeamDestructiveConfirmDialog` for an irreversible one, so

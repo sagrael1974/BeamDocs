@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.core.ui.theme
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -77,6 +78,40 @@ object BeamSurface {
         @Composable
         @ReadOnlyComposable
         get() = BeamColors.current.borderSoft
+
+    /**
+     * A group of rows read as one block: Foldery groups, the Settings sections and the Pro card.
+     * Light mode is white with a soft outline and no shadow, so the block keeps its edge against
+     * the canvas; dark mode keeps its tonal `surfaceLow` fill and draws no outline.
+     */
+    val groupContainer: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = BeamColors.current.let { palette ->
+            if (palette.isDark) palette.surfaceLow else palette.surface
+        }
+
+    val groupBorderColor: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = BeamColors.current.let { palette ->
+            if (palette.isDark) Color.Transparent else palette.borderSoft
+        }
+
+    val groupBorderWidth: Dp
+        @Composable
+        @ReadOnlyComposable
+        get() = if (BeamColors.current.isDark) 0.dp else BeamUi.borderHairline
+
+    /**
+     * The group outline, or null where none is drawn. Consumers take this instead of building a
+     * stroke from the width: `Modifier.border` reads a `0.dp` width as `Dp.Hairline` and would draw
+     * a one-pixel line in dark mode.
+     */
+    val groupBorder: BorderStroke?
+        @Composable
+        @ReadOnlyComposable
+        get() = groupBorderWidth.takeIf { it > 0.dp }?.let { width -> BorderStroke(width, groupBorderColor) }
 }
 
 @Immutable

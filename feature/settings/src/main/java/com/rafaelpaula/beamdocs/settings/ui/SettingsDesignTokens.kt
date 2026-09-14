@@ -9,8 +9,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 internal data class SettingsPalette(
     val isDark: Boolean,
     val bg: Color,
-    /** Grouped sections and the Pro card: the tonal surface Foldery uses for its groups. */
-    val surfaceLow: Color,
     val surface: Color,
     val surfaceVar: Color,
     val surfaceMuted: Color,
@@ -39,7 +37,6 @@ internal fun settingsPalette(): SettingsPalette {
     return SettingsPalette(
         isDark = beam.isDark,
         bg = beam.bg,
-        surfaceLow = beam.surfaceLow,
         surface = beam.surface,
         surfaceVar = beam.surfaceVar,
         surfaceMuted = beam.surfaceMuted,

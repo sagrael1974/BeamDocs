@@ -65,6 +65,17 @@ class SharedSurfaceOwnershipTest {
         }
     }
 
+    /**
+     * Foldery groups, the Settings sections and the Pro card are one group surface. Each takes its
+     * fill and outline from `BeamSurface`, so light and dark mode cannot drift apart per screen.
+     */
+    @Test
+    fun `every row group takes its fill and outline from BeamSurface`() {
+        listOf(FolderGroupOwner, SettingsSectionOwner, SettingsProCardOwner).forEach { owner ->
+            assertOwnerNames(owner, "BeamSurface.groupContainer", "BeamSurface.groupBorder")
+        }
+    }
+
     private fun assertOwnerNames(ownerPath: String, vararg fragments: String) {
         val owner = repositoryRoot.resolve(ownerPath.replace("/", File.separator))
         assertTrue("The shared owner is missing: $ownerPath", owner.isFile)
@@ -101,6 +112,12 @@ class SharedSurfaceOwnershipTest {
         private const val DialogOwner = "$Components/BeamDialog.kt"
         private const val DestructiveDialogOwner = "$Components/BeamDestructiveConfirmDialog.kt"
         private const val SnackbarOwner = "$Components/BeamSnackbarHost.kt"
+
+        private const val FolderGroupOwner =
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubGroupSurface.kt"
+        private const val SettingsUi = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui"
+        private const val SettingsSectionOwner = "$SettingsUi/SettingsGroupedRow.kt"
+        private const val SettingsProCardOwner = "$SettingsUi/SettingsProCard.kt"
 
         /**
          * The date and time pickers keep their own container: the calendar grid

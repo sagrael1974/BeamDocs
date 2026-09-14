@@ -16,21 +16,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
- * One group of Settings rows. The tonal surface carries the grouping, as it does for the Foldery
- * groups, so the card draws no outline.
+ * One group of Settings rows, on the same group surface as the Foldery groups: `BeamSurface` owns
+ * the fill and the single outline around the whole block. A row inside it is never outlined.
  */
 @Composable
 internal fun SettingsSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val palette = settingsPalette()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.lg),
-        color = palette.surfaceLow
+        color = BeamSurface.groupContainer,
+        border = BeamSurface.groupBorder
     ) {
         Column(content = content)
     }
