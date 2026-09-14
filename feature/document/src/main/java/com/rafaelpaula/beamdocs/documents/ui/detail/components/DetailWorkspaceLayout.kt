@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -128,6 +129,14 @@ internal fun DetailWorkspaceFrame(
         }
         return
     }
+    // A dock taller than the column is cut at the top, not at the bottom: the column
+    // shows its end - the rail, or the signing bar's buttons - whenever its content
+    // height changes, and the OCR row above is the part left for scrolling (Rafael,
+    // 2026-09-14, after a run at the largest display size).
+    val columnScroll = rememberScrollState()
+    LaunchedEffect(columnScroll.maxValue) {
+        columnScroll.scrollTo(columnScroll.maxValue)
+    }
     Row(modifier = Modifier.fillMaxSize()) {
         preview(
             Modifier
@@ -141,7 +150,7 @@ internal fun DetailWorkspaceFrame(
                 .testTag(DetailWorkspaceTestTags.SideColumn)
                 .width(layout.sideColumnWidth)
                 .fillMaxHeight()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(columnScroll),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12, Alignment.Bottom),
             content = dock
         )

@@ -866,7 +866,9 @@ Document Detail:
   with the text scale, widens further to the first width where the rail's own
   fit rule holds one row, and never takes more than half the window; it keeps its
   width while signing and scrolls when the dock is taller than the window, so
-  the page never resizes and no action is pushed out of reach or squeezed. The
+  the page never resizes and no action is pushed out of reach or squeezed. A
+  column that overflows opens scrolled to its end, so the rail (or the signing
+  bar's buttons) stays whole and the OCR row above is what scrolls away. The
   rail measures its labels against the column, not the window. Beside the page
   the signing bar keeps its own height: the dock-height reserve exists only to
   hold the stacked page's size. `detailWorkspaceLayoutFor` is

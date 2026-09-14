@@ -164,6 +164,35 @@ class DetailLandscapeWorkspaceInstrumentedTest(
     }
 
     @Test
+    fun anOverflowingColumnShowsTheWholeRailWithoutScrolling() {
+        setScene(LandscapeWidthDp, LandscapeHeightDp)
+        val column = composeRule.onNodeWithTag(DetailWorkspaceTestTags.SideColumn).getUnclippedBoundsInRoot()
+
+        // No scrolling here: this is what the column shows when it opens. The rail is
+        // whole whenever it fits the column at all; a rail taller than the column
+        // itself (two rows at 2x in the 220 dp scene) keeps its bottom row whole, and
+        // the top is what is cut. Either way the column is showing its end.
+        val actions = railDescriptions().map { description ->
+            description to composeRule.onNode(hasContentDescription(description) and hasClickAction())
+                .getUnclippedBoundsInRoot()
+        }
+        val railTop = actions.minOf { (_, bounds) -> bounds.top }
+        val railBottom = actions.maxOf { (_, bounds) -> bounds.bottom }
+        val railFitsColumn = railBottom - railTop <= column.bottom - column.top
+        val mustBeWhole = if (railFitsColumn) {
+            actions
+        } else {
+            actions.filter { (_, bounds) -> abs((bounds.bottom - railBottom).value) <= 1f }
+        }
+        mustBeWhole.forEach { (description, bounds) ->
+            assertTrue(
+                "$case: $description at $bounds is cut by the column $column (rail fits: $railFitsColumn)",
+                bounds.top >= column.top - 1.dp && bounds.bottom <= column.bottom + 1.dp
+            )
+        }
+    }
+
+    @Test
     fun signingDoesNotResizeThePage() {
         setScene(LandscapeWidthDp, LandscapeHeightDp)
         val previewBefore = bounds(DetailWorkspaceTestTags.Preview)
