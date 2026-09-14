@@ -568,6 +568,13 @@ Start / Home:
   measured with its busy label so saving never flips the layout. The font-scale
   policy still stacks on its own. Decided 2026-09-13 after the slice 15 device
   run found "Dokument speichern" wrapping at 150% with unequal button heights.
+- The signing bar's Cancel and Save share one row, split 1:2, only while each
+  measured label (Save with its icon) fits its own share on one line; otherwise
+  they stack full width, Save above Cancel. The label room comes from the shared
+  `beamLabelAvailableWidth`, measured inside the host's margins, and the font-scale
+  policy still stacks on its own. Stacked, a long label may wrap between words;
+  it must never break inside one. Decided 2026-09-14 after the landscape Detail
+  device run found "Abbrech/en" in the column beside the page.
 - Both shell layers stay composed and measured, so entering or leaving
   selection can never move list content. The inactive layer takes neither touch
   nor accessibility focus.
@@ -853,6 +860,20 @@ Document Detail:
 - The saved-document workspace should minimize empty chrome around the rendered
   page; center the page in a large usable frame and keep pinch/double-tap zoom
   available through the shared transform helper.
+- Detail in a compact-height window (below `BeamUi.compactHeightBreakpoint`,
+  at least `BeamUi.mediumWidthBreakpoint` wide) moves its dock into a column
+  beside the page. The column starts at `BeamUi.sidePanePreferredWidth`, grows
+  with the text scale, widens further to the first width where the rail's own
+  fit rule holds one row, and never takes more than half the window; it keeps its
+  width while signing and scrolls when the dock is taller than the window, so
+  the page never resizes and no action is pushed out of reach or squeezed. A
+  column that overflows opens scrolled to its end, so the rail (or the signing
+  bar's buttons) stays whole and the OCR row above is what scrolls away. The
+  rail measures its labels against the column, not the window. Beside the page
+  the signing bar keeps its own height: the dock-height reserve exists only to
+  hold the stacked page's size. `detailWorkspaceLayoutFor` is
+  the only owner of this decision; the opening placeholder, the snackbar and the
+  OCR panel read it. Portrait and wider-than-tall windows keep the stacked layout.
 - List-to-Detail motion uses shared element motion only for the tapped
   thumbnail. Card text, dates, folder/page metadata, badges, favorite/menu
   actions, app chrome and Detail action rail must never sit inside the shared

@@ -42,8 +42,10 @@ internal fun rememberDetailBottomChrome(): DetailBottomChrome {
     val fontScale = LocalDensity.current.fontScale
     val labelWidths = rememberDetailRailLabelWidths(detailRailActionLabels())
     val windowWidth = LocalConfiguration.current.screenWidthDp.dp
+    val workspace = rememberDetailWorkspaceLayout()
+    val railRoom = if (workspace.isSideBySide) workspace.sideColumnWidth else windowWidth
     val layout = detailDockLayoutFor(
-        railInnerWidth = detailRailInnerWidth(windowWidth),
+        railInnerWidth = detailRailInnerWidth(railRoom),
         labelWidths = labelWidths
     )
     return DetailBottomChrome(
@@ -54,11 +56,12 @@ internal fun rememberDetailBottomChrome(): DetailBottomChrome {
 }
 
 /**
- * Room the rail's rows actually have: the screen minus the rail's own margins,
- * capped at the shell's maximum width, minus the shell's inner padding.
+ * Room the rail's rows actually have: the width the rail is laid out in - the
+ * window, or the column beside the page - minus the rail's own margins, capped
+ * at the shell's maximum width, minus the shell's inner padding.
  */
-internal fun detailRailInnerWidth(windowWidth: Dp): Dp =
-    ((windowWidth - BeamUi.space16 * 2).coerceAtMost(DetailBottomRailMaxWidth) - BeamUi.space6 * 2)
+internal fun detailRailInnerWidth(availableWidth: Dp): Dp =
+    ((availableWidth - BeamUi.space16 * 2).coerceAtMost(DetailBottomRailMaxWidth) - BeamUi.space6 * 2)
         .coerceAtLeast(Dp.Hairline)
 
 /**

@@ -1,13 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -25,7 +22,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceMetrics
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceTrayBox
@@ -39,75 +35,85 @@ internal fun DetailOpeningContent(
     onOpeningControlPanelFirstDraw: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val palette = BeamColors.current
-
     Box(
         modifier = modifier
             .fillMaxSize()
             .navigationBarsPadding()
     ) {
-        Column(
+        // The placeholder takes the arrangement the loaded workspace will take, so
+        // the document does not arrive as a jump from a stacked to a side layout.
+        DetailWorkspaceFrame(
+            layout = rememberDetailWorkspaceLayout(),
+            preview = { previewModifier ->
+                DetailOpeningPreview(thumbnailUri = thumbnailUri, modifier = previewModifier)
+            },
+            dock = {
+                Spacer(Modifier.height(DetailCollapsedOcrDockSlotHeight))
+                DetailOpeningControlPanelPlaceholder(
+                    modifier = Modifier
+                        .documentWorkspaceTelemetry(
+                            onPlaced = {},
+                            onFirstDraw = onOpeningControlPanelFirstDraw
+                        )
+                        .alpha(detailChromeAlpha)
+                )
+            }
+        )
+    }
+}
+
+/**
+ * The skeleton stands in for the shared preview, so it reads its colours and
+ * spacing from the same contract - otherwise the real surface arrives as a jump
+ * in colour and page size.
+ */
+@Composable
+private fun DetailOpeningPreview(
+    thumbnailUri: String?,
+    modifier: Modifier
+) {
+    val palette = BeamColors.current
+    PdfWorkspaceTrayBox(
+        pageLayout = PdfWorkspacePageLayout.Horizontal,
+        modifier = modifier
+    ) {
+        Surface(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            shape = RoundedCornerShape(PdfWorkspaceMetrics.trayCornerRadius),
+            color = pdfWorkspaceTrayColor(),
+            contentColor = palette.text
         ) {
-            // The skeleton stands in for the shared preview, so it reads its
-            // colours and spacing from the same contract - otherwise the real
-            // surface arrives as a jump in colour and page size.
-            PdfWorkspaceTrayBox(
-                pageLayout = PdfWorkspacePageLayout.Horizontal,
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = BeamUi.space20)
-                    .weight(1f)
+                    .fillMaxSize()
+                    .padding(PdfWorkspaceMetrics.pageContentPadding),
+                contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    shape = RoundedCornerShape(PdfWorkspaceMetrics.trayCornerRadius),
-                    color = pdfWorkspaceTrayColor(),
-                    contentColor = palette.text
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(DetailPdfPageAspectRatio),
+                    shape = RoundedCornerShape(BeamRadius.md),
+                    color = pdfPageSurfaceColor(),
+                    contentColor = palette.textSub
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(PdfWorkspaceMetrics.pageContentPadding),
+                            .padding(PdfWorkspaceMetrics.pageInnerPadding),
                         contentAlignment = Alignment.Center
                     ) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(DetailPdfPageAspectRatio),
-                            shape = RoundedCornerShape(BeamRadius.md),
-                            color = pdfPageSurfaceColor(),
-                            contentColor = palette.textSub
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(PdfWorkspaceMetrics.pageInnerPadding),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (thumbnailUri != null) {
-                                    AsyncImage(
-                                        model = thumbnailUri,
-                                        contentDescription = stringResource(R.string.cd_document_thumbnail),
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                            }
+                        if (thumbnailUri != null) {
+                            AsyncImage(
+                                model = thumbnailUri,
+                                contentDescription = stringResource(R.string.cd_document_thumbnail),
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(DetailCollapsedOcrDockSlotHeight))
-            DetailOpeningControlPanelPlaceholder(
-                modifier = Modifier
-                    .documentWorkspaceTelemetry(
-                        onPlaced = {},
-                        onFirstDraw = onOpeningControlPanelFirstDraw
-                    )
-                    .alpha(detailChromeAlpha)
-            )
         }
     }
 }

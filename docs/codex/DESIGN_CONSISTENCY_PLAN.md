@@ -1513,7 +1513,10 @@ baseline. Re-audit dependent slices if an earlier shared contract is reverted.
   shared preview, and Rafael deferred it on 2026-09-07 until the plan is
   delivered. Slice 3b still fixes the part that is its own: in light theme the
   workspace background and the page surface resolve to the same colour, so the
-  page has nothing to stand against.
+  page has nothing to stand against. **Resolved 2026-09-14** on
+  `codex/detail-landscape-layout`: a compact-height window moves the dock and
+  the OCR panel into a column beside the page (Project Memory entry of that
+  date).
 - **Monetization:** the feature-gates/micro-trial proposal remains separate and
   unimplemented. Welcome, Settings and all new entry points describe/enforce the
   production entitlement model in force when their slice ships, using its shared

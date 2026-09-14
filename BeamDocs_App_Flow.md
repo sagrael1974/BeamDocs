@@ -743,6 +743,11 @@ Primary action rules:
   manual OCR rerun (Project Memory supersedes, 2026-09-13). When the stored
   coverage lists failed or skipped pages, the panel names them above the text;
   unknown coverage of older artifacts shows nothing
+- in a window of compact height (a phone in landscape, below 480 dp tall and at
+  least 600 dp wide) the OCR row, the rail and the signing bar sit in a column
+  beside the page, and the OCR panel opens inside that column instead of across
+  the page; the panel states, Back rules and actions are unchanged (Rafael,
+  2026-09-14)
 - overflow Open externally -> external PDF viewer via explicit user choice only
 - overflow Move to folder -> existing folder picker/create-move behavior
 - overflow Document information -> creation date, PDF type, file size when

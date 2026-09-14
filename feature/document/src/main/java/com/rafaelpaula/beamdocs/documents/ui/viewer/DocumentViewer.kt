@@ -15,15 +15,24 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
@@ -35,6 +44,10 @@ import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
  * Entry point for the future document workspace. It deliberately accepts PDF
  * content as a slot: [PdfViewerUiState] remains the sole owner of page, zoom
  * and pan state.
+ *
+ * [ocrPanelWidth] confines the OCR panel to a column at the end edge - the dock
+ * column beside the page when the window is short. Unspecified keeps the
+ * full-width sheet. Only the width changes; the anchors still follow the height.
  */
 @Composable
 fun DocumentViewer(
@@ -42,6 +55,7 @@ fun DocumentViewer(
     viewerState: DocumentViewerState,
     ocrActionFocusRequester: FocusRequester,
     collapsedPanelBottomInset: Dp = 0.dp,
+    ocrPanelWidth: Dp = Dp.Unspecified,
     ocrPanel: @Composable (
         position: OcrPanelPosition,
         expansionProgress: Float,
@@ -70,7 +84,17 @@ fun DocumentViewer(
             viewerState = viewerState,
             collapsedBottomInset = collapsedPanelBottomInset,
             panelFocusRequester = ocrPanelFocusRequester,
-            modifier = Modifier.fillMaxSize(),
+            modifier = if (ocrPanelWidth.isSpecified) {
+                // The column sits inside the host's navigation-bar padding, so the panel
+                // takes the same horizontal inset to stay over it.
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .fillMaxHeight()
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                    .width(ocrPanelWidth)
+            } else {
+                Modifier.fillMaxSize()
+            },
             content = ocrPanel
         )
     }

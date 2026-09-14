@@ -311,6 +311,12 @@ Current product decisions:
   secure-window entry are kept as a reserved, UI-unreachable route by decision
   (`DOCUMENT_OPEN_PERFORMANCE_PLAN.md` §10.1, option A, 2026-07-31); removal is
   a separate ticket, not a cleanup.
+- Detail in landscape (Rafael, 2026-09-14): a window of compact height puts the
+  OCR row, the rail and the signing bar in a column beside the page, and the OCR
+  panel opens in that column (variant A; the full-width sheet over the page was
+  variant B). Before, the stacked chrome left an A065 page about 90-110 dp tall.
+  The signing contract and the portrait layout are unchanged. Rule and sizes:
+  `BeamDocs_UI_System.md`, Detail workspace.
 - Document Viewer Flow final contract from 2026-07-15 makes saved-document
   entry a coordinated local viewer flow: list cards pass only `documentId` to
   Detail, `PdfViewerUiState` owns page, zoom, pan and renderer state, and
