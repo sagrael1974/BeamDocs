@@ -798,6 +798,12 @@ Rules:
   another page: no jump-to-last-page control floats over the page, in either
   orientation (Rafael, 2026-09-14; Project Memory supersedes the v2.3 hint).
   Signing opened without a page in view still starts on the last page
+- rotating the screen while signing, in Detail or on the standalone signing
+  screen, keeps signing as it was: the signature, its placement, the
+  keep-signature choice and a save in progress. Leaving signing and starting
+  again still drops a one-off signature. After the process was killed, signing
+  reopens without the one-off signature (Rafael, 2026-09-14). An open drawing
+  dialog is not kept
 - signing UI must explain that BeamDocs creates a signed copy and leaves the original unchanged
 
 ### Settings

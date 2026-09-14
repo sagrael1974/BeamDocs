@@ -1,8 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailReminderUiModel
 
@@ -54,11 +57,30 @@ internal class DocumentDetailOverlayState {
  * onto the same shared PDF viewer, and [showSignatureSources] drives the
  * draw/saved/gallery/photo picker.
  *
- * Remembered with the document id as key, as the three originals were: a new
- * document must not inherit an armed signing session.
+ * Remembered with the document id as key: a new document must not inherit an
+ * armed signing session. See [rememberDocumentDetailSigningState].
  */
 @Stable
 internal class DocumentDetailSigningState {
     var signingMode by mutableStateOf(false)
     var showSignatureSources by mutableStateOf(false)
+
+    companion object {
+        /**
+         * Only [signingMode] is saved. Whether the source sheet opens is decided
+         * again once the session has loaded: open exactly when there is no ink.
+         */
+        val Saver: Saver<DocumentDetailSigningState, Boolean> = Saver(
+            save = { it.signingMode },
+            restore = { saved -> DocumentDetailSigningState().apply { signingMode = saved } }
+        )
+    }
 }
+
+/**
+ * Signing state for [documentId] that survives an activity recreated by rotation,
+ * so the user stays in signing instead of being dropped back to the preview.
+ */
+@Composable
+internal fun rememberDocumentDetailSigningState(documentId: Long): DocumentDetailSigningState =
+    rememberSaveable(documentId, saver = DocumentDetailSigningState.Saver) { DocumentDetailSigningState() }
