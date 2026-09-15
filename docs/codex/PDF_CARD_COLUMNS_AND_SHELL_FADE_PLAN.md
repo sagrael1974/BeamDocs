@@ -200,7 +200,7 @@ Dokumenty w commicie z kodem: decyzje etapu 3 w `PDF_LIST_VISUAL_POLISH_PLAN.md`
     (znaczek 4 + 24 dp od lewej, zaznaczenie 4 + 20 dp od prawej na 76 dp — rozłączne),
     150 % / 200 % (rozmiary znaczników w dp, nie rosną ze skalą tekstu).
 - [x] Nazwa bez rezerwy, chipy w kolumnie, gwiazdka na miniaturze, ⋮ na środku miniatury.
-- [ ] Testy JVM i androidTest; nowe testy padają na kodzie sprzed zmiany.
+- [x] Testy JVM i androidTest; nowe testy padają na kodzie sprzed zmiany.
   - [x] JVM: `DocumentCardTest` (limity nazwy, `documentCardMenuTopInset` 76 → 14 dp,
     40 i 48 dp → 0), `DocumentListStatusContractTest` (kontener znaczka = powierzchnia,
     gwiazdka ≥ 3:1 na kontenerze) — zielone.
@@ -209,10 +209,12 @@ Dokumenty w commicie z kodem: decyzje etapu 3 w `PDF_LIST_VISUAL_POLISH_PLAN.md`
     gwiazdki, 200 %, 92 dp bez statusów i z nazwą w 1 linii + chipem, folder `space4` pod
     jednoliniową nazwą, środek ⋮ = środek miniatury, pełna szerokość nazwy ulubionego);
     kompiluje się w bramce `kotlin`.
-  - [ ] Przebieg na A065 przed zmianą (oczekiwane czerwone: znaczek, chip, 92 dp z chipem,
-    folder pod nazwą, ⋮, szerokość nazwy) i po zmianie, razem z
-    `DocumentCardReminderMenuInstrumentedTest` bez zmian. 2026-09-15 telefon nie był
-    podłączony (`adb devices` pusty).
+  - [x] A065 (Android 16), `connectedDebugAndroidTest` biblioteki 2026-09-15. Przed zmianą
+    (pliki karty z `0a9ea258`, nowy test): 6/9 czerwonych, wszystkie asercje opisujące stary
+    układ — gwiazdka przy nazwie (x = 154 dp), nazwa ulubionego 171 zamiast 192 dp, karta z
+    chipem 120 zamiast 92 dp, folder 20 dp niżej, środek ⋮ 24 zamiast 46 dp, chip od 16 zamiast
+    104 dp. Zielone już wtedy: Ulubione bez gwiazdki, 200 %, 92 dp bez statusów. Po zmianie
+    (`673330c4`) razem z `DocumentCardReminderMenuInstrumentedTest` bez zmian: 13/13.
 - [x] Wpisy `supersedes` w UI System, Project Memory i planie etapów 0–4.
 - [ ] Bramki `kotlin` i `ui`; QA urządzeniowe Rafaela.
   - [x] `codex_check.ps1 -Mode kotlin` i `-Mode ui` zielone 2026-09-15; `git diff --check` czyste.
