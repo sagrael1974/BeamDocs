@@ -26,6 +26,17 @@ import com.rafaelpaula.beamdocs.paywall.PaywallSource
  * `:app`. Snackbar text is resolved with `stringResource` in composition rather than through an Android
  * context, so an event only ever carries a resource id across the boundary.
  */
+/** What the root Settings route takes from the app shell it scrolls under. */
+data class SettingsRouteChrome(
+    /** Measured height of the floating bottom shell the Settings list scrolls under. */
+    val bottomShellHeight: Dp,
+    /**
+     * The shell's snackbar host. The shell draws it above the bottom shell and its edge fade, where a
+     * host inside the Settings list would sit under the fade.
+     */
+    val snackbarHostState: SnackbarHostState
+)
+
 @Composable
 fun SettingsRoute(
     onNavigateToPrivacy: () -> Unit,
@@ -34,15 +45,14 @@ fun SettingsRoute(
     onNavigateToPaywall: (String) -> Unit,
     onAppLockConfirmed: () -> Unit,
     platform: SettingsPlatformHost,
-    /** Measured height of the floating bottom shell the Settings list scrolls under. */
-    bottomShellHeight: Dp,
+    chrome: SettingsRouteChrome,
     viewModel: SettingsRootViewModel = hiltViewModel()
 ) {
+    val snackbarHostState = chrome.snackbarHostState
     val generalState by viewModel.generalSettingsState.collectAsStateWithLifecycle()
     val proState by viewModel.debugProSettingsState.collectAsStateWithLifecycle()
     val privacyState by viewModel.privacySettingsState.collectAsStateWithLifecycle()
     val shadowStatsHistory by viewModel.shadowStatsHistory.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     var deviceLockRequired by remember { mutableStateOf(false) }
 
     // The one message this route raises itself; showing it needs a string, so it is resolved here
@@ -115,8 +125,7 @@ fun SettingsRoute(
                 versionCode = viewModel.appVersion.versionCode,
             ),
         ),
-        snackbarHostState = snackbarHostState,
-        bottomShellHeight = bottomShellHeight,
+        bottomShellHeight = chrome.bottomShellHeight,
         platform = platform
     )
 }

@@ -35,6 +35,10 @@ limitów, importu, zapisu, uprawnień ani tras.
   `Skanuj`. Treść przewija się pod kontrolkami; jej końcowy padding to jedna
   zmierzona wysokość dolnego obszaru z insetem systemowym + 24 dp. Między
   kontrolkami nie powstaje panel, rozmycie ani gradient blokujący listę.
+  **Zastąpione 2026-09-15** przez etap 2 `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`:
+  treść pod shellem zanika w gradiencie koloru tła (od 24 dp nad górą shella do
+  24 dp w nim), który tylko rysuje i nie blokuje przewijania; panelu i rozmycia
+  nadal nie ma.
 
 ## Reguły zastąpione
 
