@@ -216,10 +216,12 @@ Dokumenty w commicie z kodem: decyzje etapu 3 w `PDF_LIST_VISUAL_POLISH_PLAN.md`
     104 dp. Zielone już wtedy: Ulubione bez gwiazdki, 200 %, 92 dp bez statusów. Po zmianie
     (`673330c4`) razem z `DocumentCardReminderMenuInstrumentedTest` bez zmian: 13/13.
 - [x] Wpisy `supersedes` w UI System, Project Memory i planie etapów 0–4.
-- [ ] Bramki `kotlin` i `ui`; QA urządzeniowe Rafaela.
+- [x] Bramki `kotlin` i `ui`; QA urządzeniowe Rafaela.
   - [x] `codex_check.ps1 -Mode kotlin` i `-Mode ui` zielone 2026-09-15; `git diff --check` czyste.
-  - [ ] QA urządzeniowe Rafaela (w tym kolejność czytania TalkBack: opis znaczka na miniaturze
-    względem nazwy).
+  - [x] QA urządzeniowe Rafaela potwierdzone 2026-09-15 („QA wszystko w porządku”) dla kroków
+    1–9: brak luki pod nazwą, chipy w kolumnie, znaczek ulubionych i zaznaczenie, ⋮ w linii,
+    Ulubione, ciemny motyw, 150/200 %, TalkBack, przejście do Detail. Agent nie potwierdził
+    czasu instalacji wersji na A065 (telefon odłączony przed sprawdzeniem).
 
 ## Etap 2 — odbiór
 
