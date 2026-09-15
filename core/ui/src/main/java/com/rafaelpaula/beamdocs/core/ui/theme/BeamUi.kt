@@ -211,6 +211,22 @@ object BeamType {
         @Composable
         @ReadOnlyComposable
         get() = MaterialTheme.typography.labelMedium
+
+    /** Saved-document card name. See [BeamDocumentListType]. */
+    val documentCardTitle: TextStyle
+        get() = BeamDocumentListType.cardTitle
+
+    /** Saved-document card folder, page count and signed copy. */
+    val documentCardMeta: TextStyle
+        get() = BeamDocumentListType.cardMeta
+
+    /** Saved-document card deadline. */
+    val documentCardStatus: TextStyle
+        get() = BeamDocumentListType.cardStatus
+
+    /** The day and "no document date" headings of a saved-document list. */
+    val documentListDayHeading: TextStyle
+        get() = BeamDocumentListType.dayHeading
 }
 
 @Immutable

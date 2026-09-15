@@ -95,12 +95,8 @@ class DocumentReminderPillInstrumentedTest {
         ScannerAppTheme {
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                 Box(modifier = Modifier.width(width)) {
-                    DocumentMetadataIndicators(
-                        folderName = "Folder",
-                        isUnfiled = false,
-                        unfiledNeedsAttention = false,
+                    DocumentCardStatusRegion(
                         reminder = overdueReminder(),
-                        isFavorite = false,
                         isSignedCopy = false
                     )
                 }

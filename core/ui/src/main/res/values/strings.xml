@@ -505,6 +505,7 @@
     <string name="scanner_loading">Preparing scanner…</string>
     <string name="import_original_unchanged">The original file stays unchanged. BeamDocs saves a local copy.</string>
     <string name="signed_status">Signed</string>
+    <string name="document_card_signed_copy">Signed copy</string>
 
     <plurals name="documents_deleted">
         <item quantity="one">Document deleted</item>

@@ -299,6 +299,30 @@ class DocumentListItemsTest {
         assertEquals(rows, rows.takeDocuments(10))
     }
 
+    @Test
+    fun `the list rhythm separates cards, headings and groups`() {
+        val rows = buildDocumentListItems(
+            documents = listOf(
+                document(1, "2026-09-15T09:00:00Z"),
+                document(2, "2026-09-15T08:00:00Z"),
+                document(3, "2026-09-14T09:00:00Z")
+            ),
+            grouping = DocumentListGrouping.DateAdded,
+            dateContext = context
+        )
+
+        assertEquals(
+            listOf(
+                DocumentListGap.None,
+                DocumentListGap.HeaderToCard,
+                DocumentListGap.BetweenCards,
+                DocumentListGap.BeforeGroup,
+                DocumentListGap.HeaderToCard
+            ),
+            rows.mapIndexed { index, row -> documentListGapBefore(rows.getOrNull(index - 1), row) }
+        )
+    }
+
     private fun keys(
         documents: List<DocumentUiModel>,
         grouping: DocumentListGrouping,

@@ -4,30 +4,23 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.PremiumContentCard
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -63,6 +56,10 @@ internal fun HomeDocumentCard(
     }
 }
 
+/**
+ * One saved document: the top-aligned thumbnail, the name with its star and the folder/page line,
+ * the menu in the top corner, and under all of them the status region when there is one.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HomeDocumentRow(
@@ -78,7 +75,7 @@ internal fun HomeDocumentRow(
         fontScale = LocalDensity.current.fontScale
     )
     val isSelectionMode = selection.isSelectionMode
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(
@@ -104,7 +101,7 @@ internal fun HomeDocumentRow(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             DocumentCardThumbnail(
                 document = document,
@@ -117,59 +114,25 @@ internal fun HomeDocumentRow(
                 }
             )
             Spacer(Modifier.width(BeamUi.space12))
-            DocumentCardTextColumn(
+            DocumentCardHeadline(
                 document = document,
-                reminder = reminder,
-                useLargeTextRows = policy.useLargeTextRows,
-                minHeight = metrics.stableThumbnailSize,
-                presentation = presentation,
+                showFavoriteMarker = document.isFavorite && presentation.showsFavoriteMarker,
                 modifier = Modifier.weight(1f)
             )
+            // The 48 dp target starts at the card edge, so the icon sits level with the first name line.
             DocumentTrailingSlot(
                 document = document,
                 reminder = reminder,
                 selectionActive = isSelectionMode,
                 presentation = presentation,
                 onAction = callbacks.onAction,
-                onMenuExpandedChange = callbacks.onMenuExpandedChange
+                onMenuExpandedChange = callbacks.onMenuExpandedChange,
+                modifier = Modifier.offset(y = -metrics.verticalPadding)
             )
         }
-    }
-}
-
-@Composable
-private fun DocumentCardTextColumn(
-    document: DocumentUiModel,
-    reminder: DocumentReminderUiModel?,
-    useLargeTextRows: Boolean,
-    minHeight: Dp,
-    presentation: DocumentCardPresentation,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.heightIn(min = minHeight),
-        verticalArrangement = Arrangement.spacedBy(
-            space = if (useLargeTextRows) BeamUi.space8 else BeamUi.space6,
-            alignment = Alignment.CenterVertically
-        )
-    ) {
-        Text(
-            text = document.listTitle,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        DocumentPageCount(pageCount = document.pageCount)
-        DocumentMetadataIndicators(
-            folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
-            isUnfiled = document.folderId == null,
-            unfiledNeedsAttention = document.isUnfiledAttentionState(),
+        DocumentCardStatusRegion(
             reminder = reminder,
-            isFavorite = document.isFavorite && presentation.showsFavoriteMarker,
-            isSignedCopy = document.isSignedCopy,
-            modifier = Modifier.fillMaxWidth()
+            isSignedCopy = document.isSignedCopy
         )
     }
 }

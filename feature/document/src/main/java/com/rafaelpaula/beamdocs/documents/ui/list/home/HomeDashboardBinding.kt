@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
@@ -70,7 +69,6 @@ internal fun HomeDashboardData.recentDocuments(
 @Stable
 internal data class RecentDocumentsLayout(
     val metrics: DocumentCardMetrics = DocumentCardMetrics(),
-    val cardSpacing: Dp = BeamUi.space12,
     val listMaxHeight: Dp? = null,
     val fillAvailableHeight: Boolean = false,
     val listBottomPadding: Dp = 0.dp

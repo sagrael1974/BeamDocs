@@ -158,3 +158,18 @@ val AppTypography = Typography(
         letterSpacing = 0.sp
     )
 )
+
+/**
+ * Saved-document card and date-heading roles from the PDF-list visual polish. They are card roles,
+ * not Material slots: `titleSmall` keeps its size for every surface that already uses it.
+ */
+object BeamDocumentListType {
+    val cardTitle: TextStyle = AppTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+    val cardMeta: TextStyle = AppTypography.bodySmall
+    val cardStatus: TextStyle = AppTypography.bodySmall.copy(fontWeight = FontWeight.Medium)
+    val dayHeading: TextStyle = AppTypography.bodyMedium.copy(
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        fontWeight = FontWeight.Medium
+    )
+}

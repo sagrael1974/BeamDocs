@@ -134,3 +134,28 @@ z animowanym dniem odniesienia, strefą i językiem.
   data dodania kontra data dokumentu, `Dzisiaj`/`Wczoraj`/przyszłość, północ,
   granice miesiąca/roku/dnia przestępnego, obie zmiany czasu, zmiana strefy,
   sygnał systemowy, odświeżenie po uśpieniu i stabilny klucz.
+
+## Etap 2 — odbiór
+
+- [x] `HomeDocumentCard` zachowuje warianty `DocumentCardPresentation`, zakresy
+  menu, gesty, zaznaczanie i przejście współdzielone wyłącznie na miniaturze.
+  Miniatura i slot menu 48 dp są wyrównane do góry; slot pozostaje
+  zarezerwowany przy zaznaczaniu.
+- [x] `DocumentCardHeadline`: nazwa 14/20 semibold z dwoma zarezerwowanymi
+  wierszami (3 przy 150 %, 4 przy 200 %, potem wielokropek), gwiazdka bez
+  kapsułki przy nazwie (ukryta w Ulubionych), pod spodem folder + liczba stron w
+  jednej linii albo liczba stron pod folderem (folder do dwóch wierszy).
+- [x] `DocumentCardStatusRegion`: osobny obszar pod całym wierszem, kolejność
+  termin → podpisana kopia, zawijanie przez szerokość karty, brak obszaru bez
+  statusów. Chipy bez ramek, cieni i roli przycisku; opis terminu czytany raz.
+  `Podpisana kopia` to lokalizowany tekst w 8 językach, bez ikony podpisu.
+- [x] Role `BeamDocumentListType` (tytuł, metadane, status, nagłówek dnia 13/18
+  medium) bez zmiany globalnego `titleSmall`. Nagłówek dnia zawija tekst.
+- [x] `badgeDeadline*` i `badgeFavoriteContent` pochodzą z rodziny warning w obu
+  motywach; zaległość zachowuje `overdue*`, podpisana kopia `successCont`.
+  Kontrast i mapowanie pilnuje `DocumentListStatusContractTest`.
+- [x] Jeden rytm list `documentListGapBefore`: 12 dp między kartami, 8 dp od
+  nagłówka do karty, 20 dp przed kolejną grupą — Start, lista/folder/Ulubione i
+  wyszukiwanie w Folderach.
+- [x] UI System: zastąpione ikony-pigułki markerów, oliwkowy odcień ulubionego i
+  linia daty na karcie oznaczone jako `supersedes`.

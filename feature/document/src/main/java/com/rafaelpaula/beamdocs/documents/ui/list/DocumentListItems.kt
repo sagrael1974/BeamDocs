@@ -151,6 +151,26 @@ internal fun List<DocumentListItem>.takeDocuments(limit: Int): List<DocumentList
 internal fun List<DocumentListItem>.documents(): List<DocumentUiModel> =
     filterIsInstance<DocumentListItem.Document>().map(DocumentListItem.Document::document)
 
+/** The space above a row of a saved-document list, named by what it separates. */
+internal enum class DocumentListGap {
+    None,
+    BetweenCards,
+    HeaderToCard,
+    BeforeGroup
+}
+
+/**
+ * The list rhythm: nothing above the first row, a small gap from a heading to its first card, the
+ * card gap between cards and a larger gap before the next group's heading.
+ */
+internal fun documentListGapBefore(previous: DocumentListItem?, current: DocumentListItem): DocumentListGap =
+    when {
+        previous == null -> DocumentListGap.None
+        current is DocumentListItem.Header -> DocumentListGap.BeforeGroup
+        previous is DocumentListItem.Header -> DocumentListGap.HeaderToCard
+        else -> DocumentListGap.BetweenCards
+    }
+
 /** Documents plus their prepared rows, so Compose never re-derives the grouping rule. */
 internal data class DocumentListData(
     val documents: List<DocumentUiModel>,

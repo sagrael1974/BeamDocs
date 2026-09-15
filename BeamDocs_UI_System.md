@@ -198,14 +198,19 @@ Rules:
 - Use `titleLarge` outside these shared headers for app bars, document titles and
   genuinely important cards.
 - Document names should generally allow two lines before ellipsizing.
-- **2026-09-15 pending PDF-list refinement:** at standard scale a saved-document
+- **2026-09-15 PDF-list refinement (card implemented; bottom area pending):** at standard scale a saved-document
   card uses a 14/20sp semibold name, 12/16sp folder/page and signed-copy text,
   12/16sp medium due-date text, and a 13/18sp medium date-group heading. Reserve
   two title lines at 100%, three at 150% and four at 200%; do not shrink text to
   preserve density. The thumbnail aligns to the top, the menu keeps a 48dp slot,
   folder/favorite do not compete with status wrapping, and deadline then signed
   copy occupy a separate status region only when present. Day headings are plain
-  semantic list headings, never sticky. The underlying plan is
+  semantic list headings, never sticky. The roles are `BeamType.documentCardTitle`,
+  `documentCardMeta`, `documentCardStatus` and `documentListDayHeading`, defined
+  once in `BeamDocumentListType`; they are card roles, and `titleSmall` keeps
+  its size. Every saved-document list reads one rhythm from
+  `documentListGapBefore`: 12dp between cards, 8dp from a heading to its first
+  card and 20dp before the next group. The underlying plan is
   `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
 - Long localized labels, especially Polish and German, must remain usable at
   150% and 200% font scale.
@@ -354,10 +359,12 @@ Rules:
   icons, borders, selected plan details and highlighted benefits. The primary
   purchase CTA remains Sage; do not make the default filled purchase button
   Steel.
-- Favorite, success and processing are separate semantic states. Favorite keeps
-  dedicated favorite tokens using a muted cool olive-gold accent around hue
-  95-100, not orange and not primary Sage, so the star remains a calm visual
-  distinguisher without competing with CTA, FAB or selected navigation states.
+- Favorite, success and processing are separate semantic states. **2026-09-15
+  supersedes the olive-gold favorite hue:** the saved-document star is a
+  gold-brown `badgeFavoriteContent` taken from the shared warning family
+  (`Warning*`), drawn without a capsule and never Sage, so it stays calm beside
+  CTA, FAB and selected navigation states. It reaches 3:1 on the card surface in
+  both themes (`DocumentListStatusContractTest`).
 - Success, including `Podpisano`, uses the success/Sage family only for small
   status markers, chips and labels. Do not use Steel for signed/success and
   do not create large green success surfaces.
@@ -793,20 +800,21 @@ Ulubione:
   pending/processing or failed in the top-left corner only, and its bottom-right
   corner is reserved exclusively for the multi-select check. OCR done is the
   default state and does not render an icon.
-- Saved reminder, favorite and signed states render as small labelled markers in
-  the card metadata row beside the page count, not as thumbnail corner badges.
+- Saved reminder, favorite and signed states render outside the thumbnail, not as
+  thumbnail corner badges.
   Reason for the change: favorite, signed and the selection check all resolved to
   the thumbnail bottom-right and overlapped, and a colored dot alone could not
   carry the signed state. Each marker needs an icon plus a content description so
   no state is color-only. The `hasSignature` dot on `BeamThumbnail` was removed
   when the marker moved, closing the 2026-08-10 decision.
-- The favorite and signed markers are icon-only pills: the icon plus a content
-  description, no visible label. The metadata row already carries the folder and
-  the reminder, and full labels wrap it to a second line in PL/DE and at 150%
-  font scale. Folder and reminder keep their visible text. Signed reuses the
-  Detail banner colors (`successCont` / `onSuccessCont`) so the same state speaks
-  the same language on both surfaces; favorite uses the neutral pill container
-  with `badgeFavoriteContent`.
+- **2026-09-15 supersedes the icon-only marker pills:** the favorite is a small
+  star beside the name with a content description. Deadline and signed copy
+  live in a separate status region under the whole main row, in that order,
+  wrapping across the card width and absent when neither applies. The signed
+  copy is a Sage chip with the words `Podpisana kopia` and no signature icon; it
+  names an existing copy and never implies electronic-signature verification.
+  It keeps the Detail banner colors (`successCont` / `onSuccessCont`). Status
+  chips have no border, shadow or button role.
 - The document card has three named presentation variants: `Standard` (Home,
   Foldery, search), `FavoritesList` (Ulubione) and `RemindersList` (the due-date
   screen). `FavoritesList` omits the favorite marker: on Ulubione every document
@@ -831,22 +839,23 @@ Ulubione:
   document's current name rather than the reminder title, which is only a
   snapshot of that name taken when the due date was saved.
 - Folder metadata and page count should remain functionally distinct at a
-  glance: render the folder/category as the neutral folder pill, and render page
-  count as textual metadata rather than a second neighboring icon pill.
-- If a saved PDF card shows the scan/import timestamp below the title, label it
-  as an app-context date such as `Added: <date>`. Smart Naming may put a
-  document date in the title, so an unlabeled second date can look like a data
-  conflict.
+  glance: the folder is a neutral icon and name, the page count follows as text.
+  They share one line while they fit; otherwise the count moves under the folder,
+  which may take two lines. The unfiled-attention folder keeps its amber shape.
+- **2026-09-15 supersedes the card date line:** a saved PDF card shows neither
+  the date added nor the document date. The date added is the list heading and
+  both dates stay in the document information sheet.
 - The saved-reminder marker means a saved document deadline/reminder, not OCR
   processing, recency or a generic time state. Use the same calendar language as
-  Detail (`Event`) with `badgeDeadlineContainer` and `badgeDeadlineContent`; do
-  not use Sage/primary, premium or decorative clock coloring for this marker.
+  Detail (`Event`) with `badgeDeadlineContainer` and `badgeDeadlineContent`, which
+  since 2026-09-15 map to the muted amber warning family; do not use
+  Sage/primary, premium or decorative clock coloring for this marker.
   The overdue variant keeps `overdueContainer` / `overdueContent` and adds the
   state in words: `Po terminie · 31.08`, with the state and the full date in its
   content description. Neither half may be lost to an ellipsis - when the pair
   does not fit on one line the date moves under the state, measured the way the
-  card's date/page-count row is. A scheduled due date stays the compact date
-  alone.
+  card's folder/page-count line is. A future or today's due date stays the
+  compact date alone and is never shown as overdue.
 
 PostScanReview:
 

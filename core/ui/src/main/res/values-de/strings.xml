@@ -506,6 +506,7 @@
     <string name="quick_filter_this_month">Diesen Monat</string>
     <string name="quick_filter_invoices">Rechnungen</string>
     <string name="signed_status">Unterschrieben</string>
+    <string name="document_card_signed_copy">Signierte Kopie</string>
 
     <plurals name="documents_deleted">
         <item quantity="one">Dokument gelöscht</item>

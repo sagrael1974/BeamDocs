@@ -33,58 +33,44 @@ class DocumentCardTest {
     }
 
     @Test
-    fun `date and page count share one line while they fit`() {
-        assertTrue(
-            documentMetaFitsOneLine(
-                measuredWidthPx = 300,
-                availableWidthPx = 320,
-                allowDateWrap = false
-            )
-        )
+    fun `folder and page count share one line while they fit`() {
+        assertTrue(documentMetaFitsOneLine(measuredWidthPx = 300, availableWidthPx = 320))
     }
 
     @Test
     fun `an exactly fitting metadata line stays on one line`() {
-        assertTrue(
-            documentMetaFitsOneLine(
-                measuredWidthPx = 320,
-                availableWidthPx = 320,
-                allowDateWrap = false
-            )
-        )
+        assertTrue(documentMetaFitsOneLine(measuredWidthPx = 320, availableWidthPx = 320))
     }
 
     @Test
-    fun `the page count drops to a second line instead of truncating the date`() {
-        assertFalse(
-            documentMetaFitsOneLine(
-                measuredWidthPx = 321,
-                availableWidthPx = 320,
-                allowDateWrap = false
-            )
-        )
-    }
-
-    @Test
-    fun `the large text path always stacks the metadata`() {
-        assertFalse(
-            documentMetaFitsOneLine(
-                measuredWidthPx = 10,
-                availableWidthPx = 320,
-                allowDateWrap = true
-            )
-        )
+    fun `the page count drops to a second line instead of truncating the folder`() {
+        assertFalse(documentMetaFitsOneLine(measuredWidthPx = 321, availableWidthPx = 320))
     }
 
     @Test
     fun `an unmeasured card stacks rather than clipping a single line`() {
-        assertFalse(
-            documentMetaFitsOneLine(
-                measuredWidthPx = 10,
-                availableWidthPx = 0,
-                allowDateWrap = false
-            )
+        assertFalse(documentMetaFitsOneLine(measuredWidthPx = 10, availableWidthPx = 0))
+    }
+
+    @Test
+    fun `the name keeps two lines and grows to three at 150 percent and four at 200 percent`() {
+        assertEquals(2, DOCUMENT_CARD_TITLE_MIN_LINES)
+        assertEquals(2, documentCardTitleMaxLines(fontScale = 1f))
+        assertEquals(2, documentCardTitleMaxLines(fontScale = 1.3f))
+        assertEquals(3, documentCardTitleMaxLines(fontScale = 1.5f))
+        assertEquals(3, documentCardTitleMaxLines(fontScale = 1.7f))
+        assertEquals(4, documentCardTitleMaxLines(fontScale = 2f))
+    }
+
+    @Test
+    fun `statuses read deadline first, then signed copy, and a card without either has no region`() {
+        assertEquals(
+            listOf(DocumentCardStatus.Deadline, DocumentCardStatus.SignedCopy),
+            documentCardStatuses(hasDeadline = true, isSignedCopy = true)
         )
+        assertEquals(listOf(DocumentCardStatus.Deadline), documentCardStatuses(hasDeadline = true, isSignedCopy = false))
+        assertEquals(listOf(DocumentCardStatus.SignedCopy), documentCardStatuses(hasDeadline = false, isSignedCopy = true))
+        assertEquals(emptyList<DocumentCardStatus>(), documentCardStatuses(hasDeadline = false, isSignedCopy = false))
     }
 
     @Test
