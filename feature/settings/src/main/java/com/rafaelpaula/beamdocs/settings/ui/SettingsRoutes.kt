@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -33,6 +34,8 @@ fun SettingsRoute(
     onNavigateToPaywall: (String) -> Unit,
     onAppLockConfirmed: () -> Unit,
     platform: SettingsPlatformHost,
+    /** Measured height of the floating bottom shell the Settings list scrolls under. */
+    bottomShellHeight: Dp,
     viewModel: SettingsRootViewModel = hiltViewModel()
 ) {
     val generalState by viewModel.generalSettingsState.collectAsStateWithLifecycle()
@@ -113,6 +116,7 @@ fun SettingsRoute(
             ),
         ),
         snackbarHostState = snackbarHostState,
+        bottomShellHeight = bottomShellHeight,
         platform = platform
     )
 }

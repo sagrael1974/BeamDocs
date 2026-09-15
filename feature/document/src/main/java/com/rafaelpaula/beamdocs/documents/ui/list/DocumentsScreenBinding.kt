@@ -26,7 +26,9 @@ internal data class DocumentsScreenBinding(
     val callbacks: DocumentsListCallbacks,
     val canNavigateBackFromDocumentList: Boolean,
     val onNavigateBack: () -> Unit,
-    val onFoldersRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit
+    val onFoldersRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit,
+    /** Measured height of the floating bottom shell the surfaces scroll under. */
+    val bottomShellHeight: Dp
 )
 
 /**

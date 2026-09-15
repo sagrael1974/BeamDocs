@@ -158,16 +158,22 @@ Current product decisions:
   `oznacz do podpisu` task marking is not exposed in the saved-document UI.
 - **2026-09-15 PDF-list visual-polish contract, stages 1 (grouping, date
   context, dates off the card) and 2 (shared card, status region, warning-family
-  deadline/favorite roles) implemented; bottom-area stage 3 pending:** lists
+  deadline/favorite roles) implemented (PR #81); stage 3 (content under the
+  bottom shell) implemented on `codex/pdf-list-bottom-area`, not yet merged:** lists
   sorted by date added group their post-filter/post-limit output by the local
   `createdAtMillis` day with stable day keys and `Dzisiaj`/`Wczoraj`/localized
   full-date labels. Other sort orders have no added-day groups; the existing
   `Bez daty dokumentu` group remains exclusive to document-date sorting. The
   shared card no longer shows either date; both remain in document information.
   Its hierarchy is thumbnail, title/favorite/menu, folder + page count, then
-  wrapping deadline → signed-copy statuses. The shell supplies one measured
-  bottom reservation plus system inset to scroll content and snackbars, so the
-  list scrolls under a transparent gap rather than a full-width blocker. This
+  wrapping deadline → signed-copy statuses. The shell supplies one
+  Scaffold-measured bottom height, system inset included, through
+  `UnderBottomShellDestination` to Start, the PDF lists, Foldery, Ulubione and
+  Ustawienia; content ends at that height + 24dp and screen-owned snackbars sit
+  above it, so the list scrolls under a transparent gap rather than a
+  full-width blocker. The slot places only its live (or still fading) layer, so
+  the hidden selection bar never blocks scrolling beside Scan. Reminders keep
+  their padded host. This
   supersedes only the card date-metadata and no-day-grouping directions of
   Design Consistency Slices 7/8; it does not change ordering, document-date
   grouping, reminders, routes or persistence. Plan:

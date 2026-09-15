@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.content
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -34,9 +35,11 @@ internal fun FoldersRootContent(
     search: FolderHubSearchBinding,
     screenState: DocumentsScreenState,
     callbacks: DocumentsListCallbacks,
-    onRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit
+    onRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit,
+    bottomContentPadding: Dp
 ) {
     FolderHubContent(
+        bottomContentPadding = bottomContentPadding,
         data = FolderHubData(
             documents = data.documents,
             folders = data.folders,

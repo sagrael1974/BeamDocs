@@ -154,18 +154,11 @@ class LightModePaletteContractTest {
         assertEquals(64.dp, BeamUi.bottomNavSelectedItemWidth)
         assertEquals(44.dp, BeamUi.bottomNavSelectedItemHeight)
         assertEquals(48.dp, BeamUi.bottomNavScanActionHeight)
-        assertEquals(
-            84.dp,
-            BeamUi.topLevelScrollableBottomPadding(
-                BeamUi.layoutFor(width = 390.dp, fontScale = 1f).adaptivePolicy
-            )
-        )
-        assertEquals(
-            126.dp,
-            BeamUi.topLevelScrollableBottomPadding(
-                BeamUi.layoutFor(width = 390.dp, fontScale = 1.7f).adaptivePolicy
-            )
-        )
+        // Content under the floating shell ends one measured shell height plus 24 dp above the
+        // window edge; the measurement already carries the navigation-bar inset.
+        assertEquals(24.dp, BeamUi.topLevelBottomShellListPadding)
+        assertEquals(24.dp, BeamUi.topLevelContentBottomPadding(bottomShellHeight = 0.dp))
+        assertEquals(170.dp, BeamUi.topLevelContentBottomPadding(bottomShellHeight = 146.dp))
     }
 
     @Test

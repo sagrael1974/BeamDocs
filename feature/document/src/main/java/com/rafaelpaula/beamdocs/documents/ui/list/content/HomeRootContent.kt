@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.content
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
@@ -37,9 +38,11 @@ internal fun HomeRootContent(
     search: InlineSearchBinding,
     callbacks: DocumentsListCallbacks,
     importAction: DocumentsImportAction,
-    documentInteractionsEnabled: Boolean
+    documentInteractionsEnabled: Boolean,
+    bottomContentPadding: Dp
 ) {
     HomeDashboardContent(
+        bottomContentPadding = bottomContentPadding,
         data = HomeDashboardData(
             documents = data.documents,
             listItems = data.listItems,

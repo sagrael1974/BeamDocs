@@ -67,11 +67,12 @@ internal fun NavGraphBuilder.documentListDestinations(
             onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
         )
         CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
-        TopLevelDestination(shellPadding) {
+        UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
             DocumentsRoute(
                 entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home),
                 chrome = DocumentsRouteChrome(
                     snackbarHostState = snackbarHostState,
+                    bottomShellHeight = bottomShellHeight,
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onScanClick = onScanClick,
@@ -178,7 +179,7 @@ internal fun NavGraphBuilder.documentListDestinations(
             onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
         )
         CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
-        TopLevelDestination(shellPadding) {
+        UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
             DocumentsRoute(
                 entry = DocumentsRouteEntry(
                     topLevelMode = DocumentsTopLevelMode.Home,
@@ -186,6 +187,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                 ),
                 chrome = DocumentsRouteChrome(
                     snackbarHostState = snackbarHostState,
+                    bottomShellHeight = bottomShellHeight,
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onScanClick = onScanClick,
@@ -258,7 +260,7 @@ internal fun NavGraphBuilder.documentListDestinations(
             onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
         )
         CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
-        TopLevelDestination(shellPadding) {
+        UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
             DocumentsRoute(
                 entry = DocumentsRouteEntry(
                     topLevelMode = DocumentsTopLevelMode.Folders,
@@ -266,6 +268,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                 ),
                 chrome = DocumentsRouteChrome(
                     snackbarHostState = snackbarHostState,
+                    bottomShellHeight = bottomShellHeight,
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onScanClick = onScanClick,
@@ -343,11 +346,12 @@ internal fun NavGraphBuilder.documentListDestinations(
             onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
         )
         CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
-        TopLevelDestination(shellPadding) {
+        UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
             DocumentsRoute(
                 entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites),
                 chrome = DocumentsRouteChrome(
                     snackbarHostState = snackbarHostState,
+                    bottomShellHeight = bottomShellHeight,
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onScanClick = onScanClick,

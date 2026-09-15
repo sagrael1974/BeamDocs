@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
@@ -30,7 +31,8 @@ internal fun FolderHubContent(
     data: FolderHubData,
     search: FolderHubSearchInput,
     filters: FolderHubFilterInput,
-    actions: FolderHubActions
+    actions: FolderHubActions,
+    bottomContentPadding: Dp
 ) {
     val state = rememberFolderHubContentState(data = data, search = search, filters = filters)
     val interaction = state.interaction
@@ -69,7 +71,7 @@ internal fun FolderHubContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(bottom = BeamUi.topLevelBottomShellListPadding)
+                    contentPadding = PaddingValues(bottom = bottomContentPadding)
                 ) {
                     folderHubSections(
                         state = state,

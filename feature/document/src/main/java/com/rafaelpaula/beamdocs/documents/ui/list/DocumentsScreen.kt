@@ -141,10 +141,7 @@ private fun DocumentsScreenScaffold(
             val layout = DocumentsListLayout(
                 listState = listState,
                 horizontalContentPadding = layoutMetrics.screenPaddingHorizontal,
-                bottomContentPadding = when (binding.topLevelMode) {
-                    DocumentsTopLevelMode.Folders -> BeamUi.topLevelBottomShellListPadding
-                    else -> BeamUi.topLevelScrollableBottomPadding(layoutMetrics.adaptivePolicy)
-                }
+                bottomContentPadding = BeamUi.topLevelContentBottomPadding(binding.bottomShellHeight)
             )
 
             DocumentsScreenContent(

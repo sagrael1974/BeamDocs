@@ -6,8 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
 import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
 
@@ -16,7 +16,8 @@ internal fun HomeDashboardContent(
     data: HomeDashboardData,
     search: InlineSearchBinding,
     callbacks: HomeDashboardCallbacks,
-    importAction: DocumentsImportAction
+    importAction: DocumentsImportAction,
+    bottomContentPadding: Dp
 ) {
     var listVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { listVisible = true }
@@ -24,7 +25,7 @@ internal fun HomeDashboardContent(
     BeamAdaptiveContent { adaptive ->
         val layout = HomeDashboardLayout(
             horizontalPadding = adaptive.screenPaddingHorizontal,
-            bottomContentPadding = BeamUi.topLevelScrollableBottomPadding(adaptive.adaptivePolicy)
+            bottomContentPadding = bottomContentPadding
         )
         when (homeContentStateFor(data.totalDocumentCount)) {
             HomeContentState.Empty -> HomeEmptyDashboard(
