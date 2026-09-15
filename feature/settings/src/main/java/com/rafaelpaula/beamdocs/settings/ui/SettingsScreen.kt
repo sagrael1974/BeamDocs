@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.core.os.LocaleListCompat
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
@@ -43,6 +44,7 @@ import com.rafaelpaula.beamdocs.settings.ui.content.SettingsVersionCaption
 internal fun SettingsScreen(
     binding: SettingsScreenBinding,
     snackbarHostState: SnackbarHostState,
+    bottomShellHeight: Dp,
     platform: SettingsPlatformHost,
     state: SettingsScreenState = rememberSettingsScreenState()
 ) {
@@ -57,7 +59,14 @@ internal fun SettingsScreen(
 
     Scaffold(
         topBar = { SettingsTopBar() },
-        snackbarHost = { BeamSnackbarHost(snackbarHostState) },
+        // The list scrolls under the floating shell, so the message is lifted by the same
+        // measured height the shell reports rather than landing behind Scan and the tabs.
+        snackbarHost = {
+            BeamSnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = bottomShellHeight)
+            )
+        },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         BeamAdaptiveContent(
@@ -73,7 +82,7 @@ internal fun SettingsScreen(
                     start = metrics.screenPaddingHorizontal,
                     end = metrics.screenPaddingHorizontal,
                     top = BeamUi.space16,
-                    bottom = metrics.adaptivePolicy.bottomBarContentPadding
+                    bottom = BeamUi.topLevelContentBottomPadding(bottomShellHeight)
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
             ) {

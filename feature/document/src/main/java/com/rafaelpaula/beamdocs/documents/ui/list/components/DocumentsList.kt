@@ -97,7 +97,9 @@ internal fun DocumentsList(
     val onAction = callbacks.onAction
     if (data.documents.isEmpty()) {
         Box(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .padding(bottom = layout.bottomContentPadding),
             contentAlignment = Alignment.Center
         ) {
             FilteredEmptyState(

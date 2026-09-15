@@ -2,6 +2,9 @@ package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
@@ -10,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -248,5 +253,34 @@ internal fun TopLevelDestination(
             .padding(shellPadding)
     ) {
         content()
+    }
+}
+
+/**
+ * A destination the bottom shell floats over. Its content reaches the window's bottom edge and
+ * scrolls under Scan and the navigation pill instead of ending above an opaque band; it receives
+ * the shell's measured height, navigation-bar inset included, and owns its end padding from it.
+ *
+ * The shell padding is consumed as window insets, so a Scaffold inside the destination does not
+ * add the navigation bar a second time. Both shell layers stay measured, so the height does not
+ * change when selection mode swaps them and toggling selection never moves the list.
+ */
+@Composable
+internal fun UnderBottomShellDestination(
+    shellPadding: PaddingValues,
+    content: @Composable (bottomShellHeight: Dp) -> Unit
+) {
+    val layoutDirection = LocalLayoutDirection.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = shellPadding.calculateStartPadding(layoutDirection),
+                top = shellPadding.calculateTopPadding(),
+                end = shellPadding.calculateEndPadding(layoutDirection)
+            )
+            .consumeWindowInsets(shellPadding)
+    ) {
+        content(shellPadding.calculateBottomPadding())
     }
 }

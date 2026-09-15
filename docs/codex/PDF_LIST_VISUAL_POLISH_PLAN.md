@@ -1,7 +1,8 @@
 # Karty PDF, grupy dat i pływający dół — plan wdrożenia
 
-Status: etap 0 ukończony 2026-09-15. Właściciel: `:feature:document` dla
-prezentacji listy/karty, `:app` dla shellu.
+Status: etapy 0–2 wdrożone 2026-09-15 (PR #81); etap 3 wdrożony i potwierdzony
+QA urządzeniowym Rafaela 2026-09-15; etap 4 otwarty. Właściciel: `:feature:document`
+dla prezentacji listy/karty, `:app` dla shellu.
 
 ## Cel i granice
 
@@ -160,3 +161,39 @@ z animowanym dniem odniesienia, strefą i językiem.
   wyszukiwanie w Folderach.
 - [x] UI System: zastąpione ikony-pigułki markerów, oliwkowy odcień ulubionego i
   linia daty na karcie oznaczone jako `supersedes`.
+
+## Etap 3 — odbiór
+
+- [x] `BottomShellSlot` wydzielony z ponadlimitowego `AppShellComponents.kt`
+  (625 → 519 linii) osobnym commitem, zanim zmieniło się jego zachowanie.
+- [x] Kontrakt hosta rozdziela krawędzie od obszaru zasłanianego:
+  `UnderBottomShellDestination` stosuje boczne i górne odstępy shella, zużywa
+  `shellPadding` jako insets (wewnętrzny Scaffold nie dolicza paska nawigacji
+  drugi raz) i przekazuje treści zmierzoną przez Scaffold wysokość dolnego
+  obszaru razem z insetem systemowym. `Scaffold` pozostaje właścicielem dolnego
+  obszaru; zasady widoczności i działania `Skanuj` bez zmian.
+- [x] Jeden pomiar zamiast szacunków: `DocumentsRouteChrome.bottomShellHeight`
+  → `BeamUi.topLevelContentBottomPadding(h)` = h + 24 dp dla Startu, list PDF,
+  folderu, Ulubionych, wyszukiwania i hubu Folderów; Ustawienia tym samym
+  helperem. Usunięte `topLevelScrollableBottomPadding`,
+  `topLevelBottomShellHeight` i stała rezerwa hubu Folderów, więc stara i nowa
+  rezerwa się nie sumują.
+- [x] Puste stany listy, Ulubionych i pustego Startu, ładowanie oraz błąd
+  pozostają ponad kontrolkami. Snackbar shella stoi nad `bottomBar`; własny
+  snackbar Ustawień podnosi ta sama zmierzona wysokość.
+- [x] Slot mierzy obie warstwy (przełączenie zaznaczenia nie zmienia wysokości),
+  ale umieszcza tylko warstwę aktywną lub jeszcze wygasającą. Wyłączone
+  przyciski ukrytego paska zaznaczenia wygrywały wcześniej hit-test w przerwie
+  obok `Skanuj`; teraz ta przestrzeń przepuszcza przewijanie.
+- [x] Przypomnienia i widoki bez normalnego shella zachowują własne insets
+  (`TopLevelDestination`), poza zakresem tego planu.
+- [x] `BottomShellSlotInstrumentedTest` (A065, `am instrument` bez
+  odinstalowania): przeciągnięcie z przerwy obok `Skanuj` przewija listę pod
+  slotem, a aktywny pasek zaznaczenia nadal przyjmuje dotyk. Na slocie sprzed
+  poprawki test przewijania pada, po poprawce 2/2. `LightModePaletteContractTest`
+  pilnuje kontraktu `topLevelContentBottomPadding`. `codex_check -Mode kotlin`
+  zielone.
+- [x] QA urządzeniowe etapu 3 potwierdzone przez Rafaela 2026-09-15 na A065
+  (ostatnia karta, menu i końcowe działania ponad `Skanuj`, zaznaczanie,
+  Ustawienia). Szczegółowa macierz PL/DE/EN, ciemny motyw, 150/200 %, 320 dp,
+  poziom i TalkBack nie została osobno zaraportowana.

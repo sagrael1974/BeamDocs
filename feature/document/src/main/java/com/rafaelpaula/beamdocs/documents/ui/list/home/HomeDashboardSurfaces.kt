@@ -36,7 +36,7 @@ internal fun HomeEmptyDashboard(
             .padding(
                 start = layout.horizontalPadding,
                 end = layout.horizontalPadding,
-                bottom = BeamUi.space24
+                bottom = layout.bottomContentPadding
             ),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {

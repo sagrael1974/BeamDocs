@@ -751,15 +751,14 @@ object BeamUi {
     val bottomNavScanIconSize = iconLg
     val topLevelBottomShellListPadding = space24
 
-    fun topLevelScrollableBottomPadding(adaptivePolicy: AdaptivePolicy): Dp =
-        topLevelBottomShellHeight(adaptivePolicy) + adaptivePolicy.bottomBarContentPadding
-
-    fun topLevelBottomShellHeight(adaptivePolicy: AdaptivePolicy): Dp =
-        if (adaptivePolicy.isVeryLargeFontScale) {
-            bottomNavLargeTextSlotHeight
-        } else {
-            bottomNavSlotHeight
-        }
+    /**
+     * End padding for content that scrolls under the floating bottom shell. The shell height is
+     * measured by the host with the navigation-bar inset already inside it, so the inset is never
+     * added twice and no font-scale estimate is needed; the gap lets the last card, its menu and
+     * any trailing action scroll fully clear of Scan.
+     */
+    fun topLevelContentBottomPadding(bottomShellHeight: Dp): Dp =
+        bottomShellHeight + topLevelBottomShellListPadding
 
     object Preview {
         val documentDetailHeight = 340.dp

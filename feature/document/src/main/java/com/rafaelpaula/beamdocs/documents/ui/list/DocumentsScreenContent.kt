@@ -5,8 +5,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
@@ -45,7 +47,9 @@ internal fun DocumentsScreenContent(
         }
     ) { targetState ->
         when (targetState) {
-            DocumentsContentState.Loading -> LoadingContent()
+            DocumentsContentState.Loading -> LoadingContent(
+                modifier = Modifier.padding(bottom = layout.bottomContentPadding)
+            )
             DocumentsContentState.Empty -> DocumentsEmptyContent(
                 binding = binding,
                 modes = modes,
@@ -69,7 +73,8 @@ internal fun DocumentsScreenContent(
                 val error = uiState as? DocumentsUiState.Error ?: return@AnimatedContent
                 ErrorContent(
                     message = stringResource(error.messageRes),
-                    onRetryClick = { binding.callbacks.onAction(DocumentsAction.RetryClick) }
+                    onRetryClick = { binding.callbacks.onAction(DocumentsAction.RetryClick) },
+                    modifier = Modifier.padding(bottom = layout.bottomContentPadding)
                 )
             }
         }
@@ -87,6 +92,7 @@ private fun DocumentsEmptyContent(
 ) {
     when {
         binding.topLevelMode == DocumentsTopLevelMode.Folders -> FoldersRootContent(
+            bottomContentPadding = layout.bottomContentPadding,
             data = FoldersRootData(
                 documents = emptyList(),
                 folders = binding.folders,
@@ -132,6 +138,7 @@ private fun DocumentsEmptyContent(
             presentation = DocumentsListPresentation()
         )
         else -> HomeRootContent(
+            bottomContentPadding = layout.bottomContentPadding,
             data = HomeRootData(
                 documents = emptyList(),
                 listItems = emptyList(),
@@ -162,6 +169,7 @@ private fun DocumentsSuccessContent(
     }
     when {
         modes.showHomeDashboard -> HomeRootContent(
+            bottomContentPadding = layout.bottomContentPadding,
             data = HomeRootData(
                 documents = success.documents,
                 listItems = success.listItems,
@@ -176,6 +184,7 @@ private fun DocumentsSuccessContent(
             documentInteractionsEnabled = true
         )
         modes.showFoldersRoot -> FoldersRootContent(
+            bottomContentPadding = layout.bottomContentPadding,
             data = FoldersRootData(
                 documents = success.documents,
                 folders = binding.folders,
