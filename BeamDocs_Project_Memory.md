@@ -166,7 +166,14 @@ Current product decisions:
   `Bez daty dokumentu` group remains exclusive to document-date sorting. The
   shared card no longer shows either date; both remain in document information.
   Its hierarchy is thumbnail, title/favorite/menu, folder + page count, then
-  wrapping deadline → signed-copy statuses. The shell supplies one
+  wrapping deadline → signed-copy statuses. **2026-09-15 card columns (stage 1 of
+  `docs/codex/PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`) supersedes the reserved
+  second title line, the status region under the whole row, the star beside the
+  name and the top-aligned menu:** the card is thumbnail (OCR top-left, favorite
+  bottom-left, selection check bottom-right) + one text column (title without a
+  reserved line, folder + page count, then the status chips) + the menu centred
+  on the thumbnail. A card stays 92 dp until its text column outgrows the
+  thumbnail. The shell supplies one
   Scaffold-measured bottom height, system inset included, through
   `UnderBottomShellDestination` to Start, the PDF lists, Foldery, Ulubione and
   Ustawienia; content ends at that height + 24dp and screen-owned snackbars sit

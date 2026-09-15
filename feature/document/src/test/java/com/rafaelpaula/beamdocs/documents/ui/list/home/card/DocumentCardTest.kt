@@ -53,8 +53,7 @@ class DocumentCardTest {
     }
 
     @Test
-    fun `the name keeps two lines and grows to three at 150 percent and four at 200 percent`() {
-        assertEquals(2, DOCUMENT_CARD_TITLE_MIN_LINES)
+    fun `the name may take two lines, three at 150 percent and four at 200 percent`() {
         assertEquals(2, documentCardTitleMaxLines(fontScale = 1f))
         assertEquals(2, documentCardTitleMaxLines(fontScale = 1.3f))
         assertEquals(3, documentCardTitleMaxLines(fontScale = 1.5f))
@@ -63,35 +62,15 @@ class DocumentCardTest {
     }
 
     @Test
-    fun `the star follows the last line of a fitting name that has room`() {
-        assertEquals(
-            DocumentCardStarPlacement.AfterLine(1),
-            documentCardStarPlacement(nameOverflows = false, lineRightsPx = listOf(290f, 200f), availableWidthPx = 300, starSlotPx = 60)
-        )
-        assertEquals(
-            DocumentCardStarPlacement.AfterLine(0),
-            documentCardStarPlacement(nameOverflows = false, lineRightsPx = listOf(240f), availableWidthPx = 300, starSlotPx = 60)
-        )
+    fun `the menu slot is centred on the standard thumbnail`() {
+        assertEquals(14.dp, documentCardMenuTopInset(thumbnailSize = 76.dp, touchTarget = 48.dp))
+        assertEquals(14.dp, documentCardMenuTopInset(thumbnailSize = DocumentCardMetrics().stableThumbnailSize))
     }
 
     @Test
-    fun `a full last line moves the star to an earlier line instead of shortening the name`() {
-        assertEquals(
-            DocumentCardStarPlacement.AfterLine(0),
-            documentCardStarPlacement(nameOverflows = false, lineRightsPx = listOf(220f, 295f), availableWidthPx = 300, starSlotPx = 60)
-        )
-    }
-
-    @Test
-    fun `the star takes a slot only from a name that ends in an ellipsis or fills every line`() {
-        assertEquals(
-            DocumentCardStarPlacement.BesideName,
-            documentCardStarPlacement(nameOverflows = true, lineRightsPx = listOf(100f, 100f), availableWidthPx = 300, starSlotPx = 60)
-        )
-        assertEquals(
-            DocumentCardStarPlacement.BesideName,
-            documentCardStarPlacement(nameOverflows = false, lineRightsPx = listOf(241f, 290f), availableWidthPx = 300, starSlotPx = 60)
-        )
+    fun `a thumbnail smaller than the menu slot gets no gap above the slot`() {
+        assertEquals(0.dp, documentCardMenuTopInset(thumbnailSize = 40.dp, touchTarget = 48.dp))
+        assertEquals(0.dp, documentCardMenuTopInset(thumbnailSize = 48.dp, touchTarget = 48.dp))
     }
 
     @Test

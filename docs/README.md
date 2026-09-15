@@ -61,6 +61,11 @@ it must not become a second product or UI specification.
   date-added groups, shared PDF-card presentation and scroll content below the
   floating bottom shell. Stage 0 records the private-safe baseline and synthetic
   fixture matrix; implementation begins with Stage 1.
+- `docs/codex/PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md` - follow-up to the PDF-list
+  polish after the 2026-09-15 screenshot review: card text in one column (no reserved
+  name line, statuses under the folder, favorite as a thumbnail corner badge, menu
+  centred on the thumbnail) and a draw-only edge fade where lists scroll under the
+  bottom shell. Lists the stage 2-3 decisions it supersedes; stages 1-2 open.
 - `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md` - synthetic-state visual and
   QA board for the design-consistency slices. It records the approved target,
   component/token annotations and responsive stress frame; it is not a gallery

@@ -53,8 +53,9 @@ internal fun documentCardStatuses(hasDeadline: Boolean, isSignedCopy: Boolean): 
     }
 
 /**
- * The status region under a card's main row. It spans the card, wraps when its chips do not fit and
- * is absent when there is nothing to show. A chip is a plain label: no border, shadow or button role.
+ * The status region under a card's folder line, in the text column. It wraps within that column when
+ * its chips do not fit and is absent when there is nothing to show. A chip is a plain label: no
+ * border, shadow or button role.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

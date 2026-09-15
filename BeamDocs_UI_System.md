@@ -371,8 +371,9 @@ Rules:
 - Favorite, success and processing are separate semantic states. **2026-09-15
   supersedes the olive-gold favorite hue:** the saved-document star is a
   gold-brown `badgeFavoriteContent` taken from the shared warning family
-  (`Warning*`), drawn without a capsule and never Sage, so it stays calm beside
-  CTA, FAB and selected navigation states. It reaches 3:1 on the card surface in
+  (`Warning*`), never Sage, so it stays calm beside CTA, FAB and selected
+  navigation states. Since the card-columns stage 1 it sits in a thumbnail badge
+  whose `badgeFavoriteContainer` is the card surface, and reaches 3:1 on it in
   both themes (`DocumentListStatusContractTest`).
 - Success, including `Podpisano`, uses the success/Sage family only for small
   status markers, chips and labels. Do not use Steel for signed/success and
@@ -811,19 +812,33 @@ Ulubione:
   corner is reserved exclusively for the multi-select check. OCR done is the
   default state and does not render an icon.
 - Saved reminder, favorite and signed states render outside the thumbnail, not as
-  thumbnail corner badges.
+  thumbnail corner badges. (The favorite part is superseded 2026-09-15 by the
+  card-columns entry below: the favorite is the thumbnail's bottom-left badge.)
   Reason for the change: favorite, signed and the selection check all resolved to
   the thumbnail bottom-right and overlapped, and a colored dot alone could not
   carry the signed state. Each marker needs an icon plus a content description so
   no state is color-only. The `hasSignature` dot on `BeamThumbnail` was removed
   when the marker moved, closing the 2026-08-10 decision.
-- **2026-09-15 supersedes the icon-only marker pills:** the favorite is a small
-  star beside the name with a content description. It never takes width from a
-  name that fits: it follows the last name line with room for it, and takes a
-  slot beside the name only when the name ends in an ellipsis anyway or every
-  line is full (`documentCardStarPlacement`). Deadline and signed copy
-  live in a separate status region under the whole main row, in that order,
-  wrapping across the card width and absent when neither applies. The signed
+- **2026-09-15 (card columns, `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md` stage 1)
+  supersedes two parts of the 2026-08-10 badge decision and of the marker-pill
+  entry below:** the favorite returns to the thumbnail as its bottom-left badge
+  (`DocumentThumbnailCornerIcon`, same size and hairline border as the OCR badge,
+  `BeamIcons.FavoriteFilled` in `badgeFavoriteContent` on
+  `badgeFavoriteContainer` = the card surface, description `Ulubione`). OCR keeps
+  the top-left, the selection check the bottom-right; signed copy and deadline
+  stay words in chips outside the thumbnail. The badge takes no width from the
+  name, and `documentCardStarPlacement` is gone. The card has two columns: the
+  thumbnail, and one text column holding the name (no reserved second line; 2 /
+  3 at 150 % / 4 at 200 % lines, then an ellipsis), the folder + page line
+  `space4` under it and the status chips `space8` under that. Nothing but the
+  thumbnail sits under the thumbnail. The 48 dp menu slot is centred on the
+  thumbnail (`documentCardMenuTopInset`), not on the card, so it stays on one
+  line down the list when a card grows with chips.
+- **2026-09-15 supersedes the icon-only marker pills:** ~~the favorite is a small
+  star beside the name~~ (superseded above: thumbnail badge). Deadline and signed
+  copy live in the status region, in that order, wrapping within the text column
+  (superseded above: no longer under the whole main row) and absent when neither
+  applies. The signed
   copy is a Sage chip with the words `Podpisana kopia` and no signature icon; it
   names an existing copy and never implies electronic-signature verification.
   It keeps the Detail banner colors (`successCont` / `onSuccessCont`). Status
