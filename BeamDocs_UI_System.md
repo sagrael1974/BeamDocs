@@ -144,12 +144,25 @@ Rules:
   inset again. Scrollable content ends at
   `BeamUi.topLevelContentBottomPadding(height)` (height + 24dp), so the last
   card, its menu and final actions such as `Zobacz wszystkie` scroll fully clear
-  of Scan. Empty, loading and error states and a screen's own snackbar sit above
-  the same height. Never add a second reserve on top of the measurement.
+  of Scan. Empty, loading and error states sit above the same height; snackbars
+  of these destinations, Ustawienia included, go to the shell's own host, which
+  the shell Scaffold places above the slot. Never add a second reserve on top of
+  the measurement.
 - The shell slot keeps both of its layers measured, so selection mode never
   changes its height, but places only the live layer or one still fading out.
   The space between Scan and the tabs therefore stays transparent to touch and
-  never blocks list scrolling; no full-width panel, blur or gradient is drawn.
+  never blocks list scrolling; no full-width panel or blur is drawn.
+- Supersedes (2026-09-15, stage 2 of `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`)
+  "no gradient": `UnderBottomShellDestination` draws one edge fade over its
+  content in `MaterialTheme.colorScheme.background`, clear
+  `BeamUi.topLevelBottomShellFadeAbove` (24dp) above the top of the slot and
+  opaque `BeamUi.topLevelBottomShellFadeInto` below it, then opaque to the
+  window edge. It only draws (no pointer input, focus or semantics), is absent
+  while no shell is measured, and `topLevelBottomShellFadeAbove` never exceeds
+  `topLevelBottomShellListPadding`, so a list scrolled to its end keeps its last
+  item unfaded. Reminders keep their padded host and get no fade. A screen-owned
+  snackbar host inside such a destination would sit under the fade; route the
+  message to the shell host instead.
 - Home top-level sections should keep a clear block rhythm. The quick access
   rail to the next content section uses `BeamUi.space20`; a section title to
   its direct content, such as the recent document list, stays tighter at

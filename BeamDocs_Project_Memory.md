@@ -176,11 +176,15 @@ Current product decisions:
   thumbnail. The shell supplies one
   Scaffold-measured bottom height, system inset included, through
   `UnderBottomShellDestination` to Start, the PDF lists, Foldery, Ulubione and
-  Ustawienia; content ends at that height + 24dp and screen-owned snackbars sit
-  above it, so the list scrolls under a transparent gap rather than a
-  full-width blocker. The slot places only its live (or still fading) layer, so
-  the hidden selection bar never blocks scrolling beside Scan. Reminders keep
-  their padded host. This
+  Ustawienia; content ends at that height + 24dp and their snackbars, Ustawienia
+  included, use the shell host above the slot, so the list scrolls under the
+  controls rather than a full-width blocker. **2026-09-15 edge fade (stage 2 of
+  the same plan) supersedes the transparent gap:** content fades into the
+  background from 24dp above the top of the shell to 24dp inside it; the fade
+  only draws, so scrolling still works across the whole band, and the last item
+  of a list at its end stays unfaded. The slot places only its live (or still
+  fading) layer, so the hidden selection bar never blocks scrolling beside Scan.
+  Reminders keep their padded host and no fade. This
   supersedes only the card date-metadata and no-day-grouping directions of
   Design Consistency Slices 7/8; it does not change ordering, document-date
   grouping, reminders, routes or persistence. Plan:

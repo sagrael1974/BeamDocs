@@ -21,7 +21,6 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
-import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
@@ -43,7 +42,6 @@ import com.rafaelpaula.beamdocs.settings.ui.content.SettingsVersionCaption
 @Composable
 internal fun SettingsScreen(
     binding: SettingsScreenBinding,
-    snackbarHostState: SnackbarHostState,
     bottomShellHeight: Dp,
     platform: SettingsPlatformHost,
     state: SettingsScreenState = rememberSettingsScreenState()
@@ -59,14 +57,8 @@ internal fun SettingsScreen(
 
     Scaffold(
         topBar = { SettingsTopBar() },
-        // The list scrolls under the floating shell, so the message is lifted by the same
-        // measured height the shell reports rather than landing behind Scan and the tabs.
-        snackbarHost = {
-            BeamSnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = bottomShellHeight)
-            )
-        },
+        // No snackbar host here: messages go to the shell's host, which sits above the bottom
+        // shell and its edge fade instead of under them.
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         BeamAdaptiveContent(

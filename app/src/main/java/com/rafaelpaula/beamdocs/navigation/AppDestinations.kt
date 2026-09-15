@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -264,6 +265,9 @@ internal fun TopLevelDestination(
  * The shell padding is consumed as window insets, so a Scaffold inside the destination does not
  * add the navigation bar a second time. Both shell layers stay measured, so the height does not
  * change when selection mode swaps them and toggling selection never moves the list.
+ *
+ * Content fades into the background just before it reaches the top of the shell, so cards never run
+ * into the controls. The fade only draws, and nothing is drawn while no shell is measured.
  */
 @Composable
 internal fun UnderBottomShellDestination(
@@ -271,6 +275,7 @@ internal fun UnderBottomShellDestination(
     content: @Composable (bottomShellHeight: Dp) -> Unit
 ) {
     val layoutDirection = LocalLayoutDirection.current
+    val bottomShellHeight = shellPadding.calculateBottomPadding()
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -280,7 +285,11 @@ internal fun UnderBottomShellDestination(
                 end = shellPadding.calculateEndPadding(layoutDirection)
             )
             .consumeWindowInsets(shellPadding)
+            .bottomShellEdgeFade(
+                bottomShellHeight = bottomShellHeight,
+                color = MaterialTheme.colorScheme.background
+            )
     ) {
-        content(shellPadding.calculateBottomPadding())
+        content(bottomShellHeight)
     }
 }

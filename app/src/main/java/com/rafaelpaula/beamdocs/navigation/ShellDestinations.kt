@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
+import com.rafaelpaula.beamdocs.settings.ui.SettingsRouteChrome
 import com.rafaelpaula.beamdocs.settings.ui.SignatureSettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.WelcomeValueMode
 import com.rafaelpaula.beamdocs.settings.ui.WelcomeValueRoute
@@ -44,13 +45,17 @@ internal fun NavGraphBuilder.welcomeDestination(graph: AppNavGraphContext) {
 internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
     val navController = graph.navController
     val shellPadding = graph.chrome.shellPadding
+    val snackbarHostState = graph.chrome.snackbarHostState
     val onAppLockConfirmed = graph.callbacks.onAppLockConfirmed
     val onTrustedExternalActivityStarted = graph.callbacks.onTrustedExternalActivityStarted
 
     composable(Routes.SETTINGS) {
         UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
             SettingsRoute(
-                bottomShellHeight = bottomShellHeight,
+                chrome = SettingsRouteChrome(
+                    bottomShellHeight = bottomShellHeight,
+                    snackbarHostState = snackbarHostState
+                ),
                 onNavigateToPrivacy = {
                     navController.navigate(Routes.SETTINGS_PRIVACY) {
                         launchSingleTop = true

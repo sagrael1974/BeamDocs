@@ -1,6 +1,7 @@
 # Karta PDF w kolumnach i zanikanie pod dolnym shellem — plan wdrożenia
 
-Status: etap 0 (ten plan) 2026-09-15; etapy 1–2 otwarte. Właściciel: `:feature:document`
+Status: etap 0 (ten plan) i etap 1 (PR #84) 2026-09-15; etap 2 w toku na
+`codex/bottom-shell-edge-fade`. Właściciel: `:feature:document`
 dla karty, `:app` dla shellu. CI na GitHubie wstrzymane do ok. 2026-09-27, więc lokalne
 bramki `codex_check` są obowiązkowe przed każdym commitem z Kotlinem.
 
@@ -225,7 +226,36 @@ Dokumenty w commicie z kodem: decyzje etapu 3 w `PDF_LIST_VISUAL_POLISH_PLAN.md`
 
 ## Etap 2 — odbiór
 
-- [ ] Nakładka w `UnderBottomShellDestination`, tokeny i funkcja punktów gradientu.
+Gałąź `codex/bottom-shell-edge-fade` od `main` (`f4f99475`). Rozstrzygnięcia z kodu:
+
+- **Snackbar Ustawień leżał pod nakładką.** `SettingsScreen` miał własny host w treści,
+  uniesiony o `bottomShellHeight`, a M3 1.4 dodaje wokół `Snackbar` 12 dp, więc jego dolna
+  krawędź była 12 dp nad górą shella, w pasie zanikania (ok. 25 % krycia). Listy już
+  używają hosta shella, który Scaffold shella rysuje nad treścią i nad slotem. Ustawienia
+  dostają ten sam `SnackbarHostState` z `AppNavHostChrome`; własny host i ręczne uniesienie
+  znikają. Miejsce komunikatu bez zmian (Scaffold stawia go na wysokości slotu), a
+  zejście z Ustawień nadal go zamyka, bo `showSnackbar` jest anulowane z trasą.
+- **Nakładka to modyfikator rysujący** (`Modifier.bottomShellEdgeFade`, `drawWithCache` +
+  `onDrawWithContent`) na pudełku `UnderBottomShellDestination`, nie osobny węzeł: nie ma
+  czego trafić dotykiem ani fokusem. Punkty liczy `bottomShellEdgeFadeBand` w
+  `BottomShellEdgeFade.kt`.
+- **Piksel testu „na górze shella”** jest brany na linii pełnego krycia
+  (`góra shella + topLevelBottomShellFadeInto`), obok Scan; na samej górze shella gradient
+  ma z definicji połowę krycia.
+
+- [x] Nakładka w `UnderBottomShellDestination`, tokeny i funkcja punktów gradientu.
 - [ ] Testy JVM; androidTest `:app` po zgodzie Rafaela.
-- [ ] Ostrojone `topLevelBottomShellFadeInto` zapisane tutaj.
+  - `BottomShellEdgeFadeTest` (pas, brak shella, brak wysokości, przycięcie do celu),
+    kontrakt `FadeAbove ≤ ListPadding` w `LightModePaletteContractTest`.
+  - `BottomShellEdgeFadeInstrumentedTest` (3 testy: tło na linii pełnego krycia i karta nad
+    pasem, kolor dolnej krawędzi ostatniej karty na końcu listy, przeciągnięcie z pasa
+    przewija listę). Na kodzie sprzed zmiany ma paść pierwszy; dwa pozostałe pilnują,
+    żeby zanikanie nie weszło w ostatnią kartę ani nie przejęło dotyku.
+- [ ] Ostrojone `topLevelBottomShellFadeInto` zapisane tutaj (start `space24`).
 - [ ] Wpisy `supersedes`; bramki `kotlin` i `ui`; QA urządzeniowe Rafaela.
+  - [x] Wpisy `supersedes` w UI System, Project Memory i `PDF_LIST_VISUAL_POLISH_PLAN.md`.
+  - [x] `codex_check.ps1 -Mode kotlin` i `-Mode ui` zielone 2026-09-15; `git diff --check`
+    czyste. Pierwszy przebieg `kotlin` padł na limicie 8 parametrów (`SettingsRoute` z
+    `snackbarHostState` miał 9); wartości z shella przechodzą teraz w `SettingsRouteChrome`,
+    bez nowego wpisu w bazie wyjątków.
+  - [ ] QA urządzeniowe Rafaela.
