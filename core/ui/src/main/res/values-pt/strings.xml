@@ -365,6 +365,7 @@
     </plurals>
     <string name="detail_title">Detalhes</string>
     <string name="detail_created_at">Criado</string>
+    <string name="detail_document_date">Data do documento</string>
     <string name="detail_file_type">Tipo</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">Tamanho do arquivo</string>
@@ -671,4 +672,6 @@
     <string name="encrypted_restore_wrong_password">Não foi possível desbloquear este backup. Verifique a senha e tente novamente.</string>
     <string name="encrypted_restore_empty_archive">Este backup não contém documentos restauráveis.</string>
     <string name="encrypted_restore_failed">A restauração falhou. A biblioteca atual não foi sobrescrita.</string>
+    <string name="document_list_today">Hoje</string>
+    <string name="document_list_yesterday">Ontem</string>
 </resources>

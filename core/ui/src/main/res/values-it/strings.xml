@@ -365,6 +365,7 @@
     </plurals>
     <string name="detail_title">Dettagli</string>
     <string name="detail_created_at">Creato</string>
+    <string name="detail_document_date">Data del documento</string>
     <string name="detail_file_type">Tipo</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">Dimensione</string>
@@ -671,4 +672,6 @@
     <string name="encrypted_restore_wrong_password">Non è stato possibile sbloccare questo backup. Controlla la password e riprova.</string>
     <string name="encrypted_restore_empty_archive">Questo backup non contiene documenti ripristinabili.</string>
     <string name="encrypted_restore_failed">Ripristino non riuscito. La libreria attuale non è stata sovrascritta.</string>
+    <string name="document_list_today">Oggi</string>
+    <string name="document_list_yesterday">Ieri</string>
 </resources>

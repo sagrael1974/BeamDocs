@@ -11,6 +11,7 @@
     <!-- Document Detail -->
     <string name="detail_title">Szczegóły</string>
     <string name="detail_created_at">Data utworzenia</string>
+    <string name="detail_document_date">Data dokumentu</string>
     <string name="detail_file_type">Typ</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">Rozmiar</string>
@@ -696,4 +697,6 @@
     <string name="welcome_value_status_free_title">Pro - wkr&#243;tce</string>
     <string name="settings_free_pro_info_title">Plan Free i Pro</string>
     <string name="settings_free_pro_info_desc_pro">Pro jest aktywny: bez limitu dokument&#243;w</string>
+    <string name="document_list_today">Dzisiaj</string>
+    <string name="document_list_yesterday">Wczoraj</string>
 </resources>

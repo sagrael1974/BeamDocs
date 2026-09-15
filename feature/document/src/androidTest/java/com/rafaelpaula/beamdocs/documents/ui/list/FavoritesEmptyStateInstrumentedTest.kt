@@ -52,7 +52,7 @@ class FavoritesEmptyStateInstrumentedTest {
     private fun FavoritesScene() {
         ScannerAppTheme {
             FavoritesRootContent(
-                documents = emptyList(),
+                data = DocumentListData.Empty,
                 selectedIds = emptySet(),
                 search = InlineSearchBinding(
                     query = "",

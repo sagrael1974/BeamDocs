@@ -10,13 +10,19 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContext
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContextSource
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListGrouping
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatcher
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.buildDocumentListItems
 import com.rafaelpaula.beamdocs.documents.ui.list.toUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -33,7 +39,8 @@ class FolderHubSearchStateHolder @Inject constructor(
     private val foldersRepository: FoldersRepository,
     private val documentsRepository: DocumentsRepository,
     private val stringResourceProvider: StringResourceProvider,
-    private val dispatchers: CoroutineDispatchers
+    private val dispatchers: CoroutineDispatchers,
+    private val dateContextSource: DocumentListDateContextSource
 ) : ViewModel() {
 
     val query: StateFlow<String> = savedStateHandle.getStateFlow(QueryKey, "")
@@ -49,6 +56,7 @@ class FolderHubSearchStateHolder @Inject constructor(
                         normalizedQuery = normalizedQuery,
                         folders = inputs.folders,
                         documents = inputs.documents,
+                        dateContext = inputs.dateContext,
                         documentSearchStatus = DocumentSearchStatus.BelowMinimumQueryLength
                     )
                 }.flowOn(dispatchers.default)
@@ -62,6 +70,7 @@ class FolderHubSearchStateHolder @Inject constructor(
                                     normalizedQuery = normalizedQuery,
                                     folders = inputs.folders,
                                     documents = inputs.documents,
+                                    dateContext = inputs.dateContext,
                                     documentSearchStatus = DocumentSearchStatus.Searching
                                 )
                             )
@@ -72,6 +81,7 @@ class FolderHubSearchStateHolder @Inject constructor(
                                     normalizedQuery = normalizedQuery,
                                     folders = inputs.folders,
                                     documents = inputs.documents,
+                                    dateContext = inputs.dateContext,
                                     documentSearchStatus = DocumentSearchStatus.Completed
                                 )
                             )
@@ -92,9 +102,11 @@ class FolderHubSearchStateHolder @Inject constructor(
 
     private fun combineSearchInputs() = combine(
         foldersRepository.getFolders(),
-        documentsRepository.getDocuments()
-    ) { folders: List<FolderItem>, documents: List<DocumentItem> ->
-        FolderHubSearchInputs(folders = folders, documents = documents)
+        documentsRepository.getDocuments(),
+        // A search result list is short-lived; collecting it again re-reads the day.
+        dateContextSource.contexts(refreshRequests = emptyFlow())
+    ) { folders: List<FolderItem>, documents: List<DocumentItem>, dateContext: DocumentListDateContext ->
+        FolderHubSearchInputs(folders = folders, documents = documents, dateContext = dateContext)
     }
 
     private fun buildSearchUiState(
@@ -102,6 +114,7 @@ class FolderHubSearchStateHolder @Inject constructor(
         normalizedQuery: String,
         folders: List<FolderItem>,
         documents: List<DocumentItem>,
+        dateContext: DocumentListDateContext,
         documentSearchStatus: DocumentSearchStatus
     ): FolderHubSearchUiState {
         val folderResults = if (normalizedQuery.isBlank()) {
@@ -133,6 +146,12 @@ class FolderHubSearchStateHolder @Inject constructor(
             normalizedQuery = normalizedQuery,
             folderResults = folderResults,
             documentResults = documentResults,
+            // Results keep the repository's newest-added-first order, so they group by day added.
+            documentResultItems = buildDocumentListItems(
+                documents = documentResults,
+                grouping = DocumentListGrouping.DateAdded,
+                dateContext = dateContext
+            ),
             documentSearchStatus = documentSearchStatus,
             createFolderName = FolderHubCreateFromQueryPolicy.candidate(rawQuery, folders)
         )
@@ -177,6 +196,7 @@ data class FolderHubSearchUiState(
     val normalizedQuery: String = "",
     val folderResults: List<FolderItem> = emptyList(),
     val documentResults: List<DocumentUiModel> = emptyList(),
+    val documentResultItems: List<DocumentListItem> = emptyList(),
     val documentSearchStatus: DocumentSearchStatus = DocumentSearchStatus.BelowMinimumQueryLength,
     val createFolderName: String? = null
 )
@@ -189,5 +209,6 @@ enum class DocumentSearchStatus {
 
 private data class FolderHubSearchInputs(
     val folders: List<FolderItem>,
-    val documents: List<DocumentItem>
+    val documents: List<DocumentItem>,
+    val dateContext: DocumentListDateContext
 )

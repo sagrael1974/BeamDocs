@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentDate
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
@@ -15,6 +16,7 @@ import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
@@ -31,6 +33,11 @@ data class DocumentDetailUiModel(
     val displayName: String,      // fileName without .pdf – for TopAppBar
     val fallbackDisplayName: String = displayName,
     val formattedDate: String,
+    /**
+     * The document's own date as the information sheet shows it, or `null` when OCR is not done or
+     * the date is missing or invalid. It is never replaced by [formattedDate].
+     */
+    val formattedDocumentDate: String? = null,
     val pageCount: Int,
     val formattedFileSize: String? = null,
     val thumbnailUri: String?,
@@ -112,6 +119,7 @@ fun DocumentItem.toDetailUiModel(
         displayName = DisplayNameFormatter.fromPdfFileName(fileName).ifBlank { fallbackDisplayName },
         fallbackDisplayName = fallbackDisplayName,
         formattedDate = dateFormatter.format(Date(createdAt)),
+        formattedDocumentDate = analysisDate.takeIf { smartReady }?.let(::formatDocumentDate),
         pageCount = pageCount,
         formattedFileSize = fileSizeBytes?.takeIf { it >= 0L }?.formatFileSize(),
         thumbnailUri = thumbnailUri,
@@ -156,6 +164,15 @@ fun DocumentItem.toDetailUiModel(
         isPending = isPending
     )
 }
+
+/** The list's document-date predicate: an invalid ISO date is no date at all. */
+private fun formatDocumentDate(analysisDate: String): String? =
+    DocumentDate.parseEpochMillis(analysisDate)?.let { epochMillis ->
+        DocumentDayFormat.format(
+            day = Instant.ofEpochMilli(epochMillis).atZone(ZoneOffset.UTC).toLocalDate(),
+            locale = Locale.getDefault()
+        )
+    }
 
 private fun Long.formatFileSize(): String {
     val units = arrayOf("B", "KB", "MB", "GB")

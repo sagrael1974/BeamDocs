@@ -17,8 +17,10 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentListGroupHeader
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
@@ -44,14 +46,9 @@ internal fun RecentDocumentsSection(
             RecentDocumentsList(data = data, layout = layout, callbacks = callbacks)
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(layout.cardSpacing)) {
-                data.documents.forEach { document ->
-                    key(document.id) {
-                        RecentDocumentCard(
-                            document = document,
-                            data = data,
-                            metrics = layout.metrics,
-                            callbacks = callbacks
-                        )
+                data.items.forEach { item ->
+                    key(item.key) {
+                        RecentDocumentsRow(item = item, data = data, layout = layout, callbacks = callbacks)
                     }
                 }
             }
@@ -75,16 +72,30 @@ private fun ColumnScope.RecentDocumentsList(
         verticalArrangement = Arrangement.spacedBy(layout.cardSpacing)
     ) {
         items(
-            items = data.documents,
-            key = { document -> document.id }
-        ) { document ->
-            RecentDocumentCard(
-                document = document,
-                data = data,
-                metrics = layout.metrics,
-                callbacks = callbacks
-            )
+            items = data.items,
+            key = DocumentListItem::key,
+            contentType = { item -> item is DocumentListItem.Header }
+        ) { item ->
+            RecentDocumentsRow(item = item, data = data, layout = layout, callbacks = callbacks)
         }
+    }
+}
+
+@Composable
+private fun RecentDocumentsRow(
+    item: DocumentListItem,
+    data: RecentDocumentsData,
+    layout: RecentDocumentsLayout,
+    callbacks: HomeDashboardCallbacks
+) {
+    when (item) {
+        is DocumentListItem.Header -> DocumentListGroupHeader(header = item)
+        is DocumentListItem.Document -> RecentDocumentCard(
+            document = item.document,
+            data = data,
+            metrics = layout.metrics,
+            callbacks = callbacks
+        )
     }
 }
 

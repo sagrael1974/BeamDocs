@@ -161,12 +161,7 @@ private fun DocumentCardTextColumn(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        DocumentDateAndPageRow(
-            formattedDate = document.formattedDocumentDate ?: document.formattedDate,
-            isDocumentDate = document.formattedDocumentDate != null,
-            pageCount = document.pageCount,
-            allowDateWrap = useLargeTextRows
-        )
+        DocumentPageCount(pageCount = document.pageCount)
         DocumentMetadataIndicators(
             folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
             isUnfiled = document.folderId == null,

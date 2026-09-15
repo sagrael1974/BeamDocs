@@ -6,9 +6,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentListGroupHeader
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.DocumentSearchStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubSearchEmpty
@@ -20,7 +22,7 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 internal fun LazyListScope.searchResultRows(
     folderItems: List<FolderHubItemUiModel>,
-    documentItems: List<DocumentUiModel>,
+    documentItems: List<DocumentListItem>,
     query: String,
     documentSearchStatus: DocumentSearchStatus,
     remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
@@ -68,8 +70,14 @@ internal fun LazyListScope.searchResultRows(
             }
             items(
                 items = documentItems,
-                key = { document -> "search-document-${document.id}" }
-            ) { document ->
+                key = { item -> "search-${item.key}" },
+                contentType = { item -> item is DocumentListItem.Header }
+            ) { item ->
+                if (item is DocumentListItem.Header) {
+                    DocumentListGroupHeader(header = item, modifier = Modifier.animateItem())
+                    return@items
+                }
+                val document = (item as DocumentListItem.Document).document
                 HomeDocumentCard(
                     document = document,
                     callbacks = DocumentCardCallbacks(

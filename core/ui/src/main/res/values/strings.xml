@@ -20,6 +20,7 @@
     <!-- Document Detail -->
     <string name="detail_title">Details</string>
     <string name="detail_created_at">Created</string>
+    <string name="detail_document_date">Document date</string>
     <string name="detail_file_type">Type</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">File size</string>
@@ -688,4 +689,6 @@
     <string name="welcome_value_status_free_title">Pro - coming soon</string>
     <string name="settings_free_pro_info_title">BeamDocs Free and Pro</string>
     <string name="settings_free_pro_info_desc_pro">Pro is active: unlimited documents</string>
+    <string name="document_list_today">Today</string>
+    <string name="document_list_yesterday">Yesterday</string>
 </resources>

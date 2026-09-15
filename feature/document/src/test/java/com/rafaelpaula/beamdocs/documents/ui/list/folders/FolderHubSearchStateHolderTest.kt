@@ -8,10 +8,12 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContextSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -191,6 +193,10 @@ class FolderHubSearchStateHolderTest {
                 main = dispatcher,
                 io = dispatcher,
                 default = dispatcher
+            ),
+            dateContextSource = DocumentListDateContextSource(
+                systemTimeChanges = { emptyFlow() },
+                clock = java.time.Clock.fixed(java.time.Instant.parse("2026-09-15T10:00:00Z"), java.time.ZoneOffset.UTC)
             )
         )
     }

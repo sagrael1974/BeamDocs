@@ -105,3 +105,32 @@ z animowanym dniem odniesienia, strefą i językiem.
 - [x] Decyzje promowane do Project Memory, UI System i App Flow.
 - [x] Historyczne reguły Slice 7/8 oznaczone jako zastąpione.
 - [x] `codex_check.ps1 -Mode docs`.
+
+## Etap 1 — odbiór
+
+- [x] `DocumentsListStreams.kt` zmniejszony przed rozbudową: kolejność sortowania
+  w `DocumentListOrdering.kt`, mapowanie wierszy w `DocumentListUiMapping.kt`.
+- [x] Jeden właściciel grupowania: `documentListGrouping(sortOrder, quickFilter)`
+  (data dodania, także `Ostatnie` przy każdym sortowaniu; `Bez daty dokumentu`
+  tylko przy dacie dokumentu) i `buildDocumentListItems` na `dispatchers.default`.
+  Nagłówki dni powstają wyłącznie, gdy dni biegną w jednym kierunku, więc klucz
+  nigdy się nie powtarza.
+- [x] Klucze: `document-<id>`, `date-added-<lokalny dzień>`,
+  `without-document-date`. Etykiety rozwiązuje wspólny `DocumentListGroupHeader`
+  w chwili renderu (`Dzisiaj`/`Wczoraj` z zasobów, pełna data przez
+  `DocumentDayFormat` i bieżący `LocalConfiguration`), więc zmiana języka nie
+  czeka na nową emisję i nie zmienia klucza.
+- [x] Kontekst daty bez typów Androida w `:feature:document`: kontrakt
+  `SystemTimeChangeSignals` w `:core:platform`, odbiornik daty/czasu/strefy w
+  `:app`, najbliższa lokalna północ i odświeżenie przy `ON_START` trasy listy.
+- [x] Start, lista PDF/folder/Ulubione, wyszukiwanie na Starcie i wyszukiwanie
+  w Folderach korzystają z tych samych elementów i renderera; podgląd Startu
+  obcina elementy po limicie bez pustego nagłówka.
+- [x] Karta bez daty dodania i daty dokumentu; arkusz informacji zachowuje datę
+  dodania i pokazuje poprawną datę dokumentu tylko po zakończonym OCR, bez
+  zastępowania jej datą dodania.
+- [x] Testy logiki: puste/jedno-/wielodniowe listy, oba kierunki, remisy,
+  filtry/limity, `Ostatnie` przy sortowaniu po nazwie, kolejność niemonotoniczna,
+  data dodania kontra data dokumentu, `Dzisiaj`/`Wczoraj`/przyszłość, północ,
+  granice miesiąca/roku/dnia przestępnego, obie zmiany czasu, zmiana strefy,
+  sygnał systemowy, odświeżenie po uśpieniu i stabilny klucz.

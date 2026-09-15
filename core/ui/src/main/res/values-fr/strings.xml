@@ -365,6 +365,7 @@
     </plurals>
     <string name="detail_title">Détails</string>
     <string name="detail_created_at">Créé le</string>
+    <string name="detail_document_date">Date du document</string>
     <string name="detail_file_type">Type</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">Taille du fichier</string>
@@ -671,4 +672,6 @@
     <string name="encrypted_restore_wrong_password">Impossible de déverrouiller cette sauvegarde. Vérifiez le mot de passe et réessayez.</string>
     <string name="encrypted_restore_empty_archive">Cette sauvegarde ne contient aucun document restaurable.</string>
     <string name="encrypted_restore_failed">Échec de la restauration. La bibliothèque actuelle n’a pas été remplacée.</string>
+    <string name="document_list_today">Aujourd’hui</string>
+    <string name="document_list_yesterday">Hier</string>
 </resources>

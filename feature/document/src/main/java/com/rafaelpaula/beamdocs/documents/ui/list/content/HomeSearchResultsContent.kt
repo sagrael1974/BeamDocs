@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListData
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
@@ -21,7 +21,7 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 /** Home root while an inline search query is active: home header, search field, plain results. */
 @Composable
 internal fun HomeSearchResultsContent(
-    documents: List<DocumentUiModel>,
+    data: DocumentListData,
     selectedIds: Set<Long>,
     remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     search: InlineSearchBinding,
@@ -49,7 +49,7 @@ internal fun HomeSearchResultsContent(
             InlineDocumentSearchRow(search = search)
         }
         DocumentsListSection(
-            documents = documents,
+            data = data,
             selectedIds = selectedIds,
             filters = filters,
             layout = layout,

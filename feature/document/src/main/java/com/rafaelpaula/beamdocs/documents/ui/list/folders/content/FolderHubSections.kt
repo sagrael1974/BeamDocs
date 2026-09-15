@@ -89,7 +89,7 @@ private fun LazyListScope.folderHubSearchResultSection(
     val interaction = state.interaction
     searchResultRows(
         folderItems = state.visibleFolderItems,
-        documentItems = state.visibleDocumentItems,
+        documentItems = state.visibleDocumentListItems,
         query = search.query,
         documentSearchStatus = search.uiState.documentSearchStatus,
         remindersByDocumentId = state.remindersByDocumentId,

@@ -74,68 +74,22 @@ internal fun DocumentMetadataIndicators(
 }
 
 /**
- * The date and the page count of one document.
- *
- * The date is the identifying half, so it never loses characters to the page count: when the two
- * do not fit on one line the count moves to a second line instead.
+ * The page count of one document. The card carries no date: the date added is the list heading,
+ * and both dates stay in the document information sheet.
  */
 @Composable
-internal fun DocumentDateAndPageRow(
-    formattedDate: String,
-    isDocumentDate: Boolean,
+internal fun DocumentPageCount(
     pageCount: Int,
-    allowDateWrap: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val dateText = stringResource(
-        if (isDocumentDate) R.string.document_date else R.string.document_added_date,
-        formattedDate
+    Text(
+        text = pluralStringResource(R.plurals.page_count, pageCount, pageCount),
+        modifier = modifier,
+        style = BeamType.cardMeta,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
     )
-    val pageText = pluralStringResource(R.plurals.page_count, pageCount, pageCount)
-    val metadataColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val metadataStyle = BeamType.cardMeta
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
-    val singleLineText = dateText + DOCUMENT_META_SEPARATOR + pageText
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val staysOnOneLine = remember(singleLineText, metadataStyle, density, constraints.maxWidth) {
-            documentMetaFitsOneLine(
-                measuredWidthPx = textMeasurer.measure(
-                    text = AnnotatedString(singleLineText),
-                    style = metadataStyle,
-                    maxLines = 1,
-                    softWrap = false
-                ).size.width,
-                availableWidthPx = constraints.maxWidth,
-                allowDateWrap = allowDateWrap
-            )
-        }
-        if (staysOnOneLine) {
-            Text(
-                text = singleLineText,
-                style = metadataStyle,
-                color = metadataColor,
-                maxLines = 1
-            )
-            return@BoxWithConstraints
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
-            Text(
-                text = dateText,
-                style = metadataStyle,
-                color = metadataColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = pageText,
-                style = metadataStyle,
-                color = metadataColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
 }
 
 /**
@@ -305,8 +259,7 @@ private fun DocumentMetadataPill(
  * A label and its value inside one pill, e.g. `Po terminie · 31.08`.
  *
  * Neither half may be lost to an ellipsis - the label is the state, the value the date - so when
- * the pair does not fit on one line the value moves under the label, the way
- * [DocumentDateAndPageRow] moves the page count.
+ * the pair does not fit on one line the value moves under the label.
  */
 @Composable
 private fun PillLabelAndValue(label: String, value: String) {

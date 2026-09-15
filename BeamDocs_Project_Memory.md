@@ -156,7 +156,9 @@ Current product decisions:
   document, long-press enters multi-select, and the three-dot menu owns
   per-document actions such as sign, favorite, share, move and delete. Manual
   `oznacz do podpisu` task marking is not exposed in the saved-document UI.
-- **2026-09-15 PDF-list visual-polish contract, pending implementation:** lists
+- **2026-09-15 PDF-list visual-polish contract, stage 1 (grouping, date
+  context, dates off the card) implemented; card and bottom-area stages
+  pending:** lists
   sorted by date added group their post-filter/post-limit output by the local
   `createdAtMillis` day with stable day keys and `Dzisiaj`/`Wczoraj`/localized
   full-date labels. Other sort orders have no added-day groups; the existing

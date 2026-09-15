@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import java.time.Instant
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -64,17 +66,18 @@ class DocumentsListSortingTest {
         for (order in listOf(SortOrder.DOCUMENT_DATE_DESC, SortOrder.DOCUMENT_DATE_ASC)) {
             val shown = documents.sortedFor(order).map(DocumentItem::toUiModel)
 
-            assertEquals(4, shown.undatedGroupStartIndex(order))
+            assertEquals(4, shown.undatedGroupStartIndex())
+            assertEquals(DocumentListItem.UndatedDocumentDateHeader, rows(shown, order)[4])
         }
     }
 
     @Test
-    fun `orders that do not group by document date get no header`() {
+    fun `orders that do not group by document date get no no-document-date header`() {
         val groupingOrders = setOf(SortOrder.DOCUMENT_DATE_DESC, SortOrder.DOCUMENT_DATE_ASC)
         for (order in SortOrder.entries.filterNot { it in groupingOrders }) {
             val shown = documents.sortedFor(order).map(DocumentItem::toUiModel)
 
-            assertNull(shown.undatedGroupStartIndex(order))
+            assertEquals(false, rows(shown, order).contains(DocumentListItem.UndatedDocumentDateHeader))
         }
     }
 
@@ -85,7 +88,7 @@ class DocumentsListSortingTest {
             .sortedFor(SortOrder.DOCUMENT_DATE_DESC)
             .map(DocumentItem::toUiModel)
 
-        assertNull(shown.undatedGroupStartIndex(SortOrder.DOCUMENT_DATE_DESC))
+        assertNull(shown.undatedGroupStartIndex())
     }
 
     @Test
@@ -95,39 +98,26 @@ class DocumentsListSortingTest {
             .sortedFor(SortOrder.DOCUMENT_DATE_ASC)
             .map(DocumentItem::toUiModel)
 
-        assertEquals(0, shown.undatedGroupStartIndex(SortOrder.DOCUMENT_DATE_ASC))
+        assertEquals(0, shown.undatedGroupStartIndex())
     }
 
     @Test
-    fun `the Recent view re-sorts by date added, so a newer undated document gets no header over a dated one`() {
+    fun `the Recent view re-sorts by date added, so it gets day headings and never the undated header`() {
         val newestUndated = document(id = 20L, createdAt = 2_000L, analysisDate = null)
         val olderDated = document(id = 21L, createdAt = 1_000L, analysisDate = "2026-03-01")
-        val order = SortOrder.DOCUMENT_DATE_DESC
 
-        val shown = applyQuickFilter(
-            documents = listOf(newestUndated, olderDated).sortedFor(order).map(DocumentItem::toUiModel),
-            filter = QuickFilter.Recent,
-            nowMillis = 0L
-        )
+        for (order in listOf(SortOrder.DOCUMENT_DATE_DESC, SortOrder.DOCUMENT_DATE_ASC)) {
+            val shown = applyQuickFilter(
+                documents = listOf(newestUndated, olderDated).sortedFor(order).map(DocumentItem::toUiModel),
+                filter = QuickFilter.Recent,
+                nowMillis = 0L
+            )
 
-        assertEquals(listOf(20L, 21L), shown.map(DocumentUiModel::id))
-        assertNull(shown.undatedGroupStartIndex(order))
-    }
-
-    @Test
-    fun `the Recent view keeps the header when its undated documents still end the list`() {
-        val olderUndated = document(id = 30L, createdAt = 1_000L, analysisDate = null)
-        val newerDated = document(id = 31L, createdAt = 2_000L, analysisDate = "2026-03-01")
-        val order = SortOrder.DOCUMENT_DATE_ASC
-
-        val shown = applyQuickFilter(
-            documents = listOf(olderUndated, newerDated).sortedFor(order).map(DocumentItem::toUiModel),
-            filter = QuickFilter.Recent,
-            nowMillis = 0L
-        )
-
-        assertEquals(listOf(31L, 30L), shown.map(DocumentUiModel::id))
-        assertEquals(1, shown.undatedGroupStartIndex(order))
+            val rows = rows(shown, order, QuickFilter.Recent)
+            assertEquals(listOf(20L, 21L), rows.documents().map(DocumentUiModel::id))
+            assertEquals(false, rows.contains(DocumentListItem.UndatedDocumentDateHeader))
+            assertEquals(true, rows.first() is DocumentListItem.DateAddedHeader)
+        }
     }
 
     @Test
@@ -138,8 +128,22 @@ class DocumentsListSortingTest {
             document(id = 42L, createdAt = 1L, analysisDate = null)
         ).map(DocumentItem::toUiModel)
 
-        assertNull(shown.undatedGroupStartIndex(SortOrder.DOCUMENT_DATE_DESC))
+        assertNull(shown.undatedGroupStartIndex())
+        assertEquals(
+            listOf(40L, 41L, 42L).map { "document-$it" },
+            rows(shown, SortOrder.DOCUMENT_DATE_DESC).map(DocumentListItem::key)
+        )
     }
+
+    private fun rows(
+        shown: List<DocumentUiModel>,
+        order: SortOrder,
+        quickFilter: QuickFilter? = null
+    ): List<DocumentListItem> = buildDocumentListItems(
+        documents = shown,
+        grouping = documentListGrouping(order, quickFilter),
+        dateContext = DocumentListDateContext.at(Instant.EPOCH, ZoneOffset.UTC)
+    )
 
     private fun document(id: Long, createdAt: Long, analysisDate: String?) = DocumentItem(
         id = id,

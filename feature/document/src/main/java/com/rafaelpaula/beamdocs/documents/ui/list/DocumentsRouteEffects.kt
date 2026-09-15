@@ -33,7 +33,8 @@ internal fun DocumentsRouteEffects(
 
 /**
  * Thumbnails can be revoked while the app is in the background, so the cache is invalidated on every
- * start. A leaving route also tells the shell its card menu is gone.
+ * start; the day may have changed too, so date headings re-read it. A leaving route also tells the
+ * shell its card menu is gone.
  */
 @Composable
 private fun DocumentsRouteLifecycleEffect(
@@ -45,6 +46,7 @@ private fun DocumentsRouteLifecycleEffect(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) {
                 viewModel.invalidateReadableThumbnailCache()
+                viewModel.refreshDateContext()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

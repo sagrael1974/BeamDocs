@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.content
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
@@ -17,6 +18,7 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
 @Stable
 internal data class HomeRootData(
     val documents: List<DocumentUiModel>,
+    val listItems: List<DocumentListItem>,
     val counts: HomeViewCounts,
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     val reminderSummary: ReminderSummary?
@@ -40,6 +42,7 @@ internal fun HomeRootContent(
     HomeDashboardContent(
         data = HomeDashboardData(
             documents = data.documents,
+            listItems = data.listItems,
             remindersByDocumentId = data.remindersByDocumentId,
             selectedIds = selectedIds,
             totalDocumentCount = data.counts.all,

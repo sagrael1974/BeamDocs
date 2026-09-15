@@ -101,7 +101,7 @@ private fun DocumentsEmptyContent(
                 binding.onFoldersRootWithoutCustomFoldersVisibleChanged
         )
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
-            documents = emptyList(),
+            data = DocumentListData.Empty,
             selectedIds = selectedIds,
             search = binding.favoritesSearchBinding(state),
             filters = binding.filters,
@@ -112,7 +112,7 @@ private fun DocumentsEmptyContent(
         )
         binding.topLevelMode == DocumentsTopLevelMode.Home &&
             binding.filters.searchQuery.isNotBlank() -> HomeSearchResultsContent(
-            documents = emptyList(),
+            data = DocumentListData.Empty,
             selectedIds = selectedIds,
             remindersByDocumentId = emptyMap(),
             search = binding.homeSearchBinding(state),
@@ -122,7 +122,7 @@ private fun DocumentsEmptyContent(
             importAction = binding.importAction
         )
         binding.forceDocumentList -> DocumentListSurface(
-            documents = emptyList(),
+            data = DocumentListData.Empty,
             selectedIds = selectedIds,
             remindersByDocumentId = emptyMap(),
             filters = binding.filters,
@@ -134,6 +134,7 @@ private fun DocumentsEmptyContent(
         else -> HomeRootContent(
             data = HomeRootData(
                 documents = emptyList(),
+                listItems = emptyList(),
                 counts = HomeViewCounts(),
                 remindersByDocumentId = emptyMap(),
                 reminderSummary = null
@@ -163,6 +164,7 @@ private fun DocumentsSuccessContent(
         modes.showHomeDashboard -> HomeRootContent(
             data = HomeRootData(
                 documents = success.documents,
+                listItems = success.listItems,
                 counts = success.homeViewCounts,
                 remindersByDocumentId = remindersByDocumentId,
                 reminderSummary = success.reminderSummary
@@ -188,7 +190,7 @@ private fun DocumentsSuccessContent(
                 binding.onFoldersRootWithoutCustomFoldersVisibleChanged
         )
         modes.isHomeInlineSearchActive -> HomeSearchResultsContent(
-            documents = success.documents,
+            data = DocumentListData(success.documents, success.listItems),
             selectedIds = selectedIds,
             remindersByDocumentId = remindersByDocumentId,
             search = binding.homeSearchBinding(state),
@@ -198,7 +200,7 @@ private fun DocumentsSuccessContent(
             importAction = binding.importAction
         )
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
-            documents = success.documents,
+            data = DocumentListData(success.documents, success.listItems),
             selectedIds = selectedIds,
             search = binding.favoritesSearchBinding(state),
             filters = binding.filters,
@@ -208,7 +210,7 @@ private fun DocumentsSuccessContent(
             showEmptyState = success.documents.isEmpty() && binding.filters.searchQuery.isBlank()
         )
         else -> DocumentListSurface(
-            documents = success.documents,
+            data = DocumentListData(success.documents, success.listItems),
             selectedIds = selectedIds,
             remindersByDocumentId = remindersByDocumentId,
             filters = binding.filters,

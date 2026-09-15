@@ -650,6 +650,10 @@ class DocumentsViewModelThumbnailTest {
                 remindersRepository = remindersRepository,
                 stringResourceProvider = FakeStringResourceProvider(),
                 dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher),
+                dateContextSource = DocumentListDateContextSource(
+                    systemTimeChanges = { emptyFlow() },
+                    clock = java.time.Clock.fixed(java.time.Instant.parse("2026-09-15T10:00:00Z"), java.time.ZoneOffset.UTC)
+                ),
                 privacyLogger = PrivacyLogger(),
                 errorTracker = ErrorTracker(PrivacyLogger())
             ),

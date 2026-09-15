@@ -10,11 +10,14 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -127,6 +130,20 @@ class DocumentsViewModel @Inject constructor(
     val folders: StateFlow<List<FolderItem>> = folderActions.observeFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    private val dateContextRefreshes = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+
+    /** One reference day for the library and Start streams, so both roll over together. */
+    private val dateContext = listStreams.dateContexts(dateContextRefreshes)
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
+
+    /** Re-reads the reference day, e.g. after the app returns from the background. */
+    fun refreshDateContext() {
+        dateContextRefreshes.tryEmit(Unit)
+    }
+
     val uiState: StateFlow<DocumentsUiState> = listStreams.library(
         scope = viewModelScope,
         inputs = DocumentsListStreamInputs(
@@ -137,7 +154,8 @@ class DocumentsViewModel @Inject constructor(
             categoryFilter = categoryFilter,
             quickFilter = quickFilter,
             folders = folders,
-            thumbnails = resolvedThumbnails
+            thumbnails = resolvedThumbnails,
+            dateContext = dateContext
         ),
         onEmission = ::updateCurrentThumbnailRefs
     )
@@ -146,6 +164,7 @@ class DocumentsViewModel @Inject constructor(
         scope = viewModelScope,
         folders = folders,
         thumbnails = resolvedThumbnails,
+        dateContext = dateContext,
         onEmission = ::updateCurrentThumbnailRefs
     )
 
