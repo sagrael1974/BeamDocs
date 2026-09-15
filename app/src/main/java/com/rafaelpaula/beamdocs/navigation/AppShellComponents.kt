@@ -1,9 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -18,17 +15,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,9 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
@@ -55,15 +47,12 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -75,9 +64,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
-import com.rafaelpaula.beamdocs.documents.ui.contract.BulkActionBar
 
 /**
  * Navigation, scan and import callbacks the bottom shell forwards. Grouped so
@@ -232,43 +218,6 @@ private fun BottomNavPill(
             )
         }
     }
-}
-
-/**
- * Crossfades one bottom-shell layer. The layers stay measured, so the shift is
- * a draw-time translation and can never move the content above the slot.
- * Reduced motion keeps the swap instant instead of sliding it.
- */
-@Composable
-private fun Modifier.selectionLayer(active: Boolean, reducedMotion: Boolean): Modifier {
-    val spec = if (reducedMotion) {
-        snap<Float>()
-    } else {
-        tween(
-            durationMillis = BeamMotion.durationSelectionSwap,
-            easing = BeamMotion.easingStandard
-        )
-    }
-    val layerAlpha by animateFloatAsState(
-        targetValue = if (active) 1f else 0f,
-        animationSpec = spec,
-        label = "bottomShellLayerAlpha"
-    )
-    val hiddenShiftPx = with(LocalDensity.current) { BeamUi.space8.toPx() }
-    val layerShift by animateFloatAsState(
-        targetValue = if (active) 0f else hiddenShiftPx,
-        animationSpec = spec,
-        label = "bottomShellLayerShift"
-    )
-    return graphicsLayer {
-        alpha = layerAlpha
-        translationY = if (reducedMotion) 0f else layerShift
-    }
-        .zIndex(if (active) 1f else 0f)
-        .focusProperties { canFocus = active }
-        .semantics {
-            if (!active) hideFromAccessibility()
-        }
 }
 
 private data class BottomNavItemState(
@@ -509,62 +458,6 @@ private fun BeamDocsCenterScanAction(
                     .focusRequester(importItemFocusRequester)
             )
         }
-    }
-}
-
-/**
- * The top-level shell owns the one stable bottom footprint shared by navigation
- * and document-selection actions. Both layers stay measured so entering
- * selection never changes the content bounds above this slot.
- */
-@Composable
-internal fun BottomShellSlot(
-    selectedDestination: BottomDestination?,
-    selectionChrome: DocumentSelectionChrome?,
-    normalShellVisible: Boolean,
-    gating: BottomNavGating,
-    actions: BottomNavActions,
-    importMenuDismissKey: Any? = Unit,
-    modifier: Modifier = Modifier
-) {
-    val selectionActive = selectionChrome != null && gating.enabled
-    val navigationActive = normalShellVisible && !selectionActive && gating.enabled
-    val reducedMotion = rememberBeamReducedMotionEnabled()
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("bottom_shell")
-            .navigationBarsPadding()
-            .then(modifier),
-        contentAlignment = Alignment.Center
-    ) {
-        BeamDocsBottomNavigation(
-            selectedDestination = selectedDestination,
-            actions = actions,
-            gating = BottomNavGating(
-                enabled = navigationActive,
-                scanEnabled = navigationActive && gating.scanEnabled,
-                // Keep the same measured footprint under selection mode. The
-                // whole inactive layer has no touch or accessibility focus via
-                // selectionLayer, while its Scan slot prevents list jumps.
-                showScanAction = gating.showScanAction
-            ),
-            importMenuDismissKey = importMenuDismissKey,
-            modifier = Modifier.selectionLayer(
-                active = navigationActive,
-                reducedMotion = reducedMotion
-            )
-        )
-        BulkActionBar(
-            onMoveClick = selectionChrome?.onMove ?: {},
-            onShareClick = selectionChrome?.onShare ?: {},
-            onDeleteClick = selectionChrome?.onDelete ?: {},
-            enabled = selectionActive,
-            modifier = Modifier.selectionLayer(
-                active = selectionActive,
-                reducedMotion = reducedMotion
-            )
-        )
     }
 }
 
