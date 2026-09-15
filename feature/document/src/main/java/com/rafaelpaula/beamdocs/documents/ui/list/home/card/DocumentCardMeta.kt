@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,7 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -34,6 +37,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import kotlin.math.roundToInt
 
 /**
  * The text beside a card's thumbnail: the name with its favorite star, then the folder and the page
@@ -50,21 +54,7 @@ internal fun DocumentCardHeadline(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
     ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Text(
-                text = document.listTitle,
-                modifier = Modifier.weight(1f, fill = false),
-                style = BeamType.documentCardTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                minLines = DOCUMENT_CARD_TITLE_MIN_LINES,
-                maxLines = documentCardTitleMaxLines(LocalDensity.current.fontScale),
-                overflow = TextOverflow.Ellipsis
-            )
-            if (showFavoriteMarker) {
-                Spacer(Modifier.width(BeamUi.space4))
-                DocumentFavoriteStar()
-            }
-        }
+        DocumentCardTitle(title = document.listTitle, showFavoriteMarker = showFavoriteMarker)
         DocumentFolderAndPages(
             folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
             isUnfiledAttention = document.isUnfiledAttentionState(),
@@ -87,16 +77,102 @@ internal fun documentCardTitleMaxLines(fontScale: Float): Int = when {
     else -> DOCUMENT_CARD_TITLE_MIN_LINES
 }
 
-/** A small star beside the name, without a capsule. It is centred on the first name line. */
+/** Where the favorite star sits relative to the name. */
+internal sealed interface DocumentCardStarPlacement {
+    /** Right after the end of one name line, which leaves the whole column to the name. */
+    data class AfterLine(val line: Int) : DocumentCardStarPlacement
+
+    /** In its own slot beside the name, which takes the slot's width from every name line. */
+    data object BesideName : DocumentCardStarPlacement
+}
+
+/**
+ * A name that fits the full column keeps it: the star follows the last line that still has room
+ * for it, usually the final one. Only a name that ends in an ellipsis anyway, or whose every line is
+ * full, gives up a slot for the star, so the star never shortens a name that fits.
+ */
+internal fun documentCardStarPlacement(
+    nameOverflows: Boolean,
+    lineRightsPx: List<Float>,
+    availableWidthPx: Int,
+    starSlotPx: Int
+): DocumentCardStarPlacement {
+    if (nameOverflows) return DocumentCardStarPlacement.BesideName
+    val line = lineRightsPx.indices.lastOrNull { lineRightsPx[it] + starSlotPx <= availableWidthPx }
+        ?: return DocumentCardStarPlacement.BesideName
+    return DocumentCardStarPlacement.AfterLine(line)
+}
+
 @Composable
-private fun DocumentFavoriteStar() {
+private fun DocumentCardTitle(title: String, showFavoriteMarker: Boolean) {
+    val style = BeamType.documentCardTitle
+    val maxLines = documentCardTitleMaxLines(LocalDensity.current.fontScale)
+    if (!showFavoriteMarker) {
+        DocumentCardTitleText(title = title, maxLines = maxLines, modifier = Modifier.fillMaxWidth())
+        return
+    }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val maxWidthPx = constraints.maxWidth
+        val layout = remember(title, style, maxLines, maxWidthPx, density) {
+            measurer.measure(
+                text = AnnotatedString(title),
+                style = style,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = maxLines,
+                constraints = Constraints(maxWidth = maxWidthPx),
+                density = density
+            )
+        }
+        val placement = documentCardStarPlacement(
+            nameOverflows = layout.hasVisualOverflow,
+            lineRightsPx = (0 until layout.lineCount).map(layout::getLineRight),
+            availableWidthPx = maxWidthPx,
+            starSlotPx = with(density) { (BeamUi.documentChipIcon + BeamUi.space4).roundToPx() }
+        )
+        if (placement !is DocumentCardStarPlacement.AfterLine) {
+            Row(verticalAlignment = Alignment.Top) {
+                DocumentCardTitleText(title = title, maxLines = maxLines, modifier = Modifier.weight(1f, fill = false))
+                Spacer(Modifier.width(BeamUi.space4))
+                DocumentFavoriteStar(modifier = Modifier.padding(top = BeamUi.space4 / 2))
+            }
+            return@BoxWithConstraints
+        }
+        DocumentCardTitleText(title = title, maxLines = maxLines, modifier = Modifier.fillMaxWidth())
+        val starOffset = with(density) {
+            val iconPx = BeamUi.documentChipIcon.roundToPx()
+            val line = placement.line
+            IntOffset(
+                x = layout.getLineRight(line).roundToInt() + BeamUi.space4.roundToPx(),
+                y = ((layout.getLineTop(line) + layout.getLineBottom(line) - iconPx) / 2).roundToInt()
+            )
+        }
+        DocumentFavoriteStar(modifier = Modifier.offset { starOffset })
+    }
+}
+
+@Composable
+private fun DocumentCardTitleText(title: String, maxLines: Int, modifier: Modifier) {
+    Text(
+        text = title,
+        modifier = modifier,
+        style = BeamType.documentCardTitle,
+        color = MaterialTheme.colorScheme.onSurface,
+        minLines = DOCUMENT_CARD_TITLE_MIN_LINES,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+/** A small star beside the name, without a capsule. */
+@Composable
+private fun DocumentFavoriteStar(modifier: Modifier = Modifier) {
     Icon(
         imageVector = BeamIcons.FavoriteFilled,
         contentDescription = stringResource(R.string.favorites),
         tint = BeamColors.current.badgeFavoriteContent,
-        modifier = Modifier
-            .padding(top = BeamUi.space4 / 2)
-            .size(BeamUi.documentChipIcon)
+        modifier = modifier.size(BeamUi.documentChipIcon)
     )
 }
 

@@ -143,7 +143,8 @@ z animowanym dniem odniesienia, strefą i językiem.
   zarezerwowany przy zaznaczaniu.
 - [x] `DocumentCardHeadline`: nazwa 14/20 semibold z dwoma zarezerwowanymi
   wierszami (3 przy 150 %, 4 przy 200 %, potem wielokropek), gwiazdka bez
-  kapsułki przy nazwie (ukryta w Ulubionych), pod spodem folder + liczba stron w
+  kapsułki przy nazwie (ukryta w Ulubionych; po QA 2026-09-15 stoi za ostatnią
+  linią z miejscem i nie skraca mieszczącej się nazwy), pod spodem folder + liczba stron w
   jednej linii albo liczba stron pod folderem (folder do dwóch wierszy).
 - [x] `DocumentCardStatusRegion`: osobny obszar pod całym wierszem, kolejność
   termin → podpisana kopia, zawijanie przez szerokość karty, brak obszaru bez

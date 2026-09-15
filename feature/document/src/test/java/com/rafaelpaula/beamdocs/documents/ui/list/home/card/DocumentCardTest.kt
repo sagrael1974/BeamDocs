@@ -63,6 +63,38 @@ class DocumentCardTest {
     }
 
     @Test
+    fun `the star follows the last line of a fitting name that has room`() {
+        assertEquals(
+            DocumentCardStarPlacement.AfterLine(1),
+            documentCardStarPlacement(nameOverflows = false, lineRightsPx = listOf(290f, 200f), availableWidthPx = 300, starSlotPx = 60)
+        )
+        assertEquals(
+            DocumentCardStarPlacement.AfterLine(0),
+            documentCardStarPlacement(nameOverflows = false, lineRightsPx = listOf(240f), availableWidthPx = 300, starSlotPx = 60)
+        )
+    }
+
+    @Test
+    fun `a full last line moves the star to an earlier line instead of shortening the name`() {
+        assertEquals(
+            DocumentCardStarPlacement.AfterLine(0),
+            documentCardStarPlacement(nameOverflows = false, lineRightsPx = listOf(220f, 295f), availableWidthPx = 300, starSlotPx = 60)
+        )
+    }
+
+    @Test
+    fun `the star takes a slot only from a name that ends in an ellipsis or fills every line`() {
+        assertEquals(
+            DocumentCardStarPlacement.BesideName,
+            documentCardStarPlacement(nameOverflows = true, lineRightsPx = listOf(100f, 100f), availableWidthPx = 300, starSlotPx = 60)
+        )
+        assertEquals(
+            DocumentCardStarPlacement.BesideName,
+            documentCardStarPlacement(nameOverflows = false, lineRightsPx = listOf(241f, 290f), availableWidthPx = 300, starSlotPx = 60)
+        )
+    }
+
+    @Test
     fun `statuses read deadline first, then signed copy, and a card without either has no region`() {
         assertEquals(
             listOf(DocumentCardStatus.Deadline, DocumentCardStatus.SignedCopy),

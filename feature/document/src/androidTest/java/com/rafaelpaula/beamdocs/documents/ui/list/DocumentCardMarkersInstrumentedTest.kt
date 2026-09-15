@@ -1,11 +1,20 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentListType
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -25,6 +34,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresenta
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -124,6 +134,52 @@ class DocumentCardMarkersInstrumentedTest {
     }
 
     /**
+     * The star used to take its width from every name line, so a favorite name that fits the card
+     * ended in an ellipsis. The name is built here to be exactly that case: it fits the name column
+     * at full width but not once the star slot is taken from it.
+     */
+    @Test
+    fun aFavoriteNameThatFitsWithoutTheStarIsNotShortenedByIt() {
+        var name = ""
+        composeRule.setContent {
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val style = BeamDocumentListType.cardTitle
+            name = remember {
+                with(density) {
+                    nameThatOnlyFitsAtFullWidth(
+                        overflows = { candidate, width ->
+                            measurer.measure(
+                                text = candidate,
+                                style = style,
+                                maxLines = 2,
+                                constraints = Constraints(maxWidth = width.roundToPx())
+                            ).hasVisualOverflow
+                        }
+                    )
+                }
+            }
+            Box(modifier = Modifier.width(CardWidth)) {
+                CardScene(
+                    document = document(isFavorite = true, isSignedCopy = false)
+                        .copy(displayName = name, listTitle = name)
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(name, useUnmergedTree = true)
+            .fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        assertFalse(
+            "the name was ellipsized on line ${(0 until layout.lineCount).firstOrNull(layout::isLineEllipsized)}",
+            (0 until layout.lineCount).any(layout::isLineEllipsized)
+        )
+        star().assertIsDisplayed()
+    }
+
+    /**
      * The card root is clickable, so it merges its descendants into one semantics node: a
      * marker is only addressable in the unmerged tree.
      */
@@ -186,5 +242,26 @@ class DocumentCardMarkersInstrumentedTest {
 
     private companion object {
         const val CardTag = "document_card_under_test"
+        val CardWidth = 360.dp
+
+        /**
+         * Grows a name one character at a time until two lines no longer hold it once the star slot
+         * is taken from the name column. At that length the full column still holds it.
+         */
+        fun nameThatOnlyFitsAtFullWidth(overflows: (String, Dp) -> Boolean): String {
+            val fullWidth = CardWidth - BeamUi.space16 * 2 - DocumentCardMetrics().stableThumbnailSize -
+                BeamUi.space12 - BeamUi.minTouchTarget
+            val narrowed = fullWidth - (BeamUi.documentChipIcon + BeamUi.space4)
+            val words = "Stadtwerke Musterstadt GmbH Rechnung 2026-09-01 - signiert " +
+                "Abrechnung September Kundennummer Vertragskonto Zahlungsbeleg"
+            for (length in 1..words.length) {
+                val candidate = words.take(length).trimEnd()
+                if (overflows(candidate, narrowed)) {
+                    check(!overflows(candidate, fullWidth)) { "\"$candidate\" overflows the full name column too" }
+                    return candidate
+                }
+            }
+            error("no candidate overflowed the narrowed name column")
+        }
     }
 }

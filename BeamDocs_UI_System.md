@@ -808,7 +808,10 @@ Ulubione:
   no state is color-only. The `hasSignature` dot on `BeamThumbnail` was removed
   when the marker moved, closing the 2026-08-10 decision.
 - **2026-09-15 supersedes the icon-only marker pills:** the favorite is a small
-  star beside the name with a content description. Deadline and signed copy
+  star beside the name with a content description. It never takes width from a
+  name that fits: it follows the last name line with room for it, and takes a
+  slot beside the name only when the name ends in an ellipsis anyway or every
+  line is full (`documentCardStarPlacement`). Deadline and signed copy
   live in a separate status region under the whole main row, in that order,
   wrapping across the card width and absent when neither applies. The signed
   copy is a Sage chip with the words `Podpisana kopia` and no signature icon; it
