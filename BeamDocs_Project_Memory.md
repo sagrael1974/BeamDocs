@@ -159,7 +159,7 @@ Current product decisions:
 - **2026-09-15 PDF-list visual-polish contract, stages 1 (grouping, date
   context, dates off the card) and 2 (shared card, status region, warning-family
   deadline/favorite roles) implemented (PR #81); stage 3 (content under the
-  bottom shell) implemented on `codex/pdf-list-bottom-area`, not yet merged:** lists
+  bottom shell) implemented, device QA passed 2026-09-15; stage 4 cleanup open:** lists
   sorted by date added group their post-filter/post-limit output by the local
   `createdAtMillis` day with stable day keys and `Dzisiaj`/`Wczoraj`/localized
   full-date labels. Other sort orders have no added-day groups; the existing

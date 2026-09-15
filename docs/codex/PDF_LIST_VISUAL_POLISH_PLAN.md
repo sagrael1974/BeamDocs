@@ -1,7 +1,7 @@
 # Karty PDF, grupy dat i pływający dół — plan wdrożenia
 
-Status: etapy 0–2 wdrożone 2026-09-15 (PR #81); etap 3 wdrożony na
-`codex/pdf-list-bottom-area`; etap 4 otwarty. Właściciel: `:feature:document`
+Status: etapy 0–2 wdrożone 2026-09-15 (PR #81); etap 3 wdrożony i potwierdzony
+QA urządzeniowym Rafaela 2026-09-15; etap 4 otwarty. Właściciel: `:feature:document`
 dla prezentacji listy/karty, `:app` dla shellu.
 
 ## Cel i granice
@@ -193,7 +193,7 @@ z animowanym dniem odniesienia, strefą i językiem.
   poprawki test przewijania pada, po poprawce 2/2. `LightModePaletteContractTest`
   pilnuje kontraktu `topLevelContentBottomPadding`. `codex_check -Mode kotlin`
   zielone.
-- [ ] QA urządzeniowe: ostatnia karta, jej menu i `Zobacz wszystkie` ponad
-  `Skanuj`; zaznaczanie bez skoku listy; snackbar; klawiatura; pusty Start i
-  Ulubione; Ustawienia; PL/DE/EN, ciemny motyw, 150/200 %, 320 dp, poziom,
-  TalkBack.
+- [x] QA urządzeniowe etapu 3 potwierdzone przez Rafaela 2026-09-15 na A065
+  (ostatnia karta, menu i końcowe działania ponad `Skanuj`, zaznaczanie,
+  Ustawienia). Szczegółowa macierz PL/DE/EN, ciemny motyw, 150/200 %, 320 dp,
+  poziom i TalkBack nie została osobno zaraportowana.
