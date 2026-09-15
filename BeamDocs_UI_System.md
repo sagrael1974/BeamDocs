@@ -198,6 +198,15 @@ Rules:
 - Use `titleLarge` outside these shared headers for app bars, document titles and
   genuinely important cards.
 - Document names should generally allow two lines before ellipsizing.
+- **2026-09-15 pending PDF-list refinement:** at standard scale a saved-document
+  card uses a 14/20sp semibold name, 12/16sp folder/page and signed-copy text,
+  12/16sp medium due-date text, and a 13/18sp medium date-group heading. Reserve
+  two title lines at 100%, three at 150% and four at 200%; do not shrink text to
+  preserve density. The thumbnail aligns to the top, the menu keeps a 48dp slot,
+  folder/favorite do not compete with status wrapping, and deadline then signed
+  copy occupy a separate status region only when present. Day headings are plain
+  semantic list headings, never sticky. The underlying plan is
+  `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
 - Long localized labels, especially Polish and German, must remain usable at
   150% and 200% font scale.
 - Do not use hero-scale text inside compact panels, rows, sheets or toolbars.

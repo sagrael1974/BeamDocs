@@ -156,6 +156,20 @@ Current product decisions:
   document, long-press enters multi-select, and the three-dot menu owns
   per-document actions such as sign, favorite, share, move and delete. Manual
   `oznacz do podpisu` task marking is not exposed in the saved-document UI.
+- **2026-09-15 PDF-list visual-polish contract, pending implementation:** lists
+  sorted by date added group their post-filter/post-limit output by the local
+  `createdAtMillis` day with stable day keys and `Dzisiaj`/`Wczoraj`/localized
+  full-date labels. Other sort orders have no added-day groups; the existing
+  `Bez daty dokumentu` group remains exclusive to document-date sorting. The
+  shared card no longer shows either date; both remain in document information.
+  Its hierarchy is thumbnail, title/favorite/menu, folder + page count, then
+  wrapping deadline → signed-copy statuses. The shell supplies one measured
+  bottom reservation plus system inset to scroll content and snackbars, so the
+  list scrolls under a transparent gap rather than a full-width blocker. This
+  supersedes only the card date-metadata and no-day-grouping directions of
+  Design Consistency Slices 7/8; it does not change ordering, document-date
+  grouping, reminders, routes or persistence. Plan:
+  `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
 - Light and dark top-level surfaces are flat/tonal, not global gradients.
   BeamDocs now uses the Quiet Professional palette: neutral paper/obsidian
   surfaces dominate, Sage marks actions and selected states, Steel marks
