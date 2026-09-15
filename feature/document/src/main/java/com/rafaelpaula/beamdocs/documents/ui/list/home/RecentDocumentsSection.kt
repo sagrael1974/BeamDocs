@@ -1,14 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -17,8 +17,12 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentListGroupHeader
+import com.rafaelpaula.beamdocs.documents.ui.list.components.spacing
+import com.rafaelpaula.beamdocs.documents.ui.list.documentListGapBefore
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
@@ -43,13 +47,14 @@ internal fun RecentDocumentsSection(
         if (layout.fillAvailableHeight || layout.listMaxHeight != null) {
             RecentDocumentsList(data = data, layout = layout, callbacks = callbacks)
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(layout.cardSpacing)) {
-                data.documents.forEach { document ->
-                    key(document.id) {
-                        RecentDocumentCard(
-                            document = document,
+            Column {
+                data.items.forEachIndexed { index, item ->
+                    key(item.key) {
+                        RecentDocumentsRow(
+                            item = item,
+                            previous = data.items.getOrNull(index - 1),
                             data = data,
-                            metrics = layout.metrics,
+                            layout = layout,
                             callbacks = callbacks
                         )
                     }
@@ -71,20 +76,42 @@ private fun ColumnScope.RecentDocumentsList(
         } else {
             Modifier.heightIn(max = requireNotNull(layout.listMaxHeight))
         },
-        contentPadding = PaddingValues(bottom = layout.listBottomPadding),
-        verticalArrangement = Arrangement.spacedBy(layout.cardSpacing)
+        contentPadding = PaddingValues(bottom = layout.listBottomPadding)
     ) {
-        items(
-            items = data.documents,
-            key = { document -> document.id }
-        ) { document ->
-            RecentDocumentCard(
-                document = document,
+        itemsIndexed(
+            items = data.items,
+            key = { _, item -> item.key },
+            contentType = { _, item -> item is DocumentListItem.Header }
+        ) { index, item ->
+            RecentDocumentsRow(
+                item = item,
+                previous = data.items.getOrNull(index - 1),
                 data = data,
-                metrics = layout.metrics,
+                layout = layout,
                 callbacks = callbacks
             )
         }
+    }
+}
+
+@Composable
+private fun RecentDocumentsRow(
+    item: DocumentListItem,
+    previous: DocumentListItem?,
+    data: RecentDocumentsData,
+    layout: RecentDocumentsLayout,
+    callbacks: HomeDashboardCallbacks
+) {
+    val gapModifier = Modifier.padding(top = documentListGapBefore(previous, item).spacing)
+    when (item) {
+        is DocumentListItem.Header -> DocumentListGroupHeader(header = item, modifier = gapModifier)
+        is DocumentListItem.Document -> RecentDocumentCard(
+            document = item.document,
+            data = data,
+            metrics = layout.metrics,
+            callbacks = callbacks,
+            modifier = gapModifier
+        )
     }
 }
 
@@ -93,7 +120,8 @@ private fun RecentDocumentCard(
     document: DocumentUiModel,
     data: RecentDocumentsData,
     metrics: DocumentCardMetrics,
-    callbacks: HomeDashboardCallbacks
+    callbacks: HomeDashboardCallbacks,
+    modifier: Modifier = Modifier
 ) {
     val selectionActive = data.selectedIds.isNotEmpty()
     HomeDocumentCard(
@@ -118,6 +146,6 @@ private fun RecentDocumentCard(
             isSelectionMode = selectionActive
         ),
         reminder = data.remindersByDocumentId[document.id],
-        modifier = Modifier.testTag(DocumentListTestTags.HomeRecentCard)
+        modifier = modifier.testTag(DocumentListTestTags.HomeRecentCard)
     )
 }

@@ -365,6 +365,7 @@
     </plurals>
     <string name="detail_title">Detalles</string>
     <string name="detail_created_at">Creado</string>
+    <string name="detail_document_date">Fecha del documento</string>
     <string name="detail_file_type">Tipo</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">Tamaño</string>
@@ -460,6 +461,7 @@
     <string name="quick_filter_this_month">Este mes</string>
     <string name="quick_filter_invoices">Facturas</string>
     <string name="signed_status">Firmado</string>
+    <string name="document_card_signed_copy">Copia firmada</string>
     <plurals name="documents_deleted">
         <item quantity="one">Documento eliminado</item>
         <item quantity="other">%d documentos eliminados</item>
@@ -671,4 +673,6 @@
     <string name="encrypted_restore_wrong_password">No se pudo desbloquear esta copia. Comprueba la contraseña e inténtalo de nuevo.</string>
     <string name="encrypted_restore_empty_archive">Esta copia no contiene documentos que se puedan restaurar.</string>
     <string name="encrypted_restore_failed">La restauración falló. La biblioteca actual no se sobrescribió.</string>
+    <string name="document_list_today">Hoy</string>
+    <string name="document_list_yesterday">Ayer</string>
 </resources>

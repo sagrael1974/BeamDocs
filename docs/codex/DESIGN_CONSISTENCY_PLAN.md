@@ -704,6 +704,10 @@ dominant element.
 
 ### Slice 7 — one document card
 
+> **Superseded in part, 2026-09-15:** `PDF_LIST_VISUAL_POLISH_PLAN.md` replaces
+> this slice's card date-metadata and status-layout direction. Its shared-card,
+> menu, thumbnail, accessibility and synthetic-data constraints remain active.
+
 - One visual contract for the card across Home, folders, favorites, search
   results and reminders.
 - Title up to two lines with a trailing ellipsis.
@@ -738,6 +742,11 @@ changes no sorting.
 urządzeniowe w §10.
 
 ### Slice 8 — sorting logic and missing dates
+
+> **Superseded in part, 2026-09-15:** `PDF_LIST_VISUAL_POLISH_PLAN.md` replaces
+> the former “No month grouping” presentation direction with day-added grouping
+> for added-date order. This slice's actual sort order and `Bez daty dokumentu`
+> contract remain active.
 
 - Home keeps its ordering by date added; only the header becomes
   "Ostatnio dodane".

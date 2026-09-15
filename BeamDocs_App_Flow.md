@@ -216,6 +216,15 @@ Start is the scanner hub and first screen:
 - keep Start lighter than Foldery, but preserve saved-document basics: tap
   opens, long-press enters multi-select, and the three-dot menu opens
   single-document actions such as sign, share, move, favorite and delete
+- **2026-09-15 pending list-presentation contract:** Start, list/folder,
+  Favorites, search and Reminders consume one saved-document card structure.
+  Only added-date ordering receives ordinary day headings; search follows its
+  actual result order, while Reminders retain their due-status groups. These
+  headings are presentation after filtering and limits, not navigation or a
+  changed sort policy. The nested/top-level shell continues to own selection,
+  Scan visibility and origin; it provides measured lower clearance so content,
+  empty states and snackbars remain reachable above the controls. Details:
+  `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
 
 ### Settings
 

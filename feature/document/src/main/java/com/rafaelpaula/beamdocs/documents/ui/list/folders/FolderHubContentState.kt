@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
@@ -78,6 +79,7 @@ internal data class FolderHubContentState(
     val hasRootShortcutRow: Boolean,
     val visibleFolderItems: List<FolderHubItemUiModel>,
     val visibleDocumentItems: List<DocumentUiModel>,
+    val visibleDocumentListItems: List<DocumentListItem>,
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     val selectableFolderIds: Set<Long>,
     val showSearchGlobalEmpty: Boolean,
@@ -132,6 +134,7 @@ internal fun rememberFolderHubContentState(
         isSearchActive = isSearchActive
     )
     val visibleDocumentItems = if (isSearchActive) search.uiState.documentResults else emptyList()
+    val visibleDocumentListItems = if (isSearchActive) search.uiState.documentResultItems else emptyList()
     val selectableFolderIds = remember(visibleFolderItems) {
         visibleFolderItems.mapNotNull { it.folder?.id }.toSet()
     }
@@ -144,6 +147,7 @@ internal fun rememberFolderHubContentState(
         hasRootShortcutRow = shortcuts.hasRootRow,
         visibleFolderItems = visibleFolderItems,
         visibleDocumentItems = visibleDocumentItems,
+        visibleDocumentListItems = visibleDocumentListItems,
         remindersByDocumentId = remindersByDocumentId,
         selectableFolderIds = selectableFolderIds,
         showSearchGlobalEmpty = isSearchActive &&

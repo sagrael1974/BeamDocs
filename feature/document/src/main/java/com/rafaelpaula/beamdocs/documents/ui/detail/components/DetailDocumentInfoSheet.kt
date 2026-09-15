@@ -67,6 +67,12 @@ internal fun DetailDocumentInfoSheet(
                         label = stringResource(R.string.detail_created_at),
                         value = document.formattedDate
                     )
+                    document.formattedDocumentDate?.let { documentDate ->
+                        DetailInfoRow(
+                            label = stringResource(R.string.detail_document_date),
+                            value = documentDate
+                        )
+                    }
                     DetailInfoRow(
                         label = stringResource(R.string.detail_file_type),
                         value = stringResource(R.string.detail_file_type_pdf)

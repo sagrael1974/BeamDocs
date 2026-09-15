@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -37,13 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamSubsectionHeader
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -53,14 +50,16 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListData
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListGap
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListPresentation
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
-import com.rafaelpaula.beamdocs.documents.ui.list.undatedGroupStartIndex
+import com.rafaelpaula.beamdocs.documents.ui.list.documentListGapBefore
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
@@ -86,7 +85,7 @@ internal fun documentListEmptyStateKind(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DocumentsList(
-    documents: List<DocumentUiModel>,
+    data: DocumentListData,
     selectedIds: Set<Long>,
     filters: DocumentsFilterBinding,
     layout: DocumentsListLayout,
@@ -96,7 +95,7 @@ internal fun DocumentsList(
     modifier: Modifier = Modifier
 ) {
     val onAction = callbacks.onAction
-    if (documents.isEmpty()) {
+    if (data.documents.isEmpty()) {
         Box(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -122,9 +121,6 @@ internal fun DocumentsList(
         return
     }
 
-    val undatedGroupStart = remember(documents, filters.sortOrder) {
-        documents.undatedGroupStartIndex(filters.sortOrder)
-    }
     val cards = DocumentListCards(
         selectedIds = selectedIds,
         callbacks = callbacks,
@@ -143,35 +139,22 @@ internal fun DocumentsList(
                 top = BeamUi.space8,
                 end = layout.horizontalContentPadding,
                 bottom = layout.bottomContentPadding
-            ),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            )
         ) {
-            documentCards(documents.subList(0, undatedGroupStart ?: documents.size), cards)
-            if (undatedGroupStart != null) {
-                item(key = UndatedGroupHeaderKey) {
-                    BeamSubsectionHeader(
-                        title = stringResource(R.string.sort_group_without_document_date),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = BeamUi.space8)
-                            .semantics { heading() }
-                            .animateItem()
-                    )
-                }
-                documentCards(documents.subList(undatedGroupStart, documents.size), cards)
-            }
+            documentListItems(data.items, cards)
 
-            if (documents.isNotEmpty() && presentation.showNextStepHint) {
+            if (data.documents.isNotEmpty() && presentation.showNextStepHint) {
                 item {
                     OrganizationHint(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(top = DocumentListGap.BetweenCards.spacing)
                             .padding(horizontal = BeamUi.space4, vertical = BeamUi.space16)
                     )
                 }
             }
 
-            val isProcessingAny = documents.any {
+            val isProcessingAny = data.documents.any {
                 it.ocrStatus == OcrStatus.PENDING || it.ocrStatus == OcrStatus.PROCESSING
             }
             if (isProcessingAny) {
@@ -180,7 +163,9 @@ internal fun DocumentsList(
                         text = stringResource(R.string.ocr_search_hint),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
+                        modifier = Modifier
+                            .padding(top = DocumentListGap.BetweenCards.spacing)
+                            .padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
                         textAlign = TextAlign.Center
                     )
                 }
@@ -189,9 +174,7 @@ internal fun DocumentsList(
     }
 }
 
-private const val UndatedGroupHeaderKey = "undated_document_group_header"
-
-/** What every card of [DocumentsList] shares, so both date groups emit their cards the same way. */
+/** What every card of [DocumentsList] shares, so every prepared list row emits cards consistently. */
 private class DocumentListCards(
     val selectedIds: Set<Long>,
     val callbacks: DocumentsListCallbacks,
@@ -200,11 +183,26 @@ private class DocumentListCards(
 )
 
 @OptIn(ExperimentalFoundationApi::class)
-private fun LazyListScope.documentCards(documents: List<DocumentUiModel>, cards: DocumentListCards) {
+private fun LazyListScope.documentListItems(items: List<DocumentListItem>, cards: DocumentListCards) {
     val selectedIds = cards.selectedIds
     val callbacks = cards.callbacks
     val onAction = callbacks.onAction
-    items(documents, key = { it.id }) { doc ->
+    itemsIndexed(
+        items = items,
+        key = { _, item -> item.key },
+        contentType = { _, item -> item is DocumentListItem.Header }
+    ) { index, item ->
+        val gap = documentListGapBefore(items.getOrNull(index - 1), item).spacing
+        if (item is DocumentListItem.Header) {
+            DocumentListGroupHeader(
+                header = item,
+                modifier = Modifier
+                    .animateItem()
+                    .padding(top = gap)
+            )
+            return@itemsIndexed
+        }
+        val doc = (item as DocumentListItem.Document).document
         val isSelected = selectedIds.contains(doc.id)
         HomeDocumentCard(
             document = doc,
@@ -231,6 +229,7 @@ private fun LazyListScope.documentCards(documents: List<DocumentUiModel>, cards:
             modifier = Modifier
                 .testTag(DocumentListTestTags.card(doc.id))
                 .animateItem()
+                .padding(top = gap)
         )
     }
 }

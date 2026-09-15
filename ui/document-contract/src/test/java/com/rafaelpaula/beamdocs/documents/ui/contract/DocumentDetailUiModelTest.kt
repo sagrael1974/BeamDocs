@@ -99,6 +99,17 @@ class DocumentDetailUiModelTest {
         assertNull(documentDetailReminderStatus("not-a-date", today))
     }
 
+    @Test
+    fun `toDetailUiModel shows a valid document date only when OCR is done and never substitutes the date added`() {
+        val done = recognizedDocument(OcrStatus.DONE).toDetailUiModel()
+
+        assertEquals(DocumentDayFormat.format(LocalDate.of(2026, 5, 10), Locale.getDefault()), done.formattedDocumentDate)
+        assertNull(recognizedDocument(OcrStatus.PENDING).toDetailUiModel().formattedDocumentDate)
+        assertNull(recognizedDocument(OcrStatus.DONE).copy(analysisDate = "2026-02-30").toDetailUiModel().formattedDocumentDate)
+        assertNull(recognizedDocument(OcrStatus.DONE).copy(analysisDate = null).toDetailUiModel().formattedDocumentDate)
+        assertEquals(false, done.formattedDate.isBlank())
+    }
+
     private fun recognizedDocument(status: OcrStatus) = DocumentItem(
         id = 7L,
         fileName = "recognized.pdf",

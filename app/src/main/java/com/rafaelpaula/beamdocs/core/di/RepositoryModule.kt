@@ -92,6 +92,12 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindSystemTimeChangeSignals(
+        impl: com.rafaelpaula.beamdocs.core.common.SystemTimeChangeSignalsImpl
+    ): com.rafaelpaula.beamdocs.core.platform.SystemTimeChangeSignals
+
+    @Binds
+    @Singleton
     abstract fun bindDocumentSettingsRepository(
         impl: DataStoreSettingsRepository
     ): DocumentSettingsRepository

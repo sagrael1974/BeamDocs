@@ -63,6 +63,7 @@
     <!-- Document Detail -->
     <string name="detail_title">Details</string>
     <string name="detail_created_at">Erstellt</string>
+    <string name="detail_document_date">Dokumentdatum</string>
     <string name="detail_file_type">Typ</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">Dateigr&#246;&#223;e</string>
@@ -505,6 +506,7 @@
     <string name="quick_filter_this_month">Diesen Monat</string>
     <string name="quick_filter_invoices">Rechnungen</string>
     <string name="signed_status">Unterschrieben</string>
+    <string name="document_card_signed_copy">Signierte Kopie</string>
 
     <plurals name="documents_deleted">
         <item quantity="one">Dokument gelöscht</item>
@@ -682,4 +684,6 @@
     <string name="welcome_value_status_free_title">Pro - kommt bald</string>
     <string name="settings_free_pro_info_title">BeamDocs Free und Pro</string>
     <string name="settings_free_pro_info_desc_pro">Pro ist aktiv: unbegrenzte Dokumente</string>
+    <string name="document_list_today">Heute</string>
+    <string name="document_list_yesterday">Gestern</string>
 </resources>

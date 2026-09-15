@@ -9,6 +9,7 @@ sealed class DocumentsUiState {
     data object Empty : DocumentsUiState()
     data class Success(
         val documents: List<DocumentUiModel>,
+        val listItems: List<DocumentListItem> = documents.map(DocumentListItem::Document),
         val homeViewCounts: HomeViewCounts = HomeViewCounts(),
         val reminderSummary: ReminderSummary? = null,
         val allReminders: List<DocumentReminderUiModel> = emptyList(),

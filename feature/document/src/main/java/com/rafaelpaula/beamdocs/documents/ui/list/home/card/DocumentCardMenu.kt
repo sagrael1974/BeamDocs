@@ -43,11 +43,12 @@ internal fun DocumentTrailingSlot(
     selectionActive: Boolean,
     presentation: DocumentCardPresentation,
     onAction: (DocumentsAction) -> Unit,
-    onMenuExpandedChange: (Boolean) -> Unit
+    onMenuExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val actionVisible = !selectionActive
     Box(
-        modifier = Modifier.size(BeamUi.minTouchTarget),
+        modifier = modifier.size(BeamUi.minTouchTarget),
         contentAlignment = Alignment.Center
     ) {
         HomeDocumentMenu(

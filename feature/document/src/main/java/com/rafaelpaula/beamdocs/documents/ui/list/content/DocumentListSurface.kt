@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListData
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListHeaderBinding
@@ -17,7 +17,7 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 /** The plain document list, optionally preceded by the sort/filter header toolbar. */
 @Composable
 internal fun DocumentListSurface(
-    documents: List<DocumentUiModel>,
+    data: DocumentListData,
     selectedIds: Set<Long>,
     remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     filters: DocumentsFilterBinding,
@@ -32,12 +32,12 @@ internal fun DocumentListSurface(
                 header = header,
                 currentFilter = filters.currentFilter,
                 activeQuickFilter = filters.quickFilter,
-                selectedDocumentCount = documents.size
+                selectedDocumentCount = data.documents.size
             )
         }
 
         DocumentsListSection(
-            documents = documents,
+            data = data,
             selectedIds = selectedIds,
             filters = filters,
             layout = layout,
@@ -52,7 +52,7 @@ internal fun DocumentListSurface(
 /** The shared list body without any header, used by every document surface. */
 @Composable
 internal fun DocumentsListSection(
-    documents: List<DocumentUiModel>,
+    data: DocumentListData,
     selectedIds: Set<Long>,
     filters: DocumentsFilterBinding,
     layout: DocumentsListLayout,
@@ -62,7 +62,7 @@ internal fun DocumentsListSection(
     modifier: Modifier = Modifier
 ) {
     DocumentsList(
-        documents = documents,
+        data = data,
         selectedIds = selectedIds,
         filters = filters,
         layout = layout,

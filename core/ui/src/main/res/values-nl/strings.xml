@@ -365,6 +365,7 @@
     </plurals>
     <string name="detail_title">Details</string>
     <string name="detail_created_at">Gemaakt</string>
+    <string name="detail_document_date">Documentdatum</string>
     <string name="detail_file_type">Type</string>
     <string name="detail_file_type_pdf">PDF</string>
     <string name="detail_file_size">Bestandsgrootte</string>
@@ -460,6 +461,7 @@
     <string name="quick_filter_this_month">Deze maand</string>
     <string name="quick_filter_invoices">Facturen</string>
     <string name="signed_status">Ondertekend</string>
+    <string name="document_card_signed_copy">Ondertekende kopie</string>
     <plurals name="documents_deleted">
         <item quantity="one">Document verwijderd</item>
         <item quantity="other">%d documenten verwijderd</item>
@@ -671,4 +673,6 @@
     <string name="encrypted_restore_wrong_password">Deze back-up kon niet worden ontgrendeld. Controleer het wachtwoord en probeer het opnieuw.</string>
     <string name="encrypted_restore_empty_archive">Deze back-up bevat geen herstelbare documenten.</string>
     <string name="encrypted_restore_failed">Herstellen mislukt. De huidige bibliotheek is niet overschreven.</string>
+    <string name="document_list_today">Vandaag</string>
+    <string name="document_list_yesterday">Gisteren</string>
 </resources>

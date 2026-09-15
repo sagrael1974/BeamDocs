@@ -57,6 +57,10 @@ it must not become a second product or UI specification.
   dependencies and delivery order (slice IDs are not execution order). The
   `d. MMM yyyy` date format and current entitlement model stay; application
   changes, the target board and device validation are not implemented/completed.
+- `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md` - approved staged contract for
+  date-added groups, shared PDF-card presentation and scroll content below the
+  floating bottom shell. Stage 0 records the private-safe baseline and synthetic
+  fixture matrix; implementation begins with Stage 1.
 - `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md` - synthetic-state visual and
   QA board for the design-consistency slices. It records the approved target,
   component/token annotations and responsive stress frame; it is not a gallery
@@ -99,6 +103,8 @@ it must not become a second product or UI specification.
 - `docs/qa/release-qa-matrix.md` - repeatable Slice 7 / release QA checklist
   for top-level screens, search, PostScanReview, Detail/OCR, Paywall, Sign,
   Settings, backup and App Lock.
+- `docs/qa/pdf-list-visual-polish-fixtures.md` - stable, non-sensitive fixture
+  identifiers for PDF-list visual-polish tests and device QA.
 
 ## Local Artifacts
 

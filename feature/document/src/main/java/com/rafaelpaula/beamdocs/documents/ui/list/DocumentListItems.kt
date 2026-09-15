@@ -1,0 +1,182 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * The local calendar day a document list is presented against.
+ *
+ * It carries no translated label: a heading's key and its relative day are decided here, off the
+ * main thread, while the words are resolved at render time so a language change never waits for a
+ * new list emission.
+ */
+data class DocumentListDateContext(
+    val today: LocalDate,
+    val zoneId: ZoneId
+) {
+    fun localDayOf(epochMillis: Long): LocalDate =
+        Instant.ofEpochMilli(epochMillis).atZone(zoneId).toLocalDate()
+
+    companion object {
+        fun at(now: Instant, zoneId: ZoneId): DocumentListDateContext =
+            DocumentListDateContext(today = now.atZone(zoneId).toLocalDate(), zoneId = zoneId)
+    }
+}
+
+/** How a date-added heading reads relative to the reference day. There is no "tomorrow". */
+enum class DocumentListRelativeDay {
+    Today,
+    Yesterday,
+    FullDate
+}
+
+/**
+ * `Today` only for the reference day and `Yesterday` only for the previous calendar day - not the
+ * last 24 hours. Every other day, including a future one, reads as a full date.
+ */
+internal fun relativeDayOf(day: LocalDate, today: LocalDate): DocumentListRelativeDay = when (day) {
+    today -> DocumentListRelativeDay.Today
+    today.minusDays(1) -> DocumentListRelativeDay.Yesterday
+    else -> DocumentListRelativeDay.FullDate
+}
+
+/** Which headings a saved-document list gets. */
+internal enum class DocumentListGrouping {
+    None,
+    DateAdded,
+    UndatedDocumentDate
+}
+
+/**
+ * The one owner of the grouping rule, read from the order the list is actually shown in.
+ *
+ * `Recent` re-sorts by date added whatever sort is selected (see [applyQuickFilter]), so it groups
+ * by day too. Search only filters, so it inherits the grouping of the order it filters.
+ */
+internal fun documentListGrouping(sortOrder: SortOrder, quickFilter: QuickFilter?): DocumentListGrouping =
+    when {
+        quickFilter == QuickFilter.Recent -> DocumentListGrouping.DateAdded
+        sortOrder == SortOrder.DATE_DESC || sortOrder == SortOrder.DATE_ASC -> DocumentListGrouping.DateAdded
+        sortOrder == SortOrder.DOCUMENT_DATE_DESC || sortOrder == SortOrder.DOCUMENT_DATE_ASC ->
+            DocumentListGrouping.UndatedDocumentDate
+        else -> DocumentListGrouping.None
+    }
+
+/** A ready-to-render row of a saved-document list. Keys never contain a translated label. */
+sealed interface DocumentListItem {
+    val key: String
+
+    sealed interface Header : DocumentListItem
+
+    data class Document(val document: DocumentUiModel) : DocumentListItem {
+        override val key: String get() = "document-${document.id}"
+    }
+
+    data class DateAddedHeader(
+        val day: LocalDate,
+        val relativeDay: DocumentListRelativeDay
+    ) : Header {
+        override val key: String get() = "date-added-$day"
+    }
+
+    data object UndatedDocumentDateHeader : Header {
+        override val key: String get() = "without-document-date"
+    }
+}
+
+/**
+ * Turns the final - already sorted, filtered, searched and limited - order into list rows. It adds
+ * headings only; it never reorders, drops or adds a document.
+ *
+ * A date-added heading is emitted only when the shown days run in one direction. Anything else
+ * would repeat a day, and so a lazy-list key, which is a crash rather than a wrong heading.
+ */
+internal fun buildDocumentListItems(
+    documents: List<DocumentUiModel>,
+    grouping: DocumentListGrouping,
+    dateContext: DocumentListDateContext
+): List<DocumentListItem> = when (grouping) {
+    DocumentListGrouping.None -> documents.map(DocumentListItem::Document)
+    DocumentListGrouping.DateAdded ->
+        dateAddedItems(documents, dateContext) ?: documents.map(DocumentListItem::Document)
+    DocumentListGrouping.UndatedDocumentDate -> undatedDocumentDateItems(documents)
+}
+
+private fun dateAddedItems(
+    documents: List<DocumentUiModel>,
+    dateContext: DocumentListDateContext
+): List<DocumentListItem>? {
+    val days = documents.map { dateContext.localDayOf(it.createdAtMillis) }
+    val pairs = days.zipWithNext()
+    val runsOneWay = pairs.all { (earlier, later) -> earlier >= later } ||
+        pairs.all { (earlier, later) -> earlier <= later }
+    if (!runsOneWay) return null
+    return buildList(documents.size + days.size) {
+        documents.forEachIndexed { index, document ->
+            val day = days[index]
+            if (index == 0 || days[index - 1] != day) {
+                add(DocumentListItem.DateAddedHeader(day, relativeDayOf(day, dateContext.today)))
+            }
+            add(DocumentListItem.Document(document))
+        }
+    }
+}
+
+private fun undatedDocumentDateItems(documents: List<DocumentUiModel>): List<DocumentListItem> {
+    val undatedStart = documents.undatedGroupStartIndex()
+    return buildList(documents.size + 1) {
+        documents.forEachIndexed { index, document ->
+            if (index == undatedStart) add(DocumentListItem.UndatedDocumentDateHeader)
+            add(DocumentListItem.Document(document))
+        }
+    }
+}
+
+/**
+ * The first [limit] documents with the headings that introduce them. A heading whose documents all
+ * fall past the limit is dropped with them, so a preview never ends on an empty heading.
+ */
+internal fun List<DocumentListItem>.takeDocuments(limit: Int): List<DocumentListItem> {
+    var remaining = limit
+    val kept = ArrayList<DocumentListItem>()
+    for (item in this) {
+        if (remaining == 0) break
+        if (item is DocumentListItem.Document) remaining -= 1
+        kept += item
+    }
+    return kept
+}
+
+internal fun List<DocumentListItem>.documents(): List<DocumentUiModel> =
+    filterIsInstance<DocumentListItem.Document>().map(DocumentListItem.Document::document)
+
+/** The space above a row of a saved-document list, named by what it separates. */
+internal enum class DocumentListGap {
+    None,
+    BetweenCards,
+    HeaderToCard,
+    BeforeGroup
+}
+
+/**
+ * The list rhythm: nothing above the first row, a small gap from a heading to its first card, the
+ * card gap between cards and a larger gap before the next group's heading.
+ */
+internal fun documentListGapBefore(previous: DocumentListItem?, current: DocumentListItem): DocumentListGap =
+    when {
+        previous == null -> DocumentListGap.None
+        current is DocumentListItem.Header -> DocumentListGap.BeforeGroup
+        previous is DocumentListItem.Header -> DocumentListGap.HeaderToCard
+        else -> DocumentListGap.BetweenCards
+    }
+
+/** Documents plus their prepared rows, so Compose never re-derives the grouping rule. */
+internal data class DocumentListData(
+    val documents: List<DocumentUiModel>,
+    val items: List<DocumentListItem>
+) {
+    companion object {
+        val Empty = DocumentListData(documents = emptyList(), items = emptyList())
+    }
+}

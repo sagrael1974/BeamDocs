@@ -9,7 +9,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentDate
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -45,9 +44,13 @@ class DocumentsListStreams @Inject constructor(
     private val remindersRepository: DocumentRemindersRepository,
     private val stringResourceProvider: StringResourceProvider,
     private val dispatchers: CoroutineDispatchers,
+    private val dateContextSource: DocumentListDateContextSource,
     private val privacyLogger: PrivacyLogger,
     private val errorTracker: ErrorTracker
 ) {
+
+    fun dateContexts(refreshRequests: Flow<Unit>): Flow<DocumentListDateContext> =
+        dateContextSource.contexts(refreshRequests)
 
     @OptIn(FlowPreview::class)
     fun library(
@@ -90,8 +93,13 @@ class DocumentsListStreams @Inject constructor(
             inputs.searchQuery.debounce(300),
             inputs.sortOrder,
             filterInputs,
-            documentsSource
-        ) { query: String, order: SortOrder, filters: FilterInputs, source: DocumentsSourceData ->
+            documentsSource,
+            inputs.dateContext
+        ) { query: String,
+            order: SortOrder,
+            filters: FilterInputs,
+            source: DocumentsSourceData,
+            dateContext: DocumentListDateContext ->
             val catFilter = filters.categoryFilter
             val folderList = filters.folders
             val folderNamesById = folderList.associate { folder -> folder.id to folder.name }
@@ -103,12 +111,7 @@ class DocumentsListStreams @Inject constructor(
             val filter = filters.folderFilter
             val sortedDocs = docs.sortedFor(order)
 
-            val mapped = sortedDocs.map { doc ->
-                val name = doc.folderId?.let(folderNamesById::get)
-                doc.toUiModel()
-                    .withResolvedThumbnail(thumbnailMap[doc.id])
-                    .copy(folderName = name)
-            }
+            val mapped = sortedDocs.toListUiModels(folderNamesById, thumbnailMap)
             val allReminderUiModels = buildReminderUiModels(
                 reminders = reminders,
                 documents = mapped,
@@ -169,6 +172,11 @@ class DocumentsListStreams @Inject constructor(
             } else {
                 DocumentsUiState.Success(
                     documents = finalDocs,
+                    listItems = buildDocumentListItems(
+                        documents = finalDocs,
+                        grouping = documentListGrouping(order, activeQuickFilter),
+                        dateContext = dateContext
+                    ),
                     homeViewCounts = homeViewCounts,
                     reminderSummary = reminderSummary(allReminderUiModels),
                     allReminders = allReminderUiModels,
@@ -217,13 +225,15 @@ class DocumentsListStreams @Inject constructor(
         scope: CoroutineScope,
         folders: Flow<List<FolderItem>>,
         thumbnails: Flow<Map<Long, ResolvedThumbnail>>,
+        dateContext: Flow<DocumentListDateContext>,
         onEmission: (documents: List<DocumentItem>, isCompleteLibrary: Boolean) -> Unit
     ): StateFlow<DocumentsUiState> {
         val homeRecentDocuments = combine(
             repository.getRecentDocuments(HOME_RECENT_PREVIEW_LIMIT),
-            repository.getRecentDocuments(RECENT_LIMIT)
-        ) { previewDocs, recentDocs ->
-            HomeRecentDocuments(previewDocs = previewDocs, recentDocs = recentDocs)
+            repository.getRecentDocuments(RECENT_LIMIT),
+            dateContext
+        ) { previewDocs, recentDocs, context ->
+            HomeRecentDocuments(previewDocs = previewDocs, recentDocs = recentDocs, dateContext = context)
         }
 
         return combine(
@@ -240,12 +250,7 @@ class DocumentsListStreams @Inject constructor(
             val startedAt = System.currentTimeMillis()
             val docs = homeRecent.previewDocs
             val folderNamesById = folderList.associate { folder -> folder.id to folder.name }
-            val mapped = docs.map { doc ->
-                val name = doc.folderId?.let(folderNamesById::get)
-                doc.toUiModel()
-                    .withResolvedThumbnail(thumbnailMap[doc.id])
-                    .copy(folderName = name)
-            }
+            val mapped = docs.toListUiModels(folderNamesById, thumbnailMap)
             val allReminderUiModels = buildReminderUiModels(
                 reminders = reminders,
                 documents = mapped,
@@ -257,6 +262,12 @@ class DocumentsListStreams @Inject constructor(
             } else {
                 DocumentsUiState.Success(
                     documents = mapped,
+                    // Start previews the newest documents, so it is always grouped by day added.
+                    listItems = buildDocumentListItems(
+                        documents = mapped,
+                        grouping = DocumentListGrouping.DateAdded,
+                        dateContext = homeRecent.dateContext
+                    ),
                     homeViewCounts = HomeViewCounts(
                         all = documentCount,
                         unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
@@ -345,7 +356,8 @@ class DocumentsListStreamInputs(
     val categoryFilter: Flow<String?>,
     val quickFilter: Flow<QuickFilter?>,
     val folders: Flow<List<FolderItem>>,
-    val thumbnails: Flow<Map<Long, ResolvedThumbnail>>
+    val thumbnails: Flow<Map<Long, ResolvedThumbnail>>,
+    val dateContext: Flow<DocumentListDateContext>
 )
 
 private data class FilterInputs(
@@ -370,65 +382,6 @@ private data class DocumentsUiStateEmission(
 
 private data class HomeRecentDocuments(
     val previewDocs: List<DocumentItem>,
-    val recentDocs: List<DocumentItem>
+    val recentDocs: List<DocumentItem>,
+    val dateContext: DocumentListDateContext
 )
-
-private fun DocumentUiModel.withResolvedThumbnail(resolvedThumbnail: ResolvedThumbnail?): DocumentUiModel {
-    if (resolvedThumbnail == null || resolvedThumbnail.ref != thumbnailRef) return this
-    return copy(
-        thumbnailUri = resolvedThumbnail.readablePath,
-        thumbnailGeneration = resolvedThumbnail.generation
-    )
-}
-
-internal fun List<DocumentItem>.sortedFor(order: SortOrder): List<DocumentItem> = when (order) {
-    SortOrder.DATE_DESC -> sortedByDescending { it.createdAt }
-    SortOrder.DATE_ASC -> sortedBy { it.createdAt }
-    SortOrder.DOCUMENT_DATE_DESC -> sortedByDocumentDate(newestFirst = true)
-    SortOrder.DOCUMENT_DATE_ASC -> sortedByDocumentDate(newestFirst = false)
-    SortOrder.NAME_ASC -> sortedBy { it.fileName }
-    SortOrder.NAME_DESC -> sortedByDescending { it.fileName }
-    SortOrder.PAGE_COUNT_DESC -> sortedByDescending { it.pageCount }
-}
-
-/**
- * Where the "no document date" header goes: the first undated document of a list ordered by
- * document date, or null when the order does not group them, nothing shown lacks a date, or the
- * undated documents shown do not form one trailing block.
- *
- * Reads the list as shown, after filtering, and trusts only that order: a quick filter may re-sort
- * after [sortedFor] (Recent orders by date added), and a header must never sit above a dated
- * document. `formattedDocumentDate` is null exactly when [DocumentDate.parseEpochMillis] rejects
- * the date, which is the predicate [sortedFor] groups by.
- */
-internal fun List<DocumentUiModel>.undatedGroupStartIndex(order: SortOrder): Int? {
-    if (order != SortOrder.DOCUMENT_DATE_DESC && order != SortOrder.DOCUMENT_DATE_ASC) return null
-    val start = indexOfFirst { it.formattedDocumentDate == null }
-    if (start < 0) return null
-    val undatedBlockEndsTheList = (start until size).all { this[it].formattedDocumentDate == null }
-    return start.takeIf { undatedBlockEndsTheList }
-}
-
-/**
- * Dated documents in the requested direction, then every missing or invalid date in both
- * directions. Equal dates and the undated group read newest added first, then by id, so the
- * result never depends on the order the repository returned.
- */
-private fun List<DocumentItem>.sortedByDocumentDate(newestFirst: Boolean): List<DocumentItem> {
-    val dated = ArrayList<Pair<Long, DocumentItem>>(size)
-    val undated = ArrayList<DocumentItem>()
-    forEach { document ->
-        val dateMillis = DocumentDate.parseEpochMillis(document.analysisDate)
-        if (dateMillis != null) dated += dateMillis to document else undated += document
-    }
-    val byDate = if (newestFirst) {
-        compareByDescending<Pair<Long, DocumentItem>> { it.first }
-    } else {
-        compareBy { it.first }
-    }
-    return dated.sortedWith(byDate.thenBy(newestAddedThenId) { it.second }).map { it.second } +
-        undated.sortedWith(newestAddedThenId)
-}
-
-private val newestAddedThenId: Comparator<DocumentItem> =
-    compareByDescending<DocumentItem> { it.createdAt }.thenBy { it.id }

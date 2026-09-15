@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListData
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
@@ -33,7 +33,7 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 /** Favorites root: inline search area plus either the favorites empty state or the list. */
 @Composable
 internal fun FavoritesRootContent(
-    documents: List<DocumentUiModel>,
+    data: DocumentListData,
     selectedIds: Set<Long>,
     search: InlineSearchBinding,
     filters: DocumentsFilterBinding,
@@ -55,7 +55,7 @@ internal fun FavoritesRootContent(
             )
         } else {
             DocumentsListSection(
-                documents = documents,
+                data = data,
                 selectedIds = selectedIds,
                 filters = filters,
                 layout = layout,
