@@ -197,3 +197,16 @@ z animowanym dniem odniesienia, strefą i językiem.
   (ostatnia karta, menu i końcowe działania ponad `Skanuj`, zaznaczanie,
   Ustawienia). Szczegółowa macierz PL/DE/EN, ciemny motyw, 150/200 %, 320 dp,
   poziom i TalkBack nie została osobno zaraportowana.
+
+## Etap 4 — odbiór
+
+- [x] Konsumenci sprawdzeni wszystkimi modułami względem stanu sprzed PR #81
+  (`98e53e5f`): planem osierocone były tylko zasoby `document_added_date` i
+  `document_date` (dawna linia daty karty) oraz token `overdueBorder` (chipy
+  bez ramek). Usunięte w 8 językach, z `BeamColors` (oba motywy), `Color.kt`
+  i wzmianek w App Flow, UI System oraz `docs/design`.
+  `PrivacySafetyEvaluator.FIELD_DOCUMENT_DATE` to inna rzecz i zostaje.
+- [x] Pozostałe nieużywane tokeny `BeamUi`/`BeamColors` i zasoby (m.in.
+  `layoutFor().cardSpacing`, `folderChip*`) były nieużywane już przed planem —
+  poza zakresem, bez zmian.
+- [x] Bez zmian wymiarów `.dp`, limitów, baseline ani nowych wyjątków.

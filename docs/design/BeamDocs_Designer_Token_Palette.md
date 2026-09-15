@@ -96,7 +96,6 @@ document surfaces and restrained Sage for primary workflow emphasis.
 | `badgeDeadlineContent` | `#3F4B66` | Reminder/deadline content. |
 | `overdueContainer` | `#FFEDE5` | Overdue reminder only. |
 | `overdueContent` | `#8C2B12` | Overdue reminder content. |
-| `overdueBorder` | `#F2B39B` | Overdue reminder border. |
 | `badgeSuccessContainer` | `#DDEBE6` | Done/success badge. |
 | `badgeSuccessContent` | `#2F6F5E` | Done/success badge content. |
 | `badgeProcessingContainer` | `#E4E8F2` | OCR/export processing badge. |
@@ -164,7 +163,6 @@ with Sage reserved for primary actions and selected interactive states.
 | `badgeDeadlineContent` | `#B9C3DA` | Reminder/deadline content. |
 | `overdueContainer` | `#3A2118` | Overdue reminder only. |
 | `overdueContent` | `#FFB89C` | Overdue reminder content. |
-| `overdueBorder` | `#7A3F2B` | Overdue reminder border. |
 | `badgeSuccessContainer` | `#183C33` | Done/success badge. |
 | `badgeSuccessContent` | `#8FC7B8` | Done/success badge content. |
 | `badgeProcessingContainer` | `#2B344C` | OCR/export processing badge. |

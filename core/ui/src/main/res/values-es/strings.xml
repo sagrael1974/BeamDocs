@@ -55,8 +55,6 @@
         <item quantity="one">%d fecha pendiente</item>
         <item quantity="other">%d fechas pendientes</item>
     </plurals>
-    <string name="document_added_date">Añadido %1$s</string>
-    <string name="document_date">del %1$s</string>
     <string name="sort_document_date_desc">Fecha del documento: más reciente primero</string>
     <string name="sort_document_date_asc">Fecha del documento: más antigua primero</string>
     <string name="sort_group_without_document_date">Sin fecha del documento</string>
