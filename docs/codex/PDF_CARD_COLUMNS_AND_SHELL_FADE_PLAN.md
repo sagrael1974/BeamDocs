@@ -244,13 +244,21 @@ Gałąź `codex/bottom-shell-edge-fade` od `main` (`f4f99475`). Rozstrzygnięcia
   ma z definicji połowę krycia.
 
 - [x] Nakładka w `UnderBottomShellDestination`, tokeny i funkcja punktów gradientu.
-- [ ] Testy JVM; androidTest `:app` po zgodzie Rafaela.
+- [x] Testy JVM; androidTest `:app` po zgodzie Rafaela.
   - `BottomShellEdgeFadeTest` (pas, brak shella, brak wysokości, przycięcie do celu),
     kontrakt `FadeAbove ≤ ListPadding` w `LightModePaletteContractTest`.
   - `BottomShellEdgeFadeInstrumentedTest` (3 testy: tło na linii pełnego krycia i karta nad
     pasem, kolor dolnej krawędzi ostatniej karty na końcu listy, przeciągnięcie z pasa
     przewija listę). Na kodzie sprzed zmiany ma paść pierwszy; dwa pozostałe pilnują,
     żeby zanikanie nie weszło w ostatnią kartę ani nie przejęło dotyku.
+  - A065 (Android 16), 2026-09-15, za zgodą Rafaela: `installDebug` +
+    `installDebugAndroidTest` + `am instrument`, telefon odblokowany i w pionie, bez obrotu w
+    logcat. Na `0e5e062e` 5/5 zielonych (`BottomShellEdgeFadeInstrumentedTest` 3/3 i
+    niezmieniony `BottomShellSlotInstrumentedTest` 2/2). Z wywołaniem
+    `bottomShellEdgeFade` usuniętym tylko w drzewie roboczym:
+    `cardUnderTheShellTopFadesIntoTheBackground` czerwony (na linii pełnego krycia kolor
+    karty zamiast tła `#F5F7FA`), dwa pozostałe zielone, jak zamierzono. Plik przywrócony,
+    na telefonie ponownie wersja z `main`.
 - [x] `topLevelBottomShellFadeInto` zostaje `space24`: QA urządzeniowe przeszło na wartości
   startowej, bez ostrojenia.
 - [x] Wpisy `supersedes`; bramki `kotlin` i `ui`; QA urządzeniowe Rafaela.
@@ -261,5 +269,3 @@ Gałąź `codex/bottom-shell-edge-fade` od `main` (`f4f99475`). Rozstrzygnięcia
     bez nowego wpisu w bazie wyjątków.
   - [x] QA urządzeniowe Rafaela potwierdzone 2026-09-15 („QA w porządku”). Agent nie
     potwierdził czasu instalacji wersji na urządzeniu.
-- `BottomShellEdgeFadeInstrumentedTest` nie był uruchomiony na urządzeniu (brak zgody na
-  androidTest `:app` przed scaleniem); kompiluje się w bramce `kotlin`.
