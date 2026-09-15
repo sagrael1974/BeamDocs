@@ -385,9 +385,10 @@ Rules:
   `badgeError*` instead of choosing a hue locally. New badge pairs must have
   explicit light and dark values and pass WCAG AA contrast for small text.
 - Overdue reminder UI must use dedicated BeamDocs tokens, not Material
-  `errorContainer` / `error` fallbacks. Use `overdueContainer`,
-  `overdueContent` and `overdueBorder`: light `#FFEDE5` / `#8C2B12` /
-  `#F2B39B`, dark `#3A2118` / `#FFB89C` / `#7A3F2B`. These tokens represent a
+  `errorContainer` / `error` fallbacks. Use `overdueContainer` and
+  `overdueContent`: light `#FFEDE5` / `#8C2B12`, dark `#3A2118` / `#FFB89C`.
+  Status chips carry no border, so the former `overdueBorder` token was
+  removed (supersedes the three-token overdue rule). These tokens represent a
   time-sensitive reminder state, not a destructive action or processing error.
 - Feature-local palettes, such as Settings' `settingsPalette()`, should remain
   thin mappings over `BeamColors`. Screen, sheet, selected and disabled states

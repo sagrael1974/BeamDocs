@@ -62,8 +62,6 @@
         <item quantity="one">%d data pendente</item>
         <item quantity="other">%d datas pendentes</item>
     </plurals>
-    <string name="document_added_date">Adicionado %1$s</string>
-    <string name="document_date">de %1$s</string>
     <string name="sort_document_date_desc">Data do documento: mais recente primeiro</string>
     <string name="sort_document_date_asc">Data do documento: mais antiga primeiro</string>
     <string name="sort_group_without_document_date">Sem data do documento</string>

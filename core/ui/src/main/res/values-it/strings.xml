@@ -55,8 +55,6 @@
         <item quantity="one">%d scadenza aperta</item>
         <item quantity="other">%d scadenze aperte</item>
     </plurals>
-    <string name="document_added_date">Aggiunto %1$s</string>
-    <string name="document_date">del %1$s</string>
     <string name="sort_document_date_desc">Data del documento: più recente prima</string>
     <string name="sort_document_date_asc">Data del documento: meno recente prima</string>
     <string name="sort_group_without_document_date">Senza data del documento</string>

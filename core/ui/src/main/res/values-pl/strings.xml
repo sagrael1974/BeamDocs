@@ -66,8 +66,6 @@
         <item quantity="many">%d otwartych terminów</item>
         <item quantity="other">%d otwartego terminu</item>
     </plurals>
-    <string name="document_added_date">Dodano %1$s</string>
-    <string name="document_date">z dnia %1$s</string>
     <string name="sort_document_date_desc">Data dokumentu: od najnowszych</string>
     <string name="sort_document_date_asc">Data dokumentu: od najstarszych</string>
     <string name="sort_group_without_document_date">Bez daty dokumentu</string>
