@@ -182,11 +182,42 @@ Dokumenty w commicie z kodem: decyzje etapu 3 w `PDF_LIST_VISUAL_POLISH_PLAN.md`
 
 ## Etap 1 — odbiór
 
-- [ ] Przegląd projektu stanów karty.
-- [ ] Nazwa bez rezerwy, chipy w kolumnie, gwiazdka na miniaturze, ⋮ na środku miniatury.
+- [x] Przegląd projektu stanów karty (`android-ui-ux-pro`, z kodu karty i tokenów). Rozstrzygnięcia:
+  - **Odstęp chipów od folderu `space8`.** Chipy to osobna warstwa stanu, nie część
+    metadanych; 8 dp to ten sam odstęp co między zawiniętymi chipami, więc pierwszy i
+    kolejny rząd chipów mają jeden rytm. Nazwa w 1 linii + folder + chip = 20 + 4 + 20 +
+    8 + 20 = 72 dp < 76 dp, więc karta z jednym chipem zostaje 92 dp. Nazwa w 2 liniach
+    + chip = 92 dp kolumny, karta ok. 108 dp (zamierzone, ryzyko „wyższe karty”).
+  - **Kontener znaczka: nowy token `badgeFavoriteContainer` = `surface`** w obu motywach,
+    treść `badgeFavoriteContent`, ramka i rozmiar z `DocumentThumbnailCornerIcon`.
+    Neutralny kontener (UI System: zwykłe znaczniki startują od neutralnego kontenera) nie
+    tworzy bursztynowej pigułki na stronie PDF; nazwana para daje
+    `DocumentListStatusContractTest` prawdziwy kontener do sprawdzenia (kontener = powierzchnia,
+    gwiazdka ≥ 3:1 na nim). Odrzucone: `badgeDeadlineContainer` (bursztyn na bursztynie
+    przypomina chip terminu), kontener bez tła (gwiazdka ginie na jasnej lub kolorowej stronie).
+  - Stany: bez statusu, termin, po terminie (dzielenie `Po terminie · data` bez zmian, teraz w
+    węższej kolumnie tekstu), kopia, oba chipy, ulubiony (znaczek lewy dół), zaznaczony
+    (znaczek 4 + 24 dp od lewej, zaznaczenie 4 + 20 dp od prawej na 76 dp — rozłączne),
+    150 % / 200 % (rozmiary znaczników w dp, nie rosną ze skalą tekstu).
+- [x] Nazwa bez rezerwy, chipy w kolumnie, gwiazdka na miniaturze, ⋮ na środku miniatury.
 - [ ] Testy JVM i androidTest; nowe testy padają na kodzie sprzed zmiany.
-- [ ] Wpisy `supersedes` w UI System, Project Memory i planie etapów 0–4.
+  - [x] JVM: `DocumentCardTest` (limity nazwy, `documentCardMenuTopInset` 76 → 14 dp,
+    40 i 48 dp → 0), `DocumentListStatusContractTest` (kontener znaczka = powierzchnia,
+    gwiazdka ≥ 3:1 na kontenerze) — zielone.
+  - [x] `DocumentCardMarkersInstrumentedTest` przepisany (9 testów: znaczek w lewej dolnej
+    ćwiartce i rozłączny z zaznaczeniem, chip kopii w kolumnie nazwy, Ulubione bez
+    gwiazdki, 200 %, 92 dp bez statusów i z nazwą w 1 linii + chipem, folder `space4` pod
+    jednoliniową nazwą, środek ⋮ = środek miniatury, pełna szerokość nazwy ulubionego);
+    kompiluje się w bramce `kotlin`.
+  - [ ] Przebieg na A065 przed zmianą (oczekiwane czerwone: znaczek, chip, 92 dp z chipem,
+    folder pod nazwą, ⋮, szerokość nazwy) i po zmianie, razem z
+    `DocumentCardReminderMenuInstrumentedTest` bez zmian. 2026-09-15 telefon nie był
+    podłączony (`adb devices` pusty).
+- [x] Wpisy `supersedes` w UI System, Project Memory i planie etapów 0–4.
 - [ ] Bramki `kotlin` i `ui`; QA urządzeniowe Rafaela.
+  - [x] `codex_check.ps1 -Mode kotlin` i `-Mode ui` zielone 2026-09-15; `git diff --check` czyste.
+  - [ ] QA urządzeniowe Rafaela (w tym kolejność czytania TalkBack: opis znaczka na miniaturze
+    względem nazwy).
 
 ## Etap 2 — odbiór
 

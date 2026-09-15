@@ -27,6 +27,10 @@ limitów, importu, zapisu, uprawnień ani tras.
   100% (trzy przy 150%, cztery przy 200%), metadane folder + strony oraz osobny
   obszar statusów w kolejności termin → podpisana kopia. Menu zachowuje 48 dp i
   swój slot również podczas zaznaczania.
+  **Zastąpione 2026-09-15** przez etap 1 `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`:
+  bez zarezerwowanego drugiego wiersza, statusy w kolumnie tekstu pod folderem,
+  gwiazdka jako znaczek w lewym dolnym rogu miniatury, slot menu wyśrodkowany na
+  miniaturze.
 - Shell pozostaje właścicielem czterech opisanych zakładek i osobnego działania
   `Skanuj`. Treść przewija się pod kontrolkami; jej końcowy padding to jedna
   zmierzona wysokość dolnego obszaru z insetem systemowym + 24 dp. Między
@@ -141,7 +145,9 @@ z animowanym dniem odniesienia, strefą i językiem.
 - [x] `HomeDocumentCard` zachowuje warianty `DocumentCardPresentation`, zakresy
   menu, gesty, zaznaczanie i przejście współdzielone wyłącznie na miniaturze.
   Miniatura i slot menu 48 dp są wyrównane do góry; slot pozostaje
-  zarezerwowany przy zaznaczaniu.
+  zarezerwowany przy zaznaczaniu. (Wyrównanie slotu, rezerwa wiersza nazwy,
+  gwiazdka przy nazwie i obszar statusów pod całym wierszem zastąpione
+  2026-09-15 etapem 1 `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`.)
 - [x] `DocumentCardHeadline`: nazwa 14/20 semibold z dwoma zarezerwowanymi
   wierszami (3 przy 150 %, 4 przy 200 %, potem wielokropek), gwiazdka bez
   kapsułki przy nazwie (ukryta w Ulubionych; po QA 2026-09-15 stoi za ostatnią

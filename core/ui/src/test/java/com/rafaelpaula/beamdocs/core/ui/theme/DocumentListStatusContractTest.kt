@@ -26,13 +26,20 @@ class DocumentListStatusContractTest {
         assertEquals(WarningDark, BeamPaletteDark.badgeFavoriteContent)
     }
 
+    /** The star badge sits on a PDF page, so it brings the neutral card surface with it. */
     @Test
-    fun statusTextReachesAaAndTheStarReachesThreeToOneOnTheCard() {
+    fun theFavoriteBadgeContainerIsTheCardSurface() {
+        assertEquals(BeamPaletteLight.surface, BeamPaletteLight.badgeFavoriteContainer)
+        assertEquals(BeamPaletteDark.surface, BeamPaletteDark.badgeFavoriteContainer)
+    }
+
+    @Test
+    fun statusTextReachesAaAndTheStarReachesThreeToOneOnItsBadge() {
         listOf("light" to BeamPaletteLight, "dark" to BeamPaletteDark).forEach { (mode, palette) ->
             assertContrastAtLeast("$mode deadline", palette.badgeDeadlineContainer, palette.badgeDeadlineContent, 4.5)
             assertContrastAtLeast("$mode overdue", palette.overdueContainer, palette.overdueContent, 4.5)
             assertContrastAtLeast("$mode signed copy", palette.successCont, palette.onSuccessCont, 4.5)
-            assertContrastAtLeast("$mode favorite star", palette.surface, palette.badgeFavoriteContent, 3.0)
+            assertContrastAtLeast("$mode favorite star", palette.badgeFavoriteContainer, palette.badgeFavoriteContent, 3.0)
         }
     }
 

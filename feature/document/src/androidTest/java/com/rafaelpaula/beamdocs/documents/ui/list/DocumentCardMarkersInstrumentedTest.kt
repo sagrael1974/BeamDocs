@@ -4,25 +4,23 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentListType
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -34,16 +32,16 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresenta
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The card's two markers live outside the thumbnail corner that the multi-select check owns. The
- * favorite star sits beside the name, right of the thumbnail; the signed copy is a labelled chip in
- * the status region under the whole main row. A card without statuses has no empty region.
+ * The card has two columns: the thumbnail with its corner badges, and one text column for the name,
+ * the folder line and the status chips. The favorite star is the thumbnail's bottom-left badge, clear
+ * of the selection check; nothing but the thumbnail sits under the thumbnail, no line is reserved
+ * under a short name, and the menu stands on the thumbnail's centre.
  */
 @RunWith(AndroidJUnit4::class)
 class DocumentCardMarkersInstrumentedTest {
@@ -57,30 +55,36 @@ class DocumentCardMarkersInstrumentedTest {
     private val signedCopyLabel: String
         get() = composeRule.activity.getString(R.string.document_card_signed_copy)
 
+    private val onePixel: Float
+        get() = 1f / composeRule.activity.resources.displayMetrics.density
+
     @Test
-    fun standardPresentationShowsTheStarBesideTheNameAndTheSignedCopyUnderTheRow() {
-        composeRule.setContent { CardScene() }
+    fun theStarIsTheThumbnailBottomLeftBadgeAndClearOfTheSelectionCheck() {
+        composeRule.setContent {
+            CardScene(selection = DocumentCardSelection(isSelected = true, isSelectionMode = true))
+        }
 
-        star().assertIsDisplayed()
-        signedCopy().assertIsDisplayed()
-
-        assertRightOfThumbnail(star().getUnclippedBoundsInRoot().left)
-        assertBelowMainRow(signedCopy().getUnclippedBoundsInRoot().top)
+        val thumbnail = thumbnailBounds()
+        val star = star().getUnclippedBoundsInRoot()
+        val centreX = (thumbnail.left + thumbnail.right) / 2
+        val centreY = (thumbnail.top + thumbnail.bottom) / 2
+        assertTrue("star $star is not in the bottom-left quarter of $thumbnail",
+            star.left >= thumbnail.left && star.right <= centreX &&
+                star.top >= centreY && star.bottom <= thumbnail.bottom
+        )
+        // The check is the bottom-right badge: iconMd inside a space4 inset.
+        val checkLeft = thumbnail.right - BeamUi.space4 - BeamUi.iconMd
+        assertTrue("star ends at ${star.right}, into the check starting at $checkLeft", star.right <= checkLeft)
     }
 
     @Test
-    fun selectionModeKeepsTheMarkersOutOfTheCheckCorner() {
-        composeRule.setContent {
-            CardScene(
-                selection = DocumentCardSelection(isSelected = true, isSelectionMode = true)
-            )
-        }
+    fun theSignedCopyChipStartsAtTheNameColumn() {
+        composeRule.setContent { CardScene() }
 
-        // The check owns the thumbnail bottom-right. Both markers must still be readable, and
-        // neither may share that corner.
-        star().assertIsDisplayed()
-        assertRightOfThumbnail(star().getUnclippedBoundsInRoot().left)
-        assertBelowMainRow(signedCopy().getUnclippedBoundsInRoot().top)
+        val nameLeft = name().getUnclippedBoundsInRoot().left
+        // The chip text sits a space8 padding inside the chip.
+        val chipLeft = signedCopy().getUnclippedBoundsInRoot().left - BeamUi.space8
+        assertEquals(nameLeft.value, chipLeft.value, onePixel)
     }
 
     @Test
@@ -91,18 +95,6 @@ class DocumentCardMarkersInstrumentedTest {
 
         star().assertDoesNotExist()
         signedCopy().assertIsDisplayed()
-    }
-
-    @Test
-    fun favoritesListPresentationStillHidesTheStarOnAFavoriteDocument() {
-        composeRule.setContent {
-            CardScene(
-                document = document(isFavorite = true, isSignedCopy = false),
-                presentation = DocumentCardPresentation.FavoritesList
-            )
-        }
-
-        star().assertDoesNotExist()
     }
 
     @Test
@@ -126,56 +118,66 @@ class DocumentCardMarkersInstrumentedTest {
             CardScene(document = document(isFavorite = false, isSignedCopy = false))
         }
 
-        val bounds = composeRule.onNodeWithTag(CardTag).getUnclippedBoundsInRoot()
-        val height = bounds.bottom - bounds.top
-        // Layout rounds to whole pixels, so allow one pixel; a status region would add 28 dp or more.
-        val onePixel = 1f / composeRule.activity.resources.displayMetrics.density
-        assertEquals(DocumentCardMetrics().outerMinHeight.value, height.value, onePixel)
+        assertCardHeightIsTheSharedMinimum()
     }
 
-    /**
-     * The star used to take its width from every name line, so a favorite name that fits the card
-     * ended in an ellipsis. The name is built here to be exactly that case: it fits the name column
-     * at full width but not once the star slot is taken from it.
-     */
+    /** A one-line name, the folder line and one chip still fit beside the 76 dp thumbnail. */
     @Test
-    fun aFavoriteNameThatFitsWithoutTheStarIsNotShortenedByIt() {
-        var name = ""
+    fun aShortNameWithAChipKeepsTheSharedHeight() {
         composeRule.setContent {
-            val measurer = rememberTextMeasurer()
-            val density = LocalDensity.current
-            val style = BeamDocumentListType.cardTitle
-            name = remember {
-                with(density) {
-                    nameThatOnlyFitsAtFullWidth(
-                        overflows = { candidate, width ->
-                            measurer.measure(
-                                text = candidate,
-                                style = style,
-                                maxLines = 2,
-                                constraints = Constraints(maxWidth = width.roundToPx())
-                            ).hasVisualOverflow
-                        }
-                    )
-                }
-            }
+            CardScene(document = document(isFavorite = false, isSignedCopy = true))
+        }
+
+        assertCardHeightIsTheSharedMinimum()
+    }
+
+    @Test
+    fun aOneLineNameReservesNoSecondLineAboveTheFolder() {
+        composeRule.setContent { CardScene() }
+
+        val layout = textLayout(name())
+        assertEquals("the name should take one line", 1, layout.lineCount)
+        val nameTextBottom = name().getUnclippedBoundsInRoot().top + (layout.getLineBottom(0) * onePixel).dp
+        val folder = composeRule.onNodeWithText(FolderName, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        // The folder line is a documentMetadataItemMinHeight row whose text is centred in it.
+        val expectedFolderCentre = nameTextBottom + BeamUi.space4 + BeamUi.documentMetadataItemMinHeight / 2
+        assertEquals(expectedFolderCentre.value, ((folder.top + folder.bottom) / 2).value, onePixel)
+    }
+
+    @Test
+    fun theMenuStandsOnTheThumbnailCentre() {
+        composeRule.setContent { CardScene() }
+
+        val thumbnail = thumbnailBounds()
+        val menu = composeRule
+            .onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.cd_document_options),
+                useUnmergedTree = true
+            )
+            .getUnclippedBoundsInRoot()
+        assertEquals(
+            ((thumbnail.top + thumbnail.bottom) / 2).value,
+            ((menu.top + menu.bottom) / 2).value,
+            onePixel
+        )
+    }
+
+    /** The star used to take a slot beside a name that ends in an ellipsis; now the name has it all. */
+    @Test
+    fun aFavoriteNameGetsTheWholeTextColumn() {
+        composeRule.setContent {
             Box(modifier = Modifier.width(CardWidth)) {
                 CardScene(
                     document = document(isFavorite = true, isSignedCopy = false)
-                        .copy(displayName = name, listTitle = name)
+                        .copy(displayName = LongName, listTitle = LongName)
                 )
             }
         }
 
-        composeRule.waitForIdle()
-        val layouts = mutableListOf<TextLayoutResult>()
-        composeRule.onNodeWithText(name, useUnmergedTree = true)
-            .fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        val layout = layouts.single()
-        assertFalse(
-            "the name was ellipsized on line ${(0 until layout.lineCount).firstOrNull(layout::isLineEllipsized)}",
-            (0 until layout.lineCount).any(layout::isLineEllipsized)
-        )
+        val column = CardWidth - BeamUi.space16 * 2 - DocumentCardMetrics().stableThumbnailSize -
+            BeamUi.space12 - BeamUi.minTouchTarget
+        val nameBounds = composeRule.onNodeWithText(LongName, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(column.value, (nameBounds.right - nameBounds.left).value, onePixel)
         star().assertIsDisplayed()
     }
 
@@ -189,17 +191,28 @@ class DocumentCardMarkersInstrumentedTest {
     private fun signedCopy() =
         composeRule.onNodeWithText(signedCopyLabel, useUnmergedTree = true)
 
-    /** The thumbnail comes first, after the row's horizontal padding. */
-    private fun assertRightOfThumbnail(left: Dp) {
-        val thumbnailRight: Dp = BeamUi.space16 + DocumentCardMetrics().stableThumbnailSize
-        assertTrue("marker starts at $left, inside the thumbnail (ends at $thumbnailRight)", left > thumbnailRight)
+    private fun name() =
+        composeRule.onNodeWithText(ShortName, useUnmergedTree = true)
+
+    private fun textLayout(node: SemanticsNodeInteraction): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        return layouts.single()
     }
 
-    /** The status region starts under the thumbnail, after the row's top padding. */
-    private fun assertBelowMainRow(top: Dp) {
+    /** The thumbnail comes first, inside the row's horizontal and vertical padding. */
+    private fun thumbnailBounds(): DpRect {
+        val card = composeRule.onNodeWithTag(CardTag).getUnclippedBoundsInRoot()
         val metrics = DocumentCardMetrics()
-        val thumbnailBottom: Dp = metrics.verticalPadding + metrics.stableThumbnailSize
-        assertTrue("status starts at $top, beside the thumbnail (ends at $thumbnailBottom)", top >= thumbnailBottom)
+        val left: Dp = card.left + BeamUi.space16
+        val top: Dp = card.top + metrics.verticalPadding
+        return DpRect(left, top, left + metrics.stableThumbnailSize, top + metrics.stableThumbnailSize)
+    }
+
+    private fun assertCardHeightIsTheSharedMinimum() {
+        val bounds = composeRule.onNodeWithTag(CardTag).getUnclippedBoundsInRoot()
+        // Layout rounds to whole pixels, so allow one pixel; a chip under the row would add 28 dp.
+        assertEquals(DocumentCardMetrics().outerMinHeight.value, (bounds.bottom - bounds.top).value, onePixel)
     }
 
     @Composable
@@ -226,7 +239,7 @@ class DocumentCardMarkersInstrumentedTest {
     private fun document(isFavorite: Boolean, isSignedCopy: Boolean) = DocumentUiModel(
         id = 1L,
         fileName = "invoice.pdf",
-        displayName = "invoice",
+        displayName = ShortName,
         formattedDate = "1. Jan 2026",
         pageCount = 3,
         thumbnailUri = null,
@@ -234,7 +247,7 @@ class DocumentCardMarkersInstrumentedTest {
         formattedSize = "1 MB",
         ocrStatus = OcrStatus.DONE,
         extractedText = null,
-        folderName = "Taxes",
+        folderName = FolderName,
         folderId = 7L,
         isSignedCopy = isSignedCopy,
         isFavorite = isFavorite
@@ -242,26 +255,10 @@ class DocumentCardMarkersInstrumentedTest {
 
     private companion object {
         const val CardTag = "document_card_under_test"
+        const val ShortName = "invoice"
+        const val FolderName = "Taxes"
+        const val LongName = "Stadtwerke Musterstadt GmbH Rechnung 2026-09-01 - signiert " +
+            "Abrechnung September Kundennummer Vertragskonto Zahlungsbeleg"
         val CardWidth = 360.dp
-
-        /**
-         * Grows a name one character at a time until two lines no longer hold it once the star slot
-         * is taken from the name column. At that length the full column still holds it.
-         */
-        fun nameThatOnlyFitsAtFullWidth(overflows: (String, Dp) -> Boolean): String {
-            val fullWidth = CardWidth - BeamUi.space16 * 2 - DocumentCardMetrics().stableThumbnailSize -
-                BeamUi.space12 - BeamUi.minTouchTarget
-            val narrowed = fullWidth - (BeamUi.documentChipIcon + BeamUi.space4)
-            val words = "Stadtwerke Musterstadt GmbH Rechnung 2026-09-01 - signiert " +
-                "Abrechnung September Kundennummer Vertragskonto Zahlungsbeleg"
-            for (length in 1..words.length) {
-                val candidate = words.take(length).trimEnd()
-                if (overflows(candidate, narrowed)) {
-                    check(!overflows(candidate, fullWidth)) { "\"$candidate\" overflows the full name column too" }
-                    return candidate
-                }
-            }
-            error("no candidate overflowed the narrowed name column")
-        }
     }
 }

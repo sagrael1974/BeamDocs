@@ -4,12 +4,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -57,8 +55,8 @@ internal fun HomeDocumentCard(
 }
 
 /**
- * One saved document: the top-aligned thumbnail, the name with its star and the folder/page line,
- * the menu in the top corner, and under all of them the status region when there is one.
+ * One saved document: the top-aligned thumbnail with its corner badges, the text column with the
+ * name, the folder/page line and the statuses, and the menu centred on the thumbnail.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -75,7 +73,7 @@ internal fun HomeDocumentRow(
         fontScale = LocalDensity.current.fontScale
     )
     val isSelectionMode = selection.isSelectionMode
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(
@@ -97,42 +95,34 @@ internal fun HomeDocumentRow(
                 }
             }
             .combinedClickable(onClick = callbacks.onClick, onLongClick = callbacks.onLongClick)
-            .padding(horizontal = BeamUi.space16, vertical = metrics.verticalPadding)
+            .padding(horizontal = BeamUi.space16, vertical = metrics.verticalPadding),
+        verticalAlignment = Alignment.Top
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
-        ) {
-            DocumentCardThumbnail(
-                document = document,
-                isSelected = selection.isSelected,
-                size = metrics.stableThumbnailSize,
-                onThumbnailLoadFailed = {
-                    document.thumbnailRef?.let { ref ->
-                        callbacks.thumbnails.onLoadFailed(document.id, ref)
-                    }
+        DocumentCardThumbnail(
+            document = document,
+            isSelected = selection.isSelected,
+            showFavoriteMarker = document.isFavorite && presentation.showsFavoriteMarker,
+            size = metrics.stableThumbnailSize,
+            onThumbnailLoadFailed = {
+                document.thumbnailRef?.let { ref ->
+                    callbacks.thumbnails.onLoadFailed(document.id, ref)
                 }
-            )
-            Spacer(Modifier.width(BeamUi.space12))
-            DocumentCardHeadline(
-                document = document,
-                showFavoriteMarker = document.isFavorite && presentation.showsFavoriteMarker,
-                modifier = Modifier.weight(1f)
-            )
-            // The 48 dp target starts at the card edge, so the icon sits level with the first name line.
-            DocumentTrailingSlot(
-                document = document,
-                reminder = reminder,
-                selectionActive = isSelectionMode,
-                presentation = presentation,
-                onAction = callbacks.onAction,
-                onMenuExpandedChange = callbacks.onMenuExpandedChange,
-                modifier = Modifier.offset(y = -metrics.verticalPadding)
-            )
-        }
-        DocumentCardStatusRegion(
+            }
+        )
+        Spacer(Modifier.width(BeamUi.space12))
+        DocumentCardHeadline(
+            document = document,
             reminder = reminder,
-            isSignedCopy = document.isSignedCopy
+            modifier = Modifier.weight(1f)
+        )
+        DocumentTrailingSlot(
+            document = document,
+            reminder = reminder,
+            selectionActive = isSelectionMode,
+            presentation = presentation,
+            onAction = callbacks.onAction,
+            onMenuExpandedChange = callbacks.onMenuExpandedChange,
+            modifier = Modifier.padding(top = documentCardMenuTopInset(metrics.stableThumbnailSize))
         )
     }
 }

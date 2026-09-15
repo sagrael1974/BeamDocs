@@ -100,8 +100,8 @@ document surfaces and restrained Sage for primary workflow emphasis.
 | `badgeSuccessContent` | `#2F6F5E` | Done/success badge content. |
 | `badgeProcessingContainer` | `#E4E8F2` | OCR/export processing badge. |
 | `badgeProcessingContent` | `#53627F` | OCR/export processing content. |
-| `badgeFavoriteContainer` | `#E9EEDC` | Favorite badge. |
-| `badgeFavoriteContent` | `#667846` | Favorite badge content. |
+| `badgeFavoriteContainer` | `#FFFFFF` (= `surface`) | Favorite thumbnail badge. |
+| `badgeFavoriteContent` | `#8A5A1F` (= `warning`) | Favorite star. |
 | `badgeErrorContainer` | `#FCE8E6` | Error badge. |
 | `badgeErrorContent` | `#9E3E3E` | Error badge content. |
 
@@ -167,8 +167,8 @@ with Sage reserved for primary actions and selected interactive states.
 | `badgeSuccessContent` | `#8FC7B8` | Done/success badge content. |
 | `badgeProcessingContainer` | `#2B344C` | OCR/export processing badge. |
 | `badgeProcessingContent` | `#A8B4D6` | OCR/export processing content. |
-| `badgeFavoriteContainer` | `#2B331F` | Favorite badge. |
-| `badgeFavoriteContent` | `#B4C38A` | Favorite badge content. |
+| `badgeFavoriteContainer` | `#182130` (= `surface`) | Favorite thumbnail badge. |
+| `badgeFavoriteContent` | `#D2A66D` (= `warning`) | Favorite star. |
 | `badgeErrorContainer` | `#4A1F1D` | Error badge. |
 | `badgeErrorContent` | `#FFB4AB` | Error badge content. |
 

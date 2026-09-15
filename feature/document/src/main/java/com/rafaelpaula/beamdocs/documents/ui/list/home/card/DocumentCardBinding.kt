@@ -28,6 +28,16 @@ internal data class DocumentCardMetrics(
         )
 }
 
+/**
+ * The gap above a card's menu slot that puts the slot's centre on the thumbnail's centre, so the
+ * menu stands on one line down the list whatever the text column holds. A thumbnail smaller than
+ * the slot gets no gap rather than a negative one.
+ */
+internal fun documentCardMenuTopInset(
+    thumbnailSize: Dp,
+    touchTarget: Dp = BeamUi.minTouchTarget
+): Dp = (maxOf(thumbnailSize, touchTarget) - touchTarget) / 2
+
 /** Selection state of one document card. */
 @Stable
 internal data class DocumentCardSelection(
