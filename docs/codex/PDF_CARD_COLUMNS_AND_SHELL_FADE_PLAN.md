@@ -1,7 +1,7 @@
 # Karta PDF w kolumnach i zanikanie pod dolnym shellem — plan wdrożenia
 
-Status: etap 0 (ten plan) i etap 1 (PR #84) 2026-09-15; etap 2 w toku na
-`codex/bottom-shell-edge-fade`. Właściciel: `:feature:document`
+Status: etapy 0–2 wdrożone 2026-09-15 (etap 1: PR #84; etap 2:
+`codex/bottom-shell-edge-fade`), QA urządzeniowe Rafaela potwierdzone dla obu. Właściciel: `:feature:document`
 dla karty, `:app` dla shellu. CI na GitHubie wstrzymane do ok. 2026-09-27, więc lokalne
 bramki `codex_check` są obowiązkowe przed każdym commitem z Kotlinem.
 
@@ -251,11 +251,15 @@ Gałąź `codex/bottom-shell-edge-fade` od `main` (`f4f99475`). Rozstrzygnięcia
     pasem, kolor dolnej krawędzi ostatniej karty na końcu listy, przeciągnięcie z pasa
     przewija listę). Na kodzie sprzed zmiany ma paść pierwszy; dwa pozostałe pilnują,
     żeby zanikanie nie weszło w ostatnią kartę ani nie przejęło dotyku.
-- [ ] Ostrojone `topLevelBottomShellFadeInto` zapisane tutaj (start `space24`).
-- [ ] Wpisy `supersedes`; bramki `kotlin` i `ui`; QA urządzeniowe Rafaela.
+- [x] `topLevelBottomShellFadeInto` zostaje `space24`: QA urządzeniowe przeszło na wartości
+  startowej, bez ostrojenia.
+- [x] Wpisy `supersedes`; bramki `kotlin` i `ui`; QA urządzeniowe Rafaela.
   - [x] Wpisy `supersedes` w UI System, Project Memory i `PDF_LIST_VISUAL_POLISH_PLAN.md`.
   - [x] `codex_check.ps1 -Mode kotlin` i `-Mode ui` zielone 2026-09-15; `git diff --check`
     czyste. Pierwszy przebieg `kotlin` padł na limicie 8 parametrów (`SettingsRoute` z
     `snackbarHostState` miał 9); wartości z shella przechodzą teraz w `SettingsRouteChrome`,
     bez nowego wpisu w bazie wyjątków.
-  - [ ] QA urządzeniowe Rafaela.
+  - [x] QA urządzeniowe Rafaela potwierdzone 2026-09-15 („QA w porządku”). Agent nie
+    potwierdził czasu instalacji wersji na urządzeniu.
+- `BottomShellEdgeFadeInstrumentedTest` nie był uruchomiony na urządzeniu (brak zgody na
+  androidTest `:app` przed scaleniem); kompiluje się w bramce `kotlin`.
