@@ -54,14 +54,6 @@ class FavoritesEmptyStateInstrumentedTest {
             FavoritesRootContent(
                 data = DocumentListData.Empty,
                 selectedIds = emptySet(),
-                search = InlineSearchBinding(
-                    query = "",
-                    state = InlineSearchState(),
-                    onOpen = {},
-                    onQueryChange = {},
-                    onFocusChanged = {},
-                    onClose = {}
-                ),
                 filters = DocumentsFilterBinding(
                     searchQuery = "",
                     documentListFilter = null,

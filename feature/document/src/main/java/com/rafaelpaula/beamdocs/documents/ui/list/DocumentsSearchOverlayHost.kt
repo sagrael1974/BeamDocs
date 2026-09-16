@@ -15,9 +15,10 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlayField
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlaySelection
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentsListSection
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 
 /** A top-level tab whose search opens as the full-screen [SearchOverlay]. */
-internal enum class DocumentsSearchSurface { Home }
+internal enum class DocumentsSearchSurface { Home, Favorites }
 
 /**
  * The tab whose overlay search is available, or null. A nested list or a drill-down keeps the
@@ -30,6 +31,7 @@ internal fun documentsSearchSurfaceOf(
 ): DocumentsSearchSurface? = when {
     forceDocumentList || hasActiveViewFilter -> null
     topLevelMode == DocumentsTopLevelMode.Home -> DocumentsSearchSurface.Home
+    topLevelMode == DocumentsTopLevelMode.Favorites -> DocumentsSearchSurface.Favorites
     else -> null
 }
 
@@ -57,6 +59,7 @@ internal fun DocumentsSearchOverlayHost(
     )
     val search = when (surface) {
         DocumentsSearchSurface.Home -> binding.homeSearchBinding(state)
+        DocumentsSearchSurface.Favorites -> binding.favoritesSearchBinding(state)
         null -> null
     }
     val visible = isSearchOverlayVisible(search)
@@ -88,7 +91,14 @@ internal fun DocumentsSearchOverlayHost(
                 binding = binding,
                 uiState = uiState,
                 selectedIds = selectedIds,
-                layout = layout
+                layout = layout,
+                presentation = DocumentsListPresentation(
+                    card = if (surface == DocumentsSearchSurface.Favorites) {
+                        DocumentCardPresentation.FavoritesList
+                    } else {
+                        DocumentCardPresentation.Standard
+                    }
+                )
             )
         }
     }
@@ -100,7 +110,8 @@ private fun DocumentSearchResults(
     binding: DocumentsScreenBinding,
     uiState: DocumentsUiState,
     selectedIds: Set<Long>,
-    layout: DocumentsListLayout
+    layout: DocumentsListLayout,
+    presentation: DocumentsListPresentation
 ) {
     val success = uiState as? DocumentsUiState.Success
     // Loading and error keep the overlay quiet rather than flashing a "no results" state.
@@ -116,6 +127,7 @@ private fun DocumentSearchResults(
         layout = layout.copy(listState = resultsListState),
         callbacks = binding.callbacks,
         remindersByDocumentId = remindersByDocumentId,
+        presentation = presentation,
         modifier = Modifier.fillMaxSize()
     )
 }

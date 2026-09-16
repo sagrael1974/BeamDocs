@@ -108,7 +108,6 @@ private fun DocumentsEmptyContent(
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
             data = DocumentListData.Empty,
             selectedIds = selectedIds,
-            search = binding.favoritesSearchBinding(state),
             filters = binding.filters,
             layout = layout,
             callbacks = binding.callbacks,
@@ -191,7 +190,6 @@ private fun DocumentsSuccessContent(
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
             data = DocumentListData(success.documents, success.listItems),
             selectedIds = selectedIds,
-            search = binding.favoritesSearchBinding(state),
             filters = binding.filters,
             layout = layout,
             callbacks = binding.callbacks,

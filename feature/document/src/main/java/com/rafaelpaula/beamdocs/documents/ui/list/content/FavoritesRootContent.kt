@@ -24,18 +24,15 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListPresentation
-import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateMotif
-import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineDocumentSearchArea
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
-/** Favorites root: inline search area plus either the favorites empty state or the list. */
+/** Favorites root: the favorites empty state or the list; search opens as the full-screen overlay. */
 @Composable
 internal fun FavoritesRootContent(
     data: DocumentListData,
     selectedIds: Set<Long>,
-    search: InlineSearchBinding,
     filters: DocumentsFilterBinding,
     layout: DocumentsListLayout,
     callbacks: DocumentsListCallbacks,
@@ -43,10 +40,6 @@ internal fun FavoritesRootContent(
     showEmptyState: Boolean
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        InlineDocumentSearchArea(
-            search = search,
-            horizontalPadding = layout.horizontalContentPadding
-        )
         if (showEmptyState) {
             FavoritesEmptyState(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
