@@ -36,14 +36,8 @@ internal fun HomeDashboardContent(
                 layout = layout,
                 heroVisible = listVisible
             )
-            HomeContentState.SingleDocument -> HomeSingleDocumentDashboard(
-                data = data,
-                search = search,
-                callbacks = callbacks,
-                importAction = importAction,
-                layout = layout
-            )
-            HomeContentState.Populated -> HomePopulatedDashboard(
+            HomeContentState.SingleDocument,
+            HomeContentState.Populated -> HomeDocumentsDashboard(
                 data = data,
                 search = search,
                 callbacks = callbacks,
