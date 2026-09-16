@@ -1,11 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -126,7 +129,22 @@ private fun DocumentsRouteEntryEffect(
         }
     }
 
+    val environment = LocalContext.current
+    val activity = remember(environment) {
+        generateSequence(environment as Any) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>()
+            .firstOrNull()
+    }
+    DisposableEffect(viewModel) {
+        onDispose {
+            viewModel.entryResetGuard.onSurfaceDisposed(
+                changingConfigurations = activity?.isChangingConfigurations == true
+            )
+        }
+    }
     LaunchedEffect(topLevelMode, documentListFilter) {
+        // A rotation rebuilds this same entry; its query, filters and selection stay.
+        if (!viewModel.entryResetGuard.shouldResetOnEntry()) return@LaunchedEffect
         if (documentListFilter != null) {
             viewModel.enterDocumentList(documentListFilter)
         } else {

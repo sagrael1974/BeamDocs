@@ -1,10 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.DefaultFolderUiSort
@@ -25,6 +28,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.nextFolderShowFilters
 internal class DocumentsScreenState(
     folderSort: FolderUiSort,
     folderShowFilterKeys: List<String>,
+    searchStates: DocumentsSearchStates,
     private val onFolderSortChange: (FolderUiSort) -> Unit,
     private val onFolderShowFilterKeysChange: (List<String>) -> Unit
 ) {
@@ -34,11 +38,11 @@ internal class DocumentsScreenState(
     var isSearchMode by mutableStateOf(false)
     var folderFilterActionAvailable by mutableStateOf(false)
 
-    var homeSearch by mutableStateOf(InlineSearchState())
+    var homeSearch by searchStates.home
         private set
-    var favoritesSearch by mutableStateOf(InlineSearchState())
+    var favoritesSearch by searchStates.favorites
         private set
-    var folderSearch by mutableStateOf(InlineSearchState())
+    var folderSearch by searchStates.folders
         private set
 
     var folderSort by mutableStateOf(folderSort)
@@ -115,16 +119,47 @@ internal data class InlineSearchState(
     val openRequestVersion: Int = 0
 ) {
     fun opened(): InlineSearchState = copy(expanded = true, openRequestVersion = openRequestVersion + 1)
+
+    companion object {
+        /**
+         * An open search survives a rotation. A field that had focus asks for it again, so the
+         * restored request version is 1 for it and 0 for a field the user had left.
+         */
+        val Saver: Saver<InlineSearchState, Any> = listSaver<InlineSearchState, Boolean>(
+            save = { listOf(it.expanded, it.focused) },
+            restore = { saved ->
+                val focused = saved[1]
+                InlineSearchState(
+                    expanded = saved[0],
+                    focused = focused,
+                    openRequestVersion = if (focused) 1 else 0
+                )
+            }
+        )
+    }
 }
+
+/** The saved field state of the three overlay searches. */
+internal class DocumentsSearchStates(
+    val home: MutableState<InlineSearchState>,
+    val favorites: MutableState<InlineSearchState>,
+    val folders: MutableState<InlineSearchState>
+)
 
 @Composable
 internal fun rememberDocumentsScreenState(): DocumentsScreenState {
     var folderSort by rememberSaveable { mutableStateOf(DefaultFolderUiSort) }
     var folderShowFilterKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val searchStates = DocumentsSearchStates(
+        home = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
+        favorites = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
+        folders = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) }
+    )
     return remember {
         DocumentsScreenState(
             folderSort = folderSort,
             folderShowFilterKeys = folderShowFilterKeys,
+            searchStates = searchStates,
             onFolderSortChange = { folderSort = it },
             onFolderShowFilterKeysChange = { folderShowFilterKeys = it }
         )
