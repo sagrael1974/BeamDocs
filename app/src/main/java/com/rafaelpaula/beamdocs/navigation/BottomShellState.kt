@@ -65,13 +65,16 @@ internal fun deriveBottomShellState(
     appLockInitializing: Boolean,
     appLocked: Boolean,
     selectionModeActive: Boolean,
-    listChromeVisible: Boolean
+    listChromeVisible: Boolean,
+    searchOverlayActive: Boolean = false
 ): BottomShellState {
+    // Full-screen search owns the whole window, keyboard included; tabs and Scan step aside.
     val visible = presentation != ShellPresentation.TaskFullscreen &&
         listChromeVisible &&
         !appLockInitializing &&
         !appLocked &&
-        !selectionModeActive
+        !selectionModeActive &&
+        !searchOverlayActive
     return BottomShellState(
         visible = visible,
         scanEnabled = visible && !documentAcquisitionInProgress,

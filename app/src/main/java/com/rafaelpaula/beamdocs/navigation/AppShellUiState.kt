@@ -17,7 +17,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
  * What the shell knows about its own chrome, as opposed to what a destination
  * knows: whether the empty-home welcome or the folders-root empty state is
  * showing, whether a document menu has dimmed the app, how many times the
- * folders tab was reselected, and which destination currently owns selection.
+ * folders tab was reselected, whether a destination's full-screen search covers
+ * it, and which destination currently owns selection.
  *
  * Like [ScanFlowUiState] this is a holder over states created with their
  * original remember keys, not a ViewModel.
@@ -28,12 +29,14 @@ internal class AppShellUiState(
     homeEmptyWelcomeVisibleState: MutableState<Boolean>,
     foldersRootWithoutCustomFoldersVisibleState: MutableState<Boolean?>,
     documentMenuScrimVisibleState: MutableState<Boolean>,
+    searchOverlayVisibleState: MutableState<Boolean>,
     private val selectionChromeHost: DocumentSelectionChromeHost
 ) {
     var foldersTabReselectionVersion by foldersTabReselectionVersionState
     var homeEmptyWelcomeVisible by homeEmptyWelcomeVisibleState
     var foldersRootWithoutCustomFoldersVisible by foldersRootWithoutCustomFoldersVisibleState
     var documentMenuScrimVisible by documentMenuScrimVisibleState
+    var searchOverlayVisible by searchOverlayVisibleState
 
     val selectionChrome: DocumentSelectionChrome?
         get() = selectionChromeHost.chrome
@@ -65,6 +68,8 @@ internal fun rememberAppShellUiState(currentRoute: String?): AppShellUiState {
         )
     }
     val documentMenuScrimVisible = remember { mutableStateOf(false) }
+    // Not saved: the destination reports it again from its own restored query.
+    val searchOverlayVisible = remember { mutableStateOf(false) }
     val selectionChromeHost = remember { DocumentSelectionChromeHost() }
     return remember(foldersRootWithoutCustomFoldersVisible) {
         AppShellUiState(
@@ -72,6 +77,7 @@ internal fun rememberAppShellUiState(currentRoute: String?): AppShellUiState {
             homeEmptyWelcomeVisibleState = homeEmptyWelcomeVisible,
             foldersRootWithoutCustomFoldersVisibleState = foldersRootWithoutCustomFoldersVisible,
             documentMenuScrimVisibleState = documentMenuScrimVisible,
+            searchOverlayVisibleState = searchOverlayVisible,
             selectionChromeHost = selectionChromeHost
         )
     }
@@ -108,7 +114,8 @@ internal fun deriveAppShellLayout(
         appLockInitializing = startupState == StartupState.Loading,
         appLocked = startupState == StartupState.Locked,
         selectionModeActive = shell.selectionModeActive,
-        listChromeVisible = listChromeVisible
+        listChromeVisible = listChromeVisible,
+        searchOverlayActive = shell.searchOverlayVisible
     )
     val onPostScanRoute = currentRoute == Routes.POST_SCAN_REVIEW ||
         currentRoute == Routes.POST_SCAN_REVIEW_SESSION

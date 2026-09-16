@@ -43,6 +43,7 @@ internal fun NavGraphBuilder.documentListDestinations(
     val onImportPdfClick = graph.chrome.onImportPdfClick
     val importPdfEnabled = graph.chrome.importPdfEnabled
     val onHomeEmptyChanged = graph.chrome.onHomeEmptyChanged
+    val onSearchOverlayChanged = graph.chrome.onSearchOverlayChanged
     val onFoldersRootWithoutCustomFoldersVisibleChanged =
         graph.chrome.onFoldersRootWithoutCustomFoldersVisibleChanged
     val onDocumentSelectionChromeChanged = graph.chrome.onDocumentSelectionChromeChanged
@@ -79,6 +80,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                     onImportPdfClick = onImportPdfClick,
                     importPdfEnabled = importPdfEnabled,
                     onHomeEmptyChanged = onHomeEmptyChanged,
+                    onSearchOverlayChanged = onSearchOverlayChanged,
                     onFoldersRootWithoutCustomFoldersVisibleChanged = {
                         onFoldersRootWithoutCustomFoldersVisibleChanged(false)
                     },

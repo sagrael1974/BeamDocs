@@ -44,6 +44,8 @@ data class DocumentsRouteChrome(
     val isSaving: Boolean = false,
     val importPdfEnabled: Boolean = true,
     val onHomeEmptyChanged: (Boolean) -> Unit = {},
+    /** Whether the full-screen search covers the tab; the shell hides its navigation meanwhile. */
+    val onSearchOverlayChanged: (Boolean) -> Unit = {},
     val onFoldersRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit = {},
     val onFirstFrame: () -> Unit = {},
     val onDocumentMenuExpandedChange: (Boolean) -> Unit = {}

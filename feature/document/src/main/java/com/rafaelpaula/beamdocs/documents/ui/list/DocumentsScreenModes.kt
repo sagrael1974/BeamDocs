@@ -67,7 +67,6 @@ internal fun documentsScreenModesOf(
         isHomeInlineSearchActive = isHomeInlineSearchActive,
         showHomeDashboard = topLevelMode == DocumentsTopLevelMode.Home &&
             uiState is DocumentsUiState.Success &&
-            !isHomeInlineSearchActive &&
             isAtTopLevelRoot &&
             !forceDocumentList,
         showHomeEmptyWelcome = topLevelMode == DocumentsTopLevelMode.Home &&

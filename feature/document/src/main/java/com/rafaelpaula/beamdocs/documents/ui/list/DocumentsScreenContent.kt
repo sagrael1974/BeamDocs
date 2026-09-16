@@ -20,7 +20,6 @@ import com.rafaelpaula.beamdocs.documents.ui.list.content.FoldersRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.FoldersRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
-import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeSearchResultsContent
 
 /** Cross-fades between the loading, empty, loaded and error surfaces of the documents screen. */
 @Composable
@@ -116,17 +115,6 @@ private fun DocumentsEmptyContent(
             remindersByDocumentId = emptyMap(),
             showEmptyState = binding.filters.searchQuery.isBlank()
         )
-        binding.topLevelMode == DocumentsTopLevelMode.Home &&
-            binding.filters.searchQuery.isNotBlank() -> HomeSearchResultsContent(
-            data = DocumentListData.Empty,
-            selectedIds = selectedIds,
-            remindersByDocumentId = emptyMap(),
-            search = binding.homeSearchBinding(state),
-            filters = binding.filters,
-            layout = layout,
-            callbacks = binding.callbacks,
-            importAction = binding.importAction
-        )
         binding.forceDocumentList -> DocumentListSurface(
             data = DocumentListData.Empty,
             selectedIds = selectedIds,
@@ -199,16 +187,6 @@ private fun DocumentsSuccessContent(
             callbacks = binding.callbacks,
             onRootWithoutCustomFoldersVisibleChanged =
                 binding.onFoldersRootWithoutCustomFoldersVisibleChanged
-        )
-        modes.isHomeInlineSearchActive -> HomeSearchResultsContent(
-            data = DocumentListData(success.documents, success.listItems),
-            selectedIds = selectedIds,
-            remindersByDocumentId = remindersByDocumentId,
-            search = binding.homeSearchBinding(state),
-            filters = binding.filters,
-            layout = layout,
-            callbacks = binding.callbacks,
-            importAction = binding.importAction
         )
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
             data = DocumentListData(success.documents, success.listItems),

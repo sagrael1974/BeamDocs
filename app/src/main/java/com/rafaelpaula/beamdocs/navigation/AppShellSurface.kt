@@ -210,6 +210,7 @@ private fun AppShellContent(
                     onFoldersRootWithoutCustomFoldersVisibleChanged = { isVisible ->
                         shell.foldersRootWithoutCustomFoldersVisible = isVisible
                     },
+                    onSearchOverlayChanged = { isVisible -> shell.searchOverlayVisible = isVisible },
                     onDocumentSelectionChromeChanged = shell.onSelectionChromeChanged,
                     foldersTabReselectionVersion = shell.foldersTabReselectionVersion
                 ),
