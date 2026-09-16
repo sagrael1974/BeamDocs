@@ -163,8 +163,8 @@ class LightModePaletteContractTest {
 
     @Test
     fun bottomShellEdgeFadeNeverReachesTheLastItemOfAListAtItsEnd() {
-        assertEquals(24.dp, BeamUi.topLevelBottomShellFadeAbove)
-        assertEquals(24.dp, BeamUi.topLevelBottomShellFadeInto)
+        assertEquals(12.dp, BeamUi.topLevelBottomShellFadeAbove)
+        assertEquals(8.dp, BeamUi.topLevelBottomShellFadeInto)
         // A list scrolled to its end stops topLevelBottomShellListPadding above the shell; a fade
         // starting any higher would dim the last card even there.
         assertTrue(BeamUi.topLevelBottomShellFadeAbove <= BeamUi.topLevelBottomShellListPadding)

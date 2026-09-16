@@ -155,8 +155,8 @@ Rules:
 - Supersedes (2026-09-15, stage 2 of `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`)
   "no gradient": `UnderBottomShellDestination` draws one edge fade over its
   content in `MaterialTheme.colorScheme.background`, clear
-  `BeamUi.topLevelBottomShellFadeAbove` (24dp) above the top of the slot and
-  opaque `BeamUi.topLevelBottomShellFadeInto` below it, then opaque to the
+  `BeamUi.topLevelBottomShellFadeAbove` (12dp) above the top of the slot and
+  opaque `BeamUi.topLevelBottomShellFadeInto` (8dp) below it, then opaque to the
   window edge. It only draws (no pointer input, focus or semantics), is absent
   while no shell is measured, and `topLevelBottomShellFadeAbove` never exceeds
   `topLevelBottomShellListPadding`, so a list scrolled to its end keeps its last

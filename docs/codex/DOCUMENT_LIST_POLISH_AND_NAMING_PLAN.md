@@ -1,6 +1,6 @@
 # Lista dokumentów — polish i nazewnictwo
 
-Status: **slice 0 wdrożony 2026-09-16.** Właściciele: `:feature:document`
+Status: **slice'y 0–1 wdrożone 2026-09-16.** Właściciele: `:feature:document`
 (prezentacja list), `:app` (dolny shell), `:domain:documents` (propozycje
 nazw), `:data:signatures` / `:app` (zapis podpisanej kopii).
 
@@ -28,7 +28,7 @@ podpisywania PDF, limitów ani istniejących nazw użytkownika.
 | Slice | Zakres | Stan |
 | --- | --- | --- |
 | 0 | Baseline, fixture'y, promowanie decyzji i analiza odpowiedzialności. | Zrobiony |
-| 1 | Geometria fade'u dolnego shella: start 12 dp nad widocznym paskiem, pełne tło 8 dp w nim; osobny pomiar obszaru i krawędzi fade'u. | Otwarty |
+| 1 | Geometria fade'u dolnego shella: start 12 dp nad widocznym paskiem, pełne tło 8 dp w nim; osobny pomiar obszaru i krawędzi fade'u. | Zrobiony |
 | 2 | Jeden scroll Startu: nagłówek, przypomnienie, sekcja i karty w jednej `LazyColumn`; pusty Start bez zmian. | Otwarty |
 | 3 | Nakładany, kierunkowy pasek Importuj/Wyszukaj po minięciu nagłówka (próg 16 dp). | Otwarty |
 | 4 | Domenowe krótkie propozycje OCR bez dat, limit 50 znaków, Unicode i ochrona nazw ręcznych. | Otwarty |

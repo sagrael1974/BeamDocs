@@ -755,10 +755,10 @@ object BeamUi {
      * How far above the top of the floating bottom shell the edge fade starts. It never exceeds
      * [topLevelBottomShellListPadding], so a list scrolled to its end keeps its last item clear of it.
      */
-    val topLevelBottomShellFadeAbove = space24
+    val topLevelBottomShellFadeAbove = space12
 
     /** How far below the top of the floating bottom shell the edge fade reaches the full background. */
-    val topLevelBottomShellFadeInto = space24
+    val topLevelBottomShellFadeInto = space8
 
     /**
      * End padding for content that scrolls under the floating bottom shell. The shell height is
