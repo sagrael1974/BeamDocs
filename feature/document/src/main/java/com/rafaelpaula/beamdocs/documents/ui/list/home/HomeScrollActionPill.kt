@@ -5,16 +5,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -28,25 +23,13 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.TopActionPillAction
 /** The actions stay reachable while the Home header has scrolled out of view. */
 @Composable
 internal fun BoxScope.HomeScrollActionPill(
-    listState: LazyListState,
+    visible: Boolean,
     horizontalPadding: Dp,
-    selectionActive: Boolean,
     importAction: DocumentsImportAction,
     onSearchClick: () -> Unit
 ) {
-    val thresholdPx = with(LocalDensity.current) { HomeActionPillScrollThreshold.toPx() }
-    val headerPassed by remember(listState, thresholdPx) {
-        derivedStateOf {
-            hasHomeHeaderPassed(
-                firstVisibleItemIndex = listState.firstVisibleItemIndex,
-                firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
-                thresholdPx = thresholdPx
-            )
-        }
-    }
-
     AnimatedVisibility(
-        visible = headerPassed && !selectionActive,
+        visible = visible,
         modifier = Modifier
             .align(Alignment.TopEnd)
             .padding(top = HomeActionPillTopInset, end = horizontalPadding),

@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
@@ -68,6 +72,16 @@ internal fun HomeDocumentsDashboard(
     layout: HomeDashboardLayout,
     listState: LazyListState
 ) {
+    val thresholdPx = with(LocalDensity.current) { HomeActionPillScrollThreshold.toPx() }
+    val headerPassed by remember(listState, thresholdPx) {
+        derivedStateOf {
+            hasHomeHeaderPassed(
+                firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
+                thresholdPx = thresholdPx
+            )
+        }
+    }
     Box(modifier = Modifier.fillMaxHeight()) {
         LazyColumn(
             state = listState,
@@ -82,13 +96,13 @@ internal fun HomeDocumentsDashboard(
                 data = data,
                 search = search,
                 callbacks = callbacks,
-                importAction = importAction
+                importAction = importAction,
+                showHeaderActions = !headerPassed
             )
         }
         HomeScrollActionPill(
-            listState = listState,
+            visible = headerPassed && data.selectedIds.isEmpty(),
             horizontalPadding = layout.horizontalPadding,
-            selectionActive = data.selectedIds.isNotEmpty(),
             importAction = importAction,
             onSearchClick = search.onOpen
         )
@@ -100,12 +114,14 @@ internal fun HomeDashboardTopBar(
     data: HomeDashboardData,
     search: InlineSearchBinding,
     callbacks: HomeDashboardCallbacks,
-    importAction: DocumentsImportAction
+    importAction: DocumentsImportAction,
+    showActions: Boolean
 ) {
     HomeTopBar(
         onSearchClick = search.onOpen,
         selectionCount = data.selectedIds.size,
         onClearSelection = callbacks.onClearSelection,
+        showActions = showActions,
         showImportAction = data.selectedIds.isEmpty(),
         importPdfEnabled = importAction.enabled,
         onImportPdfClick = importAction.onClick

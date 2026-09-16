@@ -30,6 +30,7 @@ internal fun HomeTopBar(
     onSearchClick: () -> Unit,
     selectionCount: Int = 0,
     onClearSelection: () -> Unit = {},
+    showActions: Boolean = true,
     showImportAction: Boolean = false,
     importPdfEnabled: Boolean = true,
     onImportPdfClick: () -> Unit = {}
@@ -52,42 +53,46 @@ internal fun HomeTopBar(
         modifier = Modifier.semantics {
             if (selectionActive) liveRegion = LiveRegionMode.Polite
         },
-        action = {
-            Row {
-                if (selectionActive) {
-                    IconButton(
-                        onClick = onClearSelection,
-                        modifier = Modifier.size(BeamUi.minTouchTarget)
-                    ) {
-                        Icon(
-                            imageVector = BeamIcons.Close,
-                            contentDescription = stringResource(R.string.cd_clear_selection)
-                        )
-                    }
-                } else {
-                    TopActionPill(
-                        actions = buildList {
-                            if (showImportAction) {
+        action = if (selectionActive || showActions) {
+            {
+                Row {
+                    if (selectionActive) {
+                        IconButton(
+                            onClick = onClearSelection,
+                            modifier = Modifier.size(BeamUi.minTouchTarget)
+                        ) {
+                            Icon(
+                                imageVector = BeamIcons.Close,
+                                contentDescription = stringResource(R.string.cd_clear_selection)
+                            )
+                        }
+                    } else {
+                        TopActionPill(
+                            actions = buildList {
+                                if (showImportAction) {
+                                    add(
+                                        TopActionPillAction(
+                                            icon = BeamIcons.Import,
+                                            contentDescription = stringResource(R.string.import_pdf),
+                                            enabled = importPdfEnabled,
+                                            onClick = onImportPdfClick
+                                        )
+                                    )
+                                }
                                 add(
                                     TopActionPillAction(
-                                        icon = BeamIcons.Import,
-                                        contentDescription = stringResource(R.string.import_pdf),
-                                        enabled = importPdfEnabled,
-                                        onClick = onImportPdfClick
+                                        icon = BeamIcons.Search,
+                                        contentDescription = stringResource(R.string.search_documents_pro),
+                                        onClick = onSearchClick
                                     )
                                 )
                             }
-                            add(
-                                TopActionPillAction(
-                                    icon = BeamIcons.Search,
-                                    contentDescription = stringResource(R.string.search_documents_pro),
-                                    onClick = onSearchClick
-                                )
-                            )
-                        }
-                    )
+                        )
+                    }
                 }
             }
+        } else {
+            null
         }
     )
 }
