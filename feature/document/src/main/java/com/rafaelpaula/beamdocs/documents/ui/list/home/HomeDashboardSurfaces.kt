@@ -4,11 +4,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
@@ -63,21 +65,32 @@ internal fun HomeDocumentsDashboard(
     search: InlineSearchBinding,
     callbacks: HomeDashboardCallbacks,
     importAction: DocumentsImportAction,
-    layout: HomeDashboardLayout
+    layout: HomeDashboardLayout,
+    listState: LazyListState
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxHeight(),
-        contentPadding = PaddingValues(
-            start = layout.horizontalPadding,
-            end = layout.horizontalPadding,
-            bottom = layout.bottomContentPadding
-        )
-    ) {
-        homeDashboardItems(
-            data = data,
-            search = search,
-            callbacks = callbacks,
-            importAction = importAction
+    Box(modifier = Modifier.fillMaxHeight()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxHeight(),
+            contentPadding = PaddingValues(
+                start = layout.horizontalPadding,
+                end = layout.horizontalPadding,
+                bottom = layout.bottomContentPadding
+            )
+        ) {
+            homeDashboardItems(
+                data = data,
+                search = search,
+                callbacks = callbacks,
+                importAction = importAction
+            )
+        }
+        HomeScrollActionPill(
+            listState = listState,
+            horizontalPadding = layout.horizontalPadding,
+            selectionActive = data.selectedIds.isNotEmpty(),
+            importAction = importAction,
+            onSearchClick = search.onOpen
         )
     }
 }
