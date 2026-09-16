@@ -36,7 +36,8 @@ podpisywania PDF, limitów ani istniejących nazw użytkownika.
 | 6 | Podpisana kopia dziedziczy nazwę logiczną bez końcowego `.pdf`/`.bdpdf`, bez dopisku podpisania. | Otwarty |
 | 7 | Wspólne karty: róg 16 dp, jasny cień 1 dp, hierarchia kolorów i `SurfaceDark` dla nawigacji. | Otwarty |
 | 8 | Wspólne tokeny: miniatura 72 dp, minimalna karta 88 dp; bez przycinania przy dużym tekście. | Otwarty |
-| 9 | Całościowe QA: motywy, PL/DE/EN, 100/150/200%, 360/412 dp, landscape, listy, statusy, scroll, wyszukiwanie, TalkBack i pełny flow. | Otwarty |
+| 3a | Pełnoekranowe wyszukiwanie: wspólny `SearchOverlay` dla Startu, Ulubionych i Folderów; dolna nawigacja chowa się na czas wyszukiwania; zakres wyszukiwania każdej zakładki bez zmian. | Zrobiony; QA urządzenia w slice'u 9 |
+| 9 | Całościowe QA: motywy, PL/DE/EN, 100/150/200%, 360/412 dp, landscape, listy, statusy, scroll, wyszukiwanie (otwarcie z przewiniętej listy, Wstecz, obrót, zaznaczanie w wynikach, `Utwórz folder` z wyszukiwania), TalkBack i pełny flow. | Otwarty |
 
 ## Fixture'y i baseline
 

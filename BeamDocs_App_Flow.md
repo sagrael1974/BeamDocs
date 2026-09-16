@@ -233,6 +233,24 @@ Start is the scanner hub and first screen:
   header leaves the viewport and must not shift content or alter routes. The
   shared card and signed-copy title contracts are documented in
   `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
+- **Supersedes the 2026-09-16 overlay-after-scroll wording (Rafael,
+  2026-09-16):** Start's Import/Search pill stays pinned at the header's
+  resting position from the first frame; the header only reserves its space,
+  so scrolling never swaps one copy for another.
+- **Supersedes the inline search rows of Start, Ulubione and Foldery (Rafael,
+  2026-09-16):** the search action on those three roots opens one full-screen
+  search overlay that expands from the top-end search action and covers the
+  tab, its header included. It is a layer inside the documents screen, not a
+  route and not a dialog. Back first releases the focused field, then closes
+  the overlay and clears its query; the close arrow does both at once. A
+  non-empty query that survives a rotation keeps the overlay open. The bottom
+  navigation and Scan hide while it is open; document selection inside the
+  results keeps the selection bar. Each tab keeps its search scope: Start all
+  saved documents, Ulubione favorites only, Foldery custom folders plus the
+  documents search and `Create folder` from an empty result, which closes the
+  overlay and scrolls the root to the new folder. A blank query shows no
+  results. Nested document lists keep their search top bar. Delivery:
+  `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
 
 ### Settings
 
