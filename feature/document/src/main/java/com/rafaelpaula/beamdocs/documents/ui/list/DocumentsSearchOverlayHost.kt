@@ -15,10 +15,12 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlayField
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlaySelection
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentsListSection
+import com.rafaelpaula.beamdocs.documents.ui.list.content.FoldersSearchResultsContent
+import com.rafaelpaula.beamdocs.documents.ui.list.content.foldersRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 
 /** A top-level tab whose search opens as the full-screen [SearchOverlay]. */
-internal enum class DocumentsSearchSurface { Home, Favorites }
+internal enum class DocumentsSearchSurface { Home, Favorites, Folders }
 
 /**
  * The tab whose overlay search is available, or null. A nested list or a drill-down keeps the
@@ -28,12 +30,16 @@ internal fun documentsSearchSurfaceOf(
     topLevelMode: DocumentsTopLevelMode,
     forceDocumentList: Boolean,
     hasActiveViewFilter: Boolean
-): DocumentsSearchSurface? = when {
-    forceDocumentList || hasActiveViewFilter -> null
-    topLevelMode == DocumentsTopLevelMode.Home -> DocumentsSearchSurface.Home
-    topLevelMode == DocumentsTopLevelMode.Favorites -> DocumentsSearchSurface.Favorites
-    else -> null
-}
+): DocumentsSearchSurface? =
+    if (forceDocumentList || hasActiveViewFilter) {
+        null
+    } else {
+        when (topLevelMode) {
+            DocumentsTopLevelMode.Home -> DocumentsSearchSurface.Home
+            DocumentsTopLevelMode.Favorites -> DocumentsSearchSurface.Favorites
+            DocumentsTopLevelMode.Folders -> DocumentsSearchSurface.Folders
+        }
+    }
 
 /** An open field or a query that is still applied keeps the overlay up, as it kept the inline field. */
 internal fun isSearchOverlayVisible(search: InlineSearchBinding?): Boolean =
@@ -60,6 +66,7 @@ internal fun DocumentsSearchOverlayHost(
     val search = when (surface) {
         DocumentsSearchSurface.Home -> binding.homeSearchBinding(state)
         DocumentsSearchSurface.Favorites -> binding.favoritesSearchBinding(state)
+        DocumentsSearchSurface.Folders -> binding.folderSearchBinding(state)
         null -> null
     }
     val visible = isSearchOverlayVisible(search)
@@ -72,7 +79,13 @@ internal fun DocumentsSearchOverlayHost(
         visible = visible,
         field = SearchOverlayField(
             query = search.query,
-            placeholder = stringResource(R.string.search_documents_pro),
+            placeholder = stringResource(
+                if (surface == DocumentsSearchSurface.Folders) {
+                    R.string.folder_search_placeholder
+                } else {
+                    R.string.search_documents_pro
+                }
+            ),
             openRequestVersion = search.state.openRequestVersion,
             onQueryChange = search.onQueryChange,
             onFocusChanged = search.onFocusChanged,
@@ -86,7 +99,17 @@ internal fun DocumentsSearchOverlayHost(
         },
         horizontalPadding = layout.horizontalContentPadding
     ) {
-        if (search.query.isNotBlank()) {
+        if (search.query.isBlank()) return@SearchOverlay
+        if (surface == DocumentsSearchSurface.Folders) {
+            FoldersSearchResultsContent(
+                data = binding.foldersRootData(uiState),
+                search = binding.folderSearch,
+                onSearchClose = search.onClose,
+                screenState = state,
+                callbacks = binding.callbacks,
+                layout = layout
+            )
+        } else {
             DocumentSearchResults(
                 binding = binding,
                 uiState = uiState,

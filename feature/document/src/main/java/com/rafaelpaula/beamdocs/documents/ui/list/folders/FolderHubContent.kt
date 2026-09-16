@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
-import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineSearchBackHandler
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.CreateFolderBottomSheet
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderHubSections
 import kotlinx.coroutines.delay
@@ -37,24 +36,15 @@ internal fun FolderHubContent(
     val state = rememberFolderHubContentState(data = data, search = search, filters = filters)
     val interaction = state.interaction
     val searchFocusManager = LocalFocusManager.current
-    InlineSearchBackHandler(
-        enabled = true,
-        focused = interaction.searchFieldFocused.value,
-        expanded = interaction.searchExpanded.value,
-        query = state.query,
-        onClose = { interaction.closeSearch(actions.onSearchQueryChange) }
-    )
     FolderHubHostEffects(state = state, search = search, actions = actions)
     BeamAdaptiveContent { layout ->
-        val rootListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-        val searchListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-        val listState = if (state.isSearchActive) searchListState else rootListState
+        val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
         FolderHubScrollEffects(
             state = state,
             search = search,
             listState = listState,
             focusManager = searchFocusManager,
-            onSearchQueryChange = actions.onSearchQueryChange
+            onSearchClose = actions.onSearchClose
         )
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -112,12 +102,6 @@ private fun FolderHubHostEffects(
     LaunchedEffect(state.isFilterActionAvailable) {
         actions.onFilterActionAvailableChanged(state.isFilterActionAvailable)
     }
-    LaunchedEffect(search.openRequestVersion) {
-        if (search.openRequestVersion > 0) {
-            interaction.searchExpanded.value = true
-            interaction.searchFieldFocused.value = true
-        }
-    }
     LaunchedEffect(state.isSearchActive, state.selectableFolderIds) {
         interaction.selectedFolderIds.value =
             interaction.selectedFolderIds.value.intersect(state.selectableFolderIds)
@@ -143,7 +127,7 @@ private fun FolderHubScrollEffects(
     search: FolderHubSearchInput,
     listState: LazyListState,
     focusManager: FocusManager,
-    onSearchQueryChange: (String) -> Unit
+    onSearchClose: () -> Unit
 ) {
     val interaction = state.interaction
     val latestVisibleFolderItems by rememberUpdatedState(state.visibleFolderItems)
@@ -165,7 +149,7 @@ private fun FolderHubScrollEffects(
     LaunchedEffect(search.createdFolder?.version) {
         val created = search.createdFolder ?: return@LaunchedEffect
         focusManager.clearFocus()
-        interaction.closeSearch(onSearchQueryChange)
+        onSearchClose()
         withTimeoutOrNull<Unit>(FolderCreateFromSearchTimeoutMillis) {
             var currentIndex = latestVisibleFolderItems.indexOfFirst { item ->
                 item.folder?.id == created.folder.id

@@ -38,7 +38,7 @@ internal class DocumentsScreenState(
         private set
     var favoritesSearch by mutableStateOf(InlineSearchState())
         private set
-    var folderSearchOpenRequestVersion by mutableStateOf(0)
+    var folderSearch by mutableStateOf(InlineSearchState())
         private set
 
     var folderSort by mutableStateOf(folderSort)
@@ -74,7 +74,15 @@ internal class DocumentsScreenState(
     }
 
     fun openFolderSearch() {
-        folderSearchOpenRequestVersion += 1
+        folderSearch = folderSearch.opened()
+    }
+
+    fun collapseFolderSearch() {
+        folderSearch = folderSearch.copy(expanded = false)
+    }
+
+    fun setFolderSearchFocused(focused: Boolean) {
+        folderSearch = folderSearch.copy(focused = focused)
     }
 
     fun selectFolderSort(sort: FolderUiSort) {

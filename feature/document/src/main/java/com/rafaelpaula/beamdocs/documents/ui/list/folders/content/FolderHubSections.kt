@@ -33,37 +33,16 @@ internal fun LazyListScope.folderHubSections(
             }
         }
     )
-    folderSelectionBarSection(
-        visible = interaction.isSelectionMode,
-        selectedCount = interaction.selectedFolderIds.value.size,
-        totalCount = state.selectableFolderIds.size,
-        selectedSingleFolder = interaction.selectedFolderIds.value.singleOrNull()
-            ?.let { selectedId -> state.visibleFolderItems.firstOrNull { it.folder?.id == selectedId } }
-            ?.folder,
-        onSelectAll = { interaction.selectedFolderIds.value = state.selectableFolderIds },
-        onClearSelection = { interaction.selectedFolderIds.value = emptySet() },
-        onOptionsClick = { folder ->
-            interaction.selectedFolderIds.value = emptySet()
-            actions.onFolderOptionsClick(folder)
-        }
-    )
+    folderHubSelectionBar(state, actions)
     if (state.showFolderUtilityHeader) {
         folderUtilityHeaderSection(
             isSearchActive = state.isSearchActive,
             activeQuickFilter = filters.activeQuickFilter,
             showFilters = filters.showFilters,
-            searchRowVisible = search.isActive ||
-                interaction.searchExpanded.value ||
-                search.query.isNotBlank(),
-            searchQuery = search.query,
-            searchOpenRequestVersion = search.openRequestVersion,
             onResetFilters = actions.onResetFolderFilters,
             onCreateFolderClick = {
                 interaction.showCreateFolderSheet.value = true
-            },
-            onSearchQueryChange = actions.onSearchQueryChange,
-            onSearchClose = { interaction.closeSearch(actions.onSearchQueryChange) },
-            onSearchFieldFocusChanged = { interaction.searchFieldFocused.value = it }
+            }
         )
     }
     when {
@@ -79,6 +58,37 @@ internal fun LazyListScope.folderHubSections(
         )
         else -> folderHubRootSection(state, filters, actions)
     }
+}
+
+/** The hub's search results as the search overlay lists them: selection bar, then results. */
+internal fun LazyListScope.folderHubSearchSections(
+    state: FolderHubContentState,
+    search: FolderHubSearchInput,
+    actions: FolderHubActions
+) {
+    folderHubSelectionBar(state, actions)
+    folderHubSearchResultSection(state, search, actions)
+}
+
+private fun LazyListScope.folderHubSelectionBar(
+    state: FolderHubContentState,
+    actions: FolderHubActions
+) {
+    val interaction = state.interaction
+    folderSelectionBarSection(
+        visible = interaction.isSelectionMode,
+        selectedCount = interaction.selectedFolderIds.value.size,
+        totalCount = state.selectableFolderIds.size,
+        selectedSingleFolder = interaction.selectedFolderIds.value.singleOrNull()
+            ?.let { selectedId -> state.visibleFolderItems.firstOrNull { it.folder?.id == selectedId } }
+            ?.folder,
+        onSelectAll = { interaction.selectedFolderIds.value = state.selectableFolderIds },
+        onClearSelection = { interaction.selectedFolderIds.value = emptySet() },
+        onOptionsClick = { folder ->
+            interaction.selectedFolderIds.value = emptySet()
+            actions.onFolderOptionsClick(folder)
+        }
+    )
 }
 
 private fun LazyListScope.folderHubSearchResultSection(
