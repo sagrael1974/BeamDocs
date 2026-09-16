@@ -32,11 +32,4 @@ class HomeDashboardContentTest {
     fun `view all is shown when Home omits documents from the preview`() {
         assertTrue(shouldShowViewAllDocuments(totalDocumentCount = 8, visibleDocumentCount = 7))
     }
-
-    @Test
-    fun `scroll action pill appears once Home header crosses its 16 dp threshold`() {
-        assertFalse(hasHomeHeaderPassed(0, firstVisibleItemScrollOffset = 15, thresholdPx = 16f))
-        assertTrue(hasHomeHeaderPassed(0, firstVisibleItemScrollOffset = 16, thresholdPx = 16f))
-        assertTrue(hasHomeHeaderPassed(1, firstVisibleItemScrollOffset = 0, thresholdPx = 16f))
-    }
 }

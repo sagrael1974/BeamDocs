@@ -13,8 +13,7 @@ internal fun LazyListScope.homeDashboardItems(
     data: HomeDashboardData,
     search: InlineSearchBinding,
     callbacks: HomeDashboardCallbacks,
-    importAction: DocumentsImportAction,
-    showHeaderActions: Boolean
+    importAction: DocumentsImportAction
 ) {
     val recent = data.recentDocuments()
     item(key = "home-top-bar") {
@@ -22,8 +21,7 @@ internal fun LazyListScope.homeDashboardItems(
             data = data,
             search = search,
             callbacks = callbacks,
-            importAction = importAction,
-            showActions = showHeaderActions
+            importAction = importAction
         )
     }
     item(key = "home-inline-search") {

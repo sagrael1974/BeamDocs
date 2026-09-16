@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -7,8 +8,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -30,7 +33,8 @@ internal fun HomeTopBar(
     onSearchClick: () -> Unit,
     selectionCount: Int = 0,
     onClearSelection: () -> Unit = {},
-    showActions: Boolean = true,
+    /** Actions drawn by a pinned overlay; the header only reserves their space. */
+    pinnedActions: List<TopActionPillAction>? = null,
     showImportAction: Boolean = false,
     importPdfEnabled: Boolean = true,
     onImportPdfClick: () -> Unit = {}
@@ -53,48 +57,53 @@ internal fun HomeTopBar(
         modifier = Modifier.semantics {
             if (selectionActive) liveRegion = LiveRegionMode.Polite
         },
-        action = if (selectionActive || showActions) {
-            {
-                Row {
-                    if (selectionActive) {
-                        IconButton(
-                            onClick = onClearSelection,
-                            modifier = Modifier.size(BeamUi.minTouchTarget)
-                        ) {
-                            Icon(
-                                imageVector = BeamIcons.Close,
-                                contentDescription = stringResource(R.string.cd_clear_selection)
-                            )
-                        }
-                    } else {
-                        TopActionPill(
-                            actions = buildList {
-                                if (showImportAction) {
-                                    add(
-                                        TopActionPillAction(
-                                            icon = BeamIcons.Import,
-                                            contentDescription = stringResource(R.string.import_pdf),
-                                            enabled = importPdfEnabled,
-                                            onClick = onImportPdfClick
-                                        )
-                                    )
-                                }
+        action = {
+            Row {
+                if (selectionActive) {
+                    IconButton(
+                        onClick = onClearSelection,
+                        modifier = Modifier.size(BeamUi.minTouchTarget)
+                    ) {
+                        Icon(
+                            imageVector = BeamIcons.Close,
+                            contentDescription = stringResource(R.string.cd_clear_selection)
+                        )
+                    }
+                } else if (pinnedActions != null) {
+                    PinnedActionsPlaceholder(pinnedActions)
+                } else {
+                    TopActionPill(
+                        actions = buildList {
+                            if (showImportAction) {
                                 add(
                                     TopActionPillAction(
-                                        icon = BeamIcons.Search,
-                                        contentDescription = stringResource(R.string.search_documents_pro),
-                                        onClick = onSearchClick
+                                        icon = BeamIcons.Import,
+                                        contentDescription = stringResource(R.string.import_pdf),
+                                        enabled = importPdfEnabled,
+                                        onClick = onImportPdfClick
                                     )
                                 )
                             }
-                        )
-                    }
+                            add(
+                                TopActionPillAction(
+                                    icon = BeamIcons.Search,
+                                    contentDescription = stringResource(R.string.search_documents_pro),
+                                    onClick = onSearchClick
+                                )
+                            )
+                        }
+                    )
                 }
             }
-        } else {
-            null
         }
     )
+}
+
+@Composable
+private fun PinnedActionsPlaceholder(actions: List<TopActionPillAction>) {
+    Box(modifier = Modifier.alpha(0f).clearAndSetSemantics {}) {
+        TopActionPill(actions = actions.map { it.copy(enabled = false) })
+    }
 }
 
 @Composable
