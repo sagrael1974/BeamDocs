@@ -265,6 +265,14 @@ Rules:
   padding rather than roomy row padding. The practical outer card rhythm is
   about `92dp` (`76dp` thumbnail plus top/bottom padding), while the row content
   minimum remains `documentRowMinHeight = 76dp`.
+- **Supersedes 2026-09-16 for the pending document-list polish:** all saved-
+  document surfaces share one card contract. Its target is a 16dp card radius,
+  72dp thumbnail, 88dp minimum card height and 8dp vertical padding; thumbnails
+  retain their 10dp radius. Light cards use 1dp elevation, while dark and
+  selected cards have no shadow. These target values replace the 20dp/76dp/92dp
+  direction above only when slices 7–8 land; they do not change global shapes.
+  The target list header uses primary text, the view-all action keeps action
+  color, and the dark navigation surface target is `SurfaceDark` (`#182130`).
 - Avoid heavy shadows. Prefer tonal/elevation surfaces and subtle outlines.
 - Do not nest cards inside cards. Use sections, rows, dividers or full-width
   surfaces instead.

@@ -139,6 +139,13 @@ Current product decisions:
   documents list, not a horizontal carousel. The carousel experiment and its
   test were removed in commit `1f321d77`; reintroducing a carousel requires a
   new explicit product/design decision and matching documentation update.
+- **Supersedes 2026-09-16 for the scoped document-list/naming follow-up:** new
+  Smart Naming proposals use `issuer · type/title` without automatically added
+  dates or periods; existing documents and user-entered names are never
+  renamed. Shared saved-document cards change together on every list surface.
+  A newly saved signed copy inherits the original's persisted logical title,
+  not a technical output filename, extension or signing suffix. Delivery and
+  QA ownership: `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
 - Shared document-list drill-down uses the enum-backed
   `DocumentListFilter` route input with only `all`, `recent` and `unassigned`
   accepted as route keys. Entering `documents/list/{filter}` resets the shared
