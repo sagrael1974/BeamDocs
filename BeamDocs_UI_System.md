@@ -205,6 +205,10 @@ Rules:
   **Supersedes 2026-09-17 for the Start list header (plan slice 7):**
   `Letzte Dokumente` passes `textPrimary`; its view-all action keeps the
   action color.
+  **Supersedes the 170 % stacking threshold as the only rule (2026-09-17):**
+  the title and its action share one row only when both fit at their
+  single-line widths; otherwise the action moves below the title, which may
+  wrap to two lines and ends with an ellipsis rather than a silent cut.
 - `BeamSubsectionHeader` is reserved for quieter groups inside a screen section
   and uses `BeamType.subsectionHeader` (16sp/600/22sp) with `textSub`/
   `onSurfaceVariant`. Keep the caller-owned spacing and touch target unchanged.

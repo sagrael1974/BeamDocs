@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -44,7 +45,38 @@ fun BeamSectionHeader(
             width = maxWidth,
             fontScale = LocalDensity.current.fontScale
         )
-        val shouldStack = actionText != null && policy.useLargeTextRows
+        val action = actionText?.takeIf { onActionClick != null }
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val titleWidthPx = measurer.measure(
+            text = title,
+            style = titleStyle.merge(TextStyle(fontWeight = titleFontWeight)),
+            maxLines = 1,
+            softWrap = false
+        ).size.width
+        val actionWidthPx = if (action == null) {
+            0
+        } else {
+            val labelWidthPx = measurer.measure(
+                text = action,
+                style = BeamType.buttonLabel,
+                maxLines = 1,
+                softWrap = false
+            ).size.width
+            with(density) {
+                val chevronPx = if (showActionChevron) (BeamUi.space4 + BeamUi.iconSm).roundToPx() else 0
+                maxOf(
+                    labelWidthPx + chevronPx + (BeamUi.space8 * 2).roundToPx(),
+                    BeamUi.minTouchTarget.roundToPx()
+                )
+            }
+        }
+        val fitsOneRow = sectionHeaderFitsOneRow(
+            titleWidthPx = titleWidthPx,
+            actionWidthPx = actionWidthPx,
+            availableWidthPx = constraints.maxWidth
+        )
+        val shouldStack = (action != null && policy.useLargeTextRows) || !fitsOneRow
 
         if (shouldStack) {
             Column(
@@ -53,7 +85,8 @@ fun BeamSectionHeader(
             ) {
                 BeamSectionTitle(
                     title = title,
-                    maxLines = policy.titleMaxLines,
+                    // The title moved to its own line because it did not fit, so it may wrap once.
+                    maxLines = policy.titleMaxLines.coerceAtLeast(2),
                     style = titleStyle,
                     color = titleColor,
                     fontWeight = titleFontWeight
@@ -104,9 +137,19 @@ private fun BeamSectionTitle(
         fontWeight = fontWeight,
         color = color,
         maxLines = maxLines,
-        overflow = TextOverflow.Clip
+        overflow = TextOverflow.Ellipsis
     )
 }
+
+/**
+ * Title and action share one row only when both fit at their single-line widths; otherwise the
+ * header stacks them, so the title is never cut to its first word beside the action.
+ */
+internal fun sectionHeaderFitsOneRow(
+    titleWidthPx: Int,
+    actionWidthPx: Int,
+    availableWidthPx: Int
+): Boolean = titleWidthPx + actionWidthPx <= availableWidthPx
 
 @Composable
 private fun BeamSectionAction(

@@ -56,6 +56,9 @@ Kandydaci na osobne slice'y; żaden nie pochodzi ze slice'ów 7–8 ani 12.
    wynik → Wstecz; ponowne wejście czyste; obrót) zaliczone.
 2. Przy 320 dp i skali 1,3 `BeamSectionHeader` obcina „Ostatnio dodane” do
    „Ostatnio” bez wielokropka: tytuł i akcja stają się kolumną dopiero od 1,7.
+   **Zrobione (2026-09-17, `codex/section-header-title-fit`):** nagłówek
+   mierzy tytuł i akcję i układa je w kolumnę, gdy nie mieszczą się w jednym
+   wierszu. QA na A065 (skala 1,3, gęstość 540): Start i Foldery zaliczone.
 3. Przy 320 dp i skali 1,3 nazwy kart kończą się wielokropkiem po 2 liniach
    (zgodnie z regułą < 1,5); do decyzji, czy limit 3 linie od 1,3.
 4. Dolna nawigacja w układzie 2×2: prostokątne podświetlenie zaznaczonej
