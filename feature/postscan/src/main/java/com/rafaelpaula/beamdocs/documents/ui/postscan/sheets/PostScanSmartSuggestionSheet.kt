@@ -49,6 +49,9 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartFo
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetFolderInput
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartSheetFolderResult
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartSheetInitialFolderOption
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,13 +66,15 @@ internal fun PostScanSmartSuggestionSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val palette = BeamColors.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val initialFolderOption = remember(proposedFolderName, input.selectedFolderId) {
-        when {
-            input.selectedFolderId != null ->
-                PostScanSmartFolderOption.Existing(input.selectedFolderId)
-            else -> PostScanSmartFolderOption.NoFolder
-        }
+    val folderInput = remember(proposedFolderName, folders, input.selectedFolderId, input.explicitNoFolder) {
+        PostScanSmartSheetFolderInput(
+            proposedFolderName = proposedFolderName,
+            folders = folders,
+            selectedFolderId = input.selectedFolderId,
+            explicitNoFolder = input.explicitNoFolder
+        )
     }
+    val initialFolderOption = remember(folderInput) { postScanSmartSheetInitialFolderOption(folderInput) }
     // Slice 4: the field is never empty when the document has a name. Falls back to
     // the current draft when there is no suggested name.
     val initialDraftName = remember(suggestedName, input.currentName) {
@@ -84,24 +89,11 @@ internal fun PostScanSmartSuggestionSheet(
             selectedFolderOption == PostScanSmartFolderOption.NoFolder
         )
     val confirm = {
-        val resolvedFolderId = when (val opt = selectedFolderOption) {
-            is PostScanSmartFolderOption.Existing -> opt.folderId
-            PostScanSmartFolderOption.NoFolder,
-            PostScanSmartFolderOption.Proposed -> null
-        }
         val nameEdited = draftName.trim() != initialDraftName.trim()
-        val folderDecision = when {
-            selectedFolderOption == initialFolderOption -> PostScanSheetDecision.None
-            selectedFolderOption == PostScanSmartFolderOption.Proposed -> PostScanSheetDecision.Confirmed
-            else -> PostScanSheetDecision.Corrected
-        }
         actions.onConfirm(
             draftName.trim(),
-            resolvedFolderId,
             if (nameEdited) PostScanSheetDecision.Corrected else PostScanSheetDecision.Confirmed,
-            folderDecision,
-            selectedFolderOption == PostScanSmartFolderOption.Proposed &&
-                input.canCreateProposedFolder
+            postScanSmartSheetFolderResult(folderInput, selectedFolderOption)
         )
     }
     val listItemColors = ListItemDefaults.colors(
@@ -141,8 +133,9 @@ internal fun PostScanSmartSuggestionSheet(
             )
 
             SmartSheetFolderOptions(
-                proposedFolderName = proposedFolderName,
-                folders = folders,
+                proposedFolderName = folderInput.proposal,
+                // The existing folder a proposal names is listed once, as the proposal.
+                folders = folders.filter { it.id != folderInput.proposedExistingFolderId },
                 selectedOption = selectedFolderOption,
                 onSelect = { selectedFolderOption = it },
                 enabled = !isAnalyzing,

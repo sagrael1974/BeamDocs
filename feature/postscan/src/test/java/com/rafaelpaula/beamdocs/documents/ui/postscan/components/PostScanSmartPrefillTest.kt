@@ -90,8 +90,21 @@ class PostScanSmartPrefillTest {
             .substringBefore("onCreateFolderClick")
 
         assertTrue(pickerBlock.contains("draft.selectedFolderId = folderId"))
-        assertFalse(pickerBlock.contains("draft.smartSuggestionState"))
+        // The picker may record an explicit `Brak folderu`, but only through the
+        // folder-pick rule, which never dismisses the review.
+        assertTrue(pickerBlock.contains("draft.smartSuggestionState = postScanSmartStateAfterFolderPick("))
+        assertFalse(pickerBlock.contains("PostScanSmartSuggestionState.Dismissed"))
         assertFalse(pickerBlock.contains("draft.smartNameDecision"))
+        PostScanSmartSuggestionState.entries
+            .filter { it != PostScanSmartSuggestionState.Dismissed }
+            .forEach { state ->
+                listOf(null, 7L).forEach { folderId ->
+                    assertNotEquals(
+                        PostScanSmartSuggestionState.Dismissed,
+                        postScanSmartStateAfterFolderPick(state, folderId, hasFolderProposal = true)
+                    )
+                }
+            }
     }
 
     @Test

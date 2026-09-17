@@ -624,6 +624,16 @@ When full OCR is still pending, a high-confidence pre-save header category may
 record the user's explicit folder choice in category preference memory. It does
 not stand in for issuer-specific correction memory.
 
+- **Supersedes 2026-09-17 (plan slice 11, Rafael):** the PostScanReview Smart
+  sheet opens with the proposed folder selected when the document has no folder
+  and the user has not chosen `Brak folderu` in this review. `Zastosuj` is the
+  explicit confirmation: a proposal whose name matches an existing folder
+  (trimmed, ignoring case) selects that folder and the sheet lists it only once;
+  a proposal with no matching folder is created on `Zastosuj`. Choosing
+  `Brak folderu` in the sheet or the folder picker is an explicit choice: the
+  Folder row stops showing the proposal and the sheet reopens on `Brak folderu`.
+  Save still never creates a folder.
+
 Pre-save header suggestions are provisional. Full OCR may replace a pre-save
 auto-filled name or proposed folder when the user has not edited that field
 manually. Explicit user choices stay authoritative: a typed title, an accepted

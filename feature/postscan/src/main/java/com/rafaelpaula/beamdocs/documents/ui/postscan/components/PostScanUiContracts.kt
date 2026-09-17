@@ -33,9 +33,9 @@ data class PostScanFolderOverlayActions(
 data class PostScanSmartSheetInput(
     val suggestedName: String?,
     val proposedFolderName: String?,
-    val canCreateProposedFolder: Boolean,
     val currentName: String,
     val selectedFolderId: Long?,
+    val explicitNoFolder: Boolean,
     val isAnalyzing: Boolean
 )
 
@@ -44,13 +44,11 @@ data class PostScanSmartSheetInput(
  * fingerprint) and dismiss carries none, which is why they are separate entries
  * and not one "closed" callback.
  */
-data class PostScanSmartSheetActions(
+internal data class PostScanSmartSheetActions(
     val onConfirm: (
         name: String,
-        folderId: Long?,
         nameDecision: PostScanSheetDecision,
-        folderDecision: PostScanSheetDecision,
-        createProposedFolder: Boolean
+        folder: PostScanSmartSheetFolderResult
     ) -> Unit,
     val onReject: () -> Unit,
     val onDismiss: () -> Unit
