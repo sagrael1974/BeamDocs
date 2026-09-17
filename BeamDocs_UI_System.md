@@ -283,6 +283,15 @@ Rules:
 - The Start list header (`Letzte Dokumente`) uses primary text, its view-all
   action keeps the action color, and the bottom navigation pill sits on opaque
   `palette.surface` in both themes (`SurfaceDark`, `#182130`, in dark mode).
+- **Bottom navigation pill (landed 2026-09-17; supersedes the unconditional
+  capsule):** the destination pill is a capsule (`RoundedCornerShape(percent =
+  50)`) only while `beamLabelledBarLayoutFor` keeps every destination on one
+  row. From two rows on, half of the taller pill is a much wider arc than the
+  items' own `bottomNavNestedCornerRadius`, and because the pill clips its
+  content that arc cut across the corner destinations' rectangular selection
+  highlight. Multi-row pills use `BeamUi.bottomNavShellRadius` instead. A
+  container that clips a highlighted child must keep the child's rounded corner
+  inside its own arc.
 - Avoid heavy shadows. Prefer tonal/elevation surfaces and subtle outlines.
 - Do not nest cards inside cards. Use sections, rows, dividers or full-width
   surfaces instead.

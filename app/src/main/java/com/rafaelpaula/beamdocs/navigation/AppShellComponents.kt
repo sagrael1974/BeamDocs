@@ -182,27 +182,29 @@ private fun BottomNavPill(
             }
         }
     }
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .background(palette.surface)
-            .border(
-                BorderStroke(
-                    BeamUi.borderHairline,
-                    palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.72f)
-                ),
-                RoundedCornerShape(percent = 50)
-            )
-            .padding(horizontal = BeamUi.space4),
-        contentAlignment = Alignment.Center
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth()
     ) {
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth()
+        val layout = beamLabelledBarLayoutFor(
+            barInnerWidth = maxWidth - BeamUi.space4 * 2,
+            labelWidths = navLabelWidths
+        )
+        val pillShape = bottomNavPillShape(layout)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(pillShape)
+                .background(palette.surface)
+                .border(
+                    BorderStroke(
+                        BeamUi.borderHairline,
+                        palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.72f)
+                    ),
+                    pillShape
+                )
+                .padding(horizontal = BeamUi.space4),
+            contentAlignment = Alignment.Center
         ) {
-            val layout = beamLabelledBarLayoutFor(
-                barInnerWidth = maxWidth,
-                labelWidths = navLabelWidths
-            )
             BottomNavDestinationGrid(
                 layout = layout,
                 selectedDestination = selectedDestination,
@@ -454,6 +456,19 @@ private fun BeamDocsCenterScanAction(
         }
     }
 }
+
+/**
+ * The destination pill is a capsule only while every destination sits on one
+ * row. From two rows on, half of the taller pill is a far wider arc than the
+ * corner items' own radius, and it cuts across their rectangular selection
+ * highlight, so the multi-row pill uses the bottom shell radius instead.
+ */
+internal fun bottomNavPillShape(layout: BeamLabelledBarLayout): RoundedCornerShape =
+    if (layout == BeamLabelledBarLayout.SingleRow) {
+        RoundedCornerShape(percent = 50)
+    } else {
+        RoundedCornerShape(BeamUi.bottomNavShellRadius)
+    }
 
 private fun bottomNavItemPressShape(
     isFirst: Boolean,
