@@ -66,12 +66,12 @@ internal fun DocumentCardHeadline(
 
 /**
  * How many lines a name may take before it ends in an ellipsis: two at the standard text size,
- * three from 150 % and four from 200 %. No line is reserved, so a short name leaves no gap under
+ * three from 130 % and four from 200 %. No line is reserved, so a short name leaves no gap under
  * it. The full name stays in the information sheet and in semantics; the text is never shrunk.
  */
 internal fun documentCardTitleMaxLines(fontScale: Float): Int = when {
     fontScale >= 2f -> 4
-    fontScale >= 1.5f -> 3
+    fontScale >= 1.3f -> 3
     else -> 2
 }
 

@@ -860,7 +860,9 @@ Ulubione:
   stay words in chips outside the thumbnail. The badge takes no width from the
   name, and `documentCardStarPlacement` is gone. The card has two columns: the
   thumbnail, and one text column holding the name (no reserved second line; 2 /
-  3 at 150 % / 4 at 200 % lines, then an ellipsis), the folder + page line
+  3 at 150 % / 4 at 200 % lines, then an ellipsis;
+  **supersedes 2026-09-17:** three lines already from 130 %, because a 320 dp
+  phone at 130 % cut most real names after two), the folder + page line
   `space4` under it and the status chips `space8` under that. Nothing but the
   thumbnail sits under the thumbnail. The 48 dp menu slot is centred on the
   thumbnail (`documentCardMenuTopInset`), not on the card, so it stays on one

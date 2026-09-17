@@ -53,9 +53,10 @@ class DocumentCardTest {
     }
 
     @Test
-    fun `the name may take two lines, three at 150 percent and four at 200 percent`() {
+    fun `the name may take two lines, three from 130 percent and four at 200 percent`() {
         assertEquals(2, documentCardTitleMaxLines(fontScale = 1f))
-        assertEquals(2, documentCardTitleMaxLines(fontScale = 1.3f))
+        assertEquals(2, documentCardTitleMaxLines(fontScale = 1.15f))
+        assertEquals(3, documentCardTitleMaxLines(fontScale = 1.3f))
         assertEquals(3, documentCardTitleMaxLines(fontScale = 1.5f))
         assertEquals(3, documentCardTitleMaxLines(fontScale = 1.7f))
         assertEquals(4, documentCardTitleMaxLines(fontScale = 2f))
