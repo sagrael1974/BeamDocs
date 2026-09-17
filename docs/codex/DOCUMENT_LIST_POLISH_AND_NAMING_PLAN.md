@@ -48,6 +48,12 @@ Kandydaci na osobne slice'y; żaden nie pochodzi ze slice'ów 7–8 ani 12.
 
 1. Wstecz z dokumentu otwartego z wyników zostawia wyszukiwanie otwarte, ale
    z pustym polem i bez wyników; App_Flow nie opisuje tego przypadku.
+   **Zrobione (2026-09-17, `codex/search-query-survives-detail`):** wspólny
+   stan list czyści się tylko przy wejściu na inny ekran listy; powrót
+   z Detail i obrót zachowują tekst, wyniki, filtry i zaznaczenie, a pasek
+   wyszukiwania listy zagnieżdżonej zostaje otwarty. QA na A065 (Start →
+   wynik → Wstecz; zamknięcie i ponowne otwarcie; „Zobacz wszystkie” →
+   wynik → Wstecz; ponowne wejście czyste; obrót) zaliczone.
 2. Przy 320 dp i skali 1,3 `BeamSectionHeader` obcina „Ostatnio dodane” do
    „Ostatnio” bez wielokropka: tytuł i akcja stają się kolumną dopiero od 1,7.
 3. Przy 320 dp i skali 1,3 nazwy kart kończą się wielokropkiem po 2 liniach
