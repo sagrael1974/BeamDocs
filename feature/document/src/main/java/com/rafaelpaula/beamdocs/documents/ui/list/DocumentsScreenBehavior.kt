@@ -21,12 +21,6 @@ internal fun DocumentsScreenEffects(
         }
     }
 
-    LaunchedEffect(binding.filters.documentListFilter) {
-        if (binding.filters.documentListFilter != null) {
-            state.isSearchMode = false
-        }
-    }
-
     LaunchedEffect(modes.showHomeEmptyWelcome) {
         onHomeEmptyChanged(modes.showHomeEmptyWelcome)
     }

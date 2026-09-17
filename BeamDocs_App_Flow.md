@@ -257,8 +257,8 @@ Start is the scanner hub and first screen:
   another of these surfaces owned it last: switching tabs or opening a nested
   list still resets. Coming back from a screen opened above the surface, such
   as Detail, Settings or Reminders, keeps the query, its results, the filters
-  and the selection, just as a rotation does, so an open search overlay still
-  shows what was typed.
+  and the selection, just as a rotation does, so an open search overlay or a
+  nested list's search bar still shows what was typed.
 
 ### Settings
 
