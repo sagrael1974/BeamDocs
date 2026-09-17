@@ -35,7 +35,7 @@ internal class DocumentsScreenState(
     var showSortDialog by mutableStateOf(false)
     var showFolderFilterSheet by mutableStateOf(false)
     var moveRequest by mutableStateOf<MoveRequest?>(null)
-    var isSearchMode by mutableStateOf(false)
+    var isSearchMode by searchStates.listSearchMode
     var folderFilterActionAvailable by mutableStateOf(false)
 
     var homeSearch by searchStates.home
@@ -139,11 +139,15 @@ internal data class InlineSearchState(
     }
 }
 
-/** The saved field state of the three overlay searches. */
+/**
+ * The saved field state of the three overlay searches and of a nested list's search bar, which
+ * stays open, like its query, after a rotation or a return from Detail.
+ */
 internal class DocumentsSearchStates(
     val home: MutableState<InlineSearchState>,
     val favorites: MutableState<InlineSearchState>,
-    val folders: MutableState<InlineSearchState>
+    val folders: MutableState<InlineSearchState>,
+    val listSearchMode: MutableState<Boolean>
 )
 
 @Composable
@@ -153,7 +157,8 @@ internal fun rememberDocumentsScreenState(): DocumentsScreenState {
     val searchStates = DocumentsSearchStates(
         home = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
         favorites = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
-        folders = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) }
+        folders = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
+        listSearchMode = rememberSaveable { mutableStateOf(false) }
     )
     return remember {
         DocumentsScreenState(
