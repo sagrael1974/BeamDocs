@@ -154,6 +154,12 @@ Current product decisions:
   (`PreSaveHeaderNamePolicy`) when it names the same type and is privacy-HIGH,
   otherwise only the type label. Stored names and `Scan <date>` display names
   of scans/imports are unchanged.
+  Issuer validation 2026-09-17 (slice 5): both issuer extractors
+  (`IssuerExtractor`, `IssuerFieldExtractor`) call the single
+  `IssuerValueGuard`, which rejects PL/DE/EN payment-term lines (for example
+  `Termin płatności`, `Zahlbar innerhalb`, `Payment terms: net 30`) on word
+  boundaries, so the next-ranked candidate wins. The due-date detector keeps
+  its own phrase list; naming vocabulary does not move reminder suggestions.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field

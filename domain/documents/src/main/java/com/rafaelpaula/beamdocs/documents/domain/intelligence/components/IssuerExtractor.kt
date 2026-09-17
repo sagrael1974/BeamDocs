@@ -39,6 +39,7 @@ class IssuerExtractor @Inject constructor() {
             .mapNotNull { line ->
                 val candidate = sanitizeIssuerCandidate(line.raw)
                     ?.takeUnless(ReceiptQualityGuards::isBlockedReceiptIssuer)
+                    ?.takeUnless(IssuerValueGuard::isPaymentTerm)
                     ?: return@mapNotNull null
                 IssuerCandidate(line = line, value = candidate)
             }
@@ -68,7 +69,7 @@ class IssuerExtractor @Inject constructor() {
     private fun extractPracticeIssuer(text: OcrDocumentText): String? =
         text.rawLines
             .take(MAX_HEADER_LINES)
-            .firstOrNull { PRACTICE_KEYWORD.containsMatchIn(it) }
+            .firstOrNull { PRACTICE_KEYWORD.containsMatchIn(it) && !IssuerValueGuard.isPaymentTerm(it) }
             ?.replace(SENDER_LINE_PREFIX, "")
             ?.replace(Regex("\\s+"), " ")
             ?.trim()
@@ -78,6 +79,7 @@ class IssuerExtractor @Inject constructor() {
         val serviceCompanyPattern = Regex("(?i)\\b(?:firma\\s+)?(?:us[lł]?ugowa|usugowa)\\s+(.+)$")
 
         return text.rawLines.take(8).firstNotNullOfOrNull { rawLine ->
+            if (IssuerValueGuard.isPaymentTerm(rawLine)) return@firstNotNullOfOrNull null
             val suffix = serviceCompanyPattern.find(rawLine)?.groupValues?.getOrNull(1)
                 ?: return@firstNotNullOfOrNull null
             val nameTokens = suffix

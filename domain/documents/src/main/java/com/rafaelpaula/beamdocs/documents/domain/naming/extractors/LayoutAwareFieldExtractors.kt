@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.domain.naming.extractors
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.IssuerValueGuard
 import com.rafaelpaula.beamdocs.documents.domain.naming.FieldCandidate
 import com.rafaelpaula.beamdocs.documents.domain.naming.ForbiddenNameCategory
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
@@ -325,6 +326,7 @@ private fun isIssuerNoise(value: String): Boolean {
     if (normalized.contains("redacted")) return true
     if (normalized.contains("@") || normalized.contains("iban")) return true
     if (ISSUER_NOISE.any { normalized.contains(it) }) return true
+    if (IssuerValueGuard.isPaymentTerm(value)) return true
     val digits = value.count(Char::isDigit)
     return digits > value.length / 3
 }
