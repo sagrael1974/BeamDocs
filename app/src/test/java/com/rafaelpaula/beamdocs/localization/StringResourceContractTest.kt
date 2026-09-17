@@ -86,9 +86,10 @@ class StringResourceContractTest {
     fun theGateActuallyReadsResources() {
         val modules = ResourceInventory.modules()
 
+        // Named, not counted: a module may legitimately drop its last string (:data:signatures did).
         assertTrue(
-            "The gate found no resource modules; the repository walk is broken, not the resources.",
-            modules.size >= 3,
+            "The gate did not find the app and core:ui resources; the repository walk is broken, not the resources.",
+            modules.map { module -> module.name }.containsAll(listOf("app", "core:ui")),
         )
         modules.forEach { module ->
             assertTrue(

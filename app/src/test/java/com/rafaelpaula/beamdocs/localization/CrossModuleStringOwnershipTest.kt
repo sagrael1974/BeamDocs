@@ -80,7 +80,7 @@ class CrossModuleStringOwnershipTest {
             listOf(
                 module("app", setOf(shared, ownOnly)),
                 module("core:ui", setOf(shared)),
-                module("data:signatures", setOf(ResourceKey("string", "signed_copy_file_name"))),
+                module("data:backup", setOf(ResourceKey("string", "backup_only_key"))),
             )
         )
 

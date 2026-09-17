@@ -33,7 +33,7 @@ podpisywania PDF, limitów ani istniejących nazw użytkownika.
 | 3 | Przypięty pasek Importuj/Wyszukaj w pozycji spoczynkowej nagłówka; nagłówek tylko rezerwuje miejsce, więc przewijanie nie podmienia kopii (zastępuje próg 16 dp, który dawał przeskok). | Zrobiony |
 | 4 | Domenowe krótkie propozycje OCR bez dat, limit 50 znaków, Unicode i ochrona nazw ręcznych. Tytuł/typ nie jest skracany; wystawca oddaje końcowe całe słowa; za długi tytuł zastępuje etykieta typu; propozycja przed zapisem bierze decyzję domenową. | Zrobiony |
 | 5 | Jedna walidacja wystawcy odrzucająca warunki płatności PL/DE/EN (`IssuerValueGuard` w obu ekstraktorach wystawcy; słownik terminów bez zmian). | Zrobiony |
-| 6 | Podpisana kopia dziedziczy nazwę logiczną bez końcowego `.pdf`/`.bdpdf`, bez dopisku podpisania. | Otwarty |
+| 6 | Podpisana kopia dziedziczy nazwę logiczną bez końcowego `.pdf`/`.bdpdf`, bez dopisku podpisania. Pisownia oryginału (podkreślenia, odstępy, wielkość liter) bez zmian; nazwa pliku fizycznego nie jest tytułem. | Zrobiony; QA urządzenia w slice'u 9 |
 | 7 | Wspólne karty: róg 16 dp, jasny cień 1 dp, hierarchia kolorów i `SurfaceDark` dla nawigacji. | Otwarty |
 | 8 | Wspólne tokeny: miniatura 72 dp, minimalna karta 88 dp; bez przycinania przy dużym tekście. | Otwarty |
 | 3a | Pełnoekranowe wyszukiwanie: wspólny `SearchOverlay` dla Startu, Ulubionych i Folderów; dolna nawigacja chowa się na czas wyszukiwania; zakres wyszukiwania każdej zakładki bez zmian. | Zrobiony; QA urządzenia w slice'u 9 |

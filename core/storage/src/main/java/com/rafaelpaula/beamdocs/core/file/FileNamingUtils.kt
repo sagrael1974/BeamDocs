@@ -18,6 +18,7 @@ object FileNamingUtils {
     private val unsafeFileNameChars = Regex("[\\\\/\\p{Cntrl}]+")
     private val repeatedDots = Regex("\\.{2,}")
     private val whitespace = Regex("\\s+")
+    private val storedPdfExtension = Regex("\\.(?:bd)?pdf$", RegexOption.IGNORE_CASE)
 
     /**
      * Generates a timestamp-based filename.
@@ -48,6 +49,13 @@ object FileNamingUtils {
 
         return safeBaseName + PDF_EXTENSION
     }
+
+    /**
+     * Returns [fileName] without one trailing `.pdf` or `.bdpdf` (any case). Nothing else changes:
+     * a stored name keeps its underscores, spacing and casing.
+     */
+    fun removeStoredPdfExtension(fileName: String): String =
+        fileName.replace(storedPdfExtension, "")
 
     /**
      * Resolves file name collisions by appending a suffix (e.g. " (1)").

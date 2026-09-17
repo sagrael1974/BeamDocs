@@ -88,6 +88,36 @@ class SignedCopyRegistrarTest {
     }
 
     @Test
+    fun `the copy stores the original name, not the de-duplicated physical file name`() = runTest {
+        createdRow()
+
+        register(sourceFileName = "Contract.pdf")
+
+        verifyStoredName("Contract.pdf")
+    }
+
+    @Test
+    fun `the stored name keeps underscores and replaces an upper-case or bdpdf extension`() = runTest {
+        createdRow()
+
+        register(sourceFileName = "Umowa_firma  A.PDF")
+        register(sourceFileName = "Rachunek_2026.bdpdf")
+
+        verifyStoredName("Umowa_firma  A.pdf")
+        verifyStoredName("Rachunek_2026.pdf")
+    }
+
+    @Test
+    fun `signing a signed copy keeps its name without stacking a suffix`() = runTest {
+        createdRow()
+
+        // A signed copy's stored name is the original's, so its own copy inherits it unchanged.
+        register(sourceFileName = signedDocument.fileName)
+
+        verifyStoredName("Contract.pdf")
+    }
+
+    @Test
     fun `artifact commit failure deletes the stamped pdf and its thumbnail`() = runTest {
         artifactCommitter.behavior = FakeSignedCopyArtifactCommitter.Behavior.ArtifactWriteFailed
 
@@ -168,22 +198,34 @@ class SignedCopyRegistrarTest {
         verify(documentStore, never()).deleteArtifact(THUMBNAIL_PATH)
     }
 
+    private suspend fun verifyStoredName(name: String) {
+        verify(documentsRepository).saveSignedCopyWithinLimit(
+            sourceDocumentId = any(),
+            fileName = eq(name),
+            fileUri = any(),
+            thumbnailUri = anyOrNull(),
+            pageCount = any(),
+            fileSizeBytes = anyOrNull(),
+            limit = any()
+        )
+    }
+
     private suspend fun createdRow() {
         whenever(documentsRepository.saveSignedCopyWithinLimit(any(), any(), any(), anyOrNull(), any(), anyOrNull(), any()))
             .thenReturn(DocumentCreationResult.Created(SIGNED_ID))
     }
 
-    private suspend fun register(): SignedPdfOutcome = registrar.register(
+    private suspend fun register(sourceFileName: String = "Contract.pdf"): SignedPdfOutcome = registrar.register(
         sourceDocumentId = SOURCE_ID,
         stampedPdfPath = STAMPED_PATH,
-        fileName = "Contract - signed.pdf",
+        sourceFileName = sourceFileName,
         pageCount = 2,
         capacity = capacity
     )
 
     private val signedDocument = DocumentItem(
         id = SIGNED_ID,
-        fileName = "Contract - signed.pdf",
+        fileName = "Contract.pdf",
         fileUri = PDF_REF,
         thumbnailUri = THUMBNAIL_REF,
         createdAt = 1_000L,
@@ -215,8 +257,9 @@ class SignedCopyRegistrarTest {
     private companion object {
         const val SOURCE_ID = 7L
         const val SIGNED_ID = 42L
-        const val STAMPED_PATH = "plain/Contract - signed.pdf"
-        const val THUMBNAIL_PATH = "plain/Contract - signed.thumb"
+        // The store de-duplicated the physical file; that name must never become the title.
+        const val STAMPED_PATH = "plain/Contract (1).pdf"
+        const val THUMBNAIL_PATH = "plain/Contract (1).thumb"
         const val PDF_REF = "dpdf:00000000-0000-4000-8000-000000000042"
         const val THUMBNAIL_REF = "dthumb:00000000-0000-4000-8000-000000000042"
     }

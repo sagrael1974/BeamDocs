@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.signatures.data
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
@@ -21,7 +20,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.data.signatures.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldKeywords
@@ -29,7 +27,6 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -42,7 +39,6 @@ import kotlin.coroutines.resume
 
 @Singleton
 class PdfSigningRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val documentStore: SecureDocumentStore,
     private val documentsRepository: DocumentsRepository,
     private val signedCopyRegistrar: SignedCopyRegistrar,
@@ -158,7 +154,7 @@ class PdfSigningRepository @Inject constructor(
             is StampedSignature.Stamped -> signedCopyRegistrar.register(
                 sourceDocumentId = document.id,
                 stampedPdfPath = stamped.outputPath,
-                fileName = stamped.outputName,
+                sourceFileName = document.fileName,
                 pageCount = stamped.pageCount,
                 capacity = capacity
             )
@@ -201,15 +197,9 @@ class PdfSigningRepository @Inject constructor(
             ?: return StampedSignature.Failed(SignedPdfOutcome.SignatureMissing)
         val signature = BitmapFactory.decodeByteArray(signatureBytes, 0, signatureBytes.size)
             ?: return StampedSignature.Failed(SignedPdfOutcome.SignatureMissing)
-        // Localized so a German UI does not hand back "… - signed". The
-        // resource is file-name-safe by contract; the store sanitizes and
-        // de-duplicates the result anyway. Signed status itself is carried
-        // by signatureSourceDocumentId, never by this name.
-        val signedBaseName = context.getString(
-            R.string.signed_copy_file_name,
-            document.fileName.removeSuffix(PdfExtension)
-        )
-        val output = documentStore.createDocumentFile("$signedBaseName$PdfExtension")
+        // Only the physical file: the store sanitizes and de-duplicates it, so its name is not the
+        // copy's title. The registrar stores the original's name instead.
+        val output = documentStore.createDocumentFile(SignedCopyNaming.storedName(document.fileName))
 
         try {
             // Overlay preserves the text layer / size; raster is the reliable
@@ -237,7 +227,6 @@ class PdfSigningRepository @Inject constructor(
         )
         return StampedSignature.Stamped(
             outputPath = output.absolutePath,
-            outputName = output.name,
             pageCount = actualPageCount
         )
     }
@@ -245,7 +234,6 @@ class PdfSigningRepository @Inject constructor(
     private sealed interface StampedSignature {
         data class Stamped(
             val outputPath: String,
-            val outputName: String,
             val pageCount: Int
         ) : StampedSignature
 
@@ -274,9 +262,5 @@ class PdfSigningRepository @Inject constructor(
                 "duration_ms" to PrivacySafeString.count(SystemClock.elapsedRealtime() - startMs)
             )
         )
-    }
-
-    private companion object {
-        private const val PdfExtension = ".pdf"
     }
 }

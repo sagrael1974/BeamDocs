@@ -160,6 +160,17 @@ Current product decisions:
   `Termin płatności`, `Zahlbar innerhalb`, `Payment terms: net 30`) on word
   boundaries, so the next-ranked candidate wins. The due-date detector keeps
   its own phrase list; naming vocabulary does not move reminder suggestions.
+  Signed-copy name 2026-09-17 (slice 6): `SignedCopyRegistrar` stores
+  `SignedCopyNaming.storedName(original fileName)`: the original's persisted
+  name with only a trailing `.pdf`/`.bdpdf` removed
+  (`FileNamingUtils.removeStoredPdfExtension`, also used by
+  `DisplayNameFormatter`) plus `.pdf`; underscores, spacing and casing stay.
+  No signing suffix (the resource `signed_copy_file_name` is gone); the status
+  comes from `signatureSourceDocumentId`. The de-duplicated physical file name
+  is never the title. Existing copies are not renamed. Known gap: for an
+  original with a generated name the list may show a Smart title, while the
+  copy (`nameSource = USER`) shows the persisted name; matching them is a
+  separate product decision.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field
