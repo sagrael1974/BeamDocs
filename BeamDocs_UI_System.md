@@ -223,6 +223,10 @@ Rules:
 - Use `titleLarge` outside these shared headers for app bars, document titles and
   genuinely important cards.
 - Document names should generally allow two lines before ellipsizing.
+- A wrapped card name keeps its ` · ` segment separator at the end of a line,
+  never at the start of the next one: the shared card renders the space before
+  the separator as a no-break space (`documentCardTitleForDisplay`). This is
+  display only; stored names, search and exports keep the plain space.
 - **2026-09-15 PDF-list refinement (card implemented; bottom area pending):** at standard scale a saved-document
   card uses a 14/20sp semibold name, 12/16sp folder/page and signed-copy text,
   12/16sp medium due-date text, and a 13/18sp medium date-group heading. Reserve

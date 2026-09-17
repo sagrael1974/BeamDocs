@@ -68,6 +68,26 @@ class DocumentCardTest {
     }
 
     @Test
+    fun `the space before every name separator does not break`() {
+        val dot = Char(0xB7)
+        val keep = Char(0xA0)
+
+        assertEquals(
+            "Nordwind Versorgung$keep$dot Rechnung$keep$dot 2026",
+            documentCardTitleForDisplay("Nordwind Versorgung $dot Rechnung $dot 2026")
+        )
+    }
+
+    @Test
+    fun `a name without a spaced separator is shown as stored`() {
+        val dot = Char(0xB7)
+
+        assertEquals("invoice", documentCardTitleForDisplay("invoice"))
+        assertEquals("A${dot}B", documentCardTitleForDisplay("A${dot}B"))
+        assertEquals("A ${dot}B", documentCardTitleForDisplay("A ${dot}B"))
+    }
+
+    @Test
     fun `a thumbnail smaller than the menu slot gets no gap above the slot`() {
         assertEquals(0.dp, documentCardMenuTopInset(thumbnailSize = 40.dp, touchTarget = 48.dp))
         assertEquals(0.dp, documentCardMenuTopInset(thumbnailSize = 48.dp, touchTarget = 48.dp))

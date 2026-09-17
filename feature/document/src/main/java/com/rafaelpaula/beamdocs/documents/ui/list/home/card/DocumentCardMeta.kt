@@ -78,7 +78,7 @@ internal fun documentCardTitleMaxLines(fontScale: Float): Int = when {
 @Composable
 private fun DocumentCardTitle(title: String) {
     Text(
-        text = title,
+        text = documentCardTitleForDisplay(title),
         modifier = Modifier.fillMaxWidth(),
         style = BeamType.documentCardTitle,
         color = MaterialTheme.colorScheme.onSurface,
@@ -144,6 +144,17 @@ internal fun documentMetaFitsOneLine(
     measuredWidthPx: Int,
     availableWidthPx: Int
 ): Boolean = availableWidthPx > 0 && measuredWidthPx <= availableWidthPx
+
+/**
+ * The name as the card shows it: the space before each middle-dot segment separator does not
+ * break, so a wrapped name ends a line on the separator and never starts one with it. Only the
+ * rendering changes; the stored name, search and exports keep the plain space.
+ */
+internal fun documentCardTitleForDisplay(title: String): String =
+    title.replace(TITLE_SEPARATOR, TITLE_SEPARATOR_KEPT_WITH_PREVIOUS)
+
+private const val TITLE_SEPARATOR = " \u00B7 "
+private const val TITLE_SEPARATOR_KEPT_WITH_PREVIOUS = "\u00A0\u00B7 "
 
 /** Separates two metadata parts that share one line. */
 internal const val DOCUMENT_META_SEPARATOR = " \u00B7 "
