@@ -251,6 +251,14 @@ Start is the scanner hub and first screen:
   overlay and scrolls the root to the new folder. A blank query shows no
   results. Nested document lists keep their search top bar. Delivery:
   `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
+- **Supersedes the reset of shared list state on every return (Rafael,
+  2026-09-17):** Start, Ulubione, Foldery and nested document lists share one
+  query, filter and selection state. Entering one of them resets it only when
+  another of these surfaces owned it last: switching tabs or opening a nested
+  list still resets. Coming back from a screen opened above the surface, such
+  as Detail, Settings or Reminders, keeps the query, its results, the filters
+  and the selection, just as a rotation does, so an open search overlay still
+  shows what was typed.
 
 ### Settings
 

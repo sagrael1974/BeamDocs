@@ -1,22 +1,23 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
+
 /**
- * Tells a new route entry, which resets the surface's query, filters and selection, from the same
- * entry rebuilt by a configuration change such as a rotation, which keeps them. Returning to a tab
- * restores its entry too, but that surface left composition without a configuration change, so it
- * still resets.
+ * The documents surfaces share one query, filter and selection state. Entering a surface resets it
+ * only when another surface owned it last: switching tabs or opening a nested list resets, while
+ * coming back from a screen opened above the surface, such as Detail, or a rotation keeps it.
  */
 internal class RouteEntryResetGuard {
-    private var rebuiltByConfigurationChange = false
+    data class SurfaceKey(
+        val topLevelMode: DocumentsTopLevelMode,
+        val documentListFilter: DocumentListFilter?
+    )
 
-    fun onSurfaceDisposed(changingConfigurations: Boolean) {
-        rebuiltByConfigurationChange = changingConfigurations
-    }
+    private var owner: SurfaceKey? = null
 
-    /** Answers once per entry: the flag is consumed, so the next real entry resets again. */
-    fun shouldResetOnEntry(): Boolean {
-        val reset = !rebuiltByConfigurationChange
-        rebuiltByConfigurationChange = false
+    fun shouldResetOnEntry(surface: SurfaceKey): Boolean {
+        val reset = surface != owner
+        owner = surface
         return reset
     }
 }
