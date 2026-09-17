@@ -31,6 +31,7 @@ object BeamRadius {
 
 object BeamElevation {
     val none = 0.dp
+    val subtle = 1.dp
     val raised = 2.dp
     val floating = 6.dp
     val modal = 8.dp
@@ -634,7 +635,7 @@ object BeamUi {
     val thumbnailCompact = 64.dp
     val thumbnailMedium = 72.dp
     val thumbnailDetail = 120.dp // Explicitly larger for detail screen
-    val documentRowMinHeight = 76.dp
+    val documentRowMinHeight = 72.dp
     val documentChipIcon = 16.dp
     val documentMetadataItemMinHeight = 20.dp
     val compactPillPaddingVertical = 2.dp
@@ -718,8 +719,9 @@ object BeamUi {
     val listBottomActionPadding = 140.dp
     val statusChipHeight = 28.dp
     val documentCardSelectedBorderWidth = 1.5.dp
-    val documentCardShadowElevation = BeamElevation.raised
-    val documentCardThumbnailSize = 76.dp
+    val documentCardRadius = BeamRadius.lg
+    val documentCardShadowElevation = BeamElevation.subtle
+    val documentCardThumbnailSize = 72.dp
     val documentCardVerticalPadding = space8
     val documentCardOuterMinHeight =
         documentCardThumbnailSize + documentCardVerticalPadding + documentCardVerticalPadding

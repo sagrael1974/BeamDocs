@@ -76,6 +76,17 @@ class SharedSurfaceOwnershipTest {
         }
     }
 
+    /**
+     * The saved-document list shares one colour hierarchy: the bottom navigation sits on the card
+     * surface in both themes (`SurfaceDark` in dark mode), the Start list header uses primary text
+     * and only its view-all action keeps the action colour.
+     */
+    @Test
+    fun `bottom navigation and the Start list header follow the list colour hierarchy`() {
+        assertOwnerNames(BottomNavOwner, ".background(palette.surface)")
+        assertOwnerNames(RecentDocumentsHeaderOwner, "titleColor = BeamColors.current.textPrimary")
+    }
+
     private fun assertOwnerNames(ownerPath: String, vararg fragments: String) {
         val owner = repositoryRoot.resolve(ownerPath.replace("/", File.separator))
         assertTrue("The shared owner is missing: $ownerPath", owner.isFile)
@@ -115,6 +126,10 @@ class SharedSurfaceOwnershipTest {
 
         private const val FolderGroupOwner =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubGroupSurface.kt"
+        private const val BottomNavOwner =
+            "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellComponents.kt"
+        private const val RecentDocumentsHeaderOwner =
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/RecentDocumentsSection.kt"
         private const val SettingsUi = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui"
         private const val SettingsSectionOwner = "$SettingsUi/SettingsGroupedRow.kt"
         private const val SettingsProCardOwner = "$SettingsUi/SettingsProCard.kt"

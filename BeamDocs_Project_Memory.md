@@ -215,7 +215,7 @@ Current product decisions:
   name and the top-aligned menu:** the card is thumbnail (OCR top-left, favorite
   bottom-left, selection check bottom-right) + one text column (title without a
   reserved line, folder + page count, then the status chips) + the menu centred
-  on the thumbnail. A card stays 92 dp until its text column outgrows the
+  on the thumbnail. A card stays 88 dp (72 dp thumbnail, 2026-09-17 list-plan slice 8) until its text column outgrows the
   thumbnail. The shell supplies one
   Scaffold-measured bottom height, system inset included, through
   `UnderBottomShellDestination` to Start, the PDF lists, Foldery, Ulubione and

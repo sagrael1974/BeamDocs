@@ -202,6 +202,9 @@ Rules:
   sans-serif screen-title role, currently `BeamScreenTitleStyle`.
 - `BeamSectionHeader` is reserved for main in-screen sections and uses
   `BeamType.sectionHeader` (20sp/600/26sp) with the semantic `primary` color.
+  **Supersedes 2026-09-17 for the Start list header (plan slice 7):**
+  `Letzte Dokumente` passes `textPrimary`; its view-all action keeps the
+  action color.
 - `BeamSubsectionHeader` is reserved for quieter groups inside a screen section
   and uses `BeamType.subsectionHeader` (16sp/600/22sp) with `textSub`/
   `onSurfaceVariant`. Keep the caller-owned spacing and touch target unchanged.
@@ -250,7 +253,7 @@ structure without making every object look identical.
 | 8dp | Small detail | Mini chips, small handles, tight indicators. |
 | 12dp | Compact control | Text fields, tags, small option surfaces. |
 | 16dp | Rows and buttons | List rows, action rows, standard controls. |
-| 20dp | Document/content card | Document cards, important grouped surfaces. |
+| 20dp | Content card | Important grouped surfaces and dialogs; saved-document cards use 16dp. |
 | 24-28dp | Modal surface | Bottom sheets and larger modal surfaces. |
 
 Rules:
@@ -259,20 +262,19 @@ Rules:
 - Saved-document thumbnails use a visible `10dp` radius. Light mode uses the
   dedicated subtle thumbnail border token; dark mode relies on its tonal
   contrast and keeps the default thumbnail frameless.
-- Saved-document cards with title, added-date and metadata rows use a thumbnail
-  around `76dp` so the preview visually balances the three-line text block
-  without increasing the card height; pair it with compact `8dp` vertical card
-  padding rather than roomy row padding. The practical outer card rhythm is
-  about `92dp` (`76dp` thumbnail plus top/bottom padding), while the row content
-  minimum remains `documentRowMinHeight = 76dp`.
-- **Supersedes 2026-09-16 for the pending document-list polish:** all saved-
-  document surfaces share one card contract. Its target is a 16dp card radius,
-  72dp thumbnail, 88dp minimum card height and 8dp vertical padding; thumbnails
-  retain their 10dp radius. Light cards use 1dp elevation, while dark and
-  selected cards have no shadow. These target values replace the 20dp/76dp/92dp
-  direction above only when slices 7–8 land; they do not change global shapes.
-  The target list header uses primary text, the view-all action keeps action
-  color, and the dark navigation surface target is `SurfaceDark` (`#182130`).
+- **Saved-document card contract (document-list plan slices 7–8, landed
+  2026-09-17; supersedes the 20dp/76dp/92dp card of 2026-09-16):** every
+  saved-document surface renders through `PremiumContentCard` with
+  `BeamUi.documentCardRadius` (16dp), a 72dp `documentCardThumbnailSize`, 8dp
+  vertical padding and an 88dp `documentCardOuterMinHeight`. The row minimum
+  inside the card, `documentRowMinHeight`, equals the thumbnail (72dp), so the
+  card only grows when its text column outgrows the thumbnail; no fixed height
+  may clip large text. Thumbnails retain their 10dp radius. Light cards use a
+  1dp shadow (`BeamElevation.subtle`); dark and selected cards have none.
+  These tokens do not change global shapes.
+- The Start list header (`Letzte Dokumente`) uses primary text, its view-all
+  action keeps the action color, and the bottom navigation pill sits on opaque
+  `palette.surface` in both themes (`SurfaceDark`, `#182130`, in dark mode).
 - Avoid heavy shadows. Prefer tonal/elevation surfaces and subtle outlines.
 - Do not nest cards inside cards. Use sections, rows, dividers or full-width
   surfaces instead.
@@ -304,7 +306,7 @@ Rules:
 | `surfaceLowest` | `#070A0E` | Lowest depth layer. |
 | `surfaceLow` | `#0D1219` | Secondary sections and muted controls. |
 | `surface` | `#111722` | Cards, fields and search. |
-| `surfaceHigh` | `#192131` | Bottom nav, sheets and modals. |
+| `surfaceHigh` | `#192131` | Sheets and modals (bottom nav uses `surface` since slice 7). |
 | `surfaceHighest` | `#202A3B` | Strongly selected or elevated neutral surfaces. |
 | `surfaceBright` | `#263145` | Emphasized neutral surface. |
 | `textPrimary` | `#F3F6FA` | Titles and primary text. |
