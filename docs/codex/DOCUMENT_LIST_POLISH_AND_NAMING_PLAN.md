@@ -31,13 +31,15 @@ podpisywania PDF, limitów ani istniejących nazw użytkownika.
 | 1 | Geometria fade'u dolnego shella: start 12 dp nad widocznym paskiem, pełne tło 8 dp w nim; osobny pomiar obszaru i krawędzi fade'u. | Zrobiony |
 | 2 | Jeden scroll Startu: nagłówek, przypomnienie, sekcja i karty w jednej `LazyColumn`; pusty Start bez zmian. | Zrobiony |
 | 3 | Przypięty pasek Importuj/Wyszukaj w pozycji spoczynkowej nagłówka; nagłówek tylko rezerwuje miejsce, więc przewijanie nie podmienia kopii (zastępuje próg 16 dp, który dawał przeskok). | Zrobiony |
-| 4 | Domenowe krótkie propozycje OCR bez dat, limit 50 znaków, Unicode i ochrona nazw ręcznych. Tytuł/typ nie jest skracany; wystawca oddaje końcowe całe słowa; za długi tytuł zastępuje etykieta typu; propozycja przed zapisem bierze decyzję domenową. | Zrobiony |
-| 5 | Jedna walidacja wystawcy odrzucająca warunki płatności PL/DE/EN (`IssuerValueGuard` w obu ekstraktorach wystawcy; słownik terminów bez zmian). | Zrobiony |
-| 6 | Podpisana kopia dziedziczy nazwę logiczną bez końcowego `.pdf`/`.bdpdf`, bez dopisku podpisania. Pisownia oryginału (podkreślenia, odstępy, wielkość liter) bez zmian; nazwa pliku fizycznego nie jest tytułem. | Zrobiony; QA urządzenia w slice'u 9 |
+| 4 | Domenowe krótkie propozycje OCR bez dat, limit 50 znaków, Unicode i ochrona nazw ręcznych. Tytuł/typ nie jest skracany; wystawca oddaje końcowe całe słowa; za długi tytuł zastępuje etykieta typu; propozycja przed zapisem bierze decyzję domenową. | Zrobiony; QA A065 2026-09-17, `device-ok/2026-09-17-ocr-names-signed-copy` |
+| 5 | Jedna walidacja wystawcy odrzucająca warunki płatności PL/DE/EN (`IssuerValueGuard` w obu ekstraktorach wystawcy; słownik terminów bez zmian). | Zrobiony; QA A065 2026-09-17, `device-ok/2026-09-17-ocr-names-signed-copy` |
+| 6 | Podpisana kopia dziedziczy nazwę logiczną bez końcowego `.pdf`/`.bdpdf`, bez dopisku podpisania. Pisownia oryginału (podkreślenia, odstępy, wielkość liter) bez zmian; nazwa pliku fizycznego nie jest tytułem. | Zrobiony; QA A065 2026-09-17, `device-ok/2026-09-17-ocr-names-signed-copy` |
 | 7 | Wspólne karty: róg 16 dp, jasny cień 1 dp, hierarchia kolorów i `SurfaceDark` dla nawigacji. | Otwarty |
 | 8 | Wspólne tokeny: miniatura 72 dp, minimalna karta 88 dp; bez przycinania przy dużym tekście. | Otwarty |
 | 3a | Pełnoekranowe wyszukiwanie: wspólny `SearchOverlay` dla Startu, Ulubionych i Folderów; dolna nawigacja chowa się na czas wyszukiwania; zakres wyszukiwania każdej zakładki bez zmian. | Zrobiony; QA urządzenia w slice'u 9 |
 | 9 | Całościowe QA: motywy, PL/DE/EN, 100/150/200%, 360/412 dp, landscape, listy, statusy, scroll, wyszukiwanie (otwarcie z przewiniętej listy, Wstecz, obrót, zaznaczanie w wynikach, `Utwórz folder` z wyszukiwania), TalkBack i pełny flow. | Otwarty |
+| 10 | Wystawca skracany o całe słowa nie kończy się spójnikiem ani przyimkiem (np. `und`, `and`, `i`, `oraz`, `&`); domenowy test PL/DE/EN w `:domain:documents`. Znalezione w QA 2026-09-17: `Nordwind Stadtwerke Versorgung und · Rechnung`. | Otwarty |
+| 11 | Arkusz „Sprawdź propozycję” po skanie/imporcie zaznacza na starcie proponowany folder, gdy dokument nie ma jeszcze folderu ani jawnego `Brak folderu`. Proponowana nazwa równa istniejącemu folderowi wskazuje ten folder zamiast drugiego wiersza. Obszar chroniony (Smart Organization): wymaga zatwierdzenia zakresu i wpisu `supersedes` w `BeamDocs_App_Flow.md`; „Zastosuj” pozostaje jawnym potwierdzeniem. Najpierw test potwierdzający, czy wybór proponowanego istniejącego folderu zapisuje dziś `folderId = null`. | Otwarty |
 
 ## Fixture'y i baseline
 
