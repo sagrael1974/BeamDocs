@@ -20,7 +20,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
-import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentCardTitleForDisplay
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -54,13 +53,13 @@ class DocumentCardTitleWrapInstrumentedTest {
             }
         }
 
-        val shown = documentCardTitleForDisplay(Name)
         val wrappedWidths = mutableListOf<Int>()
         val offenders = mutableListOf<String>()
         for (width in MinWidth..MaxWidth step 2) {
             cardWidth = width.dp
             composeRule.waitForIdle()
-            val layout = textLayout(shown)
+            val layout = nameLayout()
+            val shown = layout.layoutInput.text.text
             if (layout.lineCount < 2) continue
             wrappedWidths += width
             (1 until layout.lineCount).forEach { line ->
@@ -73,9 +72,10 @@ class DocumentCardTitleWrapInstrumentedTest {
         assertTrue("a line starts with the separator: $offenders", offenders.isEmpty())
     }
 
-    private fun textLayout(text: String): TextLayoutResult {
+    /** Found by a word the separator fix never touches, so the check also runs on an unfixed card. */
+    private fun nameLayout(): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
-        composeRule.onNodeWithText(text, useUnmergedTree = true)
+        composeRule.onNodeWithText(NameStart, substring = true, useUnmergedTree = true)
             .fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         return layouts.single()
     }
@@ -99,7 +99,8 @@ class DocumentCardTitleWrapInstrumentedTest {
 
     private companion object {
         val Separator = Char(0xB7)
-        val Name = "Nordwind Stadtwerke Versorgung $Separator Rechnung"
+        const val NameStart = "Nordwind Stadtwerke"
+        val Name = "$NameStart Versorgung $Separator Rechnung"
         const val MinWidth = 280
         const val MaxWidth = 440
     }
