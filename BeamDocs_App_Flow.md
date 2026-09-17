@@ -617,7 +617,17 @@ banner opens the review sheet, including a folder-only proposal; it has no
 direct apply action.
 
 Folder-only Smart proposals remain visible in the Folder row and through the
-same review sheet. They never assign or create a folder implicitly. A correction
+same review sheet. They never assign or create a folder implicitly.
+
+- **Supersedes 2026-09-17 (plan slice 11, Rafael):** the PostScanReview Smart
+  sheet opens with the proposed folder selected when the document has no folder
+  and the user has not chosen `Brak folderu` in this review. `Zastosuj` is the
+  explicit confirmation: a proposal whose name matches an existing folder
+  (trimmed, ignoring case) selects that folder and the sheet lists it only once;
+  a proposal with no matching folder is created on `Zastosuj`. Choosing
+  `Brak folderu` in the sheet or the folder picker is an explicit choice: the
+  Folder row stops showing the proposal and the sheet reopens on `Brak folderu`.
+  Save still never creates a folder. A correction
 memory rule may be demoted only when that rule's folder proposal was actually
 rendered in the review; a generic overflow move is never a rejection signal.
 When full OCR is still pending, a high-confidence pre-save header category may

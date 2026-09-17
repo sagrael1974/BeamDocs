@@ -11,6 +11,16 @@ data class FolderItem(
 )
 
 /**
+ * The existing folder a proposed name points to. A proposal and a folder are the
+ * same target when their trimmed names match ignoring case, so a proposal never
+ * becomes a second folder of the same name.
+ */
+fun List<FolderItem>.findByProposedName(name: String?): FolderItem? {
+    val proposal = name?.trim()?.takeIf { it.isNotBlank() } ?: return null
+    return firstOrNull { it.name.equals(proposal, ignoreCase = true) }
+}
+
+/**
  * Filter options for the document list.
  */
 sealed class FolderFilter {

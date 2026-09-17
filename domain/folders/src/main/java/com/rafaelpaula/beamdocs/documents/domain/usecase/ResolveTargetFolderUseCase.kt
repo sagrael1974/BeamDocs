@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
+import com.rafaelpaula.beamdocs.documents.domain.model.findByProposedName
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
@@ -31,8 +32,7 @@ class ResolveTargetFolderUseCase @Inject constructor(
         val normalizedProposal = proposedName?.trim()?.takeIf { it.isNotBlank() }
         if (normalizedProposal == null && !allowCategoryAliasWhenProposalMissing) return null
         val folders = foldersRepository.getFolders().first()
-        val existing = normalizedProposal
-            ?.let { proposal -> folders.firstOrNull { it.name.equals(proposal, ignoreCase = true) } }
+        val existing = folders.findByProposedName(normalizedProposal)
             ?: folders.firstOrNull { folder ->
                 CategoryFolderAliases.matches(folderableCategory, folder.name)
             }

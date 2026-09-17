@@ -9,6 +9,8 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDe
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestionState
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.nextSmartState
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartStateAfterFolderPick
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.DiscardScanDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanFolderOverlays
 import com.rafaelpaula.beamdocs.documents.ui.postscan.sheets.PostScanSmartSuggestionSheet
@@ -39,6 +41,11 @@ internal fun PostScanReviewOverlays(
                 // particular, the normal picker must not dismiss a pending name
                 // banner before the user has accepted or rejected that name.
                 draft.selectedFolderId = folderId
+                draft.smartSuggestionState = postScanSmartStateAfterFolderPick(
+                    current = draft.smartSuggestionState,
+                    folderId = folderId,
+                    hasFolderProposal = presentation.smart.suggestion.folderName != null
+                )
                 overlays.showFolderPicker = false
             },
             onCreateFolderClick = {
@@ -88,23 +95,24 @@ private fun PostScanReviewSmartSheet(
         input = PostScanSmartSheetInput(
             suggestedName = suggestion.name,
             proposedFolderName = suggestion.folderName,
-            canCreateProposedFolder = presentation.smart.isProposedNewFolder,
             currentName = draft.name,
             selectedFolderId = draft.selectedFolderId,
+            explicitNoFolder = draft.smartSuggestionState == PostScanSmartSuggestionState.ExplicitNoFolder,
             isAnalyzing = suggestion.isAnalyzing
         ),
         folders = folders,
         actions = PostScanSmartSheetActions(
             // Apply: keep or fix. Corrected when the user edited the name or
             // folder inside the sheet.
-            onConfirm = { draftName, folderId, nameDecision, folderDecision, createProposedFolder ->
+            onConfirm = { draftName, nameDecision, folder ->
                 draft.name = draftName
-                draft.selectedFolderId = folderId
+                draft.selectedFolderId = folder.folderId
                 draft.smartNameDecision = nameDecision
-                draft.smartFolderDecision = folderDecision
-                if (createProposedFolder) {
-                    suggestion.folderName?.let(actions.onCreateFolder)
-                }
+                draft.smartFolderDecision = folder.decision
+                draft.smartSuggestionState = folder.nextSmartState(draft.smartSuggestionState)
+                // The created folder arrives through createdFolderId and is
+                // selected there.
+                folder.folderToCreate?.let(actions.onCreateFolder)
                 overlays.showSmartSuggestionSheet = false
                 runCatching { overlays.smartStripFocusRequester.requestFocus() }
             },

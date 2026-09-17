@@ -33,7 +33,6 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartSu
  */
 internal data class PostScanReviewSmart(
     val suggestion: PostScanSmartSuggestion,
-    val isProposedNewFolder: Boolean = false,
     /**
      * A high-confidence staged-header category may back the category preference
      * when the user saves before full OCR has populated the document row.
@@ -95,7 +94,6 @@ internal fun rememberPostScanReviewSmart(
     )
     return PostScanReviewSmart(
         suggestion = suggestion,
-        isProposedNewFolder = document.proposedNewFolderCategoryKey != null,
         folderLearningCategory = preSaveHeaderFolderLearningCategory(
             categoryKey = preSaveHeaderResult?.categoryKey,
             isHighConfidence = preSaveHeaderCanAutoFill,
