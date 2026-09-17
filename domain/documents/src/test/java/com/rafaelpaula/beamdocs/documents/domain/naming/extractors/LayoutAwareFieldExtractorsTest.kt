@@ -40,6 +40,19 @@ class LayoutAwareFieldExtractorsTest {
     }
 
     @Test
+    fun `issuer extractor skips a payment term header`() {
+        val candidate = IssuerFieldExtractor(privacySafetyEvaluator).extract(
+            ocrText(
+                "Zahlbar an Beam Labs GmbH innerhalb 14 Tagen",
+                "Beam Labs GmbH",
+                "Rechnung"
+            )
+        )
+
+        assertEquals("Beam Labs GmbH", candidate?.value)
+    }
+
+    @Test
     fun `issuer extractor keeps person-like issuer as medium suppression candidate`() {
         val candidate = IssuerFieldExtractor(privacySafetyEvaluator).extract(
             ocrText(
