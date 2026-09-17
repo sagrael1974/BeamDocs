@@ -74,8 +74,16 @@ Kandydaci na osobne slice'y; żaden nie pochodzi ze slice'ów 7–8 ani 12.
    układ 2×2, podświetlenie Startu zaokrąglone, żaden róg nie ucięty; tag
    `device-ok/2026-09-17-bottom-nav-pill-shape`.
 5. EN: `View All` ma wielkie litery w każdym słowie obok `Recently added`.
+   **Zrobione (2026-09-17, `codex/view-all-case-and-empty-folder-count`):**
+   wartość EN to `View all`; klucz i tłumaczenia bez zmian. Reguła zdaniowej
+   wielkości liter w `BeamDocs_UI_System.md`.
 6. Foldery: puste foldery nie mają podpisu z liczbą dokumentów, więc ich
    wiersze różnią się od pełnych.
+   **Zrobione (2026-09-17, `codex/view-all-case-and-empty-folder-count`):**
+   pusty folder dalej nie pokazuje liczby, ale rezerwuje wiersz meta (pusty
+   `Text` z `clearAndSetSemantics`), więc wysokość wiersza zgadza się z
+   folderem z licznikiem. Test `FolderRowMetaLineInstrumentedTest` (skala 2,0):
+   bez poprawki 68 dp wobec 87,5 dp. QA na A065: do zrobienia.
 7. Landscape na telefonie: nagłówek i dolny pasek zostawiają miejsce na jedną
    kartę; `Skanuj` dotyka jej prawego dolnego rogu.
 

@@ -42,7 +42,7 @@
 
     <string name="recent_documents">Recently added</string>
     <string name="all_documents">All Documents</string>
-    <string name="view_all">View All</string>
+    <string name="view_all">View all</string>
     <string name="reminders_screen_title">Reminders</string>
     <string name="reminders_empty">No saved reminders.</string>
     <string name="reminder_group_overdue">Overdue</string>
