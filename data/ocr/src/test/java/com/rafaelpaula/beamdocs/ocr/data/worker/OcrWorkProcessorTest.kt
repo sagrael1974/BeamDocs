@@ -89,7 +89,7 @@ class OcrWorkProcessorTest {
     }
 
     @Test
-    fun `process stores atomic success with normalized text and analysis`() = runTest {
+    fun `process stores atomic success with the extracted lines kept and analysis`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(
             result = OcrExtractionResult(
@@ -111,7 +111,7 @@ class OcrWorkProcessorTest {
         assertEquals(
             SuccessUpdate(
                 id = DOCUMENT_ID,
-                text = "Invoice Total 123 PLN",
+                text = "Invoice\n\nTotal 123 PLN",
                 category = "invoice",
                 suggestedName = "Acme Invoice 2026-05-26",
                 analysisType = "INVOICE",
@@ -207,6 +207,25 @@ class OcrWorkProcessorTest {
         assertNull(update.analysisConfidence)
         assertNull(update.analysisSignalFingerprint)
         assertEquals(DocumentOcrArtifactStatus.READY, update.artifact?.status)
+    }
+
+    @Test
+    fun `process stores CRLF text with its lines and one blank line between paragraphs`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Rechnung Nr. 2026-17\r\nKundennummer 4711  \r\n\r\n \r\nBetrag 12,50 EUR\r\n",
+                coverage = OcrExtractionCoverage.uniform(1, OcrPageOutcome.OCR_TEXT)
+            )
+        )
+
+        val outcome = processor(repository, extractor, FakeAnalyzer()).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertEquals(
+            "Rechnung Nr. 2026-17\nKundennummer 4711\n\nBetrag 12,50 EUR",
+            requireNotNull(repository.successUpdate).text
+        )
     }
 
     @Test
@@ -330,7 +349,7 @@ class OcrWorkProcessorTest {
             repository.statusUpdates.single()
         )
         val update = requireNotNull(repository.successUpdate)
-        assertEquals("Page one text Page three text", update.text)
+        assertEquals("Page one text\n\nPage three text", update.text)
         val artifact = requireNotNull(update.artifact)
         assertEquals(DocumentOcrArtifactStatus.READY, artifact.status)
         assertEquals("MIXED", artifact.sourceKind)

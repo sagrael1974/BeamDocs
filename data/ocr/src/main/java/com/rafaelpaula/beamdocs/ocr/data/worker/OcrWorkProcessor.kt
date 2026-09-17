@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.ocr.data.worker
 
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionCoverage
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
+import com.rafaelpaula.beamdocs.core.ocr.OcrStoredTextNormalizer
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -58,7 +59,7 @@ class OcrWorkProcessor @Inject constructor(
                 return OcrWorkOutcome.SUCCESS
             }
 
-            val normalizedText = extractionResult.text.replace(Regex("[\\s\\n\\r]+"), " ").trim()
+            val normalizedText = OcrStoredTextNormalizer.normalize(extractionResult.text)
             if (!extractionResult.hasText || normalizedText.isBlank()) {
                 return writeResultWithoutText(documentId, extractionResult.coverage)
             }
