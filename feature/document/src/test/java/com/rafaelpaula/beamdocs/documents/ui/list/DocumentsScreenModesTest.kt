@@ -24,7 +24,7 @@ class DocumentsScreenModesTest {
     }
 
     @Test
-    fun `home search hides the dashboard and keeps the inline search surface`() {
+    fun `home search keeps the dashboard under the search overlay`() {
         val modes = modesOf(
             topLevelMode = DocumentsTopLevelMode.Home,
             uiState = DocumentsUiState.Success(documents = listOf(document(id = 1L))),
@@ -32,7 +32,7 @@ class DocumentsScreenModesTest {
         )
 
         assertTrue(modes.isHomeInlineSearchActive)
-        assertFalse(modes.showHomeDashboard)
+        assertTrue(modes.showHomeDashboard)
     }
 
     @Test

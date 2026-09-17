@@ -12,16 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
 import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
-import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineDocumentSearchRow
-import kotlinx.coroutines.launch
 
-/** No documents yet: header, inline search and the welcome hero. */
+/** No documents yet: header and the welcome hero; search opens as the full-screen overlay. */
 @Composable
 internal fun HomeEmptyDashboard(
     data: HomeDashboardData,
@@ -46,7 +43,6 @@ internal fun HomeEmptyDashboard(
             selectionCount = data.selectedIds.size,
             onClearSelection = callbacks.onClearSelection
         )
-        InlineDocumentSearchRow(search = search)
         AnimatedVisibility(
             visible = heroVisible,
             modifier = Modifier.weight(1f),
@@ -70,12 +66,6 @@ internal fun HomeDocumentsDashboard(
     layout: HomeDashboardLayout,
     listState: LazyListState
 ) {
-    val scope = rememberCoroutineScope()
-    // The inline field lives under the header, so a scrolled list must return to it first.
-    val openSearch: () -> Unit = {
-        search.onOpen()
-        scope.launch { listState.animateScrollToItem(0) }
-    }
     Box(modifier = Modifier.fillMaxHeight()) {
         LazyColumn(
             state = listState,
@@ -97,7 +87,7 @@ internal fun HomeDocumentsDashboard(
             visible = data.selectedIds.isEmpty(),
             horizontalPadding = layout.horizontalPadding,
             importAction = importAction,
-            onSearchClick = openSearch
+            onSearchClick = search.onOpen
         )
     }
 }

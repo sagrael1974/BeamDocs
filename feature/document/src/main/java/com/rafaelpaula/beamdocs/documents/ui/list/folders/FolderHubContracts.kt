@@ -28,7 +28,6 @@ internal data class FolderHubSearchInput(
     val query: String,
     val uiState: FolderHubSearchUiState,
     val isActive: Boolean,
-    val openRequestVersion: Int,
     val createdFolder: FolderHubCreatedFolderEvent?,
     val tabReselectionVersion: Int
 )
@@ -46,7 +45,8 @@ internal data class FolderHubFilterInput(
 internal data class FolderHubActions(
     val onResetFolderFilters: () -> Unit,
     val onFilterActionAvailableChanged: (Boolean) -> Unit,
-    val onSearchQueryChange: (String) -> Unit,
+    /** Closes the search overlay and clears its query, as the close arrow does. */
+    val onSearchClose: () -> Unit,
     val onQuickFilterSelected: (QuickFilter?) -> Unit,
     val onDocumentListFilterSelected: (DocumentListFilter) -> Unit,
     val onViewAllRemindersClick: () -> Unit,

@@ -186,6 +186,8 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
+    internal val entryResetGuard = RouteEntryResetGuard()
+
     fun onRouteEntered(mode: DocumentsTopLevelMode, filterKey: String?) {
         telemetry.routeEntered(mode, filterKey)
     }

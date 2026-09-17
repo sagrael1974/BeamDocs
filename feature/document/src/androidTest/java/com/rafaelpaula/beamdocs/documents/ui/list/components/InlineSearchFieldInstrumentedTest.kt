@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list.components
 
 import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -10,6 +9,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
@@ -38,7 +38,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The real search field and the real Back handler, on a device, with the soft keyboard.
+ * The real search field inside the real [SearchOverlay], with the real Back handler, on a
+ * device, with the soft keyboard.
  *
  * Back is pressed until the field closes rather than a fixed number of times: while the
  * keyboard is up the IME takes a Back first, and that is the device's call, not ours.
@@ -209,9 +210,19 @@ class InlineSearchFieldInstrumentedTest {
                 query = binding.query,
                 onClose = binding.onClose
             )
-            Column {
-                InlineDocumentSearchRow(search = binding)
-            }
+            SearchOverlay(
+                visible = host.isOpen,
+                field = SearchOverlayField(
+                    query = binding.query,
+                    placeholder = stringResource(R.string.search_documents_pro),
+                    openRequestVersion = binding.state.openRequestVersion,
+                    onQueryChange = binding.onQueryChange,
+                    onFocusChanged = binding.onFocusChanged,
+                    onClose = binding.onClose
+                ),
+                selection = null,
+                horizontalPadding = BeamUi.space16
+            ) {}
         }
     }
 

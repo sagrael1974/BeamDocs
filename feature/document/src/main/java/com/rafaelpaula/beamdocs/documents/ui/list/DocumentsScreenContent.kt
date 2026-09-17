@@ -17,10 +17,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.LoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentListSurface
 import com.rafaelpaula.beamdocs.documents.ui.list.content.FavoritesRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.FoldersRootContent
-import com.rafaelpaula.beamdocs.documents.ui.list.content.FoldersRootData
+import com.rafaelpaula.beamdocs.documents.ui.list.content.foldersRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
-import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeSearchResultsContent
 
 /** Cross-fades between the loading, empty, loaded and error surfaces of the documents screen. */
 @Composable
@@ -93,14 +92,9 @@ private fun DocumentsEmptyContent(
     when {
         binding.topLevelMode == DocumentsTopLevelMode.Folders -> FoldersRootContent(
             bottomContentPadding = layout.bottomContentPadding,
-            data = FoldersRootData(
-                documents = emptyList(),
-                folders = binding.folders,
-                reminders = emptyList(),
-                isLoading = isLoading,
-                activeQuickFilter = binding.filters.quickFilter
-            ),
+            data = binding.foldersRootData(if (isLoading) DocumentsUiState.Loading else DocumentsUiState.Empty),
             search = binding.folderSearch,
+            onSearchClose = binding.folderSearchBinding(state).onClose,
             screenState = state,
             callbacks = binding.callbacks,
             onRootWithoutCustomFoldersVisibleChanged =
@@ -109,23 +103,11 @@ private fun DocumentsEmptyContent(
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
             data = DocumentListData.Empty,
             selectedIds = selectedIds,
-            search = binding.favoritesSearchBinding(state),
             filters = binding.filters,
             layout = layout,
             callbacks = binding.callbacks,
             remindersByDocumentId = emptyMap(),
             showEmptyState = binding.filters.searchQuery.isBlank()
-        )
-        binding.topLevelMode == DocumentsTopLevelMode.Home &&
-            binding.filters.searchQuery.isNotBlank() -> HomeSearchResultsContent(
-            data = DocumentListData.Empty,
-            selectedIds = selectedIds,
-            remindersByDocumentId = emptyMap(),
-            search = binding.homeSearchBinding(state),
-            filters = binding.filters,
-            layout = layout,
-            callbacks = binding.callbacks,
-            importAction = binding.importAction
         )
         binding.forceDocumentList -> DocumentListSurface(
             data = DocumentListData.Empty,
@@ -187,33 +169,17 @@ private fun DocumentsSuccessContent(
         )
         modes.showFoldersRoot -> FoldersRootContent(
             bottomContentPadding = layout.bottomContentPadding,
-            data = FoldersRootData(
-                documents = success.documents,
-                folders = binding.folders,
-                reminders = success.allReminders,
-                isLoading = false,
-                activeQuickFilter = binding.filters.quickFilter
-            ),
+            data = binding.foldersRootData(success),
             search = binding.folderSearch,
+            onSearchClose = binding.folderSearchBinding(state).onClose,
             screenState = state,
             callbacks = binding.callbacks,
             onRootWithoutCustomFoldersVisibleChanged =
                 binding.onFoldersRootWithoutCustomFoldersVisibleChanged
         )
-        modes.isHomeInlineSearchActive -> HomeSearchResultsContent(
-            data = DocumentListData(success.documents, success.listItems),
-            selectedIds = selectedIds,
-            remindersByDocumentId = remindersByDocumentId,
-            search = binding.homeSearchBinding(state),
-            filters = binding.filters,
-            layout = layout,
-            callbacks = binding.callbacks,
-            importAction = binding.importAction
-        )
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
             data = DocumentListData(success.documents, success.listItems),
             selectedIds = selectedIds,
-            search = binding.favoritesSearchBinding(state),
             filters = binding.filters,
             layout = layout,
             callbacks = binding.callbacks,
@@ -297,6 +263,22 @@ internal fun DocumentsScreenBinding.homeSearchBinding(
         onClose = {
             state.collapseHomeSearch()
             callbacks.onAction(DocumentsAction.SearchQueryChanged(""))
+        }
+    )
+
+/** Folders keep their own query holder; only the field state lives on the screen. */
+internal fun DocumentsScreenBinding.folderSearchBinding(
+    state: DocumentsScreenState
+): InlineSearchBinding =
+    InlineSearchBinding(
+        query = folderSearch.query,
+        state = state.folderSearch,
+        onOpen = state::openFolderSearch,
+        onQueryChange = folderSearch.onQueryChange,
+        onFocusChanged = state::setFolderSearchFocused,
+        onClose = {
+            state.collapseFolderSearch()
+            folderSearch.onQueryChange("")
         }
     )
 

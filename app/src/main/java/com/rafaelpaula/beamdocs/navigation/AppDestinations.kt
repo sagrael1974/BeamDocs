@@ -45,6 +45,7 @@ internal data class AppNavHostChrome(
     val onImportPdfClick: () -> Unit,
     val importPdfEnabled: Boolean,
     val onHomeEmptyChanged: (Boolean) -> Unit,
+    val onSearchOverlayChanged: (Boolean) -> Unit = {},
     val onFoldersRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit,
     val onDocumentSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     val foldersTabReselectionVersion: Int = 0

@@ -152,6 +152,24 @@ class TopLevelNavigationContractTest {
     }
 
     @Test
+    fun `bottom shell hides while a destination's full-screen search is open`() {
+        val searchState = deriveBottomShellState(
+            presentation = ShellPresentation.TopLevel,
+            selectedDestination = BottomDestination.Start,
+            documentAcquisitionInProgress = false,
+            appLockInitializing = false,
+            appLocked = false,
+            selectionModeActive = false,
+            listChromeVisible = true,
+            searchOverlayActive = true
+        )
+
+        assertFalse(searchState.visible)
+        assertFalse(searchState.scanEnabled)
+        assertNull(searchState.selectedDestination)
+    }
+
+    @Test
     fun `document list selected destination comes from origin`() {
         assertEquals(
             ShellPresentation.NestedWithShell,

@@ -146,6 +146,15 @@ Current product decisions:
   A newly saved signed copy inherits the original's persisted logical title,
   not a technical output filename, extension or signing suffix. Delivery and
   QA ownership: `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
+- **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
+  and Foldery open search as one shared full-screen overlay
+  (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field
+  inside the tab's list. Field state for all three lives in
+  `DocumentsScreenState`; queries stay where they were (`DocumentsViewModel`
+  for Start and Ulubione, `FolderHubSearchStateHolder` for Foldery), so search
+  scope is unchanged. The overlay reports its visibility to the shell, which
+  hides the bottom navigation and Scan while it is open. Behavior contract:
+  `BeamDocs_App_Flow.md`; UI pattern: `BeamDocs_UI_System.md`.
 - Shared document-list drill-down uses the enum-backed
   `DocumentListFilter` route input with only `all`, `recent` and `unassigned`
   accepted as route keys. Entering `documents/list/{filter}` resets the shared

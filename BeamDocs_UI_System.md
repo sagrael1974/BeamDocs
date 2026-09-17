@@ -1086,6 +1086,15 @@ Rules:
   owns the button row, which wraps rather than squeezing at large font scale.
   Back and a tap outside still dismiss unless the caller guards its lambda. The
   date/time pickers keep their own density-scaled container.
+- **Full-screen search overlay, 2026-09-16:** top-level search (Start,
+  Ulubione, Foldery) uses `SearchOverlay`, not a field inside the list. It is
+  an opaque `background` layer over the whole tab, header included, that takes
+  every touch and hides the tab from accessibility while open. It expands from
+  the top-end corner (fade plus a 0.92 scale, emphasized timing; fade only
+  under reduced motion). Order: status-bar inset, an optional selection header
+  (count and clear), the shared `TopLevelInlineSearchRow` with the screen's
+  horizontal padding, then the results filling the rest above the keyboard.
+  Do not add a second search field inside a top-level list.
 - **Supersedes, 2026-09-10 (Design Consistency Slice 14):** snackbars are not
   the inverse surface. `BeamSnackbarHost` puts them on `surfaceFloating` with a
   primary action, so a routine confirmation is not the loudest element on

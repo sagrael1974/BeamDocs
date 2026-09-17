@@ -24,19 +24,11 @@ internal class FolderHubInteractionState(
     val showCreateFolderSheet: MutableState<Boolean>,
     val selectedFolderIds: MutableState<Set<Long>>,
     val openSwipeFolderId: MutableState<Long?>,
-    val searchExpanded: MutableState<Boolean>,
-    val searchFieldFocused: MutableState<Boolean>,
     val highlightedFolderId: MutableState<Long?>
 ) {
     /** Folder selection is entered by selecting, and left by clearing it. */
     val isSelectionMode: Boolean
         get() = selectedFolderIds.value.isNotEmpty()
-
-    /** Closing search clears the query and collapses the field; Back and the close arrow share it. */
-    fun closeSearch(onSearchQueryChange: (String) -> Unit) {
-        onSearchQueryChange("")
-        searchExpanded.value = false
-    }
 
     fun toggleFolderSelection(folderId: Long) {
         val current = selectedFolderIds.value
@@ -53,16 +45,12 @@ private fun rememberFolderHubInteractionState(): FolderHubInteractionState {
     val showCreateFolderSheet = remember { mutableStateOf(false) }
     val selectedFolderIds = remember { mutableStateOf(emptySet<Long>()) }
     val openSwipeFolderId = remember { mutableStateOf<Long?>(null) }
-    val searchExpanded = remember { mutableStateOf(false) }
-    val searchFieldFocused = remember { mutableStateOf(false) }
     val highlightedFolderId = remember { mutableStateOf<Long?>(null) }
     return remember {
         FolderHubInteractionState(
             showCreateFolderSheet = showCreateFolderSheet,
             selectedFolderIds = selectedFolderIds,
             openSwipeFolderId = openSwipeFolderId,
-            searchExpanded = searchExpanded,
-            searchFieldFocused = searchFieldFocused,
             highlightedFolderId = highlightedFolderId
         )
     }
@@ -156,7 +144,6 @@ internal fun rememberFolderHubContentState(
             visibleDocumentItems.isEmpty(),
         showFolderUtilityHeader = shouldShowFolderRootUtilityHeader(
             isSearchActive = isSearchActive,
-            searchExpanded = interaction.searchExpanded.value,
             activeQuickFilter = filters.activeQuickFilter,
             showFilters = filters.showFilters,
             customFolderCount = customItems.size,
@@ -164,7 +151,6 @@ internal fun rememberFolderHubContentState(
         ),
         isFilterActionAvailable = shouldShowFolderFilterAction(
             isSearchActive = isSearchActive,
-            searchExpanded = interaction.searchExpanded.value,
             activeQuickFilter = filters.activeQuickFilter,
             showFilters = filters.showFilters,
             customFolderCount = customItems.size,

@@ -581,28 +581,16 @@ class FolderHubSortTest {
         assertFalse(
             shouldShowFolderFilterAction(
                 isSearchActive = false,
-                searchExpanded = false,
                 activeQuickFilter = null,
                 showFilters = emptySet(),
                 customFolderCount = 0,
                 query = ""
             )
         )
-        // Inline search open but still empty, and inline search with a query.
-        assertFalse(
-            shouldShowFolderFilterAction(
-                isSearchActive = false,
-                searchExpanded = true,
-                activeQuickFilter = null,
-                showFilters = emptySet(),
-                customFolderCount = 3,
-                query = ""
-            )
-        )
+        // Search with a query ignores folder filters.
         assertFalse(
             shouldShowFolderFilterAction(
                 isSearchActive = true,
-                searchExpanded = false,
                 activeQuickFilter = null,
                 showFilters = emptySet(),
                 customFolderCount = 3,
@@ -616,7 +604,6 @@ class FolderHubSortTest {
         assertTrue(
             shouldShowFolderFilterAction(
                 isSearchActive = false,
-                searchExpanded = false,
                 activeQuickFilter = null,
                 showFilters = emptySet(),
                 customFolderCount = 1,
@@ -627,7 +614,6 @@ class FolderHubSortTest {
         assertTrue(
             shouldShowFolderFilterAction(
                 isSearchActive = false,
-                searchExpanded = false,
                 activeQuickFilter = null,
                 showFilters = setOf(FolderHubShowFilter.EMPTY_FOLDERS),
                 customFolderCount = 0,
@@ -637,7 +623,6 @@ class FolderHubSortTest {
         assertTrue(
             shouldShowFolderFilterAction(
                 isSearchActive = false,
-                searchExpanded = false,
                 activeQuickFilter = QuickFilter.Unfiled,
                 showFilters = emptySet(),
                 customFolderCount = 0,

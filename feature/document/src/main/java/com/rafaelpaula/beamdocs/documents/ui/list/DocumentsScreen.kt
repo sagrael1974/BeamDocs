@@ -9,10 +9,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -39,7 +42,8 @@ internal fun DocumentsScreen(
     selectedIds: Set<Long>,
     overlays: DocumentsOverlayState,
     bulkMoveRequestVersion: Int = 0,
-    onHomeEmptyChanged: (Boolean) -> Unit = {}
+    onHomeEmptyChanged: (Boolean) -> Unit = {},
+    onSearchOverlayChanged: (Boolean) -> Unit = {}
 ) {
     val state = rememberDocumentsScreenState()
     val modes = documentsScreenModesOf(
@@ -69,7 +73,8 @@ internal fun DocumentsScreen(
         state = state,
         uiState = uiState,
         selectedIds = selectedIds,
-        overlays = overlays
+        overlays = overlays,
+        onSearchOverlayChanged = onSearchOverlayChanged
     )
 
     DocumentsScreenDialogs(binding = screenBinding, state = state)
@@ -107,62 +112,88 @@ private fun DocumentsScreenScaffold(
     state: DocumentsScreenState,
     uiState: DocumentsUiState,
     selectedIds: Set<Long>,
-    overlays: DocumentsOverlayState
+    overlays: DocumentsOverlayState,
+    onSearchOverlayChanged: (Boolean) -> Unit
 ) {
     val listState = rememberLazyListState()
+    var searchOverlayVisible by remember { mutableStateOf(false) }
     val topLevelHeaderScrolled by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
         }
     }
 
-    Scaffold(
-        topBar = {
-            DocumentsScreenTopBar(
-                binding = binding,
-                modes = modes,
-                state = state,
-                selectionCount = selectedIds.size,
-                scrolled = topLevelHeaderScrolled
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            val layoutMetrics = BeamUi.layoutFor(
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val overlayLayout = DocumentsListLayout(
+            listState = listState,
+            horizontalContentPadding = BeamUi.layoutFor(
                 width = maxWidth,
                 height = maxHeight,
                 fontScale = LocalDensity.current.fontScale
-            )
-            val layout = DocumentsListLayout(
-                listState = listState,
-                horizontalContentPadding = layoutMetrics.screenPaddingHorizontal,
-                bottomContentPadding = BeamUi.topLevelContentBottomPadding(binding.bottomShellHeight)
-            )
+            ).screenPaddingHorizontal,
+            bottomContentPadding = BeamUi.topLevelContentBottomPadding(binding.bottomShellHeight)
+        )
+        Scaffold(
+            // The covered tab stays composed under the overlay but leaves the accessibility tree.
+            modifier = if (searchOverlayVisible) Modifier.clearAndSetSemantics {} else Modifier,
+            topBar = {
+                DocumentsScreenTopBar(
+                    binding = binding,
+                    modes = modes,
+                    state = state,
+                    selectionCount = selectedIds.size,
+                    scrolled = topLevelHeaderScrolled
+                )
+            },
+            containerColor = MaterialTheme.colorScheme.background,
+        ) { padding ->
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                val layoutMetrics = BeamUi.layoutFor(
+                    width = maxWidth,
+                    height = maxHeight,
+                    fontScale = LocalDensity.current.fontScale
+                )
+                val layout = DocumentsListLayout(
+                    listState = listState,
+                    horizontalContentPadding = layoutMetrics.screenPaddingHorizontal,
+                    bottomContentPadding = BeamUi.topLevelContentBottomPadding(binding.bottomShellHeight)
+                )
 
-            DocumentsScreenContent(
-                binding = binding,
-                modes = modes,
-                state = state,
-                uiState = uiState,
-                selectedIds = selectedIds,
-                layout = layout
-            )
+                DocumentsScreenContent(
+                    binding = binding,
+                    modes = modes,
+                    state = state,
+                    uiState = uiState,
+                    selectedIds = selectedIds,
+                    layout = layout
+                )
 
-            if (overlays.isSaving) SavingOverlay()
-            if (overlays.isScanning) ScannerLoadingOverlay()
+                if (overlays.isSaving) SavingOverlay()
+                if (overlays.isScanning) ScannerLoadingOverlay()
 
-            MoveToFolderHost(
-                binding = binding,
-                state = state,
-                documents = (uiState as? DocumentsUiState.Success)?.documents.orEmpty(),
-                selectedIds = selectedIds
-            )
+                MoveToFolderHost(
+                    binding = binding,
+                    state = state,
+                    documents = (uiState as? DocumentsUiState.Success)?.documents.orEmpty(),
+                    selectedIds = selectedIds
+                )
+            }
         }
+        DocumentsSearchOverlayHost(
+            binding = binding,
+            state = state,
+            uiState = uiState,
+            selectedIds = selectedIds,
+            layout = overlayLayout,
+            onVisibleChanged = { visible ->
+                searchOverlayVisible = visible
+                onSearchOverlayChanged(visible)
+            }
+        )
     }
 }
 

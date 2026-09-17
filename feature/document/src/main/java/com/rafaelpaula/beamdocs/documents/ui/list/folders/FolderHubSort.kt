@@ -133,14 +133,12 @@ internal fun folderLibraryTitleRes(
 
 internal fun shouldShowFolderRootUtilityHeader(
     isSearchActive: Boolean,
-    searchExpanded: Boolean = false,
     activeQuickFilter: QuickFilter?,
     showFilters: Set<FolderHubShowFilter>,
     customFolderCount: Int,
     query: String
 ): Boolean =
     isSearchActive ||
-        searchExpanded ||
         activeQuickFilter != null ||
         showFilters.isNotEmpty() ||
         customFolderCount > 0 ||
@@ -149,21 +147,18 @@ internal fun shouldShowFolderRootUtilityHeader(
 /**
  * The filter action now lives in the top pill instead of the utility header, so it needs the
  * same predicate the header uses plus the two states in which a filter makes no sense:
- * the empty root (nothing to filter) and inline search (search ignores folder filters).
+ * the empty root (nothing to filter) and active search (search ignores folder filters).
  */
 internal fun shouldShowFolderFilterAction(
     isSearchActive: Boolean,
-    searchExpanded: Boolean,
     activeQuickFilter: QuickFilter?,
     showFilters: Set<FolderHubShowFilter>,
     customFolderCount: Int,
     query: String
 ): Boolean =
     !isSearchActive &&
-        !searchExpanded &&
         shouldShowFolderRootUtilityHeader(
             isSearchActive = isSearchActive,
-            searchExpanded = searchExpanded,
             activeQuickFilter = activeQuickFilter,
             showFilters = showFilters,
             customFolderCount = customFolderCount,

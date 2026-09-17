@@ -82,7 +82,8 @@ fun DocumentsRoute(
             isSaving = chrome.isSaving
         ),
         bulkMoveRequestVersion = state.bulkMoveRequestVersion,
-        onHomeEmptyChanged = chrome.onHomeEmptyChanged
+        onHomeEmptyChanged = chrome.onHomeEmptyChanged,
+        onSearchOverlayChanged = chrome.onSearchOverlayChanged
     )
 
     DocumentsRouteDialogs(state = state, onAction = viewModel::onAction)
