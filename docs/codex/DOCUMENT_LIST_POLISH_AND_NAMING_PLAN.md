@@ -89,6 +89,14 @@ Kandydaci na osobne slice'y; żaden nie pochodzi ze slice'ów 7–8 ani 12.
    `device-ok/2026-09-17-view-all-and-folder-row`.
 7. Landscape na telefonie: nagłówek i dolny pasek zostawiają miejsce na jedną
    kartę; `Skanuj` dotyka jej prawego dolnego rogu.
+   **Odłożone (2026-09-17, decyzja Rafaela):** rozważa przeniesienie `Skanuj`
+   na środek dolnej nawigacji, co i tak zmieni geometrię obudowy — nie ma sensu
+   poprawiać poprzedniego układu. Ustalone przy okazji: dolny padding listy
+   (`BeamUi.topLevelContentBottomPadding` = zmierzona obudowa + 24 dp) działa
+   tylko przy przewijaniu; karta w spoczynku kończy się tam, gdzie kończy, a
+   obudowa nad nią pływa, więc zwiększanie paddingu tej kolizji nie usuwa.
+   Kierunek do rozważenia, gdy temat wróci: przy niskim oknie obudowa w jednym
+   wierszu (pigułka + `Skanuj` na jej końcu) zamiast dwóch pięter.
 
 ## Fixture'y i baseline
 
