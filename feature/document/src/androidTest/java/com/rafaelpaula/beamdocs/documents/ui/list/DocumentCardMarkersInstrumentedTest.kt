@@ -99,14 +99,7 @@ class DocumentCardMarkersInstrumentedTest {
 
     @Test
     fun bothMarkersSurviveTheLargestSupportedFontScale() {
-        composeRule.setContent {
-            val base = LocalDensity.current
-            CompositionLocalProvider(
-                LocalDensity provides Density(density = base.density, fontScale = 2f)
-            ) {
-                CardScene()
-            }
-        }
+        composeRule.setContent { CardScene(fontScale = 2f) }
 
         star().assertIsDisplayed()
         signedCopy().assertIsDisplayed()
@@ -121,7 +114,7 @@ class DocumentCardMarkersInstrumentedTest {
         assertCardHeightIsTheSharedMinimum()
     }
 
-    /** A one-line name, the folder line and one chip still fit beside the 76 dp thumbnail. */
+    /** A one-line name, the folder line and one chip still fit beside the 72 dp thumbnail. */
     @Test
     fun aShortNameWithAChipKeepsTheSharedHeight() {
         composeRule.setContent {
@@ -219,20 +212,27 @@ class DocumentCardMarkersInstrumentedTest {
     private fun CardScene(
         document: DocumentUiModel = document(isFavorite = true, isSignedCopy = true),
         selection: DocumentCardSelection = DocumentCardSelection(),
-        presentation: DocumentCardPresentation = DocumentCardPresentation.Standard
+        presentation: DocumentCardPresentation = DocumentCardPresentation.Standard,
+        fontScale: Float = 1f
     ) {
-        ScannerAppTheme {
-            HomeDocumentCard(
-                document = document,
-                callbacks = DocumentCardCallbacks(
-                    onClick = {},
-                    onLongClick = {},
-                    onAction = {}
-                ),
-                selection = selection,
-                presentation = presentation,
-                modifier = Modifier.testTag(CardTag)
-            )
+        // Pin the font scale: the phone's own text-size setting must not move the measured card.
+        val base = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(density = base.density, fontScale = fontScale)
+        ) {
+            ScannerAppTheme {
+                HomeDocumentCard(
+                    document = document,
+                    callbacks = DocumentCardCallbacks(
+                        onClick = {},
+                        onLongClick = {},
+                        onAction = {}
+                    ),
+                    selection = selection,
+                    presentation = presentation,
+                    modifier = Modifier.testTag(CardTag)
+                )
+            }
         }
     }
 
