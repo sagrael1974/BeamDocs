@@ -70,7 +70,9 @@ Kandydaci na osobne slice'y; żaden nie pochodzi ze slice'ów 7–8 ani 12.
    zostaje tylko dla układu jednowierszowego; przy dwóch i więcej wierszach
    pigułka używa `BeamUi.bottomNavShellRadius`, więc zaokrąglony róg pozycji
    mieści się w łuku obudowy. `supersedes` w `BeamDocs_UI_System.md`
-   (Shape And Elevation). QA na A065: do zrobienia.
+   (Shape And Elevation). QA na A065 (skala 1,3, gęstość 540, `5fcc4ef4`):
+   układ 2×2, podświetlenie Startu zaokrąglone, żaden róg nie ucięty; tag
+   `device-ok/2026-09-17-bottom-nav-pill-shape`.
 5. EN: `View All` ma wielkie litery w każdym słowie obok `Recently added`.
 6. Foldery: puste foldery nie mają podpisu z liczbą dokumentów, więc ich
    wiersze różnią się od pełnych.
