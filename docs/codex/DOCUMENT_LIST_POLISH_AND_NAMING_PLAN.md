@@ -1,6 +1,6 @@
 # Lista dokumentów — polish i nazewnictwo
 
-Status: **slice'y 0–12 wdrożone (0–2 2026-09-16, reszta 2026-09-17); TalkBack i znaleziska z QA otwarte.** Właściciele: `:feature:document`
+Status: **zamknięty 2026-09-17: slice'y 0–12 wdrożone (0–2 2026-09-16, reszta 2026-09-17), znaleziska 1–6 z QA zrobione i otagowane. Otwarte zostają tylko dwie pozycje: znalezisko 7 (odłożone decyzją Rafaela, patrz niżej) oraz QA TalkBack (pominięte — A065 nie pozwala wyjść z ekranu opcji po włączeniu czytnika; wymaga innego urządzenia).** Właściciele: `:feature:document`
 (prezentacja list), `:app` (dolny shell), `:domain:documents` (propozycje
 nazw), `:data:signatures` / `:app` (zapis podpisanej kopii).
 
