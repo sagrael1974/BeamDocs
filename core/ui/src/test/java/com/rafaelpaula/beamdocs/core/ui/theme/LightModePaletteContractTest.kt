@@ -141,6 +141,8 @@ class LightModePaletteContractTest {
     fun coreUiRhythmTokensMatchDesignSystemAudit() {
         assertEquals(18.dp, BeamRadius.bottomShell)
         assertEquals(12.dp, BeamRadius.bottomShellInner)
+        assertEquals(16.dp, BeamUi.documentCardRadius)
+        assertEquals(1.dp, BeamUi.documentCardShadowElevation)
         assertEquals(76.dp, BeamUi.documentCardThumbnailSize)
         assertEquals(8.dp, BeamUi.documentCardVerticalPadding)
         assertEquals(92.dp, BeamUi.documentCardOuterMinHeight)

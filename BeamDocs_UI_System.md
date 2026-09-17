@@ -202,6 +202,9 @@ Rules:
   sans-serif screen-title role, currently `BeamScreenTitleStyle`.
 - `BeamSectionHeader` is reserved for main in-screen sections and uses
   `BeamType.sectionHeader` (20sp/600/26sp) with the semantic `primary` color.
+  **Supersedes 2026-09-17 for the Start list header (plan slice 7):**
+  `Letzte Dokumente` passes `textPrimary`; its view-all action keeps the
+  action color.
 - `BeamSubsectionHeader` is reserved for quieter groups inside a screen section
   and uses `BeamType.subsectionHeader` (16sp/600/22sp) with `textSub`/
   `onSurfaceVariant`. Keep the caller-owned spacing and touch target unchanged.
@@ -273,6 +276,10 @@ Rules:
   direction above only when slices 7–8 land; they do not change global shapes.
   The target list header uses primary text, the view-all action keeps action
   color, and the dark navigation surface target is `SurfaceDark` (`#182130`).
+  **Slice 7 landed 2026-09-17:** `PremiumContentCard` takes
+  `BeamUi.documentCardRadius` (16dp) and `documentCardShadowElevation`
+  (`BeamElevation.subtle`, 1dp); the bottom navigation pill uses opaque
+  `palette.surface` in both themes. The 72dp/88dp values wait for slice 8.
 - Avoid heavy shadows. Prefer tonal/elevation surfaces and subtle outlines.
 - Do not nest cards inside cards. Use sections, rows, dividers or full-width
   surfaces instead.
@@ -304,7 +311,7 @@ Rules:
 | `surfaceLowest` | `#070A0E` | Lowest depth layer. |
 | `surfaceLow` | `#0D1219` | Secondary sections and muted controls. |
 | `surface` | `#111722` | Cards, fields and search. |
-| `surfaceHigh` | `#192131` | Bottom nav, sheets and modals. |
+| `surfaceHigh` | `#192131` | Sheets and modals (bottom nav uses `surface` since slice 7). |
 | `surfaceHighest` | `#202A3B` | Strongly selected or elevated neutral surfaces. |
 | `surfaceBright` | `#263145` | Emphasized neutral surface. |
 | `textPrimary` | `#F3F6FA` | Titles and primary text. |

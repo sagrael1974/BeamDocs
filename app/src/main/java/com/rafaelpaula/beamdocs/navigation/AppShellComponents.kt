@@ -185,13 +185,7 @@ private fun BottomNavPill(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(percent = 50))
-            .background(
-                if (palette.isDark) {
-                    palette.surfaceHigh.copy(alpha = 0.96f)
-                } else {
-                    palette.surface
-                }
-            )
+            .background(palette.surface)
             .border(
                 BorderStroke(
                     BeamUi.borderHairline,

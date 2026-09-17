@@ -14,7 +14,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -35,7 +34,7 @@ fun PremiumContentCard(
     val stateLayer = BeamStateLayer.current
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(BeamRadius.xl),
+        shape = RoundedCornerShape(BeamUi.documentCardRadius),
         color = containerColor ?: when {
             !enabled -> palette.surfaceMuted
             selected -> stateLayer.selectedContainerSoft
