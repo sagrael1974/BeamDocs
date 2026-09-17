@@ -470,6 +470,13 @@ Rules:
   on straight edges on a device at normal scale, raise only
   `groupBorderWidth` to `borderThin` after ruling out a clipping defect; never
   compensate with a darker colour or a shadow.
+- **Optional row lines are reserved, not dropped (landed 2026-09-17):** a
+  folder with no documents still shows no count - `Leer` / `Pusty` down the
+  list carries no information - but its row renders that line empty and clears
+  it for accessibility instead of omitting it. A list row that hides an optional
+  line becomes shorter than its neighbours, and the raggedness grows with the
+  font scale (68dp against 87.5dp at scale 2).
+
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
   roles from the Quiet Professional palette; do not swap surface roles
   locally in components to tune one screen in isolation.
@@ -525,6 +532,9 @@ accessibility, but visible copy should stay consistent:
 | Move a document into a folder | `Move to folder` | `Przenieś do folderu` | Use this for single-document menus and bulk move actions; avoid a bare `Move` when the destination is specifically a folder. |
 | Add or edit a reminder/due date | `Remind` | `Przypomnij` | Use this for document action rows/menus. Field placeholders may say `Add due date` / `Dodaj termin` when the user is editing the date value itself. |
 | Favorite state | `Add to favorites` / `Remove from favorites` | `Dodaj do ulubionych` / `Usuń z ulubionych` | Stateful toggle labels may differ because they describe the next action. |
+
+English visible copy uses sentence case: `View all`, not `View All`. Only proper
+names and the product name keep their capitals.
 
 Preferred BeamDocs component vocabulary:
 
