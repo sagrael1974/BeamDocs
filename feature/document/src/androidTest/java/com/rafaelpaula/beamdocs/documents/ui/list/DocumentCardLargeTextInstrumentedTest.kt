@@ -29,6 +29,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentCardTitleForDisplay
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentCardTitleMaxLines
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -79,7 +80,8 @@ class DocumentCardLargeTextInstrumentedTest {
         val contentBottom = card.bottom - DocumentCardMetrics().verticalPadding
         val signedCopy = composeRule.activity.getString(R.string.document_card_signed_copy)
 
-        listOf(Name, FolderName, signedCopy).forEach { text ->
+        val shownName = documentCardTitleForDisplay(Name)
+        listOf(shownName, FolderName, signedCopy).forEach { text ->
             val node = composeRule.onNodeWithText(text, substring = true, useUnmergedTree = true)
             node.assertIsDisplayed()
             val bounds = node.getUnclippedBoundsInRoot()
@@ -92,7 +94,7 @@ class DocumentCardLargeTextInstrumentedTest {
             assertTrue("'$text' is squeezed below its text height", !layout.didOverflowHeight)
         }
 
-        val nameLayout = textLayout(composeRule.onNodeWithText(Name, useUnmergedTree = true))
+        val nameLayout = textLayout(composeRule.onNodeWithText(shownName, useUnmergedTree = true))
         assertTrue(
             "the name took ${nameLayout.lineCount} lines, over its budget",
             nameLayout.lineCount <= documentCardTitleMaxLines(fontScale)
