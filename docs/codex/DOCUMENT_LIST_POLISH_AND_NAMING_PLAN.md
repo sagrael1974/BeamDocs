@@ -62,7 +62,8 @@ Kandydaci na osobne slice'y; żaden nie pochodzi ze slice'ów 7–8 ani 12.
 3. Przy 320 dp i skali 1,3 nazwy kart kończą się wielokropkiem po 2 liniach
    (zgodnie z regułą < 1,5); do decyzji, czy limit 3 linie od 1,3.
    **Decyzja Rafaela (2026-09-17): 3 linie od 1,3**
-   (`codex/card-title-three-lines-at-130`).
+   (`codex/card-title-three-lines-at-130`). QA na A065 (skala 1,3, gęstość
+   540): karta Seewind ma 3 linie bez ucięcia i nie nachodzi na sąsiednie.
 4. Dolna nawigacja w układzie 2×2: prostokątne podświetlenie zaznaczonej
    pozycji w rogu jest ucinane łukiem kapsuły.
 5. EN: `View All` ma wielkie litery w każdym słowie obok `Recently added`.
