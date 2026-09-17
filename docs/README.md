@@ -69,6 +69,10 @@ it must not become a second product or UI specification.
 - `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md` - approved follow-up for
   list density/scroll polish and safe naming of only new OCR suggestions and
   signed copies. Slice 0 records the baseline, synthetic fixtures and owners.
+- `docs/codex/OCR_TEXT_FORMATTING_PLAN.md` - readable recognized text: keeping the
+  extracted lines in the stored text, one text for display, selection, copy and
+  share, and a conservative reading order built from the geometry the OCR engines
+  report. Records what landed and the device QA still open.
 - `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md` - synthetic-state visual and
   QA board for the design-consistency slices. It records the approved target,
   component/token annotations and responsive stress frame; it is not a gallery

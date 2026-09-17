@@ -1858,6 +1858,32 @@ Current Smart/OCR baseline:
   with the current Kotlin 2.0.21 toolchain and 2.0.3 `CompiledModel` failed
   native buffer creation on the A065 device. The model contract now records the
   TFLite signature key and input/output names used by runtime verification.
+- Readable OCR text (2026-09-17) is one contract across the panel: what is
+  displayed, selected, copied with "Copy all" and shared is the same text, and
+  entity highlights and the word count index that text. The OCR worker no longer
+  flattens whitespace before the write: `OcrStoredTextNormalizer` keeps lines and
+  one blank line between paragraphs, unifies CRLF/CR and drops trailing spaces.
+  That column also feeds the line-aware due-date detector, which until now read
+  the whole document as a single line.
+- The stored canonical layout still decides blocks and page order whenever it is
+  readable and has text; the stored flat text is the fallback. Extraction now
+  carries the geometry the engines report - ML Kit boxes and corners in the
+  pixels of the recognized bitmap, PDF text-layer bounds in page points, page
+  size and coordinate unit per page - in domain types, with no Room migration.
+  A fragment box is never reused as a line box, and corners that sit on their own
+  box are not stored twice.
+- `OcrReadingOrderPolicy` arranges one page for reading and is the only place two
+  blocks are ever joined: down the page, a full-width block closing the section
+  above it, left column before right when a gutter is unambiguous, and a label
+  joined to its value on one line only when the two are alone at one height and
+  do not overlap. Missing or out-of-page boxes, rotation past 5 degrees,
+  overlapping blocks or an unclear gutter all fall back to the extracted order.
+  It is presentation only: source order, canonical text and the offsets Smart
+  Organization indexes are untouched, and documents stored before this slice
+  carry no geometry and read exactly as before.
+- The panel prepares that text on the default dispatcher, not during
+  composition; a document or layout change cancels the preparation in flight and
+  the text on screen stays until its replacement is ready.
 - OCR entity recognition is domain evidence via shared detection, not a
   viewer-only helper.
 - ML Kit blocks/lines are preserved through extraction into `OcrDocumentText`.

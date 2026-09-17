@@ -758,6 +758,15 @@ Detail is the saved-document workspace, not the main post-scan decision screen:
   main workspace unless a later secondary information surface owns it
 - expose OCR text through an explicit action row that opens the persistent
   `DocumentViewer` OCR panel
+- the OCR panel has one text (2026-09-17): what it shows, what selection covers,
+  what "Copy all" puts on the clipboard and what Share sends are the same string,
+  with entity highlights and the word count computed against it. Lines and the
+  blank line between paragraphs are preserved; page numbers and other headings are
+  never added to it. The original appearance stays in the PDF preview
+- the panel reads a document by its geometry when the stored layout has one -
+  down the page, left column before right, a label joined to its value only when
+  that pairing is unambiguous - and falls back to the extracted order whenever it
+  is not. No existing document is re-OCRed for formatting
 - offer fast actions for Share, Sign and Reminder
 - keep Detail's overflow sheet for secondary actions: move to folder, document
   information, open externally, print, rename, delete and add/remove favorite
