@@ -1,6 +1,6 @@
 # Lista dokumentów — polish i nazewnictwo
 
-Status: **slice'y 0–2 wdrożone 2026-09-16.** Właściciele: `:feature:document`
+Status: **slice'y 0–12 wdrożone (0–2 2026-09-16, reszta 2026-09-17); TalkBack i znaleziska z QA otwarte.** Właściciele: `:feature:document`
 (prezentacja list), `:app` (dolny shell), `:domain:documents` (propozycje
 nazw), `:data:signatures` / `:app` (zapis podpisanej kopii).
 
@@ -35,12 +35,30 @@ podpisywania PDF, limitów ani istniejących nazw użytkownika.
 | 5 | Jedna walidacja wystawcy odrzucająca warunki płatności PL/DE/EN (`IssuerValueGuard` w obu ekstraktorach wystawcy; słownik terminów bez zmian). | Zrobiony; QA A065 2026-09-17, `device-ok/2026-09-17-ocr-names-signed-copy` |
 | 6 | Podpisana kopia dziedziczy nazwę logiczną bez końcowego `.pdf`/`.bdpdf`, bez dopisku podpisania. Pisownia oryginału (podkreślenia, odstępy, wielkość liter) bez zmian; nazwa pliku fizycznego nie jest tytułem. | Zrobiony; QA A065 2026-09-17, `device-ok/2026-09-17-ocr-names-signed-copy` |
 | 7 | Wspólne karty: róg 16 dp, jasny cień 1 dp, hierarchia kolorów i `SurfaceDark` dla nawigacji. | Zrobiony; tokeny `documentCardRadius`/`BeamElevation.subtle`, nagłówek Startu `textPrimary`, nawigacja `palette.surface`; QA A065 2026-09-17 (jasny i ciemny Start) |
-| 8 | Wspólne tokeny: miniatura 72 dp, minimalna karta 88 dp; bez przycinania przy dużym tekście. | Zrobiony; `documentRowMinHeight` też 72 dp (inaczej karta zostawała 92 dp), test spójności w `:core:ui`; QA A065 2026-09-17 (72/88 dp zmierzone), 150/200 % przez `DocumentCardLargeTextInstrumentedTest` (systemowa skala A065 kończy się na 1,15) |
+| 8 | Wspólne tokeny: miniatura 72 dp, minimalna karta 88 dp; bez przycinania przy dużym tekście. | Zrobiony; `documentRowMinHeight` też 72 dp (inaczej karta zostawała 92 dp), test spójności w `:core:ui`; QA A065 2026-09-17 (72/88 dp zmierzone), 150/200 % przez `DocumentCardLargeTextInstrumentedTest` (suwaki A065 nie dają 150/200 %) |
 | 3a | Pełnoekranowe wyszukiwanie: wspólny `SearchOverlay` dla Startu, Ulubionych i Folderów; dolna nawigacja chowa się na czas wyszukiwania; zakres wyszukiwania każdej zakładki bez zmian. | Zrobiony; QA urządzenia w slice'u 9 |
-| 9 | Całościowe QA: motywy, PL/DE/EN, 100/150/200%, 360/412 dp, landscape, listy, statusy, scroll, wyszukiwanie (otwarcie z przewiniętej listy, Wstecz, obrót, zaznaczanie w wynikach, `Utwórz folder` z wyszukiwania), TalkBack i pełny flow. | Częściowo: 2026-09-17 A065 sprawdził karty 7–8 (motywy, DE, 100/115 %, duży tekst testem) i slice'y 10–11. Otwarte: PL/EN, 360 dp, landscape, wyszukiwanie, TalkBack. Znalezisko: nazwa łamie się przy `·` (linia zaczyna się albo kończy separatorem) — slice 12 |
+| 9 | Całościowe QA: motywy, PL/DE/EN, 100/150/200%, 360/412 dp, landscape, listy, statusy, scroll, wyszukiwanie (otwarcie z przewiniętej listy, Wstecz, obrót, zaznaczanie w wynikach, `Utwórz folder` z wyszukiwania), TalkBack i pełny flow. | Zrobiony 2026-09-17 na A065 (49445ea2) poza TalkBack: motywy, DE/PL/EN, 100/115/130 %, 150/200 % testem, 320 dp, landscape, scroll, wyszukiwanie (z przewiniętej listy, Wstecz, obrót, zaznaczanie, `Utwórz folder` w Folderach). TalkBack pominięty: po włączeniu A065 nie pozwala wyjść z ekranu opcji (błąd telefonu). Znaleziska niżej |
 | 10 | Wystawca skracany o całe słowa nie kończy się spójnikiem ani przyimkiem (np. `und`, `and`, `i`, `oraz`, `&`); domenowy test PL/DE/EN w `:domain:documents`. Znalezione w QA 2026-09-17: `Nordwind Stadtwerke Versorgung und · Rechnung`. | Zrobiony; QA A065 2026-09-17: świeży import daje `Nordwind Stadtwerke Versorgung · Rechnung` |
 | 11 | Arkusz „Sprawdź propozycję” po skanie/imporcie zaznacza na starcie proponowany folder, gdy dokument nie ma jeszcze folderu ani jawnego `Brak folderu`. Proponowana nazwa równa istniejącemu folderowi wskazuje ten folder zamiast drugiego wiersza. Obszar chroniony (Smart Organization): wymaga zatwierdzenia zakresu i wpisu `supersedes` w `BeamDocs_App_Flow.md`; „Zastosuj” pozostaje jawnym potwierdzeniem. Najpierw test potwierdzający, czy wybór proponowanego istniejącego folderu zapisuje dziś `folderId = null`. | Zrobiony; hipoteza potwierdzona testem (`null` zamiast id), propozycja bez dopasowania jest tworzona przy „Zastosuj”, jawne `Brak folderu` z arkusza i pickera; QA A065 2026-09-17: start na propozycji, istniejący `Rechnungen` raz i zapisany, nowy `Verträge` utworzony przy „Übernehmen”, `Kein Ordner` z pickera zostaje w arkuszu |
 | 12 | Zawinięta nazwa na karcie nie zaczyna linii od separatora `·` (QA 2026-09-17: `Versorgung` / `· Rechnung`). Tylko wyświetlanie: spacja przed separatorem jest twarda, zapisana nazwa, wyszukiwanie i eksport bez zmian. | Zrobiony; `DocumentCardTitleWrapInstrumentedTest` czerwony bez poprawki przy 378–384 dp, zielony z nią; `:feature:document` androidTest 158/158 na A065 |
+
+## Znaleziska z QA slice'a 9 (2026-09-17)
+
+Kandydaci na osobne slice'y; żaden nie pochodzi ze slice'ów 7–8 ani 12.
+
+1. Wstecz z dokumentu otwartego z wyników zostawia wyszukiwanie otwarte, ale
+   z pustym polem i bez wyników; App_Flow nie opisuje tego przypadku.
+2. Przy 320 dp i skali 1,3 `BeamSectionHeader` obcina „Ostatnio dodane” do
+   „Ostatnio” bez wielokropka: tytuł i akcja stają się kolumną dopiero od 1,7.
+3. Przy 320 dp i skali 1,3 nazwy kart kończą się wielokropkiem po 2 liniach
+   (zgodnie z regułą < 1,5); do decyzji, czy limit 3 linie od 1,3.
+4. Dolna nawigacja w układzie 2×2: prostokątne podświetlenie zaznaczonej
+   pozycji w rogu jest ucinane łukiem kapsuły.
+5. EN: `View All` ma wielkie litery w każdym słowie obok `Recently added`.
+6. Foldery: puste foldery nie mają podpisu z liczbą dokumentów, więc ich
+   wiersze różnią się od pełnych.
+7. Landscape na telefonie: nagłówek i dolny pasek zostawiają miejsce na jedną
+   kartę; `Skanuj` dotyka jej prawego dolnego rogu.
 
 ## Fixture'y i baseline
 
