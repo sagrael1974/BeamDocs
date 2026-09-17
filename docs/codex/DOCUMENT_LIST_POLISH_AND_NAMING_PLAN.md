@@ -66,6 +66,11 @@ Kandydaci na osobne slice'y; żaden nie pochodzi ze slice'ów 7–8 ani 12.
    540): karta Seewind ma 3 linie bez ucięcia i nie nachodzi na sąsiednie.
 4. Dolna nawigacja w układzie 2×2: prostokątne podświetlenie zaznaczonej
    pozycji w rogu jest ucinane łukiem kapsuły.
+   **Zrobione (2026-09-17, `codex/bottom-nav-multirow-pill-shape`):** kapsuła
+   zostaje tylko dla układu jednowierszowego; przy dwóch i więcej wierszach
+   pigułka używa `BeamUi.bottomNavShellRadius`, więc zaokrąglony róg pozycji
+   mieści się w łuku obudowy. `supersedes` w `BeamDocs_UI_System.md`
+   (Shape And Elevation). QA na A065: do zrobienia.
 5. EN: `View All` ma wielkie litery w każdym słowie obok `Recently added`.
 6. Foldery: puste foldery nie mają podpisu z liczbą dokumentów, więc ich
    wiersze różnią się od pełnych.
