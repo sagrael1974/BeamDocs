@@ -617,7 +617,12 @@ banner opens the review sheet, including a folder-only proposal; it has no
 direct apply action.
 
 Folder-only Smart proposals remain visible in the Folder row and through the
-same review sheet. They never assign or create a folder implicitly.
+same review sheet. They never assign or create a folder implicitly. A correction
+memory rule may be demoted only when that rule's folder proposal was actually
+rendered in the review; a generic overflow move is never a rejection signal.
+When full OCR is still pending, a high-confidence pre-save header category may
+record the user's explicit folder choice in category preference memory. It does
+not stand in for issuer-specific correction memory.
 
 - **Supersedes 2026-09-17 (plan slice 11, Rafael):** the PostScanReview Smart
   sheet opens with the proposed folder selected when the document has no folder
@@ -627,12 +632,7 @@ same review sheet. They never assign or create a folder implicitly.
   a proposal with no matching folder is created on `Zastosuj`. Choosing
   `Brak folderu` in the sheet or the folder picker is an explicit choice: the
   Folder row stops showing the proposal and the sheet reopens on `Brak folderu`.
-  Save still never creates a folder. A correction
-memory rule may be demoted only when that rule's folder proposal was actually
-rendered in the review; a generic overflow move is never a rejection signal.
-When full OCR is still pending, a high-confidence pre-save header category may
-record the user's explicit folder choice in category preference memory. It does
-not stand in for issuer-specific correction memory.
+  Save still never creates a folder.
 
 Pre-save header suggestions are provisional. Full OCR may replace a pre-save
 auto-filled name or proposed folder when the user has not edited that field
