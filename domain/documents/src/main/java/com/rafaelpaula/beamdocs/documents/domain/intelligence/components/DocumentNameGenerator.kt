@@ -250,7 +250,8 @@ class DocumentNameGenerator @Inject constructor(
      * Joins segments with [SEGMENT_SEPARATOR] within [MAX_SUGGESTED_NAME_LENGTH]
      * code points. Fixed segments are placed first and fall back or drop out when
      * they do not fit; a shrinkable segment then takes the longest whole-word
-     * prefix that still fits. Nothing is cut inside a word or a surrogate pair.
+     * prefix that still fits and does not end on a connector. Nothing is cut
+     * inside a word or a surrogate pair.
      */
     private fun truncateAtSegmentBoundary(segments: List<NameSegment>): String {
         val chosen = arrayOfNulls<String>(segments.size)
@@ -271,7 +272,9 @@ class DocumentNameGenerator @Inject constructor(
 
     private fun wordPrefixes(value: String): List<String> {
         val words = value.split(' ').filter { it.isNotBlank() }
-        return (words.size downTo 1).map { count -> words.take(count).joinToString(" ") }
+        return (words.size downTo 1)
+            .filter { count -> count == words.size || !DocumentNamingPolicy.isDanglingIssuerEnd(words[count - 1]) }
+            .map { count -> words.take(count).joinToString(" ") }
     }
 
     private fun fitsLimit(segments: List<String>): Boolean {

@@ -360,6 +360,33 @@ class DocumentNameGeneratorTest {
     }
 
     @Test
+    fun `shortened issuer should not end on a connector in german polish or english`() {
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+        val cases = listOf(
+            Triple("Nordwind Stadtwerke Versorgung und Entsorgung GmbH", "de", "Nordwind Stadtwerke Versorgung · Rechnung"),
+            Triple("Nordwind Stadtwerke Gesellschaft für Energieversorgung", "de", "Nordwind Stadtwerke Gesellschaft · Rechnung"),
+            Triple("Zaklad Wodociagow Miejskich i Kanalizacji Spolka", "pl", "Zaklad Wodociagow Miejskich · Faktura"),
+            Triple("Northern Regional Water Supply and Wastewater Ltd", "en", "Northern Regional Water Supply · Invoice"),
+            Triple("Northern Regional Water Supply & Wastewater Ltd", "en", "Northern Regional Water Supply · Invoice")
+        )
+
+        cases.forEach { (issuer, language, expected) ->
+            val entities = DocumentEntities(issuer = issuer, language = language)
+            assertEquals(expected, generator.generate(DocumentType.INVOICE, entities, confidence))
+        }
+    }
+
+    @Test
+    fun `issuer that fits keeps its inner connector`() {
+        val entities = DocumentEntities(issuer = "Stadtwerke Nord und Ost", language = "de")
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.INVOICE, entities, confidence)
+
+        assertEquals("Stadtwerke Nord und Ost · Rechnung", name)
+    }
+
+    @Test
     fun `should use FATCA CRS title for tax self certification names`() {
         val entities = DocumentEntities(
             issuer = "ING-DiBo AG",
