@@ -8,12 +8,11 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.annotation.RequiresApi
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
-import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextBlock
-import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
+import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutContract
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedPageGeometry
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionCoverage
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
@@ -169,27 +168,12 @@ class OcrManager @Inject constructor(
         (0 until renderer.pageCount).map { pageIndex ->
             currentCoroutineContext().ensureActive()
             renderer.openPage(pageIndex).use { page ->
-                val contents = page.textContents
-                    .mapNotNull { it.text.trim().takeIf(String::isNotBlank) }
-                val blocks = contents.mapIndexedNotNull { blockIndex, blockText ->
-                    val lines = blockText.lines()
-                        .map { it.trim() }
-                        .filter { it.isNotBlank() }
-                        .mapIndexed { lineIndex, lineText ->
-                            OcrExtractedTextLine(
-                                text = lineText,
-                                pageIndex = pageIndex,
-                                blockIndex = blockIndex,
-                                lineIndex = lineIndex
-                            )
-                        }
-                    if (lines.isEmpty()) {
-                        null
-                    } else {
-                        OcrExtractedTextBlock(pageIndex = pageIndex, blockIndex = blockIndex, lines = lines)
-                    }
-                }
-                OcrNativePageText(text = contents.joinToString("\n").trim(), blocks = blocks)
+                NativePdfPageTextMapper.toPageText(
+                    fragments = page.textContents.toNativeTextFragments(),
+                    pageIndex = pageIndex,
+                    pageWidth = page.width,
+                    pageHeight = page.height
+                )
             }
         }
 
@@ -236,6 +220,12 @@ class OcrManager @Inject constructor(
         )
     }
 
+    /**
+     * Recognizes one already rendered bitmap. Every box and corner ML Kit reports is in the
+     * pixels of exactly this bitmap, so the page records its size as the coordinate space -
+     * including when a high-resolution retry or the preprocessed fallback wins, because that
+     * result carries its own geometry.
+     */
     private suspend fun recognizePage(
         bitmap: Bitmap,
         pageIndex: Int,
@@ -260,7 +250,7 @@ class OcrManager @Inject constructor(
             )
         )
 
-        val blocks = result.toExtractedBlocks(pageIndex)
+        val blocks = MlKitTextBlockMapper.toExtractedBlocks(result, pageIndex)
         val quality = OcrQualityScorer.scorePage(
             pageIndex = pageIndex,
             source = OcrExtractionSource.OCR,
@@ -272,7 +262,13 @@ class OcrManager @Inject constructor(
         return OcrRecognizedPage(
             text = result.text,
             blocks = blocks,
-            quality = quality
+            quality = quality,
+            geometry = OcrExtractedPageGeometry(
+                pageIndex = pageIndex,
+                width = bitmap.width,
+                height = bitmap.height,
+                coordUnit = CanonicalOcrLayoutContract.COORD_UNIT_BITMAP_PIXELS
+            )
         )
     }
 
@@ -420,31 +416,6 @@ class OcrManager @Inject constructor(
         }
     }
 
-    private fun Text.toExtractedBlocks(pageIndex: Int): List<OcrExtractedTextBlock> =
-        textBlocks.mapIndexedNotNull { blockIndex, block ->
-            val lines = block.lines.mapIndexedNotNull { lineIndex, line ->
-                line.text
-                    .takeIf { it.isNotBlank() }
-                    ?.let {
-                        OcrExtractedTextLine(
-                            text = it,
-                            pageIndex = pageIndex,
-                            blockIndex = blockIndex,
-                            lineIndex = lineIndex
-                        )
-                    }
-            }
-            if (lines.isEmpty()) {
-                null
-            } else {
-                OcrExtractedTextBlock(
-                    pageIndex = pageIndex,
-                    blockIndex = blockIndex,
-                    lines = lines
-                )
-            }
-        }
-
     private fun OcrSourceTriageReport.toExtractionEvent(pageCount: Int): OcrExtractionEvent =
         OcrExtractionEvent(
             stage = OcrExtractionStage.SOURCE_TRIAGE_DONE,
@@ -461,8 +432,4 @@ class OcrManager @Inject constructor(
         val report: OcrSourceTriageReport,
         val pages: List<OcrNativePageText>
     )
-
-    private companion object {
-        private const val NATIVE_PDF_TEXT_API = 35
-    }
 }

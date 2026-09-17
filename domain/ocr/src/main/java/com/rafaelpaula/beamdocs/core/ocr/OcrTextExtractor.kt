@@ -17,7 +17,12 @@ data class OcrExtractionResult(
         coverage = coverage,
         text = text,
         blocks = blocks
-    )
+    ),
+    /**
+     * Coordinate space of the pages that reported one, for the pages that did. A page
+     * without an entry has no usable geometry and its blocks keep source order.
+     */
+    val pageGeometry: List<OcrExtractedPageGeometry> = emptyList()
 ) {
     val hasText: Boolean = text.isNotBlank()
 
@@ -70,17 +75,40 @@ enum class OcrExtractionSource {
     NATIVE_PDF_TEXT
 }
 
+/**
+ * Where one page's text sits. [width] and [height] describe the same space as every bounding
+ * box and corner of that page, so a consumer can reason about columns without knowing which
+ * engine produced them.
+ */
+data class OcrExtractedPageGeometry(
+    val pageIndex: Int,
+    val width: Int,
+    val height: Int,
+    val coordUnit: String
+)
+
+/**
+ * One recognized block. Geometry is optional throughout: an engine that reports none, or
+ * reports it for the block but not for the lines inside it, leaves those fields empty rather
+ * than borrowing a bound from a neighbour.
+ */
 data class OcrExtractedTextBlock(
     val pageIndex: Int,
     val blockIndex: Int,
-    val lines: List<OcrExtractedTextLine>
+    val lines: List<OcrExtractedTextLine>,
+    val bounds: CanonicalOcrBox? = null,
+    val corners: List<CanonicalOcrPoint> = emptyList(),
+    val angleDeg: Float? = null
 )
 
 data class OcrExtractedTextLine(
     val text: String,
     val pageIndex: Int,
     val blockIndex: Int,
-    val lineIndex: Int
+    val lineIndex: Int,
+    val bounds: CanonicalOcrBox? = null,
+    val corners: List<CanonicalOcrPoint> = emptyList(),
+    val angleDeg: Float? = null
 )
 
 interface OcrExtractionObserver {

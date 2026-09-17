@@ -8,6 +8,7 @@ object CanonicalOcrLayoutBuilder {
      */
     fun fromExtraction(extraction: OcrExtractionResult): CanonicalOcrLayout {
         val blocksByPage = extraction.blocks.groupBy { it.pageIndex }
+        val geometryByPage = extraction.pageGeometry.associateBy { it.pageIndex }
         val processedPages = extraction.coverage.pages.filter { it.outcome.pageSource != null }
         val flatTextPageIndex = processedPages.firstOrNull()?.pageIndex
         val pages = processedPages.map { pageCoverage ->
@@ -28,11 +29,12 @@ object CanonicalOcrLayoutBuilder {
                     emptyList()
                 }
 
+            val geometry = geometryByPage[pageIndex]
             CanonicalOcrPage(
                 pageIndex = pageIndex,
-                width = null,
-                height = null,
-                coordUnit = CanonicalOcrLayoutContract.COORD_UNIT_UNKNOWN,
+                width = geometry?.width,
+                height = geometry?.height,
+                coordUnit = geometry?.coordUnit ?: CanonicalOcrLayoutContract.COORD_UNIT_UNKNOWN,
                 source = source,
                 blocks = pageBlocks
             )
@@ -53,23 +55,27 @@ object CanonicalOcrLayoutBuilder {
     ): CanonicalOcrBlock {
         val orderedLines = lines.sortedBy { it.lineIndex }
         val canonicalLines = orderedLines.mapIndexed { orderIndex, line ->
+            val lineBox = line.bounds ?: OcrCornerGeometry.boundsOf(line.corners)
             CanonicalOcrLine(
                 id = lineId(pageIndex = pageIndex, blockIndex = blockIndex, lineIndex = line.lineIndex),
                 text = line.text,
-                bbox = null,
-                corners = emptyList(),
-                angleDeg = null,
+                bbox = lineBox,
+                corners = line.corners.takeUnless { OcrCornerGeometry.addNothingBeyond(it, lineBox) }
+                    ?: emptyList(),
+                angleDeg = line.angleDeg ?: OcrCornerGeometry.angleDegOf(line.corners),
                 readingOrderIndex = orderIndex,
                 source = source
             )
         }
 
+        val blockBox = bounds ?: OcrCornerGeometry.boundsOf(corners)
         return CanonicalOcrBlock(
             id = blockId(pageIndex = pageIndex, blockIndex = blockIndex),
             text = canonicalLines.joinToString(separator = "\n") { it.text },
-            bbox = null,
-            corners = emptyList(),
-            angleDeg = null,
+            bbox = blockBox,
+            corners = corners.takeUnless { OcrCornerGeometry.addNothingBeyond(it, blockBox) }
+                ?: emptyList(),
+            angleDeg = angleDeg ?: OcrCornerGeometry.angleDegOf(corners),
             readingOrderIndex = readingOrderIndex,
             source = source,
             lines = canonicalLines

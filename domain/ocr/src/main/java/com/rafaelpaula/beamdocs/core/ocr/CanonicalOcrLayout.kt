@@ -74,4 +74,10 @@ object CanonicalOcrLayoutContract {
     const val READING_ORDER_VERSION = 1
     const val DERIVED_TEXT_VERSION = 1
     const val COORD_UNIT_UNKNOWN = "UNKNOWN"
+
+    /** Pixels of the bitmap that was handed to bitmap OCR, origin top-left. */
+    const val COORD_UNIT_BITMAP_PIXELS = "BITMAP_PX"
+
+    /** Points of the PDF page as the platform reports them, origin top-left. */
+    const val COORD_UNIT_PDF_POINTS = "PDF_POINTS"
 }
