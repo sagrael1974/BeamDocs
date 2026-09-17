@@ -143,9 +143,14 @@ class LightModePaletteContractTest {
         assertEquals(12.dp, BeamRadius.bottomShellInner)
         assertEquals(16.dp, BeamUi.documentCardRadius)
         assertEquals(1.dp, BeamUi.documentCardShadowElevation)
-        assertEquals(76.dp, BeamUi.documentCardThumbnailSize)
+        assertEquals(72.dp, BeamUi.documentCardThumbnailSize)
         assertEquals(8.dp, BeamUi.documentCardVerticalPadding)
-        assertEquals(92.dp, BeamUi.documentCardOuterMinHeight)
+        assertEquals(88.dp, BeamUi.documentCardOuterMinHeight)
+        // The row inside the card must not push the card past its outer minimum.
+        assertEquals(
+            BeamUi.documentCardOuterMinHeight,
+            BeamUi.documentRowMinHeight + BeamUi.documentCardVerticalPadding * 2
+        )
         assertEquals(70.dp, BeamUi.bottomNavShellHeight)
         assertEquals(88.dp, BeamUi.bottomNavLargeTextShellHeight)
         assertEquals(60.dp, BeamUi.bottomNavSlotHeight)

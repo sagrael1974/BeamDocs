@@ -419,9 +419,9 @@ spacing:
   expanded-padding: 32dp
   button-height: 52dp
   input-height: 56dp
-  document-card-thumbnail-size: 76dp
+  document-card-thumbnail-size: 72dp
   document-card-vertical-padding: 8dp
-  document-card-outer-min-height: 92dp
+  document-card-outer-min-height: 88dp
   thumbnail-status-marker-padding: 4dp
   thumbnail-status-marker-size: 12dp
   thumbnail-placeholder-icon-size: 24dp
@@ -460,9 +460,9 @@ components:
     backgroundColor: "{colors.light.surface}"
     textColor: "{colors.light.on-surface}"
     typography: "{typography.title-medium}"
-    rounded: "{rounded.xl}"
+    rounded: "{rounded.lg}"
     padding: 8dp 16dp
-    height: 92dp
+    height: 88dp
   metadata-pill:
     backgroundColor: "{colors.light.document-pill-container}"
     textColor: "{colors.light.on-surface-variant}"

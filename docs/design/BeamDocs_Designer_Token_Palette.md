@@ -214,7 +214,7 @@ Rules:
 | `space32` | 32dp | Spacious states and large section separation. |
 | `space40` | 40dp | Rare large layout gap. |
 | `space48` | 48dp | Major separation and touch-target baseline. |
-| `documentCardOuterMinHeight` | 92dp | Derived saved-document card rhythm: 76dp thumbnail plus 8dp top/bottom padding. |
+| `documentCardOuterMinHeight` | 88dp | Derived saved-document card rhythm: 72dp thumbnail plus 8dp top/bottom padding. |
 
 Layout padding:
 
@@ -341,12 +341,12 @@ Rules:
 | `chipHeight` | 36dp | Visual chip height; touch wrapper remains 48dp. |
 | `compactPillVisualHeight` | 40dp | Slim visible pill inside 48dp target. |
 | `listRowMinHeight` | 56dp | Dense list row. |
-| `documentRowMinHeight` | 76dp | Document row/card visual balance. |
-| `documentCardOuterMinHeight` | 92dp | Approximate saved-document card outer rhythm with 76dp thumbnail and 8dp vertical padding. |
+| `documentRowMinHeight` | 72dp | Document row/card visual balance. |
+| `documentCardOuterMinHeight` | 88dp | Approximate saved-document card outer rhythm with 72dp thumbnail and 8dp vertical padding. |
 | `folderRowMinHeight` | 72dp | Folder row. |
 | `settingsRowMinHeight` | 68dp | Settings row. |
 | `largeTextRowMinHeight` | 88dp | Large-font row fallback. |
-| `documentCardThumbnailSize` | 76dp | Saved-document card thumbnail (Documents list and Start recent-document cards). |
+| `documentCardThumbnailSize` | 72dp | Saved-document card thumbnail (Documents list and Start recent-document cards). |
 | `thumbnailCompact` | 64dp | Compact thumbnail. |
 | `thumbnailMedium` | 72dp | Medium thumbnail. |
 | `thumbnailDetail` | 120dp | Detail context thumbnail. |
@@ -418,11 +418,11 @@ State layer helper values:
 ### `BeamDocumentCard`
 
 - Purpose: rich saved-document summary on Start, Foldery, Ulubione and search.
-- Shape: 20dp.
+- Shape: 16dp.
 - Light surface: `#FFFFFF`, standard border and restrained 1dp shadow.
 - Dark surface: neutral surface/raised role with clear tonal separation.
 - Padding: 16dp horizontal, 8dp vertical for compact saved-document cards.
-- Thumbnail: 76dp, 10dp radius, subtle thumbnail border.
+- Thumbnail: 72dp, 10dp radius, subtle thumbnail border.
 - Title: two-line safe where possible.
 - Metadata: added date, folder pill, page count; avoid overload.
 - Actions: tap opens, long-press multi-select, three-dot menu for document menu.
@@ -431,9 +431,9 @@ State layer helper values:
 ### `BeamDocumentRow`
 
 - Purpose: dense document list item.
-- Min height: 76dp.
+- Min height: 72dp.
 - Shape: 16dp.
-- Thumbnail: 64-76dp depending density.
+- Thumbnail: 64-72dp depending density.
 - Metadata: wraps/stacks before truncating important actions.
 - Trailing actions: shared 48dp slots, icon around 22-24dp.
 
