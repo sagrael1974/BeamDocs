@@ -24,7 +24,6 @@ import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisRequest
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentTypeNames
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionSuggestionStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
@@ -170,8 +169,8 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
 
         val safeDate = safeDate(analysis.entities.date)
             ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
-        val typeName = DocumentTypeNames.forLanguage(userFacingType, nameLanguage)
-        val safeName = "$typeName $safeDate".takeIf(::isSafeVisibleValue)
+        val safeName = PreSaveHeaderNamePolicy.candidate(analysis, userFacingType, nameLanguage)
+            .takeIf(::isSafeVisibleValue)
         val folderName = userFacingType.categoryKey.takeIf { it.isNotBlank() }
 
         privacyLogger.debug(

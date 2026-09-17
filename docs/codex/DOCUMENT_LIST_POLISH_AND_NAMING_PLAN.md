@@ -31,7 +31,7 @@ podpisywania PDF, limitów ani istniejących nazw użytkownika.
 | 1 | Geometria fade'u dolnego shella: start 12 dp nad widocznym paskiem, pełne tło 8 dp w nim; osobny pomiar obszaru i krawędzi fade'u. | Zrobiony |
 | 2 | Jeden scroll Startu: nagłówek, przypomnienie, sekcja i karty w jednej `LazyColumn`; pusty Start bez zmian. | Zrobiony |
 | 3 | Przypięty pasek Importuj/Wyszukaj w pozycji spoczynkowej nagłówka; nagłówek tylko rezerwuje miejsce, więc przewijanie nie podmienia kopii (zastępuje próg 16 dp, który dawał przeskok). | Zrobiony |
-| 4 | Domenowe krótkie propozycje OCR bez dat, limit 50 znaków, Unicode i ochrona nazw ręcznych. | Otwarty |
+| 4 | Domenowe krótkie propozycje OCR bez dat, limit 50 znaków, Unicode i ochrona nazw ręcznych. Tytuł/typ nie jest skracany; wystawca oddaje końcowe całe słowa; za długi tytuł zastępuje etykieta typu; propozycja przed zapisem bierze decyzję domenową. | Zrobiony |
 | 5 | Jedna walidacja wystawcy odrzucająca warunki płatności PL/DE/EN. | Otwarty |
 | 6 | Podpisana kopia dziedziczy nazwę logiczną bez końcowego `.pdf`/`.bdpdf`, bez dopisku podpisania. | Otwarty |
 | 7 | Wspólne karty: róg 16 dp, jasny cień 1 dp, hierarchia kolorów i `SurfaceDark` dla nawigacji. | Otwarty |

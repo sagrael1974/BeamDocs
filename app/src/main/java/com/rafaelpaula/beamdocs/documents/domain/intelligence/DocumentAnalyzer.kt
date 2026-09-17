@@ -27,7 +27,6 @@ class DocumentAnalyzer @Inject constructor(
         val context = buildAnalysisContext(request.ocrText, request.detectedLanguage)
         val understanding = understandingEngine.understand(
             candidateSet = context.candidateSet,
-            createdAtMillis = request.createdAtMillis,
             modelSignal = context.modelSignal,
             namingMode = request.namingMode,
             nameLanguage = request.nameLanguage
@@ -39,7 +38,6 @@ class DocumentAnalyzer @Inject constructor(
         val context = buildAnalysisContext(request.ocrText, request.detectedLanguage)
         val understanding = understandingEngine.understandWithCorrectionMemory(
             candidateSet = context.candidateSet,
-            createdAtMillis = request.createdAtMillis,
             modelSignal = context.modelSignal,
             namingMode = request.namingMode,
             nameLanguage = request.nameLanguage,

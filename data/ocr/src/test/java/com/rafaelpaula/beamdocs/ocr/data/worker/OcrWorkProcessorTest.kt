@@ -75,7 +75,6 @@ class OcrWorkProcessorTest {
             type = DocumentType.INVOICE,
             entities = DocumentEntities(issuer = "Acme", date = "2026-05-26"),
             confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0f, 0f),
-            createdAtMillis = 0L
         )
         processor(
             repository = repository,

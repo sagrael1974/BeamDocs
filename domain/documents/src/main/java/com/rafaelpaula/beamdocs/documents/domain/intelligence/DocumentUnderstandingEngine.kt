@@ -19,7 +19,6 @@ class DocumentUnderstandingEngine @Inject constructor(
 
     fun understand(
         candidateSet: DocumentCandidateSet,
-        createdAtMillis: Long,
         modelSignal: ModelUnderstandingSignal? = null,
         correctionMemoryBoost: CorrectionMemoryTypeBoost? = null,
         namingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
@@ -27,7 +26,6 @@ class DocumentUnderstandingEngine @Inject constructor(
     ): DocumentUnderstandingResult {
         val context = buildUnderstandingContext(
             candidateSet = candidateSet,
-            createdAtMillis = createdAtMillis,
             namingMode = namingMode,
             nameLanguage = nameLanguage
         )
@@ -40,7 +38,6 @@ class DocumentUnderstandingEngine @Inject constructor(
 
     suspend fun understandWithCorrectionMemory(
         candidateSet: DocumentCandidateSet,
-        createdAtMillis: Long,
         modelSignal: ModelUnderstandingSignal? = null,
         namingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
         nameLanguage: String? = null,
@@ -52,7 +49,6 @@ class DocumentUnderstandingEngine @Inject constructor(
     ): DocumentUnderstandingResult {
         val context = buildUnderstandingContext(
             candidateSet = candidateSet,
-            createdAtMillis = createdAtMillis,
             namingMode = namingMode,
             nameLanguage = nameLanguage
         )
@@ -70,7 +66,6 @@ class DocumentUnderstandingEngine @Inject constructor(
 
     private fun buildUnderstandingContext(
         candidateSet: DocumentCandidateSet,
-        createdAtMillis: Long,
         namingMode: DocumentNamingMode,
         nameLanguage: String?
     ): UnderstandingContext {
@@ -82,7 +77,6 @@ class DocumentUnderstandingEngine @Inject constructor(
             type = selected.type,
             entities = entities,
             confidence = confidence,
-            createdAtMillis = createdAtMillis,
             mode = namingMode,
             nameLanguage = nameLanguage
         )

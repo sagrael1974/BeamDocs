@@ -146,6 +146,14 @@ Current product decisions:
   A newly saved signed copy inherits the original's persisted logical title,
   not a technical output filename, extension or signing suffix. Delivery and
   QA ownership: `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
+  Implemented for proposals 2026-09-17 (slice 4): `DocumentNamingPolicy` joins
+  segments with ` · `, at most 50 code points after NFC. The title or type
+  label is never shortened; the issuer drops trailing whole words to fit, a
+  title that alone does not fit falls back to the type label, and an empty
+  result is `Scan`. The pre-save header proposal reuses that domain decision
+  (`PreSaveHeaderNamePolicy`) when it names the same type and is privacy-HIGH,
+  otherwise only the type label. Stored names and `Scan <date>` display names
+  of scans/imports are unchanged.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field
