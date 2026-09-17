@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +46,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -128,10 +131,33 @@ private fun DocumentTextPanel(
     modifier: Modifier = Modifier
 ) {
     val palette = postScanPalette()
-    val viewerText = remember(content.text, content.layoutJson) {
-        OcrViewerText.prepare(text = content.text, layoutJson = content.layoutJson)
+    // Decoding the layout and detecting entities walks the whole document, so the one text the
+    // viewer renders, copies and shares is prepared on the default dispatcher instead of during
+    // composition. Changing document or layout cancels the preparation in flight, and the text
+    // already on screen stays until its replacement is ready, so an unrelated metadata update
+    // neither blanks the panel nor drops the selection. A null value means "still preparing";
+    // having nothing to prepare is known on the main thread, so an empty or failed recognition
+    // still explains itself in the first frame.
+    val nothingToPrepare = if (content.text.isNullOrBlank() && content.layoutJson.isNullOrBlank()) {
+        OcrViewerText.EMPTY
+    } else {
+        null
     }
-    val wordCountText = pluralStringResource(R.plurals.ocr_word_count, viewerText.wordCount, viewerText.wordCount)
+    val viewerText: OcrViewerText? by produceState(
+        initialValue = nothingToPrepare,
+        key1 = content.text,
+        key2 = content.layoutJson
+    ) {
+        value = withContext(Dispatchers.Default) {
+            OcrViewerText.prepare(text = content.text, layoutJson = content.layoutJson)
+        }
+    }
+    val preparedText = viewerText
+    val wordCountText = if (preparedText != null) {
+        pluralStringResource(R.plurals.ocr_word_count, preparedText.wordCount, preparedText.wordCount)
+    } else {
+        null
+    }
     val substatus = ocrViewerSubstatus(content.ocrStatus, wordCountText)
     val isRefreshing = content.ocrStatus == OcrStatus.PENDING ||
         content.ocrStatus == OcrStatus.PROCESSING
@@ -157,7 +183,7 @@ private fun DocumentTextPanel(
             )
 
             if (content.ocrStatus == OcrStatus.DONE) {
-                viewerText.coverageNotice?.let { notice ->
+                preparedText?.coverageNotice?.let { notice ->
                     OcrCoverageNoticeView(
                         notice = notice,
                         palette = palette,
@@ -167,7 +193,7 @@ private fun DocumentTextPanel(
             }
 
             OcrRecognizedTextSurface(
-                viewerText = viewerText,
+                viewerText = preparedText,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = BeamUi.space20)
@@ -184,7 +210,7 @@ private fun DocumentTextPanel(
         Spacer(modifier = Modifier.height(BeamUi.space20))
 
         DocumentTextActionToolbar(
-            plainText = viewerText.plainText,
+            plainText = preparedText?.plainText.orEmpty(),
             palette = palette,
             actions = actions,
             chrome = chrome,
@@ -331,7 +357,7 @@ private fun DocumentTextActionButton(
 
 @Composable
 private fun OcrRecognizedTextSurface(
-    viewerText: OcrViewerText,
+    viewerText: OcrViewerText?,
     modifier: Modifier,
     textColor: Color,
     highlightColor: Color,
@@ -341,7 +367,7 @@ private fun OcrRecognizedTextSurface(
     bodyNestedScrollConnection: NestedScrollConnection? = null
 ) {
     val contentAlpha by animateFloatAsState(
-        targetValue = if (isRefreshing && viewerText.readableBlocks.isNotEmpty()) 0.58f else 1f,
+        targetValue = if (isRefreshing && viewerText?.readableBlocks?.isNotEmpty() == true) 0.58f else 1f,
         label = "ocrTextRefreshAlpha"
     )
     val scrollState = rememberScrollState()
@@ -367,7 +393,10 @@ private fun OcrRecognizedTextSurface(
                     .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                if (viewerText.readableBlocks.isEmpty()) {
+                if (viewerText == null) {
+                    // Preparation still in flight: an empty-state message here would claim the
+                    // document has no text before that is known.
+                } else if (viewerText.readableBlocks.isEmpty()) {
                     Text(
                         text = ocrEmptyBodyForStatus(ocrStatus),
                         style = MaterialTheme.typography.bodyMedium,
@@ -468,7 +497,7 @@ private fun OcrTextBlockView(
 @Composable
 private fun ocrViewerSubstatus(
     ocrStatus: OcrStatus?,
-    wordCountText: String
+    wordCountText: String?
 ): String {
     val statusText = when (ocrStatus) {
         OcrStatus.DONE -> null
@@ -479,7 +508,7 @@ private fun ocrViewerSubstatus(
         OcrStatus.NONE -> stringResource(R.string.detail_meta_no_text)
         null -> null
     }
-    return statusText ?: wordCountText
+    return statusText ?: wordCountText.orEmpty()
 }
 
 fun buildHighlightedBlockText(

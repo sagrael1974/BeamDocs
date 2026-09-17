@@ -22,6 +22,15 @@ data class OcrViewerText(
     val coverageNotice: OcrCoverageNotice?
 ) {
     companion object {
+        /** Nothing recognized: what the viewer shows before any text exists to prepare. */
+        val EMPTY = OcrViewerText(
+            plainText = "",
+            readableBlocks = emptyList(),
+            entitySpans = emptyList(),
+            wordCount = 0,
+            coverageNotice = null
+        )
+
         fun prepare(
             text: String?,
             layoutJson: String?,

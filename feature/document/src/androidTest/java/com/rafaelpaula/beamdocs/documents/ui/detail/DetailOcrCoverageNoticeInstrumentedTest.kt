@@ -59,6 +59,7 @@ class DetailOcrCoverageNoticeInstrumentedTest(
     @Test
     fun incompleteCoverageNamesFailedAndSkippedPagesWithoutCuttingText() {
         composeRule.setContent { PanelScene(layoutJson = IncompleteLayoutJson) }
+        awaitPreparedText()
 
         listOf(
             context().getString(R.string.ocr_coverage_incomplete_title),
@@ -74,6 +75,7 @@ class DetailOcrCoverageNoticeInstrumentedTest(
     @Test
     fun unknownCoverageOfAnOlderArtifactShowsNoNotice() {
         composeRule.setContent { PanelScene(layoutJson = LegacyLayoutJson) }
+        awaitPreparedText()
 
         composeRule
             .onAllNodesWithText(context().getString(R.string.ocr_coverage_incomplete_title), useUnmergedTree = true)
@@ -119,6 +121,19 @@ class DetailOcrCoverageNoticeInstrumentedTest(
         ocrLayoutJson = layoutJson
     )
 
+    /**
+     * The panel prepares the text it renders off the main thread, so both the notice and its
+     * absence are only meaningful once the recognized text is on screen.
+     */
+    private fun awaitPreparedText() {
+        composeRule.waitUntil(timeoutMillis = PrepareTimeoutMillis) {
+            composeRule
+                .onAllNodesWithText(FirstBlockText, useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+    }
+
     /** Null when the whole text fits; otherwise which line is cut and how. */
     private fun SemanticsNodeInteraction.cutDescription(): String? {
         val layouts = mutableListOf<TextLayoutResult>()
@@ -133,6 +148,9 @@ class DetailOcrCoverageNoticeInstrumentedTest(
     }
 
     companion object {
+        private const val FirstBlockText = "Rechnung 2026"
+        private const val PrepareTimeoutMillis = 5_000L
+
         private const val SyntheticText = "Rechnung 2026\n\nBetrag 12,50 EUR"
 
         private const val PageJson =
