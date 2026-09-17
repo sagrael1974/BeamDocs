@@ -49,7 +49,6 @@ class LiteRtDocumentTypeModelClassifierInstrumentedTest {
         val signal = classifier.classify(text, candidateSet)
         val understanding = understandingEngine.understand(
             candidateSet = candidateSet,
-            createdAtMillis = 0L,
             modelSignal = signal
         )
 

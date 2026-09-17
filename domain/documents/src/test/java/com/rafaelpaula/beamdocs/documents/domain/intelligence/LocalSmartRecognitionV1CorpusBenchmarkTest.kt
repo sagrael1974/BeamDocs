@@ -117,10 +117,7 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
         val text = textCleaner.cleanToDocumentText(fixture.text)
         val detectedEntities = entityReader.read(text).entities
         val candidateSet = candidateExtractor.extract(text, detectedEntities)
-        val understanding = understandingEngine.understand(
-            candidateSet = candidateSet,
-            createdAtMillis = CREATED_AT_MILLIS
-        )
+        val understanding = understandingEngine.understand(candidateSet = candidateSet)
         val recognition = understanding.recognition
         val actualType = recognition.suggestedType
         val highConfidenceHit = recognition.strength == SuggestionStrength.HIGH &&
@@ -380,7 +377,6 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
     )
 
     private companion object {
-        private const val CREATED_AT_MILLIS = 1_767_225_600_000L
         private const val SCORE_SCALE = 100f
         private val RATCHET_BASELINE = RatchetBaseline(
             byGroup = mapOf(

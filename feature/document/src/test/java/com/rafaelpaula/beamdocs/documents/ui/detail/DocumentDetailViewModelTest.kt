@@ -314,7 +314,7 @@ class DocumentDetailViewModelTest {
                     status = PreSaveHeaderRecognitionStatus.READY,
                     result = PreSaveHeaderRecognitionResult(
                         status = PreSaveHeaderRecognitionStatus.READY,
-                        safeSuggestedName = "Referral 2026-06-23",
+                        safeSuggestedName = "Referral",
                         confidenceBand = PreSaveHeaderConfidenceBand.HIGH
                     ),
                     source = PreSaveHeaderRecognitionSource.STAGED

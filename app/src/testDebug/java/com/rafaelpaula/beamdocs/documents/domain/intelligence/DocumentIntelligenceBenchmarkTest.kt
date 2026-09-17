@@ -43,7 +43,6 @@ class DocumentIntelligenceBenchmarkTest {
             val runtimeAvailable = modelClassifier.runtimeAvailable
             val understanding = understandingEngine.understand(
                 candidateSet = candidateSet,
-                createdAtMillis = case.createdAtMillis,
                 modelSignal = modelSignal
             )
             val elapsedMillis = nanosToMillis(System.nanoTime() - startedAtNanos)

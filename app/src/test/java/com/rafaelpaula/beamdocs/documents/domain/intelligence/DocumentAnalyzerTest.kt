@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepo
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitleSignal
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -84,7 +85,7 @@ class DocumentAnalyzerTest {
         assertEquals("SuperMarket Sp. z o.o.", result.entities.issuer)
         assertTrue("Date mismatch: ${result.entities.date}", result.entities.date?.contains("2026-05-14") == true)
         assertTrue("Name should contain issuer", result.suggestedName.contains("SuperMarket"))
-        assertTrue("Name should contain date", result.suggestedName.contains("2026-05-14"))
+        assertFalse("Name should not contain date", result.suggestedName.contains("2026"))
         assertTrue("Confidence too low: ${result.confidence.overall}", result.confidence.overall >= 0.5f)
     }
 

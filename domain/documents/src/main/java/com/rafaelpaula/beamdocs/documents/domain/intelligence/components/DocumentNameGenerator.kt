@@ -15,8 +15,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceCompon
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.text.Normalizer
 import java.util.Locale
 import javax.inject.Inject
 
@@ -29,20 +28,17 @@ class DocumentNameGenerator @Inject constructor(
         type: DocumentType,
         entities: DocumentEntities,
         confidence: ConfidenceBreakdown,
-        createdAtMillis: Long,
         mode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
         nameLanguage: String? = null
-    ): String = decide(type, entities, confidence, createdAtMillis, mode, nameLanguage).suggestedName
+    ): String = decide(type, entities, confidence, mode, nameLanguage).suggestedName
 
     fun decide(
         type: DocumentType,
         entities: DocumentEntities,
         confidence: ConfidenceBreakdown,
-        createdAtMillis: Long,
         mode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
         nameLanguage: String? = null
     ): DocumentNameDecision {
-        val importDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
         val issuerCandidate = entities.issuer
             ?.let { sanitizeIssuer(it) }
             ?.takeIf { it.isNotBlank() }
@@ -82,23 +78,19 @@ class DocumentNameGenerator @Inject constructor(
                     type = type,
                     issuer = issuer,
                     typeName = typeName,
-                    documentTitle = documentTitle,
-                    documentDate = entities.date,
-                    importDate = importDate
+                    documentTitle = documentTitle
                 )
             RecognitionThresholds.isVisible(confidence.overall) ->
                 DocumentNamingPolicy.mediumConfidenceParts(
                     type = type,
                     issuer = issuer,
                     typeName = typeName,
-                    documentTitle = documentTitle,
-                    documentDate = entities.date,
-                    importDate = importDate
+                    documentTitle = documentTitle
                 )
             else ->
-                DocumentNamingPolicy.lowConfidenceParts(documentTitle, importDate)
+                DocumentNamingPolicy.lowConfidenceParts(documentTitle)
         }
-        val suggestedName = truncateAtSegmentBoundary(parts + listOfNotNull(detailedDocumentNumber))
+        val suggestedName = truncateAtSegmentBoundary(parts + listOfNotNull(detailedDocumentNumber?.let(::NameSegment)))
         val finalNamePrivacy = privacySafetyEvaluator
             .evaluate(suggestedName, PrivacySafetyEvaluator.FIELD_TITLE)
             .privacySafety
@@ -214,7 +206,7 @@ class DocumentNameGenerator @Inject constructor(
         )
 
     private fun sanitize(value: String): String {
-        return value
+        return Normalizer.normalize(value, Normalizer.Form.NFC)
             .replace(Regex("[^\\p{L}\\p{N}._-]+"), " ")
             .replace(Regex("\\s+"), " ")
             .replace(Regex("(?i)\\s+s\\s*p\\s*\\.?\\s*(?:z\\s*\\.?\\s*[o0]\\s*\\.?\\s*[o0]\\s*\\.?)?\\s*\\.?$"), "")
@@ -254,18 +246,37 @@ class DocumentNameGenerator @Inject constructor(
         return compact.takeLast(DETAILED_NUMBER_SUFFIX_LENGTH)
     }
 
-    private fun truncateAtSegmentBoundary(segments: List<String>): String {
-        val retainedSegments = mutableListOf<String>()
-        segments.forEach { segment ->
-            val normalizedSegment = normalizeName(segment)
-            if (normalizedSegment.isBlank()) return@forEach
-
-            val candidate = (retainedSegments + normalizedSegment).joinToString(" ")
-            if (candidate.length <= MAX_SUGGESTED_NAME_LENGTH) {
-                retainedSegments += normalizedSegment
-            }
+    /**
+     * Joins segments with [SEGMENT_SEPARATOR] within [MAX_SUGGESTED_NAME_LENGTH]
+     * code points. Fixed segments are placed first and fall back or drop out when
+     * they do not fit; a shrinkable segment then takes the longest whole-word
+     * prefix that still fits. Nothing is cut inside a word or a surrogate pair.
+     */
+    private fun truncateAtSegmentBoundary(segments: List<NameSegment>): String {
+        val chosen = arrayOfNulls<String>(segments.size)
+        segments.forEachIndexed { index, segment ->
+            if (segment.shrinkable) return@forEachIndexed
+            chosen[index] = listOfNotNull(segment.text, segment.fallback)
+                .map(::normalizeName)
+                .firstOrNull { it.isNotBlank() && fitsLimit(chosen.filterNotNull() + it) }
         }
-        return retainedSegments.joinToString(" ")
+        segments.forEachIndexed { index, segment ->
+            if (!segment.shrinkable) return@forEachIndexed
+            chosen[index] = wordPrefixes(normalizeName(segment.text))
+                .firstOrNull { fitsLimit(chosen.filterNotNull() + it) }
+        }
+        return chosen.filterNotNull().joinToString(SEGMENT_SEPARATOR)
+            .ifEmpty { DocumentNamingPolicy.FALLBACK_NAME }
+    }
+
+    private fun wordPrefixes(value: String): List<String> {
+        val words = value.split(' ').filter { it.isNotBlank() }
+        return (words.size downTo 1).map { count -> words.take(count).joinToString(" ") }
+    }
+
+    private fun fitsLimit(segments: List<String>): Boolean {
+        val joined = segments.joinToString(SEGMENT_SEPARATOR)
+        return joined.codePointCount(0, joined.length) <= MAX_SUGGESTED_NAME_LENGTH
     }
 
     private fun normalizeName(value: String): String {
@@ -286,7 +297,8 @@ class DocumentNameGenerator @Inject constructor(
     private companion object {
         private const val MIN_DETAILED_NUMBER_CONFIDENCE = 0.7f
         private const val DETAILED_NUMBER_SUFFIX_LENGTH = 6
-        private const val MAX_SUGGESTED_NAME_LENGTH = 72
+        private const val MAX_SUGGESTED_NAME_LENGTH = 50
+        private const val SEGMENT_SEPARATOR = " · "
     }
 
 }

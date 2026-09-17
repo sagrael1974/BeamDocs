@@ -5,66 +5,62 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
+ * One part of a suggested name. [fallback] replaces [text] when [text] does not
+ * fit the name limit, so a long document title degrades to its type label. A
+ * [shrinkable] segment (the issuer) yields trailing whole words to the others.
+ */
+internal data class NameSegment(
+    val text: String,
+    val fallback: String? = null,
+    val shrinkable: Boolean = false
+)
+
+/**
  * Product rules for suggested document names.
  *
- * Dates are useful disambiguators for repeatable financial documents, but they
- * add noise to official forms whose date is already shown in document metadata.
+ * A proposal is `issuer · type/title` and never carries an automatically added
+ * document date, period or import date: dates live in document metadata, and a
+ * proposal only has to say what the document is and who sent it.
  */
 internal object DocumentNamingPolicy {
+
+    const val FALLBACK_NAME = "Scan"
 
     fun highConfidenceParts(
         type: DocumentType,
         issuer: String?,
         typeName: String,
-        documentTitle: String?,
-        documentDate: String?,
-        importDate: String
-    ): List<String> {
+        documentTitle: String?
+    ): List<NameSegment> {
         val distinctTypeName = typeName.takeUnless { issuer.containsWholeWord(it) }
-        val date = dateFor(type, documentTitle, documentDate, importDate)
-        return when (type) {
-            DocumentType.RECEIPT -> listOfNotNull(issuer, distinctTypeName, date)
-            DocumentType.HOUSING_FEES -> listOfNotNull(issuer, distinctTypeName, date)
-            DocumentType.MEDICAL -> listOfNotNull(issuer, distinctTypeName, date)
-            DocumentType.BANK -> listOfNotNull(issuer, documentTitle ?: distinctTypeName, date)
-            DocumentType.TAX -> listOfNotNull(issuer, documentTitle ?: distinctTypeName, date)
-            in oneOffTypes -> listOfNotNull(issuer, documentTitle ?: distinctTypeName, date)
-            else -> listOfNotNull(issuer, distinctTypeName, date)
-        }
+        val label = when (type) {
+            DocumentType.BANK,
+            DocumentType.TAX,
+            in oneOffTypes -> documentTitle?.let { NameSegment(it, fallback = distinctTypeName) }
+            else -> null
+        } ?: distinctTypeName?.let(::NameSegment)
+        return listOfNotNull(issuer?.let(::issuerSegment), label)
     }
 
     fun mediumConfidenceParts(
         type: DocumentType,
         issuer: String?,
         typeName: String,
-        documentTitle: String?,
-        documentDate: String?,
-        importDate: String
-    ): List<String> {
-        val label = documentTitle ?: typeName.takeUnless {
+        documentTitle: String?
+    ): List<NameSegment> {
+        val typeLabel = typeName.takeUnless {
             type == DocumentType.OTHER || issuer.containsWholeWord(it)
         }
-        val date = dateFor(type, documentTitle, documentDate, importDate)
-        return when {
-            type == DocumentType.OFFICIAL_LETTER && documentTitle != null -> listOfNotNull(issuer, label)
-            label == null && issuer == null -> listOf("Scan", importDate)
-            else -> listOfNotNull(issuer, label, date)
-        }
+        val label = documentTitle?.let { NameSegment(it, fallback = typeLabel) }
+            ?: typeLabel?.let(::NameSegment)
+        return listOfNotNull(issuer?.let(::issuerSegment), label)
+            .ifEmpty { listOf(NameSegment(FALLBACK_NAME)) }
     }
 
-    fun lowConfidenceParts(documentTitle: String?, date: String): List<String> =
-        listOfNotNull(documentTitle ?: "Scan", date)
+    fun lowConfidenceParts(documentTitle: String?): List<NameSegment> =
+        listOf(NameSegment(documentTitle ?: FALLBACK_NAME))
 
-    private fun dateFor(
-        type: DocumentType,
-        documentTitle: String?,
-        documentDate: String?,
-        importDate: String
-    ): String? = when {
-        type in recurringTypes -> documentDate
-        type in oneOffTypes && documentTitle == null -> documentDate ?: importDate
-        else -> null
-    }
+    private fun issuerSegment(issuer: String) = NameSegment(issuer, shrinkable = true)
 
     private fun String?.containsWholeWord(value: String): Boolean {
         if (this.isNullOrBlank() || value.isBlank()) return false
@@ -79,15 +75,6 @@ internal object DocumentNamingPolicy {
         Normalizer.normalize(value.replace("ł", "l").replace("Ł", "L"), Normalizer.Form.NFD)
             .replace(Regex("\\p{Mn}+"), "")
             .uppercase(Locale.ROOT)
-
-    private val recurringTypes = setOf(
-        DocumentType.INVOICE,
-        DocumentType.RECEIPT,
-        DocumentType.BANK,
-        DocumentType.HOUSING_FEES,
-        DocumentType.TAX,
-        DocumentType.MEDICAL
-    )
 
     private val oneOffTypes = setOf(
         DocumentType.CONTRACT,
