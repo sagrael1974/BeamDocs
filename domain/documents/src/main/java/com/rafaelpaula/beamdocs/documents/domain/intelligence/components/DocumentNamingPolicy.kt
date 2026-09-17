@@ -60,6 +60,16 @@ internal object DocumentNamingPolicy {
     fun lowConfidenceParts(documentTitle: String?): List<NameSegment> =
         listOf(NameSegment(documentTitle ?: FALLBACK_NAME))
 
+    /**
+     * True when a shortened issuer must not end on [word]: a conjunction,
+     * preposition or article (PL/DE/EN), or a bare symbol such as `&`. A full,
+     * unshortened issuer keeps its own spelling.
+     */
+    fun isDanglingIssuerEnd(word: String): Boolean =
+        word.endsWith(',') ||
+            word.none(Char::isLetterOrDigit) ||
+            word.lowercase(Locale.ROOT) in danglingIssuerWords
+
     private fun issuerSegment(issuer: String) = NameSegment(issuer, shrinkable = true)
 
     private fun String?.containsWholeWord(value: String): Boolean {
@@ -75,6 +85,16 @@ internal object DocumentNamingPolicy {
         Normalizer.normalize(value.replace("ł", "l").replace("Ł", "L"), Normalizer.Form.NFD)
             .replace(Regex("\\p{Mn}+"), "")
             .uppercase(Locale.ROOT)
+
+    private val danglingIssuerWords = setOf(
+        // Polish
+        "i", "oraz", "a", "lub", "albo", "w", "we", "z", "ze", "o", "dla", "na", "do", "od", "przy", "pod",
+        // German
+        "und", "u.", "oder", "für", "fur", "von", "vom", "zu", "zum", "zur", "mit", "bei", "im", "in", "am",
+        "an", "auf", "aus", "der", "die", "das", "des", "dem", "den",
+        // English
+        "and", "or", "of", "for", "the", "at", "by", "to", "on"
+    )
 
     private val oneOffTypes = setOf(
         DocumentType.CONTRACT,

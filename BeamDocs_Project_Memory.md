@@ -148,7 +148,9 @@ Current product decisions:
   QA ownership: `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
   Implemented for proposals 2026-09-17 (slice 4): `DocumentNamingPolicy` joins
   segments with ` · `, at most 50 code points after NFC. The title or type
-  label is never shortened; the issuer drops trailing whole words to fit, a
+  label is never shortened; the issuer drops trailing whole words to fit and a
+  shortened issuer never ends on a PL/DE/EN conjunction, preposition, article
+  or bare symbol (slice 10, `DocumentNamingPolicy.isDanglingIssuerEnd`); a
   title that alone does not fit falls back to the type label, and an empty
   result is `Scan`. The pre-save header proposal reuses that domain decision
   (`PreSaveHeaderNamePolicy`) when it names the same type and is privacy-HIGH,
