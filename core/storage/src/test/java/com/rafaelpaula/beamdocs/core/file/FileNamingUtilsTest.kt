@@ -81,4 +81,14 @@ class FileNamingUtilsTest {
         assertEquals(120, result.length)
         assertEquals(".pdf", result.takeLast(4))
     }
+
+    @Test
+    fun `removeStoredPdfExtension drops only one trailing pdf or bdpdf extension in any case`() {
+        assertEquals("Umowa_firma", FileNamingUtils.removeStoredPdfExtension("Umowa_firma.pdf"))
+        assertEquals("Umowa  firma", FileNamingUtils.removeStoredPdfExtension("Umowa  firma.PDF"))
+        assertEquals("Rachunek", FileNamingUtils.removeStoredPdfExtension("Rachunek.BdPdf"))
+        assertEquals("Plan.pdf", FileNamingUtils.removeStoredPdfExtension("Plan.pdf.pdf"))
+        assertEquals("Notatka.pdf.txt", FileNamingUtils.removeStoredPdfExtension("Notatka.pdf.txt"))
+        assertEquals("Umowa", FileNamingUtils.removeStoredPdfExtension("Umowa"))
+    }
 }

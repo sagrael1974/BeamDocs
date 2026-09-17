@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!--
-        File name of a signed copy. %1$s is the source file name without its
-        extension. Translations must use file-name-safe characters only: no
-        slashes, no control characters, and nothing the platform strips.
-    -->
-    <string name="signed_copy_file_name">%1$s - signed</string>
-</resources>

@@ -39,7 +39,7 @@ class SignedCopyRegistrar @Inject constructor(
     suspend fun register(
         sourceDocumentId: Long,
         stampedPdfPath: String,
-        fileName: String,
+        sourceFileName: String,
         pageCount: Int,
         capacity: DocumentCreationCapacity
     ): SignedPdfOutcome {
@@ -72,7 +72,7 @@ class SignedCopyRegistrar @Inject constructor(
                 when (
                     val creation = documentsRepository.saveSignedCopyWithinLimit(
                         sourceDocumentId = sourceDocumentId,
-                        fileName = fileName,
+                        fileName = SignedCopyNaming.storedName(sourceFileName),
                         fileUri = pdfRef,
                         thumbnailUri = thumbnailRef,
                         pageCount = pageCount,
