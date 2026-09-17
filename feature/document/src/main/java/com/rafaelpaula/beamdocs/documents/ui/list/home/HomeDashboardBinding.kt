@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
@@ -10,7 +9,6 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.HOME_RECENT_PREVIEW_LIMIT
 import com.rafaelpaula.beamdocs.documents.ui.list.documents
 import com.rafaelpaula.beamdocs.documents.ui.list.takeDocuments
-import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
 
@@ -64,15 +62,6 @@ internal fun HomeDashboardData.recentDocuments(
         selectedIds = selectedIds
     )
 }
-
-/** How the recent-documents section lays its cards out. */
-@Stable
-internal data class RecentDocumentsLayout(
-    val metrics: DocumentCardMetrics = DocumentCardMetrics(),
-    val listMaxHeight: Dp? = null,
-    val fillAvailableHeight: Boolean = false,
-    val listBottomPadding: Dp = 0.dp
-)
 
 /** Adaptive paddings the dashboard surfaces share. */
 @Stable

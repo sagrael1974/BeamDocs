@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.content
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -39,7 +40,8 @@ internal fun HomeRootContent(
     callbacks: DocumentsListCallbacks,
     importAction: DocumentsImportAction,
     documentInteractionsEnabled: Boolean,
-    bottomContentPadding: Dp
+    bottomContentPadding: Dp,
+    listState: LazyListState
 ) {
     HomeDashboardContent(
         bottomContentPadding = bottomContentPadding,
@@ -76,6 +78,7 @@ internal fun HomeRootContent(
             },
             onScanClick = { callbacks.onAction(DocumentsAction.ScanClick) }
         ),
-        importAction = importAction
+        importAction = importAction,
+        listState = listState
     )
 }

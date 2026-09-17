@@ -139,6 +139,7 @@ private fun DocumentsEmptyContent(
         )
         else -> HomeRootContent(
             bottomContentPadding = layout.bottomContentPadding,
+            listState = layout.listState,
             data = HomeRootData(
                 documents = emptyList(),
                 listItems = emptyList(),
@@ -170,6 +171,7 @@ private fun DocumentsSuccessContent(
     when {
         modes.showHomeDashboard -> HomeRootContent(
             bottomContentPadding = layout.bottomContentPadding,
+            listState = layout.listState,
             data = HomeRootData(
                 documents = success.documents,
                 listItems = success.listItems,

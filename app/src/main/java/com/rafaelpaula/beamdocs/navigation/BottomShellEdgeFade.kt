@@ -9,26 +9,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
+/** The measured visible area of the bottom shell in destination-local pixels. */
+internal data class BottomShellBounds(val topY: Float, val bottomY: Float)
+
 /** The rows of a destination the edge fade covers: clear at [startY], opaque from [endY] to the bottom edge. */
 internal data class BottomShellEdgeFadeBand(val startY: Float, val endY: Float)
 
 /**
+ * Measures the visible bottom-shell area before calculating its edge fade. Keeping this separate
+ * lets drawing depend on measured geometry without inferring the shell edge a second time.
+ */
+internal fun bottomShellBounds(
+    containerHeight: Float,
+    bottomShellHeight: Float
+): BottomShellBounds? {
+    if (containerHeight <= 0f || bottomShellHeight <= 0f) return null
+    return BottomShellBounds(
+        topY = (containerHeight - bottomShellHeight).coerceAtLeast(0f),
+        bottomY = containerHeight
+    )
+}
+
+/**
  * Where the fade under the floating bottom shell lies, in the destination's own pixels. It starts
- * [fadeAbove] above the top of the shell and is opaque [fadeInto] below it, so content dissolves
- * before it meets Scan and the tabs. Without a measured shell there is nothing to fade into.
+ * [fadeAbove] above [shellBounds]' top and is opaque [fadeInto] inside it, so content dissolves
+ * before it meets Scan and the tabs.
  */
 internal fun bottomShellEdgeFadeBand(
-    containerHeight: Float,
-    bottomShellHeight: Float,
+    shellBounds: BottomShellBounds,
     fadeAbove: Float,
     fadeInto: Float
-): BottomShellEdgeFadeBand? {
-    if (containerHeight <= 0f || bottomShellHeight <= 0f) return null
-    val shellTop = containerHeight - bottomShellHeight
-    val startY = (shellTop - fadeAbove).coerceAtLeast(0f)
-    val endY = (shellTop + fadeInto).coerceAtMost(containerHeight)
-    return if (endY > startY) BottomShellEdgeFadeBand(startY = startY, endY = endY) else null
-}
+): BottomShellEdgeFadeBand? =
+    BottomShellEdgeFadeBand(
+        startY = (shellBounds.topY - fadeAbove).coerceAtLeast(0f),
+        endY = (shellBounds.topY + fadeInto).coerceAtMost(shellBounds.bottomY)
+    ).takeIf { it.endY > it.startY }
 
 /**
  * Draws the edge fade over the destination's content in [color], the background that content
@@ -38,12 +53,17 @@ internal fun bottomShellEdgeFadeBand(
  */
 internal fun Modifier.bottomShellEdgeFade(bottomShellHeight: Dp, color: Color): Modifier =
     drawWithCache {
-        val band = bottomShellEdgeFadeBand(
+        val shellBounds = bottomShellBounds(
             containerHeight = size.height,
-            bottomShellHeight = bottomShellHeight.toPx(),
-            fadeAbove = BeamUi.topLevelBottomShellFadeAbove.toPx(),
-            fadeInto = BeamUi.topLevelBottomShellFadeInto.toPx()
+            bottomShellHeight = bottomShellHeight.toPx()
         )
+        val band = shellBounds?.let {
+            bottomShellEdgeFadeBand(
+                shellBounds = it,
+                fadeAbove = BeamUi.topLevelBottomShellFadeAbove.toPx(),
+                fadeInto = BeamUi.topLevelBottomShellFadeInto.toPx()
+            )
+        }
         val brush = band?.let {
             Brush.verticalGradient(
                 colors = listOf(color.copy(alpha = 0f), color),

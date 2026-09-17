@@ -66,6 +66,9 @@ it must not become a second product or UI specification.
   name line, statuses under the folder, favorite as a thumbnail corner badge, menu
   centred on the thumbnail) and a draw-only edge fade where lists scroll under the
   bottom shell. Lists the stage 2-3 decisions it supersedes; stages 1-2 open.
+- `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md` - approved follow-up for
+  list density/scroll polish and safe naming of only new OCR suggestions and
+  signed copies. Slice 0 records the baseline, synthetic fixtures and owners.
 - `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md` - synthetic-state visual and
   QA board for the design-consistency slices. It records the approved target,
   component/token annotations and responsive stress frame; it is not a gallery

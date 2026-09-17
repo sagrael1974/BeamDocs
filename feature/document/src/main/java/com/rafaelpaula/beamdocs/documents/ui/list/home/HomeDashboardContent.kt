@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
@@ -17,7 +18,8 @@ internal fun HomeDashboardContent(
     search: InlineSearchBinding,
     callbacks: HomeDashboardCallbacks,
     importAction: DocumentsImportAction,
-    bottomContentPadding: Dp
+    bottomContentPadding: Dp,
+    listState: LazyListState
 ) {
     var listVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { listVisible = true }
@@ -36,19 +38,14 @@ internal fun HomeDashboardContent(
                 layout = layout,
                 heroVisible = listVisible
             )
-            HomeContentState.SingleDocument -> HomeSingleDocumentDashboard(
+            HomeContentState.SingleDocument,
+            HomeContentState.Populated -> HomeDocumentsDashboard(
                 data = data,
                 search = search,
                 callbacks = callbacks,
                 importAction = importAction,
-                layout = layout
-            )
-            HomeContentState.Populated -> HomePopulatedDashboard(
-                data = data,
-                search = search,
-                callbacks = callbacks,
-                importAction = importAction,
-                layout = layout
+                layout = layout,
+                listState = listState
             )
         }
     }

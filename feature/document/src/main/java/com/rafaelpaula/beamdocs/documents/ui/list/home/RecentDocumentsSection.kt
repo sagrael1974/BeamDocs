@@ -1,19 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -28,69 +22,32 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 
-@Composable
-internal fun RecentDocumentsSection(
+internal fun LazyListScope.recentDocumentsSectionItems(
     data: RecentDocumentsData,
-    layout: RecentDocumentsLayout,
     showViewAll: Boolean,
-    callbacks: HomeDashboardCallbacks,
-    modifier: Modifier = Modifier
+    callbacks: HomeDashboardCallbacks
 ) {
-    Column(modifier = modifier) {
+    item(key = "home-recent-documents-heading") {
         BeamSectionHeader(
             title = stringResource(R.string.recent_documents),
             actionText = stringResource(R.string.view_all).takeIf { showViewAll },
             onActionClick = callbacks.onViewAllDocumentsClick,
-            showActionChevron = true
+            showActionChevron = true,
+            modifier = Modifier.padding(top = BeamUi.space12)
         )
-        Spacer(Modifier.height(BeamUi.space12))
-        if (layout.fillAvailableHeight || layout.listMaxHeight != null) {
-            RecentDocumentsList(data = data, layout = layout, callbacks = callbacks)
-        } else {
-            Column {
-                data.items.forEachIndexed { index, item ->
-                    key(item.key) {
-                        RecentDocumentsRow(
-                            item = item,
-                            previous = data.items.getOrNull(index - 1),
-                            data = data,
-                            layout = layout,
-                            callbacks = callbacks
-                        )
-                    }
-                }
-            }
-        }
     }
-}
-
-@Composable
-private fun ColumnScope.RecentDocumentsList(
-    data: RecentDocumentsData,
-    layout: RecentDocumentsLayout,
-    callbacks: HomeDashboardCallbacks
-) {
-    LazyColumn(
-        modifier = if (layout.fillAvailableHeight) {
-            Modifier.weight(1f)
-        } else {
-            Modifier.heightIn(max = requireNotNull(layout.listMaxHeight))
-        },
-        contentPadding = PaddingValues(bottom = layout.listBottomPadding)
-    ) {
-        itemsIndexed(
-            items = data.items,
-            key = { _, item -> item.key },
-            contentType = { _, item -> item is DocumentListItem.Header }
-        ) { index, item ->
-            RecentDocumentsRow(
-                item = item,
-                previous = data.items.getOrNull(index - 1),
-                data = data,
-                layout = layout,
-                callbacks = callbacks
-            )
-        }
+    itemsIndexed(
+        items = data.items,
+        key = { _, item -> item.key },
+        contentType = { _, item -> item is DocumentListItem.Header }
+    ) { index, item ->
+        RecentDocumentsRow(
+            item = item,
+            previous = data.items.getOrNull(index - 1),
+            data = data,
+            topPadding = if (index == 0) BeamUi.space12 else 0.dp,
+            callbacks = callbacks
+        )
     }
 }
 
@@ -99,21 +56,28 @@ private fun RecentDocumentsRow(
     item: DocumentListItem,
     previous: DocumentListItem?,
     data: RecentDocumentsData,
-    layout: RecentDocumentsLayout,
+    topPadding: androidx.compose.ui.unit.Dp,
     callbacks: HomeDashboardCallbacks
 ) {
-    val gapModifier = Modifier.padding(top = documentListGapBefore(previous, item).spacing)
+    val gapModifier = Modifier.padding(
+        top = topPadding + documentListGapBefore(previous, item).spacing
+    )
     when (item) {
         is DocumentListItem.Header -> DocumentListGroupHeader(header = item, modifier = gapModifier)
         is DocumentListItem.Document -> RecentDocumentCard(
             document = item.document,
             data = data,
-            metrics = layout.metrics,
+            metrics = HomeRecentCardMetrics,
             callbacks = callbacks,
             modifier = gapModifier
         )
     }
 }
+
+private val HomeRecentCardMetrics = DocumentCardMetrics(
+    thumbnailSize = BeamUi.homeCardThumbnailSize,
+    verticalPadding = BeamUi.homeCardVerticalPadding
+)
 
 @Composable
 private fun RecentDocumentCard(

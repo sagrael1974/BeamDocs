@@ -139,6 +139,13 @@ Current product decisions:
   documents list, not a horizontal carousel. The carousel experiment and its
   test were removed in commit `1f321d77`; reintroducing a carousel requires a
   new explicit product/design decision and matching documentation update.
+- **Supersedes 2026-09-16 for the scoped document-list/naming follow-up:** new
+  Smart Naming proposals use `issuer · type/title` without automatically added
+  dates or periods; existing documents and user-entered names are never
+  renamed. Shared saved-document cards change together on every list surface.
+  A newly saved signed copy inherits the original's persisted logical title,
+  not a technical output filename, extension or signing suffix. Delivery and
+  QA ownership: `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
 - Shared document-list drill-down uses the enum-backed
   `DocumentListFilter` route input with only `all`, `recent` and `unassigned`
   accepted as route keys. Entering `documents/list/{filter}` resets the shared
@@ -180,7 +187,7 @@ Current product decisions:
   included, use the shell host above the slot, so the list scrolls under the
   controls rather than a full-width blocker. **2026-09-15 edge fade (stage 2 of
   the same plan) supersedes the transparent gap:** content fades into the
-  background from 24dp above the top of the shell to 24dp inside it; the fade
+  background from 12dp above the top of the shell to 8dp inside it; the fade
   only draws, so scrolling still works across the whole band, and the last item
   of a list at its end stays unfaded. The slot places only its live (or still
   fading) layer, so the hidden selection bar never blocks scrolling beside Scan.

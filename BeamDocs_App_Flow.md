@@ -225,6 +225,14 @@ Start is the scanner hub and first screen:
   Scan visibility and origin; it provides measured lower clearance so content,
   empty states and snackbars remain reachable above the controls. Details:
   `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
+- **Supersedes 2026-09-16 for the pending document-list/naming follow-up:**
+  Start's populated content will scroll as one list with the top header,
+  reminder summary, section header and cards; empty Start stays unchanged.
+  Search and selection controls remain available in their existing pinned
+  ownership. A compact Import/Search overlay may appear only after the normal
+  header leaves the viewport and must not shift content or alter routes. The
+  shared card and signed-copy title contracts are documented in
+  `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
 
 ### Settings
 

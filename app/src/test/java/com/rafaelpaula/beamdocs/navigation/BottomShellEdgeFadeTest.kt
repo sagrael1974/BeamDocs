@@ -7,10 +7,17 @@ import org.junit.Test
 class BottomShellEdgeFadeTest {
 
     @Test
+    fun measuredShellBoundsSeparateTheShellAreaFromTheFadeEdges() {
+        assertEquals(
+            BottomShellBounds(topY = 2000f, bottomY = 2400f),
+            bottomShellBounds(containerHeight = 2400f, bottomShellHeight = 400f)
+        )
+    }
+
+    @Test
     fun fadeRunsFromAboveTheShellTopToInsideTheShell() {
         val band = bottomShellEdgeFadeBand(
-            containerHeight = 2400f,
-            bottomShellHeight = 400f,
+            shellBounds = BottomShellBounds(topY = 2000f, bottomY = 2400f),
             fadeAbove = 60f,
             fadeInto = 50f
         )
@@ -21,11 +28,9 @@ class BottomShellEdgeFadeTest {
     @Test
     fun noMeasuredShellDrawsNoFade() {
         assertNull(
-            bottomShellEdgeFadeBand(
+            bottomShellBounds(
                 containerHeight = 2400f,
-                bottomShellHeight = 0f,
-                fadeAbove = 60f,
-                fadeInto = 60f
+                bottomShellHeight = 0f
             )
         )
     }
@@ -33,11 +38,9 @@ class BottomShellEdgeFadeTest {
     @Test
     fun unmeasuredDestinationDrawsNoFade() {
         assertNull(
-            bottomShellEdgeFadeBand(
+            bottomShellBounds(
                 containerHeight = 0f,
-                bottomShellHeight = 400f,
-                fadeAbove = 60f,
-                fadeInto = 60f
+                bottomShellHeight = 400f
             )
         )
     }
@@ -45,8 +48,7 @@ class BottomShellEdgeFadeTest {
     @Test
     fun bandStaysInsideTheDestination() {
         val band = bottomShellEdgeFadeBand(
-            containerHeight = 300f,
-            bottomShellHeight = 280f,
+            shellBounds = BottomShellBounds(topY = 20f, bottomY = 300f),
             fadeAbove = 60f,
             fadeInto = 400f
         )

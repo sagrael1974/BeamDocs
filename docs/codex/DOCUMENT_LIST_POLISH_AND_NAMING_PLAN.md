@@ -1,0 +1,77 @@
+# Lista dokumentów — polish i nazewnictwo
+
+Status: **slice'y 0–2 wdrożone 2026-09-16.** Właściciele: `:feature:document`
+(prezentacja list), `:app` (dolny shell), `:domain:documents` (propozycje
+nazw), `:data:signatures` / `:app` (zapis podpisanej kopii).
+
+## Cel i granice
+
+Plan poprawia czytelność list dokumentów oraz nazwy wyłącznie nowych sugestii
+Smart Naming i nowo tworzonych podpisanych kopii. Nie zmienia tras, migracji
+Room, uprawnień, OCR w tle, reguł Smart Organization, zapisu/importu,
+podpisywania PDF, limitów ani istniejących nazw użytkownika.
+
+## Decyzje obowiązujące od slice'a 0
+
+- Nowa propozycja OCR ma schemat `Wystawca · Typ/tytuł`, bez automatycznie
+  dodanej daty, okresu, daty importu ani daty wystawienia.
+- Wspólna karta zapisanego dokumentu jest zmieniana konsekwentnie we wszystkich
+  listach; Start nie dostaje lokalnego wariantu.
+- Nowa podpisana kopia dziedziczy zapisaną nazwę logiczną oryginału. Nie wolno
+  używać technicznego `output.name`, rozszerzenia ani dopisku podpisania jako
+  tytułu dokumentu.
+- Istniejące dokumenty i ręczne nazwy użytkownika nie są automatycznie
+  przemianowywane.
+
+## Slice'y
+
+| Slice | Zakres | Stan |
+| --- | --- | --- |
+| 0 | Baseline, fixture'y, promowanie decyzji i analiza odpowiedzialności. | Zrobiony |
+| 1 | Geometria fade'u dolnego shella: start 12 dp nad widocznym paskiem, pełne tło 8 dp w nim; osobny pomiar obszaru i krawędzi fade'u. | Zrobiony |
+| 2 | Jeden scroll Startu: nagłówek, przypomnienie, sekcja i karty w jednej `LazyColumn`; pusty Start bez zmian. | Zrobiony |
+| 3 | Przypięty pasek Importuj/Wyszukaj w pozycji spoczynkowej nagłówka; nagłówek tylko rezerwuje miejsce, więc przewijanie nie podmienia kopii (zastępuje próg 16 dp, który dawał przeskok). | Zrobiony |
+| 4 | Domenowe krótkie propozycje OCR bez dat, limit 50 znaków, Unicode i ochrona nazw ręcznych. | Otwarty |
+| 5 | Jedna walidacja wystawcy odrzucająca warunki płatności PL/DE/EN. | Otwarty |
+| 6 | Podpisana kopia dziedziczy nazwę logiczną bez końcowego `.pdf`/`.bdpdf`, bez dopisku podpisania. | Otwarty |
+| 7 | Wspólne karty: róg 16 dp, jasny cień 1 dp, hierarchia kolorów i `SurfaceDark` dla nawigacji. | Otwarty |
+| 8 | Wspólne tokeny: miniatura 72 dp, minimalna karta 88 dp; bez przycinania przy dużym tekście. | Otwarty |
+| 9 | Całościowe QA: motywy, PL/DE/EN, 100/150/200%, 360/412 dp, landscape, listy, statusy, scroll, wyszukiwanie, TalkBack i pełny flow. | Otwarty |
+
+## Fixture'y i baseline
+
+Kanoniczna, wyłącznie syntetyczna macierz znajduje się w
+[`docs/qa/pdf-list-visual-polish-fixtures.md`](../qa/pdf-list-visual-polish-fixtures.md).
+Nie wolno zapisywać w Git zrzutów ani danych z realnego dokumentu.
+
+Baseline z 2026-09-16: telefon `7280e13d`, 1080 × 2412 px, 420 dpi, skala
+tekstu 1,0, język DE; Start z przypomnieniem i pełną listą. Zweryfikowano
+początek i koniec w jasnym oraz ciemnym motywie. Aktualny Start trzyma duży
+nagłówek poza listą, zaś `RecentDocumentsSection` posiada własną zagnieżdżoną
+`LazyColumn`; ostatnia karta i jej menu są osiągalne nad shellem. Zrzuty były
+tymczasowe, lokalne i usunięte po inspekcji.
+
+## Wymagane wydzielenia przed rozbudową
+
+- `HomeDashboardSurfaces.kt` (203 linie) miesza warianty pusty/jeden/wiele i
+  składanie górnej części Startu. Slice 2 ma wydzielić wspólny `LazyListScope`
+  dla elementów Startu, zamiast przenosić więcej logiki do tego pliku.
+- `RecentDocumentsSection.kt` (146 linii) ma dwa renderery: `Column` i
+  zagnieżdżoną `LazyColumn`. Slice 2 usuwa drugą odpowiedzialność; elementy
+  listy pozostaną w jednym właścicielu.
+- `DocumentsList.kt` (364 linie) łączy listę, puste stany i hinty. Slice'y 7–8
+  dotykają wyłącznie wspólnej karty i tokenów; nie należy dodawać tu wariantu
+  Startu ani logiki nazw.
+- `UnderBottomShellDestination` należy poprzedzić małym modelem geometrii i
+  testem w `:app`, aby slice 1 nie mieszał pomiaru slotu z rysowaniem fade'u.
+
+## Weryfikacja slice'a 0
+
+- `codex_check.ps1 -Mode docs`
+- `git diff --check`
+- przegląd fixture'ów: brak tytułów, OCR, URI, ścieżek, podpisów i danych
+  pochodzących z urządzenia.
+
+Każdy dalszy slice aktualizuje własny status, wykonuje wskazaną bramkę oraz
+kończy się osobnym commitem. Dla Android/Kotlin obowiązuje pełne
+`codex_check.ps1 -Mode kotlin` przed raportem ukończenia.
