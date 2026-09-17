@@ -9,22 +9,25 @@ import org.junit.Test
 /**
  * Slice 4a performance gate.
  *
- * The extractor receives canonical OCR text rather than a PDF. This gate therefore measures the
- * actual boundary it owns: a 45-page and 60-page canonical layout with the same shape as the QA
+ * The extractor receives canonical OCR text rather than a PDF. This gate therefore checks the
+ * boundary it owns: a 45-page and 60-page canonical layout with the same shape as the QA
  * documents. PDF render/OCR timing belongs to the Android OCR integration gate.
  *
  * Baseline is the same layout at three pages, which is exactly the page budget of
- * [LayoutAwareEntityFieldExtractor]. The page, line and candidate budgets are what make the
- * extractor independent of document length, so a long document must not cost more than 2x the
- * baseline. The assertion is a ratio, not an absolute duration, so it does not depend on the
- * machine running it.
+ * [LayoutAwareEntityFieldExtractor]. The page and line budgets are what make the extractor
+ * independent of document length, so the gate counts the OCR lines the extractor reads: a long
+ * document must read exactly as many as the baseline. The field extractors only see the bounded
+ * lines, so this count is the whole length-dependent cost.
+ *
+ * Supersedes the earlier median-duration ratio: two microsecond medians taken on a shared CI
+ * runner failed a run whose code had not changed (2026-09-17), and a count cannot.
  */
 class LayoutAwareEntityFieldExtractorPerformanceTest {
 
     private val extractor = LayoutAwareEntityFieldExtractor()
 
     @Test
-    fun `long repeated layout documents stay within twice the baseline cost`() {
+    fun `long repeated layout documents read no more OCR lines than the page budget`() {
         val baseline = repeatedInvoiceLayout(pageCount = BASELINE_PAGES)
         val fortyFivePages = repeatedInvoiceLayout(pageCount = 45)
         val sixtyPages = repeatedInvoiceLayout(pageCount = 60)
@@ -34,33 +37,44 @@ class LayoutAwareEntityFieldExtractorPerformanceTest {
         assertEquals(expected, extractor.extract(fortyFivePages))
         assertEquals(expected, extractor.extract(sixtyPages))
 
-        val baselineNanos = medianExtractionNanos(baseline)
-        val fortyFiveNanos = medianExtractionNanos(fortyFivePages)
-        val sixtyNanos = medianExtractionNanos(sixtyPages)
-
-        assertWithinBudget("45 pages", fortyFiveNanos, baselineNanos)
-        assertWithinBudget("60 pages", sixtyNanos, baselineNanos)
-    }
-
-    private fun assertWithinBudget(label: String, measuredNanos: Long, baselineNanos: Long) {
-        val allowed = baselineNanos * MAX_BASELINE_FACTOR
+        val baselineReads = linesReadBy(baseline)
         assertTrue(
-            "$label extraction took ${measuredNanos / 1_000}us, " +
-                "budget is ${allowed / 1_000}us (${MAX_BASELINE_FACTOR}x the " +
-                "${baselineNanos / 1_000}us baseline)",
-            measuredNanos <= allowed
+            "The 3-page baseline read $baselineReads lines, over the ${MAX_BUDGET_READS}-line budget",
+            baselineReads <= MAX_BUDGET_READS
         )
+        assertEquals("45 pages read more OCR lines than 3", baselineReads, linesReadBy(fortyFivePages))
+        assertEquals("60 pages read more OCR lines than 3", baselineReads, linesReadBy(sixtyPages))
     }
 
-    private fun medianExtractionNanos(text: OcrDocumentText): Long {
-        repeat(WARMUP_RUNS) { extractor.extract(text) }
-        val samples = LongArray(MEASURED_RUNS) {
-            val start = System.nanoTime()
-            extractor.extract(text)
-            System.nanoTime() - start
+    /**
+     * Extracts once from a copy whose line list counts every element the extractor reads.
+     * Building the copy maps every line into `rawLines` and `normalizedLines`; the caller pays
+     * that before extraction starts, so the count starts after it.
+     */
+    private fun linesReadBy(text: OcrDocumentText): Int {
+        val counting = CountingList(text.lines)
+        val countedText = text.copy(lines = counting)
+        counting.reset()
+        extractor.extract(countedText)
+        return counting.reads
+    }
+
+    /** Counts element reads through both indexing and iteration. */
+    private class CountingList<T>(private val delegate: List<T>) : AbstractList<T>() {
+        var reads = 0
+            private set
+
+        override val size: Int
+            get() = delegate.size
+
+        fun reset() {
+            reads = 0
         }
-        samples.sort()
-        return samples[samples.size / 2]
+
+        override fun get(index: Int): T {
+            reads++
+            return delegate[index]
+        }
     }
 
     /** One page of a typical invoice layout, repeated verbatim for every page. */
@@ -89,9 +103,9 @@ class LayoutAwareEntityFieldExtractorPerformanceTest {
 
     private companion object {
         const val BASELINE_PAGES = 3
-        const val MAX_BASELINE_FACTOR = 2
-        const val WARMUP_RUNS = 30
-        const val MEASURED_RUNS = 25
+
+        /** Three pages of at most 40 lines each: the extractor's own page and line budget. */
+        const val MAX_BUDGET_READS = 3 * 40
 
         val PAGE_TEMPLATE: List<String> = buildList {
             add("Seller: Beam Labs GmbH")
