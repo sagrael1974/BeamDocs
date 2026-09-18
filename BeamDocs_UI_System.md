@@ -155,9 +155,12 @@ Rules:
 - Supersedes (2026-09-15, stage 2 of `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`)
   "no gradient": `UnderBottomShellDestination` draws one edge fade over its
   content in `MaterialTheme.colorScheme.background`, clear
-  `BeamUi.topLevelBottomShellFadeAbove` (12dp) above the top of the slot and
-  opaque `BeamUi.topLevelBottomShellFadeInto` (8dp) below it, then opaque to the
-  window edge. It only draws (no pointer input, focus or semantics), is absent
+  `BeamUi.topLevelBottomShellFadeAbove` (24dp) above the top of the slot and
+  opaque `BeamUi.topLevelBottomShellFadeInto` (40dp) below it, then opaque to the
+  window edge. The 2026-09-18 polish supersedes the short linear 12dp/8dp fade:
+  the 64dp band uses alpha stops 0/0.08/0.32/0.72/1 at evenly spaced positions
+  to retain content near its upper edge and reach full coverage lower beside Scan.
+  It only draws (no pointer input, focus or semantics), is absent
   while no shell is measured, and `topLevelBottomShellFadeAbove` never exceeds
   `topLevelBottomShellListPadding`, so a list scrolled to its end keeps its last
   item unfaded. Reminders keep their padded host and get no fade. A screen-owned

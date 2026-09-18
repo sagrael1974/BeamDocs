@@ -66,7 +66,14 @@ internal fun Modifier.bottomShellEdgeFade(bottomShellHeight: Dp, color: Color): 
         }
         val brush = band?.let {
             Brush.verticalGradient(
-                colors = listOf(color.copy(alpha = 0f), color),
+                // Ease into the fade, then settle gently into the background beside Scan.
+                colorStops = arrayOf(
+                    0f to color.copy(alpha = 0f),
+                    0.25f to color.copy(alpha = 0.08f),
+                    0.5f to color.copy(alpha = 0.32f),
+                    0.75f to color.copy(alpha = 0.72f),
+                    1f to color
+                ),
                 startY = it.startY,
                 endY = it.endY
             )
