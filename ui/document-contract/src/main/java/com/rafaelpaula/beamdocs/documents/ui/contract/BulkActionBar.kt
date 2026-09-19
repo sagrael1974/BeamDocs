@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,8 +41,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import androidx.compose.ui.text.rememberTextMeasurer
 
@@ -55,6 +53,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
  * with the icon beside the text; it never shrinks type, ellipsizes or drops a
  * label. Height may grow, which is safe because both shell layers stay measured
  * inside `BottomShellSlot`.
+ *
+ * The bar is a calm floating surface: no selection fill, outline or caption.
+ * The selected count and the exit from selection live in the top bar.
  */
 @Composable
 fun BulkActionBar(
@@ -111,8 +112,6 @@ fun BulkActionBar(
             with(density) { widestWord.toDp() + BeamUi.space8 }
         }
     }
-    val palette = BeamColors.current
-    val stateLayer = BeamStateLayer.current
     val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
 
     Box(
@@ -127,39 +126,24 @@ fun BulkActionBar(
                 .widthIn(max = 520.dp)
                 .heightIn(min = minimumShellHeight)
                 .shadow(BeamElevation.raised, shellShape, clip = false)
-                .background(stateLayer.selectedContainer, shellShape)
-                .border(
-                    width = BeamUi.borderHairline,
-                    color = stateLayer.selectedBorder,
-                    shape = shellShape
-                )
-                .padding(horizontal = BeamUi.space6, vertical = BeamUi.space6)
+                .background(BeamSurface.surfaceFloating, shellShape)
+                .padding(horizontal = BeamUi.space6, vertical = BeamUi.space6),
+            contentAlignment = Alignment.Center
         ) {
             val layout = bulkActionLayoutFor(
                 availableWidth = maxWidth,
                 minimumLabelWidths = wrapWidths
             )
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                Text(
-                    text = stringResource(R.string.bulk_selection_caption),
-                    style = BeamType.caption,
-                    color = palette.textSub,
-                    modifier = Modifier.padding(horizontal = BeamUi.space4)
+            when (layout) {
+                BulkActionLayout.ThreeColumns -> BulkActionColumns(
+                    actions = actions,
+                    enabled = enabled
                 )
-                when (layout) {
-                    BulkActionLayout.ThreeColumns -> BulkActionColumns(
-                        actions = actions,
-                        enabled = enabled
-                    )
 
-                    BulkActionLayout.ThreeRows -> BulkActionRows(
-                        actions = actions,
-                        enabled = enabled
-                    )
-                }
+                BulkActionLayout.ThreeRows -> BulkActionRows(
+                    actions = actions,
+                    enabled = enabled
+                )
             }
         }
     }
