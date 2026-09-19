@@ -2,8 +2,9 @@
 
 Status: slice 0 (kontrakt w dokumentach) i slice 1 (powierzchnia paska) wdrożone
 2026-09-19 na `codex/selection-action-bar`; QA urządzeniowe slice'a 1 zaliczone.
-Slice 2 wdrożony, testy biblioteki 4/4 na A065, QA urządzeniowe zaliczone. Slice 3
-otwarty (osobny PR). Właściciel: `:ui:document-contract`
+Slice 2 wdrożony, testy biblioteki 4/4 na A065, QA urządzeniowe zaliczone; slice'y 0–2
+scalone w PR #104 (`be0bd21d`). Slice 3 (testy dostępności) wdrożony na
+`codex/selection-action-bar-a11y`; QA urządzeniowe slice'a 3 otwarte. Właściciel: `:ui:document-contract`
 (`BulkActionBar`), `:app` (`BottomShellSlot`). CI na GitHubie wstrzymane do ok.
 2026-09-27, więc lokalne bramki `codex_check` są obowiązkowe przed każdym commitem z
 Kotlinem.
@@ -117,7 +118,8 @@ uruchomienie trafiło na zablokowany telefon (brak hierarchii Compose), więc ni
 mówiło o kodzie. Mutacja `remember(enabled)` → `remember` czerwieni wyłącznie
 `leavingSelectionDropsTheSheetAndANewSelectionStartsClosed`. Zmieniony test
 `BottomShellSlotInstrumentedTest` w `:app` jest skompilowany przez gate, ale nie
-uruchomiony — `:app` androidTest wymaga zgody Rafaela.
+uruchomiony — `:app` androidTest wymaga zgody Rafaela. Po zgodzie (2026-09-19) 2/2 na
+A065 przez `installDebugAndroidTest` + `am instrument`, bez reinstalacji aplikacji.
 QA urządzeniowe: Rafael potwierdził kroki 1–7 (hasło `WIĘCEJ`) 2026-09-19.
 
 **Zakres:** prezentacja akcji w `ui:document-contract`; istniejące operacje pozostają
@@ -149,7 +151,34 @@ przez „Więcej”, a anulowanie żadnego etapu nie gubi zaznaczenia.
 **Weryfikacja:** testy otwierania i zamykania panelu, pojedynczego wywołania callbacku,
 anulowania usuwania i ponownego wejścia w zaznaczanie; pełny gate Kotlin.
 
-## Slice 3 — dostępność i weryfikacja wszystkich powierzchni
+## Slice 3 — dostępność i weryfikacja wszystkich powierzchni — TESTY WDROŻONE (QA otwarte)
+
+Wynik (2026-09-19):
+
+- Powierzchnie: Start (`DOCUMENTS`), foldery, filtry i listy zagnieżdżone
+  (`DOCUMENT_LIST`), korzeń Foldery (`FOLDERS`) i Ulubione (`FAVORITES`) renderują
+  `DocumentsRoute`; jego `DocumentsRouteSelectionChromeEffect` jest jedynym wydawcą
+  `DocumentSelectionChrome`, a `BottomShellSlot` jedynym miejscem paska. Wyszukiwanie
+  to nakładka w tej samej trasie. Jeden zestaw testów paska obejmuje więc wszystkie
+  powierzchnie; nie ma drugiej kopii paska do sprawdzenia.
+- `BulkActionBarAccessibilityInstrumentedTest` (biblioteka, 3 testy, 9 scenariuszy:
+  PL/DE/EN × 100/150/200 % × 320/360/640 dp, lokalizacja i skala podane kompozycji,
+  więc niezależne od limitu 1,15 na A065): każda akcja to jeden węzeł z rolą
+  przycisku, akcją kliknięcia i celem ≥ 48 dp, ikona nie powiela nazwy; etykieta
+  nie jest ucięta, bez wielokropka i nie łamie się w środku słowa; PL 100 % 360 dp
+  daje kolumny, DE 200 % 320 dp — wiersze. 7/7 testów biblioteki na A065.
+- Dowód czerwieni: ikona z własnym `contentDescription` i wymuszone kolumny
+  czerwienią wszystkie trzy testy (m.in. „Verschieben” złamane po 8 znakach przy DE
+  150 % 320 dp).
+- Back zamyka panel i zachowuje zaznaczenie: `BulkActionBarMoreSheetInstrumentedTest`
+  (slice 2). Nieaktywna warstwa nie przechwytuje dotyku:
+  `BottomShellSlotInstrumentedTest` 2/2. Wiersz „Usuń” w panelu to `BeamMenuRow`
+  z `heightIn(min = minTouchTarget)` — gwarancja z kodu, bez osobnego testu.
+- Bez zmian w kodzie produkcyjnym: slice 2 spełnił wymagania, testy tylko to
+  potwierdzają.
+- Niedostępne dla agenta: TalkBack, ciemny motyw i orientacja pozioma na
+  prawdziwej liście, przewijanie do ostatniego dokumentu — QA urządzeniowe Rafaela
+  (lista pokazuje prywatne dokumenty).
 
 **Zakres:** testy integracyjne i niezbędne poprawki nowego paska.
 
