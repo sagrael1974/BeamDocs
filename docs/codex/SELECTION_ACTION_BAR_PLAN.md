@@ -4,7 +4,7 @@ Status: slice 0 (kontrakt w dokumentach) i slice 1 (powierzchnia paska) wdrożon
 2026-09-19 na `codex/selection-action-bar`; QA urządzeniowe slice'a 1 zaliczone.
 Slice 2 wdrożony, testy biblioteki 4/4 na A065, QA urządzeniowe zaliczone; slice'y 0–2
 scalone w PR #104 (`be0bd21d`). Slice 3 (testy dostępności) wdrożony na
-`codex/selection-action-bar-a11y`; QA urządzeniowe slice'a 3 otwarte. Właściciel: `:ui:document-contract`
+`codex/selection-action-bar-a11y`; QA urządzeniowe slice'a 3 zaliczone. Plan zamknięty. Właściciel: `:ui:document-contract`
 (`BulkActionBar`), `:app` (`BottomShellSlot`). CI na GitHubie wstrzymane do ok.
 2026-09-27, więc lokalne bramki `codex_check` są obowiązkowe przed każdym commitem z
 Kotlinem.
@@ -151,7 +151,7 @@ przez „Więcej”, a anulowanie żadnego etapu nie gubi zaznaczenia.
 **Weryfikacja:** testy otwierania i zamykania panelu, pojedynczego wywołania callbacku,
 anulowania usuwania i ponownego wejścia w zaznaczanie; pełny gate Kotlin.
 
-## Slice 3 — dostępność i weryfikacja wszystkich powierzchni — TESTY WDROŻONE (QA otwarte)
+## Slice 3 — dostępność i weryfikacja wszystkich powierzchni — WDROŻONY, QA zaliczone
 
 Wynik (2026-09-19):
 
@@ -178,7 +178,9 @@ Wynik (2026-09-19):
   potwierdzają.
 - Niedostępne dla agenta: TalkBack, ciemny motyw i orientacja pozioma na
   prawdziwej liście, przewijanie do ostatniego dokumentu — QA urządzeniowe Rafaela
-  (lista pokazuje prywatne dokumenty).
+  (lista pokazuje prywatne dokumenty). Rafael potwierdził kroki 1–6 (hasło
+  `DOSTĘPNY`: TalkBack, Back w panelu, ciemny motyw, poziomo, ostatni dokument,
+  wyszukiwanie i folder zagnieżdżony) 2026-09-19.
 
 **Zakres:** testy integracyjne i niezbędne poprawki nowego paska.
 
