@@ -2,8 +2,8 @@
 
 Status: slice 0 (kontrakt w dokumentach) i slice 1 (powierzchnia paska) wdrożone
 2026-09-19 na `codex/selection-action-bar`; QA urządzeniowe slice'a 1 zaliczone.
-Slice 2 wdrożony, testy biblioteki 4/4 na A065; QA urządzeniowe slice'a 2 i slice 3
-otwarte. Właściciel: `:ui:document-contract`
+Slice 2 wdrożony, testy biblioteki 4/4 na A065, QA urządzeniowe zaliczone. Slice 3
+otwarty (osobny PR). Właściciel: `:ui:document-contract`
 (`BulkActionBar`), `:app` (`BottomShellSlot`). CI na GitHubie wstrzymane do ok.
 2026-09-27, więc lokalne bramki `codex_check` są obowiązkowe przed każdym commitem z
 Kotlinem.
@@ -96,7 +96,7 @@ przełączanie zaznaczania nie przesuwa listy, a ukryta warstwa nie przechwytuje
 **Weryfikacja:** testy układu paska i istniejące testy `BottomShellSlot`, pełny gate
 Kotlin oraz porównanie renderów.
 
-## Slice 2 — nowa hierarchia i panel „Więcej” — WDROŻONY (QA urządzeniowe otwarte)
+## Slice 2 — nowa hierarchia i panel „Więcej” — WDROŻONY, QA zaliczone
 
 Wynik: pasek pokazuje **Udostępnij · Przenieś · Więcej** w jednym kolorze tekstu.
 `BulkSelectionMoreSheet` (osobny plik w `:ui:document-contract`) na `BeamBottomSheet`
@@ -118,6 +118,7 @@ mówiło o kodzie. Mutacja `remember(enabled)` → `remember` czerwieni wyłącz
 `leavingSelectionDropsTheSheetAndANewSelectionStartsClosed`. Zmieniony test
 `BottomShellSlotInstrumentedTest` w `:app` jest skompilowany przez gate, ale nie
 uruchomiony — `:app` androidTest wymaga zgody Rafaela.
+QA urządzeniowe: Rafael potwierdził kroki 1–7 (hasło `WIĘCEJ`) 2026-09-19.
 
 **Zakres:** prezentacja akcji w `ui:document-contract`; istniejące operacje pozostają
 właścicielami zachowania.
