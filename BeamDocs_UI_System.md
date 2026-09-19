@@ -646,11 +646,23 @@ Start / Home:
 - The selected bottom-nav destination uses Sage destination treatment. The
   right-side Scan action owns the primary action treatment so selected tabs do
   not compete with Scan.
-- Selection mode replaces the navigation layer in the same measured slot. Its
-  bar carries a caption naming the mode, a tonal Sage container matching the
-  selection state layer, and `Przenieś do folderu`, `Udostępnij`, `Usuń`. The
-  error accent belongs to `Usuń` alone; every action keeps its icon, its label
-  and a 48dp touch target.
+- Selection mode replaces the navigation layer in the same measured slot.
+  Supersedes (2026-09-19, `docs/codex/SELECTION_ACTION_BAR_PLAN.md`) the
+  2026-09-06 bar with a caption naming the mode, a tonal Sage container, a
+  selection outline and a visible `Usuń`. The bar sits on
+  `BeamSurface.surfaceFloating` with no selection fill, no selection outline and
+  no caption; radius, spacing, icon, type and minimum-height tokens stay. It
+  shows three equal labelled actions, `Udostępnij`, `Przenieś` and `Więcej`, in
+  that order, none of them in the primary colour. `Przenieś` is a short visible
+  label; its accessible name stays `Przenieś do folderu`. `Więcej` opens a
+  `BeamBottomSheet` titled `Działania na zaznaczonych` that holds `Usuń`, the only
+  place the error accent appears. Every action keeps its icon, its label and a
+  48dp touch target. The selected count and the exit from selection stay in the
+  top bar. Until slice 2 of that plan lands, slice 1 keeps the previous three
+  actions on the new surface.
+- The future bar is `Udostępnij`, `Połącz PDF`, `Więcej`, with `Przenieś do
+  folderu` moving into the `Więcej` sheet. That change arrives only together
+  with a working merge; never ship a placeholder or a disabled merge action.
 - Bulk actions are always labelled. Three equal columns are used while the
   longest unbreakable word of every label fits its column, and the label wraps
   onto more lines when it needs to; otherwise the actions become full-width

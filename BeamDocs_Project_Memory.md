@@ -1273,6 +1273,14 @@ Adaptive/layout direction:
   measured, which is what makes the extra height safe. The bar carries a
   caption naming the mode and a tonal Sage container, and the error accent is
   reserved for `Usuń`.
+- 2026-09-19, selection action bar (`docs/codex/SELECTION_ACTION_BAR_PLAN.md`)
+  supersedes the caption and the Sage container above: the bar is a calm
+  `surfaceFloating` panel with `Udostępnij · Przenieś · Więcej`, and `Usuń` moves
+  into a `Więcej` sheet with the existing confirmation unchanged. The labelling
+  and measured-layer rules above stay. Merging PDFs is a separate future task;
+  it will take the middle slot and push `Przenieś do folderu` into `Więcej`,
+  and no placeholder ships before it works. The Foldery root selection bar
+  (`FolderHubSelectionBar`) is not part of this change.
 - The two bottom-shell layers now crossfade over `BeamMotion.durationSelectionSwap`
   with an 8dp translation, and reduced motion snaps instead of sliding.
   Selected document cards blend halfway to the Sage selection container
