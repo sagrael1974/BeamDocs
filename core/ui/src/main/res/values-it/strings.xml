@@ -469,6 +469,9 @@
     <string name="bulk_action_delete">Elimina</string>
     <string name="cd_bulk_share">Condividi i documenti selezionati</string>
     <string name="bulk_selection_caption">Azioni sulla selezione</string>
+    <string name="bulk_action_move_short">Sposta</string>
+    <string name="bulk_action_more">Altro</string>
+    <string name="cd_bulk_more">Altre azioni sui documenti selezionati</string>
     <string name="action_sign_now">Firma</string>
     <string name="review_document_name_label">Nome del documento</string>
     <string name="review_folder_label">Cartella</string>

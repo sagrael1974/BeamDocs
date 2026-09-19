@@ -469,6 +469,9 @@
     <string name="bulk_action_delete">Verwijderen</string>
     <string name="cd_bulk_share">Geselecteerde documenten delen</string>
     <string name="bulk_selection_caption">Acties voor de selectie</string>
+    <string name="bulk_action_move_short">Verplaatsen</string>
+    <string name="bulk_action_more">Meer</string>
+    <string name="cd_bulk_more">Meer acties voor geselecteerde documenten</string>
     <string name="action_sign_now">Ondertekenen</string>
     <string name="review_document_name_label">Documentnaam</string>
     <string name="review_folder_label">Map</string>

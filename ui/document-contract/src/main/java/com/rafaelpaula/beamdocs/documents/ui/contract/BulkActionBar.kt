@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +32,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,8 +43,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import androidx.compose.ui.text.rememberTextMeasurer
 
@@ -55,6 +55,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
  * with the icon beside the text; it never shrinks type, ellipsizes or drops a
  * label. Height may grow, which is safe because both shell layers stay measured
  * inside `BottomShellSlot`.
+ *
+ * The bar is a calm floating surface: no selection fill, outline or caption.
+ * The selected count and the exit from selection live in the top bar. It offers
+ * `Udostępnij`, `Przenieś` and `Więcej`, all in the same ink; `Usuń` lives in the
+ * More sheet, the only place that carries the error accent.
  */
 @Composable
 fun BulkActionBar(
@@ -70,29 +75,32 @@ fun BulkActionBar(
     } else {
         BeamUi.bottomNavSlotHeight
     }
+    // Keyed on enabled: the bar stays composed outside selection mode, so leaving it must drop an
+    // open sheet rather than show it again on the next selection.
+    val moreSheet = remember(enabled) { BulkSelectionMoreSheetState() }
     val actions = listOf(
-        BulkAction(
-            icon = BeamIcons.Folder,
-            label = stringResource(R.string.bulk_action_move),
-            contentDescription = stringResource(R.string.cd_move_to_folder),
-            onClick = onMoveClick,
-            destructive = false
-        ),
         BulkAction(
             icon = BeamIcons.Share,
             label = stringResource(R.string.bulk_action_share),
             contentDescription = stringResource(R.string.cd_bulk_share),
-            onClick = onShareClick,
-            destructive = false
+            onClick = onShareClick
         ),
         BulkAction(
-            icon = BeamIcons.Delete,
-            label = stringResource(R.string.bulk_action_delete),
-            contentDescription = stringResource(R.string.cd_delete_selected),
-            onClick = onDeleteClick,
-            destructive = true
+            icon = BeamIcons.Folder,
+            label = stringResource(R.string.bulk_action_move_short),
+            contentDescription = stringResource(R.string.bulk_action_move),
+            onClick = onMoveClick
+        ),
+        BulkAction(
+            icon = BeamIcons.MoreHorizontal,
+            label = stringResource(R.string.bulk_action_more),
+            contentDescription = stringResource(R.string.cd_bulk_more),
+            onClick = moreSheet::open
         )
     )
+    if (enabled) {
+        BulkSelectionMoreSheet(state = moreSheet, onDeleteClick = onDeleteClick)
+    }
     val textMeasurer = rememberTextMeasurer()
     val actionLabelStyle = MaterialTheme.typography.labelMedium
     val labels = actions.map { it.label }
@@ -111,8 +119,6 @@ fun BulkActionBar(
             with(density) { widestWord.toDp() + BeamUi.space8 }
         }
     }
-    val palette = BeamColors.current
-    val stateLayer = BeamStateLayer.current
     val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
 
     Box(
@@ -127,39 +133,24 @@ fun BulkActionBar(
                 .widthIn(max = 520.dp)
                 .heightIn(min = minimumShellHeight)
                 .shadow(BeamElevation.raised, shellShape, clip = false)
-                .background(stateLayer.selectedContainer, shellShape)
-                .border(
-                    width = BeamUi.borderHairline,
-                    color = stateLayer.selectedBorder,
-                    shape = shellShape
-                )
-                .padding(horizontal = BeamUi.space6, vertical = BeamUi.space6)
+                .background(BeamSurface.surfaceFloating, shellShape)
+                .padding(horizontal = BeamUi.space6, vertical = BeamUi.space6),
+            contentAlignment = Alignment.Center
         ) {
             val layout = bulkActionLayoutFor(
                 availableWidth = maxWidth,
                 minimumLabelWidths = wrapWidths
             )
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                Text(
-                    text = stringResource(R.string.bulk_selection_caption),
-                    style = BeamType.caption,
-                    color = palette.textSub,
-                    modifier = Modifier.padding(horizontal = BeamUi.space4)
+            when (layout) {
+                BulkActionLayout.ThreeColumns -> BulkActionColumns(
+                    actions = actions,
+                    enabled = enabled
                 )
-                when (layout) {
-                    BulkActionLayout.ThreeColumns -> BulkActionColumns(
-                        actions = actions,
-                        enabled = enabled
-                    )
 
-                    BulkActionLayout.ThreeRows -> BulkActionRows(
-                        actions = actions,
-                        enabled = enabled
-                    )
-                }
+                BulkActionLayout.ThreeRows -> BulkActionRows(
+                    actions = actions,
+                    enabled = enabled
+                )
             }
         }
     }
@@ -201,8 +192,7 @@ private data class BulkAction(
     val icon: ImageVector,
     val label: String,
     val contentDescription: String,
-    val onClick: () -> Unit,
-    val destructive: Boolean
+    val onClick: () -> Unit
 )
 
 @Composable
@@ -240,7 +230,7 @@ private fun RowScope.BulkActionColumn(
     action: BulkAction,
     enabled: Boolean
 ) {
-    val tint = bulkActionTint(action)
+    val tint = BeamColors.current.text
     BulkActionSurface(
         action = action,
         enabled = enabled,
@@ -254,7 +244,7 @@ private fun RowScope.BulkActionColumn(
         ) {
             Icon(
                 imageVector = action.icon,
-                contentDescription = action.contentDescription,
+                contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconMd),
                 tint = tint
             )
@@ -273,7 +263,7 @@ private fun ColumnScope.BulkActionRow(
     action: BulkAction,
     enabled: Boolean
 ) {
-    val tint = bulkActionTint(action)
+    val tint = BeamColors.current.text
     BulkActionSurface(
         action = action,
         enabled = enabled,
@@ -286,7 +276,7 @@ private fun ColumnScope.BulkActionRow(
         ) {
             Icon(
                 imageVector = action.icon,
-                contentDescription = action.contentDescription,
+                contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconMd),
                 tint = tint
             )
@@ -311,7 +301,10 @@ private fun BulkActionSurface(
     Surface(
         modifier = modifier
             .heightIn(min = BeamUi.minTouchTarget)
-            .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
+            // One node per action: the icon is decorative and the name may be longer than the
+            // visible label, as `Przenieś` is announced as `Przenieś do folderu`.
+            .semantics { contentDescription = action.contentDescription },
         color = Color.Transparent,
         contentColor = tint,
         content = content
@@ -332,11 +325,3 @@ private fun BulkActionLabel(
         textAlign = textAlign
     )
 }
-
-@Composable
-private fun bulkActionTint(action: BulkAction): Color =
-    if (action.destructive) {
-        MaterialTheme.colorScheme.error
-    } else {
-        BeamColors.current.text
-    }

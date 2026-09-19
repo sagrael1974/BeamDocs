@@ -296,6 +296,13 @@ Selection mode:
   Scan action, while it is active
 - replace the normal bottom shell with a bulk-action bar in the same full-width
   bottom position as bottom navigation; do not repeat the selected count there
+- the bar offers `Udostępnij`, `Przenieś` (move to folder) and `Więcej`
+  directly (2026-09-19, `docs/codex/SELECTION_ACTION_BAR_PLAN.md`). `Więcej`
+  opens a sheet holding `Usuń`; choosing it closes the sheet and then starts the
+  existing delete flow once. Back, the dismiss gesture or a tap outside close
+  only the sheet and keep the selection; leaving selection mode drops the open
+  sheet, so a new selection always starts with it closed. The sheet is local UI
+  state, not a route
 - Delete stays protected by confirmation or undo behavior
 - a bulk delete is one transaction: either every selected document is removed
   or none is. A failure leaves the whole selection in place rather than a

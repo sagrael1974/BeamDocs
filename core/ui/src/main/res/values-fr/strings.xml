@@ -469,6 +469,9 @@
     <string name="bulk_action_delete">Supprimer</string>
     <string name="cd_bulk_share">Partager les documents sélectionnés</string>
     <string name="bulk_selection_caption">Actions sur la sélection</string>
+    <string name="bulk_action_move_short">Déplacer</string>
+    <string name="bulk_action_more">Plus</string>
+    <string name="cd_bulk_more">Autres actions sur les documents sélectionnés</string>
     <string name="action_sign_now">Signer</string>
     <string name="review_document_name_label">Nom du document</string>
     <string name="review_folder_label">Dossier</string>

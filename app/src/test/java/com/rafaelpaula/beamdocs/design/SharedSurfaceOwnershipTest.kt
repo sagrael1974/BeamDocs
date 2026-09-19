@@ -87,17 +87,36 @@ class SharedSurfaceOwnershipTest {
         assertOwnerNames(RecentDocumentsHeaderOwner, "titleColor = BeamColors.current.textPrimary")
     }
 
-    private fun assertOwnerNames(ownerPath: String, vararg fragments: String) {
-        val owner = repositoryRoot.resolve(ownerPath.replace("/", File.separator))
-        assertTrue("The shared owner is missing: $ownerPath", owner.isFile)
+    /**
+     * The selection bar is a calm floating surface (2026-09-19, `SELECTION_ACTION_BAR_PLAN.md`):
+     * the Sage selection fill, its outline and the mode caption it used to carry must not return.
+     */
+    @Test
+    fun `the selection action bar sits on the floating surface without selection chrome`() {
+        assertOwnerNames(BulkActionBarOwner, ".background(BeamSurface.surfaceFloating, shellShape)")
+        val source = ownerSource(BulkActionBarOwner)
+        listOf("selectedContainer", "selectedBorder", "bulk_selection_caption").forEach { fragment ->
+            assertTrue(
+                "$BulkActionBarOwner must not draw $fragment on the selection bar.",
+                !source.contains(fragment)
+            )
+        }
+    }
 
-        val source = owner.readText()
+    private fun assertOwnerNames(ownerPath: String, vararg fragments: String) {
+        val source = ownerSource(ownerPath)
         fragments.forEach { fragment ->
             assertTrue(
                 "$ownerPath must own its $fragment, or call sites will restate it.",
                 source.contains(fragment)
             )
         }
+    }
+
+    private fun ownerSource(ownerPath: String): String {
+        val owner = repositoryRoot.resolve(ownerPath.replace("/", File.separator))
+        assertTrue("The shared owner is missing: $ownerPath", owner.isFile)
+        return owner.readText()
     }
 
     private fun productionKotlinSources(): List<File> =
@@ -130,7 +149,9 @@ class SharedSurfaceOwnershipTest {
             "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellComponents.kt"
         private const val RecentDocumentsHeaderOwner =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/RecentDocumentsSection.kt"
-        private const val SettingsUi = "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui"
+        private const val BulkActionBarOwner =
+            "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/BulkActionBar.kt"
+        private const val SettingsUi ="feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui"
         private const val SettingsSectionOwner = "$SettingsUi/SettingsGroupedRow.kt"
         private const val SettingsProCardOwner = "$SettingsUi/SettingsProCard.kt"
 

@@ -20,7 +20,6 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -91,7 +90,7 @@ class BottomShellSlotInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText(string(CoreUiR.string.bulk_action_move)).performClick()
+        composeRule.onNodeWithContentDescription(string(CoreUiR.string.bulk_action_move)).performClick()
 
         assertEquals(1, moves.intValue)
     }

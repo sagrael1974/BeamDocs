@@ -515,6 +515,9 @@
     <string name="bulk_action_delete">Löschen</string>
     <string name="cd_bulk_share">Ausgewählte Dokumente teilen</string>
     <string name="bulk_selection_caption">Aktionen für die Auswahl</string>
+    <string name="bulk_action_move_short">Verschieben</string>
+    <string name="bulk_action_more">Mehr</string>
+    <string name="cd_bulk_more">Weitere Aktionen für ausgewählte Dokumente</string>
     <string name="action_sign_now">Signieren</string>
     <string name="post_scan_action_share">Teilen</string>
     <string name="post_scan_action_print">Drucken</string>

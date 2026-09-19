@@ -73,6 +73,10 @@ it must not become a second product or UI specification.
   extracted lines in the stored text, one text for display, selection, copy and
   share, and a conservative reading order built from the geometry the OCR engines
   report. Records what landed and the device QA still open.
+- `docs/codex/SELECTION_ACTION_BAR_PLAN.md` - calmer selection bar: `surfaceFloating`
+  panel with `Udostępnij · Przenieś · Więcej` and `Usuń` in a `Więcej` sheet.
+  Records the code baseline; slice 0 (owner-doc contract) landed, slices 1-3 open.
+  Merging PDFs is a separate future plan.
 - `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md` - synthetic-state visual and
   QA board for the design-consistency slices. It records the approved target,
   component/token annotations and responsive stress frame; it is not a gallery
