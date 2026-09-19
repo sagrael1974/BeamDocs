@@ -15,14 +15,13 @@ class BottomShellEdgeFadeTest {
     }
 
     @Test
-    fun fadeRunsFromAboveTheShellTopToInsideTheShell() {
+    fun fadeSpansTheWholeShellInsteadOfEndingBesideScan() {
         val band = bottomShellEdgeFadeBand(
             shellBounds = BottomShellBounds(topY = 2000f, bottomY = 2400f),
-            fadeAbove = 60f,
-            fadeInto = 50f
+            fadeAbove = 60f
         )
 
-        assertEquals(BottomShellEdgeFadeBand(startY = 1940f, endY = 2050f), band)
+        assertEquals(BottomShellEdgeFadeBand(startY = 1940f, endY = 2400f), band)
     }
 
     @Test
@@ -49,8 +48,7 @@ class BottomShellEdgeFadeTest {
     fun bandStaysInsideTheDestination() {
         val band = bottomShellEdgeFadeBand(
             shellBounds = BottomShellBounds(topY = 20f, bottomY = 300f),
-            fadeAbove = 60f,
-            fadeInto = 400f
+            fadeAbove = 60f
         )
 
         assertEquals(BottomShellEdgeFadeBand(startY = 0f, endY = 300f), band)

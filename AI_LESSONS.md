@@ -24,6 +24,9 @@ the lesson once the owner document and an automated gate make it redundant.
   contract; do not infer ownership from adjacent modules.
 - In a UI audit with screenshots and source access, inspect the relevant layout
   and navigation code before diagnosing a visual defect.
+- A visual fix is not verified by passing pixel endpoints or compilation alone.
+  Compare the populated screen with the reference at the same scroll state;
+  the UI System owns the intended effect and device QA verifies it.
 - Treat an approved plan as a checklist. Review every slice and acceptance
   criterion; report an unavailable verification explicitly.
 - A failed scoped verification gate remains part of the task. Diagnose and fix

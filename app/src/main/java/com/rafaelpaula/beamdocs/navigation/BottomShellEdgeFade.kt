@@ -32,17 +32,16 @@ internal fun bottomShellBounds(
 
 /**
  * Where the fade under the floating bottom shell lies, in the destination's own pixels. It starts
- * [fadeAbove] above [shellBounds]' top and is opaque [fadeInto] inside it, so content dissolves
- * before it meets Scan and the tabs.
+ * [fadeAbove] above [shellBounds]' top and reaches full coverage only at the window edge.
+ * Content stays visible behind Scan and dissolves through the navigation area, not above it.
  */
 internal fun bottomShellEdgeFadeBand(
     shellBounds: BottomShellBounds,
-    fadeAbove: Float,
-    fadeInto: Float
+    fadeAbove: Float
 ): BottomShellEdgeFadeBand? =
     BottomShellEdgeFadeBand(
         startY = (shellBounds.topY - fadeAbove).coerceAtLeast(0f),
-        endY = (shellBounds.topY + fadeInto).coerceAtMost(shellBounds.bottomY)
+        endY = shellBounds.bottomY
     ).takeIf { it.endY > it.startY }
 
 /**
@@ -60,13 +59,12 @@ internal fun Modifier.bottomShellEdgeFade(bottomShellHeight: Dp, color: Color): 
         val band = shellBounds?.let {
             bottomShellEdgeFadeBand(
                 shellBounds = it,
-                fadeAbove = BeamUi.topLevelBottomShellFadeAbove.toPx(),
-                fadeInto = BeamUi.topLevelBottomShellFadeInto.toPx()
+                fadeAbove = BeamUi.topLevelBottomShellFadeAbove.toPx()
             )
         }
         val brush = band?.let {
             Brush.verticalGradient(
-                // Ease into the fade, then settle gently into the background beside Scan.
+                // Keep content behind the controls; settle into the background at the window edge.
                 colorStops = arrayOf(
                     0f to color.copy(alpha = 0f),
                     0.25f to color.copy(alpha = 0.08f),

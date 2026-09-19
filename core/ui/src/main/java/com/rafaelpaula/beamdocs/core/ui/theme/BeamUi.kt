@@ -759,9 +759,6 @@ object BeamUi {
      */
     val topLevelBottomShellFadeAbove = space24
 
-    /** How far below the top of the floating bottom shell the edge fade reaches the full background. */
-    val topLevelBottomShellFadeInto = space40
-
     /**
      * End padding for content that scrolls under the floating bottom shell. The shell height is
      * measured by the host with the navigation-bar inset already inside it, so the inset is never

@@ -43,8 +43,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Content under the floating bottom shell fades into the background before it meets the controls.
- * The fade must hide a card at the shell's top, leave the last card of a list scrolled to its end
+ * Content under the floating bottom shell fades through the controls into the window edge.
+ * The fade must retain content beside Scan, leave the last card of a list scrolled to its end
  * untouched, and never take the touch that starts a scroll.
  */
 @RunWith(AndroidJUnit4::class)
@@ -56,7 +56,7 @@ class BottomShellEdgeFadeInstrumentedTest {
     private fun string(id: Int): String = composeRule.activity.getString(id)
 
     @Test
-    fun cardUnderTheShellTopFadesIntoTheBackground() {
+    fun cardStaysVisibleBesideScanAndFadesAtTheWindowEdge() {
         var background = Color.Unspecified
         composeRule.setContent {
             ListUnderShell(listState = rememberLazyListState(), onBackground = { background = it })
@@ -71,12 +71,17 @@ class BottomShellEdgeFadeInstrumentedTest {
         with(composeRule.density) {
             // Left of Scan the shell draws nothing, so only the card or the fade can be seen there.
             val x = (shell.left + 32.dp).roundToPx()
-            val opaqueY = (shell.top + BeamUi.topLevelBottomShellFadeInto).roundToPx() + 2
+            val opaqueY = pixels.height - 2
+            val besideScanY = ((scan.top + scan.bottom) / 2).roundToPx()
             val clearY = (shell.top - BeamUi.topLevelBottomShellFadeAbove).roundToPx() - 2
             assertTrue("sample must be left of Scan", x < scan.left.roundToPx())
-            assertTrue("sample must be beside Scan", opaqueY < scan.bottom.roundToPx())
-
-            assertColorNear("below the fade's opaque edge", background, pixels[x, opaqueY])
+            val besideScan = pixels[x, besideScanY]
+            assertTrue("content beside Scan must not be an opaque background block",
+                abs(besideScan.red - background.red) > ColorTolerance)
+            assertTrue("content beside Scan must already be fading",
+                abs(besideScan.red - CardColor.red) > ColorTolerance)
+            // Outside the pill even when the test activity has no navigation-bar inset.
+            assertColorNear("at the window edge", background, pixels[0, opaqueY])
             assertColorNear("above the fade", CardColor, pixels[x, clearY])
         }
     }

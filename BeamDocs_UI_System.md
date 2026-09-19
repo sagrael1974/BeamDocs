@@ -156,10 +156,12 @@ Rules:
   "no gradient": `UnderBottomShellDestination` draws one edge fade over its
   content in `MaterialTheme.colorScheme.background`, clear
   `BeamUi.topLevelBottomShellFadeAbove` (24dp) above the top of the slot and
-  opaque `BeamUi.topLevelBottomShellFadeInto` (40dp) below it, then opaque to the
-  window edge. The 2026-09-18 polish supersedes the short linear 12dp/8dp fade:
-  the 64dp band uses alpha stops 0/0.08/0.32/0.72/1 at evenly spaced positions
-  to retain content near its upper edge and reach full coverage lower beside Scan.
+  opaque only at the window edge. The corrected 2026-09-18 polish supersedes
+  both the short 12dp/8dp fade and the rejected fixed 64dp band: the gradient
+  spans the entire measured shell, including its navigation-bar inset, using
+  alpha stops 0/0.08/0.32/0.72/1 at evenly spaced positions. Content remains
+  partially visible beside Scan and fades behind the navigation, without an
+  opaque full-width block beginning above the navigation pill.
   It only draws (no pointer input, focus or semantics), is absent
   while no shell is measured, and `topLevelBottomShellFadeAbove` never exceeds
   `topLevelBottomShellListPadding`, so a list scrolled to its end keeps its last
