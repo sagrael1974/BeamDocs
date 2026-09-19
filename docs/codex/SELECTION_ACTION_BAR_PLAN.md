@@ -1,8 +1,8 @@
 # Przebudowa paska zaznaczania — plan w slice'ach
 
 Status: slice 0 (kontrakt w dokumentach) i slice 1 (powierzchnia paska) wdrożone
-2026-09-19 na `codex/selection-action-bar`; QA urządzeniowe slice'a 1 i slice'y 2–3
-otwarte. Właściciel: `:ui:document-contract`
+2026-09-19 na `codex/selection-action-bar`; QA urządzeniowe slice'a 1 zaliczone,
+slice'y 2–3 otwarte. Właściciel: `:ui:document-contract`
 (`BulkActionBar`), `:app` (`BottomShellSlot`). CI na GitHubie wstrzymane do ok.
 2026-09-27, więc lokalne bramki `codex_check` są obowiązkowe przed każdym commitem z
 Kotlinem.
@@ -66,7 +66,7 @@ zachowania produkcyjnego po wdrożeniu.
 - Screenshot odniesienia: agent go nie wykonywał — zrzut listy zawiera prywatne
   dokumenty Rafaela i zostaje poza repozytorium u Rafaela.
 
-## Slice 1 — spokojniejsza powierzchnia paska — WDROŻONY (QA urządzeniowe otwarte)
+## Slice 1 — spokojniejsza powierzchnia paska — WDROŻONY, QA zaliczone
 
 Wynik: `BulkActionBar` rysuje `BeamSurface.surfaceFloating` z tym samym promieniem,
 cieniem `BeamElevation.raised`, odstępami i minimalną wysokością; obrys i podpis
@@ -76,6 +76,7 @@ Strażnik: `SharedSurfaceOwnershipTest` wymaga `surfaceFloating` i zabrania
 na wersji z `main`). Zasób `bulk_selection_caption` zostaje — slice 2 użyje go jako
 tytułu panelu. Porównania renderów agent nie wykonał (zrzut listy pokazuje prywatne
 dokumenty); ocenę wyglądu robi QA urządzeniowe Rafaela.
+QA urządzeniowe: Rafael zainstalował `f3c89210` i potwierdził wygląd 2026-09-19.
 
 **Zakres:** wygląd wspólnego `BulkActionBar`, bez zmiany dostępności akcji.
 
