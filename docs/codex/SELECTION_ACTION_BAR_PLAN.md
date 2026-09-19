@@ -1,8 +1,9 @@
 # Przebudowa paska zaznaczania — plan w slice'ach
 
 Status: slice 0 (kontrakt w dokumentach) i slice 1 (powierzchnia paska) wdrożone
-2026-09-19 na `codex/selection-action-bar`; QA urządzeniowe slice'a 1 zaliczone,
-slice'y 2–3 otwarte. Właściciel: `:ui:document-contract`
+2026-09-19 na `codex/selection-action-bar`; QA urządzeniowe slice'a 1 zaliczone.
+Slice 2 wdrożony; testy instrumentalne na urządzeniu i QA slice'a 2 oraz slice 3
+otwarte. Właściciel: `:ui:document-contract`
 (`BulkActionBar`), `:app` (`BottomShellSlot`). CI na GitHubie wstrzymane do ok.
 2026-09-27, więc lokalne bramki `codex_check` są obowiązkowe przed każdym commitem z
 Kotlinem.
@@ -95,7 +96,24 @@ przełączanie zaznaczania nie przesuwa listy, a ukryta warstwa nie przechwytuje
 **Weryfikacja:** testy układu paska i istniejące testy `BottomShellSlot`, pełny gate
 Kotlin oraz porównanie renderów.
 
-## Slice 2 — nowa hierarchia i panel „Więcej”
+## Slice 2 — nowa hierarchia i panel „Więcej” — WDROŻONY (urządzenie otwarte)
+
+Wynik: pasek pokazuje **Udostępnij · Przenieś · Więcej** w jednym kolorze tekstu.
+`BulkSelectionMoreSheet` (osobny plik w `:ui:document-contract`) na `BeamBottomSheet`
+z tytułem `bulk_selection_caption` i `BeamMenuRow` „Usuń” (`isDestructive`). Stan
+`BulkSelectionMoreSheetState` jest trzymany przez `remember(enabled)`, a panel
+rysuje się tylko przy `enabled`, więc wyjście z zaznaczania go zamyka. `choose`
+zamyka panel, potem wywołuje `onDelete` — drugie dotknięcie nic nie robi.
+Każda akcja paska to jeden węzeł z rolą przycisku: ikona dekoracyjna, nazwa
+dostępności na powierzchni (`Przenieś` → `bulk_action_move`). Nowe klucze w 8
+lokalizacjach: `bulk_action_move_short`, `bulk_action_more`, `cd_bulk_more`.
+Publiczny interfejs `BulkActionBar` i `DocumentSelectionChrome` bez zmian.
+Testy: `BulkSelectionMoreSheetStateTest` (JVM, 5) i
+`BulkActionBarMoreSheetInstrumentedTest` (biblioteka, 4: akcje bezpośrednie, Usuń raz
+i zamknięcie, Back zamyka tylko panel, ponowne zaznaczanie zaczyna zamknięte).
+`BottomShellSlotInstrumentedTest` szuka „Przenieś” po nazwie dostępności. Pierwsze
+uruchomienie testów biblioteki trafiło na zablokowany telefon (keyguard, brak
+hierarchii Compose) — do powtórzenia po odblokowaniu.
 
 **Zakres:** prezentacja akcji w `ui:document-contract`; istniejące operacje pozostają
 właścicielami zachowania.

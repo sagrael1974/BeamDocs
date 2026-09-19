@@ -658,8 +658,8 @@ Start / Home:
   `BeamBottomSheet` titled `Działania na zaznaczonych` that holds `Usuń`, the only
   place the error accent appears. Every action keeps its icon, its label and a
   48dp touch target. The selected count and the exit from selection stay in the
-  top bar. Until slice 2 of that plan lands, slice 1 keeps the previous three
-  actions on the new surface.
+  top bar. Each action is one accessibility node with the Button role; its icon
+  is decorative and its name may be longer than the visible label.
 - The future bar is `Udostępnij`, `Połącz PDF`, `Więcej`, with `Przenieś do
   folderu` moving into the `Więcej` sheet. That change arrives only together
   with a working merge; never ship a placeholder or a disabled merge action.

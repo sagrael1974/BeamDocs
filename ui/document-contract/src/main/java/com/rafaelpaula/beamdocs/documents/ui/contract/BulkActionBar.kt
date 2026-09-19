@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,7 +57,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
  * inside `BottomShellSlot`.
  *
  * The bar is a calm floating surface: no selection fill, outline or caption.
- * The selected count and the exit from selection live in the top bar.
+ * The selected count and the exit from selection live in the top bar. It offers
+ * `Udostępnij`, `Przenieś` and `Więcej`, all in the same ink; `Usuń` lives in the
+ * More sheet, the only place that carries the error accent.
  */
 @Composable
 fun BulkActionBar(
@@ -71,29 +75,32 @@ fun BulkActionBar(
     } else {
         BeamUi.bottomNavSlotHeight
     }
+    // Keyed on enabled: the bar stays composed outside selection mode, so leaving it must drop an
+    // open sheet rather than show it again on the next selection.
+    val moreSheet = remember(enabled) { BulkSelectionMoreSheetState() }
     val actions = listOf(
-        BulkAction(
-            icon = BeamIcons.Folder,
-            label = stringResource(R.string.bulk_action_move),
-            contentDescription = stringResource(R.string.cd_move_to_folder),
-            onClick = onMoveClick,
-            destructive = false
-        ),
         BulkAction(
             icon = BeamIcons.Share,
             label = stringResource(R.string.bulk_action_share),
             contentDescription = stringResource(R.string.cd_bulk_share),
-            onClick = onShareClick,
-            destructive = false
+            onClick = onShareClick
         ),
         BulkAction(
-            icon = BeamIcons.Delete,
-            label = stringResource(R.string.bulk_action_delete),
-            contentDescription = stringResource(R.string.cd_delete_selected),
-            onClick = onDeleteClick,
-            destructive = true
+            icon = BeamIcons.Folder,
+            label = stringResource(R.string.bulk_action_move_short),
+            contentDescription = stringResource(R.string.bulk_action_move),
+            onClick = onMoveClick
+        ),
+        BulkAction(
+            icon = BeamIcons.MoreHorizontal,
+            label = stringResource(R.string.bulk_action_more),
+            contentDescription = stringResource(R.string.cd_bulk_more),
+            onClick = moreSheet::open
         )
     )
+    if (enabled) {
+        BulkSelectionMoreSheet(state = moreSheet, onDeleteClick = onDeleteClick)
+    }
     val textMeasurer = rememberTextMeasurer()
     val actionLabelStyle = MaterialTheme.typography.labelMedium
     val labels = actions.map { it.label }
@@ -185,8 +192,7 @@ private data class BulkAction(
     val icon: ImageVector,
     val label: String,
     val contentDescription: String,
-    val onClick: () -> Unit,
-    val destructive: Boolean
+    val onClick: () -> Unit
 )
 
 @Composable
@@ -224,7 +230,7 @@ private fun RowScope.BulkActionColumn(
     action: BulkAction,
     enabled: Boolean
 ) {
-    val tint = bulkActionTint(action)
+    val tint = BeamColors.current.text
     BulkActionSurface(
         action = action,
         enabled = enabled,
@@ -238,7 +244,7 @@ private fun RowScope.BulkActionColumn(
         ) {
             Icon(
                 imageVector = action.icon,
-                contentDescription = action.contentDescription,
+                contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconMd),
                 tint = tint
             )
@@ -257,7 +263,7 @@ private fun ColumnScope.BulkActionRow(
     action: BulkAction,
     enabled: Boolean
 ) {
-    val tint = bulkActionTint(action)
+    val tint = BeamColors.current.text
     BulkActionSurface(
         action = action,
         enabled = enabled,
@@ -270,7 +276,7 @@ private fun ColumnScope.BulkActionRow(
         ) {
             Icon(
                 imageVector = action.icon,
-                contentDescription = action.contentDescription,
+                contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconMd),
                 tint = tint
             )
@@ -295,7 +301,10 @@ private fun BulkActionSurface(
     Surface(
         modifier = modifier
             .heightIn(min = BeamUi.minTouchTarget)
-            .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
+            // One node per action: the icon is decorative and the name may be longer than the
+            // visible label, as `Przenieś` is announced as `Przenieś do folderu`.
+            .semantics { contentDescription = action.contentDescription },
         color = Color.Transparent,
         contentColor = tint,
         content = content
@@ -316,11 +325,3 @@ private fun BulkActionLabel(
         textAlign = textAlign
     )
 }
-
-@Composable
-private fun bulkActionTint(action: BulkAction): Color =
-    if (action.destructive) {
-        MaterialTheme.colorScheme.error
-    } else {
-        BeamColors.current.text
-    }

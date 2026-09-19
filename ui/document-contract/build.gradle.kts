@@ -18,4 +18,12 @@ dependencies {
     implementation(libs.coroutines.core)
 
     testImplementation(libs.junit)
+
+    // The selection bar's More sheet is a separate window with its own Back handling; only a real
+    // composition shows that it closes before delete runs and that Back leaves the selection alone.
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+    androidTestImplementation(libs.androidx.activity.compose)
+    androidTestImplementation(libs.androidx.espresso.core)
+    debugImplementation(libs.androidx.ui.test.manifest)
 }

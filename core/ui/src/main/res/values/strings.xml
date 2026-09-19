@@ -516,6 +516,9 @@
     <string name="bulk_action_delete">Delete</string>
     <string name="cd_bulk_share">Share selected documents</string>
     <string name="bulk_selection_caption">Actions for selection</string>
+    <string name="bulk_action_move_short">Move</string>
+    <string name="bulk_action_more">More</string>
+    <string name="cd_bulk_more">More actions for selected documents</string>
 
     <!-- Signature Actions -->
     <string name="action_sign_now">Sign</string>

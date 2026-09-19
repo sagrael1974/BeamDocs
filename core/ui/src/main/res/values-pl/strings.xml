@@ -521,6 +521,9 @@
     <string name="bulk_action_delete">Usuń</string>
     <string name="cd_bulk_share">Udostępnij wybrane dokumenty</string>
     <string name="bulk_selection_caption">Działania na zaznaczonych</string>
+    <string name="bulk_action_move_short">Przenieś</string>
+    <string name="bulk_action_more">Więcej</string>
+    <string name="cd_bulk_more">Więcej działań na zaznaczonych dokumentach</string>
     <plurals name="documents_deleted">
         <item quantity="one">Usunięto dokument</item>
         <item quantity="few">Usunięto %d dokumenty</item>
