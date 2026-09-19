@@ -2,7 +2,7 @@
 
 Status: slice 0 (kontrakt w dokumentach) i slice 1 (powierzchnia paska) wdrożone
 2026-09-19 na `codex/selection-action-bar`; QA urządzeniowe slice'a 1 zaliczone.
-Slice 2 wdrożony; testy instrumentalne na urządzeniu i QA slice'a 2 oraz slice 3
+Slice 2 wdrożony, testy biblioteki 4/4 na A065; QA urządzeniowe slice'a 2 i slice 3
 otwarte. Właściciel: `:ui:document-contract`
 (`BulkActionBar`), `:app` (`BottomShellSlot`). CI na GitHubie wstrzymane do ok.
 2026-09-27, więc lokalne bramki `codex_check` są obowiązkowe przed każdym commitem z
@@ -96,7 +96,7 @@ przełączanie zaznaczania nie przesuwa listy, a ukryta warstwa nie przechwytuje
 **Weryfikacja:** testy układu paska i istniejące testy `BottomShellSlot`, pełny gate
 Kotlin oraz porównanie renderów.
 
-## Slice 2 — nowa hierarchia i panel „Więcej” — WDROŻONY (urządzenie otwarte)
+## Slice 2 — nowa hierarchia i panel „Więcej” — WDROŻONY (QA urządzeniowe otwarte)
 
 Wynik: pasek pokazuje **Udostępnij · Przenieś · Więcej** w jednym kolorze tekstu.
 `BulkSelectionMoreSheet` (osobny plik w `:ui:document-contract`) na `BeamBottomSheet`
@@ -111,9 +111,13 @@ Publiczny interfejs `BulkActionBar` i `DocumentSelectionChrome` bez zmian.
 Testy: `BulkSelectionMoreSheetStateTest` (JVM, 5) i
 `BulkActionBarMoreSheetInstrumentedTest` (biblioteka, 4: akcje bezpośrednie, Usuń raz
 i zamknięcie, Back zamyka tylko panel, ponowne zaznaczanie zaczyna zamknięte).
-`BottomShellSlotInstrumentedTest` szuka „Przenieś” po nazwie dostępności. Pierwsze
-uruchomienie testów biblioteki trafiło na zablokowany telefon (keyguard, brak
-hierarchii Compose) — do powtórzenia po odblokowaniu.
+`BottomShellSlotInstrumentedTest` szuka „Przenieś” po nazwie dostępności.
+Wynik na urządzeniu (A065, Android 16, 2026-09-19): testy biblioteki 4/4. Pierwsze
+uruchomienie trafiło na zablokowany telefon (brak hierarchii Compose), więc nic nie
+mówiło o kodzie. Mutacja `remember(enabled)` → `remember` czerwieni wyłącznie
+`leavingSelectionDropsTheSheetAndANewSelectionStartsClosed`. Zmieniony test
+`BottomShellSlotInstrumentedTest` w `:app` jest skompilowany przez gate, ale nie
+uruchomiony — `:app` androidTest wymaga zgody Rafaela.
 
 **Zakres:** prezentacja akcji w `ui:document-contract`; istniejące operacje pozostają
 właścicielami zachowania.
