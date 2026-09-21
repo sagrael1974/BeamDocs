@@ -18,6 +18,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSubpageTopBar
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
@@ -78,7 +79,7 @@ fun SignatureSettingsScreen(
         snackbarHost = { BeamSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            SettingsSubpageTopBar(
+            BeamSubpageTopBar(
                 title = stringResource(R.string.settings_my_signature),
                 onNavigateBack = onNavigateBack
             )

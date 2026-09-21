@@ -24,6 +24,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSubpageTopBar
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.components.AutoRestorePreviewSheet
@@ -77,7 +78,7 @@ internal fun BackupSettingsScreen(
         snackbarHost = { BeamSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            SettingsSubpageTopBar(
+            BeamSubpageTopBar(
                 title = stringResource(R.string.settings_data_backup),
                 onNavigateBack = onNavigateBack
             )
