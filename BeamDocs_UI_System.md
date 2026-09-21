@@ -641,6 +641,9 @@ Start / Home:
   Since 2026-09-21 it uses extended-FAB geometry: `BeamRadius.lg` corners and
   a light `BeamUi.fabElevation` shadow while enabled (flat when disabled), with
   the 48dp `bottomNavScanActionHeight` kept so the shell does not grow.
+- `Skanuj` appears on every document tab (Start, Foldery, Ulubione and their
+  nested lists) and not on Ustawienia or the first-start Home welcome; its slot
+  stays reserved there (2026-09-21, see `BeamDocs_App_Flow.md`).
 - Tapping right-side `Skanuj` starts normal scan. Long-press opens an anchored
   import menu with `Importuj PDF`; it must not launch import directly. The same
   menu is opened by the custom accessibility action. The menu is transient UI

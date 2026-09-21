@@ -96,9 +96,7 @@ private fun DocumentsEmptyContent(
             search = binding.folderSearch,
             onSearchClose = binding.folderSearchBinding(state).onClose,
             screenState = state,
-            callbacks = binding.callbacks,
-            onRootWithoutCustomFoldersVisibleChanged =
-                binding.onFoldersRootWithoutCustomFoldersVisibleChanged
+            callbacks = binding.callbacks
         )
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
             data = DocumentListData.Empty,
@@ -173,9 +171,7 @@ private fun DocumentsSuccessContent(
             search = binding.folderSearch,
             onSearchClose = binding.folderSearchBinding(state).onClose,
             screenState = state,
-            callbacks = binding.callbacks,
-            onRootWithoutCustomFoldersVisibleChanged =
-                binding.onFoldersRootWithoutCustomFoldersVisibleChanged
+            callbacks = binding.callbacks
         )
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
             data = DocumentListData(success.documents, success.listItems),

@@ -73,7 +73,6 @@ internal data class FolderHubContentState(
     val showSearchGlobalEmpty: Boolean,
     val showFolderUtilityHeader: Boolean,
     val isFilterActionAvailable: Boolean,
-    val isRootWithoutCustomFolders: Boolean,
     val hasAnyDocuments: Boolean,
     val usePinnedSections: Boolean
 )
@@ -155,13 +154,6 @@ internal fun rememberFolderHubContentState(
             showFilters = filters.showFilters,
             customFolderCount = customItems.size,
             query = query
-        ),
-        isRootWithoutCustomFolders = isFoldersRootWithoutCustomFoldersVisible(
-            isLoading = data.isLoading,
-            isSearchActive = isSearchActive,
-            activeQuickFilter = filters.activeQuickFilter,
-            showFilters = filters.showFilters,
-            customFolderCount = customItems.size
         ),
         hasAnyDocuments = hub.summary.totalDocuments > 0,
         usePinnedSections = shouldUsePinnedFolderSections(

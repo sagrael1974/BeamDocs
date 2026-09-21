@@ -90,7 +90,7 @@ fun NavGraph(
         welcomeSeen = welcomeSeen
     )
     val scanFlow = rememberScanFlowUiState()
-    val shell = rememberAppShellUiState(currentRoute)
+    val shell = rememberAppShellUiState()
     SecureWindowForRoute(
         route = currentRoute,
         appLockEnabled = appLockState.appLockEnabled,
@@ -220,20 +220,20 @@ internal fun shouldEnableEmbeddedScanAction(
         shellState.scanEnabled &&
         !documentAcquisitionInProgress
 
+/**
+ * Scan is the primary action wherever documents are listed: Start, Foldery (with
+ * or without custom folders, since a scan lands in Unfiled), Ulubione and the
+ * lists nested under them. Settings is not a document surface, so it does not
+ * carry it. The first-start Home welcome hides it because it shows its own large
+ * scan button.
+ */
 internal fun shouldShowEmbeddedScanAction(
     shellState: BottomShellState,
-    homeEmptyWelcomeVisible: Boolean,
-    isFoldersRootWithoutCustomFoldersVisible: Boolean = false
+    homeEmptyWelcomeVisible: Boolean
 ): Boolean =
     shellState.visible &&
         !homeEmptyWelcomeVisible &&
-        !isFoldersRootWithoutCustomFoldersVisible
-
-internal fun shouldSuppressScanForFoldersRootWithoutCustomFolders(
-    route: String?,
-    isFoldersRootWithoutCustomFoldersVisible: Boolean?
-): Boolean =
-    route == Routes.FOLDERS && isFoldersRootWithoutCustomFoldersVisible != false
+        shellState.selectedDestination != BottomDestination.Settings
 
 internal const val PDF_MIME_TYPE = "application/pdf"
 internal const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L

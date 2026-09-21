@@ -56,6 +56,5 @@ internal data class FolderHubActions(
     val onFolderClick: (FolderItem) -> Unit,
     val onFolderOptionsClick: (FolderItem) -> Unit,
     val onCreateFolder: (String) -> Unit,
-    val onCreateFolderFromSearch: (String) -> Unit,
-    val onRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit
+    val onCreateFolderFromSearch: (String) -> Unit
 )

@@ -379,88 +379,42 @@ class TopLevelNavigationContractTest {
         assertFalse(
             shouldShowEmbeddedScanAction(
                 shellState = visibleHomeShell,
-                homeEmptyWelcomeVisible = true,
-                isFoldersRootWithoutCustomFoldersVisible = false
+                homeEmptyWelcomeVisible = true
             )
         )
         assertTrue(
             shouldShowEmbeddedScanAction(
                 shellState = visibleHomeShell,
-                homeEmptyWelcomeVisible = false,
-                isFoldersRootWithoutCustomFoldersVisible = false
+                homeEmptyWelcomeVisible = false
             )
         )
         assertFalse(
             shouldShowEmbeddedScanAction(
                 shellState = visibleHomeShell.copy(visible = false),
-                homeEmptyWelcomeVisible = false,
-                isFoldersRootWithoutCustomFoldersVisible = false
+                homeEmptyWelcomeVisible = false
             )
         )
     }
 
     @Test
-    fun `embedded scan action hides on empty Folders root without custom folders`() {
-        val visibleFoldersShell = BottomShellState(
-            visible = true,
-            scanEnabled = true,
-            selectedDestination = BottomDestination.Folders
-        )
-
-        assertFalse(
-            shouldShowEmbeddedScanAction(
-                shellState = visibleFoldersShell,
-                homeEmptyWelcomeVisible = false,
-                isFoldersRootWithoutCustomFoldersVisible = true
+    fun `embedded scan action shows on every document tab and hides on Settings`() {
+        // Foldery shows Scan with or without custom folders: a scan lands in
+        // Unfiled, so an empty folder list is no reason to hide it. Settings is
+        // not a document surface and carries no Scan.
+        BottomDestination.entries.forEach { destination ->
+            val shell = BottomShellState(
+                visible = true,
+                scanEnabled = true,
+                selectedDestination = destination
             )
-        )
-        assertTrue(
-            shouldShowEmbeddedScanAction(
-                shellState = visibleFoldersShell,
-                homeEmptyWelcomeVisible = false,
-                isFoldersRootWithoutCustomFoldersVisible = false
+            assertEquals(
+                destination.name,
+                destination != BottomDestination.Settings,
+                shouldShowEmbeddedScanAction(
+                    shellState = shell,
+                    homeEmptyWelcomeVisible = false
+                )
             )
-        )
+        }
     }
-
-    @Test
-    fun `empty Folders root scan suppression is scoped to Folders route`() {
-        assertTrue(
-            shouldSuppressScanForFoldersRootWithoutCustomFolders(
-                route = Routes.FOLDERS,
-                isFoldersRootWithoutCustomFoldersVisible = true
-            )
-        )
-        assertFalse(
-            shouldSuppressScanForFoldersRootWithoutCustomFolders(
-                route = Routes.SETTINGS,
-                isFoldersRootWithoutCustomFoldersVisible = true
-            )
-        )
-        assertFalse(
-            shouldSuppressScanForFoldersRootWithoutCustomFolders(
-                route = Routes.DOCUMENTS,
-                isFoldersRootWithoutCustomFoldersVisible = true
-            )
-        )
-        assertFalse(
-            shouldSuppressScanForFoldersRootWithoutCustomFolders(
-                route = Routes.FOLDERS,
-                isFoldersRootWithoutCustomFoldersVisible = false
-            )
-        )
-        assertTrue(
-            shouldSuppressScanForFoldersRootWithoutCustomFolders(
-                route = Routes.FOLDERS,
-                isFoldersRootWithoutCustomFoldersVisible = null
-            )
-        )
-        assertFalse(
-            shouldSuppressScanForFoldersRootWithoutCustomFolders(
-                route = Routes.SETTINGS,
-                isFoldersRootWithoutCustomFoldersVisible = null
-            )
-        )
-    }
-
 }

@@ -130,13 +130,7 @@ private fun AppShellBottomBar(
             ),
             showScanAction = shouldShowEmbeddedScanAction(
                 shellState = layout.bottomShellState,
-                homeEmptyWelcomeVisible = shell.homeEmptyWelcomeVisible,
-                isFoldersRootWithoutCustomFoldersVisible =
-                    shouldSuppressScanForFoldersRootWithoutCustomFolders(
-                        route = currentRoute,
-                        isFoldersRootWithoutCustomFoldersVisible =
-                            shell.foldersRootWithoutCustomFoldersVisible
-                    )
+                homeEmptyWelcomeVisible = shell.homeEmptyWelcomeVisible
             )
         ),
         actions = BottomNavActions(
@@ -206,9 +200,6 @@ private fun AppShellContent(
                     importPdfEnabled = !state.documentAcquisitionInProgress,
                     onHomeEmptyChanged = { isEmptyWelcomeVisible ->
                         shell.homeEmptyWelcomeVisible = isEmptyWelcomeVisible
-                    },
-                    onFoldersRootWithoutCustomFoldersVisibleChanged = { isVisible ->
-                        shell.foldersRootWithoutCustomFoldersVisible = isVisible
                     },
                     onSearchOverlayChanged = { isVisible -> shell.searchOverlayVisible = isVisible },
                     onDocumentSelectionChromeChanged = shell.onSelectionChromeChanged,

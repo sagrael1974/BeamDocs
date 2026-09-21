@@ -55,7 +55,6 @@ internal fun FoldersRootContent(
     onSearchClose: () -> Unit,
     screenState: DocumentsScreenState,
     callbacks: DocumentsListCallbacks,
-    onRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit,
     bottomContentPadding: Dp
 ) {
     FolderHubContent(
@@ -66,8 +65,7 @@ internal fun FoldersRootContent(
         actions = folderHubActionsOf(
             screenState = screenState,
             callbacks = callbacks,
-            onSearchClose = onSearchClose,
-            onRootWithoutCustomFoldersVisibleChanged = onRootWithoutCustomFoldersVisibleChanged
+            onSearchClose = onSearchClose
         )
     )
 }
@@ -86,12 +84,10 @@ internal fun FoldersSearchResultsContent(
         data = data.toHubData(),
         search = search.toHubInput(query = search.query),
         filters = data.toFilterInput(screenState),
-        // The overlay is not the root: it reports nothing about the root's empty state.
         actions = folderHubActionsOf(
             screenState = screenState,
             callbacks = callbacks,
-            onSearchClose = onSearchClose,
-            onRootWithoutCustomFoldersVisibleChanged = {}
+            onSearchClose = onSearchClose
         ),
         horizontalPadding = layout.horizontalContentPadding,
         bottomContentPadding = layout.bottomContentPadding
@@ -125,8 +121,7 @@ private fun FolderHubSearchBinding.toHubInput(query: String): FolderHubSearchInp
 private fun folderHubActionsOf(
     screenState: DocumentsScreenState,
     callbacks: DocumentsListCallbacks,
-    onSearchClose: () -> Unit,
-    onRootWithoutCustomFoldersVisibleChanged: (Boolean) -> Unit
+    onSearchClose: () -> Unit
 ): FolderHubActions =
     FolderHubActions(
         onResetFolderFilters = screenState::resetFolderShowFilters,
@@ -147,6 +142,5 @@ private fun folderHubActionsOf(
         onCreateFolder = { callbacks.onAction(DocumentsAction.CreateFolder(it)) },
         onCreateFolderFromSearch = {
             callbacks.onAction(DocumentsAction.CreateFolderFromSearch(it))
-        },
-        onRootWithoutCustomFoldersVisibleChanged = onRootWithoutCustomFoldersVisibleChanged
+        }
     )

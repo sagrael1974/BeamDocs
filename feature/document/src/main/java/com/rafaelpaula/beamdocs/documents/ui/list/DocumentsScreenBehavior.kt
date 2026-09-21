@@ -27,7 +27,6 @@ internal fun DocumentsScreenEffects(
 
     LaunchedEffect(binding.topLevelMode, modes.showFoldersRoot) {
         if (binding.topLevelMode != DocumentsTopLevelMode.Folders || !modes.showFoldersRoot) {
-            binding.onFoldersRootWithoutCustomFoldersVisibleChanged(false)
             state.folderFilterActionAvailable = false
         }
     }
