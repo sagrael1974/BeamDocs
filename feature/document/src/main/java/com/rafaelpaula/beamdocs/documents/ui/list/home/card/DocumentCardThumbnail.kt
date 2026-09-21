@@ -25,14 +25,11 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.contract.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
-import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 
 /**
  * The thumbnail of a document card plus its corner badges: OCR top-left, favorite bottom-left, the
- * selection check bottom-right. The shared-element modifier is resolved here and applies to the
- * image alone, so the row itself does not need to know about the viewer transition.
+ * selection check bottom-right.
  */
 @Composable
 internal fun DocumentCardThumbnail(
@@ -50,7 +47,6 @@ internal fun DocumentCardThumbnail(
             BeamThumbnail(
                 thumbnailUri = document.thumbnailUri,
                 size = size,
-                modifier = documentThumbnailTransitionModifier(document.id),
                 onLoadFailed = onThumbnailLoadFailed
             )
         }
@@ -61,21 +57,6 @@ internal fun DocumentCardThumbnail(
         if (isSelected) {
             SelectedThumbnailIndicator(modifier = Modifier.align(Alignment.BottomEnd))
         }
-    }
-}
-
-@Composable
-private fun documentThumbnailTransitionModifier(documentId: Long): Modifier {
-    val sharedTransition = LocalDocumentSharedTransition.current ?: return Modifier
-    val key = sharedTransition.sourceKeyFor(documentId)
-    return with(sharedTransition.transitionScope) {
-        documentSharedThumbnail(
-            modifier = Modifier,
-            key = key,
-            animatedVisibilityScope = sharedTransition.visibilityScope,
-            enabled = sharedTransition.activeKey() == key,
-            onSourceBoundsChanged = sharedTransition.onSourceThumbnailBoundsChanged
-        )
     }
 }
 

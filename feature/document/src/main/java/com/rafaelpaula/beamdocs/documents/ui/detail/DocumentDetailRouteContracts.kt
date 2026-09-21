@@ -9,11 +9,16 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
  * acknowledges each through [DocumentDetailRouteCallbacks] so it cannot fire
  * again on a later visit. A document opened with signing armed opens on its
  * last page, where signing starts without a page in view.
+ *
+ * `navigationOwnsCollapsedBack` says the host can pop this route with its own
+ * animated Back. Detail then leaves system Back to the host whenever it has
+ * nothing of its own to close, so a Back gesture drags the whole screen and a
+ * cancelled one leaves it in place.
  */
 @Stable
 data class DocumentDetailRouteArgs(
     val documentId: Long,
-    val detailChromeVisible: Boolean,
+    val navigationOwnsCollapsedBack: Boolean = false,
     val openReminderSheet: Boolean = false,
     val startSigning: Boolean = false,
     val thumbnailHandoff: DocumentThumbnailHandoff? = null,

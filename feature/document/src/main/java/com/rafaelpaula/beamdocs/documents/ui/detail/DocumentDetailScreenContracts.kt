@@ -22,7 +22,8 @@ data class DocumentDetailScreenState(
     val isPreparingShare: Boolean = false,
     val detailChromeVisible: Boolean = true,
     val openReminderSheet: Boolean = false,
-    val startSigning: Boolean = false
+    val startSigning: Boolean = false,
+    val navigationOwnsCollapsedBack: Boolean = false
 )
 
 /** Viewer paging callbacks; the screen owns none of this state itself. */

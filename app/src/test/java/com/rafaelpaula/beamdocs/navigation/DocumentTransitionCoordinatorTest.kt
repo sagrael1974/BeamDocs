@@ -1,19 +1,16 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import androidx.compose.ui.layout.ContentScale
-import androidx.lifecycle.Lifecycle
-import androidx.navigation.NavBackStackEntry
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedElement
+import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.documentThumbnailCacheKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
 
 class DocumentTransitionCoordinatorTest {
     @Test
@@ -24,18 +21,6 @@ class DocumentTransitionCoordinatorTest {
         assertEquals(DocumentFlowChromeState.EnteringDetail, coordinator.chromeState)
 
         coordinator.completeDetailEntry()
-        assertEquals(DocumentFlowChromeState.Detail, coordinator.chromeState)
-    }
-
-    @Test
-    fun `a cancelled return restores Detail chrome`() {
-        val coordinator = DocumentTransitionCoordinator()
-        coordinator.beginDetailEntry()
-        coordinator.completeDetailEntry()
-
-        coordinator.beginReturnTransition(documentId = 42L)
-        coordinator.cancelReturnTransition()
-
         assertEquals(DocumentFlowChromeState.Detail, coordinator.chromeState)
     }
 
@@ -104,15 +89,6 @@ class DocumentTransitionCoordinatorTest {
     }
 
     @Test
-    fun `a long source card identity remains intact in the shared thumbnail key`() {
-        val longItemKey = "documents-search-unassigned-document-42-with-a-deliberately-long-card-title"
-        val origin = origin(documentId = 42L, sourceItemKey = longItemKey)
-
-        assertEquals(longItemKey, origin.sharedThumbnailKey.sourceItemKey)
-        assertEquals(DocumentSharedElement.Thumbnail, origin.sharedThumbnailKey.element)
-    }
-
-    @Test
     fun `cache hit exposes the prepared handoff before the PDF renderer is ready`() {
         val coordinator = DocumentTransitionCoordinator()
         val handoff = handoff(documentId = 42L)
@@ -137,47 +113,128 @@ class DocumentTransitionCoordinatorTest {
         val coordinator = DocumentTransitionCoordinator()
         coordinator.begin(origin(documentId = 42L), handoff(documentId = 42L))
 
-        coordinator.beginReturnTransition(documentId = 42L)
+        coordinator.beginReturnTransition()
         coordinator.completeDetailEntry()
 
         assertEquals(DocumentFlowChromeState.ExitingDetail, coordinator.chromeState)
-        assertTrue(coordinator.originFor(42L) != null)
+        assertNotNull(coordinator.originFor(42L))
     }
 
     @Test
-    fun `return never activates the shared transition even when the exact source remains placed`() {
-        val coordinator = DocumentTransitionCoordinator()
-        val origin = origin(documentId = 42L)
-        coordinator.begin(origin, handoff(documentId = 42L))
-        coordinator.onSourceThumbnailBoundsChanged(origin.sharedThumbnailKey, hasValidBounds = true)
+    fun `starting the return keeps the transition state until Detail leaves the screen`() {
+        val coordinator = openedDetail(documentId = 42L, entryId = "detail-42")
 
-        assertTrue(!coordinator.beginReturnTransition(documentId = 42L))
-        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
+        coordinator.beginReturnTransition()
+
+        // The exit slide is still running, so nothing it reads may be cleared yet.
+        assertTrue(coordinator.detailOnScreen)
+        assertNotNull(coordinator.originFor(42L))
+        assertNotNull(coordinator.thumbnailHandoffFor(42L))
     }
 
     @Test
-    fun `destroyed source entry still falls back to a local Detail fade`() {
-        val coordinator = DocumentTransitionCoordinator()
-        val origin = origin(
-            documentId = 42L,
-            sourceState = Lifecycle.State.DESTROYED
+    fun `a popped Detail clears the transition once its content is disposed`() {
+        val coordinator = openedDetail(documentId = 42L, entryId = "detail-42")
+        coordinator.requestReminderSheet(documentId = 42L)
+        coordinator.beginReturnTransition()
+
+        coordinator.onDetailContentDisposed("detail-42", entryPopped = true, detailStillCurrent = false)
+
+        assertFalse(coordinator.detailOnScreen)
+        assertEquals(DocumentFlowChromeState.List, coordinator.chromeState)
+        assertNull(coordinator.originFor(42L))
+        assertNull(coordinator.thumbnailHandoffFor(42L))
+        assertFalse(coordinator.shouldOpenReminderSheet(42L))
+    }
+
+    @Test
+    fun `a system Back gesture pop is cleaned up without the in-app return call`() {
+        val coordinator = openedDetail(documentId = 42L, entryId = "detail-42")
+
+        // The navigation host popped the route itself: beginReturnTransition never ran.
+        coordinator.onDetailContentDisposed("detail-42", entryPopped = true, detailStillCurrent = false)
+
+        assertEquals(DocumentFlowChromeState.List, coordinator.chromeState)
+        assertNull(coordinator.originFor(42L))
+    }
+
+    @Test
+    fun `a cancelled Back gesture leaves Detail and its handoff untouched`() {
+        val coordinator = openedDetail(documentId = 42L, entryId = "detail-42")
+
+        // A cancelled gesture never disposes the content, so the coordinator hears nothing.
+
+        assertTrue(coordinator.detailOnScreen)
+        assertEquals(DocumentFlowChromeState.Detail, coordinator.chromeState)
+        assertNotNull(coordinator.originFor(42L))
+    }
+
+    @Test
+    fun `reopening during the exit slide keeps the new document's state`() {
+        val coordinator = openedDetail(documentId = 42L, entryId = "detail-42")
+        coordinator.beginReturnTransition()
+
+        // A second tap lands while the first Detail is still sliding out.
+        coordinator.begin(origin(documentId = 43L), handoff(documentId = 43L))
+        coordinator.requestSigning(documentId = 43L)
+        coordinator.onDetailContentComposed("detail-43")
+        coordinator.onDetailContentDisposed("detail-42", entryPopped = true, detailStillCurrent = true)
+
+        assertTrue(coordinator.detailOnScreen)
+        assertEquals(DocumentFlowChromeState.EnteringDetail, coordinator.chromeState)
+        assertNotNull(coordinator.originFor(43L))
+        assertNotNull(coordinator.thumbnailHandoffFor(43L))
+        assertTrue(coordinator.shouldStartSigning(43L))
+    }
+
+    @Test
+    fun `reopening the same document during the exit slide keeps its state`() {
+        val coordinator = openedDetail(documentId = 42L, entryId = "detail-42")
+        coordinator.beginReturnTransition()
+
+        coordinator.begin(origin(documentId = 42L), handoff(documentId = 42L))
+        coordinator.onDetailContentComposed("detail-42-again")
+        coordinator.onDetailContentDisposed("detail-42", entryPopped = true, detailStillCurrent = true)
+
+        assertNotNull(coordinator.originFor(42L))
+        assertTrue(coordinator.detailOnScreen)
+    }
+
+    @Test
+    fun `Detail covered by another screen keeps its transition state`() {
+        val coordinator = openedDetail(documentId = 42L, entryId = "detail-42")
+
+        // The paywall covers Detail: the content leaves composition, the entry stays.
+        coordinator.onDetailContentDisposed("detail-42", entryPopped = false, detailStillCurrent = false)
+
+        assertFalse(coordinator.detailOnScreen)
+        assertEquals(DocumentFlowChromeState.Detail, coordinator.chromeState)
+        assertNotNull(coordinator.originFor(42L))
+    }
+
+    @Test
+    fun `list chrome stays hidden while a popped Detail is still sliding out`() {
+        val coordinator = openedDetail(documentId = 42L, entryId = "detail-42")
+        coordinator.beginReturnTransition()
+
+        // The route is already the list; the Detail content has not been disposed yet.
+        assertFalse(
+            isListChromeVisible(
+                documentTransitionCoordinator = coordinator,
+                currentRoute = Routes.DOCUMENTS,
+                currentDocumentId = null
+            )
         )
-        coordinator.begin(origin, handoff(documentId = 42L))
-        coordinator.onSourceThumbnailBoundsChanged(origin.sharedThumbnailKey, hasValidBounds = true)
 
-        assertTrue(!coordinator.beginReturnTransition(documentId = 42L))
-        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
-        assertEquals(DocumentFlowChromeState.ExitingDetail, coordinator.chromeState)
-    }
+        coordinator.onDetailContentDisposed("detail-42", entryPopped = true, detailStillCurrent = false)
 
-    @Test
-    fun `entry keeps thumbnail shared element inactive until return`() {
-        val coordinator = DocumentTransitionCoordinator()
-        val origin = origin(documentId = 42L, sourceItemKey = "home-document-42")
-        coordinator.begin(origin, handoff(documentId = 42L))
-
-        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
-        assertNull(coordinator.activeSharedThumbnailKeyFor(43L))
+        assertTrue(
+            isListChromeVisible(
+                documentTransitionCoordinator = coordinator,
+                currentRoute = Routes.DOCUMENTS,
+                currentDocumentId = null
+            )
+        )
     }
 
     @Test
@@ -187,7 +244,7 @@ class DocumentTransitionCoordinatorTest {
         assertEquals(DocumentFlowChromeState.List, coordinator.chromeState)
         assertNull(coordinator.originFor(42L))
         assertNull(coordinator.thumbnailHandoffFor(42L))
-        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
+        assertFalse(coordinator.detailOnScreen)
     }
 
     @Test
@@ -202,18 +259,17 @@ class DocumentTransitionCoordinatorTest {
         assertEquals(DocumentFlowChromeState.List, coordinator.chromeState)
         assertNull(coordinator.originFor(42L))
         assertNull(coordinator.thumbnailHandoffFor(42L))
-        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
     }
 
-    private fun origin(
-        documentId: Long,
-        sourceItemKey: String = "start-document-$documentId",
-        sourceState: Lifecycle.State = Lifecycle.State.CREATED
-    ) = DocumentTransitionOrigin(
+    private fun openedDetail(documentId: Long, entryId: String): DocumentTransitionCoordinator =
+        DocumentTransitionCoordinator().apply {
+            begin(origin(documentId), handoff(documentId))
+            onDetailContentComposed(entryId)
+            completeDetailEntry()
+        }
+
+    private fun origin(documentId: Long) = DocumentTransitionOrigin(
         documentId = documentId,
-        sourceBackStackEntry = sourceEntry(documentId, sourceState),
-        sourceItemKey = sourceItemKey,
-        contentScale = ContentScale.Crop,
         topLevelDestinationKey = TopLevelDestinationKey.Home
     )
 
@@ -222,16 +278,6 @@ class DocumentTransitionCoordinatorTest {
         thumbnailUri = "secure/thumbnail-$documentId.jpg",
         crop = FullCrop
     )
-
-    private fun sourceEntry(documentId: Long, sourceState: Lifecycle.State): NavBackStackEntry {
-        val lifecycle = mock<Lifecycle> {
-            on { currentState } doReturn sourceState
-        }
-        return mock {
-            on { id } doReturn "document-source-$documentId"
-            on { this.lifecycle } doReturn lifecycle
-        }
-    }
 
     private companion object {
         val FullCrop = NormalizedBoundsUi(0f, 0f, 1f, 1f)

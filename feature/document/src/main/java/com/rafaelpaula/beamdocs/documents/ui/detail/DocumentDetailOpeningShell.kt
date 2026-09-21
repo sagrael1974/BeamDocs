@@ -1,7 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,9 +12,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -30,7 +26,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspace
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun DocumentDetailOpeningShell(
     thumbnailHandoff: DocumentThumbnailHandoff?,
-    detailChromeVisible: Boolean,
     onShellPlaced: () -> Unit,
     onShellFirstDraw: () -> Unit,
     onPreviewArtifactShown: (String) -> Unit,
@@ -39,11 +34,8 @@ internal fun DocumentDetailOpeningShell(
 ) {
     val palette = postScanPalette()
     val openingThumbnailUri = thumbnailHandoff?.thumbnailUri
-    val detailChromeAlpha by animateFloatAsState(
-        targetValue = if (detailChromeVisible) 1f else 0f,
-        animationSpec = tween(DetailChromeFadeMillis),
-        label = "detailOpeningChromeVisibility"
-    )
+    // The chrome moves with the screen for the whole slide in and out; it never
+    // fades on its own.
     Scaffold(
         modifier = Modifier.documentWorkspaceTelemetry(
             onPlaced = onShellPlaced,
@@ -57,7 +49,6 @@ internal fun DocumentDetailOpeningShell(
         containerColor = palette.bg,
         topBar = {
             CenterAlignedTopAppBar(
-                modifier = Modifier.alpha(detailChromeAlpha),
                 title = {
                     Text(
                         text = stringResource(R.string.detail_title),
@@ -67,10 +58,7 @@ internal fun DocumentDetailOpeningShell(
                     )
                 },
                 navigationIcon = {
-                    IconButton(
-                        enabled = detailChromeVisible,
-                        onClick = onNavigateBack
-                    ) {
+                    IconButton(onClick = onNavigateBack) {
                         Icon(
                             BeamIcons.Back,
                             contentDescription = stringResource(R.string.cd_back_button)
@@ -88,7 +76,7 @@ internal fun DocumentDetailOpeningShell(
     ) { padding ->
         DetailOpeningContent(
             thumbnailUri = openingThumbnailUri,
-            detailChromeAlpha = detailChromeAlpha,
+            detailChromeAlpha = 1f,
             onOpeningControlPanelFirstDraw = onOpeningControlPanelFirstDraw,
             modifier = Modifier
                 .fillMaxSize()
