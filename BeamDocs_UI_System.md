@@ -763,6 +763,13 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
   `BeamRadius.lg` (16dp), existing visible counts and neutral icons. No amber
   dot for the mere existence of reminders. Keep their existing visibility,
   order, destinations and hiding during search; no new overdue calculation.
+  **Supersedes (2026-09-21) "borderless tonal":** each tile takes the group
+  outline (`BeamSurface.groupBorder`, light mode only) and a horizontal
+  gradient from a quiet tint behind the icon into `BeamSurface.groupContainer`
+  at the trailing edge (mirrored in RTL). `Unsortiert` uses the blue-grey
+  `secondaryCont`, `Fristen` the sage `primaryCont`; never amber, because the
+  tile exists whenever reminders exist. Text stays dark and icons neutral. Only
+  these two tiles get the gradient; folder groups stay flat.
 - At font scale >= 1.5 shortcuts stack full-width; otherwise two share a row.
   Labels wrap and touch targets stay >= 48dp.
 - Folder groups have tonal fill without a decorative outer border (superseded

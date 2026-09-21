@@ -723,7 +723,10 @@ Current product decisions:
   document count on the root, for example `2 dokumenty`, without
   created/updated dates. **2026-09-21 supersedes** the quieter `Pusty` meta and
   the later blank line: an empty folder shows `0 dokumentów` / `0 Dokumente`
-  like any other row, because a missing count read as missing data. Populated folders may gain presence through a very
+  like any other row, because a missing count read as missing data. The two
+  root shortcut tiles (`Unsortiert`, `Fristen`) got a quiet gradient finish
+  plus the group outline on 2026-09-21 (blue-grey and sage, never amber); see
+  `BeamDocs_UI_System.md`. Populated folders may gain presence through a very
   subtle cool blue-neutral shadow or hairline depth treatment, while keeping
   icons clearly visible and avoiding colorful per-folder identities. Smart-made
   and manually created folders look the same.

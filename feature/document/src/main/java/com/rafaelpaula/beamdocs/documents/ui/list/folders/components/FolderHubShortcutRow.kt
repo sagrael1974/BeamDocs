@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -18,17 +19,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubShortcutItem
@@ -80,16 +86,19 @@ private fun FolderHubShortcutTile(
     val palette = BeamColors.current
     val label = stringResource(shortcut.labelRes())
     val presentation = shortcut.presentation()
+    val shape = RoundedCornerShape(BeamRadius.lg)
     Surface(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = BeamUi.minTouchTarget)
             .semantics(mergeDescendants = true) {
                 contentDescription = "$label, ${presentation.semanticCount}"
-            },
-        color = palette.surfaceMuted,
+            }
+            .background(shortcutTileBrush(shortcut.kind), shape),
+        color = Color.Transparent,
         contentColor = palette.textSub,
-        shape = RoundedCornerShape(BeamRadius.lg)
+        shape = shape,
+        border = BeamSurface.groupBorder
     ) {
         Row(
             modifier = Modifier
@@ -125,6 +134,27 @@ private fun FolderHubShortcutTile(
             }
         }
     }
+}
+
+/**
+ * A quiet tint that is strongest behind the icon and fades into the group
+ * surface towards the trailing edge. The fill and the group outline carry the
+ * separation from the canvas; the tint is only a finish. Unsortiert takes the
+ * neutral blue-grey, Fristen the BeamDocs sage. Never amber: the tile exists
+ * whenever reminders exist, and amber is reserved for a status that needs
+ * attention.
+ */
+@Composable
+private fun shortcutTileBrush(kind: FolderHubShortcutKind): Brush {
+    val palette = BeamColors.current
+    val tint = when (kind) {
+        FolderHubShortcutKind.UNFILED -> palette.secondaryCont
+        FolderHubShortcutKind.REMINDERS -> palette.primaryCont
+    }
+    val colors = listOf(tint, BeamSurface.groupContainer)
+    return Brush.horizontalGradient(
+        if (LocalLayoutDirection.current == LayoutDirection.Rtl) colors.reversed() else colors
+    )
 }
 
 private fun FolderHubShortcutItem.labelRes(): Int =
