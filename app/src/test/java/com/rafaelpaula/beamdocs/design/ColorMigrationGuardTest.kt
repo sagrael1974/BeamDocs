@@ -91,9 +91,20 @@ class ColorMigrationGuardTest {
             folderShortcutRow,
             Regex("""tint = palette\.iconSecondary""")
         )
+        // 2026-09-21 superseded the flat `surfaceMuted` pill: the fill is a gradient
+        // from a quiet blue-grey (Unsortiert) or sage (Fristen) tint into the group
+        // surface. The roles are pinned so the tint cannot drift to amber.
         assertMatches(
             folderShortcutRow,
-            Regex("""color = palette\.surfaceMuted""")
+            Regex("""UNFILED -> palette\.secondaryCont""")
+        )
+        assertMatches(
+            folderShortcutRow,
+            Regex("""REMINDERS -> palette\.primaryCont""")
+        )
+        assertMatches(
+            folderShortcutRow,
+            Regex("""BeamSurface\.groupContainer""")
         )
         // The reminder shortcut used to carry an amber dot that only meant "a future
         // reminder exists". `805e48ee` replaced it with the visible count, which says
