@@ -557,7 +557,7 @@ Preferred BeamDocs component vocabulary:
 | `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. |
 | `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. |
 | `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, Cancel and a plain primary confirm. |
-| `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action. The caller keeps its own bottom reservation above sticky bars and docks. |
+| `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action, plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. |
 | `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. |
 | `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |
 | Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets, use equal footprints unless a workflow explicitly needs a dominant sticky CTA, and allow labels to wrap before truncating. |
@@ -1149,6 +1149,16 @@ Rules:
   screen. A success and a failure share the look; the message names which. A
   message that only announces the screen the user is already looking at is not
   shown.
+- **Supersedes, 2026-09-20:** a snackbar can be swiped away. Material3's
+  `SnackbarHost` offers a dismiss action to TalkBack and nothing to a finger,
+  so a confirmation covers the bottom of the screen - and whatever sits there -
+  for its full duration. `BeamSnackbarHost` wraps the snackbar in a
+  `SwipeToDismissBox`: a swipe to either side settles it off screen and then
+  reports `SnackbarResult.Dismissed`, exactly as a timeout does. This is safe
+  only while no BeamDocs snackbar carries an undo; a message that offers one
+  would have to disable the gesture rather than lose the offer to a swipe.
+  A confirmation that carries no action also takes the short duration, not the
+  long one - there is nothing on it to read or decide.
 
 ---
 

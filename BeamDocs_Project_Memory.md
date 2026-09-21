@@ -1302,6 +1302,19 @@ Adaptive/layout direction:
   its half on one line (`postScanActionsStacked`, which calls the shared
   `beamLabelledBarLayoutFor`); the busy label is measured too, so the row does
   not flip while saving.
+- 2026-09-20, a snackbar can be swiped away. Material3's `SnackbarHost` gives
+  TalkBack a dismiss action and a finger nothing, so a confirmation sat over the
+  bottom of the screen for its whole duration and blocked the controls it
+  covered. `BeamSnackbarHost` - the single host every screen already uses - now
+  wraps the snackbar in a `SwipeToDismissBox`; a swipe to either side settles it
+  off screen and reports `SnackbarResult.Dismissed`, the same result a timeout
+  gives. No BeamDocs snackbar carries an undo, so a swipe cannot destroy an
+  offer the user still needs; adding one would mean disabling the gesture for
+  that message. The reminder confirmation also stops taking the ten-second
+  duration when it carries no Settings action. `BeamSnackbarHostSwipeTest` in
+  `:core:ui` holds the gesture, the result and the fact that the next snackbar
+  does not inherit a swiped-away one's state; it is the first instrumented test
+  in that module.
 
 ## Current Screens
 

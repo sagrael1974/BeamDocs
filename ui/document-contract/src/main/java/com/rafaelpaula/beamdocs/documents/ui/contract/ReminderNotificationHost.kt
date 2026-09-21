@@ -161,15 +161,17 @@ suspend fun showReminderSavedSnackbar(
     notification: ReminderNotificationState?,
     host: ReminderNotificationHost
 ) {
+    val offersSettings = notification.offersNotificationSettings()
     val result = snackbarHostState.showSnackbar(
         message = context.getString(notification.reminderSavedMessageRes()),
-        actionLabel = context.getString(R.string.settings)
-            .takeIf { notification.offersNotificationSettings() },
+        actionLabel = context.getString(R.string.settings).takeIf { offersSettings },
         // Explicit, because Material3 turns an action label into SnackbarDuration.Indefinite:
-        // without this the confirmation hangs on screen until the action is tapped, and it
-        // carries no dismiss affordance to get rid of it. The reminder is already saved -
-        // the settings detour is an offer, not a decision the user has to make now.
-        duration = SnackbarDuration.Long
+        // without this the confirmation hangs on screen until the action is tapped. The
+        // reminder is already saved - the settings detour is an offer, not a decision the
+        // user has to make now, so it gets the long read and then goes away by itself.
+        // The plain "saved" has nothing to read or decide and no reason to sit over the
+        // sheet for ten seconds; it takes the short one.
+        duration = if (offersSettings) SnackbarDuration.Long else SnackbarDuration.Short
     )
     if (result == SnackbarResult.ActionPerformed && notification != null) {
         host.openSettings(notification)
