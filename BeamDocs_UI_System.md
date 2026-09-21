@@ -633,6 +633,9 @@ Start / Home:
   selected-tab treatment. It may become an extended labelled action in the
   normal composition; responsive measurement, not an arbitrary fixed geometry,
   decides its final form. Its touch target remains at least 48dp.
+  Since 2026-09-21 it uses extended-FAB geometry: `BeamRadius.lg` corners and
+  a light `BeamUi.fabElevation` shadow while enabled (flat when disabled), with
+  the 48dp `bottomNavScanActionHeight` kept so the shell does not grow.
 - Tapping right-side `Skanuj` starts normal scan. Long-press opens an anchored
   import menu with `Importuj PDF`; it must not launch import directly. The same
   menu is opened by the custom accessibility action. The menu is transient UI

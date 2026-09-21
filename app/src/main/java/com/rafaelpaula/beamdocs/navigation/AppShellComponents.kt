@@ -37,6 +37,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -59,6 +60,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
 import com.rafaelpaula.beamdocs.core.ui.layout.beamLabelledBarLayoutFor
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -378,11 +380,20 @@ private fun BeamDocsCenterScanAction(
     }
     val contentAlpha = if (enabled) 1f else BeamStateAlpha.DisabledContent
     val containerAlpha = if (enabled) 1f else BeamStateAlpha.DisabledContainer
+    // Extended-FAB geometry: the rounder corner matches the cards and the pill,
+    // and the light lift lets the action float over the list instead of
+    // reading as a flat block pasted onto it. A disabled action stays flat.
+    val scanShape = RoundedCornerShape(BeamRadius.lg)
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
                 .heightIn(min = BeamUi.bottomNavScanActionHeight)
-                .clip(RoundedCornerShape(BeamRadius.compactAction))
+                .shadow(
+                    elevation = if (enabled) BeamUi.fabElevation else BeamElevation.none,
+                    shape = scanShape,
+                    clip = false
+                )
+                .clip(scanShape)
                 .combinedClickable(
                     enabled = enabled,
                     role = Role.Button,
@@ -410,7 +421,7 @@ private fun BeamDocsCenterScanAction(
                         BeamUi.borderHairline,
                         palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.46f else 0.30f)
                     ),
-                    RoundedCornerShape(BeamRadius.compactAction)
+                    scanShape
                 ),
             contentAlignment = Alignment.Center
         ) {

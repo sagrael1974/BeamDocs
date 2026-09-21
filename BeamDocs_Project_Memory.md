@@ -616,7 +616,8 @@ Current product decisions:
   cards that show only the folder name and document count. The existing local
   folder model, unfiled/filter drill-down behavior, folder options and global
   bottom navigation are unchanged. This note is historical; the current shell
-  contract keeps a center `Skanuj` action in the top-level bottom shell.
+  contract keeps a separate right-side `Skanuj` action above the navigation
+  pill in the top-level bottom shell.
 - Folders premium polish from 2026-06-29 keeps the same domain model, routes,
   sorting, search and click behavior while tightening the visual system. The
   Foldery root now uses the shared top-level header, an anchored local trust
@@ -665,8 +666,8 @@ Current product decisions:
   `No results`. Search v1 still filters only custom folders.
 - Folders Slice 10 from 2026-06-29 originally calmed the shared bottom shell
   treatment on non-Home top-level routes. That FAB-specific note is historical:
-  the current contract uses the same four-destination bottom shell with a center
-  `Skanuj` action on top-level routes, while Foldery and Ustawienia avoid extra
+  the current contract uses the same four-destination bottom shell with a
+  separate right-side `Skanuj` action on top-level routes, while Foldery and Ustawienia avoid extra
   local scan/import affordances.
 - Folders Slice 11 from 2026-06-29 adds behavior-preserving custom-folder
   selection, swipe reveal and motion polish to the Foldery root. Selection mode
@@ -1370,7 +1371,14 @@ Home:
 - Bottom navigation target has four selectable top-level destinations:
   `Start`, `Foldery`, `Ulubione` and `Ustawienia`.
 - The bottom shell renders `Skanuj` as a separate right-side primary action,
-  not a tab. Tap starts scan. Long-press opens an anchored menu with
+  not a tab. Tap starts scan. **2026-09-21:** the action takes extended-FAB
+  geometry: `BeamRadius.lg` (16dp) corners instead of `compactAction` (10dp)
+  and a light `BeamUi.fabElevation` (3dp) shadow while enabled, so it floats
+  over the list instead of reading as a flat block pasted onto it. Height stays
+  48dp (`bottomNavScanActionHeight`); a 56dp M3 container would make the
+  two-level shell heavier, which was the complaint. Position is unchanged:
+  a centred or single-row `Skanuj` does not fit four labelled destinations in
+  portrait at 360dp. Long-press opens an anchored menu with
   `Importuj PDF`; the picker starts only from that menu item.
 - Import remains secondary and discoverable through empty Start, populated
   Home's icon-only import action next to Search, contextual overflow where it
