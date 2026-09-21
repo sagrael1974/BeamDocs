@@ -51,7 +51,13 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
             onDispose {
                 documentTransitionCoordinator.onDetailContentDisposed(
                     entryId = backStackEntry.id,
-                    entryPopped = navController.currentBackStack.value.none { it.id == backStackEntry.id },
+                    // `currentBackStack` is restricted to the navigation library group.
+                    // The public lookup returns the topmost Detail entry, or throws when
+                    // none is left; a different Detail on top only happens while Detail
+                    // is still current, which the coordinator ignores anyway.
+                    entryPopped = runCatching {
+                        navController.getBackStackEntry(Routes.DOCUMENT_DETAIL).id != backStackEntry.id
+                    }.getOrDefault(true),
                     detailStillCurrent =
                         navController.currentDestination?.route == Routes.DOCUMENT_DETAIL
                 )
