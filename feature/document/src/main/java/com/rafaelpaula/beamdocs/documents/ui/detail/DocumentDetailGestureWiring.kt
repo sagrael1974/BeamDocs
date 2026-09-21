@@ -48,6 +48,30 @@ internal fun DocumentDetailPredictiveBackHandler(
 }
 
 /**
+ * With OCR collapsed Detail has nothing of its own left to close, so Back
+ * belongs to the navigation host when it can pop the route: the gesture then
+ * drags the whole screen off to the right and a cancelled one leaves it in
+ * place. An open or opening OCR panel keeps Back here, so it closes first.
+ */
+internal fun leavesCollapsedBackToNavigation(
+    navigationOwnsCollapsedBack: Boolean,
+    viewerState: DocumentViewerState
+): Boolean = leavesCollapsedBackToNavigation(
+    navigationOwnsCollapsedBack = navigationOwnsCollapsedBack,
+    panelPosition = viewerState.panelPosition,
+    predictiveBackInProgress = viewerState.isPredictiveBackInProgress
+)
+
+internal fun leavesCollapsedBackToNavigation(
+    navigationOwnsCollapsedBack: Boolean,
+    panelPosition: OcrPanelPosition,
+    predictiveBackInProgress: Boolean
+): Boolean =
+    navigationOwnsCollapsedBack &&
+        panelPosition == OcrPanelPosition.Collapsed &&
+        !predictiveBackInProgress
+
+/**
  * Hands the OCR body's leftover scroll and fling to the panel, so dragging the
  * text content past its edge keeps moving the panel itself.
  */

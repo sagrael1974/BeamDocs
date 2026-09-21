@@ -235,7 +235,6 @@ private data class PdfWorkspaceRenderModel(
         } else {
             Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio)
         },
-        sharedModifier = config.sharedPageModifier(pageIndex),
         zoomEnabled = config.zoomEnabled,
         pageOverlay = config.pageOverlay
     )
@@ -270,7 +269,6 @@ data class PdfWorkspaceConfig(
      */
     val pagingEnabled: Boolean = true,
     val rotationRequests: Map<Int, Int> = emptyMap(),
-    val sharedPageModifier: @Composable (Int) -> Modifier = { Modifier },
     val zoomEnabled: Boolean = true,
     val pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
 )

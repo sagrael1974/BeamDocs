@@ -4,13 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import androidx.navigation.NavBackStackEntry
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedElement
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedKey
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * In-memory handoff for a document transition. It deliberately has no saved
@@ -26,16 +20,22 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     var thumbnailHandoff: DocumentThumbnailHandoff? by mutableStateOf(null)
         private set
 
-    var reverseTransitionUsesSharedThumbnail: Boolean by mutableStateOf(false)
-        private set
-
     private var pendingReminderSheetDocumentId: Long? by mutableStateOf(null)
 
     private var pendingSigningDocumentId: Long? by mutableStateOf(null)
 
     private var pendingSignedCopyToastDocumentId: Long? by mutableStateOf(null)
 
-    private var placedSourceThumbnailKeys: Set<DocumentSharedKey> by mutableStateOf(emptySet())
+    /** Detail back-stack entries whose content is still composed, including one sliding out. */
+    private var composedDetailEntryIds: Set<String> by mutableStateOf(emptySet())
+
+    /**
+     * True while any Detail content is on screen. A popped Detail keeps its
+     * content composed until its exit slide finishes, although the current
+     * route is already the list underneath it.
+     */
+    val detailOnScreen: Boolean
+        get() = composedDetailEntryIds.isNotEmpty()
 
     fun begin(
         origin: DocumentTransitionOrigin,
@@ -43,7 +43,6 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     ) {
         this.origin = origin
         this.thumbnailHandoff = thumbnailHandoff
-        reverseTransitionUsesSharedThumbnail = false
         pendingReminderSheetDocumentId = null
         pendingSigningDocumentId = null
         chromeState = DocumentFlowChromeState.EnteringDetail
@@ -63,38 +62,41 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     }
 
     /**
-     * The return trip always uses a local Detail fade: growing or shrinking
-     * the thumbnail in place reads as a loading glitch rather than motion, so
-     * neither direction of the Detail transition uses the shared element.
+     * The in-app Back button leaves Detail. The system gesture pops through the
+     * navigation host without calling this, so nothing may depend on it; the
+     * cleanup belongs to [onDetailContentDisposed].
      */
-    fun beginReturnTransition(documentId: Long): Boolean {
-        reverseTransitionUsesSharedThumbnail = false
+    fun beginReturnTransition() {
         chromeState = DocumentFlowChromeState.ExitingDetail
-        return reverseTransitionUsesSharedThumbnail
     }
 
-    fun cancelReturnTransition() {
-        if (chromeState == DocumentFlowChromeState.ExitingDetail) {
-            reverseTransitionUsesSharedThumbnail = false
-            chromeState = DocumentFlowChromeState.Detail
-        }
+    fun onDetailContentComposed(entryId: String) {
+        composedDetailEntryIds = composedDetailEntryIds + entryId
     }
 
-    fun onSourceThumbnailBoundsChanged(key: DocumentSharedKey, hasValidBounds: Boolean) {
-        placedSourceThumbnailKeys = if (hasValidBounds) {
-            placedSourceThumbnailKeys + key
-        } else {
-            placedSourceThumbnailKeys - key
+    /**
+     * Detail content left composition. That is the end of the navigation, not
+     * its start: a popped entry is disposed only after its exit slide, and a
+     * cancelled Back gesture never disposes it.
+     *
+     * [entryPopped] is false when the entry is still on the back stack under
+     * another screen, and [detailStillCurrent] is true when a new Detail took
+     * its place (a quick reopen, or the signed copy replacing the original).
+     * Neither may clear the transition state the current Detail still reads.
+     */
+    fun onDetailContentDisposed(
+        entryId: String,
+        entryPopped: Boolean,
+        detailStillCurrent: Boolean
+    ) {
+        composedDetailEntryIds = composedDetailEntryIds - entryId
+        if (entryPopped && !detailStillCurrent) {
+            clearAfterPop()
         }
     }
 
     fun originFor(documentId: Long): DocumentTransitionOrigin? =
         origin?.takeIf { it.documentId == documentId }
-
-    fun activeSharedThumbnailKeyFor(documentId: Long): DocumentSharedKey? =
-        originFor(documentId)?.sharedThumbnailKey?.takeIf {
-            chromeState == DocumentFlowChromeState.ExitingDetail && reverseTransitionUsesSharedThumbnail
-        }
 
     fun thumbnailHandoffFor(documentId: Long): DocumentThumbnailHandoff? =
         thumbnailHandoff?.takeIf { originFor(documentId) != null }
@@ -172,52 +174,21 @@ internal class DocumentTransitionCoordinator : ViewModel() {
         }
     }
 
-    /**
-     * Keeps the source identity alive long enough for the revealed destination
-     * to settle after popBackStack() completes its local Detail fade.
-     */
-    fun completeReturnTransition(documentId: Long) {
-        viewModelScope.launch {
-            delay(ReverseFallbackFadeSettleMillis)
-            if (origin?.documentId == documentId) {
-                clearAfterPop()
-            } else {
-                chromeState = DocumentFlowChromeState.List
-            }
-        }
-    }
-
     private fun clearAfterPop() {
         origin = null
         thumbnailHandoff = null
-        reverseTransitionUsesSharedThumbnail = false
         pendingReminderSheetDocumentId = null
         pendingSigningDocumentId = null
         chromeState = DocumentFlowChromeState.List
     }
 
     fun clearForAppLock() = clearAfterPop()
-
-    private companion object {
-        const val ReverseFallbackFadeSettleMillis = 160L
-    }
 }
 
 internal data class DocumentTransitionOrigin(
     val documentId: Long,
-    val sourceBackStackEntry: NavBackStackEntry,
-    val sourceItemKey: String,
-    val contentScale: androidx.compose.ui.layout.ContentScale,
     val topLevelDestinationKey: TopLevelDestinationKey
-) {
-    val sharedThumbnailKey: DocumentSharedKey
-        get() = DocumentSharedKey(
-            documentId = documentId,
-            sourceEntryId = sourceBackStackEntry.id,
-            sourceItemKey = sourceItemKey,
-            element = DocumentSharedElement.Thumbnail
-        )
-}
+)
 
 /** Single owner contract for the list shell and Detail chrome. */
 internal enum class DocumentFlowChromeState {

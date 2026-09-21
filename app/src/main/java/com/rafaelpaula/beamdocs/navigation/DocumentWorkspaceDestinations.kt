@@ -2,11 +2,7 @@ package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.navigation.NavGraphBuilder
@@ -14,10 +10,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.rafaelpaula.beamdocs.core.navigation.Routes
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedElement
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedKey
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedTransitionContext
-import com.rafaelpaula.beamdocs.documents.ui.contract.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteArgs
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteCallbacks
@@ -29,11 +21,7 @@ import kotlinx.coroutines.delay
  * The single-document surfaces: detail, which also hosts signing, and the
  * standalone viewer.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
-internal fun NavGraphBuilder.documentWorkspaceDestinations(
-    graph: AppNavGraphContext,
-    sharedTransitionScope: SharedTransitionScope
-) {
+internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphContext) {
     val navController = graph.navController
     val documentTransitionCoordinator = graph.documentTransitionCoordinator
 
@@ -42,14 +30,8 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
         arguments = listOf(
             navArgument("id") { type = NavType.LongType }
         ),
-        enterTransition = { EnterTransition.None },
-        popExitTransition = {
-            if (documentTransitionCoordinator.reverseTransitionUsesSharedThumbnail) {
-                ExitTransition.None
-            } else {
-                fadeOut(animationSpec = tween(DocumentDetailExitFadeMillis))
-            }
-        }
+        enterTransition = { documentDetailEnter(graph.reducedMotion()) },
+        popExitTransition = { documentDetailPopExit(graph.reducedMotion()) }
     ) { backStackEntry ->
         val id = backStackEntry.arguments?.getLong("id") ?: return@composable
         val routeEnteredAtMillis = remember(backStackEntry.id) { System.currentTimeMillis() }
@@ -62,16 +44,19 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
             delay(DocumentDetailChromeFallbackMillis)
             documentTransitionCoordinator.completeDetailEntry()
         }
-        val transitionContext = DocumentSharedTransitionContext(
-            transitionScope = sharedTransitionScope,
-            visibilityScope = this@composable,
-            sourceKeyFor = { documentId ->
-                documentTransitionCoordinator.originFor(documentId)?.sharedThumbnailKey
-                    ?: DocumentSharedKey(documentId, backStackEntry.id, "detail-document-$documentId", DocumentSharedElement.Thumbnail)
-            },
-            activeKey = { documentTransitionCoordinator.activeSharedThumbnailKeyFor(id) }
-        )
-        CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
+        // The transition ends when this content leaves composition: after the
+        // exit slide for a pop, never for a cancelled Back gesture.
+        DisposableEffect(backStackEntry.id) {
+            documentTransitionCoordinator.onDetailContentComposed(backStackEntry.id)
+            onDispose {
+                documentTransitionCoordinator.onDetailContentDisposed(
+                    entryId = backStackEntry.id,
+                    entryPopped = navController.currentBackStack.value.none { it.id == backStackEntry.id },
+                    detailStillCurrent =
+                        navController.currentDestination?.route == Routes.DOCUMENT_DETAIL
+                )
+            }
+        }
         DocumentDetailRoute(
             reminderNotificationHost = rememberReminderNotificationHost(
                 graph.callbacks.onTrustedExternalActivityStarted
@@ -79,12 +64,8 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
             snackbarHostState = graph.chrome.snackbarHostState,
             args = DocumentDetailRouteArgs(
                 documentId = id,
-                // Chrome is visible from the first frame: only the exit fade
-                // (ExitingDetail) hides it. Waiting for a "ready" signal on
-                // entry is what caused the top bar/action rail to visibly
-                // lag behind the rest of the screen.
-                detailChromeVisible =
-                    documentTransitionCoordinator.chromeState != DocumentFlowChromeState.ExitingDetail,
+                // Detail's chrome stays visible for the whole slide in and out.
+                navigationOwnsCollapsedBack = navController.previousBackStackEntry != null,
                 openReminderSheet = documentTransitionCoordinator.shouldOpenReminderSheet(id),
                 startSigning = documentTransitionCoordinator.shouldStartSigning(id),
                 thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
@@ -136,7 +117,6 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(
                 }
             )
         )
-        }
     }
 
     // Reserved route, currently unreachable from the UI - see DOCUMENT_OPEN_PERFORMANCE_PLAN §10.1.

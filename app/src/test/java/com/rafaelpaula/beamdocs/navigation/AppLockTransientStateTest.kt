@@ -1,8 +1,5 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import androidx.compose.ui.layout.ContentScale
-import androidx.lifecycle.Lifecycle
-import androidx.navigation.NavBackStackEntry
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.documentThumbnailCacheKey
@@ -10,8 +7,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
 
 /**
  * The lock gate replaces the app, so nothing the shell was painting over the
@@ -77,9 +72,6 @@ class AppLockTransientStateTest {
 
     private fun origin(documentId: Long) = DocumentTransitionOrigin(
         documentId = documentId,
-        sourceBackStackEntry = sourceEntry(documentId),
-        sourceItemKey = "start-document-$documentId",
-        contentScale = ContentScale.Crop,
         topLevelDestinationKey = TopLevelDestinationKey.Home
     )
 
@@ -88,14 +80,4 @@ class AppLockTransientStateTest {
         thumbnailUri = "secure/thumbnail-$documentId.jpg",
         crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
     )
-
-    private fun sourceEntry(documentId: Long): NavBackStackEntry {
-        val lifecycle = mock<Lifecycle> {
-            on { currentState } doReturn Lifecycle.State.CREATED
-        }
-        return mock {
-            on { id } doReturn "document-source-$documentId"
-            on { this.lifecycle } doReturn lifecycle
-        }
-    }
 }

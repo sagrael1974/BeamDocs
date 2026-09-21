@@ -10,8 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.contract.LocalDocumentSharedTransition
-import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
@@ -28,25 +26,6 @@ internal fun DetailPreviewPanel(
     zoomEnabled: Boolean = true,
     pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
 ) {
-    val sharedTransition = LocalDocumentSharedTransition.current
-    val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(document.id)
-    val sharedPageModifier: @Composable (Int) -> Modifier = { pageIndex ->
-        if (pageIndex == 0 && sharedThumbnailKey != null &&
-            sharedTransition.activeKey() == sharedThumbnailKey
-        ) {
-            with(sharedTransition.transitionScope) {
-                documentSharedThumbnail(
-                    modifier = Modifier,
-                    key = sharedThumbnailKey,
-                    animatedVisibilityScope = sharedTransition.visibilityScope,
-                    enabled = true
-                )
-            }
-        } else {
-            Modifier
-        }
-    }
-
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -73,8 +52,7 @@ internal fun DetailPreviewPanel(
                     pageLayout = PdfWorkspacePageLayout.Horizontal,
                     chromeAlpha = chromeAlpha,
                     zoomEnabled = zoomEnabled,
-                    pageOverlay = pageOverlay,
-                    sharedPageModifier = sharedPageModifier
+                    pageOverlay = pageOverlay
                 ),
                 modifier = Modifier
                     .fillMaxSize()

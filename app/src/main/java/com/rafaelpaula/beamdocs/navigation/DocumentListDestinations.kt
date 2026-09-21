@@ -1,8 +1,5 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
@@ -12,10 +9,6 @@ import androidx.navigation.navArgument
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedElement
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedKey
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSharedTransitionContext
-import com.rafaelpaula.beamdocs.documents.ui.contract.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteChrome
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteEntry
@@ -26,13 +19,9 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 
 /**
  * Home, filtered list, folders, favorites and reminders. They share the
- * documents list surface and the shared-element handoff into detail.
+ * documents list surface and hold still while Detail slides over them.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
-internal fun NavGraphBuilder.documentListDestinations(
-    graph: AppNavGraphContext,
-    sharedTransitionScope: SharedTransitionScope
-) {
+internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext) {
     val navController = graph.navController
     val documentTransitionCoordinator = graph.documentTransitionCoordinator
     val pdfWarmupCoordinator = graph.pdfWarmupCoordinator
@@ -51,23 +40,13 @@ internal fun NavGraphBuilder.documentListDestinations(
     val onDocumentMenuExpandedChange = graph.callbacks.onDocumentMenuExpandedChange
     val onDocumentsFirstFrame = graph.callbacks.onDocumentsFirstFrame
 
-    composable(Routes.DOCUMENTS) { backStackEntry ->
+    composable(
+        route = Routes.DOCUMENTS,
+        exitTransition = { documentDetailSourceExit() },
+        popEnterTransition = { documentDetailSourcePopEnter() }
+    ) { backStackEntry ->
         val documentsViewModel: DocumentsViewModel = hiltViewModel()
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        val transitionContext = DocumentSharedTransitionContext(
-            transitionScope = sharedTransitionScope,
-            visibilityScope = this@composable,
-            sourceKeyFor = { documentId ->
-                DocumentSharedKey(documentId, backStackEntry.id, "home-document-$documentId", DocumentSharedElement.Thumbnail)
-            },
-            activeKey = {
-                documentTransitionCoordinator.origin?.documentId?.let(
-                    documentTransitionCoordinator::activeSharedThumbnailKeyFor
-                )
-            },
-            onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
-        )
-        CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
         UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
             DocumentsRoute(
                 entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home),
@@ -93,9 +72,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
-                            sourceBackStackEntry = backStackEntry,
                             documentId = id,
-                            sourceItemKey = "home-document-$id",
                             thumbnailUri = thumbnailUri,
                             originKey = TopLevelDestinationKey.Home
                         )
@@ -134,7 +111,6 @@ internal fun NavGraphBuilder.documentListDestinations(
                 viewModel = documentsViewModel
             )
         }
-        }
     }
 
     composable(
@@ -146,7 +122,9 @@ internal fun NavGraphBuilder.documentListDestinations(
                 nullable = true
                 defaultValue = null
             }
-        )
+        ),
+        exitTransition = { documentDetailSourceExit() },
+        popEnterTransition = { documentDetailSourcePopEnter() }
     ) { backStackEntry ->
         val filter = DocumentListFilter.fromRouteKey(backStackEntry.arguments?.getString("filter"))
         val origin = DocumentListOrigin.fromRouteKey(backStackEntry.arguments?.getString("origin"))
@@ -162,25 +140,6 @@ internal fun NavGraphBuilder.documentListDestinations(
         }
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        val transitionContext = DocumentSharedTransitionContext(
-            transitionScope = sharedTransitionScope,
-            visibilityScope = this@composable,
-            sourceKeyFor = { documentId ->
-                DocumentSharedKey(
-                    documentId,
-                    backStackEntry.id,
-                    "document-list-${filter.routeKey}-document-$documentId",
-                    DocumentSharedElement.Thumbnail
-                )
-            },
-            activeKey = {
-                documentTransitionCoordinator.origin?.documentId?.let(
-                    documentTransitionCoordinator::activeSharedThumbnailKeyFor
-                )
-            },
-            onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
-        )
-        CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
         UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
             DocumentsRoute(
                 entry = DocumentsRouteEntry(
@@ -207,9 +166,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
-                            sourceBackStackEntry = backStackEntry,
                             documentId = id,
-                            sourceItemKey = "document-list-${filter.routeKey}-document-$id",
                             thumbnailUri = thumbnailUri,
                             originKey = origin.toTopLevelDestinationKey()
                         )
@@ -242,26 +199,15 @@ internal fun NavGraphBuilder.documentListDestinations(
                 viewModel = documentsViewModel
             )
         }
-        }
     }
 
-    composable(Routes.FOLDERS) { backStackEntry ->
+    composable(
+        route = Routes.FOLDERS,
+        exitTransition = { documentDetailSourceExit() },
+        popEnterTransition = { documentDetailSourcePopEnter() }
+    ) { backStackEntry ->
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        val transitionContext = DocumentSharedTransitionContext(
-            transitionScope = sharedTransitionScope,
-            visibilityScope = this@composable,
-            sourceKeyFor = { documentId ->
-                DocumentSharedKey(documentId, backStackEntry.id, "folders-document-$documentId", DocumentSharedElement.Thumbnail)
-            },
-            activeKey = {
-                documentTransitionCoordinator.origin?.documentId?.let(
-                    documentTransitionCoordinator::activeSharedThumbnailKeyFor
-                )
-            },
-            onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
-        )
-        CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
         UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
             DocumentsRoute(
                 entry = DocumentsRouteEntry(
@@ -287,9 +233,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
-                            sourceBackStackEntry = backStackEntry,
                             documentId = id,
-                            sourceItemKey = "folders-document-$id",
                             thumbnailUri = thumbnailUri,
                             originKey = TopLevelDestinationKey.Folders
                         )
@@ -328,26 +272,15 @@ internal fun NavGraphBuilder.documentListDestinations(
                 viewModel = documentsViewModel
             )
         }
-        }
     }
 
-    composable(Routes.FAVORITES) { backStackEntry ->
+    composable(
+        route = Routes.FAVORITES,
+        exitTransition = { documentDetailSourceExit() },
+        popEnterTransition = { documentDetailSourcePopEnter() }
+    ) { backStackEntry ->
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        val transitionContext = DocumentSharedTransitionContext(
-            transitionScope = sharedTransitionScope,
-            visibilityScope = this@composable,
-            sourceKeyFor = { documentId ->
-                DocumentSharedKey(documentId, backStackEntry.id, "favorites-document-$documentId", DocumentSharedElement.Thumbnail)
-            },
-            activeKey = {
-                documentTransitionCoordinator.origin?.documentId?.let(
-                    documentTransitionCoordinator::activeSharedThumbnailKeyFor
-                )
-            },
-            onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
-        )
-        CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
         UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
             DocumentsRoute(
                 entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites),
@@ -371,9 +304,7 @@ internal fun NavGraphBuilder.documentListDestinations(
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
-                            sourceBackStackEntry = backStackEntry,
                             documentId = id,
-                            sourceItemKey = "favorites-document-$id",
                             thumbnailUri = thumbnailUri,
                             originKey = TopLevelDestinationKey.Favorites
                         )
@@ -405,7 +336,6 @@ internal fun NavGraphBuilder.documentListDestinations(
                 viewModel = documentsViewModel
             )
         }
-        }
     }
 
     composable(
@@ -416,7 +346,9 @@ internal fun NavGraphBuilder.documentListDestinations(
                 nullable = true
                 defaultValue = null
             }
-        )
+        ),
+        exitTransition = { documentDetailSourceExit() },
+        popEnterTransition = { documentDetailSourcePopEnter() }
     ) { backStackEntry ->
         val remindersOrigin =
             DocumentListOrigin.fromRouteKey(backStackEntry.arguments?.getString("origin"))

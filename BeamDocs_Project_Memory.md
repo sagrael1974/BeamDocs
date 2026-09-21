@@ -412,6 +412,24 @@ Current product decisions:
   entry lost nothing. Also removed with it: the floating move pill, the "go to
   found field" button and the unused `DocumentDetailAction.SignClick` path.
   Rule: `BeamDocs_App_Flow.md`, Sign Document.
+- Supersedes the 2026-07-17 Detail crossfade and the shared-element thumbnail
+  model (Rafael, 2026-09-21): Detail opened from a list, search or Reminders
+  slides in from the right as one full-screen surface and slides back out to
+  the right on Back, over a list that holds still; 220 ms
+  `durationScreenTransition`, instant with animations off. The shared-element
+  plumbing (`DocumentSharedKey`, `LocalDocumentSharedTransition`,
+  `SharedTransitionLayout`, `activeSharedThumbnailKeyFor`, the source
+  back-stack entry and item key in `DocumentTransitionOrigin`, the PDF
+  workspace `sharedPageModifier`) is removed, not parked. The 160 ms settle
+  timer is gone: the transition ends when the popped Detail's content is
+  disposed. With OCR collapsed, system Back belongs to the navigation host, so
+  the predictive gesture drags the whole screen. Detail chrome no longer fades
+  on exit, and the Back tap no longer releases the PDF bitmap cache before the
+  animation (it would blank the sliding page); release happens on dispose.
+  The earlier "release at back tap" note below is superseded; watch for the
+  list-thumbnail flash it guarded against in device QA. Signed-copy
+  replacement and all other Detail transitions keep their motion. Rule:
+  `BeamDocs_App_Flow.md`, Document Viewer flow; `BeamDocs_UI_System.md`.
 - Document Viewer Flow final contract from 2026-07-15 makes saved-document
   entry a coordinated local viewer flow: list cards pass only `documentId` to
   Detail, `PdfViewerUiState` owns page, zoom, pan and renderer state, and
@@ -422,10 +440,8 @@ Current product decisions:
   instance identified by document ID, source back-stack entry ID and source item
   key. Card title, dates, folder/page metadata, favorite/menu controls, app
   chrome, Detail action rail and OCR content never participate in shared
-  element motion. As of 2026-07-17 the shared-element thumbnail motion is
-  disabled in both directions (see the 2026-07-17 entry below); this
-  historical note is kept for the key/scoping model, which is still in use
-  for the (currently inactive) `activeSharedThumbnailKeyFor` plumbing.
+  element motion. Superseded on 2026-09-21: shared-element motion and its
+  key/scoping model are removed; see the slide entry above.
 - Detail OCR now uses one always-composed `DocumentViewer` overlay with
   `Collapsed`, `Half` and `Expanded` positions. Normal open/close uses
   `animateTo`; `snapTo(Collapsed)` is reserved for committed predictive Back
@@ -475,7 +491,8 @@ Current product decisions:
     create share helpers or compose `PdfWorkspaceContent` on this route-entry
     frame; the real viewer can attach after the document reaches `Success` and
     warmup/cache supplies the first PDF page.
-  - `DocumentDetailScreen` releases the PDF page bitmap cache
+  - (Superseded 2026-09-21: release now happens on dispose, after the slide.)
+    `DocumentDetailScreen` releases the PDF page bitmap cache
     (`pdfViewerViewModel.onBackgroundedOrLocked()`) at the moment the user
     taps back, not when the composable is later disposed by the exit
     animation. The PDF bitmap cache and Coil's default (unconfigured) memory

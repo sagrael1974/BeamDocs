@@ -1019,11 +1019,14 @@ Document Detail:
   hold the stacked page's size. `detailWorkspaceLayoutFor` is
   the only owner of this decision; the opening placeholder, the snackbar and the
   OCR panel read it. Portrait and wider-than-tall windows keep the stacked layout.
-- List-to-Detail motion uses shared element motion only for the tapped
-  thumbnail. Card text, dates, folder/page metadata, badges, favorite/menu
-  actions, app chrome and Detail action rail must never sit inside the shared
-  subtree. If the exact source thumbnail is unavailable on return, use the
-  short fade fallback instead of forcing scroll or scaling a larger container.
+- List-to-Detail motion (2026-09-21, supersedes the shared-element thumbnail
+  rule) is one horizontal slide of the whole Detail screen: in from the right
+  edge on open, out to the right on Back, 220 ms
+  (`BeamMotion.durationScreenTransition`) with `easingStandard`. The list
+  underneath does not fade, scale or move. No thumbnail growth, spring or
+  separate fade of Detail chrome; the top bar and actions travel with the
+  screen. Reduced motion (system animations off) makes it instant. The bottom
+  navigation never draws over a Detail that is still sliding out.
 - Main actions should read as an equal compact row for common Detail work:
   `Udostępnij`, `Podpisz` and `Przypomnij`. Use three equal tiles with the icon
   above the label, stable 48dp+ touch targets and large-font wrapping before

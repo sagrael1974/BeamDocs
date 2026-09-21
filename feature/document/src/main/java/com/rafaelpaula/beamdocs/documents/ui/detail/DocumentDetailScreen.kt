@@ -117,7 +117,8 @@ fun DocumentDetailScreen(
     // returns to the normal detail view — not out of the document.
     BackHandler(enabled = signing.signingMode) { signing.signingMode = false }
     DocumentDetailPredictiveBackHandler(
-        enabled = !overlays.isAnyVisible && !signing.signingMode,
+        enabled = !overlays.isAnyVisible && !signing.signingMode &&
+            !leavesCollapsedBackToNavigation(state.navigationOwnsCollapsedBack, viewerState),
         viewerState = viewerState,
         onNavigateBack = actions.onNavigateBack
     )

@@ -793,16 +793,31 @@ Document Viewer flow:
   must not reset or recreate it
 - `DocumentTransitionOrigin` and `DocumentThumbnailHandoff` are in-memory
   transition handoffs only and are cleared after pop/app-lock cleanup
-- as of 2026-07-17, shared-element thumbnail motion is disabled in both
-  directions; opening and returning both use a plain crossfade instead of a
-  grow/shrink animation (the grow/shrink read as a loading glitch, not
-  motion, and desynced from the list's own fade). The key/scoping model
-  (document ID, source back-stack entry ID, source item key) is kept for the
-  still-present but currently inactive `activeSharedThumbnailKeyFor` plumbing
-- Detail's own chrome (top bar, action rail, page indicator) is visible from
-  the first composed frame on entry and fades out only on the way back;
-  `DocumentFlowChromeState` still coordinates the outer app shell so normal
-  bottom shell controls are never active at the same time as Detail
+- as of 2026-09-21 (supersedes the 2026-07-17 crossfade and the shared-element
+  thumbnail model, which is removed): Detail opened from Start, a filtered
+  list, Folders, Favorites, search results or Reminders - including the card
+  menu's Sign and Remind - slides in from the right edge as one full-screen
+  surface (background, page, top bar, bottom actions) over the list, which
+  holds still underneath. Back slides it out to the right, revealing the list.
+  220 ms (`BeamMotion.durationScreenTransition`, `easingStandard`); instant
+  when system animations are off. The route pair is owned by
+  `DocumentDetailTransition.kt`. The slide does not wait for the PDF render:
+  the thumbnail handoff stays up until page zero is ready. Every other
+  transition into or out of Detail keeps its previous motion, including the
+  signed copy replacing its original
+- Detail's own chrome never fades on its own; it moves with the screen. The
+  PDF page stays rendered while Detail slides out; the viewer is released
+  when the route's content is disposed at the end of the slide
+- Back order is unchanged: an overlay closes first, then signing, then an
+  open OCR panel; only then does Back leave the document. With OCR collapsed
+  and nothing open, system Back belongs to the navigation host, so the
+  predictive gesture drags the whole Detail and a cancelled gesture leaves it
+  in place
+- the transition ends when the popped Detail's content is disposed, not on a
+  timer: `DocumentTransitionCoordinator` clears its in-memory handoff then,
+  unless a new Detail already took its place. The bottom navigation and Scan
+  stay hidden and take no input while any Detail content is on screen,
+  including one still sliding out
 
 Primary action rules:
 

@@ -137,13 +137,17 @@ internal fun deriveAppShellLayout(
 
 /**
  * List chrome belongs to the list surfaces only: it is hidden while the detail
- * workspace owns the screen, even before the route itself has changed.
+ * workspace owns the screen, even before the route itself has changed, and
+ * while a popped Detail is still sliding off it, after the route has changed.
  */
 internal fun isListChromeVisible(
     documentTransitionCoordinator: DocumentTransitionCoordinator,
     currentRoute: String?,
     currentDocumentId: Long?
 ): Boolean {
+    // The shell draws above the navigation host, so Scan and the tabs would
+    // otherwise sit on top of the leaving Detail and take its taps.
+    if (documentTransitionCoordinator.detailOnScreen) return false
     // A stale detail transition may survive a direct return from a task flow
     // (such as import review). Top-level destinations always own list chrome,
     // so that stale state must not leave their reserved bottom slot empty.

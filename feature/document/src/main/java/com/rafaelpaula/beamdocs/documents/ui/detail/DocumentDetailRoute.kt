@@ -96,7 +96,6 @@ fun DocumentDetailRoute(
     if (uiState is DocumentDetailUiState.Loading) {
         DocumentDetailOpeningShell(
             thumbnailHandoff = args.thumbnailHandoff,
-            detailChromeVisible = args.detailChromeVisible,
             onShellPlaced = { viewModel.workspaceTelemetry.onShellPlaced(documentId) },
             onShellFirstDraw = {
                 hasStableShellDrawn = true
@@ -130,7 +129,6 @@ fun DocumentDetailRoute(
     DocumentDetailEvents(
         documentId = documentId,
         viewModel = viewModel,
-        pdfViewerViewModel = pdfViewerViewModel,
         navigation = navigation,
         snackbarHostState = snackbarHostState,
         shareManager = shareManager,
@@ -146,9 +144,9 @@ fun DocumentDetailRoute(
             folders = folders,
             thumbnailHandoff = args.thumbnailHandoff,
             isPreparingShare = isPreparingShare,
-            detailChromeVisible = args.detailChromeVisible,
             openReminderSheet = args.openReminderSheet,
-            startSigning = args.startSigning
+            startSigning = args.startSigning,
+            navigationOwnsCollapsedBack = args.navigationOwnsCollapsedBack
         ),
         viewerCallbacks = DocumentDetailViewerCallbacks(
             onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,

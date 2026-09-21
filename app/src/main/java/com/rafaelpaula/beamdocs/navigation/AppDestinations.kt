@@ -10,9 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -23,10 +24,10 @@ import androidx.navigation.compose.NavHost
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
+import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentsSharedTransitionHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.documentThumbnailCacheKey
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
@@ -84,7 +85,9 @@ internal class AppNavGraphContext(
     val callbacks: AppNavHostCallbacks,
     val postScanReview: PostScanReviewCallbacks,
     val pdfWarmupCoordinator: PdfPageWarmupCoordinator,
-    val predictedPreviewWidthPx: Int
+    val predictedPreviewWidthPx: Int,
+    /** Read when a transition starts, so a changed system setting applies to the next one. */
+    val reducedMotion: () -> Boolean = { false }
 )
 
 @Composable
@@ -112,6 +115,7 @@ internal fun BeamDocsAppNavHost(
             density = metrics.density
         )
     }
+    val reducedMotion by rememberUpdatedState(rememberBeamReducedMotionEnabled())
     val graph = AppNavGraphContext(
         navController = navController,
         documentTransitionCoordinator = documentTransitionCoordinator,
@@ -119,23 +123,22 @@ internal fun BeamDocsAppNavHost(
         callbacks = callbacks,
         postScanReview = postScanReview,
         pdfWarmupCoordinator = pdfWarmupCoordinator,
-        predictedPreviewWidthPx = predictedPreviewWidthPx
+        predictedPreviewWidthPx = predictedPreviewWidthPx,
+        reducedMotion = { reducedMotion }
     )
-    DocumentsSharedTransitionHost {
-        NavHost(
-            navController = navController,
-            startDestination = startDestination,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            // Registration order is the original one: welcome, the list surfaces,
-            // the single-document surfaces, post-scan review, then the shell's own
-            // settings and paywall screens.
-            welcomeDestination(graph)
-            documentListDestinations(graph, this@DocumentsSharedTransitionHost)
-            documentWorkspaceDestinations(graph, this@DocumentsSharedTransitionHost)
-            postScanDestinations(graph)
-            settingsDestinations(graph)
-        }
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        // Registration order is the original one: welcome, the list surfaces,
+        // the single-document surfaces, post-scan review, then the shell's own
+        // settings and paywall screens.
+        welcomeDestination(graph)
+        documentListDestinations(graph)
+        documentWorkspaceDestinations(graph)
+        postScanDestinations(graph)
+        settingsDestinations(graph)
     }
 }
 
@@ -145,18 +148,13 @@ internal const val DocumentDetailChromeFallbackMillis = 2_000L
 internal fun beginDocumentDetailNavigation(
     navController: NavHostController,
     documentTransitionCoordinator: DocumentTransitionCoordinator,
-    sourceBackStackEntry: NavBackStackEntry,
     documentId: Long,
-    sourceItemKey: String,
     thumbnailUri: String?,
     originKey: TopLevelDestinationKey
 ) {
     documentTransitionCoordinator.begin(
         origin = DocumentTransitionOrigin(
             documentId = documentId,
-            sourceBackStackEntry = sourceBackStackEntry,
-            sourceItemKey = sourceItemKey,
-            contentScale = ContentScale.Crop,
             topLevelDestinationKey = originKey
         ),
         thumbnailHandoff = DocumentThumbnailHandoff(
@@ -206,15 +204,14 @@ internal fun navigateBackFromDocumentDetail(
         documentTransitionCoordinator.originFor(documentId)?.topLevelDestinationKey
             ?: TopLevelDestinationKey.Unknown
     )
-    documentTransitionCoordinator.beginReturnTransition(documentId)
-    if (navController.popBackStack()) {
-        documentTransitionCoordinator.completeReturnTransition(documentId)
-    } else {
+    documentTransitionCoordinator.beginReturnTransition()
+    // Either way the Detail entry leaves the back stack; its content reports
+    // the end of the transition when it is disposed.
+    if (!navController.popBackStack()) {
         navController.navigate(originRoute) {
             popUpTo(Routes.DOCUMENT_DETAIL) { inclusive = true }
             launchSingleTop = true
         }
-        documentTransitionCoordinator.completeReturnTransition(documentId)
     }
 }
 

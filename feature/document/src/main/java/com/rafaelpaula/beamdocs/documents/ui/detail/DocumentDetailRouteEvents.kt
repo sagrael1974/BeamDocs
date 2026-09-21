@@ -12,7 +12,6 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.handlePrint
 import com.rafaelpaula.beamdocs.documents.ui.contract.handleShare
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.showReminderSavedSnackbar
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import com.rafaelpaula.beamdocs.documents.ui.viewer.traceViewerSection
 
 /**
@@ -23,7 +22,6 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.traceViewerSection
 internal fun DocumentDetailEvents(
     documentId: Long,
     viewModel: DocumentDetailViewModel,
-    pdfViewerViewModel: PdfViewerViewModel,
     navigation: DocumentDetailRouteNavigation,
     snackbarHostState: SnackbarHostState,
     shareManager: ShareManager,
@@ -37,12 +35,9 @@ internal fun DocumentDetailEvents(
                 is DocumentDetailEvent.NavigateBack ->
                     traceViewerSection("DocumentDetail.Exit") {
                         viewModel.workspaceTelemetry.onDetailBackTap(documentId)
-                        // Release the PDF page bitmap cache before the pop
-                        // animation runs, not after: otherwise it competes
-                        // with Coil for memory during the exact window the
-                        // list needs to redecode its row thumbnails, which
-                        // shows up as a blank thumbnail flash on return.
-                        pdfViewerViewModel.onBackgroundedOrLocked()
+                        // The page stays rendered while Detail slides out, so
+                        // the viewer is released when the route's content is
+                        // disposed at the end of the slide, not here.
                         navigation.onNavigateBack()
                     }
 

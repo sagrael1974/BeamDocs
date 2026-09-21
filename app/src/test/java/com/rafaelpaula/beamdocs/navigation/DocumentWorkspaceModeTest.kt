@@ -1,13 +1,8 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import androidx.compose.ui.layout.ContentScale
-import androidx.lifecycle.Lifecycle
-import androidx.navigation.NavBackStackEntry
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
 
 class DocumentWorkspaceModeTest {
 
@@ -94,19 +89,6 @@ class DocumentWorkspaceModeTest {
         topLevelDestinationKey: TopLevelDestinationKey
     ) = DocumentTransitionOrigin(
         documentId = documentId,
-        sourceBackStackEntry = sourceEntry(documentId),
-        sourceItemKey = "document-$documentId",
-        contentScale = ContentScale.Crop,
         topLevelDestinationKey = topLevelDestinationKey
     )
-
-    private fun sourceEntry(documentId: Long): NavBackStackEntry {
-        val lifecycle = mock<Lifecycle> {
-            on { currentState } doReturn Lifecycle.State.CREATED
-        }
-        return mock {
-            on { id } doReturn "document-source-$documentId"
-            on { this.lifecycle } doReturn lifecycle
-        }
-    }
 }

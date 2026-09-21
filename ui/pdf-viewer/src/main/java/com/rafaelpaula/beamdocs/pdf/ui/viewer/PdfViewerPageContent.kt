@@ -62,7 +62,6 @@ internal fun PdfViewerPageItem(
     val modifier = config.modifier
     val onRetryPage = callbacks.onRetryPage
     val onPageContentSettled = callbacks.onPageContentSettled
-    val sharedModifier = config.sharedModifier
     val zoomEnabled = config.zoomEnabled
     val pageOverlay = config.pageOverlay
     val transformState = rememberDocumentPageTransformState(pageIndex)
@@ -84,7 +83,7 @@ internal fun PdfViewerPageItem(
     }
 
     Surface(
-        modifier = sharedModifier.then(modifier),
+        modifier = modifier,
         color = pdfPageSurfaceColor(),
         contentColor = BeamColors.current.text,
         shape = RoundedCornerShape(BeamRadius.md)
@@ -137,7 +136,6 @@ internal data class PdfViewerPageItemCallbacks(
 
 internal data class PdfViewerPageItemConfig(
     val modifier: Modifier = Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio),
-    val sharedModifier: Modifier = Modifier,
     val zoomEnabled: Boolean = true,
     val pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
 )
