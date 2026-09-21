@@ -33,8 +33,6 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
     val importPdfEnabled = graph.chrome.importPdfEnabled
     val onHomeEmptyChanged = graph.chrome.onHomeEmptyChanged
     val onSearchOverlayChanged = graph.chrome.onSearchOverlayChanged
-    val onFoldersRootWithoutCustomFoldersVisibleChanged =
-        graph.chrome.onFoldersRootWithoutCustomFoldersVisibleChanged
     val onDocumentSelectionChromeChanged = graph.chrome.onDocumentSelectionChromeChanged
     val foldersTabReselectionVersion = graph.chrome.foldersTabReselectionVersion
     val onDocumentMenuExpandedChange = graph.callbacks.onDocumentMenuExpandedChange
@@ -60,9 +58,6 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                     importPdfEnabled = importPdfEnabled,
                     onHomeEmptyChanged = onHomeEmptyChanged,
                     onSearchOverlayChanged = onSearchOverlayChanged,
-                    onFoldersRootWithoutCustomFoldersVisibleChanged = {
-                        onFoldersRootWithoutCustomFoldersVisibleChanged(false)
-                    },
                     onFirstFrame = onDocumentsFirstFrame,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                 ),
@@ -155,9 +150,6 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                     onImportPdfClick = onImportPdfClick,
                     importPdfEnabled = importPdfEnabled,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onFoldersRootWithoutCustomFoldersVisibleChanged = {
-                        onFoldersRootWithoutCustomFoldersVisibleChanged(false)
-                    },
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                 ),
                 navigation = DocumentsRouteNavigation(
@@ -223,8 +215,6 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                     onImportPdfClick = onImportPdfClick,
                     importPdfEnabled = importPdfEnabled,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onFoldersRootWithoutCustomFoldersVisibleChanged =
-                        onFoldersRootWithoutCustomFoldersVisibleChanged,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                 ),
                 navigation = DocumentsRouteNavigation(
@@ -293,9 +283,6 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                     onImportPdfClick = onImportPdfClick,
                     importPdfEnabled = importPdfEnabled,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onFoldersRootWithoutCustomFoldersVisibleChanged = {
-                        onFoldersRootWithoutCustomFoldersVisibleChanged(false)
-                    },
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                 ),
                 navigation = DocumentsRouteNavigation(

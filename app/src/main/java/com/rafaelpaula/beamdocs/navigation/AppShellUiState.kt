@@ -27,14 +27,12 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 internal class AppShellUiState(
     foldersTabReselectionVersionState: MutableState<Int>,
     homeEmptyWelcomeVisibleState: MutableState<Boolean>,
-    foldersRootWithoutCustomFoldersVisibleState: MutableState<Boolean?>,
     documentMenuScrimVisibleState: MutableState<Boolean>,
     searchOverlayVisibleState: MutableState<Boolean>,
     private val selectionChromeHost: DocumentSelectionChromeHost
 ) {
     var foldersTabReselectionVersion by foldersTabReselectionVersionState
     var homeEmptyWelcomeVisible by homeEmptyWelcomeVisibleState
-    var foldersRootWithoutCustomFoldersVisible by foldersRootWithoutCustomFoldersVisibleState
     var documentMenuScrimVisible by documentMenuScrimVisibleState
     var searchOverlayVisible by searchOverlayVisibleState
 
@@ -53,29 +51,17 @@ internal class AppShellUiState(
 }
 
 @Composable
-internal fun rememberAppShellUiState(currentRoute: String?): AppShellUiState {
+internal fun rememberAppShellUiState(): AppShellUiState {
     val foldersTabReselectionVersion = rememberSaveable { mutableStateOf(0) }
     val homeEmptyWelcomeVisible = rememberSaveable { mutableStateOf(false) }
-    // Re-keyed on the route: leaving folders must forget an unknown empty state
-    // rather than carry it to the next destination.
-    val foldersRootWithoutCustomFoldersVisible = rememberSaveable(currentRoute) {
-        mutableStateOf<Boolean?>(
-            if (currentRoute == Routes.FOLDERS) {
-                null
-            } else {
-                false
-            }
-        )
-    }
     val documentMenuScrimVisible = remember { mutableStateOf(false) }
     // Not saved: the destination reports it again from its own restored query.
     val searchOverlayVisible = remember { mutableStateOf(false) }
     val selectionChromeHost = remember { DocumentSelectionChromeHost() }
-    return remember(foldersRootWithoutCustomFoldersVisible) {
+    return remember {
         AppShellUiState(
             foldersTabReselectionVersionState = foldersTabReselectionVersion,
             homeEmptyWelcomeVisibleState = homeEmptyWelcomeVisible,
-            foldersRootWithoutCustomFoldersVisibleState = foldersRootWithoutCustomFoldersVisible,
             documentMenuScrimVisibleState = documentMenuScrimVisible,
             searchOverlayVisibleState = searchOverlayVisible,
             selectionChromeHost = selectionChromeHost

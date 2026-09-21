@@ -211,6 +211,13 @@ Start is the scanner hub and first screen:
   selected-origin behavior
 - keep normal scan as a one-tap right-side shell action when the top-level
   shell is visible; `Skanuj` is not a route, not a tab and not selected
+- **supersedes (2026-09-21) the empty-Foldery hide:** `Skanuj` shows on Start,
+  Foldery (with or without custom folders - a scan lands in `Bez folderu`),
+  Ulubione and the document lists nested under them. It is absent on
+  `Ustawienia`, which is not a document surface (M3: a FAB is the screen's
+  primary action), and on the first-start Home welcome, which has its own large
+  scan button. The shell keeps the action's slot on every tab so the navigation
+  bar never changes height. Owner: `shouldShowEmbeddedScanAction`.
 - keep full folder management in Foldery
 - keep signing contextual, not as a competing Home dock action
 - keep Start lighter than Foldery, but preserve saved-document basics: tap

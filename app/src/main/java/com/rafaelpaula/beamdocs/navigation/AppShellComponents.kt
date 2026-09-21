@@ -140,9 +140,9 @@ internal fun BeamDocsBottomNavigation(
                     modifier = Modifier.heightIn(min = BeamUi.bottomNavScanActionHeight)
                 )
             } else {
-                // Foldery's empty-root rule hides Scan after its content state
-                // resolves. Keep its slot so that resolution cannot move the
-                // navigation bar upward after the destination is tapped.
+                // Settings and the first-start Home welcome carry no Scan. Keep
+                // its slot so the navigation bar stays at the same height on
+                // every tab instead of jumping when one of them is selected.
                 Spacer(Modifier.height(BeamUi.bottomNavScanActionHeight))
             }
             BottomNavPill(

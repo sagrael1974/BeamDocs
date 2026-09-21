@@ -19,7 +19,6 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.CreateFolderBottomSheet
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderHubSections
 import kotlinx.coroutines.delay
@@ -96,9 +95,6 @@ private fun FolderHubHostEffects(
     actions: FolderHubActions
 ) {
     val interaction = state.interaction
-    LaunchedEffect(state.isRootWithoutCustomFolders) {
-        actions.onRootWithoutCustomFoldersVisibleChanged(state.isRootWithoutCustomFolders)
-    }
     LaunchedEffect(state.isFilterActionAvailable) {
         actions.onFilterActionAvailableChanged(state.isFilterActionAvailable)
     }
@@ -177,19 +173,6 @@ private fun FolderHubScrollEffects(
         }
     }
 }
-
-internal fun isFoldersRootWithoutCustomFoldersVisible(
-    isLoading: Boolean,
-    isSearchActive: Boolean,
-    activeQuickFilter: QuickFilter?,
-    showFilters: Set<FolderHubShowFilter>,
-    customFolderCount: Int
-): Boolean =
-    !isLoading &&
-        !isSearchActive &&
-        activeQuickFilter == null &&
-        showFilters.isEmpty() &&
-        customFolderCount == 0
 
 internal fun folderRootListIndexForFolder(
     folderId: Long,

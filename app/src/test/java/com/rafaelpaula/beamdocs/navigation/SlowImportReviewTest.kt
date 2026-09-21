@@ -32,7 +32,7 @@ class SlowImportReviewTest {
             documentListOrigin = DocumentListOrigin.Start,
             startupState = StartupState.Documents,
             shell = AppShellUiState(
-                mutableStateOf(0), mutableStateOf(false), mutableStateOf(null),
+                mutableStateOf(0), mutableStateOf(false),
                 mutableStateOf(false), mutableStateOf(false), DocumentSelectionChromeHost()
             ),
             scanFlow = flow,

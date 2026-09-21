@@ -1396,7 +1396,11 @@ Home:
 - Bottom navigation target has four selectable top-level destinations:
   `Start`, `Foldery`, `Ulubione` and `Ustawienia`.
 - The bottom shell renders `Skanuj` as a separate right-side primary action,
-  not a tab. Tap starts scan. **2026-09-21:** the action takes extended-FAB
+  not a tab. Tap starts scan. **2026-09-21 visibility:** it shows on Start,
+  Foldery (also with no custom folders), Ulubione and their nested lists, and
+  not on Ustawienia or the first-start Home welcome. The empty-Foldery hide was
+  removed: it had no product reason and left Scan hidden after the app resumed
+  straight onto Foldery. **2026-09-21:** the action takes extended-FAB
   geometry: `BeamRadius.lg` (16dp) corners instead of `compactAction` (10dp)
   and a light `BeamUi.fabElevation` (3dp) shadow while enabled, so it floats
   over the list instead of reading as a flat block pasted onto it. Height stays

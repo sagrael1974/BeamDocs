@@ -639,64 +639,6 @@ class FolderHubSortTest {
     }
 
     @Test
-    fun `folders root without custom folders flag is only true for root empty state`() {
-        assertTrue(
-            isFoldersRootWithoutCustomFoldersVisible(
-                isLoading = false,
-                isSearchActive = false,
-                activeQuickFilter = null,
-                showFilters = emptySet(),
-                customFolderCount = 0
-            )
-        )
-        assertFalse(
-            isFoldersRootWithoutCustomFoldersVisible(
-                isLoading = true,
-                isSearchActive = false,
-                activeQuickFilter = null,
-                showFilters = emptySet(),
-                customFolderCount = 0
-            )
-        )
-        assertFalse(
-            isFoldersRootWithoutCustomFoldersVisible(
-                isLoading = false,
-                isSearchActive = true,
-                activeQuickFilter = null,
-                showFilters = emptySet(),
-                customFolderCount = 0
-            )
-        )
-        assertFalse(
-            isFoldersRootWithoutCustomFoldersVisible(
-                isLoading = false,
-                isSearchActive = false,
-                activeQuickFilter = QuickFilter.Unfiled,
-                showFilters = emptySet(),
-                customFolderCount = 0
-            )
-        )
-        assertFalse(
-            isFoldersRootWithoutCustomFoldersVisible(
-                isLoading = false,
-                isSearchActive = false,
-                activeQuickFilter = null,
-                showFilters = setOf(FolderHubShowFilter.EMPTY_FOLDERS),
-                customFolderCount = 0
-            )
-        )
-        assertFalse(
-            isFoldersRootWithoutCustomFoldersVisible(
-                isLoading = false,
-                isSearchActive = false,
-                activeQuickFilter = null,
-                showFilters = emptySet(),
-                customFolderCount = 1
-            )
-        )
-    }
-
-    @Test
     fun `folder name empty error waits for submit or blur intent`() {
         assertNull(
             folderNameValidationIssue(
