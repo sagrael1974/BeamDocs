@@ -719,10 +719,11 @@ Current product decisions:
 - Foldery row hierarchy direction from 2026-07-23 keeps custom folders as
   folder objects, not document preview rows. When pinned folders exist, show a
   distinct `Przypięte` section above the remaining custom folders instead of
-  relying only on sort order plus a tiny pin mark. Empty folders should read
-  quieter and use the short meta `Pusty`; ordinary populated folders should use
-  only the document count on the root, for example `2 dokumenty`, without
-  created/updated dates. Populated folders may gain presence through a very
+  relying only on sort order plus a tiny pin mark. Folders use only the
+  document count on the root, for example `2 dokumenty`, without
+  created/updated dates. **2026-09-21 supersedes** the quieter `Pusty` meta and
+  the later blank line: an empty folder shows `0 dokumentów` / `0 Dokumente`
+  like any other row, because a missing count read as missing data. Populated folders may gain presence through a very
   subtle cool blue-neutral shadow or hairline depth treatment, while keeping
   icons clearly visible and avoiding colorful per-folder identities. Smart-made
   and manually created folders look the same.

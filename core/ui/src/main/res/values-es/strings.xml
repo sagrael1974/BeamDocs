@@ -565,7 +565,6 @@
     <string name="folder_pin">Fijar carpeta</string>
     <string name="folder_unpin">Desfijar carpeta</string>
     <string name="folder_pinned">Fijada</string>
-    <string name="folder_empty_root_meta">Vacía</string>
     <string name="folder_pinned_to_top">Carpeta fijada</string>
     <string name="folder_unpinned_from_top">Carpeta desfijada</string>
     <string name="folder_pin_limit_reached">Puedes fijar hasta 4 carpetas. Desfija una para fijar otra.</string>

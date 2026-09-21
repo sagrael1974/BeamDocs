@@ -173,20 +173,16 @@ private fun FolderHubRowLabels(
                 )
             }
         }
-        // An empty folder shows no meta line: `Leer` / `Pusty` repeated down the
-        // list carries no information at list scale. The state stays available
-        // non-visually through the row's content description, which still spells
-        // out `metaLabel`. The line is reserved rather than dropped, because a
-        // row that loses it becomes shorter than its counted neighbours and the
-        // list reads as ragged.
-        val subtitle = when {
-            state.isSystemFolder -> stringResource(R.string.folders_unfiled_subtitle)
-            state.item.documentCount > 0 -> state.metaLabel
-            else -> null
+        // Every custom folder shows its count, `0 Dokumente` included, so all
+        // rows carry the same two lines and the list never reads as ragged.
+        val subtitle = if (state.isSystemFolder) {
+            stringResource(R.string.folders_unfiled_subtitle)
+        } else {
+            state.metaLabel
         }
         Spacer(Modifier.height(BeamUi.space8))
         Text(
-            text = subtitle.orEmpty(),
+            text = subtitle,
             style = BeamType.cardMeta,
             color = if (state.isSystemFolder) {
                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -194,12 +190,7 @@ private fun FolderHubRowLabels(
                 folderMetaColor
             },
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = if (subtitle == null) {
-                Modifier.clearAndSetSemantics {}
-            } else {
-                Modifier
-            }
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

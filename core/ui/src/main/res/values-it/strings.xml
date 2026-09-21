@@ -565,7 +565,6 @@
     <string name="folder_pin">Fissa cartella</string>
     <string name="folder_unpin">Sblocca cartella</string>
     <string name="folder_pinned">Fissata</string>
-    <string name="folder_empty_root_meta">Vuota</string>
     <string name="folder_pinned_to_top">Cartella fissata</string>
     <string name="folder_unpinned_from_top">Cartella sbloccata</string>
     <string name="folder_pin_limit_reached">Puoi fissare fino a 4 cartelle. Sbloccane una per fissarne un’altra.</string>

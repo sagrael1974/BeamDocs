@@ -381,6 +381,9 @@ exactly that, not dead. The empty-state text colour branch (`textTertiary`) went
 text; `folderMetaColor` is now `textSub` only. Row height is unchanged at 100% (the 68dp
 `folderHubRowMinHeight` floor governs); at 200% an empty row is one line shorter than a
 counted one.
+**Superseded 2026-09-21:** Rafael asked for the count on empty folders too. Every custom row now
+shows `folder_document_count` (`0 Dokumente`); `folder_empty_root_meta` and
+`FolderRootMetaKind` are deleted.
 
 ---
 

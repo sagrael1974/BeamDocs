@@ -28,10 +28,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * An empty folder deliberately shows no count, but it still reserves that line:
- * without it the row is shorter than its counted neighbours and the Foldery list
- * reads as ragged. The scene runs at a large font scale, where the counted row
- * outgrows `folderHubRowMinHeight` and the missing line would actually show.
+ * An empty folder shows its `0` count on the same meta line as any other folder,
+ * so it is never shorter than its counted neighbours and the Foldery list does
+ * not read as ragged. The scene runs at a large font scale, where the counted
+ * row outgrows `folderHubRowMinHeight` and a missing line would actually show.
  */
 @RunWith(AndroidJUnit4::class)
 class FolderRowMetaLineInstrumentedTest {
