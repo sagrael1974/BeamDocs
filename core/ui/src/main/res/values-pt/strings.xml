@@ -565,7 +565,6 @@
     <string name="folder_pin">Fixar pasta</string>
     <string name="folder_unpin">Desafixar pasta</string>
     <string name="folder_pinned">Fixada</string>
-    <string name="folder_empty_root_meta">Vazia</string>
     <string name="folder_pinned_to_top">Pasta fixada</string>
     <string name="folder_unpinned_from_top">Pasta desafixada</string>
     <string name="folder_pin_limit_reached">Você pode fixar até 4 pastas. Desafixe uma para fixar outra.</string>

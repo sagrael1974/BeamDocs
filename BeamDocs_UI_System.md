@@ -475,12 +475,14 @@ Rules:
   on straight edges on a device at normal scale, raise only
   `groupBorderWidth` to `borderThin` after ruling out a clipping defect; never
   compensate with a darker colour or a shadow.
-- **Optional row lines are reserved, not dropped (landed 2026-09-17):** a
-  folder with no documents still shows no count - `Leer` / `Pusty` down the
-  list carries no information - but its row renders that line empty and clears
-  it for accessibility instead of omitting it. A list row that hides an optional
-  line becomes shorter than its neighbours, and the raggedness grows with the
-  font scale (68dp against 87.5dp at scale 2).
+- **Optional row lines are reserved, not dropped (landed 2026-09-17):** a list
+  row that hides an optional line becomes shorter than its neighbours, and the
+  raggedness grows with the font scale (68dp against 87.5dp at scale 2).
+  **Supersedes (2026-09-21)** the empty-folder part of that rule: a folder with
+  no documents now shows its count like any other, `0 Dokumente` /
+  `0 dokumentów`, from the same `folder_document_count` plural. An empty meta
+  line read as missing data; the `folder_empty_root_meta` (`Leer` / `Pusty`)
+  label is removed.
 
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
   roles from the Quiet Professional palette; do not swap surface roles
@@ -800,9 +802,9 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
   user-provided name, calm document-count metadata, optional pinned indicator
   and stable trailing options area. Do not add synthetic subtitles for ordinary
   folders or restore count bubbles that compete with the row label. On the
-  root, populated folders use only the document count as metadata, for example
-  `2 dokumenty`; empty folders use the short `Pusty` label and read quieter
-  than populated rows. Do not show created/updated dates in ordinary root
+  root, every folder uses only the document count as metadata, for example
+  `2 dokumenty`; an empty folder shows `0 dokumentów` in the same style
+  (2026-09-21, supersedes the short `Pusty` label). Do not show created/updated dates in ordinary root
   folder rows.
 - When pinned folders exist, split the folder list into a small `Przypięte`
   section followed by the remaining folders. The section label provides the

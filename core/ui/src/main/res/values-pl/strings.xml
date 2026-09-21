@@ -631,7 +631,6 @@
     <string name="folder_pin">Przypnij folder</string>
     <string name="folder_unpin">Odepnij folder</string>
     <string name="folder_pinned">Przypięty</string>
-    <string name="folder_empty_root_meta">Pusty</string>
     <string name="folder_pinned_to_top">Folder przypięty</string>
     <string name="folder_unpinned_from_top">Folder odpięty</string>
     <string name="folder_pin_limit_reached">Możesz przypiąć maksymalnie 4 foldery. Odepnij jeden, aby przypiąć kolejny.</string>

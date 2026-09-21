@@ -625,7 +625,6 @@
     <string name="folder_pin">Pin folder</string>
     <string name="folder_unpin">Unpin folder</string>
     <string name="folder_pinned">Pinned</string>
-    <string name="folder_empty_root_meta">Empty</string>
     <string name="folder_pinned_to_top">Folder pinned</string>
     <string name="folder_unpinned_from_top">Folder unpinned</string>
     <string name="folder_pin_limit_reached">You can pin up to 4 folders. Unpin one to pin another.</string>
