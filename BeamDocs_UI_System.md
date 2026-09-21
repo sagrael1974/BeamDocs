@@ -222,13 +222,16 @@ Rules:
   `BeamSubsectionHeader` for grouped-menu and subgroup labels such as Settings,
   Reminders and Foldery. Do not promote every titled group to the primary
   section-header treatment.
-- `BeamTopLevelHeader` has an optional leading `navigationIcon` slot beside its
-  trailing `action` slot. A nested route that scrolls its header inside the list -
-  the due-date screen is the one today - uses it for the back arrow instead of
-  swapping in a `TopAppBar`. There is no separate title-plus-back header in
-  `core:ui`, and `DocumentsTopBar` is bound to selection, search and overflow, so
-  it is not a template. Leave the slot unset on a genuine top-level destination:
-  a back arrow on a bottom-nav tab is wrong.
+- **Supersedes (2026-09-21) the in-list back header:** two title levels only.
+  The four top-level destinations use `BeamTopLevelHeader` with the large
+  `BeamScreenTitleStyle` title and no back arrow; the header has no
+  `navigationIcon` slot any more. Every screen reached by drilling in uses a
+  small, pinned Material top app bar with the back arrow and a `titleLarge`
+  title, following the M3 guidance for dense subpages. `BeamSubpageTopBar` in
+  `core:ui` owns it (Settings subpages and the due-date screen);
+  `DocumentsTopBar` renders the same bar for document lists but stays bound to
+  selection, search and overflow. The due-date screen used to scroll a large
+  title with a back arrow inside its list, 8dp lower than the roots.
 - Use `titleLarge` outside these shared headers for app bars, document titles and
   genuinely important cards.
 - Document names should generally allow two lines before ellipsizing.
@@ -1082,7 +1085,8 @@ Settings:
   after that slot. The app version is secondary information: a caption under the
   trust footer, not a row in About BeamDocs.
 - Settings subpages (Privacy, Data & Backup, Signature) share one top bar: back
-  arrow and title on the screen canvas, owned by `SettingsSubpageTopBar`.
+  arrow and title on the screen canvas, owned by `BeamSubpageTopBar` in
+  `core:ui` (was `SettingsSubpageTopBar` until 2026-09-21).
 - A Settings disclosure (the welcome feature list, the backup PDF copies) uses
   `SettingsDisclosureToggle`: a button role, an expanded/collapsed state
   description, a 48dp target and the chevron. The caller draws the label at its

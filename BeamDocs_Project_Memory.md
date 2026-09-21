@@ -729,6 +729,10 @@ Current product decisions:
   between Home, Foldery, Przypomnienia and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the
   brand exception, but its import action no longer has a local vertical offset.
+  **2026-09-21:** Przypomnienia is a subpage, not a top-level header: it moved
+  to the small pinned `BeamSubpageTopBar` (20sp title, back arrow) shared with
+  Settings subpages and matching `Bez folderu` / folder lists. Top-level roots
+  keep the 27sp `BeamScreenTitleStyle`; see `BeamDocs_UI_System.md`.
   Dark mode uses the prior subtle app-root teal gradient/radial background
   treatment again after visual QA showed the uniform canvas felt too flat.
   Typography uses the platform sans stack with BeamDocs-controlled

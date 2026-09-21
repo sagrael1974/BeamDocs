@@ -63,7 +63,6 @@ fun BeamTopLevelHeader(
     subtitle: String? = null,
     subtitleContent: (@Composable () -> Unit)? = null,
     scrolled: Boolean = false,
-    navigationIcon: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null
 ) {
     BeamTopLevelHeader(
@@ -80,7 +79,6 @@ fun BeamTopLevelHeader(
         subtitle = subtitle,
         subtitleContent = subtitleContent,
         scrolled = scrolled,
-        navigationIcon = navigationIcon,
         action = action
     )
 }
@@ -92,7 +90,6 @@ fun BeamTopLevelHeader(
     subtitle: String? = null,
     subtitleContent: (@Composable () -> Unit)? = null,
     scrolled: Boolean = false,
-    navigationIcon: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null
 ) {
     val palette = BeamColors.current
@@ -131,14 +128,6 @@ fun BeamTopLevelHeader(
                 .heightIn(min = headerHeight),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (navigationIcon != null) {
-                Row(
-                    modifier = Modifier.widthIn(min = BeamUi.minTouchTarget),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    navigationIcon()
-                }
-            }
             Column(
                 modifier = (if (action == null) {
                     Modifier.weight(1f)
