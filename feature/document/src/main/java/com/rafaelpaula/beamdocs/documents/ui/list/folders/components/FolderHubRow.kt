@@ -38,8 +38,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderRootMetaKind
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderRootMetaKind
 
 @Composable
 internal fun FolderHubRow(
@@ -170,10 +168,9 @@ private fun FolderHubItemSurface(
         item.documentCount,
         item.documentCount
     )
-    val metaLabel = folderMetaLabel(
-        item = item,
-        documentCountLabel = documentCountLabel
-    )
+    // An empty folder states its count like any other: `0 Dokumente` says what
+    // the folder holds, where an empty line only looked like missing data.
+    val metaLabel = documentCountLabel
     val pinnedLabel = stringResource(R.string.folder_pinned)
     val cardDescription = buildString {
         append(item.name)
@@ -224,17 +221,6 @@ private fun FolderHubItemSurface(
             ),
             onOptionsClick = onOptionsClick
         )
-    }
-}
-
-@Composable
-private fun folderMetaLabel(
-    item: FolderHubItemUiModel,
-    documentCountLabel: String
-): String {
-    return when (folderRootMetaKind(item.documentCount)) {
-        FolderRootMetaKind.DOCUMENT_COUNT -> documentCountLabel
-        FolderRootMetaKind.EMPTY -> stringResource(R.string.folder_empty_root_meta)
     }
 }
 

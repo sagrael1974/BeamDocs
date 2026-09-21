@@ -619,7 +619,6 @@
     <string name="folder_pin">Ordner anheften</string>
     <string name="folder_unpin">Ordner lösen</string>
     <string name="folder_pinned">Angeheftet</string>
-    <string name="folder_empty_root_meta">Leer</string>
     <string name="folder_pinned_to_top">Ordner angeheftet</string>
     <string name="folder_unpinned_from_top">Ordner gelöst</string>
     <string name="folder_pin_limit_reached">Du kannst bis zu 4 Ordner anheften. Löse einen, um einen weiteren anzuheften.</string>

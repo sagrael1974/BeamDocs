@@ -736,12 +736,6 @@ class FolderHubSortTest {
         assertFalse(canSubmitFolderName(tooLongName))
     }
 
-    @Test
-    fun `root folder metadata is count or empty only`() {
-        assertEquals(FolderRootMetaKind.DOCUMENT_COUNT, folderRootMetaKind(documentCount = 2))
-        assertEquals(FolderRootMetaKind.EMPTY, folderRootMetaKind(documentCount = 0))
-    }
-
     private fun folderItem(
         id: Long,
         name: String,
