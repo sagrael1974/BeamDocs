@@ -9,12 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -35,9 +32,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSubpageTopBar
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSubsectionHeader
-import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
@@ -109,6 +105,12 @@ private fun DocumentRemindersScreen(
         .orEmpty()
 
     Scaffold(
+        topBar = {
+            BeamSubpageTopBar(
+                title = stringResource(R.string.reminders_screen_title),
+                onNavigateBack = navigation.onBack
+            )
+        },
         snackbarHost = {
             if (hostSnackbar) {
                 BeamSnackbarHost(snackbarHostState)
@@ -194,9 +196,6 @@ private fun ReminderGroupsContent(
         contentPadding = PaddingValues(BeamUi.space16),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
-        item {
-            RemindersHeader(onBack = navigation.onBack)
-        }
         groups.forEach { group ->
             item(key = group.group.name) {
                 ReminderGroupSection(
@@ -225,9 +224,6 @@ private fun EmptyReminderListContent(
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
         item {
-            RemindersHeader(onBack = navigation.onBack)
-        }
-        item {
             if (loading) {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
@@ -240,26 +236,6 @@ private fun EmptyReminderListContent(
             }
         }
     }
-}
-
-@Composable
-private fun RemindersHeader(onBack: () -> Unit) {
-    BeamTopLevelHeader(
-        title = stringResource(R.string.reminders_screen_title),
-        navigationIcon = {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.size(BeamUi.minTouchTarget)
-            ) {
-                Icon(
-                    imageVector = BeamIcons.Back,
-                    contentDescription = stringResource(R.string.cd_back),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-            }
-        }
-    )
 }
 
 /**

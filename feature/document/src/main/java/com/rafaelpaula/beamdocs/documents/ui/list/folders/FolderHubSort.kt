@@ -53,11 +53,6 @@ internal fun FolderHubShortcutItem.presentation(): FolderHubShortcutPresentation
         semanticCount = count
     )
 
-internal enum class FolderRootMetaKind {
-    DOCUMENT_COUNT,
-    EMPTY
-}
-
 internal data class FolderRootSections(
     val pinnedItems: List<FolderHubItemUiModel>,
     val regularItems: List<FolderHubItemUiModel>
@@ -190,9 +185,6 @@ internal fun FolderNameValidationIssue.errorTextRes(): Int =
         FolderNameValidationIssue.EMPTY -> R.string.rename_empty_error
         FolderNameValidationIssue.TOO_LONG -> R.string.error_folder_name_too_long
     }
-
-internal fun folderRootMetaKind(documentCount: Int): FolderRootMetaKind =
-    if (documentCount > 0) FolderRootMetaKind.DOCUMENT_COUNT else FolderRootMetaKind.EMPTY
 
 internal fun splitPinnedFolderSections(
     items: List<FolderHubItemUiModel>

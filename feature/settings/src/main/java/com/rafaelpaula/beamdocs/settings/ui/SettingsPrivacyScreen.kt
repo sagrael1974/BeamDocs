@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSubpageTopBar
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -26,7 +27,7 @@ internal fun SettingsPrivacyScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            SettingsSubpageTopBar(
+            BeamSubpageTopBar(
                 title = stringResource(R.string.settings_privacy_security_section),
                 onNavigateBack = onNavigateBack
             )

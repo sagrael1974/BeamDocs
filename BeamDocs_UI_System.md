@@ -222,13 +222,16 @@ Rules:
   `BeamSubsectionHeader` for grouped-menu and subgroup labels such as Settings,
   Reminders and Foldery. Do not promote every titled group to the primary
   section-header treatment.
-- `BeamTopLevelHeader` has an optional leading `navigationIcon` slot beside its
-  trailing `action` slot. A nested route that scrolls its header inside the list -
-  the due-date screen is the one today - uses it for the back arrow instead of
-  swapping in a `TopAppBar`. There is no separate title-plus-back header in
-  `core:ui`, and `DocumentsTopBar` is bound to selection, search and overflow, so
-  it is not a template. Leave the slot unset on a genuine top-level destination:
-  a back arrow on a bottom-nav tab is wrong.
+- **Supersedes (2026-09-21) the in-list back header:** two title levels only.
+  The four top-level destinations use `BeamTopLevelHeader` with the large
+  `BeamScreenTitleStyle` title and no back arrow; the header has no
+  `navigationIcon` slot any more. Every screen reached by drilling in uses a
+  small, pinned Material top app bar with the back arrow and a `titleLarge`
+  title, following the M3 guidance for dense subpages. `BeamSubpageTopBar` in
+  `core:ui` owns it (Settings subpages and the due-date screen);
+  `DocumentsTopBar` renders the same bar for document lists but stays bound to
+  selection, search and overflow. The due-date screen used to scroll a large
+  title with a back arrow inside its list, 8dp lower than the roots.
 - Use `titleLarge` outside these shared headers for app bars, document titles and
   genuinely important cards.
 - Document names should generally allow two lines before ellipsizing.
@@ -475,12 +478,14 @@ Rules:
   on straight edges on a device at normal scale, raise only
   `groupBorderWidth` to `borderThin` after ruling out a clipping defect; never
   compensate with a darker colour or a shadow.
-- **Optional row lines are reserved, not dropped (landed 2026-09-17):** a
-  folder with no documents still shows no count - `Leer` / `Pusty` down the
-  list carries no information - but its row renders that line empty and clears
-  it for accessibility instead of omitting it. A list row that hides an optional
-  line becomes shorter than its neighbours, and the raggedness grows with the
-  font scale (68dp against 87.5dp at scale 2).
+- **Optional row lines are reserved, not dropped (landed 2026-09-17):** a list
+  row that hides an optional line becomes shorter than its neighbours, and the
+  raggedness grows with the font scale (68dp against 87.5dp at scale 2).
+  **Supersedes (2026-09-21)** the empty-folder part of that rule: a folder with
+  no documents now shows its count like any other, `0 Dokumente` /
+  `0 dokumentów`, from the same `folder_document_count` plural. An empty meta
+  line read as missing data; the `folder_empty_root_meta` (`Leer` / `Pusty`)
+  label is removed.
 
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
   roles from the Quiet Professional palette; do not swap surface roles
@@ -633,6 +638,9 @@ Start / Home:
   selected-tab treatment. It may become an extended labelled action in the
   normal composition; responsive measurement, not an arbitrary fixed geometry,
   decides its final form. Its touch target remains at least 48dp.
+  Since 2026-09-21 it uses extended-FAB geometry: `BeamRadius.lg` corners and
+  a light `BeamUi.fabElevation` shadow while enabled (flat when disabled), with
+  the 48dp `bottomNavScanActionHeight` kept so the shell does not grow.
 - Tapping right-side `Skanuj` starts normal scan. Long-press opens an anchored
   import menu with `Importuj PDF`; it must not launch import directly. The same
   menu is opened by the custom accessibility action. The menu is transient UI
@@ -807,9 +815,9 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
   user-provided name, calm document-count metadata, optional pinned indicator
   and stable trailing options area. Do not add synthetic subtitles for ordinary
   folders or restore count bubbles that compete with the row label. On the
-  root, populated folders use only the document count as metadata, for example
-  `2 dokumenty`; empty folders use the short `Pusty` label and read quieter
-  than populated rows. Do not show created/updated dates in ordinary root
+  root, every folder uses only the document count as metadata, for example
+  `2 dokumenty`; an empty folder shows `0 dokumentów` in the same style
+  (2026-09-21, supersedes the short `Pusty` label). Do not show created/updated dates in ordinary root
   folder rows.
 - When pinned folders exist, split the folder list into a small `Przypięte`
   section followed by the remaining folders. The section label provides the
@@ -1089,7 +1097,8 @@ Settings:
   after that slot. The app version is secondary information: a caption under the
   trust footer, not a row in About BeamDocs.
 - Settings subpages (Privacy, Data & Backup, Signature) share one top bar: back
-  arrow and title on the screen canvas, owned by `SettingsSubpageTopBar`.
+  arrow and title on the screen canvas, owned by `BeamSubpageTopBar` in
+  `core:ui` (was `SettingsSubpageTopBar` until 2026-09-21).
 - A Settings disclosure (the welcome feature list, the backup PDF copies) uses
   `SettingsDisclosureToggle`: a button role, an expanded/collapsed state
   description, a 48dp target and the chevron. The caller draws the label at its

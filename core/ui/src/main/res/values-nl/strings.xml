@@ -565,7 +565,6 @@
     <string name="folder_pin">Map vastzetten</string>
     <string name="folder_unpin">Map losmaken</string>
     <string name="folder_pinned">Vastgezet</string>
-    <string name="folder_empty_root_meta">Leeg</string>
     <string name="folder_pinned_to_top">Map vastgezet</string>
     <string name="folder_unpinned_from_top">Map losgemaakt</string>
     <string name="folder_pin_limit_reached">Je kunt maximaal 4 mappen vastzetten. Maak er een los om een andere vast te zetten.</string>

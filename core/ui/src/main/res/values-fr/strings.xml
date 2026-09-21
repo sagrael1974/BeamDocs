@@ -565,7 +565,6 @@
     <string name="folder_pin">Épingler le dossier</string>
     <string name="folder_unpin">Désépingler le dossier</string>
     <string name="folder_pinned">Épinglé</string>
-    <string name="folder_empty_root_meta">Vide</string>
     <string name="folder_pinned_to_top">Dossier épinglé</string>
     <string name="folder_unpinned_from_top">Dossier désépinglé</string>
     <string name="folder_pin_limit_reached">Vous pouvez épingler jusqu’à 4 dossiers. Désépinglez-en un pour en épingler un autre.</string>

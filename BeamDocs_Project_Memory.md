@@ -616,7 +616,8 @@ Current product decisions:
   cards that show only the folder name and document count. The existing local
   folder model, unfiled/filter drill-down behavior, folder options and global
   bottom navigation are unchanged. This note is historical; the current shell
-  contract keeps a center `Skanuj` action in the top-level bottom shell.
+  contract keeps a separate right-side `Skanuj` action above the navigation
+  pill in the top-level bottom shell.
 - Folders premium polish from 2026-06-29 keeps the same domain model, routes,
   sorting, search and click behavior while tightening the visual system. The
   Foldery root now uses the shared top-level header, an anchored local trust
@@ -665,8 +666,8 @@ Current product decisions:
   `No results`. Search v1 still filters only custom folders.
 - Folders Slice 10 from 2026-06-29 originally calmed the shared bottom shell
   treatment on non-Home top-level routes. That FAB-specific note is historical:
-  the current contract uses the same four-destination bottom shell with a center
-  `Skanuj` action on top-level routes, while Foldery and Ustawienia avoid extra
+  the current contract uses the same four-destination bottom shell with a
+  separate right-side `Skanuj` action on top-level routes, while Foldery and Ustawienia avoid extra
   local scan/import affordances.
 - Folders Slice 11 from 2026-06-29 adds behavior-preserving custom-folder
   selection, swipe reveal and motion polish to the Foldery root. Selection mode
@@ -718,12 +719,14 @@ Current product decisions:
 - Foldery row hierarchy direction from 2026-07-23 keeps custom folders as
   folder objects, not document preview rows. When pinned folders exist, show a
   distinct `Przypięte` section above the remaining custom folders instead of
-  relying only on sort order plus a tiny pin mark. Empty folders should read
-  quieter and use the short meta `Pusty`; ordinary populated folders should use
-  only the document count on the root, for example `2 dokumenty`, without
-  created/updated dates. The two root shortcut tiles (`Unsortiert`,
-  `Fristen`) got a quiet gradient finish plus the group outline on
-  2026-09-21 (blue-grey and sage, never amber); see `BeamDocs_UI_System.md`. Populated folders may gain presence through a very
+  relying only on sort order plus a tiny pin mark. Folders use only the
+  document count on the root, for example `2 dokumenty`, without
+  created/updated dates. **2026-09-21 supersedes** the quieter `Pusty` meta and
+  the later blank line: an empty folder shows `0 dokumentów` / `0 Dokumente`
+  like any other row, because a missing count read as missing data. The two
+  root shortcut tiles (`Unsortiert`, `Fristen`) got a quiet gradient finish
+  plus the group outline on 2026-09-21 (blue-grey and sage, never amber); see
+  `BeamDocs_UI_System.md`. Populated folders may gain presence through a very
   subtle cool blue-neutral shadow or hairline depth treatment, while keeping
   icons clearly visible and avoiding colorful per-folder identities. Smart-made
   and manually created folders look the same.
@@ -731,6 +734,10 @@ Current product decisions:
   between Home, Foldery, Przypomnienia and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the
   brand exception, but its import action no longer has a local vertical offset.
+  **2026-09-21:** Przypomnienia is a subpage, not a top-level header: it moved
+  to the small pinned `BeamSubpageTopBar` (20sp title, back arrow) shared with
+  Settings subpages and matching `Bez folderu` / folder lists. Top-level roots
+  keep the 27sp `BeamScreenTitleStyle`; see `BeamDocs_UI_System.md`.
   Dark mode uses the prior subtle app-root teal gradient/radial background
   treatment again after visual QA showed the uniform canvas felt too flat.
   Typography uses the platform sans stack with BeamDocs-controlled
@@ -1372,7 +1379,14 @@ Home:
 - Bottom navigation target has four selectable top-level destinations:
   `Start`, `Foldery`, `Ulubione` and `Ustawienia`.
 - The bottom shell renders `Skanuj` as a separate right-side primary action,
-  not a tab. Tap starts scan. Long-press opens an anchored menu with
+  not a tab. Tap starts scan. **2026-09-21:** the action takes extended-FAB
+  geometry: `BeamRadius.lg` (16dp) corners instead of `compactAction` (10dp)
+  and a light `BeamUi.fabElevation` (3dp) shadow while enabled, so it floats
+  over the list instead of reading as a flat block pasted onto it. Height stays
+  48dp (`bottomNavScanActionHeight`); a 56dp M3 container would make the
+  two-level shell heavier, which was the complaint. Position is unchanged:
+  a centred or single-row `Skanuj` does not fit four labelled destinations in
+  portrait at 360dp. Long-press opens an anchored menu with
   `Importuj PDF`; the picker starts only from that menu item.
 - Import remains secondary and discoverable through empty Start, populated
   Home's icon-only import action next to Search, contextual overflow where it
