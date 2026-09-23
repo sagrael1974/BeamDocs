@@ -39,7 +39,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The shared card keeps only minimum heights (72 dp thumbnail, 88 dp card), so at 150 % and 200 %
+ * The shared card keeps only minimum heights (64 dp thumbnail, 88 dp card), so at 150 % and 200 %
  * font scale it must grow around its text: every line stays inside the card and above its bottom
  * padding, no text is squeezed below its own layout height, and the name keeps its line budget.
  */
@@ -154,6 +154,6 @@ class DocumentCardLargeTextInstrumentedTest {
         const val CardTag = "large_text_card"
         const val Name = "Nordwind Versorgung · Rechnung"
         const val FolderName = "Rechnungen"
-        val CardWidth = 360.dp
+        val CardWidth = 328.dp
     }
 }

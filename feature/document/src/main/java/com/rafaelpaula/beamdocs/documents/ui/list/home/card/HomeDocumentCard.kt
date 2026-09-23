@@ -95,7 +95,7 @@ internal fun HomeDocumentRow(
                 }
             }
             .combinedClickable(onClick = callbacks.onClick, onLongClick = callbacks.onLongClick)
-            .padding(horizontal = BeamUi.space16, vertical = metrics.verticalPadding),
+            .padding(horizontal = BeamUi.space12, vertical = metrics.verticalPadding),
         verticalAlignment = Alignment.Top
     ) {
         DocumentCardThumbnail(

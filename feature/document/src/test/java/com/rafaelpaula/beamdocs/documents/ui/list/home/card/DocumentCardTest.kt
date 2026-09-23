@@ -11,9 +11,9 @@ import org.junit.Test
 
 class DocumentCardTest {
     @Test
-    fun `document card keeps shared 72dp thumbnail contract`() {
-        assertEquals(72.dp, DocumentCardMetrics().stableThumbnailSize)
-        assertEquals(72.dp, DocumentCardMetrics(thumbnailSize = 96.dp).stableThumbnailSize)
+    fun `document card keeps shared 64dp thumbnail contract`() {
+        assertEquals(64.dp, DocumentCardMetrics().stableThumbnailSize)
+        assertEquals(64.dp, DocumentCardMetrics(thumbnailSize = 96.dp).stableThumbnailSize)
     }
 
     @Test
@@ -65,7 +65,7 @@ class DocumentCardTest {
     @Test
     fun `the menu slot is centred on the standard thumbnail`() {
         assertEquals(12.dp, documentCardMenuTopInset(thumbnailSize = 72.dp, touchTarget = 48.dp))
-        assertEquals(12.dp, documentCardMenuTopInset(thumbnailSize = DocumentCardMetrics().stableThumbnailSize))
+        assertEquals(8.dp, documentCardMenuTopInset(thumbnailSize = DocumentCardMetrics().stableThumbnailSize))
     }
 
     @Test

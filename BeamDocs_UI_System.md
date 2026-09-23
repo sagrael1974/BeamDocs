@@ -1,5 +1,19 @@
 # BeamDocs UI System
 
+## 2026-09-23 document-card comparison variant (pending Rafael's device review)
+
+For this branch, supersedes earlier saved-document card dimensions and text roles:
+- Title: Roboto Flex SemiBold 16/22 sp; metadata: Regular 13/18 sp;
+  status labels, including signed copy: Medium 12/16 sp.
+- Thumbnail: 64 dp square; horizontal padding: 12 dp; vertical padding: 8 dp.
+  The outer minimum stays 88 dp; content can grow beyond it. Keep the existing
+  12 dp thumbnail gap, 4 dp title/metadata gap and 8 dp status gap.
+- Unfiled attention keeps its three-day rule and amber fill, but loses its outline.
+  Signed copy uses neutral surfaceMuted/textSub instead of success colours.
+- Menu targets, title line budgets, metadata wrapping, status order, card radius,
+  list spacing and thumbnail cropping are unchanged. No workflow or data changes.
+- This is a comparison candidate, not a device-approved design baseline.
+
 This file is the design-system contract for BeamDocs Android UI work. It defines
 the scale, component discipline, layout behavior and interaction standards that
 agents should follow when creating or refining screens.
