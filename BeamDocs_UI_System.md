@@ -475,6 +475,11 @@ Rules:
   Status chips carry no border, so the former `overdueBorder` token was
   removed (supersedes the three-token overdue rule). These tokens represent a
   time-sensitive reminder state, not a destructive action or processing error.
+  The rule covers every surface that names the overdue state: the Start due-date
+  summary bar tints its bell and `Po terminie · <date>` line with
+  `overdueContent` like the card pill (2026-09-23; it used the amber `warning`,
+  so one state showed two colours on one screen). Non-overdue lines of that bar
+  stay neutral.
 - Feature-local palettes, such as Settings' `settingsPalette()`, should remain
   thin mappings over `BeamColors`. Screen, sheet, selected and disabled states
   in those feature surfaces should use the local palette rather than reaching
