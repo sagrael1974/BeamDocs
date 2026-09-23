@@ -195,9 +195,11 @@ Rules:
 - **2026-09-23 (Start top edge):** the populated Start list has no pinned
   header surface, so it used to end in a hard cut under the status bar with
   cards and their menus passing under the pinned Import/Search pill. It now
-  draws a top edge fade over the list in `MaterialTheme.colorScheme.background`:
-  opaque across `BeamUi.topLevelHeaderMinHeight` (the pill's row), then clear
-  `BeamUi.topLevelTopEdgeFadeBelow` (24dp) below it. Both edge fades share one
+  draws a top edge fade over the list in `MaterialTheme.colorScheme.background`,
+  mirroring the bottom-shell fade: clear `BeamUi.topLevelTopEdgeFadeBelow` (24dp)
+  below the pill's row (`BeamUi.topLevelHeaderMinHeight`) and opaque only at the
+  list's top edge. A solid band across the pill's row was tried the same day and
+  rejected, like the fixed bottom band. Both edge fades share one
   curve, `BeamEdgeFade` in `:core:ui`. The fade's strength follows the header
   item as it scrolls out (none at rest, full once it has left), so the wordmark
   dissolves rather than being covered in one step. It only draws; the pill stays

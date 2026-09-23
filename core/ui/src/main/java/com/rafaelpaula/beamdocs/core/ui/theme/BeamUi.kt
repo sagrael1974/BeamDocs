@@ -760,8 +760,8 @@ object BeamUi {
     val topLevelBottomShellFadeAbove = space24
 
     /**
-     * How far below the pinned Start actions the top edge fade reaches. Above that the fade is
-     * opaque, so no scrolled card or its menu shows through beside the actions.
+     * How far below the pinned Start actions the top edge fade starts. Like the bottom-shell
+     * fade, it is opaque only at the list's edge, never as a solid band across the actions' row.
      */
     val topLevelTopEdgeFadeBelow = space24
 

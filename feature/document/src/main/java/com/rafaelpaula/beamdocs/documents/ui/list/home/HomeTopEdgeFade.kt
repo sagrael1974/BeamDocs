@@ -25,16 +25,15 @@ internal fun homeTopEdgeFadeAlpha(
 }
 
 /**
- * Covers the rows of the scrolled Start list that pass under the pinned Import/Search actions,
- * so the list no longer ends in a hard cut under the status bar and no card or its menu shows
- * beside the actions. Opaque across the header row, then [BeamEdgeFade] over
- * [BeamUi.topLevelTopEdgeFadeBelow]. It only draws; the pinned actions are drawn after the list.
+ * Mirrors the bottom-shell fade for the scrolled Start list: clear
+ * [BeamUi.topLevelTopEdgeFadeBelow] below the pinned Import/Search row and opaque only at the
+ * list's top edge, so content stays partly visible beside the actions and dissolves before the
+ * status bar instead of ending in a hard cut. It only draws; the actions are drawn after the list.
  */
 internal fun Modifier.homeTopEdgeFade(listState: LazyListState, color: Color): Modifier =
     drawWithCache {
-        val opaqueY = BeamUi.topLevelHeaderMinHeight.toPx()
-        val clearY = opaqueY + BeamUi.topLevelTopEdgeFadeBelow.toPx()
-        val brush = BeamEdgeFade.brush(color, clearY = clearY, opaqueY = opaqueY)
+        val clearY = (BeamUi.topLevelHeaderMinHeight + BeamUi.topLevelTopEdgeFadeBelow).toPx()
+        val brush = BeamEdgeFade.brush(color, clearY = clearY, opaqueY = 0f)
         onDrawWithContent {
             drawContent()
             val alpha = homeTopEdgeFadeAlpha(
