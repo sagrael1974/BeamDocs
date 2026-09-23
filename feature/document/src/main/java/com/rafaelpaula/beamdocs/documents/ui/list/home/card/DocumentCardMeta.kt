@@ -7,13 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -25,11 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -55,7 +49,6 @@ internal fun DocumentCardHeadline(
             DocumentCardTitle(title = document.listTitle)
             DocumentFolderAndPages(
                 folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
-                isUnfiledAttention = document.isUnfiledAttentionState(),
                 pageCount = document.pageCount
             )
         }
@@ -93,7 +86,6 @@ private fun DocumentCardTitle(title: String) {
 @Composable
 private fun DocumentFolderAndPages(
     folderName: String,
-    isUnfiledAttention: Boolean,
     pageCount: Int
 ) {
     val pageText = pluralStringResource(R.plurals.page_count, pageCount, pageCount)
@@ -101,7 +93,7 @@ private fun DocumentFolderAndPages(
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val singleLineText = folderName + DOCUMENT_META_SEPARATOR + pageText
-    val leadingWidth = folderLabelLeadingWidth(isUnfiledAttention)
+    val leadingWidth = BeamUi.documentChipIcon + BeamUi.space4
     val metaColor = MaterialTheme.colorScheme.onSurfaceVariant
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val staysOnOneLine = remember(singleLineText, style, density, constraints.maxWidth, leadingWidth) {
@@ -117,13 +109,13 @@ private fun DocumentFolderAndPages(
         }
         if (staysOnOneLine) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                DocumentFolderLabel(folderName = folderName, isUnfiledAttention = isUnfiledAttention, maxLines = 1)
+                DocumentFolderLabel(folderName = folderName, maxLines = 1)
                 Text(text = DOCUMENT_META_SEPARATOR + pageText, style = style, color = metaColor, maxLines = 1)
             }
             return@BoxWithConstraints
         }
         Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
-            DocumentFolderLabel(folderName = folderName, isUnfiledAttention = isUnfiledAttention, maxLines = 2)
+            DocumentFolderLabel(folderName = folderName, maxLines = 2)
             Text(
                 text = pageText,
                 style = style,
@@ -158,77 +150,34 @@ private const val TITLE_SEPARATOR_KEPT_WITH_PREVIOUS = "\u00A0\u00B7 "
 /** Separates two metadata parts that share one line. */
 internal const val DOCUMENT_META_SEPARATOR = " \u00B7 "
 
-private fun folderLabelLeadingWidth(isUnfiledAttention: Boolean): Dp {
-    val icon = BeamUi.documentChipIcon + BeamUi.space4
-    return if (isUnfiledAttention) icon + BeamUi.space8 * 2 else icon
-}
-
 /**
- * The folder of one document. A filed document reads as calm information - a neutral icon and a
- * name, no container, because the folder is not a filter the user set. The amber treatment is
- * reserved for `isUnfiledAttention`, which is a document state and keeps its own shape as well as
- * its colour.
+ * The folder of one document: a neutral icon and a name, no container, because the folder is not
+ * a filter the user set. Unfiled is ordinary metadata too, however long the document has been
+ * unfiled - the warning colour belongs to reminders and real problems, not to sorting.
  */
 @Composable
 private fun DocumentFolderLabel(
     folderName: String,
-    isUnfiledAttention: Boolean,
     maxLines: Int
 ) {
-    val palette = BeamColors.current
-    if (isUnfiledAttention) {
-        Surface(
-            modifier = Modifier.heightIn(min = BeamUi.documentMetadataItemMinHeight),
-            color = palette.warningCont,
-            contentColor = palette.warning,
-            shape = RoundedCornerShape(BeamRadius.pill)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FolderLabelContent(folderName = folderName, tint = palette.warning, maxLines = maxLines)
-            }
-        }
-        return
-    }
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier.heightIn(min = BeamUi.documentMetadataItemMinHeight),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FolderLabelContent(folderName = folderName, tint = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = maxLines)
+        Icon(
+            imageVector = BeamIcons.Folder,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(BeamUi.documentChipIcon)
+        )
+        Spacer(Modifier.width(BeamUi.space4))
+        Text(
+            text = folderName,
+            style = BeamType.documentCardMeta,
+            color = tint,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
-
-@Composable
-private fun FolderLabelContent(
-    folderName: String,
-    tint: androidx.compose.ui.graphics.Color,
-    maxLines: Int
-) {
-    Icon(
-        imageVector = BeamIcons.Folder,
-        contentDescription = null,
-        tint = tint,
-        modifier = Modifier.size(BeamUi.documentChipIcon)
-    )
-    Spacer(Modifier.width(BeamUi.space4))
-    Text(
-        text = folderName,
-        style = BeamType.documentCardMeta,
-        color = tint,
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis
-    )
-}
-
-internal fun DocumentUiModel.isUnfiledAttentionState(
-    nowMillis: Long = System.currentTimeMillis()
-): Boolean =
-    folderId == null &&
-        createdAtMillis > 0L &&
-        nowMillis - createdAtMillis >= UNFILED_ATTENTION_THRESHOLD_MILLIS
-
-private const val UNFILED_ATTENTION_THRESHOLD_DAYS = 3L
-private const val UNFILED_ATTENTION_THRESHOLD_MILLIS =
-    UNFILED_ATTENTION_THRESHOLD_DAYS * 24L * 60L * 60L * 1000L
