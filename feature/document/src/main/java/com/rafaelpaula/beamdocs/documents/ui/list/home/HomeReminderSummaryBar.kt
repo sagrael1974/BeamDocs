@@ -97,7 +97,7 @@ internal fun HomeReminderSummaryBar(
             Icon(
                 imageVector = BeamIcons.Reminder,
                 contentDescription = null,
-                tint = if (isOverdue) palette.warning else palette.iconSecondary,
+                tint = if (isOverdue) palette.overdueContent else palette.iconSecondary,
                 modifier = Modifier
                     .size(BeamUi.iconMd)
                     .clearAndSetSemantics {}
@@ -114,7 +114,7 @@ internal fun HomeReminderSummaryBar(
                 Text(
                     text = nextLine,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isOverdue) palette.warning else palette.textSub
+                    color = if (isOverdue) palette.overdueContent else palette.textSub
                 )
             }
             Icon(
@@ -133,7 +133,7 @@ internal fun HomeReminderSummaryBar(
 internal enum class ReminderSummaryLine { Overdue, Today, Tomorrow, OnDate }
 
 /**
- * Overdue is named in words as well as in the warning colour. Today and tomorrow
+ * Overdue is named in words as well as in the overdue colour the card pill uses. Today and tomorrow
  * read as words because a bare date makes the reader do the arithmetic; anything
  * later keeps the compact date the card pill shows.
  */
