@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
@@ -69,7 +70,9 @@ internal fun HomeDocumentsDashboard(
     Box(modifier = Modifier.fillMaxHeight()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .fillMaxHeight()
+                .homeTopEdgeFade(listState, MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(
                 start = layout.horizontalPadding,
                 end = layout.horizontalPadding,

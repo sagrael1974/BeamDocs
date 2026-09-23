@@ -760,6 +760,12 @@ object BeamUi {
     val topLevelBottomShellFadeAbove = space24
 
     /**
+     * How far below the pinned Start actions the top edge fade reaches. Above that the fade is
+     * opaque, so no scrolled card or its menu shows through beside the actions.
+     */
+    val topLevelTopEdgeFadeBelow = space24
+
+    /**
      * End padding for content that scrolls under the floating bottom shell. The shell height is
      * measured by the host with the navigation-bar inset already inside it, so the inset is never
      * added twice and no font-scale estimate is needed; the gap lets the last card, its menu and

@@ -4,9 +4,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamEdgeFade
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /** The measured visible area of the bottom shell in destination-local pixels. */
@@ -62,20 +62,8 @@ internal fun Modifier.bottomShellEdgeFade(bottomShellHeight: Dp, color: Color): 
                 fadeAbove = BeamUi.topLevelBottomShellFadeAbove.toPx()
             )
         }
-        val brush = band?.let {
-            Brush.verticalGradient(
-                // Keep content behind the controls; settle into the background at the window edge.
-                colorStops = arrayOf(
-                    0f to color.copy(alpha = 0f),
-                    0.25f to color.copy(alpha = 0.08f),
-                    0.5f to color.copy(alpha = 0.32f),
-                    0.75f to color.copy(alpha = 0.72f),
-                    1f to color
-                ),
-                startY = it.startY,
-                endY = it.endY
-            )
-        }
+        // Keep content behind the controls; settle into the background at the window edge.
+        val brush = band?.let { BeamEdgeFade.brush(color, clearY = it.startY, opaqueY = it.endY) }
         onDrawWithContent {
             drawContent()
             if (band != null && brush != null) {
