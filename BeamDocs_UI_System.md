@@ -1,5 +1,13 @@
 # BeamDocs UI System
 
+## 2026-09-23 unfiled is neutral metadata
+
+Supersedes the unfiled-attention state on saved-document cards: an unfiled
+document always shows its folder like a filed one - a neutral folder icon and
+`onSurfaceVariant` text, no container. The three-day threshold is removed.
+The warning (amber) family stays reserved for reminders/deadlines and real
+problems, never for "not sorted yet".
+
 ## 2026-09-23 document-card readability update (accepted after device review)
 
 Supersedes earlier saved-document card dimensions and text roles:
@@ -8,7 +16,8 @@ Supersedes earlier saved-document card dimensions and text roles:
 - Thumbnail: 64 dp square; horizontal padding: 12 dp; vertical padding: 8 dp.
   The outer minimum stays 88 dp; content can grow beyond it. Keep the existing
   12 dp thumbnail gap, 4 dp title/metadata gap and 8 dp status gap.
-- Unfiled attention keeps its three-day rule and amber fill, but loses its outline.
+- Unfiled attention keeps its three-day rule and amber fill, but loses its outline
+  (superseded the same day: unfiled is neutral metadata, see above).
   Signed copy uses neutral surfaceMuted/textSub instead of success colours.
 - Menu targets, title line budgets, metadata wrapping, status order, card radius,
   list spacing and thumbnail cropping are unchanged. No workflow or data changes.
@@ -416,9 +425,9 @@ Rules:
   icons use `iconSecondary`; selected navigation and Scan use Sage; Smart,
   OCR and PRO use Steel; warning uses muted Brass; destructive uses Clay Red;
   disabled uses `textDisabled`. Passive folder icons must not use Sage.
-- `Nieprzypisane` on a fresh saved document is neutral folder metadata. Promote
-  it to muted Brass only after it remains unfiled for several days, or when a
-  separate due-date/reminder state needs attention.
+- `Nieprzypisane` / unfiled is always neutral folder metadata, however long
+  the document has been unfiled (2026-09-23 supersedes the several-days Brass
+  promotion). Muted Brass belongs to due-date/reminder states and real problems.
 - State overlays use `BeamStateAlpha`: pressed `0.12f`, focused `0.12f`,
   selected `0.16f`, disabled content `0.38f`, disabled container `0.12f` and
   modal scrim `0.60f`. Do not create local surface colors with alpha when a
@@ -971,7 +980,7 @@ Ulubione:
 - Folder metadata and page count should remain functionally distinct at a
   glance: the folder is a neutral icon and name, the page count follows as text.
   They share one line while they fit; otherwise the count moves under the folder,
-  which may take two lines. The unfiled-attention folder keeps its amber shape.
+  which may take two lines. Unfiled uses the same neutral treatment.
 - **2026-09-15 supersedes the card date line:** a saved PDF card shows neither
   the date added nor the document date. The date added is the list heading and
   both dates stay in the document information sheet.
