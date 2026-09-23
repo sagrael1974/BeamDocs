@@ -192,6 +192,18 @@ Rules:
   item unfaded. Reminders keep their padded host and get no fade. A screen-owned
   snackbar host inside such a destination would sit under the fade; route the
   message to the shell host instead.
+- **2026-09-23 (Start top edge):** the populated Start list has no pinned
+  header surface, so it used to end in a hard cut under the status bar with
+  cards and their menus passing under the pinned Import/Search pill. It now
+  draws a top edge fade over the list in `MaterialTheme.colorScheme.background`,
+  mirroring the bottom-shell fade: clear `BeamUi.topLevelTopEdgeFadeBelow` (24dp)
+  below the pill's row (`BeamUi.topLevelHeaderMinHeight`) and opaque only at the
+  list's top edge. A solid band across the pill's row was tried the same day and
+  rejected, like the fixed bottom band. Both edge fades share one
+  curve, `BeamEdgeFade` in `:core:ui`. The fade's strength follows the header
+  item as it scrolls out (none at rest, full once it has left), so the wordmark
+  dissolves rather than being covered in one step. It only draws; the pill stays
+  pinned per the 2026-09-16 App Flow decision and is drawn above it.
 - Home top-level sections should keep a clear block rhythm. The quick access
   rail to the next content section uses `BeamUi.space20`; a section title to
   its direct content, such as the recent document list, stays tighter at
