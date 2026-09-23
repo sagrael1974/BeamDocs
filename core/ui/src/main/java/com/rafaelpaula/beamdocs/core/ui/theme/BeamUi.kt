@@ -721,10 +721,10 @@ object BeamUi {
     val documentCardSelectedBorderWidth = 1.5.dp
     val documentCardRadius = BeamRadius.lg
     val documentCardShadowElevation = BeamElevation.subtle
-    val documentCardThumbnailSize = 72.dp
+    val documentCardThumbnailSize = thumbnailCompact
     val documentCardVerticalPadding = space8
     val documentCardOuterMinHeight =
-        documentCardThumbnailSize + documentCardVerticalPadding + documentCardVerticalPadding
+        documentRowMinHeight + documentCardVerticalPadding + documentCardVerticalPadding
     val homeCardThumbnailSize = documentCardThumbnailSize
     val homeCardVerticalPadding = documentCardVerticalPadding
     val actionTileMinHeight = 64.dp

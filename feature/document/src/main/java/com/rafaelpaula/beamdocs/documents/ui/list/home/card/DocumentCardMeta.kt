@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -182,8 +181,7 @@ private fun DocumentFolderLabel(
             modifier = Modifier.heightIn(min = BeamUi.documentMetadataItemMinHeight),
             color = palette.warningCont,
             contentColor = palette.warning,
-            shape = RoundedCornerShape(BeamRadius.pill),
-            border = BorderStroke(BeamUi.borderHairline, palette.warning.copy(alpha = if (palette.isDark) 0.48f else 0.36f))
+            shape = RoundedCornerShape(BeamRadius.pill)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical),

@@ -164,8 +164,8 @@ val AppTypography = Typography(
  * not Material slots: `titleSmall` keeps its size for every surface that already uses it.
  */
 object BeamDocumentListType {
-    val cardTitle: TextStyle = AppTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-    val cardMeta: TextStyle = AppTypography.bodySmall
+    val cardTitle: TextStyle = AppTypography.titleMedium
+    val cardMeta: TextStyle = AppTypography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp)
     val cardStatus: TextStyle = AppTypography.bodySmall.copy(fontWeight = FontWeight.Medium)
     val dayHeading: TextStyle = AppTypography.bodyMedium.copy(
         fontSize = 13.sp,

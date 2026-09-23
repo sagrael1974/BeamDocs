@@ -38,15 +38,15 @@ class DocumentListStatusContractTest {
         listOf("light" to BeamPaletteLight, "dark" to BeamPaletteDark).forEach { (mode, palette) ->
             assertContrastAtLeast("$mode deadline", palette.badgeDeadlineContainer, palette.badgeDeadlineContent, 4.5)
             assertContrastAtLeast("$mode overdue", palette.overdueContainer, palette.overdueContent, 4.5)
-            assertContrastAtLeast("$mode signed copy", palette.successCont, palette.onSuccessCont, 4.5)
+            assertContrastAtLeast("$mode signed copy", palette.surfaceMuted, palette.textSub, 4.5)
             assertContrastAtLeast("$mode favorite star", palette.badgeFavoriteContainer, palette.badgeFavoriteContent, 3.0)
         }
     }
 
     @Test
     fun cardAndHeadingTextRolesMatchTheSpec() {
-        assertStyle(BeamDocumentListType.cardTitle, size = 14, lineHeight = 20, weight = FontWeight.SemiBold)
-        assertStyle(BeamDocumentListType.cardMeta, size = 12, lineHeight = 16, weight = FontWeight.Normal)
+        assertStyle(BeamDocumentListType.cardTitle, size = 16, lineHeight = 22, weight = FontWeight.SemiBold)
+        assertStyle(BeamDocumentListType.cardMeta, size = 13, lineHeight = 18, weight = FontWeight.Normal)
         assertStyle(BeamDocumentListType.cardStatus, size = 12, lineHeight = 16, weight = FontWeight.Medium)
         assertStyle(BeamDocumentListType.dayHeading, size = 13, lineHeight = 18, weight = FontWeight.Medium)
 

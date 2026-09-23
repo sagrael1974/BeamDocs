@@ -126,11 +126,11 @@ private fun DocumentDeadlineChip(reminder: DocumentReminderUiModel) {
 private fun DocumentSignedCopyChip() {
     val palette = BeamColors.current
     DocumentStatusChip(
-        containerColor = palette.successCont,
-        contentColor = palette.onSuccessCont,
+        containerColor = palette.surfaceMuted,
+        contentColor = palette.textSub,
         description = null
     ) {
-        Text(text = stringResource(R.string.document_card_signed_copy), style = BeamType.documentCardMeta)
+        Text(text = stringResource(R.string.document_card_signed_copy), style = BeamType.documentCardStatus)
     }
 }
 

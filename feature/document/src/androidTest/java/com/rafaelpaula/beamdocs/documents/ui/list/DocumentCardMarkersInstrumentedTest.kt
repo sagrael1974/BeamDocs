@@ -114,14 +114,15 @@ class DocumentCardMarkersInstrumentedTest {
         assertCardHeightIsTheSharedMinimum()
     }
 
-    /** A one-line name, the folder line and one chip still fit beside the 72 dp thumbnail. */
+    /** A name, metadata and status may grow beyond the minimum with the larger text roles. */
     @Test
-    fun aShortNameWithAChipKeepsTheSharedHeight() {
+    fun aShortNameWithAChipGrowsToFitItsText() {
         composeRule.setContent {
             CardScene(document = document(isFavorite = false, isSignedCopy = true))
         }
 
-        assertCardHeightIsTheSharedMinimum()
+        val bounds = composeRule.onNodeWithTag(CardTag).getUnclippedBoundsInRoot()
+        assertTrue(bounds.bottom - bounds.top > DocumentCardMetrics().outerMinHeight)
     }
 
     @Test
@@ -167,7 +168,7 @@ class DocumentCardMarkersInstrumentedTest {
             }
         }
 
-        val column = CardWidth - BeamUi.space16 * 2 - DocumentCardMetrics().stableThumbnailSize -
+        val column = CardWidth - BeamUi.space12 * 2 - DocumentCardMetrics().stableThumbnailSize -
             BeamUi.space12 - BeamUi.minTouchTarget
         val nameBounds = composeRule.onNodeWithText(LongName, useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(column.value, (nameBounds.right - nameBounds.left).value, onePixel)
@@ -197,7 +198,7 @@ class DocumentCardMarkersInstrumentedTest {
     private fun thumbnailBounds(): DpRect {
         val card = composeRule.onNodeWithTag(CardTag).getUnclippedBoundsInRoot()
         val metrics = DocumentCardMetrics()
-        val left: Dp = card.left + BeamUi.space16
+        val left: Dp = card.left + BeamUi.space12
         val top: Dp = card.top + metrics.verticalPadding
         return DpRect(left, top, left + metrics.stableThumbnailSize, top + metrics.stableThumbnailSize)
     }
