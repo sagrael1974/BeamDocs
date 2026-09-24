@@ -253,8 +253,7 @@ class HomeStartHeaderInstrumentedTest {
             onDocumentMenuExpandedChange = {}
         ),
         canNavigateBackFromDocumentList = false,
-        onNavigateBack = {},
-        bottomShellHeight = 0.dp
+        onNavigateBack = {}
     )
 
     private data class Anchor(val name: String, val offset: Float)

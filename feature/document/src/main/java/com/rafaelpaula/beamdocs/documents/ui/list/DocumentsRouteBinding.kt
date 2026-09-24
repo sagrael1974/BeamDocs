@@ -6,7 +6,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.Dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
@@ -31,11 +30,6 @@ data class DocumentsRouteEntry(
  */
 data class DocumentsRouteChrome(
     val snackbarHostState: SnackbarHostState,
-    /**
-     * Measured height of the floating bottom shell, navigation-bar inset included. The documents
-     * surfaces scroll under the shell and end this far plus one gap above the window edge.
-     */
-    val bottomShellHeight: Dp,
     val selectionChromeOwnerId: ChromeOwnerId,
     val onSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     val onScanClick: () -> Unit,
@@ -189,6 +183,5 @@ internal fun documentsScreenBindingOf(
             } else {
                 clearDocumentListFilters(callbacks.onAction)
             }
-        },
-        bottomShellHeight = chrome.bottomShellHeight
+        }
     )

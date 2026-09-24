@@ -346,7 +346,7 @@ Zaproponować PR; nie merge'ować do main bez polecenia.
 
 - [x] 0: baseline, konsumenci i kontrakt właścicielski (2026-09-24, sekcja 10)
 - [x] 1: stały nagłówek Start (2026-09-24, sekcja 11)
-- [ ] 2: stały dolny shell i wskaźnik zakładki
+- [x] 2: stały dolny shell i wskaźnik zakładki (2026-09-24, sekcja 12; QA urządzenia otwarte)
 - [ ] 3: odbiór z zachowaniem dotychczasowych kart
 - [ ] 4: porównanie A/B i wybór Rafaela
 - [ ] 5: wybrana prezentacja wspólnej listy i końcowe QA
@@ -534,3 +534,59 @@ Weryfikacja:
 Niezweryfikowane: powrót z Detail na urządzeniu (test pokrywa mechanizm
 zapisu stanu, nie nawigację aplikacji), light, 200%, TalkBack. Twarda krawędź
 listy pod nagłówkiem (bez separatora) do oceny w etapie 3.
+
+## 12. Wynik etapu 2 (2026-09-24)
+
+Wszystkie pięć hostów (`DOCUMENTS`, `DOCUMENT_LIST`, `FOLDERS`, `FAVORITES`,
+`SETTINGS`) używa `TopLevelDestination`: pełny `padding(shellPadding)` +
+`consumeWindowInsets(shellPadding)`, więc viewport kończy się nad całym
+zmierzonym slotem, także u Reminders. `UnderBottomShellDestination`,
+`BottomShellEdgeFade.kt`, `BeamEdgeFade` (bez konsumentów),
+`BeamUi.topLevelContentBottomPadding`, `topLevelBottomShellFadeAbove`,
+`bottomNavNestedCornerRadius`/`BeamRadius.bottomShellInner` oraz parametr
+`bottomShellHeight` w `DocumentsRouteChrome`, `DocumentsScreenBinding`,
+`SettingsRouteChrome` i `SettingsScreen` usunięte. Listy dostają tylko
+`topLevelBottomShellListPadding` (24 dp).
+
+Shell: `BottomShellSlot` rysuje jedną powierzchnię `palette.surface` przed
+`navigationBarsPadding()` (wypełnia też inset), tylko gdy jakaś warstwa jest
+na ekranie (alpha 1 przy żywej warstwie, przy wygaszaniu ostatniej razem z
+nią). `AppShellComponents.kt` (538 linii) podzielony: `BottomNavScanAction.kt`
+(Scan przeniesiony bez zmian logiki), `BottomNavTabs.kt` (zakładki bez
+kapsuły i obrysu; wskaźnik 64 dp wokół ikony, etykieta pod nim, w
+`RowPerItem` obok). Kolumna warstwy nawigacji: górny odstęp `space8`, Scan,
+`space12`, zakładki, dolny `space4`. Scan zachowuje cień FAB.
+
+Snackbar: host przeniesiony ze slotu Scaffolda do nakładki nad nim (pod
+scrimem menu, z tą samą alpha co Scaffold). `BottomShellSlot` zapisuje w
+`BottomShellSnackbarAnchor` odległość od dołu slotu do górnej krawędzi
+najwyższej umieszczonej warstwy (0, gdy żadnej; reset przy usunięciu slotu).
+Odsunięcie hosta = max(IME, inset nawigacji + ta wartość).
+
+Decyzja search: rezerwa slotu zostaje (brak zmiany viewportu, więc brak skoku
+listy po zamknięciu, także na końcu listy); slot bez żywej warstwy nic nie
+rysuje. Koszt: overlay search jest w granicach destynacji, więc przy
+schowanej klawiaturze wyniki kończą się nad pustą (tłem) strefą rezerwy.
+Zerowanie rezerwy przesunęłoby listę przewiniętą do końca (LazyColumn
+dopełnia powiększony viewport i nie cofa tego po zmniejszeniu). Do oceny w
+etapie 3.
+
+Testy: `BottomShellSlotInstrumentedTest` przepisany na nowy kontrakt
+(viewport.bottom <= shell.top, ostatni wiersz 24 dp nad shellem, slot i
+viewport bez zmian przy zaznaczaniu, nieprzezroczysta powierzchnia obok Scan
+i przy krawędzi okna, pusty slot bez tła i z tą samą wysokością, 4 taby / 1
+zaznaczony / Scan jako Button, ukryta warstwa bez dotyku i dostępności,
+kotwica snackbara dla nawigacji, zaznaczenia i braku warstwy). Nowy
+`BottomNavTabsInstrumentedTest` (360/1,0; 320/1,5; 320/2,0; 280/2,0: 4 taby,
+1 zaznaczony, wszystkie etykiety, cel >= 48 dp, wskaźnik <= 64 dp, etykieta
+poza wskaźnikiem). Usunięte razem z implementacją: `BottomShellEdgeFadeTest`,
+`BottomShellEdgeFadeInstrumentedTest`, `BottomNavPillShapeTest`.
+`SharedSurfaceOwnershipTest` wskazuje nowego właściciela powierzchni
+(`BottomShellSlot.kt`). Ratchet raw `.dp` obniżony 79 -> 78.
+
+Weryfikacja: `codex_check.ps1 -Mode kotlin` zielony, `git diff --check`
+czysty. Testy instrumentalne `:app` skompilowane, NIE uruchomione: brak
+podłączonego urządzenia, a przebieg `:app:connectedDebugAndroidTest`
+przeinstalowuje aplikację z danymi Rafaela (wymaga jego zgody).
+Niezweryfikowane: całe runtime QA etapu 2 (A065, light/dark, 200%, gesty i
+3 przyciski, snackbar przy zamianie warstw, IME w search, TalkBack).

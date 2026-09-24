@@ -2,12 +2,9 @@ package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,8 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -240,6 +235,13 @@ internal fun sharedDocumentsViewModelOrLocal(
     }
 }
 
+/**
+ * A destination that ends above the bottom shell. The shell padding is the one owner of the bottom
+ * clearance: it is the measured slot, navigation-bar inset included, so the viewport stops above
+ * the whole slot and a list adds only its own small end gap. The padding is consumed as window
+ * insets, so a Scaffold inside the destination does not add the navigation bar a second time.
+ * Both shell layers stay measured, so selection mode never changes the slot or moves the list.
+ */
 @Composable
 internal fun TopLevelDestination(
     shellPadding: PaddingValues,
@@ -249,44 +251,8 @@ internal fun TopLevelDestination(
         modifier = Modifier
             .fillMaxSize()
             .padding(shellPadding)
+            .consumeWindowInsets(shellPadding)
     ) {
         content()
-    }
-}
-
-/**
- * A destination the bottom shell floats over. Its content reaches the window's bottom edge and
- * scrolls under Scan and the navigation pill instead of ending above an opaque band; it receives
- * the shell's measured height, navigation-bar inset included, and owns its end padding from it.
- *
- * The shell padding is consumed as window insets, so a Scaffold inside the destination does not
- * add the navigation bar a second time. Both shell layers stay measured, so the height does not
- * change when selection mode swaps them and toggling selection never moves the list.
- *
- * Content fades into the background just before it reaches the top of the shell, so cards never run
- * into the controls. The fade only draws, and nothing is drawn while no shell is measured.
- */
-@Composable
-internal fun UnderBottomShellDestination(
-    shellPadding: PaddingValues,
-    content: @Composable (bottomShellHeight: Dp) -> Unit
-) {
-    val layoutDirection = LocalLayoutDirection.current
-    val bottomShellHeight = shellPadding.calculateBottomPadding()
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(
-                start = shellPadding.calculateStartPadding(layoutDirection),
-                top = shellPadding.calculateTopPadding(),
-                end = shellPadding.calculateEndPadding(layoutDirection)
-            )
-            .consumeWindowInsets(shellPadding)
-            .bottomShellEdgeFade(
-                bottomShellHeight = bottomShellHeight,
-                color = MaterialTheme.colorScheme.background
-            )
-    ) {
-        content(bottomShellHeight)
     }
 }

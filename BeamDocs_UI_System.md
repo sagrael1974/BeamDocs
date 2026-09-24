@@ -5,10 +5,19 @@
 Rafael's direction after comparing Start with Luma: a stable frame - fixed top
 bar, fixed full-width bottom navigation and scrolling content between them.
 Plan and stage status: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`
-(stage 0 done; stage 1, the fixed Start header, landed 2026-09-24; stage 2
-implements the bottom). Until a stage lands, the older entries
-below remain the implemented baseline; they are no reason to restore a fade
-once it has been removed.
+(stage 0 done; stage 1, the fixed Start header, and stage 2, the fixed bottom
+shell, landed 2026-09-24; device QA of stage 2 pending). The older entries
+below that describe content under the shell, its edge fade or the nav pill
+are superseded; they are no reason to restore a fade once it has been removed.
+
+Implemented shape of the bottom shell: `BottomShellSlot` paints one
+`palette.surface` band, navigation-bar inset included, only while a layer is
+on screen - a slot with no live layer (full-screen search, Detail sliding
+over, App Lock) keeps its height and shows the background. The tab indicator
+is a 64 dp capsule (`bottomNavSelectedItemWidth`) around the icon; the label
+sits below it (beside it in `RowPerItem`). The shell snackbar host sits above
+the highest layer on screen, measured by the slot, not above the stable
+reserve.
 
 Supersedes, as the target:
 - the bottom-shell edge fade (2026-09-15, corrected 2026-09-18) and content

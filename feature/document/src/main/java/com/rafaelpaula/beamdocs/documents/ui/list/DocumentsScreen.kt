@@ -135,7 +135,7 @@ private fun DocumentsScreenScaffold(
                 height = maxHeight,
                 fontScale = LocalDensity.current.fontScale
             ).screenPaddingHorizontal,
-            bottomContentPadding = BeamUi.topLevelContentBottomPadding(binding.bottomShellHeight)
+            bottomContentPadding = BeamUi.topLevelBottomShellListPadding
         )
         Scaffold(
             // The covered tab stays composed under the overlay but leaves the accessibility tree.
@@ -166,7 +166,7 @@ private fun DocumentsScreenScaffold(
                 val layout = DocumentsListLayout(
                     listState = listState,
                     horizontalContentPadding = layoutMetrics.screenPaddingHorizontal,
-                    bottomContentPadding = BeamUi.topLevelContentBottomPadding(binding.bottomShellHeight)
+                    bottomContentPadding = BeamUi.topLevelBottomShellListPadding
                 )
 
                 DocumentsScreenContent(

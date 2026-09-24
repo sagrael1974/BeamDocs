@@ -6,9 +6,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -19,6 +25,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.zIndex
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
@@ -30,11 +37,17 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
  * and document-selection actions. Both layers stay measured so entering
  * selection never changes the slot height or the content bounds it reports.
  *
- * Content scrolls under this slot, so everything around the live controls must
- * stay transparent to touch. A layer that has faded out is therefore measured
- * but not placed: an unplaced layer takes no pointer input, where its disabled
- * buttons would otherwise still win the hit test and stop the list from
- * scrolling in the gaps beside Scan and above the tabs.
+ * Destinations end above this slot, so it is one opaque full-width surface,
+ * painted under the navigation-bar inset too. It is painted only while a layer
+ * is on screen: a slot with no live layer (search, Detail sliding over, App
+ * Lock) keeps its height, so nothing jumps, but shows no empty band.
+ *
+ * A layer that has faded out is measured but not placed: an unplaced layer
+ * takes no pointer input or focus, so its disabled buttons can never win a
+ * touch meant for the live layer.
+ *
+ * [snackbarAnchor] receives how far the top of the highest placed layer sits
+ * above the slot's bottom edge, which the shell's snackbar host clears.
  */
 @Composable
 internal fun BottomShellSlot(
@@ -44,6 +57,7 @@ internal fun BottomShellSlot(
     gating: BottomNavGating,
     actions: BottomNavActions,
     importMenuDismissKey: Any? = Unit,
+    snackbarAnchor: BottomShellSnackbarAnchor? = null,
     modifier: Modifier = Modifier
 ) {
     val selectionActive = selectionChrome != null && gating.enabled
@@ -51,6 +65,10 @@ internal fun BottomShellSlot(
     val reducedMotion = rememberBeamReducedMotionEnabled()
     val navigationLayer = shellLayerMotion(active = navigationActive, reducedMotion = reducedMotion)
     val selectionLayer = shellLayerMotion(active = selectionActive, reducedMotion = reducedMotion)
+    val surfaceColor = BeamColors.current.surface
+    if (snackbarAnchor != null) {
+        DisposableEffect(snackbarAnchor) { onDispose { snackbarAnchor.clearancePx = 0 } }
+    }
     Layout(
         content = {
             BeamDocsBottomNavigation(
@@ -77,7 +95,12 @@ internal fun BottomShellSlot(
         },
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("bottom_shell")
+            .testTag(BottomShellTag)
+            // Before the inset padding, so the surface also fills the navigation-bar area.
+            .drawBehind {
+                val alpha = shellSurfaceAlpha(navigationLayer, selectionLayer)
+                if (alpha > 0f) drawRect(color = surfaceColor, alpha = alpha)
+            }
             .navigationBarsPadding()
             .then(modifier)
     ) { measurables, constraints ->
@@ -91,11 +114,42 @@ internal fun BottomShellSlot(
         layout(slot.width, slot.height) {
             // Read during placement, so a fade only re-places the layers and
             // never re-measures the slot.
-            if (navigationLayer.placed) navigation.place(Alignment.Center.align(navigation.size, slot, layoutDirection))
-            if (selectionLayer.placed) selection.place(Alignment.Center.align(selection.size, slot, layoutDirection))
+            var highestTop = slot.height
+            if (navigationLayer.placed) {
+                val position = Alignment.Center.align(navigation.size, slot, layoutDirection)
+                navigation.place(position)
+                highestTop = minOf(highestTop, position.y)
+            }
+            if (selectionLayer.placed) {
+                val position = Alignment.Center.align(selection.size, slot, layoutDirection)
+                selection.place(position)
+                highestTop = minOf(highestTop, position.y)
+            }
+            snackbarAnchor?.let { anchor ->
+                val clearance = slot.height - highestTop
+                if (anchor.clearancePx != clearance) anchor.clearancePx = clearance
+            }
         }
     }
 }
+
+internal const val BottomShellTag = "bottom_shell"
+
+/**
+ * What the shell's snackbar host has to clear above the navigation-bar inset: the distance from
+ * the slot's bottom to the top of the highest layer on screen, 0 when none is.
+ */
+@Stable
+internal class BottomShellSnackbarAnchor {
+    var clearancePx by mutableIntStateOf(0)
+}
+
+/**
+ * Fully opaque while a layer is live, so a selection swap never lets the surface flicker; while
+ * the last layer fades out the surface fades with it.
+ */
+private fun shellSurfaceAlpha(vararg layers: ShellLayerMotion): Float =
+    if (layers.any { it.active }) 1f else layers.maxOf { it.alpha }
 
 private val Placeable.size: IntSize
     get() = IntSize(width, height)

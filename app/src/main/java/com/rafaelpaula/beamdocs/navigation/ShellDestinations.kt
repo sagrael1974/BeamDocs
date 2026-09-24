@@ -50,12 +50,9 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
     val onTrustedExternalActivityStarted = graph.callbacks.onTrustedExternalActivityStarted
 
     composable(Routes.SETTINGS) {
-        UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
+        TopLevelDestination(shellPadding) {
             SettingsRoute(
-                chrome = SettingsRouteChrome(
-                    bottomShellHeight = bottomShellHeight,
-                    snackbarHostState = snackbarHostState
-                ),
+                chrome = SettingsRouteChrome(snackbarHostState = snackbarHostState),
                 onNavigateToPrivacy = {
                     navController.navigate(Routes.SETTINGS_PRIVACY) {
                         launchSingleTop = true

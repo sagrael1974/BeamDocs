@@ -135,7 +135,13 @@ Current product decisions:
   shell; the older entries stay the implemented baseline until stages 1-2
   land. Stage 1 landed 2026-09-24: the Start header is the inner Scaffold
   `topBar` (`HomeTopBar`), the pinned pill, its placeholder and the top fade
-  are gone. Cards stay unchanged in this scope; a lighter-card vs card-less list
+  are gone. Stage 2 landed 2026-09-24 (device QA pending): every shell consumer
+  ends above the measured slot (`TopLevelDestination`, which also consumes the
+  shell padding as insets), lists keep only the 24 dp end gap, the bottom fade
+  and `BeamEdgeFade` are gone, the slot paints one `palette.surface` band only
+  while a layer is on screen, tabs carry the indicator around the icon, and the
+  shell snackbar clears the layer on screen. Full-screen search keeps the slot
+  height (no list jump on close) and paints no band. Cards stay unchanged in this scope; a lighter-card vs card-less list
   comparison is a later decision for Rafael. Plan, stage status and the
   Scaffold/insets strategy: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`.
 - **2026-09-06 design-consistency target, pending implementation:** the shell

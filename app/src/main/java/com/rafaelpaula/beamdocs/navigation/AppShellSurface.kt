@@ -4,16 +4,24 @@ import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +64,8 @@ internal fun AppShellSurface(
     appLockViewModel: AppLockViewModel
 ) {
     val layout = state.layout
+    val snackbarAnchor = remember { BottomShellSnackbarAnchor() }
+    val scaffoldAlpha = if (layout.hideAppScaffoldForScanFlow) 0f else 1f
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -63,19 +73,15 @@ internal fun AppShellSurface(
     ) {
         if (layout.renderAppScaffold) {
             Scaffold(
-                modifier = Modifier.alpha(if (layout.hideAppScaffoldForScanFlow) 0f else 1f),
+                modifier = Modifier.alpha(scaffoldAlpha),
                 bottomBar = {
                     if (layout.renderBottomShellSlot) {
                         AppShellBottomBar(
                             state = state,
                             navController = navController,
-                            launchers = launchers
+                            launchers = launchers,
+                            snackbarAnchor = snackbarAnchor
                         )
-                    }
-                },
-                snackbarHost = {
-                    if (layout.renderShellSnackbarHost) {
-                        BeamSnackbarHost(snackbarHostState)
                     }
                 },
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -89,6 +95,13 @@ internal fun AppShellSurface(
                     snackbarHostState = snackbarHostState,
                     launchers = launchers,
                     appLockViewModel = appLockViewModel
+                )
+            }
+            if (layout.renderShellSnackbarHost) {
+                ShellSnackbarHost(
+                    hostState = snackbarHostState,
+                    anchor = snackbarAnchor,
+                    modifier = Modifier.alpha(scaffoldAlpha)
                 )
             }
             if (
@@ -109,11 +122,35 @@ internal fun AppShellSurface(
     }
 }
 
+/**
+ * The shell's one snackbar host. It sits above the bottom-shell layer that is on screen - the
+ * navigation, the shorter selection bar, or during a swap the higher of the two - and above the
+ * navigation bar or the keyboard when no layer is, never above the empty stable reserve.
+ */
+@Composable
+private fun BoxScope.ShellSnackbarHost(
+    hostState: SnackbarHostState,
+    anchor: BottomShellSnackbarAnchor,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val shellClearance = with(density) { anchor.clearancePx.toDp() }
+    BeamSnackbarHost(
+        hostState = hostState,
+        modifier = modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = maxOf(keyboard, navigationBar + shellClearance))
+    )
+}
+
 @Composable
 private fun AppShellBottomBar(
     state: AppShellSurfaceState,
     navController: NavHostController,
-    launchers: ScanFlowLaunchers
+    launchers: ScanFlowLaunchers,
+    snackbarAnchor: BottomShellSnackbarAnchor
 ) {
     val shell = state.shell
     val layout = state.layout
@@ -152,6 +189,7 @@ private fun AppShellBottomBar(
             onImportPdfClick = launchers.startImport
         ),
         importMenuDismissKey = currentRoute to state.documentAcquisitionInProgress,
+        snackbarAnchor = snackbarAnchor,
         modifier = Modifier
             .then(
                 if (layout.bottomShellSlotEnabled) Modifier else Modifier.clearAndSetSemantics { }

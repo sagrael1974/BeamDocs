@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -26,14 +25,9 @@ import com.rafaelpaula.beamdocs.paywall.PaywallSource
  * `:app`. Snackbar text is resolved with `stringResource` in composition rather than through an Android
  * context, so an event only ever carries a resource id across the boundary.
  */
-/** What the root Settings route takes from the app shell it scrolls under. */
+/** What the root Settings route takes from the app shell above whose bottom it ends. */
 data class SettingsRouteChrome(
-    /** Measured height of the floating bottom shell the Settings list scrolls under. */
-    val bottomShellHeight: Dp,
-    /**
-     * The shell's snackbar host. The shell draws it above the bottom shell and its edge fade, where a
-     * host inside the Settings list would sit under the fade.
-     */
+    /** The shell's snackbar host, drawn above whichever bottom-shell layer is on screen. */
     val snackbarHostState: SnackbarHostState
 )
 
@@ -125,7 +119,6 @@ fun SettingsRoute(
                 versionCode = viewModel.appVersion.versionCode,
             ),
         ),
-        bottomShellHeight = chrome.bottomShellHeight,
         platform = platform
     )
 }

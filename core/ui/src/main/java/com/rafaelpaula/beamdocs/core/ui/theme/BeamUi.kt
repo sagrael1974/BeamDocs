@@ -23,7 +23,6 @@ object BeamRadius {
     val md = 12.dp
     val lg = 16.dp
     val bottomShell = 18.dp
-    val bottomShellInner = 12.dp
     val xl = 20.dp
     val sheet = 24.dp
     val pill = 999.dp
@@ -741,7 +740,6 @@ object BeamUi {
     val bottomNavSlotHeight = bottomNavShellHeight - space10
     val bottomNavLargeTextSlotHeight = bottomNavLargeTextShellHeight - space10
     val bottomNavShellRadius = BeamRadius.bottomShell
-    val bottomNavNestedCornerRadius = BeamRadius.bottomShellInner
     val bottomNavItemHeight = 50.dp
     val bottomNavSelectedItemWidth = 64.dp
     val bottomNavSelectedItemHeight = 44.dp
@@ -751,22 +749,12 @@ object BeamUi {
     val bottomNavIconSize = iconLg
     val bottomNavScanActionHeight = minTouchTarget
     val bottomNavScanIconSize = iconLg
+
+    /**
+     * End-of-list breathing space above the bottom shell. The destination already ends above the
+     * measured slot, so this is the whole gap: the shell height is never added to it.
+     */
     val topLevelBottomShellListPadding = space24
-
-    /**
-     * How far above the top of the floating bottom shell the edge fade starts. It never exceeds
-     * [topLevelBottomShellListPadding], so a list scrolled to its end keeps its last item clear of it.
-     */
-    val topLevelBottomShellFadeAbove = space24
-
-    /**
-     * End padding for content that scrolls under the floating bottom shell. The shell height is
-     * measured by the host with the navigation-bar inset already inside it, so the inset is never
-     * added twice and no font-scale estimate is needed; the gap lets the last card, its menu and
-     * any trailing action scroll fully clear of Scan.
-     */
-    fun topLevelContentBottomPadding(bottomShellHeight: Dp): Dp =
-        bottomShellHeight + topLevelBottomShellListPadding
 
     object Preview {
         val documentDetailHeight = 340.dp
