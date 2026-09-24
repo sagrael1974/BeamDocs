@@ -567,6 +567,20 @@ Current product decisions:
   valid canonical PDF path under the allowed FileProvider roots and a read-only
   share grant; prepared share state is cleared when Detail backgrounds or
   disposes for App Lock/background safety.
+- Shared PDFs carry the document list title as their file name (2026-09-24,
+  `codex/share-display-name` S1-S4): `qa-a` reaches the recipient as
+  `qa-a.pdf`, also for Smart Naming titles, and the name survives a BeamDocs
+  process restart for 10 minutes. `DocumentDisplayNameResolver` in
+  `:domain:documents` decides the title for the list and for every share
+  mapper; `PdfExportFileNamePolicy` in `:core:storage` turns it into the file
+  name (trim, strip repeated `.pdf`/`.bdpdf`, sanitize, one `.pdf`, 120 UTF-16
+  units, fallback `Scan.pdf`, no signed suffix, no numbering). Share, bulk
+  share, open-with and print all take their URI from
+  `ShareManager.createPreparedShare`; a reused prepared share keeps its token,
+  and the cache is invalidated by a title change or name expiry. The print job
+  name and App Lock clearing are unchanged. Physical cache file names and PDF
+  bytes are unchanged. Security contract: `BeamDocs_Security_Privacy_Architecture.md`
+  (Export And Share Boundary). Device and WhatsApp QA is S5.
 - Startup/preview/share performance Stage 1 from 2026-06-18 is implemented as
   a low-risk architecture cleanup. `ShareManager` is a Hilt singleton resolved
   through a shared UI helper instead of being manually created in composables,

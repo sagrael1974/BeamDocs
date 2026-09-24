@@ -4,9 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -29,6 +33,8 @@ class ShareManagerTest {
     private lateinit var externalFilesDir: File
     private lateinit var shareManager: ShareManager
     private var nowMillis: Long = 1_000L
+    private lateinit var nameStore: RecordingShareDisplayNameStore
+    private val uriText = java.util.IdentityHashMap<Uri, String>()
 
     @Before
     fun setUp() {
@@ -42,6 +48,7 @@ class ShareManagerTest {
             on { cacheDir }.thenReturn(this@ShareManagerTest.cacheDir)
         }
         whenever(context.getExternalFilesDir(null)).thenReturn(externalFilesDir)
+        nameStore = RecordingShareDisplayNameStore(now = { nowMillis })
         shareManager = newShareManager(PlaintextTestDocumentStore)
     }
 
@@ -331,6 +338,250 @@ class ShareManagerTest {
         }
     }
 
+    @Test
+    fun `share sends a token uri whose published name is the list title`() = runTest {
+        val source = secureSource()
+        var streamUri: Uri? = null
+        val manager = newShareManager(
+            store = CountingDocumentStore(cacheDir = cacheDir, secure = true),
+            sendIntentFactory = { _, uri, _, _ ->
+                streamUri = uri
+                mock()
+            }
+        )
+
+        assertNotNull(manager.buildShareIntent(document(source, displayName = "qa-a"), awaitPrepared = true))
+
+        assertEquals(listOf("qa-a.pdf"), nameStore.publishedNames)
+        val sent = uriText.getValue(requireNotNull(streamUri))
+        assertTrue(sent, sent.endsWith("?bdn=${nameStore.publishedTokens.single()}"))
+        assertFalse(sent, sent.contains("qa-a"))
+    }
+
+    @Test
+    fun `a reused prepared share keeps its token`() = runTest {
+        val source = secureSource()
+        val sentUris = mutableListOf<Uri>()
+        val manager = newShareManager(
+            store = CountingDocumentStore(cacheDir = cacheDir, secure = true),
+            sendIntentFactory = { _, uri, _, _ ->
+                sentUris += uri
+                mock()
+            }
+        )
+
+        assertTrue(manager.prepareShare(document(source)) is SharePreparationState.Ready)
+        manager.buildShareIntent(document(source), awaitPrepared = true)
+        manager.buildShareIntent(document(source), awaitPrepared = false)
+
+        assertEquals(1, nameStore.publishedTokens.size)
+        assertEquals(2, sentUris.size)
+        assertTrue(sentUris[0] === sentUris[1])
+        assertTrue(nameStore.discardedTokens.isEmpty())
+    }
+
+    @Test
+    fun `a title change publishes a new token and leaves the earlier one live`() = runTest {
+        val source = secureSource()
+        val manager = newShareManager(CountingDocumentStore(cacheDir = cacheDir, secure = true))
+
+        assertNotNull(manager.buildShareIntent(document(source, displayName = "Umowa"), awaitPrepared = true))
+        assertNotNull(manager.buildShareIntent(document(source, displayName = "Umowa 2"), awaitPrepared = true))
+
+        assertEquals(listOf("Umowa.pdf", "Umowa 2.pdf"), nameStore.publishedNames)
+        assertEquals(nameStore.publishedTokens.toSet(), nameStore.liveTokens)
+    }
+
+    @Test
+    fun `a prepared share whose name expired is prepared again`() = runTest {
+        val source = secureSource()
+        val store = CountingDocumentStore(cacheDir = cacheDir, secure = true)
+        val manager = newShareManager(store)
+        nameStore.ttlMillis = 30_000L
+
+        assertTrue(manager.prepareShare(document(source)) is SharePreparationState.Ready)
+        nowMillis += 30_000L
+        assertNotNull(manager.buildShareIntent(document(source), awaitPrepared = true))
+
+        assertEquals(2, nameStore.publishedTokens.size)
+        assertEquals(2, store.copyCount.get())
+    }
+
+    @Test
+    fun `an unavailable name store opens no share sheet`() = runTest {
+        val source = secureSource()
+        var sendCalls = 0
+        val manager = newShareManager(
+            store = CountingDocumentStore(cacheDir = cacheDir, secure = true),
+            sendIntentFactory = { _, _, _, _ ->
+                sendCalls += 1
+                mock()
+            }
+        )
+        nameStore.failPublishAt = 1
+
+        assertTrue(manager.prepareShare(document(source)) is SharePreparationState.Failed)
+        nameStore.failPublishAt = 2
+        assertNull(manager.buildShareIntent(document(source), awaitPrepared = false))
+        assertEquals(0, sendCalls)
+        assertTrue(nameStore.liveTokens.isEmpty())
+    }
+
+    @Test
+    fun `bulk share sends one read-only token uri per document`() = runTest {
+        val sources = listOf(secureSource("a"), secureSource("b"))
+        var sent: List<Uri> = emptyList()
+        var grantFlags = 0
+        val manager = newShareManager(
+            store = CountingDocumentStore(cacheDir = cacheDir, secure = true),
+            bulkShareIntentFactory = { uris, flags ->
+                sent = uris.toList()
+                grantFlags = flags
+                mock()
+            }
+        )
+
+        assertNotNull(
+            manager.buildBulkShareIntentAsync(
+                listOf(document(sources[0], displayName = "Faktura"), document(sources[1], displayName = "Umowa"))
+            )
+        )
+
+        assertEquals(listOf("Faktura.pdf", "Umowa.pdf"), nameStore.publishedNames)
+        assertEquals(
+            nameStore.publishedTokens,
+            sent.map { uriText.getValue(it).substringAfter("?bdn=") }
+        )
+        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, grantFlags)
+        assertTrue(nameStore.discardedTokens.isEmpty())
+    }
+
+    @Test
+    fun `bulk share rolls back its own names when the third name fails`() = runTest {
+        val earlier = secureSource("earlier")
+        val sources = listOf(secureSource("a"), secureSource("b"), secureSource("c"))
+        var bulkCalls = 0
+        val store = CountingDocumentStore(cacheDir = cacheDir, secure = true)
+        val manager = newShareManager(
+            store = store,
+            bulkShareIntentFactory = { _, _ ->
+                bulkCalls += 1
+                mock()
+            }
+        )
+        assertNotNull(manager.buildShareIntent(document(earlier), awaitPrepared = true))
+        val earlierToken = nameStore.publishedTokens.single()
+        nameStore.failPublishAt = 4
+
+        assertNull(manager.buildBulkShareIntentAsync(sources.map { document(it) }))
+
+        assertEquals(0, bulkCalls)
+        assertEquals(nameStore.publishedTokens.drop(1), nameStore.discardedTokens)
+        assertEquals(setOf(earlierToken), nameStore.liveTokens)
+        assertTrue(File(cacheDir, "SecureDocumentRead/earlier-1.pdf").exists())
+        sources.forEachIndexed { index, source ->
+            assertTrue(File(cacheDir, "SecureDocumentRead/${source.nameWithoutExtension}-${index + 2}.pdf").exists())
+        }
+    }
+
+    @Test
+    fun `cancelled bulk share discards its names and rethrows`() = runTest {
+        val sources = listOf(secureSource("a"), secureSource("b"), secureSource("c"))
+        var bulkCalls = 0
+        val manager = newShareManager(
+            store = CountingDocumentStore(cacheDir = cacheDir, secure = true),
+            bulkShareIntentFactory = { _, _ ->
+                bulkCalls += 1
+                mock()
+            }
+        )
+        val bulk = async(start = CoroutineStart.LAZY) { manager.buildBulkShareIntentAsync(sources.map { document(it) }) }
+        nameStore.onPublish = { if (nameStore.publishedNames.size == 1) bulk.cancel() }
+
+        bulk.start()
+        val thrown = runCatching { bulk.await() }.exceptionOrNull()
+
+        assertTrue(thrown is CancellationException)
+        assertEquals(0, bulkCalls)
+        assertEquals(2, nameStore.publishedTokens.size)
+        assertEquals(nameStore.publishedTokens, nameStore.discardedTokens)
+        assertTrue(nameStore.liveTokens.isEmpty())
+    }
+
+    @Test
+    fun `open-with discards its name when the intent cannot be built and print keeps it`() = runTest {
+        val source = secureSource()
+        val manager = newShareManager(
+            store = CountingDocumentStore(cacheDir = cacheDir, secure = true),
+            viewIntentFactory = { _, _ -> error("no viewer intent") }
+        )
+
+        assertNull(manager.buildViewIntentAsync(document(source)))
+        assertNotNull(manager.buildPrintAdapterAsync(document(source), "Scan"))
+
+        assertEquals(listOf(nameStore.publishedTokens.first()), nameStore.discardedTokens)
+        assertEquals(setOf(nameStore.publishedTokens.last()), nameStore.liveTokens)
+    }
+
+    @Test
+    fun `open-with returns null when preparing the copy throws`() = runTest {
+        val manager = newShareManager(
+            object : CountingDocumentStore(cacheDir = cacheDir, secure = true) {
+                override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? =
+                    error("copy failed")
+            }
+        )
+
+        assertNull(manager.buildViewIntentAsync(document(secureSource())))
+        assertTrue(nameStore.publishedNames.isEmpty())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `clearing a preparation that is still running discards its name`() = runTest {
+        val source = secureSource()
+        lateinit var manager: ShareManager
+        manager = newShareManager(
+            object : CountingDocumentStore(cacheDir = cacheDir, secure = true) {
+                override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? =
+                    super.createShareablePdfCopy(pdfPath, purpose).also { manager.clearPreparedShare() }
+            },
+            dispatcher = StandardTestDispatcher(testScheduler)
+        )
+
+        val state = async { manager.prepareShare(document(source)) }
+        runCurrent()
+
+        assertTrue(state.await() is SharePreparationState.Failed)
+        assertEquals(1, nameStore.publishedTokens.size)
+        assertEquals(nameStore.publishedTokens, nameStore.discardedTokens)
+        assertTrue(nameStore.liveTokens.isEmpty())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a cancelled caller of prepareShare is cancelled instead of failed`() = runTest {
+        val source = secureSource()
+        val manager = newShareManager(
+            CountingDocumentStore(cacheDir = cacheDir, secure = true),
+            dispatcher = StandardTestDispatcher(testScheduler)
+        )
+        var returned: SharePreparationState? = null
+
+        val caller = launch(UnconfinedTestDispatcher(testScheduler)) { returned = manager.prepareShare(document(source)) }
+        caller.cancel()
+        runCurrent()
+
+        assertNull(returned)
+        assertTrue(caller.isCancelled)
+    }
+
+    private fun secureSource(name: String = "scan"): File =
+        File(filesDir, "SecureDocuments/$name.bdpdf").also {
+            it.parentFile?.mkdirs()
+            it.writeText("encrypted-$name")
+        }
+
     private fun document(file: File, displayName: String = file.nameWithoutExtension): ShareableDocument =
         ShareableDocument(
             id = 42L,
@@ -368,11 +619,18 @@ class ShareManagerTest {
             documentStore = store,
             ioDispatcher = dispatcher,
             clock = { nowMillis },
-            contentUriFactory = { mock<Uri>() },
+            shareUriFactory = PreparedShareUriFactory(
+                nameStore = nameStore,
+                baseUriFactory = { file -> uri("content://com.rafaelpaula.beamdocs.provider/secure_document_read/${file.name}") },
+                parseUri = ::uri
+            ),
             sendIntentFactory = sendIntentFactory,
             bulkShareIntentFactory = bulkShareIntentFactory,
             viewIntentFactory = viewIntentFactory
         )
+
+    private fun uri(text: String): Uri =
+        mock<Uri> { on { toString() }.thenReturn(text) }.also { uriText[it] = text }
 
     private object PlaintextTestDocumentStore : SecureDocumentStore {
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null

@@ -15,7 +15,8 @@ import java.io.File
  */
 internal class PreparedShareUriFactory(
     private val nameStore: ShareDisplayNameStore,
-    private val baseUriFactory: (File) -> Uri?
+    private val baseUriFactory: (File) -> Uri?,
+    private val parseUri: (String) -> Uri = Uri::parse
 ) {
     constructor(context: Context, nameStore: ShareDisplayNameStore) : this(
         nameStore = nameStore,
@@ -31,7 +32,7 @@ internal class PreparedShareUriFactory(
         return when (val published = nameStore.publish(recipientName, baseUri)) {
             is ShareDisplayNamePublishResult.Published -> PreparedShareUriResult.Created(
                 PreparedShareUri(
-                    uri = Uri.parse("$baseUri?${BeamDocsFileProvider.TOKEN_PARAMETER}=${published.token}"),
+                    uri = parseUri("$baseUri?${BeamDocsFileProvider.TOKEN_PARAMETER}=${published.token}"),
                     token = published.token,
                     expiresAtMillis = published.expiresAtMillis
                 )

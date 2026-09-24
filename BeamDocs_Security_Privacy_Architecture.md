@@ -345,6 +345,21 @@ Out of scope unless explicitly approved:
   the canonical path is under a narrow configured FileProvider root. If a safe
   fingerprint or canonical-root validation is unavailable, fall back to
   on-demand materialization or fail closed.
+- Recipient file names (2026-09-24): the manifest registers
+  `BeamDocsFileProvider`, a `FileProvider` subclass with the same authority,
+  roots, `exported="false"`, per-intent read grants and no separate process.
+  It changes only `_display_name`. The share URI carries a random 128-bit
+  token in the `bdn` query parameter, never the title; the name lives in
+  `cacheDir/ShareDisplayNames`, outside every FileProvider root, encrypted with
+  `DocumentEnvelopeCipher` for exactly 10 minutes and bound to the SHA-256 of
+  the base URI. A missing, expired, mismatched or unreadable entry yields
+  `Scan.pdf`, never the opaque cache file name. `ShareManager` fails closed
+  when a name cannot be published: no Intent, no share sheet. A bulk share or
+  cancelled hand-off discards only the tokens that operation published;
+  shared PDFs and earlier tokens stay. The sensitive-cache cleaner does not
+  delete published names; the store's own sweep and TTL do. Clearing app
+  cache, losing the Keystore key or deleting the PDF is outside the
+  guarantee.
 
 ### Backup And Restore Boundary
 
