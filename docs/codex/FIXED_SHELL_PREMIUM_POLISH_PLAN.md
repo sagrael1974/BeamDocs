@@ -1,0 +1,319 @@
+# BeamDocs: stałe paski i dopracowanie listy dokumentów
+
+Data: 2026-09-24. Plan do przekazania innej AI.
+Baseline analizy: `main`, commit `b51ede37`; drzewo robocze było czyste.
+Status: wyłącznie plan; żaden etap implementacji ani device QA nie został wykonany.
+
+## 1. Cel i zakres decyzji
+
+Rafael porównał Start BeamDocs w jasnym i ciemnym motywie z Lumą.
+Docelowo ekran ma stabilną ramę: stały górny pasek, stałą dolną nawigację
+i przewijaną zawartość między nimi. Bez gradientów wygaszających listę,
+bez dokumentów przechodzących pod górnymi akcjami lub dolnymi zakładkami.
+Efekt premium ma wynikać z hierarchii, proporcji i spokojnej kompozycji.
+
+Uzgodniony pierwszy zakres:
+- stały nagłówek Start z obecnym wordmarkiem, importem i wyszukiwaniem;
+- dolna nawigacja na pełnej szerokości, bez zewnętrznej pływającej kapsuły;
+- wszystkie cztery etykiety: Start, Foldery, Ulubione, Ustawienia;
+- tonalne zaznaczenie tylko pod ikoną aktywnej zakładki; aktywny tekst i ikona
+  korzystają z istniejącego koloru akcji/wyboru;
+- osobna akcja Skanuj, nigdy piąta zakładka;
+- najpierw zachowanie obecnych kart, tytułów, miniatur i metadanych.
+
+Drugi zakres to porównanie wizualne: lżejsze karty, wariant bez kart,
+rytm grup dat i subtelniejsze powierzchnie light/dark. Lista bez kart NIE
+została wybrana jako ostateczne rozwiązanie. Przygotować porównanie i dopiero
+po wyborze Rafaela wdrożyć jeden wariant we wspólnym komponencie.
+
+Ten dokument jest planem wykonania, nie informacją o wdrożonym zachowaniu.
+Przed pierwszym kodem promować uzgodniony cel stałych pasków do dokumentów
+właścicielskich z datą i jawnym `supersedes`. Nie traktować historycznych
+reguł pływającego shellu jako powodu do przywrócenia gradientów.
+
+## 2. Kontekst obowiązkowy dla wykonawcy
+
+Przeczytać AGENTS.md, AI_LESSONS.md, BeamDocs_Project_Memory.md,
+BeamDocs_Development_Rules.md, BeamDocs_UI_System.md i odpowiednie sekcje
+BeamDocs_App_Flow.md. Dalej: docs/codex/ANALYSIS_AND_PLANNING.md,
+COMMANDS.md, ACCEPTANCE_CRITERIA.md i REVIEW_CHECKLIST.md.
+Zastosować android-ui-ux-pro; przy opracowaniu wariantów zastosować właściwy
+skill projektowy zgodnie z AGENTS.md. Ten plan nie zastępuje tych reguł.
+
+Ważne zastępowane kontrakty:
+- UI System: dolny fade z 2026-09-15/18 i górny fade z 2026-09-23;
+- UI System: pływająca kapsuła nawigacji i zaznaczenie całej zakładki;
+- App Flow: przewijanie nagłówka Start i osobna przypięta kapsuła akcji.
+Zachować ostatnią poprawę czytelności kart z 2026-09-23: tytuł 16/22 sp,
+metadane 13/18 sp, statusy 12/16 sp, miniatura 64 dp, neutralne Bez folderu.
+Nie zmniejszać tekstu w celu odzyskania miejsca.
+
+## 3. Mapa istniejącej implementacji
+
+Ścieżki poniżej są względem katalogu repozytorium.
+
+| Obszar | Pliki i odpowiedzialność |
+| --- | --- |
+| Host aplikacji | `app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellSurface.kt`: Scaffold, bottomBar, shellPadding, host snackbarów, istniejące blokady |
+| Obszar treści | `app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppDestinations.kt`: `TopLevelDestination`, `UnderBottomShellDestination`; drugi ignoruje dolny padding jako granicę viewportu i rysuje fade |
+| Konsumenci hosta | `DocumentListDestinations.kt`, `ShellDestinations.kt` w tym samym pakiecie; wyszukać wszystkich wywołujących przed zmianą |
+| Stabilny dolny slot | `BottomShellSlot.kt`: pomiar nawigacji i bulk actions, zamiana warstw bez skoku wysokości, accessibility i insets |
+| Nawigacja i Scan | `AppShellComponents.kt`: `BeamDocsBottomNavigation`, `BottomNavPill`, `BeamDocsBottomNavigationItem`, akcja skanowania i menu importu |
+| Widoczność | `BottomShellState.kt` oraz istniejące polityki `shouldShowEmbeddedScanAction` i `shouldEnableEmbeddedScanAction` |
+| Dolny fade | `BottomShellEdgeFade.kt` w pakiecie navigation |
+| Start | `feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/HomeDashboardSurfaces.kt`: obecnie LazyColumn i nakładana kapsuła w Box |
+| Nagłówek Start | `HomeTopBar.kt`, `HomeScrollActionPill.kt`, `HomeTopEdgeFade.kt`, `HomeDashboardListItems.kt` w powyższym katalogu |
+| Lista i odstępy | `RecentDocumentsSection.kt`, `HomeDashboardContent.kt`, `HomeDashboardBinding.kt` |
+| Wspólne karty | podkatalog `home/card/`: `HomeDocumentCard.kt`, `DocumentCardThumbnail.kt`, `DocumentCardMeta.kt`, `DocumentCardStatuses.kt`, `DocumentCardBinding.kt` |
+| Adaptacja nawigacji | `core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/layout/LabelledBarLayout.kt` |
+| Tokeny | `core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/BeamUi.kt`; właścicieli palety, powierzchni i `PremiumContentCard` odnaleźć przez rg |
+
+Zweryfikowane: HomeTopBar obecnie rezerwuje niewidoczne miejsce na akcje;
+rzeczywiste akcje rysuje HomeScrollActionPill. Nagłówek należy do LazyColumn.
+BottomShellSlot mierzy obie warstwy i zachowuje większą wysokość. Nie zastępować
+tego prostym warunkowym renderingiem, który powoduje skoki listy.
+
+Lista plików jest mapą właścicieli, nie poleceniem edycji każdego z nich.
+Przed edycją sprawdzić rozmiary. AppShellComponents zawiera wiele obowiązków;
+jeśli przekracza limity, najpierw wyodrębnić spójne komponenty, bez kopiowania
+polityk widoczności lub obsługi importu. Limity są w Development Rules.
+
+## 4. Docelowy kontrakt układu
+
+### Góra Start
+
+- Jedna instancja nagłówka poza LazyColumn, w normalnym layoucie.
+- Nieprzezroczyste tło istniejącego tokenu; brak gradientu, rozmycia i animacji
+  chowania nagłówka przy scrollu. Wordmark i akcje pozostają nieruchome.
+- Nagłówek obsługuje także aktualny stan zaznaczenia: licznik i wyczyszczenie.
+- Tylko podsumowanie przypomnień, nagłówek ostatnich dokumentów, daty i dokumenty
+  należą do przewijanej zawartości. Podsumowanie nie staje się drugim toolbar-em.
+- Usunąć placeholder akcji i overlay, jeśli nie mają innych konsumentów.
+- Zachować pełnoekranowe wyszukiwanie oraz jego zasięg, stan i Back.
+- Pusty Start zachowuje własne CTA i dotychczasową politykę akcji nagłówka;
+  nie dodawać tam automatycznie drugiego Skanuj lub importu.
+
+### Dół: proponowany konkretny układ do pierwszego wdrożenia
+
+- Jedna stała, pełnoszeroka nieprzezroczysta strefa shellu: obecny wiersz
+  Skanuj wyrównany do prawej, pod nim cztery zakładki, dalej inset systemowy.
+- Zachować aktualne tokeny wymiarów akcji i odstępów jako punkt startowy.
+  Nie robić ogromnego nowego docka ani centralnego piątego przycisku.
+- Tło wiersza Skanuj i nawigacji tworzy jedną spokojną powierzchnię; bez
+  zewnętrznego kapsułowego obrysu i bez cienia całego dolnego kontenera.
+- Skanuj nie zasłania dokumentów: viewport kończy się nad CAŁYM zmierzonym
+  slotem. To świadomy pierwszy wariant, którego koszt wysokości ocenić w QA.
+- Zachować obecną rezerwę slotu Skanuj tam, gdzie akcja jest ukryta (Ustawienia,
+  pierwszy pusty Start), żeby nie zmieniać istniejącego kontraktu wysokości tabów.
+  Ewentualne usunięcie pustej rezerwy to osobna decyzja po porównaniu.
+- Zaznaczenie mieści się wokół ikony. Etykieta jest poza kolorowym kontenerem;
+  cała zakładka nadal ma jeden obszar dotyku >=48 dp, Role.Tab i selected.
+- Zachować adaptację SingleRow/TwoRows/RowPerItem. Każdy wariant ma wszystkie
+  etykiety; w RowPerItem wskaźnik nadal obejmuje ikonę, nie pełny wiersz.
+- Nie wymieniać mechanicznie custom nav na Material NavigationBar, jeśli
+  spowoduje to utratę fallbacków dużego tekstu lub polityki shellu.
+- W trybie zaznaczania ten sam stabilny slot pokazuje istniejące bulk actions;
+  niewidoczne kontrolki nie przejmują dotyku ani fokusu.
+
+### Insets i zakres globalny
+
+- Jeden właściciel dolnego clearance: wysokość zmierzonego shellu z insetem.
+  Nie dodawać jej drugi raz w paddingu listy po zmniejszeniu viewportu.
+- Docelowo treść konsumentów wspólnego shellu kończy się nad nim, a fade znika.
+  Obsłużyć wszystkie wywołania UnderBottomShellDestination razem; ewentualną
+  zmianę nazwy helpera przeprowadzić atomowo we wszystkich konsumentach.
+- Oddzielić niewielki oddech końca listy od rezerwy miejsca na shell.
+- Pozostałe ekrany zachowują własne nagłówki. Nie narzucać logo Start Folderom
+  lub Ustawieniom. Zmiana ich dołu wynika wyłącznie ze wspólnego shellu.
+- Detail, PostScan, podpisywanie i inne fullscreen flows nie dostają nowego paska.
+- Pełnoekranowy search nadal ukrywa zwykły shell; zaznaczenie wyników nadal
+  korzysta ze swojej obecnej obsługi bulk actions. Bez pustego slotu po ukryciu.
+- Nie zmieniać status/navigation bar icon contrast, IME i edge-to-edge na ślepo:
+  ustalić obecnego właściciela insets i zweryfikować brak podwójnych marginesów.
+
+## 5. Etapy i punkty odbioru
+
+### Etap 0 — baseline i kontrakt
+
+1. Sprawdzić git status, aktualny commit i różnice względem baseline planu.
+2. Utworzyć roboczą gałąź codex; nie mieszać zmian użytkownika w tych samych plikach.
+3. Utrwalić syntetyczne dane: 0, 1 i wiele dokumentów, długie PL/DE nazwy,
+   podpisana kopia, ulubiony, termin dzisiaj i zaległy, folder i Bez folderu.
+4. Zrobić lokalne screenshoty przed zmianą przy tych samych rozmiarach,
+   font scale i pozycjach scrollu co późniejsze porównania. Nie commitować obrazów
+   prywatnych dokumentów ani kopiować danych z WhatsApp do fixture'ów.
+5. Dopisać datowane decyzje do UI System, Project Memory i odpowiedniego
+   fragmentu App Flow; jasno odróżnić target od wdrożonego baseline.
+
+Odbiór: znani konsumenci shellu, tabela stanów, baseline obrazów i jednoznaczne
+reguły supersedes. Weryfikacja dokumentacji: gate docs.
+
+### Etap 1 — stały nagłówek Start
+
+Pliki: HomeDashboardSurfaces, HomeDashboardListItems, HomeTopBar oraz helpery
+HomeScrollActionPill/HomeTopEdgeFade i ich bezpośrednie testy.
+
+Przenieść header poza listę, osadzić prawdziwe akcje w headerze, usunąć górny
+fade i duplikaty. Zachować LazyListState i stabilne klucze dokumentów; usunięcie
+elementu header zmienia indeksy, więc sprawdzić restoration i powrót z Detail.
+Nie zmieniać kart, dolnego shellu ani semantyki przypomnień.
+
+Odbiór: logo i akcje nieruchome na początku/środku/końcu listy; żaden tytuł
+nie przechodzi pod nimi; selection header i search działają; brak skoku po Back.
+Testy: HomeDashboardContentTest, nowy test instrumentalny granic header/lista;
+HomeTopEdgeFadeTest usunąć dopiero wraz z martwą implementacją.
+Pełny gate kotlin i porównanie screenshotów; osobny commit.
+
+### Etap 2 — stały dół i wskaźnik aktywnej zakładki
+
+Pliki: AppShellComponents, BottomShellSlot, AppDestinations, konsumenci hosta,
+BottomShellEdgeFade; AppShellSurface tylko jeśli konieczna zmiana integracji.
+Tokeny core:ui wyłącznie przy rzeczywistej potrzebie; polityki tras bez zmian.
+
+W jednym spójnym etapie: pełnoszeroka powierzchnia, mały wskaźnik pod ikoną,
+Scan we własnym wierszu, ograniczony viewport, usunięcie dolnego fade,
+usunięcie podwójnego clearance. To zależne zmiany, nie zostawiać stanu
+pośredniego z listą nadal pod nowym nieprzezroczystym panelem.
+
+Odbiór: pierwszy i ostatni dokument w pełni dostępne; stała geometria zakładek;
+brak skoku listy przy zaznaczaniu; brak przenikania treści i gradientu; menu
+importu zakotwiczone przy Scan; snackbar nad kontrolkami; brak shellu w Detail.
+Zweryfikować także Foldery, Ulubione, listy zagnieżdżone, Ustawienia i Reminders.
+
+Testy istniejące do aktualizacji: BottomNavigationInstrumentedTest,
+BottomShellSlotInstrumentedTest, BottomNavPillShapeTest,
+BottomShellEdgeFadeTest, BottomShellEdgeFadeInstrumentedTest.
+Testy starej geometrii zastąpić testami nowego kontraktu, nie tylko usunąć.
+Nowe asercje: viewport.bottom <= shell.top, niezmienny slot przy selection,
+komplet etykiet i poprawny selected w fallbackach, brak podwójnego insetu.
+Pełny gate kotlin oraz runtime QA; osobny commit.
+
+### Etap 3 — odbiór pierwszego zakresu
+
+Porównać ten sam zestaw danych i pozycje scrollu przed/po, light i dark.
+Pokazać Rafaelowi Start oraz regresyjne screeny pozostałych tabów.
+Obowiązkowo pokazać koszt wysokości wiersza Scan na niskim ekranie.
+Nie maskować problemu mniejszym fontem lub usunięciem etykiet.
+Zamknąć naprawy geometrii i dostępności przed zmianami kart.
+
+Odbiór: użytkownik może ocenić sam efekt stałych pasków; nie twierdzić, że
+premium zostało dowiedzione samym buildem. Brak device QA jawnie oznaczyć.
+
+### Etap 4 — porównanie wyglądu listy (decyzja projektowa)
+
+Przygotować dwa porównywalne warianty na tym samym nowym shellu:
+A. obecna struktura kart, bez resting shadow, subtelniejsze powierzchnie;
+B. wiersze na wspólnym tle, delikatny separator od początku kolumny tekstu.
+
+W obu zachować tytuły, miniatury 64 dp, metadane, overflow, badge terminów,
+signed copy, favorite marker i rozpoznawalne zaznaczenie. Ograniczyć odstępy
+grup dat za pomocą istniejącej skali; nie zmieniać grupowania i sortowania.
+Bez nowej palety, globalnego przyciemniania PDF lub automatycznego cropu.
+Pokazać obydwa motywy, długie tytuły i 200% tekst, nie tylko atrakcyjny happy path.
+
+Odbiór: wybór A/B przez Rafaela przed zmianą produkcyjnej prezentacji kart.
+Nie zostawiać produkcyjnego przełącznika wariantów, debug menu ani kopii
+komponentów tylko dla eksperymentu. Mockup nie jest dowodem poprawności Compose.
+
+### Etap 5 — wdrożenie wybranego wariantu i finalne QA
+
+Zmienić wspólnego właściciela zapisanych dokumentów, nie robić osobnych kart
+tylko dla Start. Wyszukać konsumentów PremiumContentCard, zanim zmiana jego
+powierzchni wpłynie na elementy inne niż dokumenty; preferować scoped tokeny.
+Sprawdzić listy Folderów, Ulubionych, search i Reminders z ich różnymi statusami.
+W razie B zachować klik/long-press, ripple, menu, selected i hit targety.
+Zaktualizować dokumentację wybranego wariantu, testy geometrii i granic.
+
+Weryfikacja: DocumentCardLargeTextInstrumentedTest,
+DocumentCardTitleWrapInstrumentedTest, DocumentCardMarkersInstrumentedTest,
+DocumentCardReminderMenuInstrumentedTest oraz odpowiednie testy unit kart.
+Pełny gate kotlin, lint i macierz QA poniżej. Osobny commit po weryfikacji.
+
+## 6. Macierz QA i komendy
+
+Sprawdzić light/dark; PL/DE/EN; font scale 100/150/200%; wąski telefon,
+telefon z baseline oraz krótki viewport/landscape. Display density jest
+osobną zmienną; nie wyciągać dp i font scale z rozmiaru JPEG.
+
+| Grupa | Obowiązkowe przypadki |
+| --- | --- |
+| Start | 0/1/wiele, góra/środek/dół listy, długie nazwy, statusy |
+| Nawigacja | cztery taby, ponowne tapnięcie Folderów, nested list i Back, zachowany wybór i scroll |
+| Zaznaczenie | long-press, zmiana liczby, clear, bulk sheet i Back, brak skoków i niewidzialnych hit targetów |
+| Search | otwarcie, wpisywanie/IME, brak wyników, selection wyników, zamknięcie i powrót do scrollu |
+| Scan/import | tap Scan uruchamia raz, long-press otwiera menu, import dopiero po wyborze, anulowanie/powrót, stan disabled |
+| Nakładki | overflow dokumentu i scrim, snackbar, powrót z Detail, reduced motion |
+| Insets | gesty i nawigacja 3-przyciskowa, ostatni wiersz, klawiatura, brak podwójnego paddingu |
+| Dostępność | TalkBack: jedna instancja akcji, etykiety, selected, kolejność fokusowania, cele >=48 dp |
+
+Każdy ukończony etap z kodem Android:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin
+git diff --check
+```
+
+Finalnie również:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode ui
+```
+
+Same :app:compileDebugKotlin ani tryb ui nie zastępują pełnego gate kotlin.
+Gate kompiluje androidTest, ale ich NIE uruchamia. Na dostępnym urządzeniu
+uruchomić wybrane testy instrumentalne, np. (dostosować listę istniejących klas):
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.rafaelpaula.beamdocs.navigation.BottomNavigationInstrumentedTest,com.rafaelpaula.beamdocs.navigation.BottomShellSlotInstrumentedTest" --console=plain
+.\gradlew.bat :feature:document:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.rafaelpaula.beamdocs.documents.ui.list.DocumentCardLargeTextInstrumentedTest,com.rafaelpaula.beamdocs.documents.ui.list.DocumentCardTitleWrapInstrumentedTest" --console=plain
+```
+
+Używać urządzenia testowego i syntetycznych dokumentów; bez resetowania danych
+użytkownika. QA obrazy pozostają poza commitem. Jeśli urządzenie lub gate są
+niedostępne, podać dokładny brak i nie oznaczać runtime QA jako zaliczonego.
+
+## 7. Granice i ryzyka
+
+Nie zmieniać tras, zapytań, modeli/DB, OCR, Smart Naming/Organization,
+terminów i powiadomień, billing/Pro, App Lock, podpisów, backup/restore,
+semantyki scan/import/save ani destrukcyjnych potwierdzeń. Nie dodawać SDK.
+Nie zmieniać localization keys i nazw zakładek. Zmieniany jest layout shellu,
+nie reguły nawigacji. Prywatne tytuły i obrazy nie trafiają do testów ani logów.
+
+Główne ryzyka: podwójny dolny padding; za niski viewport przy 200%; skok
+po usunięciu header item; ukryte warstwy blokujące dotyk; regresja search/IME;
+globalna zmiana palety przypadkiem dotykająca innych komponentów.
+Każde ma jawny przypadek QA powyżej. Nie dodawać drugiej polityki shellu.
+Po usunięciu fade wyszukać wszystkie użycia jego helperów i tokenów, także
+testy core:ui. Usuwać wyłącznie osierocone elementy, nie wspólny gradient
+używany w innych zaakceptowanych komponentach.
+
+Rollback przez revert commitów danego etapu; dla zależnych etapów w odwrotnej
+kolejności. Brak migracji danych. Nie resetować lub nadpisywać pracy użytkownika.
+Commity małe, jawne ścieżki w staging, kontrola diff --cached --stat.
+Zaproponować PR; nie merge'ować do main bez polecenia.
+
+## 8. Status i raport wykonawcy
+
+- [ ] 0: baseline, konsumenci i kontrakt właścicielski
+- [ ] 1: stały nagłówek Start
+- [ ] 2: stały dolny shell i wskaźnik zakładki
+- [ ] 3: odbiór z zachowaniem dotychczasowych kart
+- [ ] 4: porównanie A/B i wybór Rafaela
+- [ ] 5: wybrana prezentacja wspólnej listy i końcowe QA
+
+Przy każdym etapie dopisać commit, wykonane komendy, wyniki, ścieżkę do
+lokalnych materiałów QA i niezweryfikowane przypadki. Raport końcowy ma
+oddzielać: zaimplementowane, zweryfikowane na urządzeniu, oczekujące na decyzję.
+Nie raportować pełnego zakończenia po samym etapie 2.
+
+## 9. Wiadomość do wklejenia innej AI
+
+Przeczytaj `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md` i obowiązujące
+AGENTS.md. Wykonaj etapy 0–3: stały nagłówek Start, pełnoszeroki dolny shell,
+brak gradientów na granicach listy, wskaźnik tylko pod ikoną, osobne Skanuj.
+Zachowaj obecne karty i wszystkie reguły działania aplikacji. Nie kopiuj
+polityk nawigacji lub importu. Następnie przygotuj porównanie A/B z etapu 4;
+nie wybieraj samodzielnie listy bez kart. Każdy etap zweryfikuj pełnym gate
+kotlin i właściwym QA, commituj osobno, aktualizuj status planu. Braków
+weryfikacji nie ukrywaj. Nie merge'uj samodzielnie do main.
