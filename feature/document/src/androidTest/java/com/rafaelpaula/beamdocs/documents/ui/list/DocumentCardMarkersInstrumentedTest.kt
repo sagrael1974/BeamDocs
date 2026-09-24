@@ -114,15 +114,29 @@ class DocumentCardMarkersInstrumentedTest {
         assertCardHeightIsTheSharedMinimum()
     }
 
-    /** A name, metadata and status may grow beyond the minimum with the larger text roles. */
+    /**
+     * The 80 dp thumbnail holds a short name with a chip at the shared minimum; a two-line name,
+     * the folder line and a chip are taller, so the card grows and keeps its padding under the chip.
+     */
     @Test
-    fun aShortNameWithAChipGrowsToFitItsText() {
+    fun aTwoLineNameWithAChipGrowsToFitItsText() {
         composeRule.setContent {
-            CardScene(document = document(isFavorite = false, isSignedCopy = true))
+            Box(modifier = Modifier.width(CardWidth)) {
+                CardScene(
+                    document = document(isFavorite = false, isSignedCopy = true)
+                        .copy(displayName = LongName, listTitle = LongName)
+                )
+            }
         }
 
-        val bounds = composeRule.onNodeWithTag(CardTag).getUnclippedBoundsInRoot()
-        assertTrue(bounds.bottom - bounds.top > DocumentCardMetrics().outerMinHeight)
+        val card = composeRule.onNodeWithTag(CardTag).getUnclippedBoundsInRoot()
+        val chipTextBottom = signedCopy().getUnclippedBoundsInRoot().bottom
+        val minimum = DocumentCardMetrics().outerMinHeight
+        assertTrue("card is ${card.bottom - card.top}, not above $minimum", card.bottom - card.top > minimum)
+        assertTrue(
+            "chip text ends at $chipTextBottom, inside the padding of a card ending at ${card.bottom}",
+            chipTextBottom + DocumentCardMetrics().verticalPadding <= card.bottom
+        )
     }
 
     @Test
@@ -133,8 +147,12 @@ class DocumentCardMarkersInstrumentedTest {
         assertEquals("the name should take one line", 1, layout.lineCount)
         val nameTextBottom = name().getUnclippedBoundsInRoot().top + (layout.getLineBottom(0) * onePixel).dp
         val folder = composeRule.onNodeWithText(FolderName, useUnmergedTree = true).getUnclippedBoundsInRoot()
-        // The folder line is a documentMetadataItemMinHeight row whose text is centred in it.
-        val expectedFolderCentre = nameTextBottom + BeamUi.space4 + BeamUi.documentMetadataItemMinHeight / 2
+        // The folder line is a documentMetadataItemMinHeight row whose text is centred in it. Layout
+        // places the gap and the row height in whole pixels (4 dp and 20 dp are 10.5 and 52.5 px at
+        // 420 dpi), so the expectation rounds them the same way.
+        val expectedFolderCentre = nameTextBottom + with(composeRule.density) {
+            (BeamUi.space4.roundToPx() + BeamUi.documentMetadataItemMinHeight.roundToPx() / 2f).toDp()
+        }
         assertEquals(expectedFolderCentre.value, ((folder.top + folder.bottom) / 2).value, onePixel)
     }
 
@@ -168,9 +186,16 @@ class DocumentCardMarkersInstrumentedTest {
             }
         }
 
-        // The thumbnail is flush with the row start; only the end keeps the row padding.
-        val column = CardWidth - BeamUi.space12 - DocumentCardMetrics().stableThumbnailSize -
-            BeamUi.space12 - BeamUi.minTouchTarget
+        // The thumbnail is flush with the row start; only the end keeps the row padding. Layout places
+        // each padding, spacer and slot in whole pixels (12 dp is 31.5 px at 420 dpi), so the
+        // expectation subtracts them rounded the same way.
+        val column = with(composeRule.density) {
+            (
+                CardWidth.roundToPx() - BeamUi.space12.roundToPx() -
+                    DocumentCardMetrics().stableThumbnailSize.roundToPx() - BeamUi.space12.roundToPx() -
+                    BeamUi.minTouchTarget.roundToPx()
+                ).toDp()
+        }
         val nameBounds = composeRule.onNodeWithText(LongName, useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(column.value, (nameBounds.right - nameBounds.left).value, onePixel)
         star().assertIsDisplayed()
