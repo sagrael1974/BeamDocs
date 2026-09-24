@@ -347,9 +347,10 @@ Zaproponować PR; nie merge'ować do main bez polecenia.
 - [x] 0: baseline, konsumenci i kontrakt właścicielski (2026-09-24, sekcja 10)
 - [x] 1: stały nagłówek Start (2026-09-24, sekcja 11)
 - [x] 2: stały dolny shell i wskaźnik zakładki (2026-09-24, sekcja 12; QA urządzenia zaliczone)
-- [ ] 3: odbiór z zachowaniem dotychczasowych kart (pomiary 2026-09-24, sekcja 13; czeka na decyzje Rafaela)
+- [x] 3: odbiór z zachowaniem dotychczasowych kart (2026-09-24, sekcja 13)
 - [ ] 4: porównanie A/B i wybór Rafaela
 - [ ] 5: wybrana prezentacja wspólnej listy i końcowe QA
+- [ ] 6: zakładki jako NavigationRail w szerokim, niskim oknie (decyzja z etapu 3, sekcja 13)
 
 Przy każdym etapie dopisać commit, wykonane komendy, wyniki, ścieżkę do
 lokalnych materiałów QA i niezweryfikowane przypadki. Raport końcowy ma
@@ -623,7 +624,7 @@ SZUKAJ, IMPORT, TABY (z Reminders), DETAIL, JASNY i 200. Testy instrumentalne
 `:app` 18/18 (`BottomShellSlot`, `BottomNavTabs`, `BottomNavigation`). Do
 etapu 3: ostra krawędź listy pod nagłówkiem Startu wobec linii nad zakładkami.
 
-## 13. Wynik etapu 3 (2026-09-24) - pomiary, czeka na decyzję
+## 13. Wynik etapu 3 (2026-09-24)
 
 Build na A065 = `c10d1055` (instalacja 10:58; `356b159b` zmienia tylko test).
 Ta sama biblioteka i te same pozycje przewijania co baseline (sekcja 10).
@@ -691,3 +692,13 @@ tytułem i metadanymi 594 px / 226 dp. Baseline fs200 miał shell ok. 580 px /
 Niezweryfikowane: termin zaległy i długie nazwy PL (brak w bibliotece, a
 syntetyczne dokumenty wymieszałyby się z danymi Rafaela); nawigacja
 3-przyciskowa; TalkBack; landscape nagłówek mierzony szacunkowo.
+
+### Decyzja (Rafael, 2026-09-24)
+
+Landscape: wariant B. W szerokim, niskim oknie zakładki przechodzą do
+NavigationRail z boku, Skanuj do nagłówka raila; ta sama polityka tras i
+gating Skanuj. Osobny etap 6, po etapie 5; do tego czasu landscape bez zmian.
+Skanuj w spoczynku przy 200%: bez zmian, koszt pływającego Skanuj przyjęty
+w sekcji 12. Krawędź pod nagłówkiem: bez zmian w tym etapie, decyzja
+(zostawić / stała linia / linia po przewinięciu) pozostaje otwarta.
+Etap 3 zamknięty; następny krok: porównanie A/B kart (etap 4).
