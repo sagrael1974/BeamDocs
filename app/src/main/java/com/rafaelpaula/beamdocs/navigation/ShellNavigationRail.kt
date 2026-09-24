@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +27,8 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -85,15 +87,26 @@ internal fun ShellNavigationRail(
         fontScale = LocalDensity.current.fontScale
     ).isVeryLargeFontScale
     val labels = rememberRailLabelWidths(showScanLabel)
-    val navigation: @Composable (RailTabArrangement, Boolean) -> Unit = { arrangement, live ->
-        RailNavigationLayer(
-            arrangement = arrangement,
-            selectedDestination = selectedDestination,
-            onDestinationClick = onDestinationClick,
-            scan = scan,
-            showScanLabel = showScanLabel,
-            enabled = live
-        )
+    // Whether the stacked column is the one on screen; written by the measure pass below.
+    val stackedInUse = remember { mutableStateOf(true) }
+    val navigation: @Composable (RailTabArrangement) -> Unit = { arrangement ->
+        val inUse = arrangement == RailTabArrangement.Beside || stackedInUse.value
+        Box(
+            Modifier
+                .shellLayer(navigationLayer, ShellLayerAxis.Horizontal)
+                // A stacked column kept only to be measured is not placed and must not be heard.
+                .then(if (inUse) Modifier else Modifier.semantics { hideFromAccessibility() })
+                .verticalScroll(rememberScrollState())
+        ) {
+            RailNavigationLayer(
+                arrangement = arrangement,
+                selectedDestination = selectedDestination,
+                onDestinationClick = onDestinationClick,
+                scan = scan,
+                showScanLabel = showScanLabel,
+                enabled = navigationActive && inUse
+            )
+        }
     }
     SubcomposeLayout(
         modifier = modifier
@@ -112,26 +125,25 @@ internal fun ShellNavigationRail(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
     ) { constraints ->
         val available = constraints.maxHeight
-        // Measured once without scrolling, only to learn whether the column fits the height.
-        val stackedHeight = subcompose(RailSlot.Probe) {
-            Box(Modifier.clearAndSetSemantics { }) { navigation(RailTabArrangement.Stacked, false) }
-        }.first().measure(Constraints(maxWidth = labels.widthFor(RailTabArrangement.Stacked).roundToPx())).height
-        val arrangement = if (stackedHeight <= available) {
+        // The stacked column's natural height decides; only when it does not fit is the column
+        // with labels beside the icons composed at all.
+        val stacked = subcompose(RailTabArrangement.Stacked) { navigation(RailTabArrangement.Stacked) }.first()
+        val stackedWidth = labels.widthFor(RailTabArrangement.Stacked).roundToPx()
+        val arrangement = if (stacked.maxIntrinsicHeight(stackedWidth) <= available) {
             RailTabArrangement.Stacked
         } else {
             RailTabArrangement.Beside
         }
+        val stackedFits = arrangement == RailTabArrangement.Stacked
+        if (stackedInUse.value != stackedFits) stackedInUse.value = stackedFits
+        val navigationMeasurable = if (stackedFits) {
+            stacked
+        } else {
+            subcompose(RailTabArrangement.Beside) { navigation(RailTabArrangement.Beside) }.first()
+        }
         val width = labels.widthFor(arrangement).roundToPx().coerceAtMost(constraints.maxWidth)
         val layerConstraints = Constraints(minWidth = width, maxWidth = width, minHeight = 0, maxHeight = available)
-        val navigationPlaceable = subcompose(RailSlot.Navigation) {
-            Box(
-                Modifier
-                    .shellLayer(navigationLayer, ShellLayerAxis.Horizontal)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                navigation(arrangement, navigationActive)
-            }
-        }.first().measure(layerConstraints)
+        val navigationPlaceable = navigationMeasurable.measure(layerConstraints)
         val selectionPlaceable = subcompose(RailSlot.Selection) {
             BulkActionRail(
                 onMoveClick = selectionChrome?.onMove ?: {},
@@ -160,8 +172,6 @@ internal enum class RailTabArrangement {
 }
 
 private enum class RailSlot {
-    Probe,
-    Navigation,
     Selection
 }
 
@@ -214,7 +224,7 @@ private fun RailNavigationLayer(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = BeamUi.space4, vertical = BeamUi.space12),
+            .padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
     ) {
@@ -225,7 +235,8 @@ private fun RailNavigationLayer(
             showLabel = showScanLabel,
             importMenuDismissKey = scan.importMenuDismissKey
         )
-        Spacer(Modifier.height(BeamUi.space8))
+        // With the column's gaps, Scan stands 12 dp clear of the first tab.
+        Spacer(Modifier.height(BeamUi.space4))
         bottomDestinations.forEach { destination ->
             BeamDocsBottomNavigationItem(
                 destination = destination,
@@ -239,7 +250,10 @@ private fun RailNavigationLayer(
                 ),
                 visuals = visuals,
                 onClick = { onDestinationClick(destination.route) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                // The column's gaps separate the tabs, so a phone's landscape height holds all four
+                // under Scan at the standard text size; each tab stays taller than a touch target.
+                verticalPadding = Dp.Hairline
             )
         }
     }

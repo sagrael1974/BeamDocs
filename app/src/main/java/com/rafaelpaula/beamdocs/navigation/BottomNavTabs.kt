@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
 import com.rafaelpaula.beamdocs.core.ui.layout.beamLabelledBarLayoutFor
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
@@ -143,7 +144,8 @@ internal fun BeamDocsBottomNavigationItem(
     state: BottomNavItemState,
     visuals: BottomNavVisuals,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    verticalPadding: Dp = BeamUi.space4
 ) {
     val contentColor = if (state.selected) visuals.selectedContentColor else visuals.inactiveContentColor
     val indicatorColor by animateColorAsState(
@@ -161,7 +163,7 @@ internal fun BeamDocsBottomNavigationItem(
             enabled = state.enabled,
             role = Role.Tab
         )
-        .padding(horizontal = BeamUi.space4, vertical = BeamUi.space4)
+        .padding(horizontal = BeamUi.space4, vertical = verticalPadding)
     val indicator: @Composable () -> Unit = {
         BottomNavIndicator(
             destination = destination,

@@ -366,8 +366,7 @@ private fun ScanActionFace(
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(BeamRadius.md))
-                .then(frame.interaction)
-                .padding(BeamUi.space4),
+                .then(frame.interaction),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {

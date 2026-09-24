@@ -21,7 +21,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
@@ -59,8 +59,19 @@ class NavigationRailInstrumentedTest {
 
     private fun contentBounds(): DpRect = composeRule.onNodeWithTag(ContentTag).getUnclippedBoundsInRoot()
 
-    private fun tabBounds(label: Int): DpRect =
-        composeRule.onNodeWithText(string(label), useUnmergedTree = true).getUnclippedBoundsInRoot()
+    /**
+     * The tab label on screen. At very large text the rail also keeps its stacked column, unplaced
+     * and hidden, only to measure it, so a label can exist twice; only one is reachable.
+     */
+    private fun tabBounds(label: Int): DpRect {
+        val node = composeRule.onAllNodesWithText(string(label), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .single { it.isAccessible() }
+        return with(composeRule.density) {
+            val bounds = node.boundsInRoot
+            DpRect(bounds.left.toDp(), bounds.top.toDp(), bounds.right.toDp(), bounds.bottom.toDp())
+        }
+    }
 
     @Test
     fun theContentStartsBesideTheRail() {
@@ -81,7 +92,12 @@ class NavigationRailInstrumentedTest {
         assertEquals(1, composeRule.accessibleTabCount(selectedOnly = true))
         composeRule.onNodeWithContentDescription(string(CoreUiR.string.cd_scan_fab)).assertHasButtonRole()
         val scan = composeRule.onNodeWithContentDescription(string(CoreUiR.string.cd_scan_fab)).getUnclippedBoundsInRoot()
-        assertTrue("Scan $scan is not above the first tab", scan.bottom <= tabBounds(CoreUiR.string.bottom_nav_home).top)
+        val start = tabBounds(CoreUiR.string.bottom_nav_home)
+        assertTrue("Scan $scan is not above the first tab", scan.bottom <= start.top)
+        // At the standard text size a landscape phone holds the column: each label is centred
+        // under its icon, not moved beside it.
+        val rail = railBounds()
+        assertEquals(((rail.left + rail.right) / 2).value, ((start.left + start.right) / 2).value, 2f)
     }
 
     @Test
