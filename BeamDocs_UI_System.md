@@ -5,7 +5,8 @@
 Rafael's direction after comparing Start with Luma: a stable frame - fixed top
 bar, fixed full-width bottom navigation and scrolling content between them.
 Plan and stage status: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`
-(stage 0 done; stages 1-2 implement it). Until a stage lands, the older entries
+(stage 0 done; stage 1, the fixed Start header, landed 2026-09-24; stage 2
+implements the bottom). Until a stage lands, the older entries
 below remain the implemented baseline; they are no reason to restore a fade
 once it has been removed.
 

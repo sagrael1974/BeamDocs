@@ -3,27 +3,23 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
-import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
 
-/** No documents yet: header and the welcome hero; search opens as the full-screen overlay. */
+/** No documents yet: the welcome hero under the fixed Start header. */
 @Composable
 internal fun HomeEmptyDashboard(
-    data: HomeDashboardData,
-    search: InlineSearchBinding,
     callbacks: HomeDashboardCallbacks,
     importAction: DocumentsImportAction,
     layout: HomeDashboardLayout,
@@ -34,16 +30,11 @@ internal fun HomeEmptyDashboard(
             .fillMaxHeight()
             .padding(
                 start = layout.horizontalPadding,
+                top = BeamUi.space12,
                 end = layout.horizontalPadding,
                 bottom = layout.bottomContentPadding
-            ),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            )
     ) {
-        HomeTopBar(
-            onSearchClick = search.onOpen,
-            selectionCount = data.selectedIds.size,
-            onClearSelection = callbacks.onClearSelection
-        )
         AnimatedVisibility(
             visible = heroVisible,
             modifier = Modifier.weight(1f),
@@ -57,55 +48,26 @@ internal fun HomeEmptyDashboard(
         }
     }
 }
-/** All non-empty Home content shares one list so its header, reminder and cards scroll together. */
+
+/** The non-empty Start list under the fixed header: reminder summary, section heading and cards. */
 @Composable
 internal fun HomeDocumentsDashboard(
     data: HomeDashboardData,
-    search: InlineSearchBinding,
     callbacks: HomeDashboardCallbacks,
-    importAction: DocumentsImportAction,
     layout: HomeDashboardLayout,
     listState: LazyListState
 ) {
-    Box(modifier = Modifier.fillMaxHeight()) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxHeight()
-                .homeTopEdgeFade(listState, MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(
-                start = layout.horizontalPadding,
-                end = layout.horizontalPadding,
-                bottom = layout.bottomContentPadding
-            )
-        ) {
-            homeDashboardItems(
-                data = data,
-                search = search,
-                callbacks = callbacks,
-                importAction = importAction
-            )
-        }
-        HomeScrollActionPill(
-            visible = data.selectedIds.isEmpty(),
-            horizontalPadding = layout.horizontalPadding,
-            importAction = importAction,
-            onSearchClick = search.onOpen
+    LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .fillMaxHeight()
+            .testTag(DocumentListTestTags.List),
+        contentPadding = PaddingValues(
+            start = layout.horizontalPadding,
+            end = layout.horizontalPadding,
+            bottom = layout.bottomContentPadding
         )
+    ) {
+        homeDashboardItems(data = data, callbacks = callbacks)
     }
-}
-
-@Composable
-internal fun HomeDashboardTopBar(
-    data: HomeDashboardData,
-    search: InlineSearchBinding,
-    callbacks: HomeDashboardCallbacks,
-    importAction: DocumentsImportAction
-) {
-    HomeTopBar(
-        onSearchClick = search.onOpen,
-        selectionCount = data.selectedIds.size,
-        onClearSelection = callbacks.onClearSelection,
-        pinnedActions = homeHeaderActions(importAction, search.onOpen)
-    )
 }

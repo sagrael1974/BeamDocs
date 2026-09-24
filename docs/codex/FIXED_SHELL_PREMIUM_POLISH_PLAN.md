@@ -2,7 +2,7 @@
 
 Data: 2026-09-24. Plan do przekazania innej AI.
 Baseline analizy: `main`, commit `b51ede37`; drzewo robocze było czyste.
-Status: etap 0 wykonany 2026-09-24 (sekcja 10); etapy 1-5 bez implementacji i bez device QA.
+Status: etap 0 i etap 1 wykonane 2026-09-24 (sekcje 10-11); etapy 2-5 bez implementacji.
 
 ## 1. Cel i zakres decyzji
 
@@ -345,7 +345,7 @@ Zaproponować PR; nie merge'ować do main bez polecenia.
 ## 8. Status i raport wykonawcy
 
 - [x] 0: baseline, konsumenci i kontrakt właścicielski (2026-09-24, sekcja 10)
-- [ ] 1: stały nagłówek Start
+- [x] 1: stały nagłówek Start (2026-09-24, sekcja 11)
 - [ ] 2: stały dolny shell i wskaźnik zakładki
 - [ ] 3: odbiór z zachowaniem dotychczasowych kart
 - [ ] 4: porównanie A/B i wybór Rafaela
@@ -502,3 +502,35 @@ Cel:
 Ryzyko do sprawdzenia w etapie 1: przeniesienie nagłówka Start do `topBar`
 zmienia indeksy `LazyListState` (znika element nagłówka) - test powrotu po
 kluczu dokumentu z sekcji 5.
+
+## 11. Wynik etapu 1 (2026-09-24)
+
+Nagłówek Start (`HomeTopBar`: wordmark, Import/Szukaj, licznik zaznaczenia i
+wyczyść) jest `topBar` wewnętrznego Scaffolda `DocumentsScreen`, z
+`statusBarsPadding()` i stałym tłem `background`, bez stanu „scrolled”
+(bez cienia i zmiany koloru). Warunek wyboru nagłówka = dotychczasowy warunek
+Startu (`showHomeDashboard || showHomeEmptyWelcome || isHomeInlineSearchActive`).
+Pusty Start (0 dokumentów, także Success z samymi folderami/przypomnieniami)
+ma tylko Szukaj, jak dotąd. Lista zaczyna się od podsumowania przypomnień.
+
+Usunięte: `HomeScrollActionPill.kt`, `HomeTopEdgeFade.kt` + `HomeTopEdgeFadeTest`,
+`PinnedActionsPlaceholder`, token `BeamUi.topLevelTopEdgeFadeBelow` i jego
+asercja w `LightModePaletteContractTest`; parametr `search` z
+`HomeDashboardContent`/`HomeRootContent`. `BeamEdgeFade` zostaje (dolny fade,
+etap 2).
+
+Weryfikacja:
+- `codex_check.ps1 -Mode kotlin` zielony, `git diff --check` czysty.
+- Nowy `HomeStartHeaderInstrumentedTest` (5 testów, A065): nagłówek i Szukaj
+  nieruchome po przewinięciu, lista zaczyna się pod nagłówkiem, jedna kopia
+  Import/Szukaj; licznik/wyczyść w nagłówku po przewinięciu; restore stanu
+  wraca do tego samego dokumentu z tym samym offsetem (±1 px); restore bez
+  dokumentu-kotwicy pokazuje listę; zamknięcie search (2x Back: fokus, potem
+  zamknięcie) wraca do tej samej kotwicy. Razem z `HomeEmptyStateInstrumentedTest`
+  i `HomeReminderSummaryBarInstrumentedTest` zielone.
+- Zrzuty `qa-fixed-shell/stage1/start-{top,bottom}-dark-fs100.png`: w spoczynku
+  identyczne z baseline; po przewinięciu lista ucina się równo pod nagłówkiem.
+
+Niezweryfikowane: powrót z Detail na urządzeniu (test pokrywa mechanizm
+zapisu stanu, nie nawigację aplikacji), light, 200%, TalkBack. Twarda krawędź
+listy pod nagłówkiem (bez separatora) do oceny w etapie 3.

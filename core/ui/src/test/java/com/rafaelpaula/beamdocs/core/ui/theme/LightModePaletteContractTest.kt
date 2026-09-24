@@ -177,11 +177,6 @@ class LightModePaletteContractTest {
     }
 
     @Test
-    fun topEdgeFadeMatchesTheBottomShellFade() {
-        assertEquals(BeamUi.topLevelBottomShellFadeAbove, BeamUi.topLevelTopEdgeFadeBelow)
-    }
-
-    @Test
     fun darkSurfaceLadderStaysPerceptibleWithoutBorders() {
         val ladder = listOf(
             "background" to BackgroundDark,

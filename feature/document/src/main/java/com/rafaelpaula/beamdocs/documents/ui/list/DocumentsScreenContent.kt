@@ -128,7 +128,6 @@ private fun DocumentsEmptyContent(
                 reminderSummary = null
             ),
             selectedIds = selectedIds,
-            search = binding.homeSearchBinding(state),
             callbacks = binding.callbacks,
             importAction = binding.importAction,
             documentInteractionsEnabled = false
@@ -160,7 +159,6 @@ private fun DocumentsSuccessContent(
                 reminderSummary = success.reminderSummary
             ),
             selectedIds = selectedIds,
-            search = binding.homeSearchBinding(state),
             callbacks = binding.callbacks,
             importAction = binding.importAction,
             documentInteractionsEnabled = true

@@ -10,12 +10,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
-import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
 
 @Composable
 internal fun HomeDashboardContent(
     data: HomeDashboardData,
-    search: InlineSearchBinding,
     callbacks: HomeDashboardCallbacks,
     importAction: DocumentsImportAction,
     bottomContentPadding: Dp,
@@ -31,8 +29,6 @@ internal fun HomeDashboardContent(
         )
         when (homeContentStateFor(data.totalDocumentCount)) {
             HomeContentState.Empty -> HomeEmptyDashboard(
-                data = data,
-                search = search,
                 callbacks = callbacks,
                 importAction = importAction,
                 layout = layout,
@@ -41,9 +37,7 @@ internal fun HomeDashboardContent(
             HomeContentState.SingleDocument,
             HomeContentState.Populated -> HomeDocumentsDashboard(
                 data = data,
-                search = search,
                 callbacks = callbacks,
-                importAction = importAction,
                 layout = layout,
                 listState = listState
             )

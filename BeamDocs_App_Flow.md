@@ -34,8 +34,9 @@ gets one fixed header outside the list that also carries the selection count
 and clear. Top-level and nested list content ends above the whole measured
 bottom shell instead of scrolling under it. Routes, tab order, selected origin,
 Scan/import ownership, full-screen search and its Back behaviour, selection
-mode and bulk actions are unchanged. Until its stages land, the entries below
-describe the implemented baseline.
+mode and bulk actions are unchanged. Stage 1 (fixed Start header) landed
+2026-09-24; until stage 2 lands, the bottom-shell entries below describe the
+implemented baseline.
 
 ## Core Loop
 

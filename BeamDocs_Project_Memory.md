@@ -133,7 +133,9 @@ Current product decisions:
   edge fades. It supersedes, as the target, the floating nav pill, the
   2026-09-15/18 bottom and 2026-09-23 top edge fades and content under the
   shell; the older entries stay the implemented baseline until stages 1-2
-  land. Cards stay unchanged in this scope; a lighter-card vs card-less list
+  land. Stage 1 landed 2026-09-24: the Start header is the inner Scaffold
+  `topBar` (`HomeTopBar`), the pinned pill, its placeholder and the top fade
+  are gone. Cards stay unchanged in this scope; a lighter-card vs card-less list
   comparison is a later decision for Rafael. Plan, stage status and the
   Scaffold/insets strategy: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`.
 - **2026-09-06 design-consistency target, pending implementation:** the shell
