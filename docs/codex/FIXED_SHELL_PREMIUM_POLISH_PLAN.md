@@ -592,6 +592,19 @@ nadal kończy się nad całym slotem (Scan nie zasłania kart). Obie warstwy
 wyrównane do dołu slotu, więc pasek zaznaczania leży na pasie. Pure
 `navigationBandTop` + `NavigationBandTopTest` (JVM).
 
+Druga korekta po QA (2026-09-24, zatwierdzona przez Rafaela „rób”): pełny
+wiersz Skanuj odcinał listę i zostawiał martwy pas, a granatowa belka mówiła
+innym językiem niż góra. Zastępuje to kontrakt z sekcji 4 „Skanuj nie zasłania
+dokumentów” i „viewport kończy się nad CAŁYM slotem”: slot zawiera tylko
+zakładki na `background` z linią `bottomNavBorder` u góry; Skanuj to
+`floatingActionButton` Scaffolda shellu (`ShellScanFloatingAction`, menu
+importu i gating jak dotąd, `AnimatedVisibility`, bez fade przy reduced
+motion); viewport kończy się nad zakładkami; listy (także Reminders) kończą
+się `topLevelBottomShellListPadding` = wysokość Skanuj + 16 + 24 = 88 dp.
+Snackbar: nad Skanuj (slot + Skanuj + 16 dp), inaczej nad warstwą slotu.
+`navigationBandTop` i jego test usunięte. Wielkość ikon/etykiet oceniana
+dopiero na tym tle (etap 3).
+
 Weryfikacja: `codex_check.ps1 -Mode kotlin` zielony, `git diff --check`
 czysty. A065 (Android 16, 420 dpi, gesty; Rafael zainstalował `installDebug` +
 test APK z `6f53a8d1`, dane zachowane), `am instrument`:

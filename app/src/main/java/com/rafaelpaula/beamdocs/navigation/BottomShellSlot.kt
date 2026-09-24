@@ -3,24 +3,21 @@ package com.rafaelpaula.beamdocs.navigation
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
@@ -38,64 +35,56 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.BulkActionBar
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 
 /**
- * The top-level shell owns the one stable bottom footprint shared by navigation
- * and document-selection actions. Both layers stay measured so entering
+ * The top-level shell owns the one stable bottom footprint shared by the four
+ * tabs and document-selection actions. Both layers stay measured so entering
  * selection never changes the slot height or the content bounds it reports.
  *
- * Destinations end above this whole slot, Scan row included, so Scan never
- * covers a card. The opaque full-width surface is only the navigation band:
- * from just above the tabs down through the navigation-bar inset, with Scan
- * standing on the page background above it (Rafael, 2026-09-24). It is painted
- * only while a layer is on screen: a slot with no live layer (search, Detail
- * sliding over, App Lock) keeps its height, so nothing jumps, but shows no
- * band. Both layers sit on the slot's bottom, so the selection bar rests on
- * the band too.
+ * Destinations end above this slot. It sits on the page background with one
+ * hairline along its top, so the bottom frame speaks the same calm language as
+ * the Start header (Rafael, 2026-09-24). Scan is not part of the slot: it
+ * floats above the tabs as the shell Scaffold's action, see
+ * [ShellScanFloatingAction]. The surface and the line are painted only while a
+ * layer is on screen: a slot with no live layer (search, Detail sliding over,
+ * App Lock) keeps its height, so nothing jumps, but shows no band.
  *
  * A layer that has faded out is measured but not placed: an unplaced layer
  * takes no pointer input or focus, so its disabled buttons can never win a
  * touch meant for the live layer.
  *
- * [snackbarAnchor] receives how far the top of the highest placed layer sits
- * above the slot's bottom edge, which the shell's snackbar host clears.
+ * [snackbarAnchor] receives the slot height and how far the top of the highest
+ * placed layer sits above the slot's bottom edge.
  */
 @Composable
 internal fun BottomShellSlot(
     selectedDestination: BottomDestination?,
     selectionChrome: DocumentSelectionChrome?,
     normalShellVisible: Boolean,
-    gating: BottomNavGating,
-    actions: BottomNavActions,
-    importMenuDismissKey: Any? = Unit,
+    enabled: Boolean,
+    onDestinationClick: (String) -> Unit,
     snackbarAnchor: BottomShellSnackbarAnchor? = null,
     modifier: Modifier = Modifier
 ) {
-    val selectionActive = selectionChrome != null && gating.enabled
-    val navigationActive = normalShellVisible && !selectionActive && gating.enabled
+    val selectionActive = selectionChrome != null && enabled
+    val navigationActive = normalShellVisible && !selectionActive && enabled
     val reducedMotion = rememberBeamReducedMotionEnabled()
     val navigationLayer = shellLayerMotion(active = navigationActive, reducedMotion = reducedMotion)
     val selectionLayer = shellLayerMotion(active = selectionActive, reducedMotion = reducedMotion)
-    val surfaceColor = BeamColors.current.surface
-    val navigationBarPx = WindowInsets.navigationBars.getBottom(LocalDensity.current)
-    // The tabs keep their height while their layer is unplaced, so the last measured value holds.
-    var tabsHeightPx by remember { mutableIntStateOf(0) }
+    val surfaceColor = MaterialTheme.colorScheme.background
+    val lineColor = BeamColors.current.bottomNavBorder
     if (snackbarAnchor != null) {
-        DisposableEffect(snackbarAnchor) { onDispose { snackbarAnchor.clearancePx = 0 } }
+        DisposableEffect(snackbarAnchor) {
+            onDispose {
+                snackbarAnchor.clearancePx = 0
+                snackbarAnchor.slotHeightPx = 0
+            }
+        }
     }
     Layout(
         content = {
             BeamDocsBottomNavigation(
                 selectedDestination = selectedDestination,
-                actions = actions,
-                gating = BottomNavGating(
-                    enabled = navigationActive,
-                    scanEnabled = navigationActive && gating.scanEnabled,
-                    // Keep the same measured footprint under selection mode. The
-                    // whole inactive layer has no touch or accessibility focus via
-                    // shellLayer, while its Scan slot prevents list jumps.
-                    showScanAction = gating.showScanAction
-                ),
-                importMenuDismissKey = importMenuDismissKey,
-                onTabsHeightChanged = { tabsHeightPx = it },
+                onDestinationClick = onDestinationClick,
+                enabled = navigationActive,
                 modifier = Modifier.shellLayer(navigationLayer)
             )
             BulkActionBar(
@@ -113,16 +102,13 @@ internal fun BottomShellSlot(
             .drawBehind {
                 val alpha = shellSurfaceAlpha(navigationLayer, selectionLayer)
                 if (alpha > 0f) {
-                    val bandTop = navigationBandTop(
-                        slotHeight = size.height,
-                        navigationBarPx = navigationBarPx.toFloat(),
-                        tabsHeightPx = tabsHeightPx.toFloat(),
-                        edgesPx = (NavigationBandAboveTabs + NavigationBandBelowTabs).toPx()
-                    )
-                    drawRect(
-                        color = surfaceColor,
-                        topLeft = Offset(0f, bandTop),
-                        size = Size(size.width, size.height - bandTop),
+                    drawRect(color = surfaceColor, alpha = alpha)
+                    val line = BeamUi.borderHairline.toPx()
+                    drawLine(
+                        color = lineColor,
+                        start = Offset(0f, line / 2),
+                        end = Offset(size.width, line / 2),
+                        strokeWidth = line,
                         alpha = alpha
                     )
                 }
@@ -154,6 +140,7 @@ internal fun BottomShellSlot(
             snackbarAnchor?.let { anchor ->
                 val clearance = slot.height - highestTop
                 if (anchor.clearancePx != clearance) anchor.clearancePx = clearance
+                if (anchor.slotHeightPx != slot.height) anchor.slotHeightPx = slot.height
             }
         }
     }
@@ -161,32 +148,16 @@ internal fun BottomShellSlot(
 
 internal const val BottomShellTag = "bottom_shell"
 
-/** Band above the tabs; together with the tabs' own padding it frames the selection indicator. */
-private val NavigationBandAboveTabs = BeamUi.space8
-
-/** The navigation layer's bottom padding under the tabs, which the band also covers. */
-internal val NavigationBandBelowTabs = BeamUi.space4
-
 /**
- * Top of the opaque navigation band in slot pixels: the tabs, their frame and the navigation-bar
- * inset. Before the tabs are first measured the whole slot is the band.
- */
-internal fun navigationBandTop(
-    slotHeight: Float,
-    navigationBarPx: Float,
-    tabsHeightPx: Float,
-    edgesPx: Float
-): Float =
-    if (tabsHeightPx <= 0f) 0f
-    else (slotHeight - navigationBarPx - tabsHeightPx - edgesPx).coerceAtLeast(0f)
-
-/**
- * What the shell's snackbar host has to clear above the navigation-bar inset: the distance from
- * the slot's bottom to the top of the highest layer on screen, 0 when none is.
+ * What the shell's snackbar host has to clear above the navigation-bar inset: the slot layer on
+ * screen ([clearancePx], 0 when none is) or, while Scan floats above the slot, the slot height
+ * plus the Scan action ([scanActionPx], 0 when Scan is not shown).
  */
 @Stable
 internal class BottomShellSnackbarAnchor {
     var clearancePx by mutableIntStateOf(0)
+    var slotHeightPx by mutableIntStateOf(0)
+    var scanActionPx by mutableIntStateOf(0)
 }
 
 /**

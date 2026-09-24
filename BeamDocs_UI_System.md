@@ -10,12 +10,15 @@ shell, landed 2026-09-24; device QA of stage 2 pending). The older entries
 below that describe content under the shell, its edge fade or the nav pill
 are superseded; they are no reason to restore a fade once it has been removed.
 
-Implemented shape of the bottom shell: `BottomShellSlot` paints one
-`palette.surface` band from `space8` above the tabs down through the
-navigation-bar inset; Scan stands on the page background above it (Rafael's
-device QA 2026-09-24: the band ends with the navigation, not at Scan). The
-viewport still ends above the whole slot, so Scan covers no card. The band is
-painted only while a layer is on screen - a slot with no live layer (full-screen search, Detail sliding
+Implemented shape of the bottom shell (after Rafael's device QA 2026-09-24,
+which supersedes the full-width Scan row and the "Scan never covers a card"
+rule of the target above): the slot holds only the four tabs, on the page
+`background` with one `bottomNavBorder` hairline along its top - the same calm
+language as the Start header. Scan is the shell Scaffold's floating action,
+16 dp from the end edge and 16 dp above the tabs; lists scroll under it and
+end with `topLevelBottomShellListPadding` (Scan height + 16 + 24 = 88 dp), so
+the last item scrolls fully clear of it. Destinations end above the tabs. The
+band and the line are painted only while a layer is on screen - a slot with no live layer (full-screen search, Detail sliding
 over, App Lock) keeps its height and shows the background. The tab indicator
 is a 64 dp capsule (`bottomNavSelectedItemWidth`) around the icon; the label
 sits below it (beside it in `RowPerItem`). The shell snackbar host sits above

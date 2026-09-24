@@ -138,9 +138,11 @@ Current product decisions:
   are gone. Stage 2 landed 2026-09-24 (device QA pending): every shell consumer
   ends above the measured slot (`TopLevelDestination`, which also consumes the
   shell padding as insets), lists keep only the 24 dp end gap, the bottom fade
-  and `BeamEdgeFade` are gone, the slot paints one `palette.surface` band behind
-  the tabs and the inset only (Scan stands on the background above it, per
-  Rafael's device QA) and only while a layer is on screen, tabs carry the indicator around the icon, and the
+  and `BeamEdgeFade` are gone, after Rafael's device QA the slot holds only the
+  tabs on the page background under one hairline, and Scan floats above them
+  as the Scaffold's action (lists scroll under it and end 88 dp above the tabs,
+  superseding "Scan never covers a card"); the band shows only while a layer
+  is on screen, tabs carry the indicator around the icon, and the
   shell snackbar clears the layer on screen. Full-screen search keeps the slot
   height (no list jump on close) and paints no band. Cards stay unchanged in this scope; a lighter-card vs card-less list
   comparison is a later decision for Rafael. Plan, stage status and the

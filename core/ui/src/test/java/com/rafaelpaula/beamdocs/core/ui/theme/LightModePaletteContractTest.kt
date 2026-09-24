@@ -159,8 +159,8 @@ class LightModePaletteContractTest {
         assertEquals(64.dp, BeamUi.bottomNavSelectedItemWidth)
         assertEquals(44.dp, BeamUi.bottomNavSelectedItemHeight)
         assertEquals(48.dp, BeamUi.bottomNavScanActionHeight)
-        // Destinations end above the measured shell slot; lists keep only this end gap.
-        assertEquals(24.dp, BeamUi.topLevelBottomShellListPadding)
+        // Destinations end above the tabs; lists clear floating Scan (48 + 16) plus a 24 dp gap.
+        assertEquals(88.dp, BeamUi.topLevelBottomShellListPadding)
     }
 
     @Test

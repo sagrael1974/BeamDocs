@@ -751,10 +751,12 @@ object BeamUi {
     val bottomNavScanIconSize = iconLg
 
     /**
-     * End-of-list breathing space above the bottom shell. The destination already ends above the
-     * measured slot, so this is the whole gap: the shell height is never added to it.
+     * End padding of a list above the bottom shell. The destination already ends above the
+     * measured tabs, so the shell height is never added; the list only clears Scan floating above
+     * them (its height plus Material's 16 dp action spacing) and keeps a 24 dp breathing gap, so
+     * the last item can scroll fully clear of Scan.
      */
-    val topLevelBottomShellListPadding = space24
+    val topLevelBottomShellListPadding = bottomNavScanActionHeight + space16 + space24
 
     object Preview {
         val documentDetailHeight = 340.dp

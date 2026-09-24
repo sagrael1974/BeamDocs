@@ -54,7 +54,7 @@ class BottomNavTabsInstrumentedTest {
                     Box(Modifier.width(current.width)) {
                         BeamDocsBottomNavigation(
                             selectedDestination = BottomDestination.Folders,
-                            actions = BottomNavActions({}, {}, {})
+                            onDestinationClick = {}
                         )
                     }
                 }

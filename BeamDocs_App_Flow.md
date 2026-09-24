@@ -38,7 +38,9 @@ mode and bulk actions are unchanged. Stage 1 (fixed Start header) and stage 2
 (fixed bottom shell) landed 2026-09-24; where the bottom-shell entries below
 describe content under the shell or its edge fade, they are superseded. The
 shell keeps its slot height while full-screen search hides it, so closing
-search never moves the list.
+search never moves the list. Scan floats above the tabs (not in a row of its
+own) and is shown and enabled by the same rules as before; its long-press
+Import PDF menu is unchanged.
 
 ## Core Loop
 

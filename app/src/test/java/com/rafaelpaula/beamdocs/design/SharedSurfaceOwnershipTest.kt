@@ -77,13 +77,13 @@ class SharedSurfaceOwnershipTest {
     }
 
     /**
-     * The saved-document list shares one colour hierarchy: the full-width bottom shell sits on the
-     * card surface in both themes (`SurfaceDark` in dark mode), the Start list header uses primary
-     * text and only its view-all action keeps the action colour.
+     * The saved-document list shares one colour hierarchy: the fixed bottom tabs sit on the page
+     * background like the Start header (2026-09-24), the Start list header uses primary text and
+     * only its view-all action keeps the action colour.
      */
     @Test
     fun `bottom navigation and the Start list header follow the list colour hierarchy`() {
-        assertOwnerNames(BottomNavOwner, "val surfaceColor = BeamColors.current.surface")
+        assertOwnerNames(BottomNavOwner, "val surfaceColor = MaterialTheme.colorScheme.background")
         assertOwnerNames(RecentDocumentsHeaderOwner, "titleColor = BeamColors.current.textPrimary")
     }
 

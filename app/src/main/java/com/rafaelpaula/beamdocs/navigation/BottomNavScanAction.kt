@@ -1,5 +1,10 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -18,8 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +37,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -46,10 +56,68 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
+
+/**
+ * Scan floating above the right side of the tabs, the shell Scaffold's floating action. Lists may
+ * scroll under it and end with [BeamUi.topLevelBottomShellListPadding], which lets their last item
+ * clear it. It is only composed while [visible], so a hidden Scan takes no touch, focus or
+ * accessibility; the import menu closes whenever Scan hides, is disabled or [importMenuDismissKey]
+ * changes. Its measured height goes to [snackbarAnchor] so messages sit above it.
+ */
+@Composable
+internal fun ShellScanFloatingAction(
+    visible: Boolean,
+    enabled: Boolean,
+    actions: BottomNavActions,
+    importMenuDismissKey: Any? = Unit,
+    snackbarAnchor: BottomShellSnackbarAnchor? = null,
+    modifier: Modifier = Modifier
+) {
+    var importMenuExpanded by remember { mutableStateOf(false) }
+    LaunchedEffect(visible, enabled) {
+        if (!visible || !enabled) importMenuExpanded = false
+    }
+    LaunchedEffect(importMenuDismissKey) {
+        if (importMenuExpanded) importMenuExpanded = false
+    }
+    val reducedMotion = rememberBeamReducedMotionEnabled()
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (reducedMotion) EnterTransition.None else fadeIn(),
+        exit = if (reducedMotion) ExitTransition.None else fadeOut(),
+        modifier = modifier
+    ) {
+        if (snackbarAnchor != null) {
+            DisposableEffect(snackbarAnchor) { onDispose { snackbarAnchor.scanActionPx = 0 } }
+        }
+        BeamDocsCenterScanAction(
+            onClick = {
+                importMenuExpanded = false
+                actions.onScanClick()
+            },
+            onImportMenuRequest = {
+                if (enabled) importMenuExpanded = !importMenuExpanded
+            },
+            importMenuExpanded = importMenuExpanded,
+            onImportMenuDismiss = { importMenuExpanded = false },
+            onImportPdfClick = {
+                importMenuExpanded = false
+                actions.onImportPdfClick()
+            },
+            // A fading Scan is already on its way out and must not start a scan.
+            enabled = enabled && visible,
+            visuals = bottomNavVisuals(palette = BeamColors.current),
+            modifier = Modifier
+                .heightIn(min = BeamUi.bottomNavScanActionHeight)
+                .onSizeChanged { snackbarAnchor?.scanActionPx = it.height }
+        )
+    }
+}
 
 /**
  * Scan, the shell's one primary action: tap scans, long-press or the accessibility action opens the
- * Import PDF menu anchored to it. It is a `Role.Button` in its own row above the tabs, never a tab.
+ * Import PDF menu anchored to it. It is a `Role.Button` floating above the tabs, never a tab.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

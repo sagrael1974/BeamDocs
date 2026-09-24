@@ -193,7 +193,13 @@ private fun ReminderGroupsContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(padding),
-        contentPadding = PaddingValues(BeamUi.space16),
+        // The shell's Scan floats above the tabs; the last reminder scrolls fully clear of it.
+        contentPadding = PaddingValues(
+            start = BeamUi.space16,
+            top = BeamUi.space16,
+            end = BeamUi.space16,
+            bottom = BeamUi.topLevelBottomShellListPadding
+        ),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
         groups.forEach { group ->
@@ -220,7 +226,13 @@ private fun EmptyReminderListContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(padding),
-        contentPadding = PaddingValues(BeamUi.space16),
+        // The shell's Scan floats above the tabs; the last reminder scrolls fully clear of it.
+        contentPadding = PaddingValues(
+            start = BeamUi.space16,
+            top = BeamUi.space16,
+            end = BeamUi.space16,
+            bottom = BeamUi.topLevelBottomShellListPadding
+        ),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
         item {
