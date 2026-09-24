@@ -1,5 +1,36 @@
 # BeamDocs UI System
 
+## 2026-09-24 fixed shell target (accepted direction, pending implementation)
+
+Rafael's direction after comparing Start with Luma: a stable frame - fixed top
+bar, fixed full-width bottom navigation and scrolling content between them.
+Plan and stage status: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`
+(stage 0 done; stages 1-2 implement it). Until a stage lands, the older entries
+below remain the implemented baseline; they are no reason to restore a fade
+once it has been removed.
+
+Supersedes, as the target:
+- the bottom-shell edge fade (2026-09-15, corrected 2026-09-18) and content
+  scrolling under the shell (2026-09-15): the viewport of every shell consumer
+  ends above the whole measured slot, navigation-bar inset included. The slot
+  height is the one bottom-clearance owner; lists keep only a small end-of-list
+  breathing space and never add the shell height to their content padding;
+- the Start top edge fade (2026-09-23): the Start header, wordmark, Import and
+  Search, plus the selection count and clear, is one opaque bar outside the
+  list; only the reminder summary, section header, dates and cards scroll;
+- the floating navigation pill (2026-09-17 capsule/multi-row radius) and the
+  selection highlight across the whole destination: one opaque full-width
+  shell surface, the right-aligned Scan row above four labelled tabs, no outer
+  capsule outline or container shadow; the tonal selection indicator sits
+  around the icon only, the label stays outside it and keeps the existing
+  action/selection colour.
+
+Unchanged: Scan stays a separate `Role.Button`, never a fifth tab; all four
+labels in every `LabelledBarLayout` fallback; the Scan-slot reserve where the
+action is hidden; the stable slot height when selection swaps in bulk actions;
+the 2026-09-23 card readability contract. Card lightness (variant A/B) is a
+separate, undecided comparison. No gradient, blur or hide-on-scroll animation.
+
 ## 2026-09-23 unfiled is neutral metadata
 
 Supersedes the unfiled-attention state on saved-document cards: an unfiled
@@ -159,7 +190,8 @@ Rules:
 - Bottom navigation uses its own shell surface token rather than the generic
   floating surface token, so its contrast can be tuned without changing menus,
   sheets or bulk action bars.
-- Top-level surfaces scroll under the floating bottom shell. Supersedes
+- Top-level surfaces scroll under the floating bottom shell (target superseded
+  2026-09-24 by the fixed shell, see top). Supersedes
   (2026-09-15, PDF list polish stage 3): the list container no longer ends above
   an opaque shell band, and the estimated `topLevelScrollableBottomPadding` is
   gone. `UnderBottomShellDestination` hands Start, the PDF lists, Foldery,
@@ -192,7 +224,8 @@ Rules:
   item unfaded. Reminders keep their padded host and get no fade. A screen-owned
   snackbar host inside such a destination would sit under the fade; route the
   message to the shell host instead.
-- **2026-09-23 (Start top edge):** the populated Start list has no pinned
+- **2026-09-23 (Start top edge; target superseded 2026-09-24 by the fixed
+  Start header, see top):** the populated Start list has no pinned
   header surface, so it used to end in a hard cut under the status bar with
   cards and their menus passing under the pinned Import/Search pill. It now
   draws a top edge fade over the list in `MaterialTheme.colorScheme.background`,
@@ -328,7 +361,7 @@ Rules:
   action keeps the action color, and the bottom navigation pill sits on opaque
   `palette.surface` in both themes (`SurfaceDark`, `#182130`, in dark mode).
 - **Bottom navigation pill (landed 2026-09-17; supersedes the unconditional
-  capsule):** the destination pill is a capsule (`RoundedCornerShape(percent =
+  capsule; target superseded 2026-09-24 by the full-width shell, see top):** the destination pill is a capsule (`RoundedCornerShape(percent =
   50)`) only while `beamLabelledBarLayoutFor` keeps every destination on one
   row. From two rows on, half of the taller pill is a much wider arc than the
   items' own `bottomNavNestedCornerRadius`, and because the pill clips its

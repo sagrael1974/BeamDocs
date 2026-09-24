@@ -126,6 +126,16 @@ Current product decisions:
   button wired to the existing ML Kit scan start path, not a route or tab. The
   anchored import menu is part of that Scan action; the import coach mark
   remains a later shell slice.
+- **2026-09-24 fixed shell (accepted direction, pending implementation):** Start
+  and the shell move to a stable frame - fixed opaque Start header outside the
+  list, full-width opaque bottom shell (Scan row above four labelled tabs,
+  icon-only selection indicator), content ending above the measured shell, no
+  edge fades. It supersedes, as the target, the floating nav pill, the
+  2026-09-15/18 bottom and 2026-09-23 top edge fades and content under the
+  shell; the older entries stay the implemented baseline until stages 1-2
+  land. Cards stay unchanged in this scope; a lighter-card vs card-less list
+  comparison is a later decision for Rafael. Plan, stage status and the
+  Scaffold/insets strategy: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`.
 - **2026-09-06 design-consistency target, pending implementation:** the shell
   must visibly label all four destinations in its normal composition; an
   icon-only destination fallback is superseded. Slice 1a owns the measured,

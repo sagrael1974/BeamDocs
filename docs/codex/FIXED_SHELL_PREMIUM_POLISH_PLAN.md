@@ -2,7 +2,7 @@
 
 Data: 2026-09-24. Plan do przekazania innej AI.
 Baseline analizy: `main`, commit `b51ede37`; drzewo robocze było czyste.
-Status: wyłącznie plan; żaden etap implementacji ani device QA nie został wykonany.
+Status: etap 0 wykonany 2026-09-24 (sekcja 10); etapy 1-5 bez implementacji i bez device QA.
 
 ## 1. Cel i zakres decyzji
 
@@ -344,7 +344,7 @@ Zaproponować PR; nie merge'ować do main bez polecenia.
 
 ## 8. Status i raport wykonawcy
 
-- [ ] 0: baseline, konsumenci i kontrakt właścicielski
+- [x] 0: baseline, konsumenci i kontrakt właścicielski (2026-09-24, sekcja 10)
 - [ ] 1: stały nagłówek Start
 - [ ] 2: stały dolny shell i wskaźnik zakładki
 - [ ] 3: odbiór z zachowaniem dotychczasowych kart
@@ -368,3 +368,137 @@ polityk nawigacji lub importu. Następnie przygotuj porównanie A/B z etapu 4;
 nie wybieraj samodzielnie listy bez kart. Każdy etap zweryfikuj pełnym gate
 kotlin i właściwym QA, commituj osobno, aktualizuj status planu. Braków
 weryfikacji nie ukrywaj. Nie merge'uj samodzielnie do main.
+
+## 10. Wynik etapu 0 (2026-09-24)
+
+Gałąź `codex/fixed-shell` od `231b3cf8` (plan na `b51ede37`); drzewo czyste,
+`origin/main` bez nowych commitów względem baseline. Zmiany wyłącznie w
+dokumentacji; kodu nie dotykano.
+
+### Dane i baseline obrazów
+
+Rafael zdecydował (2026-09-24): baseline na A065 z jego obecną biblioteką
+testową zamiast emulatora. Debug nie ma `applicationIdSuffix`, więc osobny
+syntetyczny zestaw na tym telefonie wymieszałby się z jego danymi.
+Build: `:app:installDebug` z `231b3cf8` (kod = `b51ede37`), dane zachowane.
+Urządzenie: 1080x2412 px, 420 dpi (2,625 px/dp), język DE, nawigacja gestami.
+
+Pokrycie tej biblioteki: 8 dokumentów, na Starcie 6 w 4 grupach dat; przypomnienie
+na dziś, podpisana kopia, 2 ulubione, folder `Rechnungen` i `Unsortiert`, długie
+niemieckie tytuły łamane na 2 wiersze (3 przy 200%). Brakuje: termin zaległy,
+długie nazwy PL, stan 0 i 1 dokumentu. Stan pusty pokrywa
+`HomeEmptyStateInstrumentedTest`; zaległy termin i PL trzeba dograć przed
+etapem 3 albo jawnie oznaczyć jako niezweryfikowane. Lista mieści się w
+niecałych dwóch ekranach, więc „środek” i „dół” przy 100% to ta sama pozycja.
+
+Obrazy lokalnie w `qa-fixed-shell/baseline/` (ignorowane przez `/qa*`, poza
+commitem). Nazwy: `<ekran>-<pozycja>-<motyw>-fs<skala>.png`:
+- dark fs100: start top/mid/bottom/return, folders, favorites, settings,
+  settings-bottom;
+- light fs100: start top/bottom, start-selection-bottom, folders, favorites,
+  settings, settings-bottom;
+- light fs200: start top/bottom, folders, settings.
+
+Powtórzenie pozycji: start = 10x swipe w dół; mid/bottom = kolejne
+`input swipe 540 1800 540 700 600`. Motyw zmieniany w aplikacji
+(Einstellungen → Design), nie przez `cmd uimode`; po zrzutach przywrócono
+„Dunkel” i `font_scale 1.0`.
+
+Przybliżone wymiary shellu odczytane ze zrzutów (±5 px, nie pomiar bounds;
+dokładną tabelę daje etap 3): fs100 - górna krawędź Skanuj ~2049 px, kapsuły
+nawigacji ~2210 px, cały shell od Skanuj do dołu okna ~363 px ≈ 138 dp;
+fs200 (TwoRows) - Skanuj ~1832 px, shell ~580 px ≈ 221 dp. Dziś ta wysokość
+nie zabiera viewportu, bo lista przewija się pod shellem; po etapie 2 zabierze.
+
+Obserwacje baseline istotne dla etapów 1-2:
+- Zaznaczenie po przewinięciu (`start-selection-bottom-light-fs100`): licznik i
+  „wyczyść” są w nagłówku będącym elementem listy, więc po przewinięciu nie są
+  widoczne. Etap 1 to naprawia z definicji (stały nagłówek).
+- Przy 200% Skanuj zasłania status „Signierte Kopie” karty na górze listy
+  (`start-top-light-fs200`), a karty przechodzą pod dwurzędową nawigacją.
+- Pigułka Import/Szukaj wisi nad przewiniętymi kartami, a fade ich nie zasłania
+  w całości (`start-bottom-dark-fs100`).
+
+### Konsumenci wspólnego shellu
+
+| Trasa | Host dziś | Dolny odstęp treści dziś |
+| --- | --- | --- |
+| `DOCUMENTS` (Start) | `UnderBottomShellDestination` | `topLevelContentBottomPadding(h)` przez `DocumentsRouteChrome.bottomShellHeight`; pusty Start: `HomeEmptyDashboard` `layout.bottomContentPadding` |
+| `DOCUMENT_LIST` (zagnieżdżona) | `UnderBottomShellDestination` | jak wyżej (`DocumentsScreen`, 2 miejsca) |
+| `FOLDERS` | `UnderBottomShellDestination` | jak wyżej (`FoldersRootContent`, `FolderHubContent`, `FolderHubSearchResults`) |
+| `FAVORITES` | `UnderBottomShellDestination` | jak wyżej (`FavoritesRootContent`) |
+| `SETTINGS` | `UnderBottomShellDestination` (`ShellDestinations.kt`) | `SettingsScreen` `topLevelContentBottomPadding(bottomShellHeight)` |
+| `DOCUMENT_REMINDERS` | `TopLevelDestination` (pełny `padding(shellPadding)`) | własny, bez fade |
+
+Detail, PostScan, podpisywanie, Welcome, Paywall i ekrany podrzędne Ustawień
+to `TaskFullscreen`: slot nie jest renderowany (chyba że trwa selection chrome),
+Detail ma własny host snackbarów (`shellRendersSnackbarHost`).
+
+### Stan shellu (tabela stanów)
+
+| Stan | `renderBottomShellSlot` | Warstwa żywa | Rezerwa slotu dziś |
+| --- | --- | --- | --- |
+| Top-level / nested, zwykły | tak | nawigacja + Skanuj | max(nav, bulk) |
+| Selection | tak | bulk actions | max(nav, bulk), bez skoku |
+| Pełnoekranowy search | tak | żadna (obie niewidoczne) | nadal max(nav, bulk) - pusty slot |
+| Ustawienia / pierwszy pusty Start | tak | nawigacja, Skanuj ukryte, jego miejsce zarezerwowane | max(nav, bulk) |
+| Przejście do/z Detail na trasie listy | tak, `bottomShellSlotEnabled=false` | żadna, semantics wyczyszczone | max(nav, bulk) pod Detail |
+| TaskFullscreen | nie (poza selection chrome) | - | 0 |
+| App Lock / Loading | tak, wyłączony | żadna | max(nav, bulk) |
+
+### Strategia Scaffold/insets (obowiązuje etapy 1-2)
+
+Dziś:
+- Zewnętrzny `Scaffold` w `AppShellSurface` ma `contentWindowInsets = 0`.
+  `bottomBar` = `BottomShellSlot`, który sam stosuje `navigationBarsPadding()`
+  i mierzy max obu warstw. `shellPadding.bottom` = ta wysokość z insetem.
+- `UnderBottomShellDestination` stosuje start/top/end, pomija bottom (treść
+  sięga krawędzi okna), `consumeWindowInsets(shellPadding)` i rysuje dolny fade;
+  wysokość idzie do treści, która dodaje `height + 24 dp` do `contentPadding`.
+- Status bar: Foldery/Ulubione/Ustawienia i search - `statusBarsPadding()` w
+  własnym nagłówku; Start - wewnętrzny `Scaffold` `DocumentsScreen` (pusty
+  `topBar`, domyślne `contentWindowInsets`), więc padding górny = status bar.
+- Snackbar: host w slocie `snackbarHost` zewnętrznego Scaffolda; Material
+  kładzie go nad wysokością `bottomBar`, czyli nad stabilną rezerwą (max obu
+  warstw), nie nad żywą warstwą. Search ma `imePadding()` w overlayu.
+
+Cel:
+1. **Jeden właściciel dolnej granicy:** zmierzona wysokość slotu z insetem
+   (`shellPadding.bottom`). Wszyscy konsumenci z tabeli dostają pełny
+   `padding(shellPadding)` + `consumeWindowInsets(shellPadding)` - bounds
+   viewportu kończą się nad slotem. `UnderBottomShellDestination` znika
+   (zbiega się z `TopLevelDestination`) atomowo we wszystkich 5 wywołaniach.
+2. **Usuwany legacy padding:** `BeamUi.topLevelContentBottomPadding(h)` i
+   parametr `bottomShellHeight` w `DocumentsRouteChrome`,
+   `DocumentsScreenBinding`, `SettingsRouteChrome`, `SettingsScreen`;
+   `bottomShellEdgeFade`/`BottomShellEdgeFade.kt`,
+   `topLevelBottomShellFadeAbove`. Po przycięciu viewportu listy dostają tylko
+   mały oddech końca listy (istniejący `topLevelBottomShellListPadding` = 24 dp,
+   bez dodawania wysokości shellu). Zabronione: wysokość shellu w
+   `LazyColumn.contentPadding`.
+3. **Inset nawigacji:** nadal jedyny `navigationBarsPadding()` w
+   `BottomShellSlot`; nieprzezroczyste tło slotu rysowane PRZED tym paddingiem,
+   żeby wypełniało także strefę insetu. Żaden konsument nie dodaje insetu.
+4. **Stabilna rezerwa vs. pusty slot:** rezerwa pozostaje max(nav, bulk) dla
+   zwykłego stanu i selection (brak skoku). Pełnoekranowy search nie zostawia
+   pustej nieprzezroczystej strefy: slot bez żywej warstwy nie rysuje tła, a
+   overlay search i tak pokrywa całe okno. Rezerwy NIE zerować przy przejściu
+   Detail ani App Lock: lista pod wysuwanym Detail skoczyłaby przy powrocie.
+   Czy search ma dodatkowo zerować wysokość slotu, rozstrzyga etap 2 testem
+   braku skoku listy po zamknięciu search.
+5. **Góra Startu:** nagłówek Start (wordmark/akcje oraz stan zaznaczenia)
+   przechodzi do `topBar` wewnętrznego Scaffolda `DocumentsScreen`, jak
+   Foldery/Ulubione, z `statusBarsPadding()` na jego powierzchni; to jedyny
+   właściciel insetu u góry Startu. Pusty Start używa tego samego slotu.
+   Usuwane: `homeTopEdgeFade`/`HomeTopEdgeFade.kt`, `HomeScrollActionPill`,
+   `PinnedActionsPlaceholder`, `topLevelTopEdgeFadeBelow`. `BeamEdgeFade`
+   w `:core:ui` usunąć tylko, jeśli po obu etapach nie ma konsumentów.
+6. **Snackbar:** `BottomShellSlot` raportuje zmierzone wysokości warstw
+   aktualnie umieszczonych (żywej i wygasającej, z insetem); host shellu jest
+   kładziony nad max z nich, nie nad stałą rezerwą. Gdy żadna warstwa nie
+   jest umieszczona, odsunięcie = inset nawigacji (lub IME, gdy widoczne), bez
+   starej wartości. Detail zachowuje własny host.
+
+Ryzyko do sprawdzenia w etapie 1: przeniesienie nagłówka Start do `topBar`
+zmienia indeksy `LazyListState` (znika element nagłówka) - test powrotu po
+kluczu dokumentu z sekcji 5.
