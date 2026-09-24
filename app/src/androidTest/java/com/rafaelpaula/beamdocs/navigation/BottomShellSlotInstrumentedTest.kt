@@ -160,11 +160,15 @@ class BottomShellSlotInstrumentedTest {
             val besideScan = pixels[x, ((scan.top + scan.bottom) / 2).roundToPx()]
             val besideTabs = pixels[x, ((startTab.top + startTab.bottom) / 2).roundToPx()]
             val windowEdge = pixels[x, pixels.height - 2]
-            val line = pixels[x, shell.top.roundToPx() + 1]
+            // The hairline is thinner than a pixel, so it is antialiased: look for the darkest row.
+            val lineRed = (0..3).minOf { pixels[x, shell.top.roundToPx() + it].red }
             assertColorNear("the list beside Scan", RowColor, besideScan)
             assertColorNear("beside the tabs", scene.background, besideTabs)
             assertColorNear("at the window edge", scene.background, windowEdge)
-            assertColorNear("the hairline on top of the tabs", scene.line, line)
+            assertTrue(
+                "no hairline on top of the tabs: darkest red $lineRed vs background ${scene.background.red}",
+                scene.background.red - lineRed > 0.03f
+            )
         }
     }
 
@@ -182,8 +186,10 @@ class BottomShellSlotInstrumentedTest {
         composeRule.assertNoAccessibleNode(string(CoreUiR.string.cd_scan_fab))
         val pixels = composeRule.onRoot().captureToImage().toPixelMap()
         with(composeRule.density) {
-            val sample = pixels[(shellBefore.left + 4.dp).roundToPx(), shellBefore.top.roundToPx() + 1]
-            assertColorNear("an empty slot draws no hairline", scene.background, sample)
+            val x = (shellBefore.left + 4.dp).roundToPx()
+            (0..3).forEach { dy ->
+                assertColorNear("an empty slot draws no hairline", scene.background, pixels[x, shellBefore.top.roundToPx() + dy])
+            }
         }
         assertEquals(0, scene.anchor.clearancePx)
         assertEquals(0, scene.anchor.scanActionPx)
