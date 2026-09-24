@@ -774,3 +774,61 @@ składnik jak layout. Test wzrostu zakładał, że krótka nazwa z chipem przera
 kartę - z miniaturą 80 dp już nie; teraz dwuwierszowa nazwa z chipem i
 sprawdzenie odstępu pod chipem. A065: 9/9 zielone; mutacja (karta o stałej
 wysokości) daje czerwony test wzrostu.
+
+## 16. Etap 6 - plan przed kodem (2026-09-24)
+
+Analiza kodu: `AppShellSurface.kt` (403 linie, ponad limit 400 - najpierw
+ekstrakcja), `BottomShellSlot.kt`, `BottomNavTabs.kt`, `BottomNavScanAction.kt`,
+`BottomShellState.kt`, `DetailWorkspaceLayout.kt`, `BulkActionBar` w
+`:ui:document-contract`. Shell nie ma dziś żadnej logiki rozmiaru okna.
+
+Warunek raila: ten sam co boczny układ Detail - szerokość >=
+`mediumWidthBreakpoint` (600 dp) i wysokość < `compactHeightBreakpoint`
+(480 dp); A065 w poziomie = 919 x 411 dp. Dziś ta reguła żyje tylko w
+`detailWorkspaceLayoutFor`; wyodrębnić ją do `:core:ui` i wywołać z obu
+miejsc (jedna reguła, jedno miejsce). Portret, krótki portret, tablety i
+składane w pionie - bez zmian.
+
+Układ w trybie raila:
+- Rail po stronie start, na `background`, z linią `bottomNavBorder` na
+  krawędzi end (lustro linii nad zakładkami). U góry Skanuj (te same
+  `shouldShow/EnableEmbeddedScanAction`, tap/long-press i menu importu),
+  pod nim cztery zakładki pionowo: wskaźnik 64 dp wokół ikony, etykieta pod
+  nim, Role.Tab/selected jak dziś. Brak dolnego slotu i pływającego Skanuj.
+- Zaznaczanie: rail zamienia warstwę zakładek na pionowe Przenieś /
+  Udostępnij / Usuń - ten sam mechanizm co dolny slot (obie warstwy
+  mierzone, szerokość = max, niewidoczna warstwa nieumieszczona, bez
+  semantyki), więc lista nie skacze. Pionowy wariant akcji obok
+  `BulkActionBar`, te same callbacki.
+- Search, przejście do Detail, App Lock: rail zachowuje szerokość i nic nie
+  rysuje (jak pusty dolny slot). Detail i fullscreen - bez raila.
+- Insets: rail jest właścicielem insetów po stronie start (wcięcie ekranu,
+  3-przyciskowy pasek po lewej) oraz status bar/gesty na swojej wysokości.
+  Treść dostaje `shellPadding.start` = szerokość raila; po stronie end bez
+  zmian (sprawdzić obecne zachowanie przy 3 przyciskach po prawej).
+- Snackbar: w obszarze treści (od krawędzi raila), nad insetem/IME; kotwica
+  dolnego slotu = 0.
+- Koniec listy: 88 dp rezerwy pod pływające Skanuj zostaje w pierwszym
+  wdrożeniu (nieszkodliwy oddech); zmiana na 24 dp wymaga przekazania trybu
+  do list w modułach feature - osobna decyzja po QA.
+- 200 % DE: „Einstellungen” nie mieści się w 80 dp. Rail rośnie do
+  najszerszej etykiety z limitem, etykieta może zająć dwie linie, a gdy
+  elementy nie mieszczą się w wysokości, rail się przewija. Do oceny w
+  renderze - bez zmniejszania fontu i usuwania etykiet.
+
+Kroki:
+- 6a: render porównawczy w prawdziwym Compose (lokalna gałąź probe, test
+  biblioteczny, A065 poziomo): rail vs obecny stan, fs100/fs200, DE,
+  jasny/ciemny, zwykły i zaznaczenie. Wybór Rafaela.
+- 6b: ekstrakcja z `AppShellSurface`, wspólny predykat w `:core:ui`,
+  rail + testy: JVM predykatu (granice 600/480), instrumentalne w oknie
+  919 x 411 (4 taby / 1 zaznaczony / Skanuj jako Button, treść zaczyna się
+  za railem, brak dolnego slotu, zaznaczanie bez skoku, ukryta warstwa bez
+  dotyku i semantyki, fs200 DE: wszystkie etykiety, cele >= 48 dp).
+  Portret bez zmian (istniejące testy shellu zielone). Gate kotlin + ui.
+- 6c: QA urządzenia (poziomo, gesty i 3 przyciski, obie strony obrotu,
+  fs200, TalkBack jeśli możliwe).
+
+Poza zakresem: trasy, polityka tras i gating Skanuj, nagłówek Startu,
+linia pod nagłówkiem (wstrzymana), układ Detail (tylko przepięcie na
+wspólny predykat, bez zmiany zachowania).
