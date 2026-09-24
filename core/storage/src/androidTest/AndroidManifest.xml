@@ -2,15 +2,29 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
-        <!--
-            Registered for instrumented tests only. The app manifest keeps AndroidX FileProvider
-            until the share path moves to prepared share URIs.
-        -->
+        <!-- Registered for instrumented tests only; mirrors the app manifest's provider. -->
         <provider
             android:name="com.rafaelpaula.beamdocs.core.file.BeamDocsFileProvider"
             android:authorities="${applicationId}.provider"
             android:exported="false"
             android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_name_test_file_paths" />
+        </provider>
+
+        <!--
+            The same provider in a process of its own, so a test can kill it and let a recipient
+            cold-start it while the instrumentation keeps running. It needs its own class: two
+            entries with one class name are one component to the system. The app's provider has
+            no android:process; this exists only to stand in for "BeamDocs' process died".
+        -->
+        <provider
+            android:name="com.rafaelpaula.beamdocs.core.file.ColdProcessBeamDocsFileProvider"
+            android:authorities="${applicationId}.coldprovider"
+            android:exported="false"
+            android:grantUriPermissions="true"
+            android:process=":coldprovider">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/share_name_test_file_paths" />

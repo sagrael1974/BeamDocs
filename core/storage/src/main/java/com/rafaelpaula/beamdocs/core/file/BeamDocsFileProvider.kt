@@ -20,8 +20,11 @@ import com.rafaelpaula.beamdocs.core.common.Constants.PDF_EXTENSION
  *
  * The name store is built lazily from the application context: a recipient may query after
  * BeamDocs' process died, and this provider is then the first thing that starts.
+ *
+ * Open only so the instrumented tests can register it a second time under another component name
+ * in a process of its own; [query] is final, so a subclass cannot change what a recipient reads.
  */
-class BeamDocsFileProvider : FileProvider() {
+open class BeamDocsFileProvider : FileProvider() {
     private val defaultNameStore: ShareDisplayNameStore by lazy {
         val appContext = requireNotNull(context).applicationContext
         EncryptedShareDisplayNameStore(
@@ -34,7 +37,7 @@ class BeamDocsFileProvider : FileProvider() {
     @Volatile
     internal var nameStoreOverride: ShareDisplayNameStore? = null
 
-    override fun query(
+    final override fun query(
         uri: Uri,
         projection: Array<String>?,
         selection: String?,
