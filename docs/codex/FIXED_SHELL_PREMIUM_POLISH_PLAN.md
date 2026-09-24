@@ -742,6 +742,16 @@ od drugiego wiersza. Usunięte osierocone `PremiumContentCard`,
 Nowy test: `DocumentRowSeparatorInstrumentedTest` (styk wierszy, linia od
 kolumny tekstu, kolumna miniatury czysta; jasny i ciemny).
 
-Oczekuje: uruchomienie testów instrumentalnych kart i nowego testu na A065
-(telefon odłączony podczas wdrożenia), dowód, że nowy test pada bez zmiany,
-QA urządzenia po `installDebug` Rafaela.
+Testy instrumentalne na A065 (font 1.0, 420 dpi), `:feature:document`:
+DocumentRowSeparator, DocumentCardLargeText, DocumentCardTitleWrap,
+DocumentCardReminderMenu, HomeStartHeader - zielone; 23 testy, 3 czerwone,
+wszystkie w DocumentCardMarkersInstrumentedTest
+(`aShortNameWithAChipGrowsToFitItsText`, `aFavoriteNameGetsTheWholeTextColumn`
+212.0 vs 211.43 dp, `aOneLineNameReservesNoSecondLineAboveTheFolder`
+40.67 vs 41.14 dp). Te same 3 padają identycznie na c24f17b9 (przed etapem 5):
+istniejące wcześniej, nie z tego etapu; do osobnej naprawy.
+Dowód nowego testu: na c24f17b9 pada na styku (`rows are 12.19 dp apart`);
+na HEAD z wyłączonym rysowaniem linii pada na pikselach (`no separator at the
+text column (contrast 0)`), w obu motywach.
+
+Oczekuje: QA urządzenia po `installDebug` Rafaela.
