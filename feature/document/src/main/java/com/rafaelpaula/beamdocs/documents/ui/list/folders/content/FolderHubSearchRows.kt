@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListGap
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
@@ -76,7 +77,8 @@ internal fun LazyListScope.searchResultRows(
                 key = { _, item -> "search-${item.key}" },
                 contentType = { _, item -> item is DocumentListItem.Header }
             ) { index, item ->
-                val gap = documentListGapBefore(documentItems.getOrNull(index - 1), item).spacing
+                val gapKind = documentListGapBefore(documentItems.getOrNull(index - 1), item)
+                val gap = gapKind.spacing
                 if (item is DocumentListItem.Header) {
                     DocumentListGroupHeader(
                         header = item,
@@ -99,6 +101,7 @@ internal fun LazyListScope.searchResultRows(
                         thumbnails = thumbnails
                     ),
                     reminder = remindersByDocumentId[document.id],
+                    showSeparatorAbove = gapKind == DocumentListGap.BetweenRows,
                     modifier = Modifier
                         .animateItem()
                         .padding(top = gap)

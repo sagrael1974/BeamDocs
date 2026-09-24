@@ -20,7 +20,7 @@ internal data class ReminderScreenNavigation(
 )
 
 /**
- * One due date, rendered as the same document card the rest of the library uses.
+ * One due date, rendered as the same document row the rest of the library uses.
  *
  * The card's `onAction` is dispatched here rather than handed to the shared view
  * model: `DocumentsViewModel.onAction` ends in `else -> Unit` for both reminder
@@ -36,6 +36,7 @@ internal fun ReminderDocumentCard(
     navigation: ReminderScreenNavigation,
     thumbnails: ThumbnailCallbacks,
     onDeleteRequested: (DocumentReminderUiModel) -> Unit,
+    showSeparatorAbove: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     HomeDocumentCard(
@@ -56,6 +57,7 @@ internal fun ReminderDocumentCard(
         ),
         reminder = reminder,
         presentation = DocumentCardPresentation.RemindersList,
+        showSeparatorAbove = showSeparatorAbove,
         modifier = modifier
     )
 }

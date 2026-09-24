@@ -1,5 +1,30 @@
 # BeamDocs UI System
 
+## 2026-09-24 saved documents are rows, not cards (fixed shell stage 5, variant B)
+
+Rafael chose variant B of the stage 4 comparison
+(`docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`, sections 14-15). Supersedes
+the `PremiumContentCard` surface of the saved-document card contract below
+(its light 1dp shadow, white/`SurfaceDark` container and 12dp card gap):
+
+- Every saved-document list (Start, document lists, Favorites, folder search,
+  Reminders) renders `HomeDocumentCard` as a row on the page background - no
+  container, no shadow, no border at rest.
+- Rows of one group touch (`DocumentListGap.BetweenRows` = 0dp). Between two
+  rows sits one `borderSoft` line at `borderHairline` (0.5dp), starting at the
+  text column (`documentRowTextStart`: 12dp row padding + thumbnail + 12dp) and
+  running to the row end - the same line and token as the Folders rows, so both
+  tabs read as one list language. `borderSoft` rather than `divider`, because
+  `divider` nearly disappears on the dark background.
+- A selected row keeps the `documentCardRadius` shape as a
+  `selectedContainerSoft` fill plus the thumbnail check; the separator stays
+  outside the fill. Press ripple is clipped to the same shape.
+- Unchanged: title/meta/status roles, thumbnail size and badges, menu, reminder
+  badge, signed copy chip, favorite star, 88dp row minimum, heading gaps
+  (8dp heading to row, 20dp before a group).
+- `PremiumContentCard`, `documentCardShadowElevation` and
+  `documentCardSelectedBorderWidth` are removed; they had no other consumer.
+
 ## 2026-09-24 fixed shell target (accepted direction, pending implementation)
 
 Rafael's direction after comparing Start with Luma: a stable frame - fixed top
@@ -44,8 +69,8 @@ Supersedes, as the target:
 Unchanged: Scan stays a separate `Role.Button`, never a fifth tab; all four
 labels in every `LabelledBarLayout` fallback; the Scan-slot reserve where the
 action is hidden; the stable slot height when selection swaps in bulk actions;
-the 2026-09-23 card readability contract. Card lightness (variant A/B) is a
-separate, undecided comparison. No gradient, blur or hide-on-scroll animation.
+the 2026-09-23 card readability contract. Card lightness was decided later the
+same day: rows, variant B (top entry). No gradient, blur or hide-on-scroll animation.
 
 ## 2026-09-23 unfiled is neutral metadata
 

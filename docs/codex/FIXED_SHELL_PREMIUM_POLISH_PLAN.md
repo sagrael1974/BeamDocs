@@ -348,7 +348,7 @@ Zaproponować PR; nie merge'ować do main bez polecenia.
 - [x] 1: stały nagłówek Start (2026-09-24, sekcja 11)
 - [x] 2: stały dolny shell i wskaźnik zakładki (2026-09-24, sekcja 12; QA urządzenia zaliczone)
 - [x] 3: odbiór z zachowaniem dotychczasowych kart (2026-09-24, sekcja 13)
-- [ ] 4: porównanie A/B i wybór Rafaela
+- [x] 4: porównanie A/B i wybór Rafaela (2026-09-24, sekcja 14: wariant B)
 - [ ] 5: wybrana prezentacja wspólnej listy i końcowe QA
 - [ ] 6: zakładki jako NavigationRail w szerokim, niskim oknie (decyzja z etapu 3, sekcja 13)
 
@@ -702,3 +702,46 @@ Skanuj w spoczynku przy 200%: bez zmian, koszt pływającego Skanuj przyjęty
 w sekcji 12. Krawędź pod nagłówkiem: bez zmian w tym etapie, decyzja
 (zostawić / stała linia / linia po przewinięciu) pozostaje otwarta.
 Etap 3 zamknięty; następny krok: porównanie A/B kart (etap 4).
+
+## 14. Wynik etapu 4 (2026-09-24)
+
+Porównanie wyrenderowane w prawdziwym Compose na A065 (411 dp, 420 dpi, DE),
+nie jako mockup: tymczasowy kod na lokalnej gałęzi `probe/card-ab` (nigdy
+niewypychanej) i test biblioteczny `:feature:document` z syntetycznymi
+dokumentami (długie PL/DE nazwy, podpisana kopia, ulubiony, termin dzisiaj
+i zaległy, Unsortiert). Aplikacja i dane Rafaela nietknięte. Obrazy:
+`qa-fixed-shell/stage4/compare_*.png` (ignorowane), kolumny Obecne | A | B,
+jasny/ciemny, zaznaczenie, 200%.
+
+- A: karta bez cienia, jasny `surface` + `neutralBorder`, ciemny `surfaceLow`.
+- B: wiersze na tle strony, bez odstępu 12 dp, separator od kolumny tekstu,
+  zaznaczenie jako tonalne tło w kształcie `documentCardRadius`.
+
+Zastrzeżenie: render 200% skalował font liniowo (Density), Android skaluje
+nieliniowo - obie kolumny przesadzone tak samo; to porównanie, nie pomiar.
+Istniejąca (nie nowa) usterka: przy 200% długie niemieckie słowo łamie się
+bez dzielenia („Jahresabrechnun|g”).
+
+### Decyzja (Rafael, 2026-09-24)
+
+Wariant B, separator wzmocniony (wybrano `borderSoft` + `borderHairline`,
+tak jak wiersze Folderów; `divider` w ciemnym motywie był prawie niewidoczny).
+Linia pod nagłówkiem Startu: nadal otwarta, „na razie poczekajmy”.
+Rafael pokazał Lumę jako wzór wielkości i położenia miniatur (ok. 80 dp,
+równo z marginesem strony) - osobny krok po etapie 5, do jego oceny.
+
+## 15. Wynik etapu 5 (2026-09-24, w toku)
+
+Wdrożone we wspólnym właścicielu (`HomeDocumentCard`), więc obejmuje Start,
+listy dokumentów/Ulubione, wyszukiwanie w Folderach i Terminy.
+`DocumentListGap.BetweenCards` przemianowane na `BetweenRows` (0 dp); o
+separatorze decyduje lista przez `showSeparatorAbove`, jego wcięcie ma jedno
+źródło (`documentRowTextStart`). Terminy: grupy bez `spacedBy(12)`, separator
+od drugiego wiersza. Usunięte osierocone `PremiumContentCard`,
+`documentCardShadowElevation`, `documentCardSelectedBorderWidth`.
+Nowy test: `DocumentRowSeparatorInstrumentedTest` (styk wierszy, linia od
+kolumny tekstu, kolumna miniatury czysta; jasny i ciemny).
+
+Oczekuje: uruchomienie testów instrumentalnych kart i nowego testu na A065
+(telefon odłączony podczas wdrożenia), dowód, że nowy test pada bez zmiany,
+QA urządzenia po `installDebug` Rafaela.

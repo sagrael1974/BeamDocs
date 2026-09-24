@@ -126,6 +126,12 @@ Current product decisions:
   button wired to the existing ML Kit scan start path, not a route or tab. The
   anchored import menu is part of that Scan action; the import coach mark
   remains a later shell slice.
+- **2026-09-24 saved documents are rows (fixed shell stage 5, variant B):**
+  Rafael chose rows on the page background over lighter cards. Every
+  saved-document list draws `HomeDocumentCard` without a container; rows of a
+  group touch and one `borderSoft` hairline from the text column separates
+  them, as in Folders. `PremiumContentCard` and its shadow token are gone.
+  Contract: UI System top entry. The Start header edge line stays open.
 - **2026-09-24 fixed shell (accepted direction, pending implementation):** Start
   and the shell move to a stable frame - fixed opaque Start header outside the
   list, full-width opaque bottom shell (Scan row above four labelled tabs,

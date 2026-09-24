@@ -263,28 +263,28 @@ private fun ReminderGroupSection(
     thumbnails: ThumbnailCallbacks,
     onDeleteRequested: (DocumentReminderUiModel) -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         BeamSubsectionHeader(
             title = stringResource(group.group.titleRes),
-            modifier = Modifier.padding(horizontal = BeamUi.space4)
+            modifier = Modifier
+                .padding(horizontal = BeamUi.space4)
+                .padding(bottom = BeamUi.space12)
         )
-        group.reminders.forEach { reminder ->
-            // A reminder row is cascade-deleted with its document, so a missing entry
-            // is not a state the user can reach. The guard is cheap insurance against
-            // a partially mapped stream, not a known case.
-            documentsById[reminder.documentId]?.let { document ->
+        // A reminder row is cascade-deleted with its document, so a missing entry
+        // is not a state the user can reach. The guard is cheap insurance against
+        // a partially mapped stream, not a known case.
+        group.reminders
+            .mapNotNull { reminder -> documentsById[reminder.documentId]?.let { reminder to it } }
+            .forEachIndexed { index, (reminder, document) ->
                 ReminderDocumentCard(
                     document = document,
                     reminder = reminder,
                     navigation = navigation,
                     thumbnails = thumbnails,
-                    onDeleteRequested = onDeleteRequested
+                    onDeleteRequested = onDeleteRequested,
+                    showSeparatorAbove = index > 0
                 )
             }
-        }
     }
 }
 

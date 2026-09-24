@@ -150,7 +150,7 @@ internal fun DocumentsList(
                     OrganizationHint(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = DocumentListGap.BetweenCards.spacing)
+                            .padding(top = BeamUi.space12)
                             .padding(horizontal = BeamUi.space4, vertical = BeamUi.space16)
                     )
                 }
@@ -166,7 +166,7 @@ internal fun DocumentsList(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
-                            .padding(top = DocumentListGap.BetweenCards.spacing)
+                            .padding(top = BeamUi.space12)
                             .padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
                         textAlign = TextAlign.Center
                     )
@@ -194,7 +194,8 @@ private fun LazyListScope.documentListItems(items: List<DocumentListItem>, cards
         key = { _, item -> item.key },
         contentType = { _, item -> item is DocumentListItem.Header }
     ) { index, item ->
-        val gap = documentListGapBefore(items.getOrNull(index - 1), item).spacing
+        val gapKind = documentListGapBefore(items.getOrNull(index - 1), item)
+        val gap = gapKind.spacing
         if (item is DocumentListItem.Header) {
             DocumentListGroupHeader(
                 header = item,
@@ -228,6 +229,7 @@ private fun LazyListScope.documentListItems(items: List<DocumentListItem>, cards
             ),
             reminder = cards.remindersByDocumentId[doc.id],
             presentation = cards.presentation.card,
+            showSeparatorAbove = gapKind == DocumentListGap.BetweenRows,
             modifier = Modifier
                 .testTag(DocumentListTestTags.card(doc.id))
                 .animateItem()

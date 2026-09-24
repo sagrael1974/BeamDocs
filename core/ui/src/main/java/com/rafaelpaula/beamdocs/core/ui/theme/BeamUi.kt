@@ -717,9 +717,7 @@ object BeamUi {
     val stickyBottomElevation = BeamElevation.modal
     val listBottomActionPadding = 140.dp
     val statusChipHeight = 28.dp
-    val documentCardSelectedBorderWidth = 1.5.dp
     val documentCardRadius = BeamRadius.lg
-    val documentCardShadowElevation = BeamElevation.subtle
     val documentCardThumbnailSize = thumbnailCompact
     val documentCardVerticalPadding = space8
     val documentCardOuterMinHeight =
