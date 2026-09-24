@@ -34,28 +34,37 @@ import javax.inject.Singleton
  * [pdfPath] is the file the data layer resolved for this document, never a stored column value:
  * everything here treats it as a path on disk, so a caller that only holds a column has nothing to
  * share (slice 4C-4).
+ *
+ * [displayName] is the title the document list shows, already resolved by the caller; storage
+ * never decides it. [PdfExportFileNamePolicy] turns it into the name a recipient sees.
  */
 data class ShareableDocument(
     val id: Long,
     val fileName: String,
+    val displayName: String,
     val pdfPath: String
-)
+) {
+    override fun toString(): String = "ShareableDocument(documentRef=${DocumentRef.fromId(id)})"
+}
 
 class ShareDocumentKey internal constructor(
     internal val documentId: Long,
     internal val pdfPath: String,
-    internal val fileName: String
+    internal val fileName: String,
+    internal val displayName: String
 ) {
     override fun equals(other: Any?): Boolean =
         other is ShareDocumentKey &&
             documentId == other.documentId &&
             pdfPath == other.pdfPath &&
-            fileName == other.fileName
+            fileName == other.fileName &&
+            displayName == other.displayName
 
     override fun hashCode(): Int {
         var result = documentId.hashCode()
         result = 31 * result + pdfPath.hashCode()
         result = 31 * result + fileName.hashCode()
+        result = 31 * result + displayName.hashCode()
         return result
     }
 
@@ -66,7 +75,8 @@ class ShareDocumentKey internal constructor(
             ShareDocumentKey(
                 documentId = document.id,
                 pdfPath = document.pdfPath,
-                fileName = document.fileName
+                fileName = document.fileName,
+                displayName = document.displayName
             )
     }
 }

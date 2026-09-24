@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentDate
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentDisplayNameResolver
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.ui.contract.CategoryLabelMapper
 import java.text.SimpleDateFormat
@@ -86,14 +87,7 @@ fun DocumentItem.toUiModel(): DocumentUiModel {
         id = id,
         fileName = fileName,
         displayName = displayName,
-        listTitle = DocumentListTitlePolicy.resolveTitle(
-            displayName = displayName,
-            suggestedName = suggestedName,
-            nameSource = nameSource,
-            ocrStatus = ocrStatus,
-            analysisConfidence = analysisConfidence,
-            namingFinalPrivacyBand = namingFinalPrivacyBand
-        ),
+        listTitle = DocumentDisplayNameResolver.resolve(this, displayName),
         createdAtMillis = createdAt,
         formattedDate = dateFormatter.format(Date(createdAt)),
         formattedDocumentDate = DocumentDate.parseEpochMillis(analysisDate)?.let {

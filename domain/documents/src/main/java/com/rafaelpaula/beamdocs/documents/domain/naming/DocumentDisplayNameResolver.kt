@@ -1,13 +1,34 @@
-package com.rafaelpaula.beamdocs.documents.ui.list
+package com.rafaelpaula.beamdocs.documents.domain.naming
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import java.util.Locale
 
-object DocumentListTitlePolicy {
-    fun resolveTitle(
+/**
+ * The one title a saved document goes by: the list shows it and a shared copy carries it.
+ *
+ * A `GENERATED` name may show a safe Smart suggestion; `USER` and `SMART_APPLIED` names are shown
+ * as stored. This is presentation only: nothing here renames the document or writes to Room.
+ */
+object DocumentDisplayNameResolver {
+
+    /**
+     * [displayName] is the stored file name as the list shows it (`DisplayNameFormatter` in
+     * `:core:storage`, which this JVM module cannot reach); every other input comes from [document].
+     */
+    fun resolve(document: DocumentItem, displayName: String): String =
+        resolve(
+            displayName = displayName,
+            suggestedName = document.suggestedName,
+            nameSource = document.nameSource,
+            ocrStatus = document.ocrStatus,
+            analysisConfidence = document.analysisConfidence,
+            namingFinalPrivacyBand = document.namingFinalPrivacyBand
+        )
+
+    fun resolve(
         displayName: String,
         suggestedName: String?,
         nameSource: DocumentNameSource,

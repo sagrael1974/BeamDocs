@@ -302,10 +302,40 @@ class ShareManagerTest {
         assertNull(manager.buildShareIntent(document(source), awaitPrepared = true))
     }
 
-    private fun document(file: File): ShareableDocument =
+    @Test
+    fun `a title change invalidates the prepared copy even when both titles sanitize alike`() = runTest {
+        val source = File(filesDir, "SecureDocuments/scan.bdpdf").also {
+            it.parentFile?.mkdirs()
+            it.writeText("encrypted-v1")
+        }
+        val store = CountingDocumentStore(cacheDir = cacheDir, secure = true)
+        val manager = newShareManager(store)
+        val before = document(source, displayName = "Umowa/Aneks")
+        val after = document(source, displayName = "Umowa Aneks")
+
+        assertEquals(PdfExportFileNamePolicy.fileName(before.displayName), PdfExportFileNamePolicy.fileName(after.displayName))
+        assertTrue(manager.prepareShare(before) is SharePreparationState.Ready)
+        assertNotNull(manager.buildShareIntent(after, awaitPrepared = true))
+
+        assertEquals(2, store.copyCount.get())
+    }
+
+    @Test
+    fun `share contract toString carries no title or path`() {
+        val source = File(filesDir, "Documents/Umowa Kowalski.pdf")
+        val document = document(source, displayName = "Umowa Kowalski")
+
+        listOf(document.toString(), ShareDocumentKey.from(document).toString()).forEach { text ->
+            assertFalse(text, text.contains("Kowalski"))
+            assertFalse(text, text.contains(filesDir.absolutePath))
+        }
+    }
+
+    private fun document(file: File, displayName: String = file.nameWithoutExtension): ShareableDocument =
         ShareableDocument(
             id = 42L,
             fileName = file.name,
+            displayName = displayName,
             pdfPath = file.absolutePath
         )
 
