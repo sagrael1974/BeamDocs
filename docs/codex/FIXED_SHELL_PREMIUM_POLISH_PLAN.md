@@ -349,7 +349,7 @@ Zaproponować PR; nie merge'ować do main bez polecenia.
 - [x] 2: stały dolny shell i wskaźnik zakładki (2026-09-24, sekcja 12; QA urządzenia zaliczone)
 - [x] 3: odbiór z zachowaniem dotychczasowych kart (2026-09-24, sekcja 13)
 - [x] 4: porównanie A/B i wybór Rafaela (2026-09-24, sekcja 14: wariant B)
-- [ ] 5: wybrana prezentacja wspólnej listy i końcowe QA
+- [x] 5: wybrana prezentacja wspólnej listy i końcowe QA (2026-09-24, sekcja 15; QA urządzenia zaliczone)
 - [ ] 6: zakładki jako NavigationRail w szerokim, niskim oknie (decyzja z etapu 3, sekcja 13)
 
 Przy każdym etapie dopisać commit, wykonane komendy, wyniki, ścieżkę do
@@ -730,7 +730,7 @@ Linia pod nagłówkiem Startu: nadal otwarta, „na razie poczekajmy”.
 Rafael pokazał Lumę jako wzór wielkości i położenia miniatur (ok. 80 dp,
 równo z marginesem strony) - osobny krok po etapie 5, do jego oceny.
 
-## 15. Wynik etapu 5 (2026-09-24, w toku)
+## 15. Wynik etapu 5 (2026-09-24)
 
 Wdrożone we wspólnym właścicielu (`HomeDocumentCard`), więc obejmuje Start,
 listy dokumentów/Ulubione, wyszukiwanie w Folderach i Terminy.
@@ -763,4 +763,6 @@ strony, bez startowego wcięcia wiersza; wiersz min. 96 dp, menu nadal na
 linia folder/strony łamie się wcześniej. Testy kart na A065: jak wyżej - te
 same 3 istniejące czerwone w Markers, reszta zielona.
 
-Oczekuje: QA urządzenia po ponownym `installDebug` Rafaela.
+QA urządzenia (Rafael, 2026-09-24, po `installDebug` z 0f876467): zaliczone.
+Otwarte poza etapem 5: 3 istniejące czerwone testy w Markers (osobny slice),
+linia pod nagłówkiem Startu (wstrzymana), etap 6.
