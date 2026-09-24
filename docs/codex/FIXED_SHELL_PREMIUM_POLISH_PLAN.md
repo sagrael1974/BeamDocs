@@ -347,7 +347,7 @@ Zaproponować PR; nie merge'ować do main bez polecenia.
 - [x] 0: baseline, konsumenci i kontrakt właścicielski (2026-09-24, sekcja 10)
 - [x] 1: stały nagłówek Start (2026-09-24, sekcja 11)
 - [x] 2: stały dolny shell i wskaźnik zakładki (2026-09-24, sekcja 12; QA urządzenia zaliczone)
-- [ ] 3: odbiór z zachowaniem dotychczasowych kart
+- [ ] 3: odbiór z zachowaniem dotychczasowych kart (pomiary 2026-09-24, sekcja 13; czeka na decyzje Rafaela)
 - [ ] 4: porównanie A/B i wybór Rafaela
 - [ ] 5: wybrana prezentacja wspólnej listy i końcowe QA
 
@@ -622,3 +622,72 @@ QA urządzenia (A065, 2026-09-24, wariant z pływającym Skanuj, commit
 SZUKAJ, IMPORT, TABY (z Reminders), DETAIL, JASNY i 200. Testy instrumentalne
 `:app` 18/18 (`BottomShellSlot`, `BottomNavTabs`, `BottomNavigation`). Do
 etapu 3: ostra krawędź listy pod nagłówkiem Startu wobec linii nad zakładkami.
+
+## 13. Wynik etapu 3 (2026-09-24) - pomiary, czeka na decyzję
+
+Build na A065 = `c10d1055` (instalacja 10:58; `356b159b` zmienia tylko test).
+Ta sama biblioteka i te same pozycje przewijania co baseline (sekcja 10).
+Zrzuty lokalnie w `qa-fixed-shell/stage3/` (poza commitem), pary przed/po w
+`qa-fixed-shell/stage3/compare/`: light i dark fs100 (start top/bottom,
+folders, favorites, settings, settings-bottom), light fs200 (start top/bottom,
+folders, settings), dark fs200 (seria jak fs100), krótki ekran i landscape.
+Po zrzutach przywrócono „Dunkel”, `font_scale 1.0`, auto-rotację i
+`wm size reset`.
+
+### Pomiary geometrii
+
+Urządzenie 1080x2412 px, 420 dpi (2,625 px/dp), język DE, gesty. Insets z
+`dumpsys window`: status bar 126 px (48 dp), pasek gestów 63 px (24 dp).
+Pomiar z pikseli zrzutów (profile kolumn), nie z hierarchii UI - bez zrzutu
+tytułów dokumentów. Nagłówek liczony od góry okna, ZAWIERA status bar.
+Shell = od linii `bottomNavBorder` do dołu okna, ZAWIERA inset gestów.
+Viewport = od dołu nagłówka do linii shellu; żaden inset nie jest liczony
+dwukrotnie. Skanuj pływa nad viewportem i go nie skraca.
+
+| Konfiguracja | Nagłówek | Shell: zakładki + inset | Skanuj (wys. + odstęp) | Viewport | Viewport nad Skanuj |
+| --- | --- | --- | --- | --- | --- |
+| Portret, fs100 | 273 px / 104 dp | 247 px / 94 dp (184 + 63) | 126 + 43 px / 48 + 16 dp | 1892 px / 721 dp | 1724 px / 657 dp |
+| Portret, fs200 | 273 px / 104 dp | 495 px / 189 dp (432 + 63), zakładki 2x2 | 126 + 42 px / 48 + 16 dp | 1644 px / 626 dp | 1476 px / 562 dp |
+| Krótki ekran `wm size 1080x1920` (731 dp), fs200 | 273 px / 104 dp | 495 px / 189 dp | 126 + 42 px / 48 + 16 dp | 1152 px / 439 dp | 984 px / 375 dp |
+| Landscape 2412x1080, fs200 | ok. 242 px / 92 dp (szac.: status 95 + 147) | 281 px / 107 dp, jeden rząd | 126 + 42 px | ok. 557 px / 212 dp | ok. 389 px / 148 dp |
+| Landscape 2412x1080, fs100 | ok. 242 px / 92 dp (szac.) | 247 px / 94 dp | 126 + 43 px | ok. 591 px / 225 dp | ok. 423 px / 161 dp |
+
+Reprezentatywne wiersze (portret, fs200, pełna szerokość): karta z 1-wierszowym
+tytułem i chipem „Signierte Kopie” 302 px / 115 dp; karta z 3-wierszowym
+tytułem i metadanymi 594 px / 226 dp. Baseline fs200 miał shell ok. 580 px /
+221 dp, ale lista przewijała się pod nim; teraz zakładki zabierają 189 dp.
+
+### Ocena
+
+- Portret fs100/fs200: najwyższa karta mieści się w viewporcie 2,8x (fs200);
+  pierwszy i ostatni dokument w pełni dostępne (koniec listy 88 dp nad
+  shellem). Brak przenikania i gradientów; zakładki o stałej geometrii we
+  wszystkich tabach. Pary przed/po bez regresji w Ordner, Favoriten,
+  Einstellungen.
+- Krótki ekran fs200: 439 dp, najwyższa karta mieści się ok. 1,9x. Ciasno, ale
+  wiersz z metadanymi jest czytelny i obsługiwalny.
+- **Landscape fs200 - punkt decyzyjny:** w spoczynku Start nie pokazuje ani
+  jednego dokumentu (podsumowanie przypomnień i nagłówek sekcji wypełniają
+  212 dp). Przy fs100 widać ok. 60 dp pierwszej karty, a Skanuj leży na jej
+  ⋮. Przewijanie działa. Warianty z sekcji 5: (A) zostawić - landscape
+  z 200% to przypadek brzegowy, koszt jak wyżej; (B) w szerokim oknie
+  (≥ 600 dp szerokości, niska wysokość) zakładki jako NavigationRail z boku,
+  Skanuj w nagłówku raila - zwalnia 107 dp wysokości, osobny etap, ta sama
+  polityka tras; (C) chowanie shellu przy przewijaniu - odrzucone, przeczy
+  celowi stałego shellu. Niczego nie zmieniano bez decyzji.
+- **Skanuj w spoczynku przy 200%:** zakrywa ⋮ ostatniego folderu w Ordner i
+  metadane karty na Starcie (`folders-light-fs200`, `start-top-light-fs200`).
+  To zaakceptowany koszt pływającego Skanuj (sekcja 12); przewinięcie
+  odsłania wszystko dzięki 88 dp końca listy. Do potwierdzenia przez Rafaela.
+- **Góra vs dół:** dolny shell ma linię `bottomNavBorder`, nagłówek Startu
+  (i Ordner/Favoriten) ucina listę bez żadnej granicy. Warianty: zostawić;
+  stała linia pod nagłówkiem; linia tylko po przewinięciu listy (tym samym
+  tokenem). Rekomendacja: linia tylko po przewinięciu - w spoczynku góra
+  pozostaje spokojna, a przy przewiniętej liście obie krawędzie mówią tym
+  samym językiem. Decyzja Rafaela.
+- Search: wyniki kończą się na tle; pusta rezerwa slotu pod nimi jest
+  niewidoczna (`search-results-dark-fs100`).
+
+Niezweryfikowane: termin zaległy i długie nazwy PL (brak w bibliotece, a
+syntetyczne dokumenty wymieszałyby się z danymi Rafaela); nawigacja
+3-przyciskowa; TalkBack; landscape nagłówek mierzony szacunkowo.
