@@ -766,3 +766,11 @@ same 3 istniejące czerwone w Markers, reszta zielona.
 QA urządzenia (Rafael, 2026-09-24, po `installDebug` z 0f876467): zaliczone.
 Otwarte poza etapem 5: 3 istniejące czerwone testy w Markers (osobny slice),
 linia pod nagłówkiem Startu (wstrzymana), etap 6.
+
+Naprawione 2026-09-24 (`0a59bf88`, tylko test): 3 czerwone w Markers to wady
+testu, nie kodu. Dwa sumowały dp, które layout kładzie w pełnych pikselach
+(12 dp = 31,5 px przy 420 dpi), stąd błąd >1 px; teraz zaokrąglają każdy
+składnik jak layout. Test wzrostu zakładał, że krótka nazwa z chipem przerasta
+kartę - z miniaturą 80 dp już nie; teraz dwuwierszowa nazwa z chipem i
+sprawdzenie odstępu pod chipem. A065: 9/9 zielone; mutacja (karta o stałej
+wysokości) daje czerwony test wzrostu.
