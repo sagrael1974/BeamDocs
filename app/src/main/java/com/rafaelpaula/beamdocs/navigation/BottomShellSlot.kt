@@ -3,7 +3,9 @@ package com.rafaelpaula.beamdocs.navigation
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -11,11 +13,14 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
@@ -37,10 +42,14 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
  * and document-selection actions. Both layers stay measured so entering
  * selection never changes the slot height or the content bounds it reports.
  *
- * Destinations end above this slot, so it is one opaque full-width surface,
- * painted under the navigation-bar inset too. It is painted only while a layer
- * is on screen: a slot with no live layer (search, Detail sliding over, App
- * Lock) keeps its height, so nothing jumps, but shows no empty band.
+ * Destinations end above this whole slot, Scan row included, so Scan never
+ * covers a card. The opaque full-width surface is only the navigation band:
+ * from just above the tabs down through the navigation-bar inset, with Scan
+ * standing on the page background above it (Rafael, 2026-09-24). It is painted
+ * only while a layer is on screen: a slot with no live layer (search, Detail
+ * sliding over, App Lock) keeps its height, so nothing jumps, but shows no
+ * band. Both layers sit on the slot's bottom, so the selection bar rests on
+ * the band too.
  *
  * A layer that has faded out is measured but not placed: an unplaced layer
  * takes no pointer input or focus, so its disabled buttons can never win a
@@ -66,6 +75,9 @@ internal fun BottomShellSlot(
     val navigationLayer = shellLayerMotion(active = navigationActive, reducedMotion = reducedMotion)
     val selectionLayer = shellLayerMotion(active = selectionActive, reducedMotion = reducedMotion)
     val surfaceColor = BeamColors.current.surface
+    val navigationBarPx = WindowInsets.navigationBars.getBottom(LocalDensity.current)
+    // The tabs keep their height while their layer is unplaced, so the last measured value holds.
+    var tabsHeightPx by remember { mutableIntStateOf(0) }
     if (snackbarAnchor != null) {
         DisposableEffect(snackbarAnchor) { onDispose { snackbarAnchor.clearancePx = 0 } }
     }
@@ -83,6 +95,7 @@ internal fun BottomShellSlot(
                     showScanAction = gating.showScanAction
                 ),
                 importMenuDismissKey = importMenuDismissKey,
+                onTabsHeightChanged = { tabsHeightPx = it },
                 modifier = Modifier.shellLayer(navigationLayer)
             )
             BulkActionBar(
@@ -99,7 +112,20 @@ internal fun BottomShellSlot(
             // Before the inset padding, so the surface also fills the navigation-bar area.
             .drawBehind {
                 val alpha = shellSurfaceAlpha(navigationLayer, selectionLayer)
-                if (alpha > 0f) drawRect(color = surfaceColor, alpha = alpha)
+                if (alpha > 0f) {
+                    val bandTop = navigationBandTop(
+                        slotHeight = size.height,
+                        navigationBarPx = navigationBarPx.toFloat(),
+                        tabsHeightPx = tabsHeightPx.toFloat(),
+                        edgesPx = (NavigationBandAboveTabs + NavigationBandBelowTabs).toPx()
+                    )
+                    drawRect(
+                        color = surfaceColor,
+                        topLeft = Offset(0f, bandTop),
+                        size = Size(size.width, size.height - bandTop),
+                        alpha = alpha
+                    )
+                }
             }
             .navigationBarsPadding()
             .then(modifier)
@@ -116,12 +142,12 @@ internal fun BottomShellSlot(
             // never re-measures the slot.
             var highestTop = slot.height
             if (navigationLayer.placed) {
-                val position = Alignment.Center.align(navigation.size, slot, layoutDirection)
+                val position = Alignment.BottomCenter.align(navigation.size, slot, layoutDirection)
                 navigation.place(position)
                 highestTop = minOf(highestTop, position.y)
             }
             if (selectionLayer.placed) {
-                val position = Alignment.Center.align(selection.size, slot, layoutDirection)
+                val position = Alignment.BottomCenter.align(selection.size, slot, layoutDirection)
                 selection.place(position)
                 highestTop = minOf(highestTop, position.y)
             }
@@ -134,6 +160,25 @@ internal fun BottomShellSlot(
 }
 
 internal const val BottomShellTag = "bottom_shell"
+
+/** Band above the tabs; together with the tabs' own padding it frames the selection indicator. */
+private val NavigationBandAboveTabs = BeamUi.space8
+
+/** The navigation layer's bottom padding under the tabs, which the band also covers. */
+internal val NavigationBandBelowTabs = BeamUi.space4
+
+/**
+ * Top of the opaque navigation band in slot pixels: the tabs, their frame and the navigation-bar
+ * inset. Before the tabs are first measured the whole slot is the band.
+ */
+internal fun navigationBandTop(
+    slotHeight: Float,
+    navigationBarPx: Float,
+    tabsHeightPx: Float,
+    edgesPx: Float
+): Float =
+    if (tabsHeightPx <= 0f) 0f
+    else (slotHeight - navigationBarPx - tabsHeightPx - edgesPx).coerceAtLeast(0f)
 
 /**
  * What the shell's snackbar host has to clear above the navigation-bar inset: the distance from

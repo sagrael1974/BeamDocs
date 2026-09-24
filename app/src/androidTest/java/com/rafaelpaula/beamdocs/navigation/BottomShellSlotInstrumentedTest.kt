@@ -32,6 +32,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -113,21 +114,27 @@ class BottomShellSlotInstrumentedTest {
     }
 
     @Test
-    fun shellIsOneOpaqueSurfaceBesideScan() {
+    fun opaqueBandStartsAtTheTabsWhileScanStandsOnTheBackground() {
         composeRule.setContent { ShellOverList(scene) }
         composeRule.waitForIdle()
 
         val shell = shellBounds()
         val scan = composeRule.onNodeWithContentDescription(string(CoreUiR.string.cd_scan_fab))
             .getUnclippedBoundsInRoot()
+        val startTab = composeRule.onNodeWithText(string(CoreUiR.string.bottom_nav_home))
+            .getUnclippedBoundsInRoot()
         val pixels = composeRule.onRoot().captureToImage().toPixelMap()
         with(composeRule.density) {
-            val x = (shell.left + 24.dp).roundToPx()
+            val x = (shell.left + 4.dp).roundToPx()
             assertTrue("sample must be left of Scan", x < scan.left.roundToPx())
             val besideScan = pixels[x, ((scan.top + scan.bottom) / 2).roundToPx()]
+            val besideTabs = pixels[x, ((startTab.top + startTab.bottom) / 2).roundToPx()]
             val windowEdge = pixels[x, pixels.height - 2]
-            assertColorNear("beside Scan", scene.surface, besideScan)
+            // The list ends above the slot, so beside Scan there is only the page background.
+            assertColorNear("beside Scan", scene.background, besideScan)
+            assertColorNear("beside the tabs", scene.surface, besideTabs)
             assertColorNear("at the window edge", scene.surface, windowEdge)
+            assertTrue("the band must start below Scan", scan.bottom <= startTab.top)
         }
     }
 

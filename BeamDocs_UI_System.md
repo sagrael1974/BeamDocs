@@ -11,8 +11,11 @@ below that describe content under the shell, its edge fade or the nav pill
 are superseded; they are no reason to restore a fade once it has been removed.
 
 Implemented shape of the bottom shell: `BottomShellSlot` paints one
-`palette.surface` band, navigation-bar inset included, only while a layer is
-on screen - a slot with no live layer (full-screen search, Detail sliding
+`palette.surface` band from `space8` above the tabs down through the
+navigation-bar inset; Scan stands on the page background above it (Rafael's
+device QA 2026-09-24: the band ends with the navigation, not at Scan). The
+viewport still ends above the whole slot, so Scan covers no card. The band is
+painted only while a layer is on screen - a slot with no live layer (full-screen search, Detail sliding
 over, App Lock) keeps its height and shows the background. The tab indicator
 is a 64 dp capsule (`bottomNavSelectedItemWidth`) around the icon; the label
 sits below it (beside it in `RowPerItem`). The shell snackbar host sits above

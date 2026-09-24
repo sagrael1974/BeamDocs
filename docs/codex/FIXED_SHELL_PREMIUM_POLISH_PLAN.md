@@ -584,6 +584,14 @@ poza wskaźnikiem). Usunięte razem z implementacją: `BottomShellEdgeFadeTest`,
 `SharedSurfaceOwnershipTest` wskazuje nowego właściciela powierzchni
 (`BottomShellSlot.kt`). Ratchet raw `.dp` obniżony 79 -> 78.
 
+Korekta po QA Rafaela (2026-09-24, „belka powinna się kończyć razem z
+nawigacją, a nie na Scan”): powierzchnia `palette.surface` obejmuje tylko pas
+nawigacji - od `space8` nad zakładkami (wysokość zakładek raportowana przez
+`onSizeChanged`) przez inset w dół; Scan stoi na tle strony nad nim. Viewport
+nadal kończy się nad całym slotem (Scan nie zasłania kart). Obie warstwy
+wyrównane do dołu slotu, więc pasek zaznaczania leży na pasie. Pure
+`navigationBandTop` + `NavigationBandTopTest` (JVM).
+
 Weryfikacja: `codex_check.ps1 -Mode kotlin` zielony, `git diff --check`
 czysty. A065 (Android 16, 420 dpi, gesty; Rafael zainstalował `installDebug` +
 test APK z `6f53a8d1`, dane zachowane), `am instrument`:

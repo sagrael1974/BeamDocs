@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -46,7 +47,8 @@ internal data class BottomNavGating(
 
 /**
  * The normal bottom-shell layer: the right-aligned Scan row above the four labelled tabs. It draws
- * no surface of its own; [BottomShellSlot] paints the one full-width shell surface behind it.
+ * no surface of its own; [BottomShellSlot] paints the full-width band behind the tabs from the
+ * height reported through [onTabsHeightChanged].
  */
 @Composable
 internal fun BeamDocsBottomNavigation(
@@ -54,6 +56,7 @@ internal fun BeamDocsBottomNavigation(
     actions: BottomNavActions,
     gating: BottomNavGating = BottomNavGating(),
     importMenuDismissKey: Any? = Unit,
+    onTabsHeightChanged: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val visuals = bottomNavVisuals(palette = BeamColors.current)
@@ -75,7 +78,7 @@ internal fun BeamDocsBottomNavigation(
                 start = BeamUi.space12,
                 top = BeamUi.space8,
                 end = BeamUi.space12,
-                bottom = BeamUi.space4
+                bottom = NavigationBandBelowTabs
             ),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space12),
         horizontalAlignment = Alignment.End
@@ -109,7 +112,8 @@ internal fun BeamDocsBottomNavigation(
             selectedDestination = selectedDestination,
             onDestinationClick = actions.onDestinationClick,
             visuals = visuals,
-            enabled = gating.enabled
+            enabled = gating.enabled,
+            modifier = Modifier.onSizeChanged { onTabsHeightChanged(it.height) }
         )
     }
 }
