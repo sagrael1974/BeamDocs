@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -203,8 +205,9 @@ class BottomShellSlotInstrumentedTest {
             .getUnclippedBoundsInRoot()
         val navigationClearance = scene.anchor.clearancePx
         with(composeRule.density) {
-            // The navigation layer starts one space8 above Scan and fills the slot to its bottom.
-            val expected = (shell.bottom - scan.top + BeamUi.space8).roundToPx()
+            // The navigation layer starts one space8 above Scan and fills the slot down to the
+            // navigation-bar inset, which the anchor leaves to the snackbar host.
+            val expected = (shell.bottom - scan.top + BeamUi.space8).roundToPx() - scene.navigationBarPx
             assertTrue("clearance $navigationClearance, expected ~$expected", abs(navigationClearance - expected) <= 2)
         }
 
@@ -248,6 +251,7 @@ private class ShellScene {
     var onTab: () -> Unit = {}
     var surface: Color = Color.Unspecified
     var background: Color = Color.Unspecified
+    var navigationBarPx: Int = 0
 }
 
 private const val RowCount = 40
@@ -263,9 +267,11 @@ private fun ShellOverList(scene: ShellScene) {
     ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
         val background = MaterialTheme.colorScheme.background
         val surface = BeamColors.current.surface
+        val navigationBarPx = WindowInsets.navigationBars.getBottom(LocalDensity.current)
         SideEffect {
             scene.background = background
             scene.surface = surface
+            scene.navigationBarPx = navigationBarPx
         }
         Scaffold(
             bottomBar = {

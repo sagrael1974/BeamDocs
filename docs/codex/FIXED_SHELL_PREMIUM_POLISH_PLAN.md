@@ -585,8 +585,13 @@ poza wskaźnikiem). Usunięte razem z implementacją: `BottomShellEdgeFadeTest`,
 (`BottomShellSlot.kt`). Ratchet raw `.dp` obniżony 79 -> 78.
 
 Weryfikacja: `codex_check.ps1 -Mode kotlin` zielony, `git diff --check`
-czysty. Testy instrumentalne `:app` skompilowane, NIE uruchomione: brak
-podłączonego urządzenia, a przebieg `:app:connectedDebugAndroidTest`
-przeinstalowuje aplikację z danymi Rafaela (wymaga jego zgody).
-Niezweryfikowane: całe runtime QA etapu 2 (A065, light/dark, 200%, gesty i
+czysty. A065 (Android 16, 420 dpi, gesty; Rafael zainstalował `installDebug` +
+test APK z `6f53a8d1`, dane zachowane), `am instrument`:
+`BottomShellSlotInstrumentedTest` + `BottomNavTabsInstrumentedTest` +
+`BottomNavigationInstrumentedTest` 17/17 zielone. Pierwszy przebieg: 16/17 -
+test kotwicy snackbara nie odejmował insetu paska gestów (aktywność testowa
+jest edge-to-edge na Androidzie 16; kotwica celowo go pomija), poprawiony test,
+nie kod. `HomeStartHeaderInstrumentedTest` 5/5 (`:feature:document`). Test
+„pada bez poprawki” nie wykonany: mutacja kodu `:app` wymaga reinstalacji
+aplikacji Rafaela. Niezweryfikowane: całe runtime QA etapu 2 (A065, light/dark, 200%, gesty i
 3 przyciski, snackbar przy zamianie warstw, IME w search, TalkBack).
