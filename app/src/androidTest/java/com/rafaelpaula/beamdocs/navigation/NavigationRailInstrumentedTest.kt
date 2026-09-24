@@ -94,10 +94,13 @@ class NavigationRailInstrumentedTest {
         val scan = composeRule.onNodeWithContentDescription(string(CoreUiR.string.cd_scan_fab)).getUnclippedBoundsInRoot()
         val start = tabBounds(CoreUiR.string.bottom_nav_home)
         assertTrue("Scan $scan is not above the first tab", scan.bottom <= start.top)
-        // At the standard text size a landscape phone holds the column: each label is centred
-        // under its icon, not moved beside it.
-        val rail = railBounds()
-        assertEquals(((rail.left + rail.right) / 2).value, ((start.left + start.right) / 2).value, 2f)
+        // At the standard text size a landscape phone holds the column: every label is centred
+        // under its icon, on Scan's axis, not moved beside it. The rail's own bounds include the
+        // start inset, so its centre is not the column's.
+        val axis = (scan.left + scan.right) / 2
+        listOf(start, tabBounds(CoreUiR.string.settings)).forEach { label ->
+            assertEquals("label $label is off Scan's axis", axis.value, ((label.left + label.right) / 2).value, 2f)
+        }
     }
 
     @Test
