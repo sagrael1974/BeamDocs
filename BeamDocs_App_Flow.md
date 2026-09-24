@@ -40,7 +40,11 @@ describe content under the shell or its edge fade, they are superseded. The
 shell keeps its slot height while full-screen search hides it, so closing
 search never moves the list. Scan floats above the tabs (not in a row of its
 own) and is shown and enabled by the same rules as before; its long-press
-Import PDF menu is unchanged.
+Import PDF menu is unchanged. Stage 6 (2026-09-24): in a wide window of
+compact height (a phone in landscape) the tabs and Scan move to a navigation
+rail at the start edge; routes, tab order, reselect-Folders, selected origin,
+Scan gating, the import menu and selection actions behave exactly as in the
+bottom shell.
 
 ## Core Loop
 

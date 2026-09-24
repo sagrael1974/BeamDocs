@@ -1,5 +1,36 @@
 # BeamDocs UI System
 
+## 2026-09-24 navigation rail in a wide window of compact height (fixed shell stage 6)
+
+Rafael chose the rail after a Compose render on A065
+(`docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`, section 16). Supersedes the
+bottom shell and floating Scan for windows where
+`isWideCompactHeightWindow` (`:core:ui`, width >= 600dp and height < 480dp -
+a phone in landscape) holds; the same rule places Detail's dock beside the
+page. Portrait and tall windows keep the bottom shell unchanged.
+
+- `ShellNavigationRail` stands at the start edge on the page background with
+  one `bottomNavBorder` hairline along its end edge, painted only while a layer
+  is live. It owns the start-side safe-drawing inset and its vertical insets;
+  content gets the rail's measured width as start padding (`ShellRailFrame`),
+  never a second inset.
+- Scan heads the rail as a `navigationRailScanActionSize` (56dp) square with
+  its label under it; from 170% text the label is dropped (the content
+  description stays). Scan hidden (Settings, empty Start) keeps its space, so
+  the tabs never move.
+- Tabs are `BeamDocsBottomNavigationItem` with the same indicator and labels,
+  stacked icon over label with no item padding and 4dp gaps, so four tabs fit
+  a landscape phone at standard text. The rail is at least
+  `navigationRailMinWidth` (80dp) and grows with the widest label. When very
+  large text makes the stacked column taller than the window, labels move
+  beside the icons (rail widens); scrolling is the last resort.
+- Selection swaps the tabs for `BulkActionRail` (Share, Move, More with Delete
+  in the sheet) through the same `ShellLayerMotion` as the bottom slot: both
+  layers measured, the rail and the content never move.
+- The shell snackbar spans the content only (start padding = rail width).
+- List end padding keeps `topLevelBottomShellListPadding` in the rail window;
+  reducing it is a separate decision.
+
 ## 2026-09-24 saved documents are rows, not cards (fixed shell stage 5, variant B)
 
 Rafael chose variant B of the stage 4 comparison

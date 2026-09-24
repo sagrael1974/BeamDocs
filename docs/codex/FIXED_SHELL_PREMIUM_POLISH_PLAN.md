@@ -350,7 +350,7 @@ Zaproponować PR; nie merge'ować do main bez polecenia.
 - [x] 3: odbiór z zachowaniem dotychczasowych kart (2026-09-24, sekcja 13)
 - [x] 4: porównanie A/B i wybór Rafaela (2026-09-24, sekcja 14: wariant B)
 - [x] 5: wybrana prezentacja wspólnej listy i końcowe QA (2026-09-24, sekcja 15; QA urządzenia zaliczone)
-- [ ] 6: zakładki jako NavigationRail w szerokim, niskim oknie (decyzja z etapu 3, sekcja 13)
+- [x] 6: zakładki jako NavigationRail w szerokim, niskim oknie (2026-09-24, sekcja 17; QA urządzenia zaliczone)
 
 Przy każdym etapie dopisać commit, wykonane komendy, wyniki, ścieżkę do
 lokalnych materiałów QA i niezweryfikowane przypadki. Raport końcowy ma
@@ -832,3 +832,33 @@ Kroki:
 Poza zakresem: trasy, polityka tras i gating Skanuj, nagłówek Startu,
 linia pod nagłówkiem (wstrzymana), układ Detail (tylko przepięcie na
 wspólny predykat, bez zmiany zachowania).
+
+## 17. Wynik etapu 6 (2026-09-24)
+
+6a: render porównawczy w prawdziwym Compose (lokalna gałąź `probe/rail`,
+test biblioteczny, A065 poziomo, DE, fs100/fs200, jasny/ciemny, zaznaczenie;
+`qa-fixed-shell/stage6/probe/compare_*.jpg`). Rafael wybrał rail z poprawką
+dla 200 % (Skanuj bez podpisu od 170 %).
+
+6b (`611da3db`, `947af9c5`, `6f71b2c8`): wspólny predykat
+`isWideCompactHeightWindow` w `:core:ui` (Detail przepięty, zachowanie bez
+zmian, `WindowShapeTest`). `AppShellSurface` 403 -> 318 linii: chrome w
+`AppShellChrome.kt`, animacja warstw w `ShellLayerMotion.kt` (wspólna dla
+dolnego slotu i raila), `navigateToShellDestination` jedno miejsce.
+`ShellNavigationRail` + `ShellRailFrame` (treść dostaje szerokość raila jako
+start padding, snackbar tylko nad treścią), `ShellRailScanAction` (ukryte
+Skanuj zachowuje miejsce), `BulkActionRail` w `:ui:document-contract`
+(wspólne `bulkActions`/`BulkActionStacked`, bez kopii). Kolumna zakładek:
+bez paddingu elementu, odstępy 4 dp, ok. 328 dp - mieści się w 351 dp przy
+100-115 %; większy tekst -> etykiety obok ikon, przewijanie na końcu. Wybór
+z intrinsic height prawdziwej warstwy (pierwsza wersja z drugą kompozycją
+dublowała zakładki w semantyce i nie mieściła kolumny - wyłapane na A065).
+
+Weryfikacja: gate kotlin i ui zielone, `git diff --check` czysty. A065:
+`NavigationRailInstrumentedTest` 7/7 + `BottomShellSlot`, `BottomNavTabs`,
+`BottomNavigation` = 25/25. QA urządzenia (Rafael, 2026-09-24): zaliczone -
+POZIOM, TABY, SKAN, ZAZNACZ, DETAIL, SNACK, OBRÓT, PORTRET, 3PRZ.
+
+Otwarte: koniec listy w railu nadal 88 dp (zmiana na 24 dp to osobna
+decyzja); linia pod nagłówkiem Startu (wstrzymana); TalkBack i fs200 na
+urządzeniu nie sprawdzane ręcznie (fs200 pokryte testem instrumentalnym).

@@ -126,6 +126,13 @@ Current product decisions:
   button wired to the existing ML Kit scan start path, not a route or tab. The
   anchored import menu is part of that Scan action; the import coach mark
   remains a later shell slice.
+- **2026-09-24 navigation rail in landscape (fixed shell stage 6):** in a
+  wide window of compact height (`isWideCompactHeightWindow`, shared with
+  Detail's side dock) the four tabs stand in a start-edge rail headed by Scan
+  instead of the bottom shell, so content keeps the full height. Same routes,
+  tab order, Scan gating and import menu; selection swaps the rail to
+  Share/Move/More without moving content. Device QA passed on A065. Contract:
+  UI System top entry.
 - **2026-09-24 saved documents are rows (fixed shell stage 5, variant B):**
   Rafael chose rows on the page background over lighter cards. Every
   saved-document list draws `HomeDocumentCard` without a container; rows of a
