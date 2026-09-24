@@ -346,7 +346,7 @@ Zaproponować PR; nie merge'ować do main bez polecenia.
 
 - [x] 0: baseline, konsumenci i kontrakt właścicielski (2026-09-24, sekcja 10)
 - [x] 1: stały nagłówek Start (2026-09-24, sekcja 11)
-- [x] 2: stały dolny shell i wskaźnik zakładki (2026-09-24, sekcja 12; QA urządzenia otwarte)
+- [x] 2: stały dolny shell i wskaźnik zakładki (2026-09-24, sekcja 12; QA urządzenia zaliczone)
 - [ ] 3: odbiór z zachowaniem dotychczasowych kart
 - [ ] 4: porównanie A/B i wybór Rafaela
 - [ ] 5: wybrana prezentacja wspólnej listy i końcowe QA
@@ -616,3 +616,9 @@ nie kod. `HomeStartHeaderInstrumentedTest` 5/5 (`:feature:document`). Test
 „pada bez poprawki” nie wykonany: mutacja kodu `:app` wymaga reinstalacji
 aplikacji Rafaela. Niezweryfikowane: całe runtime QA etapu 2 (A065, light/dark, 200%, gesty i
 3 przyciski, snackbar przy zamianie warstw, IME w search, TalkBack).
+
+QA urządzenia (A065, 2026-09-24, wariant z pływającym Skanuj, commit
+`356b159b`): Rafael potwierdził „QA zdane” dla kroków DÓŁ, ZAZNACZ, SNACK,
+SZUKAJ, IMPORT, TABY (z Reminders), DETAIL, JASNY i 200. Testy instrumentalne
+`:app` 18/18 (`BottomShellSlot`, `BottomNavTabs`, `BottomNavigation`). Do
+etapu 3: ostra krawędź listy pod nagłówkiem Startu wobec linii nad zakładkami.
