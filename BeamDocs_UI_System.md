@@ -402,7 +402,8 @@ Rules:
   once in `BeamDocumentListType`; they are card roles, and `titleSmall` keeps
   its size. Every saved-document list reads one rhythm from
   `documentListGapBefore`: 12dp between cards, 8dp from a heading to its first
-  card and 20dp before the next group. The underlying plan is
+  card and 16dp before the next group. A day heading of the current year omits
+  the year (`d. MMM`); cards and older days keep `d. MMM yyyy`. The underlying plan is
   `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
 - Long localized labels, especially Polish and German, must remain usable at
   150% and 200% font scale.

@@ -13,6 +13,12 @@ import java.util.Locale
 object DocumentDayFormat {
     const val PATTERN = "d. MMM yyyy"
 
+    /** The same day without its year, for list headings whose day falls in the current year. */
+    const val PATTERN_WITHIN_YEAR = "d. MMM"
+
     fun format(day: LocalDate, locale: Locale): String =
         DateTimeFormatter.ofPattern(PATTERN, locale).format(day)
+
+    fun formatWithinYear(day: LocalDate, locale: Locale): String =
+        DateTimeFormatter.ofPattern(PATTERN_WITHIN_YEAR, locale).format(day)
 }
