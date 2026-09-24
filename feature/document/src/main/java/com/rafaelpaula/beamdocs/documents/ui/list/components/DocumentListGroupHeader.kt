@@ -46,7 +46,7 @@ internal val DocumentListGap.spacing: Dp
         // Rows of one group touch; the separator in HomeDocumentCard divides them.
         DocumentListGap.BetweenRows -> Dp(0f)
         DocumentListGap.HeaderToCard -> BeamUi.space8
-        DocumentListGap.BeforeGroup -> BeamUi.space20
+        DocumentListGap.BeforeGroup -> BeamUi.space16
     }
 
 @Composable
@@ -54,6 +54,10 @@ private fun documentListHeaderLabel(header: DocumentListItem.Header): String = w
     is DocumentListItem.DateAddedHeader -> when (header.relativeDay) {
         DocumentListRelativeDay.Today -> stringResource(R.string.document_list_today)
         DocumentListRelativeDay.Yesterday -> stringResource(R.string.document_list_yesterday)
+        DocumentListRelativeDay.CurrentYear -> {
+            val locale = LocalConfiguration.current.locales[0]
+            remember(header.day, locale) { DocumentDayFormat.formatWithinYear(header.day, locale) }
+        }
         DocumentListRelativeDay.FullDate -> {
             val locale = LocalConfiguration.current.locales[0]
             remember(header.day, locale) { DocumentDayFormat.format(header.day, locale) }

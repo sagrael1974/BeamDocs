@@ -28,17 +28,20 @@ data class DocumentListDateContext(
 enum class DocumentListRelativeDay {
     Today,
     Yesterday,
+    /** A day of the reference year, which reads without the year. */
+    CurrentYear,
     FullDate
 }
 
 /**
  * `Today` only for the reference day and `Yesterday` only for the previous calendar day - not the
- * last 24 hours. Every other day, including a future one, reads as a full date.
+ * last 24 hours. Every other day, including a future one, reads as a date: without the year inside
+ * the reference year, with it otherwise.
  */
 internal fun relativeDayOf(day: LocalDate, today: LocalDate): DocumentListRelativeDay = when (day) {
     today -> DocumentListRelativeDay.Today
     today.minusDays(1) -> DocumentListRelativeDay.Yesterday
-    else -> DocumentListRelativeDay.FullDate
+    else -> if (day.year == today.year) DocumentListRelativeDay.CurrentYear else DocumentListRelativeDay.FullDate
 }
 
 /** Which headings a saved-document list gets. */

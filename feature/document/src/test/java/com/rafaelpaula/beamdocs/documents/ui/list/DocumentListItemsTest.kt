@@ -180,13 +180,22 @@ class DocumentListItemsTest {
     }
 
     @Test
-    fun `today and yesterday are calendar days and future days read as a full date`() {
+    fun `today and yesterday are calendar days and future days read as a date`() {
         val today = LocalDate.of(2026, 9, 15)
 
         assertEquals(DocumentListRelativeDay.Today, relativeDayOf(today, today))
         assertEquals(DocumentListRelativeDay.Yesterday, relativeDayOf(today.minusDays(1), today))
-        assertEquals(DocumentListRelativeDay.FullDate, relativeDayOf(today.minusDays(2), today))
-        assertEquals(DocumentListRelativeDay.FullDate, relativeDayOf(today.plusDays(1), today))
+        assertEquals(DocumentListRelativeDay.CurrentYear, relativeDayOf(today.minusDays(2), today))
+        assertEquals(DocumentListRelativeDay.CurrentYear, relativeDayOf(today.plusDays(1), today))
+    }
+
+    @Test
+    fun `only a day of another year keeps its year`() {
+        val today = LocalDate.of(2026, 1, 2)
+
+        assertEquals(DocumentListRelativeDay.CurrentYear, relativeDayOf(LocalDate.of(2026, 12, 31), today))
+        assertEquals(DocumentListRelativeDay.FullDate, relativeDayOf(LocalDate.of(2025, 12, 30), today))
+        assertEquals(DocumentListRelativeDay.FullDate, relativeDayOf(LocalDate.of(2027, 1, 2), today))
     }
 
     @Test
@@ -195,7 +204,7 @@ class DocumentListItemsTest {
         val justAfterMidnight = DocumentListDateContext.at(Instant.parse("2026-09-14T22:30:00Z"), warsaw)
 
         assertEquals(
-            listOf(DocumentListRelativeDay.Today, DocumentListRelativeDay.Yesterday, DocumentListRelativeDay.FullDate),
+            listOf(DocumentListRelativeDay.Today, DocumentListRelativeDay.Yesterday, DocumentListRelativeDay.CurrentYear),
             listOf(
                 // One hour ago, but today.
                 "2026-09-14T22:00:00Z",
@@ -214,7 +223,7 @@ class DocumentListItemsTest {
         assertEquals(DocumentListRelativeDay.Yesterday, relativeDayOf(LocalDate.of(2026, 8, 31), LocalDate.of(2026, 9, 1)))
         assertEquals(DocumentListRelativeDay.Yesterday, relativeDayOf(LocalDate.of(2025, 12, 31), LocalDate.of(2026, 1, 1)))
         assertEquals(DocumentListRelativeDay.Yesterday, relativeDayOf(LocalDate.of(2028, 2, 29), LocalDate.of(2028, 3, 1)))
-        assertEquals(DocumentListRelativeDay.FullDate, relativeDayOf(LocalDate.of(2028, 2, 28), LocalDate.of(2028, 3, 1)))
+        assertEquals(DocumentListRelativeDay.CurrentYear, relativeDayOf(LocalDate.of(2028, 2, 28), LocalDate.of(2028, 3, 1)))
     }
 
     @Test
@@ -276,6 +285,8 @@ class DocumentListItemsTest {
 
         assertEquals("13. Sep 2026", DocumentDayFormat.format(day, Locale.US))
         assertEquals("13. wrz 2026", DocumentDayFormat.format(day, Locale.forLanguageTag("pl-PL")))
+        assertEquals("13. Sept.", DocumentDayFormat.formatWithinYear(day, Locale.GERMANY))
+        assertEquals("13. wrz", DocumentDayFormat.formatWithinYear(day, Locale.forLanguageTag("pl-PL")))
     }
 
     @Test
