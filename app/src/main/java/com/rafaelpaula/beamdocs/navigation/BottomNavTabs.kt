@@ -84,7 +84,7 @@ internal fun BottomNavTabs(
     }
 }
 
-private data class BottomNavItemState(
+internal data class BottomNavItemState(
     val selected: Boolean,
     val layout: BeamLabelledBarLayout,
     val enabled: Boolean
@@ -132,12 +132,13 @@ private fun BottomNavDestinationGrid(
 }
 
 /**
- * One tab: a single touch target and `Role.Tab` over the whole item, the tonal indicator around
- * the icon only and the label outside it. The label keeps the selection colour, so the selected
- * tab is carried by colour, weight and the indicator together.
+ * One tab, in the bottom row or down the navigation rail: a single touch target and `Role.Tab`
+ * over the whole item, the tonal indicator around the icon only and the label outside it. The
+ * label keeps the selection colour, so the selected tab is carried by colour, weight and the
+ * indicator together.
  */
 @Composable
-private fun BeamDocsBottomNavigationItem(
+internal fun BeamDocsBottomNavigationItem(
     destination: BottomDestination,
     state: BottomNavItemState,
     visuals: BottomNavVisuals,

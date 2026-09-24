@@ -1,0 +1,214 @@
+package com.rafaelpaula.beamdocs.navigation
+
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import com.rafaelpaula.beamdocs.core.navigation.Routes
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
+import com.rafaelpaula.beamdocs.core.ui.layout.isWideCompactHeightWindow
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+
+/**
+ * Whether the shell's tabs stand in a navigation rail rather than along the bottom: the same
+ * wide-window-of-compact-height rule that puts Detail's dock beside its page.
+ */
+@Composable
+internal fun rememberShellUsesRail(): Boolean {
+    val configuration = LocalConfiguration.current
+    return isWideCompactHeightWindow(
+        width = configuration.screenWidthDp.dp,
+        height = configuration.screenHeightDp.dp
+    )
+}
+
+/**
+ * The shell's one snackbar host. It sits above floating Scan while Scan is shown, otherwise above
+ * the bottom-shell layer that is on screen - the tabs, the shorter selection bar, or during a swap
+ * the higher of the two - and above the navigation bar or the keyboard when no layer is, never
+ * above the empty stable reserve. Beside a navigation rail it spans only the content.
+ */
+@Composable
+internal fun BoxScope.ShellSnackbarHost(
+    hostState: SnackbarHostState,
+    anchor: BottomShellSnackbarAnchor,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val shellClearance = with(density) {
+        if (anchor.scanActionPx > 0) {
+            // Material places the floating action FabSpacing above the whole bottom bar.
+            (anchor.slotHeightPx + anchor.scanActionPx).toDp() + ScaffoldFabSpacing
+        } else {
+            anchor.clearancePx.toDp()
+        }
+    }
+    val rail = with(density) { anchor.railWidthPx.toDp() }
+    BeamSnackbarHost(
+        hostState = hostState,
+        modifier = modifier
+            .align(Alignment.BottomCenter)
+            .padding(start = rail, bottom = maxOf(keyboard, navigationBar + shellClearance))
+    )
+}
+
+/** Material 3 Scaffold's gap between the bottom bar and the floating action. */
+private val ScaffoldFabSpacing = BeamUi.space16
+
+/** Scan floats above the tabs wherever the tabs are live and the destination lists documents. */
+@Composable
+internal fun AppShellScanAction(
+    state: AppShellSurfaceState,
+    launchers: ScanFlowLaunchers,
+    snackbarAnchor: BottomShellSnackbarAnchor
+) {
+    ShellScanFloatingAction(
+        visible = shellScanVisible(state),
+        enabled = shellScanEnabled(state),
+        actions = shellScanActions(launchers),
+        importMenuDismissKey = state.currentRoute to state.documentAcquisitionInProgress,
+        snackbarAnchor = snackbarAnchor
+    )
+}
+
+@Composable
+internal fun AppShellBottomBar(
+    state: AppShellSurfaceState,
+    navController: NavHostController,
+    snackbarAnchor: BottomShellSnackbarAnchor
+) {
+    val layout = state.layout
+    BottomShellSlot(
+        selectedDestination = layout.bottomShellState.selectedDestination,
+        selectionChrome = state.shell.selectionChrome,
+        normalShellVisible = layout.bottomShellState.visible,
+        enabled = layout.bottomShellSlotEnabled,
+        onDestinationClick = { route -> navigateToShellDestination(route, state, navController) },
+        snackbarAnchor = snackbarAnchor,
+        modifier = Modifier
+            .then(
+                if (layout.bottomShellSlotEnabled) Modifier else Modifier.clearAndSetSemantics { }
+            )
+    )
+}
+
+/** The rail twin of [AppShellBottomBar] and [AppShellScanAction]: the same state, one surface. */
+@Composable
+internal fun AppShellRail(
+    state: AppShellSurfaceState,
+    navController: NavHostController,
+    launchers: ScanFlowLaunchers
+) {
+    val layout = state.layout
+    ShellNavigationRail(
+        selectedDestination = layout.bottomShellState.selectedDestination,
+        selectionChrome = state.shell.selectionChrome,
+        normalShellVisible = layout.bottomShellState.visible,
+        enabled = layout.bottomShellSlotEnabled,
+        scan = RailScanState(
+            visible = shellScanVisible(state),
+            enabled = shellScanEnabled(state),
+            actions = shellScanActions(launchers),
+            importMenuDismissKey = state.currentRoute to state.documentAcquisitionInProgress
+        ),
+        onDestinationClick = { route -> navigateToShellDestination(route, state, navController) },
+        modifier = Modifier
+            .then(
+                if (layout.bottomShellSlotEnabled) Modifier else Modifier.clearAndSetSemantics { }
+            )
+    )
+}
+
+/**
+ * The shell with a navigation rail at the start edge: the content fills the frame and gets the
+ * rail's measured width, insets included, as its start padding, like the bottom slot's height in
+ * a Scaffold; the rail is drawn above it. Without [rail] the content gets no padding. The rail
+ * width also goes to [snackbarAnchor], and is cleared when the rail leaves.
+ */
+@Composable
+internal fun ShellRailFrame(
+    rail: (@Composable () -> Unit)?,
+    snackbarAnchor: BottomShellSnackbarAnchor,
+    modifier: Modifier = Modifier,
+    content: @Composable (PaddingValues) -> Unit
+) {
+    DisposableEffect(snackbarAnchor) { onDispose { snackbarAnchor.railWidthPx = 0 } }
+    SubcomposeLayout(modifier = modifier.fillMaxSize()) { constraints ->
+        val railPlaceables = if (rail == null) {
+            emptyList()
+        } else {
+            val railConstraints = constraints.copy(minWidth = 0, minHeight = constraints.maxHeight)
+            subcompose(ShellFrameSlot.Rail, rail).map { it.measure(railConstraints) }
+        }
+        val railWidth = railPlaceables.maxOfOrNull { it.width } ?: 0
+        val padding = PaddingValues(start = railWidth.toDp())
+        val contentPlaceables = subcompose(ShellFrameSlot.Content) { content(padding) }
+            .map { it.measure(constraints) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            contentPlaceables.forEach { it.placeRelative(0, 0) }
+            railPlaceables.forEach { it.placeRelative(0, 0) }
+            if (snackbarAnchor.railWidthPx != railWidth) snackbarAnchor.railWidthPx = railWidth
+        }
+    }
+}
+
+private enum class ShellFrameSlot {
+    Rail,
+    Content
+}
+
+private fun shellScanVisible(state: AppShellSurfaceState): Boolean =
+    state.layout.bottomShellSlotEnabled && shouldShowEmbeddedScanAction(
+        shellState = state.layout.bottomShellState,
+        homeEmptyWelcomeVisible = state.shell.homeEmptyWelcomeVisible
+    )
+
+private fun shellScanEnabled(state: AppShellSurfaceState): Boolean =
+    shouldEnableEmbeddedScanAction(
+        shellState = state.layout.bottomShellState,
+        documentAcquisitionInProgress = state.documentAcquisitionInProgress
+    )
+
+private fun shellScanActions(launchers: ScanFlowLaunchers): BottomNavActions =
+    BottomNavActions(
+        onDestinationClick = {},
+        onScanClick = launchers.startScan,
+        onImportPdfClick = launchers.startImport
+    )
+
+/** A tab tap from the bottom row or the rail: reselecting Folders resets it, anything else navigates. */
+private fun navigateToShellDestination(
+    route: String,
+    state: AppShellSurfaceState,
+    navController: NavHostController
+) {
+    if (route == Routes.FOLDERS && state.currentRoute == Routes.FOLDERS) {
+        state.shell.foldersTabReselectionVersion += 1
+    } else {
+        navController.navigate(route) {
+            popUpTo(Routes.DOCUMENTS) {
+                inclusive = false
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+}

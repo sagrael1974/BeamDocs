@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
+import com.rafaelpaula.beamdocs.core.ui.layout.isWideCompactHeightWindow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /** Tags on the two panes, for tests that measure the arrangement. */
@@ -70,7 +71,7 @@ internal fun detailWorkspaceLayoutFor(
     fontScale: Float,
     railFitsOneRow: (columnWidth: Dp) -> Boolean = { true }
 ): DetailWorkspaceLayout {
-    if (windowHeight >= BeamUi.compactHeightBreakpoint || windowWidth < BeamUi.mediumWidthBreakpoint) {
+    if (!isWideCompactHeightWindow(width = windowWidth, height = windowHeight)) {
         return DetailWorkspaceLayout.Stacked
     }
     val maxWidth = windowWidth * SideColumnMaxWindowFraction

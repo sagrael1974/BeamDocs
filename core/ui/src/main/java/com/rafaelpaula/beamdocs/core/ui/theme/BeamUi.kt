@@ -751,6 +751,14 @@ object BeamUi {
     val bottomNavScanIconSize = iconLg
 
     /**
+     * The navigation rail of a wide window of compact height. It is at least as wide as a tab's
+     * indicator with its padding and grows with the widest label; Scan heads it as a square
+     * action, the size of Material's rail FAB.
+     */
+    val navigationRailMinWidth = 80.dp
+    val navigationRailScanActionSize = 56.dp
+
+    /**
      * End padding of a list above the bottom shell. The destination already ends above the
      * measured tabs, so the shell height is never added; the list only clears Scan floating above
      * them (its height plus Material's 16 dp action spacing) and keeps a 24 dp breathing gap, so

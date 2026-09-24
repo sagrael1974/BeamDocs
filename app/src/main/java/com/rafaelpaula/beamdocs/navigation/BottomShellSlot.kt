@@ -1,34 +1,22 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.zIndex
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.BulkActionBar
@@ -85,14 +73,14 @@ internal fun BottomShellSlot(
                 selectedDestination = selectedDestination,
                 onDestinationClick = onDestinationClick,
                 enabled = navigationActive,
-                modifier = Modifier.shellLayer(navigationLayer)
+                modifier = Modifier.shellLayer(navigationLayer, ShellLayerAxis.Vertical)
             )
             BulkActionBar(
                 onMoveClick = selectionChrome?.onMove ?: {},
                 onShareClick = selectionChrome?.onShare ?: {},
                 onDeleteClick = selectionChrome?.onDelete ?: {},
                 enabled = selectionActive,
-                modifier = Modifier.shellLayer(selectionLayer)
+                modifier = Modifier.shellLayer(selectionLayer, ShellLayerAxis.Vertical)
             )
         },
         modifier = Modifier
@@ -151,80 +139,13 @@ internal const val BottomShellTag = "bottom_shell"
 /**
  * What the shell's snackbar host has to clear above the navigation-bar inset: the slot layer on
  * screen ([clearancePx], 0 when none is) or, while Scan floats above the slot, the slot height
- * plus the Scan action ([scanActionPx], 0 when Scan is not shown).
+ * plus the Scan action ([scanActionPx], 0 when Scan is not shown). In a window with the navigation
+ * rail there is no slot; the host clears the rail instead ([railWidthPx], 0 without a rail).
  */
 @Stable
 internal class BottomShellSnackbarAnchor {
     var clearancePx by mutableIntStateOf(0)
     var slotHeightPx by mutableIntStateOf(0)
     var scanActionPx by mutableIntStateOf(0)
+    var railWidthPx by mutableIntStateOf(0)
 }
-
-/**
- * Fully opaque while a layer is live, so a selection swap never lets the surface flicker; while
- * the last layer fades out the surface fades with it.
- */
-private fun shellSurfaceAlpha(vararg layers: ShellLayerMotion): Float =
-    if (layers.any { it.active }) 1f else layers.maxOf { it.alpha }
-
-private val Placeable.size: IntSize
-    get() = IntSize(width, height)
-
-/** One shell layer's crossfade: the animated values and whether it is the live layer. */
-private class ShellLayerMotion(
-    val active: Boolean,
-    val reducedMotion: Boolean,
-    private val alphaState: State<Float>,
-    private val shiftState: State<Float>
-) {
-    val alpha: Float get() = alphaState.value
-    val shift: Float get() = shiftState.value
-
-    /** The live layer, or one still fading out; a layer at zero alpha is left unplaced. */
-    val placed: Boolean get() = active || alphaState.value > 0f
-}
-
-/**
- * Crossfades one bottom-shell layer. The layers stay measured, so the shift is
- * a draw-time translation and can never move the content above the slot.
- * Reduced motion keeps the swap instant instead of sliding it.
- */
-@Composable
-private fun shellLayerMotion(active: Boolean, reducedMotion: Boolean): ShellLayerMotion {
-    val spec = if (reducedMotion) {
-        snap<Float>()
-    } else {
-        tween(
-            durationMillis = BeamMotion.durationSelectionSwap,
-            easing = BeamMotion.easingStandard
-        )
-    }
-    val layerAlpha = animateFloatAsState(
-        targetValue = if (active) 1f else 0f,
-        animationSpec = spec,
-        label = "bottomShellLayerAlpha"
-    )
-    val hiddenShiftPx = with(LocalDensity.current) { BeamUi.space8.toPx() }
-    val layerShift = animateFloatAsState(
-        targetValue = if (active) 0f else hiddenShiftPx,
-        animationSpec = spec,
-        label = "bottomShellLayerShift"
-    )
-    return ShellLayerMotion(
-        active = active,
-        reducedMotion = reducedMotion,
-        alphaState = layerAlpha,
-        shiftState = layerShift
-    )
-}
-
-private fun Modifier.shellLayer(motion: ShellLayerMotion): Modifier =
-    graphicsLayer {
-        alpha = motion.alpha
-        translationY = if (motion.reducedMotion) 0f else motion.shift
-    }
-        .zIndex(if (motion.active) 1f else 0f)
-        .focusProperties { canFocus = motion.active }
-        .semantics {
-            if (!motion.active) hideFromAccessibility()
-        }
