@@ -77,6 +77,8 @@ Lista plików jest mapą właścicieli, nie poleceniem edycji każdego z nich.
 Przed edycją sprawdzić rozmiary. AppShellComponents zawiera wiele obowiązków;
 jeśli przekracza limity, najpierw wyodrębnić spójne komponenty, bez kopiowania
 polityk widoczności lub obsługi importu. Limity są w Development Rules.
+Ekstrakcję z AppShellComponents wykonywać tylko dla spełnienia tych limitów
+lub czytelności scoped diffu; nie dodawać refaktoru niezwiązanego z tym etapem.
 
 ## 4. Docelowy kontrakt układu
 
@@ -108,17 +110,38 @@ polityk widoczności lub obsługi importu. Limity są w Development Rules.
   Ewentualne usunięcie pustej rezerwy to osobna decyzja po porównaniu.
 - Zaznaczenie mieści się wokół ikony. Etykieta jest poza kolorowym kontenerem;
   cała zakładka nadal ma jeden obszar dotyku >=48 dp, Role.Tab i selected.
+- W dostępnej semantics tree widocznej zwykłej nawigacji są dokładnie cztery
+  Role.Tab i dokładnie jedna zaznaczona zakładka, także na listach zagnieżdżonych
+  z wybranym origin. Skanuj ma Role.Button i znajduje się poza kolekcją tabów.
+  Gdy zwykły shell jest ukryty (selection/search/fullscreen), jego taby nie są
+  dostępne; nie wymagać wtedy jednej zaznaczonej zakładki ani obecności Skanuj.
 - Zachować adaptację SingleRow/TwoRows/RowPerItem. Każdy wariant ma wszystkie
   etykiety; w RowPerItem wskaźnik nadal obejmuje ikonę, nie pełny wiersz.
 - Nie wymieniać mechanicznie custom nav na Material NavigationBar, jeśli
   spowoduje to utratę fallbacków dużego tekstu lub polityki shellu.
 - W trybie zaznaczania ten sam stabilny slot pokazuje istniejące bulk actions;
   niewidoczne kontrolki nie przejmują dotyku ani fokusu.
+  Ukryta warstwa Scan/nav nie może mieć aktywnych clickable/long-click akcji,
+  przyjmować fokusu ani być widoczna dla TalkBack. Sama alpha=0 nie wystarcza.
+  Pomiar nieaktywnej warstwy dla stabilnego slotu pozostaje dozwolony, ale
+  nie może udostępniać jej kontrolek. Sprawdzić semantics i rzeczywisty hit test,
+  także podczas przejścia; niewidoczne akcje nie mogą wywołać callbacków.
 
 ### Insets i zakres globalny
 
 - Jeden właściciel dolnego clearance: wysokość zmierzonego shellu z insetem.
   Nie dodawać jej drugi raz w paddingu listy po zmniejszeniu viewportu.
+- Przed implementacją zapisać wybraną strategię Scaffold/insets: kto stosuje
+  shellPadding, kto konsumuje insets, jak mierzy się slot i jakie lokalne
+  odstępy pozostają. Dokładnie jeden mechanizm odsuwa content od shellu.
+  W tym planie bounds viewportu kończą się nad zmierzonym slotem; zabronione
+  jest dodatkowe dodanie jego wysokości do LazyColumn.contentPadding.
+- Pozycja snackbara wynika z rzeczywistych zmierzonych bounds aktualnej
+  warstwy shellu lub bulk actions, z poprawnym uwzględnieniem insets, nie
+  ze stałej wysokości zakładanej dla normalnej nawigacji. Odróżnić ten pomiar
+  od stabilnej rezerwy viewportu (maksimum obu warstw). Przy crossfade snackbar
+  nie zasłania żadnej nadal widocznej warstwy; po ukryciu shellu nie zachowuje
+  nieaktualnego odsunięcia. Sprawdzić też search/IME.
 - Docelowo treść konsumentów wspólnego shellu kończy się nad nim, a fade znika.
   Obsłużyć wszystkie wywołania UnderBottomShellDestination razem; ewentualną
   zmianę nazwy helpera przeprowadzić atomowo we wszystkich konsumentach.
@@ -144,6 +167,9 @@ polityk widoczności lub obsługi importu. Limity są w Development Rules.
    prywatnych dokumentów ani kopiować danych z WhatsApp do fixture'ów.
 5. Dopisać datowane decyzje do UI System, Project Memory i odpowiedniego
    fragmentu App Flow; jasno odróżnić target od wdrożonego baseline.
+6. Zapisać w planie strategię Scaffold/insets z sekcji 4, przed pierwszą zmianą
+   layoutu: właściciela pomiaru, ograniczenia bounds, konsumpcji insets oraz
+   pozycjonowania snackbara. Wskazać usuwany legacy padding u konsumentów.
 
 Odbiór: znani konsumenci shellu, tabela stanów, baseline obrazów i jednoznaczne
 reguły supersedes. Weryfikacja dokumentacji: gate docs.
@@ -156,6 +182,11 @@ HomeScrollActionPill/HomeTopEdgeFade i ich bezpośrednie testy.
 Przenieść header poza listę, osadzić prawdziwe akcje w headerze, usunąć górny
 fade i duplikaty. Zachować LazyListState i stabilne klucze dokumentów; usunięcie
 elementu header zmienia indeksy, więc sprawdzić restoration i powrót z Detail.
+Test powrotu identyfikuje ten sam dokument po stabilnym kluczu/ID i jego offset
+względem początku viewportu listy, przy niezmienionym zbiorze danych. Samo
+porównanie firstVisibleItemIndex jest niewystarczające. Sprawdzić Back z Detail,
+zamknięcie search oraz odtworzenie stanu; osobno przypadek, gdy kotwica została
+usunięta, bez wymagania odtworzenia nieistniejącego dokumentu.
 Nie zmieniać kart, dolnego shellu ani semantyki przypomnień.
 
 Odbiór: logo i akcje nieruchome na początku/środku/końcu listy; żaden tytuł
@@ -186,6 +217,10 @@ BottomShellEdgeFadeTest, BottomShellEdgeFadeInstrumentedTest.
 Testy starej geometrii zastąpić testami nowego kontraktu, nie tylko usunąć.
 Nowe asercje: viewport.bottom <= shell.top, niezmienny slot przy selection,
 komplet etykiet i poprawny selected w fallbackach, brak podwójnego insetu.
+Dodać asercje kontraktu semantics z sekcji 4: cztery taby/jeden selected tylko
+dla widocznej zwykłej nawigacji, Skanuj jako osobny button, brak dostępnych
+akcji/fokusu ukrytej warstwy. Sprawdzić snackbar przy różnych zmierzonych
+wysokościach nav i bulk actions, także w trakcie ich zamiany.
 Pełny gate kotlin oraz runtime QA; osobny commit.
 
 ### Etap 3 — odbiór pierwszego zakresu
@@ -195,6 +230,20 @@ Pokazać Rafaelowi Start oraz regresyjne screeny pozostałych tabów.
 Obowiązkowo pokazać koszt wysokości wiersza Scan na niskim ekranie.
 Nie maskować problemu mniejszym fontem lub usunięciem etykiet.
 Zamknąć naprawy geometrii i dostępności przed zmianami kart.
+
+Przy 200% font scale raportować dla każdej badanej konfiguracji: rozmiar okna,
+density, język, wysokość headeru, shellu (z rozbiciem na Scan, zakładki i inset),
+pozostałego viewportu oraz wysokość reprezentatywnego wiersza dokumentu.
+Zapisać px i dp, zaznaczyć, czy pomiar headeru zawiera status-bar inset, i nie
+liczyć żadnego insetu dwukrotnie. Dołączyć screenshot z tego samego pomiaru.
+
+Punkt decyzyjny: jeśli pozostały viewport jest zbyt niski do wygodnego przeglądania
+lub obsługi dokumentu (np. nie mieści pełnego reprezentatywnego wiersza wraz
+z metadanymi), przedstawić Rafaelowi pomiary i warianty układu z ich kosztami.
+To sygnał do decyzji, nie arbitralny uniwersalny limit dp. Nie zmniejszać fontu,
+celów dotyku ani liczby etykiet i nie kompresować samodzielnie UI. Nie zmieniać
+bez tej decyzji rezerwy Scan lub fallbacków. Wariant geometrii wymagający
+decyzji pozostaje otwarty; można kontynuować niezależne testy i naprawy.
 
 Odbiór: użytkownik może ocenić sam efekt stałych pasków; nie twierdzić, że
 premium zostało dowiedzione samym buildem. Brak device QA jawnie oznaczyć.
@@ -305,6 +354,8 @@ Zaproponować PR; nie merge'ować do main bez polecenia.
 Przy każdym etapie dopisać commit, wykonane komendy, wyniki, ścieżkę do
 lokalnych materiałów QA i niezweryfikowane przypadki. Raport końcowy ma
 oddzielać: zaimplementowane, zweryfikowane na urządzeniu, oczekujące na decyzję.
+Etap 0 musi zawierać zapis strategii Scaffold/insets, a etap 3 tabelę pomiarów
+przy 200% i wynik punktu decyzyjnego dotyczącego dostępnej wysokości.
 Nie raportować pełnego zakończenia po samym etapie 2.
 
 ## 9. Wiadomość do wklejenia innej AI
