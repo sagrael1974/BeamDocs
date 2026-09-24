@@ -12,7 +12,7 @@ import java.util.Locale
  * No Android dependencies to allow fast unit testing.
  */
 object FileNamingUtils {
-    private const val MAX_PDF_FILE_NAME_LENGTH = 120
+    internal const val MAX_PDF_FILE_NAME_LENGTH = 120
     internal const val DEFAULT_DOCUMENT_NAME = "Scan"
 
     private val unsafeFileNameChars = Regex("[\\\\/\\p{Cntrl}]+")

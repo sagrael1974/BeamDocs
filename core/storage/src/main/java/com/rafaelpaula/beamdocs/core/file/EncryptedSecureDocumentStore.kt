@@ -40,6 +40,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         cipher = cipher,
         privacyLogger = privacyLogger
     )
+    private val shareDisplayNames = EncryptedShareDisplayNameStore(context.cacheDir, cipher)
 
     private val secureDocumentsDir: File
         get() = File(context.filesDir, SECURE_DOCUMENTS_DIR).also { it.mkdirs() }
@@ -47,6 +48,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
     override fun cleanupExpiredCaches() {
         pdfCache.cleanupExpired()
         thumbnailCache.cleanupExpired()
+        shareDisplayNames.sweepExpired()
     }
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? =

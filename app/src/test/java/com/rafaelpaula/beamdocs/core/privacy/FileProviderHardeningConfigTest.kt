@@ -19,6 +19,7 @@ class FileProviderHardeningConfigTest {
         assertTrue(paths.contains("""path="SecureDocumentRead/""""))
         assertTrue(paths.contains("""name="pdf_documents""""))
         assertFalse(paths.contains("Thumbnails/"))
+        assertFalse(paths.contains("ShareDisplayNames"))
         assertFalse(paths.contains("external-path"))
         assertFalse(paths.contains("""path=".""""))
     }

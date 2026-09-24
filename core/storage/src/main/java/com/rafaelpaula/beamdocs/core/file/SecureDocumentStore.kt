@@ -7,7 +7,7 @@ import java.io.File
 
 interface SecureDocumentStore {
     /**
-     * Removes expired readable PDF and thumbnail cache entries.
+     * Removes expired readable PDF and thumbnail cache entries and expired share-name metadata.
      *
      * Implementations perform blocking file work, so callers must invoke this from their
      * repository-owned IO dispatcher.
