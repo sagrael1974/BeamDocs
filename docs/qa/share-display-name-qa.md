@@ -78,9 +78,10 @@ after BeamDocs' process had died.
 - WhatsApp stores received documents on disk as `DOC-YYYYMMDD-WA000x.pdf`, so
   file managers show that name for WhatsApp's copies. The chat shows the
   name BeamDocs provided. This is WhatsApp's own naming, outside BeamDocs.
-- Chrome's PDF viewer shows "Untitled": it reads the PDF `/Title` metadata, not
-  the provided display name. Setting `/Title` would change PDF bytes, which this
-  fix deliberately does not do. Possible separate follow-up.
+- Chrome's PDF viewer shows "Untitled". Out of scope for this fix. Hypothesis,
+  not confirmed: the viewer titles the tab from the PDF `/Title` metadata rather
+  than the provided display name. Setting `/Title` would change PDF bytes, which
+  this fix deliberately does not do; confirm the cause first in any follow-up.
 
 ## Not Covered
 
