@@ -78,25 +78,10 @@ fun BulkActionBar(
     // Keyed on enabled: the bar stays composed outside selection mode, so leaving it must drop an
     // open sheet rather than show it again on the next selection.
     val moreSheet = remember(enabled) { BulkSelectionMoreSheetState() }
-    val actions = listOf(
-        BulkAction(
-            icon = BeamIcons.Share,
-            label = stringResource(R.string.bulk_action_share),
-            contentDescription = stringResource(R.string.cd_bulk_share),
-            onClick = onShareClick
-        ),
-        BulkAction(
-            icon = BeamIcons.Folder,
-            label = stringResource(R.string.bulk_action_move_short),
-            contentDescription = stringResource(R.string.bulk_action_move),
-            onClick = onMoveClick
-        ),
-        BulkAction(
-            icon = BeamIcons.MoreHorizontal,
-            label = stringResource(R.string.bulk_action_more),
-            contentDescription = stringResource(R.string.cd_bulk_more),
-            onClick = moreSheet::open
-        )
+    val actions = bulkActions(
+        onMoveClick = onMoveClick,
+        onShareClick = onShareClick,
+        onMoreClick = moreSheet::open
     )
     if (enabled) {
         BulkSelectionMoreSheet(state = moreSheet, onDeleteClick = onDeleteClick)
@@ -188,11 +173,38 @@ internal fun bulkActionLayoutFor(
     return if (fitsColumns) BulkActionLayout.ThreeColumns else BulkActionLayout.ThreeRows
 }
 
-private data class BulkAction(
+internal data class BulkAction(
     val icon: ImageVector,
     val label: String,
     val contentDescription: String,
     val onClick: () -> Unit
+)
+
+/** The three selection actions in reading order, shared by the bottom bar and the rail. */
+@Composable
+internal fun bulkActions(
+    onMoveClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onMoreClick: () -> Unit
+): List<BulkAction> = listOf(
+    BulkAction(
+        icon = BeamIcons.Share,
+        label = stringResource(R.string.bulk_action_share),
+        contentDescription = stringResource(R.string.cd_bulk_share),
+        onClick = onShareClick
+    ),
+    BulkAction(
+        icon = BeamIcons.Folder,
+        label = stringResource(R.string.bulk_action_move_short),
+        contentDescription = stringResource(R.string.bulk_action_move),
+        onClick = onMoveClick
+    ),
+    BulkAction(
+        icon = BeamIcons.MoreHorizontal,
+        label = stringResource(R.string.bulk_action_more),
+        contentDescription = stringResource(R.string.cd_bulk_more),
+        onClick = onMoreClick
+    )
 )
 
 @Composable
@@ -230,12 +242,22 @@ private fun RowScope.BulkActionColumn(
     action: BulkAction,
     enabled: Boolean
 ) {
+    BulkActionStacked(action = action, enabled = enabled, modifier = Modifier.weight(1f))
+}
+
+/** One action with its icon above its label: a column of the bar, or a step down the rail. */
+@Composable
+internal fun BulkActionStacked(
+    action: BulkAction,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
     val tint = BeamColors.current.text
     BulkActionSurface(
         action = action,
         enabled = enabled,
         tint = tint,
-        modifier = Modifier.weight(1f)
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space4),

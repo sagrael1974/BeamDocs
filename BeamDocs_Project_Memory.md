@@ -126,6 +126,42 @@ Current product decisions:
   button wired to the existing ML Kit scan start path, not a route or tab. The
   anchored import menu is part of that Scan action; the import coach mark
   remains a later shell slice.
+- **2026-09-24 navigation rail in landscape (fixed shell stage 6):** in a
+  wide window of compact height (`isWideCompactHeightWindow`, shared with
+  Detail's side dock) the four tabs stand in a start-edge rail headed by Scan
+  instead of the bottom shell, so content keeps the full height. Same routes,
+  tab order, Scan gating and import menu; selection swaps the rail to
+  Share/Move/More without moving content. Device QA passed on A065. Contract:
+  UI System top entry.
+- **2026-09-24 saved documents are rows (fixed shell stage 5, variant B):**
+  Rafael chose rows on the page background over lighter cards. Every
+  saved-document list draws `HomeDocumentCard` without a container; rows of a
+  group touch and one `borderSoft` hairline from the text column separates
+  them, as in Folders. `PremiumContentCard` and its shadow token are gone.
+  The thumbnail grew to 80dp, flush with the page margin (Rafael's Luma
+  reference); rows are at least 96dp. Contract: UI System top entry. The Start
+  header edge line stays open.
+- **2026-09-24 fixed shell (accepted direction, pending implementation):** Start
+  and the shell move to a stable frame - fixed opaque Start header outside the
+  list, full-width opaque bottom shell (Scan row above four labelled tabs,
+  icon-only selection indicator), content ending above the measured shell, no
+  edge fades. It supersedes, as the target, the floating nav pill, the
+  2026-09-15/18 bottom and 2026-09-23 top edge fades and content under the
+  shell; the older entries stay the implemented baseline until stages 1-2
+  land. Stage 1 landed 2026-09-24: the Start header is the inner Scaffold
+  `topBar` (`HomeTopBar`), the pinned pill, its placeholder and the top fade
+  are gone. Stage 2 landed 2026-09-24 (device QA pending): every shell consumer
+  ends above the measured slot (`TopLevelDestination`, which also consumes the
+  shell padding as insets), lists keep only the 24 dp end gap, the bottom fade
+  and `BeamEdgeFade` are gone, after Rafael's device QA the slot holds only the
+  tabs on the page background under one hairline, and Scan floats above them
+  as the Scaffold's action (lists scroll under it and end 88 dp above the tabs,
+  superseding "Scan never covers a card"); the band shows only while a layer
+  is on screen, tabs carry the indicator around the icon, and the
+  shell snackbar clears the layer on screen. Full-screen search keeps the slot
+  height (no list jump on close) and paints no band. Cards stay unchanged in this scope; a lighter-card vs card-less list
+  comparison is a later decision for Rafael. Plan, stage status and the
+  Scaffold/insets strategy: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`.
 - **2026-09-06 design-consistency target, pending implementation:** the shell
   must visibly label all four destinations in its normal composition; an
   icon-only destination fallback is superseded. Slice 1a owns the measured,

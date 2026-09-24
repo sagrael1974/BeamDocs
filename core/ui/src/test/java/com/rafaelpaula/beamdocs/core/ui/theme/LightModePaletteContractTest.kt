@@ -140,12 +140,10 @@ class LightModePaletteContractTest {
     @Test
     fun coreUiRhythmTokensMatchDesignSystemAudit() {
         assertEquals(18.dp, BeamRadius.bottomShell)
-        assertEquals(12.dp, BeamRadius.bottomShellInner)
         assertEquals(16.dp, BeamUi.documentCardRadius)
-        assertEquals(1.dp, BeamUi.documentCardShadowElevation)
-        assertEquals(64.dp, BeamUi.documentCardThumbnailSize)
+        assertEquals(80.dp, BeamUi.documentCardThumbnailSize)
         assertEquals(8.dp, BeamUi.documentCardVerticalPadding)
-        assertEquals(88.dp, BeamUi.documentCardOuterMinHeight)
+        assertEquals(96.dp, BeamUi.documentCardOuterMinHeight)
         // The row inside the card must not push the card past its outer minimum.
         assertEquals(
             BeamUi.documentCardOuterMinHeight,
@@ -156,29 +154,12 @@ class LightModePaletteContractTest {
         assertEquals(60.dp, BeamUi.bottomNavSlotHeight)
         assertEquals(78.dp, BeamUi.bottomNavLargeTextSlotHeight)
         assertEquals(18.dp, BeamUi.bottomNavShellRadius)
-        assertEquals(12.dp, BeamUi.bottomNavNestedCornerRadius)
         assertEquals(50.dp, BeamUi.bottomNavItemHeight)
         assertEquals(64.dp, BeamUi.bottomNavSelectedItemWidth)
         assertEquals(44.dp, BeamUi.bottomNavSelectedItemHeight)
         assertEquals(48.dp, BeamUi.bottomNavScanActionHeight)
-        // Content under the floating shell ends one measured shell height plus 24 dp above the
-        // window edge; the measurement already carries the navigation-bar inset.
-        assertEquals(24.dp, BeamUi.topLevelBottomShellListPadding)
-        assertEquals(24.dp, BeamUi.topLevelContentBottomPadding(bottomShellHeight = 0.dp))
-        assertEquals(170.dp, BeamUi.topLevelContentBottomPadding(bottomShellHeight = 146.dp))
-    }
-
-    @Test
-    fun bottomShellEdgeFadeNeverReachesTheLastItemOfAListAtItsEnd() {
-        assertEquals(24.dp, BeamUi.topLevelBottomShellFadeAbove)
-        // A list scrolled to its end stops topLevelBottomShellListPadding above the shell; a fade
-        // starting any higher would dim the last card even there.
-        assertTrue(BeamUi.topLevelBottomShellFadeAbove <= BeamUi.topLevelBottomShellListPadding)
-    }
-
-    @Test
-    fun topEdgeFadeMatchesTheBottomShellFade() {
-        assertEquals(BeamUi.topLevelBottomShellFadeAbove, BeamUi.topLevelTopEdgeFadeBelow)
+        // Destinations end above the tabs; lists clear floating Scan (48 + 16) plus a 24 dp gap.
+        assertEquals(88.dp, BeamUi.topLevelBottomShellListPadding)
     }
 
     @Test

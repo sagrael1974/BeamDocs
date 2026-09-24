@@ -1,75 +1,20 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
-import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
-import com.rafaelpaula.beamdocs.core.ui.layout.beamLabelledBarLayoutFor
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
  * Navigation, scan and import callbacks the bottom shell forwards. Grouped so
- * the shell slot and the bar itself do not each carry them as loose parameters.
+ * the shell slot and the Scan action do not each carry them as loose parameters.
  */
 internal data class BottomNavActions(
     val onDestinationClick: (String) -> Unit,
@@ -78,420 +23,33 @@ internal data class BottomNavActions(
 )
 
 /**
- * Interaction gating for the bottom shell. `scanEnabled` defaults to `enabled`,
- * so a disabled shell also disables the scan action unless a caller says
- * otherwise.
+ * The normal bottom-shell layer: the four labelled tabs. It draws no surface of its own;
+ * [BottomShellSlot] paints the band behind it, and Scan floats above it on its own.
  */
-internal data class BottomNavGating(
-    val enabled: Boolean = true,
-    val scanEnabled: Boolean = enabled,
-    val showScanAction: Boolean = true
-)
-
 @Composable
 internal fun BeamDocsBottomNavigation(
     selectedDestination: BottomDestination?,
-    actions: BottomNavActions,
-    gating: BottomNavGating = BottomNavGating(),
-    importMenuDismissKey: Any? = Unit,
-    modifier: Modifier = Modifier
-) {
-    val visuals = bottomNavVisuals(palette = BeamColors.current)
-    var importMenuExpanded by remember { mutableStateOf(false) }
-    LaunchedEffect(gating.enabled, gating.scanEnabled, gating.showScanAction) {
-        if (!gating.enabled || !gating.scanEnabled || !gating.showScanAction) {
-            importMenuExpanded = false
-        }
-    }
-    LaunchedEffect(importMenuDismissKey) {
-        if (importMenuExpanded) {
-            importMenuExpanded = false
-        }
-    }
-    Box(
-        modifier = modifier
-            .fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.space12),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12),
-            horizontalAlignment = Alignment.End
-        ) {
-            if (gating.showScanAction) {
-                BeamDocsCenterScanAction(
-                    onClick = {
-                        importMenuExpanded = false
-                        actions.onScanClick()
-                    },
-                    onImportMenuRequest = {
-                        if (gating.scanEnabled) importMenuExpanded = !importMenuExpanded
-                    },
-                    importMenuExpanded = importMenuExpanded,
-                    onImportMenuDismiss = { importMenuExpanded = false },
-                    onImportPdfClick = {
-                        importMenuExpanded = false
-                        actions.onImportPdfClick()
-                    },
-                    enabled = gating.scanEnabled,
-                    visuals = visuals,
-                    modifier = Modifier.heightIn(min = BeamUi.bottomNavScanActionHeight)
-                )
-            } else {
-                // Settings and the first-start Home welcome carry no Scan. Keep
-                // its slot so the navigation bar stays at the same height on
-                // every tab instead of jumping when one of them is selected.
-                Spacer(Modifier.height(BeamUi.bottomNavScanActionHeight))
-            }
-            BottomNavPill(
-                selectedDestination = selectedDestination,
-                onDestinationClick = actions.onDestinationClick,
-                visuals = visuals,
-                enabled = gating.enabled
-            )
-        }
-    }
-}
-
-/**
- * The destination pill. It owns the label measurement because the fit decision
- * depends on the room the pill actually has, which only exists inside it.
- */
-@Composable
-private fun BottomNavPill(
-    selectedDestination: BottomDestination?,
     onDestinationClick: (String) -> Unit,
-    visuals: BottomNavVisuals,
-    enabled: Boolean,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val palette = BeamColors.current
-    val density = LocalDensity.current
-    val navLabelStyle = MaterialTheme.typography.labelSmall
-    val navLabels = bottomDestinations.map { stringResource(it.labelRes) }
-    val textMeasurer = rememberTextMeasurer()
-    val navLabelWidths = remember(navLabels, density, navLabelStyle) {
-        navLabels.map { label ->
-            with(density) {
-                textMeasurer.measure(
-                    text = AnnotatedString(label),
-                    style = navLabelStyle,
-                    maxLines = 1,
-                    softWrap = false
-                ).size.width.toDp()
-            }
-        }
-    }
-    BoxWithConstraints(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        val layout = beamLabelledBarLayoutFor(
-            barInnerWidth = maxWidth - BeamUi.space4 * 2,
-            labelWidths = navLabelWidths
-        )
-        val pillShape = bottomNavPillShape(layout)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(pillShape)
-                .background(palette.surface)
-                .border(
-                    BorderStroke(
-                        BeamUi.borderHairline,
-                        palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.72f)
-                    ),
-                    pillShape
-                )
-                .padding(horizontal = BeamUi.space4),
-            contentAlignment = Alignment.Center
-        ) {
-            BottomNavDestinationGrid(
-                layout = layout,
-                selectedDestination = selectedDestination,
-                onDestinationClick = onDestinationClick,
-                visuals = visuals,
-                enabled = enabled
-            )
-        }
-    }
-}
-
-private data class BottomNavItemState(
-    val selected: Boolean,
-    val isFirst: Boolean,
-    val isLast: Boolean,
-    val layout: BeamLabelledBarLayout,
-    val enabled: Boolean
-)
-
-@Composable
-private fun BottomNavDestinationGrid(
-    layout: BeamLabelledBarLayout,
-    selectedDestination: BottomDestination?,
-    onDestinationClick: (String) -> Unit,
-    visuals: BottomNavVisuals,
-    enabled: Boolean
-) {
-    val rows = when (layout) {
-        BeamLabelledBarLayout.SingleRow -> listOf(bottomDestinations)
-        BeamLabelledBarLayout.TwoRows -> bottomDestinations.chunked(2)
-        BeamLabelledBarLayout.RowPerItem -> bottomDestinations.map(::listOf)
-    }
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-    ) {
-        rows.forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                row.forEach { destination ->
-                    val index = bottomDestinations.indexOf(destination)
-                    BeamDocsBottomNavigationItem(
-                        destination = destination,
-                        state = BottomNavItemState(
-                            selected = selectedDestination == destination,
-                            isFirst = index == 0,
-                            isLast = index == bottomDestinations.lastIndex,
-                            layout = layout,
-                            enabled = enabled
-                        ),
-                        visuals = visuals,
-                        onClick = { onDestinationClick(destination.route) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BeamDocsBottomNavigationItem(
-    destination: BottomDestination,
-    state: BottomNavItemState,
-    visuals: BottomNavVisuals,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val contentColor = if (state.selected) visuals.selectedContentColor else visuals.inactiveContentColor
-    val selectedContainerColor by animateColorAsState(
-        targetValue = if (state.selected) visuals.selectedContainerColor else Color.Transparent,
-        animationSpec = BeamMotion.fast(),
-        label = "bottomNavSelectedContainer"
-    )
-    val label = stringResource(destination.labelRes)
-    val isRow = state.layout == BeamLabelledBarLayout.RowPerItem
-    val itemContentModifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = BeamUi.bottomNavSelectedItemHeight)
-        .clip(bottomNavItemPressShape(isFirst = state.isFirst, isLast = state.isLast))
-        .background(selectedContainerColor)
-        .selectable(
-            selected = state.selected,
-            onClick = onClick,
-            enabled = state.enabled,
-            role = Role.Tab
-        )
-        .padding(horizontal = BeamUi.space6, vertical = BeamUi.space4)
-    if (isRow) {
-        Row(
-            modifier = modifier.then(itemContentModifier),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            Icon(
-                imageVector = if (state.selected) destination.activeIcon else destination.icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(BeamUi.bottomNavIconSize)
-            )
-            BottomNavDestinationLabel(label, contentColor, state.selected, maxLines = 2)
-        }
-    } else {
-        Column(
+    BottomNavTabs(
+        selectedDestination = selectedDestination,
+        onDestinationClick = onDestinationClick,
+        visuals = bottomNavVisuals(palette = BeamColors.current),
+        enabled = enabled,
         modifier = modifier
-            .padding(vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Column(
-            modifier = itemContentModifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            // The pill has a min height, so without the centered alignment the
-            // slack lands entirely below the content and the icon rides high.
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterVertically)
-        ) {
-            Icon(
-                imageVector = if (state.selected) destination.activeIcon else destination.icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(BeamUi.bottomNavIconSize)
+            .fillMaxWidth()
+            .padding(
+                start = BeamUi.space12,
+                top = BeamUi.space8,
+                end = BeamUi.space12,
+                bottom = BeamUi.space4
             )
-            BottomNavDestinationLabel(label, contentColor, state.selected, maxLines = 2)
-        }
-    }
-    }
-}
-
-@Composable
-private fun BottomNavDestinationLabel(
-    label: String,
-    contentColor: Color,
-    selected: Boolean,
-    maxLines: Int
-) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-        color = contentColor,
-        maxLines = maxLines
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun BeamDocsCenterScanAction(
-    onClick: () -> Unit,
-    onImportMenuRequest: () -> Unit,
-    importMenuExpanded: Boolean,
-    onImportMenuDismiss: () -> Unit,
-    onImportPdfClick: () -> Unit,
-    enabled: Boolean,
-    visuals: BottomNavVisuals,
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    val haptic = LocalHapticFeedback.current
-    val scanDocumentLabel = stringResource(CoreUiR.string.cd_scan_fab)
-    val scanActionLabel = stringResource(CoreUiR.string.scan_action)
-    val importPdfLabel = stringResource(CoreUiR.string.import_pdf)
-    val importItemFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(importMenuExpanded) {
-        if (importMenuExpanded) {
-            withFrameNanos { }
-            importItemFocusRequester.requestFocus()
-        }
-    }
-    val contentAlpha = if (enabled) 1f else BeamStateAlpha.DisabledContent
-    val containerAlpha = if (enabled) 1f else BeamStateAlpha.DisabledContainer
-    // Extended-FAB geometry: the rounder corner matches the cards and the pill,
-    // and the light lift lets the action float over the list instead of
-    // reading as a flat block pasted onto it. A disabled action stays flat.
-    val scanShape = RoundedCornerShape(BeamRadius.lg)
-    Box(modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .heightIn(min = BeamUi.bottomNavScanActionHeight)
-                .shadow(
-                    elevation = if (enabled) BeamUi.fabElevation else BeamElevation.none,
-                    shape = scanShape,
-                    clip = false
-                )
-                .clip(scanShape)
-                .combinedClickable(
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClick = onClick,
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onImportMenuRequest()
-                    }
-                )
-                .semantics(mergeDescendants = true) {
-                    role = Role.Button
-                    contentDescription = scanDocumentLabel
-                    if (enabled) {
-                        customActions = listOf(
-                            CustomAccessibilityAction(importPdfLabel) {
-                                onImportMenuRequest()
-                                true
-                            }
-                        )
-                    }
-                }
-                .background(visuals.scanContainerColor.copy(alpha = containerAlpha))
-                .border(
-                    BorderStroke(
-                        BeamUi.borderHairline,
-                        palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.46f else 0.30f)
-                    ),
-                    scanShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = BeamUi.space12),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = BeamIcons.Scan,
-                    contentDescription = null,
-                    tint = palette.bottomNavScanContent.copy(alpha = contentAlpha),
-                    modifier = Modifier.size(BeamUi.bottomNavScanIconSize)
-                )
-                Text(
-                    text = scanActionLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.bottomNavScanContent.copy(alpha = contentAlpha)
-                )
-            }
-        }
-        BeamDropdownMenu(
-            expanded = importMenuExpanded && enabled,
-            onDismissRequest = onImportMenuDismiss,
-            modifier = Modifier.widthIn(min = 196.dp)
-        ) {
-            DropdownMenuItem(
-                text = { Text(text = importPdfLabel) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = BeamIcons.PdfDocument,
-                        contentDescription = null,
-                        tint = palette.iconPrimary
-                    )
-                },
-                onClick = onImportPdfClick,
-                enabled = enabled,
-                modifier = Modifier
-                    .heightIn(min = BeamUi.minTouchTarget)
-                    .focusRequester(importItemFocusRequester)
-            )
-        }
-    }
-}
-
-/**
- * The destination pill is a capsule only while every destination sits on one
- * row. From two rows on, half of the taller pill is a far wider arc than the
- * corner items' own radius, and it cuts across their rectangular selection
- * highlight, so the multi-row pill uses the bottom shell radius instead.
- */
-internal fun bottomNavPillShape(layout: BeamLabelledBarLayout): RoundedCornerShape =
-    if (layout == BeamLabelledBarLayout.SingleRow) {
-        RoundedCornerShape(percent = 50)
-    } else {
-        RoundedCornerShape(BeamUi.bottomNavShellRadius)
-    }
-
-private fun bottomNavItemPressShape(
-    isFirst: Boolean,
-    isLast: Boolean
-) = RoundedCornerShape(
-    topStart = if (isFirst) BeamUi.bottomNavNestedCornerRadius else BeamRadius.md,
-    bottomStart = if (isFirst) BeamUi.bottomNavNestedCornerRadius else BeamRadius.md,
-    topEnd = if (isLast) BeamUi.bottomNavNestedCornerRadius else BeamRadius.md,
-    bottomEnd = if (isLast) BeamUi.bottomNavNestedCornerRadius else BeamRadius.md
-)
-
-private fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
+internal fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
     BottomNavVisuals(
         selectedContainerColor = palette.bottomNavSelectedContainer,
         selectedContentColor = palette.bottomNavSelectedContent,
@@ -499,21 +57,21 @@ private fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
         scanContainerColor = palette.bottomNavScanTop
     )
 
-private data class BottomNavVisuals(
+internal data class BottomNavVisuals(
     val selectedContainerColor: Color,
     val selectedContentColor: Color,
     val inactiveContentColor: Color,
     val scanContainerColor: Color
 )
 
-private val bottomDestinations = listOf(
+internal val bottomDestinations = listOf(
     BottomDestination.Start,
     BottomDestination.Folders,
     BottomDestination.Favorites,
     BottomDestination.Settings
 )
 
-private val BottomDestination.labelRes: Int
+internal val BottomDestination.labelRes: Int
     get() = when (this) {
         BottomDestination.Start -> CoreUiR.string.bottom_nav_home
         BottomDestination.Folders -> CoreUiR.string.folders
@@ -521,7 +79,7 @@ private val BottomDestination.labelRes: Int
         BottomDestination.Settings -> CoreUiR.string.settings
     }
 
-private val BottomDestination.icon: ImageVector
+internal val BottomDestination.icon: ImageVector
     get() = when (this) {
         BottomDestination.Start -> BeamIcons.Home
         BottomDestination.Folders -> BeamIcons.Folder
@@ -529,7 +87,7 @@ private val BottomDestination.icon: ImageVector
         BottomDestination.Settings -> BeamIcons.Settings
     }
 
-private val BottomDestination.activeIcon: ImageVector
+internal val BottomDestination.activeIcon: ImageVector
     get() = when (this) {
         BottomDestination.Start -> BeamIcons.HomeActive
         BottomDestination.Folders -> BeamIcons.FolderSelectedActive

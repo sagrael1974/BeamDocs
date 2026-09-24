@@ -43,7 +43,8 @@ internal fun DocumentListGroupHeader(
 internal val DocumentListGap.spacing: Dp
     get() = when (this) {
         DocumentListGap.None -> Dp(0f)
-        DocumentListGap.BetweenCards -> BeamUi.space12
+        // Rows of one group touch; the separator in HomeDocumentCard divides them.
+        DocumentListGap.BetweenRows -> Dp(0f)
         DocumentListGap.HeaderToCard -> BeamUi.space8
         DocumentListGap.BeforeGroup -> BeamUi.space20
     }

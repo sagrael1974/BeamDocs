@@ -11,11 +11,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.navigation.NavHostController
@@ -25,9 +25,7 @@ import com.rafaelpaula.beamdocs.core.security.AppLockGate
 import com.rafaelpaula.beamdocs.core.security.AppLockUiState
 import com.rafaelpaula.beamdocs.core.security.AppLockViewModel
 import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
-import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
-import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 
 /** One frame of shell state, passed down instead of a dozen parameters. */
 internal data class AppShellSurfaceState(
@@ -40,8 +38,9 @@ internal data class AppShellSurfaceState(
 )
 
 /**
- * The shell itself: the scaffold with the bottom slot and the destination
- * host, the document-menu scrim above it, the scan-flow covers above that,
+ * The shell itself: the scaffold with the bottom slot - or, in a wide window of
+ * compact height, the navigation rail beside it - and the destination host,
+ * the document-menu scrim above it, the scan-flow covers above that,
  * and the App Lock gate above everything. Only the covers survive a
  * fullscreen scan flow.
  */
@@ -56,39 +55,63 @@ internal fun AppShellSurface(
     appLockViewModel: AppLockViewModel
 ) {
     val layout = state.layout
+    val snackbarAnchor = remember { BottomShellSnackbarAnchor() }
+    val scaffoldAlpha = if (layout.hideAppScaffoldForScanFlow) 0f else 1f
     Box(
         modifier = Modifier
             .fillMaxSize()
             .semantics { testTagsAsResourceId = true }
     ) {
         if (layout.renderAppScaffold) {
-            Scaffold(
-                modifier = Modifier.alpha(if (layout.hideAppScaffoldForScanFlow) 0f else 1f),
-                bottomBar = {
-                    if (layout.renderBottomShellSlot) {
-                        AppShellBottomBar(
-                            state = state,
-                            navController = navController,
-                            launchers = launchers
-                        )
-                    }
+            val useRail = rememberShellUsesRail()
+            ShellRailFrame(
+                rail = if (useRail && layout.renderBottomShellSlot) {
+                    { AppShellRail(state = state, navController = navController, launchers = launchers) }
+                } else {
+                    null
                 },
-                snackbarHost = {
-                    if (layout.renderShellSnackbarHost) {
-                        BeamSnackbarHost(snackbarHostState)
-                    }
-                },
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                containerColor = MaterialTheme.colorScheme.background
-            ) { shellPadding ->
-                AppShellContent(
-                    shellPadding = shellPadding,
-                    state = state,
-                    navController = navController,
-                    documentTransitionCoordinator = documentTransitionCoordinator,
-                    snackbarHostState = snackbarHostState,
-                    launchers = launchers,
-                    appLockViewModel = appLockViewModel
+                snackbarAnchor = snackbarAnchor,
+                modifier = Modifier.alpha(scaffoldAlpha)
+            ) { railPadding ->
+                Scaffold(
+                    bottomBar = {
+                        if (!useRail && layout.renderBottomShellSlot) {
+                            AppShellBottomBar(
+                                state = state,
+                                navController = navController,
+                                snackbarAnchor = snackbarAnchor
+                            )
+                        }
+                    },
+                    floatingActionButton = {
+                        if (!useRail && layout.renderBottomShellSlot) {
+                            AppShellScanAction(
+                                state = state,
+                                launchers = launchers,
+                                snackbarAnchor = snackbarAnchor
+                            )
+                        }
+                    },
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                    containerColor = MaterialTheme.colorScheme.background
+                ) { scaffoldPadding ->
+                    AppShellContent(
+                        // One owner of the clearance: the bottom slot, or the rail beside the content.
+                        shellPadding = if (useRail) railPadding else scaffoldPadding,
+                        state = state,
+                        navController = navController,
+                        documentTransitionCoordinator = documentTransitionCoordinator,
+                        snackbarHostState = snackbarHostState,
+                        launchers = launchers,
+                        appLockViewModel = appLockViewModel
+                    )
+                }
+            }
+            if (layout.renderShellSnackbarHost) {
+                ShellSnackbarHost(
+                    hostState = snackbarHostState,
+                    anchor = snackbarAnchor,
+                    modifier = Modifier.alpha(scaffoldAlpha)
                 )
             }
             if (
@@ -107,56 +130,6 @@ internal fun AppShellSurface(
             )
         }
     }
-}
-
-@Composable
-private fun AppShellBottomBar(
-    state: AppShellSurfaceState,
-    navController: NavHostController,
-    launchers: ScanFlowLaunchers
-) {
-    val shell = state.shell
-    val layout = state.layout
-    val currentRoute = state.currentRoute
-    BottomShellSlot(
-        selectedDestination = layout.bottomShellState.selectedDestination,
-        selectionChrome = shell.selectionChrome,
-        normalShellVisible = layout.bottomShellState.visible,
-        gating = BottomNavGating(
-            enabled = layout.bottomShellSlotEnabled,
-            scanEnabled = shouldEnableEmbeddedScanAction(
-                shellState = layout.bottomShellState,
-                documentAcquisitionInProgress = state.documentAcquisitionInProgress
-            ),
-            showScanAction = shouldShowEmbeddedScanAction(
-                shellState = layout.bottomShellState,
-                homeEmptyWelcomeVisible = shell.homeEmptyWelcomeVisible
-            )
-        ),
-        actions = BottomNavActions(
-            onDestinationClick = { route ->
-                if (route == Routes.FOLDERS && currentRoute == Routes.FOLDERS) {
-                    shell.foldersTabReselectionVersion += 1
-                } else {
-                    navController.navigate(route) {
-                        popUpTo(Routes.DOCUMENTS) {
-                            inclusive = false
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
-            },
-            onScanClick = launchers.startScan,
-            onImportPdfClick = launchers.startImport
-        ),
-        importMenuDismissKey = currentRoute to state.documentAcquisitionInProgress,
-        modifier = Modifier
-            .then(
-                if (layout.bottomShellSlotEnabled) Modifier else Modifier.clearAndSetSemantics { }
-            )
-    )
 }
 
 /**

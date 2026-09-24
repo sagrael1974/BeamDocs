@@ -22,6 +22,10 @@ it must not become a second product or UI specification.
 
 ## Agent And Harness
 
+- `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md` - plan stałych pasków Start,
+  pełnoszerokiej nawigacji bez gradientów i etapowego porównania wyglądu listy;
+  przygotowany 2026-09-24, implementacja i device QA jeszcze niewykonane.
+
 - `docs/codex/LARGE_PDF_IMPORT_PLAN.md` - large-import allocation diagnosis and
   recovery through the existing session discard confirmation.
 

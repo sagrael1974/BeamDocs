@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.core.os.LocaleListCompat
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
@@ -42,7 +41,6 @@ import com.rafaelpaula.beamdocs.settings.ui.content.SettingsVersionCaption
 @Composable
 internal fun SettingsScreen(
     binding: SettingsScreenBinding,
-    bottomShellHeight: Dp,
     platform: SettingsPlatformHost,
     state: SettingsScreenState = rememberSettingsScreenState()
 ) {
@@ -58,7 +56,7 @@ internal fun SettingsScreen(
     Scaffold(
         topBar = { SettingsTopBar() },
         // No snackbar host here: messages go to the shell's host, which sits above the bottom
-        // shell and its edge fade instead of under them.
+        // shell layer on screen.
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         BeamAdaptiveContent(
@@ -74,7 +72,7 @@ internal fun SettingsScreen(
                     start = metrics.screenPaddingHorizontal,
                     end = metrics.screenPaddingHorizontal,
                     top = BeamUi.space16,
-                    bottom = BeamUi.topLevelContentBottomPadding(bottomShellHeight)
+                    bottom = BeamUi.topLevelBottomShellListPadding
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
             ) {

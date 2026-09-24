@@ -1,0 +1,102 @@
+package com.rafaelpaula.beamdocs.navigation
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.zIndex
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+
+/**
+ * Fully opaque while a layer is live, so a selection swap never lets the surface flicker; while
+ * the last layer fades out the surface fades with it.
+ */
+internal fun shellSurfaceAlpha(vararg layers: ShellLayerMotion): Float =
+    if (layers.any { it.active }) 1f else layers.maxOf { it.alpha }
+
+internal val Placeable.size: IntSize
+    get() = IntSize(width, height)
+
+/**
+ * One shell layer's crossfade: the animated values and whether it is the live layer. The bottom
+ * slot and the navigation rail swap the same two layers - the tabs, and the selection actions -
+ * and both keep them measured, so a swap never changes their size; a faded-out layer is left
+ * unplaced, so it takes no touch.
+ */
+internal class ShellLayerMotion(
+    val active: Boolean,
+    val reducedMotion: Boolean,
+    private val alphaState: State<Float>,
+    private val shiftState: State<Float>
+) {
+    val alpha: Float get() = alphaState.value
+    val shift: Float get() = shiftState.value
+
+    /** The live layer, or one still fading out; a layer at zero alpha is left unplaced. */
+    val placed: Boolean get() = active || alphaState.value > 0f
+}
+
+/** The direction a hidden layer slides: down out of the bottom slot, sideways out of the rail. */
+internal enum class ShellLayerAxis {
+    Vertical,
+    Horizontal
+}
+
+/**
+ * Crossfades one shell layer. The layers stay measured, so the shift is
+ * a draw-time translation and can never move the content beside the shell.
+ * Reduced motion keeps the swap instant instead of sliding it.
+ */
+@Composable
+internal fun shellLayerMotion(active: Boolean, reducedMotion: Boolean): ShellLayerMotion {
+    val spec = if (reducedMotion) {
+        snap<Float>()
+    } else {
+        tween(
+            durationMillis = BeamMotion.durationSelectionSwap,
+            easing = BeamMotion.easingStandard
+        )
+    }
+    val layerAlpha = animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = spec,
+        label = "bottomShellLayerAlpha"
+    )
+    val hiddenShiftPx = with(LocalDensity.current) { BeamUi.space8.toPx() }
+    val layerShift = animateFloatAsState(
+        targetValue = if (active) 0f else hiddenShiftPx,
+        animationSpec = spec,
+        label = "bottomShellLayerShift"
+    )
+    return ShellLayerMotion(
+        active = active,
+        reducedMotion = reducedMotion,
+        alphaState = layerAlpha,
+        shiftState = layerShift
+    )
+}
+
+internal fun Modifier.shellLayer(motion: ShellLayerMotion, axis: ShellLayerAxis): Modifier =
+    graphicsLayer {
+        alpha = motion.alpha
+        val shift = if (motion.reducedMotion) 0f else motion.shift
+        when (axis) {
+            ShellLayerAxis.Vertical -> translationY = shift
+            ShellLayerAxis.Horizontal -> translationX = -shift
+        }
+    }
+        .zIndex(if (motion.active) 1f else 0f)
+        .focusProperties { canFocus = motion.active }
+        .semantics {
+            if (!motion.active) hideFromAccessibility()
+        }

@@ -77,13 +77,13 @@ class SharedSurfaceOwnershipTest {
     }
 
     /**
-     * The saved-document list shares one colour hierarchy: the bottom navigation sits on the card
-     * surface in both themes (`SurfaceDark` in dark mode), the Start list header uses primary text
-     * and only its view-all action keeps the action colour.
+     * The saved-document list shares one colour hierarchy: the fixed bottom tabs sit on the page
+     * background like the Start header (2026-09-24), the Start list header uses primary text and
+     * only its view-all action keeps the action colour.
      */
     @Test
     fun `bottom navigation and the Start list header follow the list colour hierarchy`() {
-        assertOwnerNames(BottomNavOwner, ".background(palette.surface)")
+        assertOwnerNames(BottomNavOwner, "val surfaceColor = MaterialTheme.colorScheme.background")
         assertOwnerNames(RecentDocumentsHeaderOwner, "titleColor = BeamColors.current.textPrimary")
     }
 
@@ -146,7 +146,7 @@ class SharedSurfaceOwnershipTest {
         private const val FolderGroupOwner =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubGroupSurface.kt"
         private const val BottomNavOwner =
-            "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellComponents.kt"
+            "app/src/main/java/com/rafaelpaula/beamdocs/navigation/BottomShellSlot.kt"
         private const val RecentDocumentsHeaderOwner =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/RecentDocumentsSection.kt"
         private const val BulkActionBarOwner =

@@ -45,12 +45,11 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
     ) { backStackEntry ->
         val documentsViewModel: DocumentsViewModel = hiltViewModel()
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
+        TopLevelDestination(shellPadding) {
             DocumentsRoute(
                 entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home),
                 chrome = DocumentsRouteChrome(
                     snackbarHostState = snackbarHostState,
-                    bottomShellHeight = bottomShellHeight,
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onScanClick = onScanClick,
@@ -135,7 +134,7 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         }
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
+        TopLevelDestination(shellPadding) {
             DocumentsRoute(
                 entry = DocumentsRouteEntry(
                     topLevelMode = DocumentsTopLevelMode.Home,
@@ -143,7 +142,6 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 ),
                 chrome = DocumentsRouteChrome(
                     snackbarHostState = snackbarHostState,
-                    bottomShellHeight = bottomShellHeight,
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onScanClick = onScanClick,
@@ -200,7 +198,7 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
     ) { backStackEntry ->
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
+        TopLevelDestination(shellPadding) {
             DocumentsRoute(
                 entry = DocumentsRouteEntry(
                     topLevelMode = DocumentsTopLevelMode.Folders,
@@ -208,7 +206,6 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 ),
                 chrome = DocumentsRouteChrome(
                     snackbarHostState = snackbarHostState,
-                    bottomShellHeight = bottomShellHeight,
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onScanClick = onScanClick,
@@ -271,12 +268,11 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
     ) { backStackEntry ->
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        UnderBottomShellDestination(shellPadding) { bottomShellHeight ->
+        TopLevelDestination(shellPadding) {
             DocumentsRoute(
                 entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites),
                 chrome = DocumentsRouteChrome(
                     snackbarHostState = snackbarHostState,
-                    bottomShellHeight = bottomShellHeight,
                     selectionChromeOwnerId = selectionChromeOwnerId,
                     onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onScanClick = onScanClick,

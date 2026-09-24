@@ -23,7 +23,6 @@ object BeamRadius {
     val md = 12.dp
     val lg = 16.dp
     val bottomShell = 18.dp
-    val bottomShellInner = 12.dp
     val xl = 20.dp
     val sheet = 24.dp
     val pill = 999.dp
@@ -635,7 +634,8 @@ object BeamUi {
     val thumbnailCompact = 64.dp
     val thumbnailMedium = 72.dp
     val thumbnailDetail = 120.dp // Explicitly larger for detail screen
-    val documentRowMinHeight = 72.dp
+    /** A saved-document row is never shorter than its thumbnail. */
+    val documentRowMinHeight = 80.dp
     val documentChipIcon = 16.dp
     val documentMetadataItemMinHeight = 20.dp
     val compactPillPaddingVertical = 2.dp
@@ -718,10 +718,9 @@ object BeamUi {
     val stickyBottomElevation = BeamElevation.modal
     val listBottomActionPadding = 140.dp
     val statusChipHeight = 28.dp
-    val documentCardSelectedBorderWidth = 1.5.dp
     val documentCardRadius = BeamRadius.lg
-    val documentCardShadowElevation = BeamElevation.subtle
-    val documentCardThumbnailSize = thumbnailCompact
+    /** Saved-document thumbnail, flush with the page margin (2026-09-24, after Luma). */
+    val documentCardThumbnailSize = 80.dp
     val documentCardVerticalPadding = space8
     val documentCardOuterMinHeight =
         documentRowMinHeight + documentCardVerticalPadding + documentCardVerticalPadding
@@ -741,7 +740,6 @@ object BeamUi {
     val bottomNavSlotHeight = bottomNavShellHeight - space10
     val bottomNavLargeTextSlotHeight = bottomNavLargeTextShellHeight - space10
     val bottomNavShellRadius = BeamRadius.bottomShell
-    val bottomNavNestedCornerRadius = BeamRadius.bottomShellInner
     val bottomNavItemHeight = 50.dp
     val bottomNavSelectedItemWidth = 64.dp
     val bottomNavSelectedItemHeight = 44.dp
@@ -751,28 +749,22 @@ object BeamUi {
     val bottomNavIconSize = iconLg
     val bottomNavScanActionHeight = minTouchTarget
     val bottomNavScanIconSize = iconLg
-    val topLevelBottomShellListPadding = space24
 
     /**
-     * How far above the top of the floating bottom shell the edge fade starts. It never exceeds
-     * [topLevelBottomShellListPadding], so a list scrolled to its end keeps its last item clear of it.
+     * The navigation rail of a wide window of compact height. It is at least as wide as a tab's
+     * indicator with its padding and grows with the widest label; Scan heads it as a square
+     * action, the size of Material's rail FAB.
      */
-    val topLevelBottomShellFadeAbove = space24
+    val navigationRailMinWidth = 80.dp
+    val navigationRailScanActionSize = 56.dp
 
     /**
-     * How far below the pinned Start actions the top edge fade starts. Like the bottom-shell
-     * fade, it is opaque only at the list's edge, never as a solid band across the actions' row.
+     * End padding of a list above the bottom shell. The destination already ends above the
+     * measured tabs, so the shell height is never added; the list only clears Scan floating above
+     * them (its height plus Material's 16 dp action spacing) and keeps a 24 dp breathing gap, so
+     * the last item can scroll fully clear of Scan.
      */
-    val topLevelTopEdgeFadeBelow = space24
-
-    /**
-     * End padding for content that scrolls under the floating bottom shell. The shell height is
-     * measured by the host with the navigation-bar inset already inside it, so the inset is never
-     * added twice and no font-scale estimate is needed; the gap lets the last card, its menu and
-     * any trailing action scroll fully clear of Scan.
-     */
-    fun topLevelContentBottomPadding(bottomShellHeight: Dp): Dp =
-        bottomShellHeight + topLevelBottomShellListPadding
+    val topLevelBottomShellListPadding = bottomNavScanActionHeight + space16 + space24
 
     object Preview {
         val documentDetailHeight = 340.dp

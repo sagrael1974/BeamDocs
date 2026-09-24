@@ -10,7 +10,6 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
-import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardData
@@ -36,7 +35,6 @@ internal data class HomeRootData(
 internal fun HomeRootContent(
     data: HomeRootData,
     selectedIds: Set<Long>,
-    search: InlineSearchBinding,
     callbacks: DocumentsListCallbacks,
     importAction: DocumentsImportAction,
     documentInteractionsEnabled: Boolean,
@@ -53,7 +51,6 @@ internal fun HomeRootContent(
             totalDocumentCount = data.counts.all,
             reminderSummary = data.reminderSummary
         ),
-        search = search,
         callbacks = HomeDashboardCallbacks(
             onDocumentClick = {
                 if (documentInteractionsEnabled) callbacks.onAction(DocumentsAction.DocumentClick(it))

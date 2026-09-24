@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListGap
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -61,9 +62,8 @@ private fun RecentDocumentsRow(
     topPadding: androidx.compose.ui.unit.Dp,
     callbacks: HomeDashboardCallbacks
 ) {
-    val gapModifier = Modifier.padding(
-        top = topPadding + documentListGapBefore(previous, item).spacing
-    )
+    val gap = documentListGapBefore(previous, item)
+    val gapModifier = Modifier.padding(top = topPadding + gap.spacing)
     when (item) {
         is DocumentListItem.Header -> DocumentListGroupHeader(header = item, modifier = gapModifier)
         is DocumentListItem.Document -> RecentDocumentCard(
@@ -71,6 +71,7 @@ private fun RecentDocumentsRow(
             data = data,
             metrics = HomeRecentCardMetrics,
             callbacks = callbacks,
+            showSeparatorAbove = gap == DocumentListGap.BetweenRows,
             modifier = gapModifier
         )
     }
@@ -87,6 +88,7 @@ private fun RecentDocumentCard(
     data: RecentDocumentsData,
     metrics: DocumentCardMetrics,
     callbacks: HomeDashboardCallbacks,
+    showSeparatorAbove: Boolean,
     modifier: Modifier = Modifier
 ) {
     val selectionActive = data.selectedIds.isNotEmpty()
@@ -112,6 +114,7 @@ private fun RecentDocumentCard(
             isSelectionMode = selectionActive
         ),
         reminder = data.remindersByDocumentId[document.id],
+        showSeparatorAbove = showSeparatorAbove,
         modifier = modifier.testTag(DocumentListTestTags.HomeRecentCard)
     )
 }

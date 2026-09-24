@@ -1,7 +1,9 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -194,16 +196,22 @@ private fun BottomNavigationTestScene(
     scanEnabled: Boolean = true
 ) {
     ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
-        BeamDocsBottomNavigation(
-            selectedDestination = BottomDestination.Start,
-            actions = BottomNavActions(
-                onDestinationClick = { BottomNavigationTestRecorder.destinationClicks += it },
-                onScanClick = { BottomNavigationTestRecorder.scanClicks.intValue += 1 },
-                onImportPdfClick = { BottomNavigationTestRecorder.importClicks.intValue += 1 }
-            ),
-            gating = BottomNavGating(enabled = true, scanEnabled = scanEnabled),
-            importMenuDismissKey = BottomNavigationTestRecorder.dismissKey.intValue
-        )
+        Column(horizontalAlignment = Alignment.End) {
+            ShellScanFloatingAction(
+                visible = true,
+                enabled = scanEnabled,
+                actions = BottomNavActions(
+                    onDestinationClick = {},
+                    onScanClick = { BottomNavigationTestRecorder.scanClicks.intValue += 1 },
+                    onImportPdfClick = { BottomNavigationTestRecorder.importClicks.intValue += 1 }
+                ),
+                importMenuDismissKey = BottomNavigationTestRecorder.dismissKey.intValue
+            )
+            BeamDocsBottomNavigation(
+                selectedDestination = BottomDestination.Start,
+                onDestinationClick = { BottomNavigationTestRecorder.destinationClicks += it }
+            )
+        }
     }
 }
 

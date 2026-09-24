@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -26,6 +27,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.SavingOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ScannerLoadingOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchTopAppBar
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.isFolderViewAdjusted
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeContentState
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeTopBar
+import com.rafaelpaula.beamdocs.documents.ui.list.home.homeContentStateFor
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 
 // ─────────────────────────────────────────────
@@ -131,7 +135,7 @@ private fun DocumentsScreenScaffold(
                 height = maxHeight,
                 fontScale = LocalDensity.current.fontScale
             ).screenPaddingHorizontal,
-            bottomContentPadding = BeamUi.topLevelContentBottomPadding(binding.bottomShellHeight)
+            bottomContentPadding = BeamUi.topLevelBottomShellListPadding
         )
         Scaffold(
             // The covered tab stays composed under the overlay but leaves the accessibility tree.
@@ -142,7 +146,9 @@ private fun DocumentsScreenScaffold(
                     modes = modes,
                     state = state,
                     selectionCount = selectedIds.size,
-                    scrolled = topLevelHeaderScrolled
+                    scrolled = topLevelHeaderScrolled,
+                    horizontalPadding = overlayLayout.horizontalContentPadding,
+                    homeDocumentCount = (uiState as? DocumentsUiState.Success)?.homeViewCounts?.all ?: 0
                 )
             },
             containerColor = MaterialTheme.colorScheme.background,
@@ -160,7 +166,7 @@ private fun DocumentsScreenScaffold(
                 val layout = DocumentsListLayout(
                     listState = listState,
                     horizontalContentPadding = layoutMetrics.screenPaddingHorizontal,
-                    bottomContentPadding = BeamUi.topLevelContentBottomPadding(binding.bottomShellHeight)
+                    bottomContentPadding = BeamUi.topLevelBottomShellListPadding
                 )
 
                 DocumentsScreenContent(
@@ -203,7 +209,9 @@ private fun DocumentsScreenTopBar(
     modes: DocumentsScreenModes,
     state: DocumentsScreenState,
     selectionCount: Int,
-    scrolled: Boolean
+    scrolled: Boolean,
+    horizontalPadding: Dp,
+    homeDocumentCount: Int
 ) {
     when {
         modes.isFoldersRoot -> FoldersRootTopBar(
@@ -216,8 +224,16 @@ private fun DocumentsScreenTopBar(
             scrolled = scrolled,
             onSearchClick = state::openFavoritesSearch
         )
-        // Home root states render their own brand/header.
-        modes.showHomeDashboard || modes.showHomeEmptyWelcome || modes.isHomeInlineSearchActive -> Unit
+        modes.showHomeDashboard || modes.showHomeEmptyWelcome || modes.isHomeInlineSearchActive -> HomeTopBar(
+            horizontalPadding = horizontalPadding,
+            selectionCount = selectionCount,
+            onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
+            onSearchClick = state::openHomeSearch,
+            // The empty Start keeps search only; its welcome hero offers import itself.
+            importAction = binding.importAction.takeIf {
+                homeContentStateFor(homeDocumentCount) != HomeContentState.Empty
+            }
+        )
         state.isSearchMode -> SearchTopAppBar(
             query = binding.filters.searchQuery,
             onQueryChange = { binding.callbacks.onAction(DocumentsAction.SearchQueryChanged(it)) },

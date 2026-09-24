@@ -4,25 +4,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Modifier
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
-import com.rafaelpaula.beamdocs.documents.ui.list.InlineSearchBinding
 
-/** The ordered content of the single non-empty Home list. */
+/** The ordered content of the single non-empty Home list; the header sits above it, outside. */
 internal fun LazyListScope.homeDashboardItems(
     data: HomeDashboardData,
-    search: InlineSearchBinding,
-    callbacks: HomeDashboardCallbacks,
-    importAction: DocumentsImportAction
+    callbacks: HomeDashboardCallbacks
 ) {
     val recent = data.recentDocuments()
-    item(key = "home-top-bar") {
-        HomeDashboardTopBar(
-            data = data,
-            search = search,
-            callbacks = callbacks,
-            importAction = importAction
-        )
-    }
     data.reminderSummary?.let { summary ->
         item(key = "home-reminder-summary") {
             HomeReminderSummaryBar(

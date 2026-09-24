@@ -1,29 +1,43 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import com.rafaelpaula.beamdocs.core.ui.components.PremiumContentCard
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
+/**
+ * One saved document as a row on the page background: no container at rest, a tonal fill when
+ * selected, and - when [showSeparatorAbove] - the hairline to the row above, from the text column.
+ */
 @Composable
 internal fun HomeDocumentCard(
     document: DocumentUiModel,
@@ -32,31 +46,55 @@ internal fun HomeDocumentCard(
     selection: DocumentCardSelection = DocumentCardSelection(),
     reminder: DocumentReminderUiModel? = null,
     presentation: DocumentCardPresentation = DocumentCardPresentation.Standard,
+    showSeparatorAbove: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
         callbacks.thumbnails.onRequest(document.id, document.thumbnailRef)
     }
-    PremiumContentCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = metrics.outerMinHeight),
-        selected = selection.isSelected
-    ) {
-        HomeDocumentRow(
-            document = document,
-            callbacks = callbacks,
-            metrics = metrics,
-            selection = selection,
-            reminder = reminder,
-            presentation = presentation
-        )
+    val palette = BeamColors.current
+    val shape = RoundedCornerShape(BeamUi.documentCardRadius)
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (showSeparatorAbove) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = documentRowTextStart(metrics.stableThumbnailSize)),
+                thickness = BeamUi.borderHairline,
+                color = palette.borderSoft
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = metrics.outerMinHeight)
+                .clip(shape)
+                .background(
+                    if (selection.isSelected) BeamStateLayer.current.selectedContainerSoft else Color.Transparent
+                )
+        ) {
+            CompositionLocalProvider(LocalContentColor provides palette.text) {
+                HomeDocumentRow(
+                    document = document,
+                    callbacks = callbacks,
+                    metrics = metrics,
+                    selection = selection,
+                    reminder = reminder,
+                    presentation = presentation
+                )
+            }
+        }
     }
 }
 
 /**
- * One saved document: the top-aligned thumbnail with its corner badges, the text column with the
- * name, the folder/page line and the statuses, and the menu centred on the thumbnail.
+ * Where a row's text column starts, and so where the separator between two rows starts. The
+ * thumbnail sits flush with the list's page margin; only the end keeps a row padding.
+ */
+internal fun documentRowTextStart(thumbnailSize: Dp): Dp = thumbnailSize + BeamUi.space12
+
+/**
+ * One saved document: the top-aligned thumbnail with its corner badges, flush with the row start,
+ * the text column with the name, the folder/page line and the statuses, and the menu centred on the
+ * thumbnail.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -95,7 +133,7 @@ internal fun HomeDocumentRow(
                 }
             }
             .combinedClickable(onClick = callbacks.onClick, onLongClick = callbacks.onLongClick)
-            .padding(horizontal = BeamUi.space12, vertical = metrics.verticalPadding),
+            .padding(end = BeamUi.space12, top = metrics.verticalPadding, bottom = metrics.verticalPadding),
         verticalAlignment = Alignment.Top
     ) {
         DocumentCardThumbnail(

@@ -315,7 +315,7 @@ class DocumentListItemsTest {
             listOf(
                 DocumentListGap.None,
                 DocumentListGap.HeaderToCard,
-                DocumentListGap.BetweenCards,
+                DocumentListGap.BetweenRows,
                 DocumentListGap.BeforeGroup,
                 DocumentListGap.HeaderToCard
             ),

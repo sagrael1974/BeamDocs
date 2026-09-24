@@ -1,5 +1,117 @@
 # BeamDocs UI System
 
+## 2026-09-24 navigation rail in a wide window of compact height (fixed shell stage 6)
+
+Rafael chose the rail after a Compose render on A065
+(`docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`, section 16). Supersedes the
+bottom shell and floating Scan for windows where
+`isWideCompactHeightWindow` (`:core:ui`, width >= 600dp and height < 480dp -
+a phone in landscape) holds; the same rule places Detail's dock beside the
+page. Portrait and tall windows keep the bottom shell unchanged.
+
+- `ShellNavigationRail` stands at the start edge on the page background with
+  one `bottomNavBorder` hairline along its end edge, painted only while a layer
+  is live. It owns the start-side safe-drawing inset and its vertical insets;
+  content gets the rail's measured width as start padding (`ShellRailFrame`),
+  never a second inset.
+- Scan heads the rail as a `navigationRailScanActionSize` (56dp) square with
+  its label under it; from 170% text the label is dropped (the content
+  description stays). Scan hidden (Settings, empty Start) keeps its space, so
+  the tabs never move.
+- Tabs are `BeamDocsBottomNavigationItem` with the same indicator and labels,
+  stacked icon over label with no item padding and 4dp gaps, so four tabs fit
+  a landscape phone at standard text. The rail is at least
+  `navigationRailMinWidth` (80dp) and grows with the widest label. When very
+  large text makes the stacked column taller than the window, labels move
+  beside the icons (rail widens); scrolling is the last resort.
+- Selection swaps the tabs for `BulkActionRail` (Share, Move, More with Delete
+  in the sheet) through the same `ShellLayerMotion` as the bottom slot: both
+  layers measured, the rail and the content never move.
+- The shell snackbar spans the content only (start padding = rail width).
+- List end padding keeps `topLevelBottomShellListPadding` in the rail window;
+  reducing it is a separate decision.
+
+## 2026-09-24 saved documents are rows, not cards (fixed shell stage 5, variant B)
+
+Rafael chose variant B of the stage 4 comparison
+(`docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`, sections 14-15). Supersedes
+the `PremiumContentCard` surface of the saved-document card contract below
+(its light 1dp shadow, white/`SurfaceDark` container and 12dp card gap):
+
+- Every saved-document list (Start, document lists, Favorites, folder search,
+  Reminders) renders `HomeDocumentCard` as a row on the page background - no
+  container, no shadow, no border at rest.
+- Rows of one group touch (`DocumentListGap.BetweenRows` = 0dp). Between two
+  rows sits one `borderSoft` line at `borderHairline` (0.5dp), starting at the
+  text column (`documentRowTextStart`: 12dp row padding + thumbnail + 12dp) and
+  running to the row end - the same line and token as the Folders rows, so both
+  tabs read as one list language. `borderSoft` rather than `divider`, because
+  `divider` nearly disappears on the dark background.
+- A selected row keeps the `documentCardRadius` shape as a
+  `selectedContainerSoft` fill plus the thumbnail check; the separator stays
+  outside the fill. Press ripple is clipped to the same shape.
+- Thumbnail (same day, after Rafael compared with Luma; supersedes the 64dp
+  thumbnail and 12dp start padding of 2026-09-23): 80dp square
+  (`documentCardThumbnailSize`), flush with the list's page margin, so it lines
+  up with the section and day headings. The row keeps only its 12dp end
+  padding; the text column starts 12dp after the thumbnail (~4dp further right
+  than before). `documentRowMinHeight` equals the thumbnail (80dp), the outer
+  minimum is 96dp, and the menu stays centred on the thumbnail. Accepted cost:
+  one row less per screen at times, and at 200% a folder/page line may break
+  one width earlier. The selected fill starts at the thumbnail's edge.
+- Unchanged: title/meta/status roles, badges, menu, reminder badge, signed
+  copy chip, favorite star, heading gaps (8dp heading to row, 20dp before a
+  group), text size.
+- `PremiumContentCard`, `documentCardShadowElevation` and
+  `documentCardSelectedBorderWidth` are removed; they had no other consumer.
+
+## 2026-09-24 fixed shell target (accepted direction, pending implementation)
+
+Rafael's direction after comparing Start with Luma: a stable frame - fixed top
+bar, fixed full-width bottom navigation and scrolling content between them.
+Plan and stage status: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`
+(stage 0 done; stage 1, the fixed Start header, and stage 2, the fixed bottom
+shell, landed 2026-09-24; device QA of stage 2 pending). The older entries
+below that describe content under the shell, its edge fade or the nav pill
+are superseded; they are no reason to restore a fade once it has been removed.
+
+Implemented shape of the bottom shell (after Rafael's device QA 2026-09-24,
+which supersedes the full-width Scan row and the "Scan never covers a card"
+rule of the target above): the slot holds only the four tabs, on the page
+`background` with one `bottomNavBorder` hairline along its top - the same calm
+language as the Start header. Scan is the shell Scaffold's floating action,
+16 dp from the end edge and 16 dp above the tabs; lists scroll under it and
+end with `topLevelBottomShellListPadding` (Scan height + 16 + 24 = 88 dp), so
+the last item scrolls fully clear of it. Destinations end above the tabs. The
+band and the line are painted only while a layer is on screen - a slot with no live layer (full-screen search, Detail sliding
+over, App Lock) keeps its height and shows the background. The tab indicator
+is a 64 dp capsule (`bottomNavSelectedItemWidth`) around the icon; the label
+sits below it (beside it in `RowPerItem`). The shell snackbar host sits above
+the highest layer on screen, measured by the slot, not above the stable
+reserve.
+
+Supersedes, as the target:
+- the bottom-shell edge fade (2026-09-15, corrected 2026-09-18) and content
+  scrolling under the shell (2026-09-15): the viewport of every shell consumer
+  ends above the whole measured slot, navigation-bar inset included. The slot
+  height is the one bottom-clearance owner; lists keep only a small end-of-list
+  breathing space and never add the shell height to their content padding;
+- the Start top edge fade (2026-09-23): the Start header, wordmark, Import and
+  Search, plus the selection count and clear, is one opaque bar outside the
+  list; only the reminder summary, section header, dates and cards scroll;
+- the floating navigation pill (2026-09-17 capsule/multi-row radius) and the
+  selection highlight across the whole destination: one opaque full-width
+  shell surface, the right-aligned Scan row above four labelled tabs, no outer
+  capsule outline or container shadow; the tonal selection indicator sits
+  around the icon only, the label stays outside it and keeps the existing
+  action/selection colour.
+
+Unchanged: Scan stays a separate `Role.Button`, never a fifth tab; all four
+labels in every `LabelledBarLayout` fallback; the Scan-slot reserve where the
+action is hidden; the stable slot height when selection swaps in bulk actions;
+the 2026-09-23 card readability contract. Card lightness was decided later the
+same day: rows, variant B (top entry). No gradient, blur or hide-on-scroll animation.
+
 ## 2026-09-23 unfiled is neutral metadata
 
 Supersedes the unfiled-attention state on saved-document cards: an unfiled
@@ -13,8 +125,9 @@ problems, never for "not sorted yet".
 Supersedes earlier saved-document card dimensions and text roles:
 - Title: Roboto Flex SemiBold 16/22 sp; metadata: Regular 13/18 sp;
   status labels, including signed copy: Medium 12/16 sp.
-- Thumbnail: 64 dp square; horizontal padding: 12 dp; vertical padding: 8 dp.
-  The outer minimum stays 88 dp; content can grow beyond it. Keep the existing
+- Thumbnail: 64 dp square; horizontal padding: 12 dp; vertical padding: 8 dp
+  (thumbnail superseded 2026-09-24: 80 dp flush with the margin, 96 dp outer
+  minimum, see top). The outer minimum stays 88 dp; content can grow beyond it. Keep the existing
   12 dp thumbnail gap, 4 dp title/metadata gap and 8 dp status gap.
 - Unfiled attention keeps its three-day rule and amber fill, but loses its outline
   (superseded the same day: unfiled is neutral metadata, see above).
@@ -159,7 +272,8 @@ Rules:
 - Bottom navigation uses its own shell surface token rather than the generic
   floating surface token, so its contrast can be tuned without changing menus,
   sheets or bulk action bars.
-- Top-level surfaces scroll under the floating bottom shell. Supersedes
+- Top-level surfaces scroll under the floating bottom shell (target superseded
+  2026-09-24 by the fixed shell, see top). Supersedes
   (2026-09-15, PDF list polish stage 3): the list container no longer ends above
   an opaque shell band, and the estimated `topLevelScrollableBottomPadding` is
   gone. `UnderBottomShellDestination` hands Start, the PDF lists, Foldery,
@@ -192,7 +306,8 @@ Rules:
   item unfaded. Reminders keep their padded host and get no fade. A screen-owned
   snackbar host inside such a destination would sit under the fade; route the
   message to the shell host instead.
-- **2026-09-23 (Start top edge):** the populated Start list has no pinned
+- **2026-09-23 (Start top edge; target superseded 2026-09-24 by the fixed
+  Start header, see top):** the populated Start list has no pinned
   header surface, so it used to end in a hard cut under the status bar with
   cards and their menus passing under the pinned Import/Search pill. It now
   draws a top edge fade over the list in `MaterialTheme.colorScheme.background`,
@@ -328,7 +443,7 @@ Rules:
   action keeps the action color, and the bottom navigation pill sits on opaque
   `palette.surface` in both themes (`SurfaceDark`, `#182130`, in dark mode).
 - **Bottom navigation pill (landed 2026-09-17; supersedes the unconditional
-  capsule):** the destination pill is a capsule (`RoundedCornerShape(percent =
+  capsule; target superseded 2026-09-24 by the full-width shell, see top):** the destination pill is a capsule (`RoundedCornerShape(percent =
   50)`) only while `beamLabelledBarLayoutFor` keeps every destination on one
   row. From two rows on, half of the taller pill is a much wider arc than the
   items' own `bottomNavNestedCornerRadius`, and because the pill clips its

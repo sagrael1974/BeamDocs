@@ -26,6 +26,26 @@ Related historical plans are `VISUAL_NORM_ROLLOUT_PLAN.md`,
 `UX_AUDIT_FOLLOWUP_PLAN.md`; their non-conflicting completed decisions remain
 in force.
 
+**2026-09-24 fixed shell target (accepted direction, pending implementation):**
+[`docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`](docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md)
+supersedes, as the target, Start's populated header scrolling with the list
+(2026-09-16 follow-up) and the separately pinned Import/Search pill: Start
+gets one fixed header outside the list that also carries the selection count
+and clear. Top-level and nested list content ends above the whole measured
+bottom shell instead of scrolling under it. Routes, tab order, selected origin,
+Scan/import ownership, full-screen search and its Back behaviour, selection
+mode and bulk actions are unchanged. Stage 1 (fixed Start header) and stage 2
+(fixed bottom shell) landed 2026-09-24; where the bottom-shell entries below
+describe content under the shell or its edge fade, they are superseded. The
+shell keeps its slot height while full-screen search hides it, so closing
+search never moves the list. Scan floats above the tabs (not in a row of its
+own) and is shown and enabled by the same rules as before; its long-press
+Import PDF menu is unchanged. Stage 6 (2026-09-24): in a wide window of
+compact height (a phone in landscape) the tabs and Scan move to a navigation
+rail at the start edge; routes, tab order, reselect-Folders, selected origin,
+Scan gating, the import menu and selection actions behave exactly as in the
+bottom shell.
+
 ## Core Loop
 
 ```text
@@ -241,7 +261,7 @@ Start is the scanner hub and first screen:
   shared card and signed-copy title contracts are documented in
   `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
 - **Supersedes the 2026-09-16 overlay-after-scroll wording (Rafael,
-  2026-09-16):** Start's Import/Search pill stays pinned at the header's
+  2026-09-16; target superseded 2026-09-24 by the fixed Start header):** Start's Import/Search pill stays pinned at the header's
   resting position from the first frame; the header only reserves its space,
   so scrolling never swaps one copy for another.
 - **Supersedes the inline search rows of Start, Ulubione and Foldery (Rafael,
