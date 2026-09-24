@@ -125,6 +125,8 @@ it must not become a second product or UI specification.
   Settings, backup and App Lock.
 - `docs/qa/pdf-list-visual-polish-fixtures.md` - stable, non-sensitive fixture
   identifiers for PDF-list visual-polish tests and device QA.
+- `docs/qa/share-display-name-qa.md` - recipient-side instrumented tests and
+  WhatsApp/open-with/print QA for prepared share names (S5).
 
 ## Local Artifacts
 

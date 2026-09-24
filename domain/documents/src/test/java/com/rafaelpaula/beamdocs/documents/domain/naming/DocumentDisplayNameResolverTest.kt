@@ -1,12 +1,12 @@
-package com.rafaelpaula.beamdocs.documents.ui.list
+package com.rafaelpaula.beamdocs.documents.domain.naming
 
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class DocumentListTitlePolicyTest {
+class DocumentDisplayNameResolverTest {
     @Test
     fun `USER name is never replaced with suggested name`() {
         val title = resolveTitle(nameSource = DocumentNameSource.USER)
@@ -51,7 +51,7 @@ class DocumentListTitlePolicyTest {
 
     @Test
     fun `GENERATED fallback title normalizes lowercase file-name casing for list presentation`() {
-        val title = DocumentListTitlePolicy.resolveTitle(
+        val title = DocumentDisplayNameResolver.resolve(
             displayName = "sealf...olio-export",
             suggestedName = null,
             nameSource = DocumentNameSource.GENERATED,
@@ -65,7 +65,7 @@ class DocumentListTitlePolicyTest {
 
     @Test
     fun `USER all caps name keeps user casing`() {
-        val title = DocumentListTitlePolicy.resolveTitle(
+        val title = DocumentDisplayNameResolver.resolve(
             displayName = "TWOJA REZERWACJA",
             suggestedName = SUGGESTED_NAME,
             nameSource = DocumentNameSource.USER,
@@ -129,13 +129,44 @@ class DocumentListTitlePolicyTest {
         }
     }
 
+    @Test
+    fun `document overload reads every Smart Naming input from the document`() {
+        val safe = document()
+        val gates: List<DocumentItem> = listOf(
+            safe.copy(nameSource = DocumentNameSource.USER),
+            safe.copy(ocrStatus = OcrStatus.PROCESSING),
+            safe.copy(analysisConfidence = 0.69f),
+            safe.copy(namingFinalPrivacyBand = PrivacySafetyBand.MEDIUM),
+            safe.copy(suggestedName = null)
+        )
+
+        assertEquals(SUGGESTED_NAME, DocumentDisplayNameResolver.resolve(safe, DISPLAY_NAME))
+        gates.forEach { document ->
+            assertEquals(DISPLAY_NAME, DocumentDisplayNameResolver.resolve(document, DISPLAY_NAME))
+        }
+    }
+
+    private fun document() = DocumentItem(
+        id = 1L,
+        fileName = "$DISPLAY_NAME.pdf",
+        fileUri = "pdf:1",
+        thumbnailUri = null,
+        createdAt = 0L,
+        pageCount = 1,
+        suggestedName = SUGGESTED_NAME,
+        nameSource = DocumentNameSource.GENERATED,
+        ocrStatus = OcrStatus.DONE,
+        analysisConfidence = 0.7f,
+        namingFinalPrivacyBand = PrivacySafetyBand.HIGH
+    )
+
     private fun resolveTitle(
         nameSource: DocumentNameSource,
         suggestedName: String? = SUGGESTED_NAME,
         ocrStatus: OcrStatus = OcrStatus.DONE,
         analysisConfidence: Float? = 0.7f,
         namingFinalPrivacyBand: PrivacySafetyBand? = PrivacySafetyBand.HIGH
-    ): String = DocumentListTitlePolicy.resolveTitle(
+    ): String = DocumentDisplayNameResolver.resolve(
         displayName = DISPLAY_NAME,
         suggestedName = suggestedName,
         nameSource = nameSource,

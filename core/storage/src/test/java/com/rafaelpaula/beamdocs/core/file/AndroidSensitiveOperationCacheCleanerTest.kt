@@ -32,6 +32,10 @@ class AndroidSensitiveOperationCacheCleanerTest {
         val textReadTemp = cacheRoot.resolve("document_1_ocr_layout.bdtxt-1234.txt").also { it.writeText("ocr") }
         val scannerTemp = scannerCache.resolve("scan-cache.tmp").also { it.writeText("scan") }
         val unrelated = cacheRoot.resolve("regular.tmp").also { it.writeText("keep") }
+        val shareName = cacheRoot.resolve("ShareDisplayNames/${"a".repeat(32)}.bdname").also {
+            it.parentFile?.mkdirs()
+            it.writeText("encrypted")
+        }
 
         val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context))
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = true)
@@ -45,6 +49,8 @@ class AndroidSensitiveOperationCacheCleanerTest {
         assertFalse(textReadTemp.exists())
         assertFalse(scannerTemp.exists())
         assertTrue(unrelated.exists())
+        // A name already handed to a recipient must outlive the intent cache wipe.
+        assertTrue(shareName.exists())
     }
 
     @Test

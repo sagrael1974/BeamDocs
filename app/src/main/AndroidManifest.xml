@@ -43,9 +43,9 @@
             </intent-filter>
         </activity>
 
-        <!-- FileProvider for sharing PDFs via Intent.ACTION_SEND -->
+        <!-- FileProvider for sharing PDFs; it only replaces the recipient's display name -->
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name="com.rafaelpaula.beamdocs.core.file.BeamDocsFileProvider"
             android:authorities="${applicationId}.provider"
             android:exported="false"
             android:grantUriPermissions="true">

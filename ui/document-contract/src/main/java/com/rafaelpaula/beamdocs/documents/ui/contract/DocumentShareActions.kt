@@ -109,5 +109,9 @@ fun DocumentDetailUiModel.toDomainForShare() = DocumentItem(
     pdfPath = pdfPath,
     thumbnailUri = thumbnailUri,
     createdAt = 0L,
-    pageCount = pageCount
+    pageCount = pageCount,
+    ocrStatus = ocrStatus,
+    suggestedName = suggestedName,
+    analysisConfidence = analysisConfidence,
+    namingFinalPrivacyBand = namingFinalPrivacyBand
 )

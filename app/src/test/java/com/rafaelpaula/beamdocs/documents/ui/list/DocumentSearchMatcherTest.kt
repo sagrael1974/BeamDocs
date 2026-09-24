@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentDisplayNameResolver
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,7 +20,7 @@ class DocumentSearchMatcherTest {
         analysisConfidence: Float? = null,
         namingFinalPrivacyBand: PrivacySafetyBand? = null
     ): DocumentUiModel {
-        val listTitle = DocumentListTitlePolicy.resolveTitle(
+        val listTitle = DocumentDisplayNameResolver.resolve(
             displayName = displayName,
             suggestedName = suggestedName,
             nameSource = nameSource,

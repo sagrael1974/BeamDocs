@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.core.privacy
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,6 +20,7 @@ class FileProviderHardeningConfigTest {
         assertTrue(paths.contains("""path="SecureDocumentRead/""""))
         assertTrue(paths.contains("""name="pdf_documents""""))
         assertFalse(paths.contains("Thumbnails/"))
+        assertFalse(paths.contains("ShareDisplayNames"))
         assertFalse(paths.contains("external-path"))
         assertFalse(paths.contains("""path=".""""))
     }
@@ -27,12 +29,23 @@ class FileProviderHardeningConfigTest {
     fun `file provider is private and grants per intent`() {
         val manifest = read("app/src/main/AndroidManifest.xml")
         val providerBlock = Regex(
-            pattern = """<provider[^>]*android:name="androidx\.core\.content\.FileProvider"[\s\S]*?</provider>"""
-        ).find(manifest)?.value ?: error("FileProvider block missing")
+            pattern = """<provider[^>]*android:name="com\.rafaelpaula\.beamdocs\.core\.file\.BeamDocsFileProvider"[\s\S]*?</provider>"""
+        ).find(manifest)?.value ?: error("BeamDocsFileProvider block missing")
 
+        assertTrue(providerBlock.contains("""android:authorities="${'$'}{applicationId}.provider""""))
         assertTrue(providerBlock.contains("""android:exported="false""""))
         assertTrue(providerBlock.contains("""android:grantUriPermissions="true""""))
         assertTrue(providerBlock.contains("""android:resource="@xml/file_paths""""))
+        assertFalse(providerBlock.contains("android:process"))
+        assertFalse(providerBlock.contains("android:writePermission"))
+    }
+
+    @Test
+    fun `share authority has one provider and the plain FileProvider is gone`() {
+        val manifest = read("app/src/main/AndroidManifest.xml")
+
+        assertEquals(1, Regex("""android:authorities="\$\{applicationId\}\.provider"""").findAll(manifest).count())
+        assertFalse(manifest.contains("androidx.core.content.FileProvider"))
     }
 
     private fun read(relativePath: String): String =

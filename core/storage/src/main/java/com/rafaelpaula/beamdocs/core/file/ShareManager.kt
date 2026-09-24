@@ -4,13 +4,11 @@ import android.content.Context
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
-import androidx.core.content.FileProvider
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.Constants.DOCUMENTS_DIR
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
-import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -20,10 +18,14 @@ import dagger.hilt.components.SingletonComponent
 import java.io.File
 import java.util.ArrayList
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,28 +36,37 @@ import javax.inject.Singleton
  * [pdfPath] is the file the data layer resolved for this document, never a stored column value:
  * everything here treats it as a path on disk, so a caller that only holds a column has nothing to
  * share (slice 4C-4).
+ *
+ * [displayName] is the title the document list shows, already resolved by the caller; storage
+ * never decides it. [PdfExportFileNamePolicy] turns it into the name a recipient sees.
  */
 data class ShareableDocument(
     val id: Long,
     val fileName: String,
+    val displayName: String,
     val pdfPath: String
-)
+) {
+    override fun toString(): String = "ShareableDocument(documentRef=${DocumentRef.fromId(id)})"
+}
 
 class ShareDocumentKey internal constructor(
     internal val documentId: Long,
     internal val pdfPath: String,
-    internal val fileName: String
+    internal val fileName: String,
+    internal val displayName: String
 ) {
     override fun equals(other: Any?): Boolean =
         other is ShareDocumentKey &&
             documentId == other.documentId &&
             pdfPath == other.pdfPath &&
-            fileName == other.fileName
+            fileName == other.fileName &&
+            displayName == other.displayName
 
     override fun hashCode(): Int {
         var result = documentId.hashCode()
         result = 31 * result + pdfPath.hashCode()
         result = 31 * result + fileName.hashCode()
+        result = 31 * result + displayName.hashCode()
         return result
     }
 
@@ -66,7 +77,8 @@ class ShareDocumentKey internal constructor(
             ShareDocumentKey(
                 documentId = document.id,
                 pdfPath = document.pdfPath,
-                fileName = document.fileName
+                fileName = document.fileName,
+                displayName = document.displayName
             )
     }
 }
@@ -85,13 +97,7 @@ class ShareManager internal constructor(
     private val privacyLogger: PrivacyLogger = PrivacyLogger(),
     private val ioDispatcher: CoroutineDispatcher,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val contentUriFactory: (File) -> Uri? = { file ->
-        FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.provider",
-            file
-        )
-    },
+    private val shareUriFactory: PreparedShareUriFactory,
     private val sendIntentFactory: (
         mimeType: String,
         streamUri: Uri,
@@ -138,14 +144,20 @@ class ShareManager internal constructor(
         @ApplicationContext context: Context,
         documentStore: SecureDocumentStore,
         privacyLogger: PrivacyLogger,
-        dispatchers: CoroutineDispatchers
+        dispatchers: CoroutineDispatchers,
+        cipher: DocumentEnvelopeCipher
     ) : this(
         context = context,
         documentStore = documentStore,
         privacyLogger = privacyLogger,
-        ioDispatcher = dispatchers.io
+        ioDispatcher = dispatchers.io,
+        shareUriFactory = PreparedShareUriFactory(
+            context = context,
+            nameStore = EncryptedShareDisplayNameStore(context.cacheDir, cipher)
+        )
     )
 
+    private val timing = ShareTimingLog(privacyLogger, clock)
     private val stateLock = Any()
     private val preparedShares = mutableMapOf<ShareDocumentKey, PreparedShare>()
     private val inFlightPreparations = mutableMapOf<ShareDocumentKey, Deferred<Result<PreparedShare>>>()
@@ -158,7 +170,7 @@ class ShareManager internal constructor(
     fun buildShareIntent(document: ShareableDocument): Intent? {
         return try {
             val preparedShare = validPreparedShare(document)
-                ?: createPreparedShare(document, ReadablePdfPurpose.SHARE)
+                ?: createPreparedShare(document, ReadablePdfPurpose.SHARE).readyShare()
                 ?: return null.also {
                     privacyLogger.warn(SafeErrorCode.of("share_file_unavailable"), documentMetadata(document))
                 }
@@ -191,7 +203,7 @@ class ShareManager internal constructor(
         val startedAt = clock()
         val key = ShareDocumentKey.from(document)
         validPreparedShare(document)?.let { preparedShare ->
-            logSharePrepareTiming(document, startedAt, "cache", preparedShare.isFastPath)
+            timing.logSharePrepareTiming(document, startedAt, "cache", preparedShare.isFastPath)
             return SharePreparationState.Ready(key, preparedShare.isFastPath)
         }
 
@@ -205,23 +217,32 @@ class ShareManager internal constructor(
                 return@synchronized existing to null
             }
             val created = preparationScope.async {
-                runCatching {
-                    createPreparedShare(document, ReadablePdfPurpose.SHARE)
+                val prepared = runCatching {
+                    createPreparedShare(document, ReadablePdfPurpose.SHARE).readyShare()
                         ?: error("share_prepare_unavailable")
                 }
+                // Cancelled by clearPreparedShare while the blocking work ran: nobody will send this
+                // name, so its token goes now instead of lingering for the metadata TTL.
+                prepared.getOrNull()?.let { share -> if (!isActive) shareUriFactory.discard(share.shareUri) }
+                prepared
             }
             inFlightPreparations[key] = created
             created to null
         }
 
         deferred.second?.let { preparedShare ->
-            logSharePrepareTiming(document, startedAt, "cache", preparedShare.isFastPath)
+            timing.logSharePrepareTiming(document, startedAt, "cache", preparedShare.isFastPath)
             return SharePreparationState.Ready(key, preparedShare.isFastPath)
         }
 
         val preparation = deferred.first ?: return SharePreparationState.Failed(key)
-        val result = runCatching { preparation.await() }
-            .getOrElse { Result.failure(it) }
+        val result = try {
+            preparation.await()
+        } catch (cancelled: CancellationException) {
+            // The caller's own cancellation propagates; a preparation cancelled under it is a failure.
+            currentCoroutineContext().ensureActive()
+            Result.failure(cancelled)
+        }
         synchronized(stateLock) {
             if (inFlightPreparations[key] === preparation) {
                 inFlightPreparations.remove(key)
@@ -233,12 +254,12 @@ class ShareManager internal constructor(
         return result.fold(
             onSuccess = { preparedShare ->
                 val status = if (joinedInFlight) "joined" else "prepared"
-                logSharePrepareTiming(document, startedAt, status, preparedShare.isFastPath)
+                timing.logSharePrepareTiming(document, startedAt, status, preparedShare.isFastPath)
                 SharePreparationState.Ready(key, preparedShare.isFastPath)
             },
             onFailure = {
                 privacyLogger.warn(SafeErrorCode.of("share_prepare_failed"), documentMetadata(document))
-                logSharePrepareTiming(document, startedAt, "failed", isFastPath = false)
+                timing.logSharePrepareTiming(document, startedAt, "failed", isFastPath = false)
                 SharePreparationState.Failed(key)
             }
         )
@@ -260,39 +281,62 @@ class ShareManager internal constructor(
     /**
      * Build a share Intent for multiple [documents] using ACTION_SEND_MULTIPLE.
      * Missing files are skipped silently; returns null when no files can be shared.
+     *
+     * All or nothing for the names: when one name cannot be published, or the caller is cancelled,
+     * the names this call already published are discarded and no Intent is built. The shared PDFs
+     * and every earlier share's names stay untouched.
      */
-    fun buildBulkShareIntent(documents: List<ShareableDocument>): Intent? {
-        if (documents.isEmpty()) return null
-        val uris: ArrayList<Uri> = ArrayList()
-        documents.forEach { document ->
-            try {
-                buildPdfContentUri(document, SafeErrorCode.of("bulk_share_file_unavailable"))
-                    ?.let(uris::add)
-            } catch (e: Exception) {
-                privacyLogger.error(
-                    SafeErrorCode.of("bulk_share_intent_failed"),
-                    documentMetadata(document)
-                )
-            }
-        }
-        if (uris.isEmpty()) return null
-        return bulkShareIntentFactory(uris, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-
     suspend fun buildBulkShareIntentAsync(documents: List<ShareableDocument>): Intent? =
         withContext(ioDispatcher) {
-            buildBulkShareIntent(documents)
+            if (documents.isEmpty()) return@withContext null
+            val published = ArrayList<PreparedShareUri>()
+            var handedOff = false
+            try {
+                for (document in documents) {
+                    ensureActive()
+                    when (val preparation = prepareBulkItem(document)) {
+                        is SharePreparation.Ready -> published += preparation.share.shareUri
+                        SharePreparation.NameUnavailable -> return@withContext null
+                        SharePreparation.FileUnavailable, null -> Unit
+                    }
+                }
+                ensureActive()
+                if (published.isEmpty()) return@withContext null
+                bulkShareIntentFactory(
+                    ArrayList(published.map(PreparedShareUri::uri)),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                ).also { handedOff = true }
+            } finally {
+                if (!handedOff) published.forEach(shareUriFactory::discard)
+            }
+        }
+
+    private fun prepareBulkItem(document: ShareableDocument): SharePreparation? =
+        try {
+            createPreparedShare(document, ReadablePdfPurpose.SHARE).also { preparation ->
+                if (preparation == SharePreparation.FileUnavailable) {
+                    privacyLogger.warn(SafeErrorCode.of("bulk_share_file_unavailable"), documentMetadata(document))
+                }
+            }
+        } catch (e: Exception) {
+            privacyLogger.error(
+                SafeErrorCode.of("bulk_share_intent_failed"),
+                documentMetadata(document)
+            )
+            null
         }
 
     /**
      * Build an ACTION_VIEW intent to open the PDF in an external viewer.
      * Returns null if the file is missing.
      */
-    fun buildViewIntent(document: ShareableDocument): Intent? {
-        return try {
-            val contentUri = buildPdfContentUri(document, SafeErrorCode.of("view_file_unavailable"))
-                ?: return null
-            viewIntentFactory(contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    suspend fun buildViewIntentAsync(document: ShareableDocument): Intent? =
+        try {
+            withOwnedShareUri(document, ReadablePdfPurpose.VIEW, SafeErrorCode.of("view_file_unavailable")) { uri ->
+                viewIntentFactory(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             privacyLogger.error(
                 SafeErrorCode.of("view_intent_failed"),
@@ -300,42 +344,39 @@ class ShareManager internal constructor(
             )
             null
         }
-    }
-
-    suspend fun buildViewIntentAsync(document: ShareableDocument): Intent? =
-        withContext(ioDispatcher) {
-            buildViewIntent(document)
-        }
-
-    fun buildPrintAdapter(document: ShareableDocument, jobName: String): PdfPrintDocumentAdapter? {
-        val contentUri = buildPdfContentUri(document, SafeErrorCode.of("print_file_unavailable"))
-            ?: return null
-        return PdfPrintDocumentAdapter(context, contentUri, jobName)
-    }
 
     suspend fun buildPrintAdapterAsync(
         document: ShareableDocument,
         jobName: String
     ): PdfPrintDocumentAdapter? =
-        withContext(ioDispatcher) {
-            buildPrintAdapter(document, jobName)
+        withOwnedShareUri(document, ReadablePdfPurpose.PRINT, SafeErrorCode.of("print_file_unavailable")) { uri ->
+            PdfPrintDocumentAdapter(context, uri, jobName)
         }
 
-    private fun buildPdfContentUri(document: ShareableDocument, unavailableCode: SafeErrorCode): Uri? {
-        val purpose = when (unavailableCode.value) {
-            "view_file_unavailable" -> ReadablePdfPurpose.VIEW
-            "print_file_unavailable" -> ReadablePdfPurpose.PRINT
-            else -> ReadablePdfPurpose.SHARE
-        }
-        val file = createPreparedShare(document, purpose)?.file
-            ?: return null.also {
+    /**
+     * Prepares a fresh share URI for one open-with or print hand-off and gives it to [build]. The
+     * URI's name is discarded again when [build] yields nothing, throws or the caller is cancelled,
+     * so only a URI that actually left carries a live name.
+     */
+    private suspend fun <T : Any> withOwnedShareUri(
+        document: ShareableDocument,
+        purpose: ReadablePdfPurpose,
+        unavailableCode: SafeErrorCode,
+        build: (Uri) -> T?
+    ): T? = withContext(ioDispatcher) {
+        val shareUri = createPreparedShare(document, purpose).readyShare()?.shareUri
+            ?: return@withContext null.also {
                 privacyLogger.warn(unavailableCode, documentMetadata(document))
             }
-        if (!isShareablePdfFile(file)) {
-            privacyLogger.warn(unavailableCode, documentMetadata(document))
-            return null
+        var handedOff = false
+        try {
+            build(shareUri.uri)?.also {
+                ensureActive()
+                handedOff = true
+            }
+        } finally {
+            if (!handedOff) shareUriFactory.discard(shareUri)
         }
-        return contentUriFactory(file)
     }
 
     private fun buildSendIntent(document: ShareableDocument, preparedShare: PreparedShare): Intent =
@@ -346,17 +387,21 @@ class ShareManager internal constructor(
             Intent.FLAG_GRANT_READ_URI_PERMISSION
         )
 
-    private fun createPreparedShare(document: ShareableDocument, purpose: ReadablePdfPurpose): PreparedShare? {
+    /**
+     * The one place a share, bulk-share, open-with or print hand-off gets its file and URI. Each
+     * [SharePreparation.Ready] carries a freshly published name; a caller that drops it discards it.
+     */
+    private fun createPreparedShare(document: ShareableDocument, purpose: ReadablePdfPurpose): SharePreparation {
         val startedAt = clock()
         val key = ShareDocumentKey.from(document)
-        val sourceFingerprint = sourceFingerprint(document.pdfPath) ?: return null
+        val sourceFingerprint = sourceFingerprint(document.pdfPath) ?: return SharePreparation.FileUnavailable
         val sourceFile = File(document.pdfPath)
         val fastPathFile = sourceFile.takeIf {
             !sourceFingerprint.isSecure && isShareablePdfFile(it)
         }
         val materializeStartedAt = clock()
         val shareFile = fastPathFile ?: documentStore.createShareablePdfCopy(document.pdfPath, purpose)
-        logShareMaterializeTiming(
+        timing.logShareMaterializeTiming(
             document = document,
             startedAtMillis = materializeStartedAt,
             purpose = purpose,
@@ -365,27 +410,40 @@ class ShareManager internal constructor(
         )
         if (shareFile == null || !isShareablePdfFile(shareFile)) {
             privacyLogger.warn(SafeErrorCode.of("share_file_unavailable"), documentMetadata(document))
-            logShareCreateTiming(document, startedAt, purpose, status = "file_unavailable", fastPath = fastPathFile != null)
-            return null
+            timing.logShareCreateTiming(document, startedAt, purpose, status = "file_unavailable", fastPath = fastPathFile != null)
+            return SharePreparation.FileUnavailable
         }
         val uriStartedAt = clock()
-        val contentUri = contentUriFactory(shareFile) ?: run {
-            logShareUriTiming(document, uriStartedAt, purpose, status = "failed")
-            logShareCreateTiming(document, startedAt, purpose, status = "uri_failed", fastPath = fastPathFile != null)
-            return null
+        val shareUri = when (val created = shareUriFactory.create(shareFile, document.displayName)) {
+            is PreparedShareUriResult.Created -> created.shareUri
+            PreparedShareUriResult.UriUnavailable -> {
+                timing.logShareUriTiming(document, uriStartedAt, purpose, status = "failed")
+                timing.logShareCreateTiming(document, startedAt, purpose, status = "uri_failed", fastPath = fastPathFile != null)
+                return SharePreparation.FileUnavailable
+            }
+            PreparedShareUriResult.NameUnavailable -> {
+                privacyLogger.warn(SafeErrorCode.of("share_name_unavailable"), documentMetadata(document))
+                timing.logShareUriTiming(document, uriStartedAt, purpose, status = "name_failed")
+                timing.logShareCreateTiming(document, startedAt, purpose, status = "name_failed", fastPath = fastPathFile != null)
+                return SharePreparation.NameUnavailable
+            }
         }
-        logShareUriTiming(document, uriStartedAt, purpose, status = "ready")
-        logShareCreateTiming(document, startedAt, purpose, status = "ready", fastPath = fastPathFile != null)
-        return PreparedShare(
-            key = key,
-            file = shareFile,
-            uri = contentUri,
-            mimeType = PDF_MIME_TYPE,
-            sourceFingerprint = sourceFingerprint,
-            createdAtMillis = clock(),
-            isFastPath = fastPathFile != null
+        timing.logShareUriTiming(document, uriStartedAt, purpose, status = "ready")
+        timing.logShareCreateTiming(document, startedAt, purpose, status = "ready", fastPath = fastPathFile != null)
+        return SharePreparation.Ready(
+            PreparedShare(
+                key = key,
+                file = shareFile,
+                shareUri = shareUri,
+                mimeType = PDF_MIME_TYPE,
+                sourceFingerprint = sourceFingerprint,
+                createdAtMillis = clock(),
+                isFastPath = fastPathFile != null
+            )
         )
     }
+
+    private fun SharePreparation.readyShare(): PreparedShare? = (this as? SharePreparation.Ready)?.share
 
     private fun validPreparedShare(document: ShareableDocument): PreparedShare? =
         synchronized(stateLock) {
@@ -396,7 +454,9 @@ class ShareManager internal constructor(
         val key = ShareDocumentKey.from(document)
         val preparedShare = preparedShares[key] ?: return null
         val now = clock()
-        if (now - preparedShare.createdAtMillis > PREPARED_SHARE_TTL_MILLIS) {
+        if (now - preparedShare.createdAtMillis > PREPARED_SHARE_TTL_MILLIS ||
+            now >= preparedShare.shareUri.expiresAtMillis
+        ) {
             preparedShares.remove(key)
             return null
         }
@@ -456,93 +516,38 @@ class ShareManager internal constructor(
     private fun documentMetadata(document: ShareableDocument): PrivacyMetadata =
         PrivacyMetadata.of("documentRef" to DocumentRef.fromId(document.id).asMetadataValue())
 
-    private fun logSharePrepareTiming(
-        document: ShareableDocument,
-        startedAtMillis: Long,
-        status: String,
-        isFastPath: Boolean
-    ) {
-        privacyLogger.debug(
-            SafeErrorCode.of("share_prepare_timing"),
-            PrivacyMetadata.of(
-                "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
-                "status" to PrivacySafeString.safe(status),
-                "fastPath" to PrivacySafeString.flag(isFastPath)
-            )
-        )
-    }
-
-    private fun logShareMaterializeTiming(
-        document: ShareableDocument,
-        startedAtMillis: Long,
-        purpose: ReadablePdfPurpose,
-        status: String,
-        fastPath: Boolean
-    ) {
-        privacyLogger.debug(
-            SafeErrorCode.of("share_materialize_timing"),
-            PrivacyMetadata.of(
-                "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
-                "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
-                "status" to PrivacySafeString.safe(status),
-                "fastPath" to PrivacySafeString.flag(fastPath)
-            )
-        )
-    }
-
-    private fun logShareUriTiming(
-        document: ShareableDocument,
-        startedAtMillis: Long,
-        purpose: ReadablePdfPurpose,
-        status: String
-    ) {
-        privacyLogger.debug(
-            SafeErrorCode.of("share_uri_timing"),
-            PrivacyMetadata.of(
-                "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
-                "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
-                "status" to PrivacySafeString.safe(status)
-            )
-        )
-    }
-
-    private fun logShareCreateTiming(
-        document: ShareableDocument,
-        startedAtMillis: Long,
-        purpose: ReadablePdfPurpose,
-        status: String,
-        fastPath: Boolean
-    ) {
-        privacyLogger.debug(
-            SafeErrorCode.of("share_create_timing"),
-            PrivacyMetadata.of(
-                "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
-                "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
-                "status" to PrivacySafeString.safe(status),
-                "fastPath" to PrivacySafeString.flag(fastPath)
-            )
-        )
-    }
-
     private data class SourceFingerprint(
         val length: Long,
         val lastModified: Long,
         val isSecure: Boolean
     )
 
+    /**
+     * A reused share keeps its [shareUri] and so its token: the recipient of an earlier Intent and
+     * of the next one read the same live name. An evicted share's name is left to expire, because
+     * its URI may already have left the app.
+     */
     private data class PreparedShare(
         val key: ShareDocumentKey,
         val file: File,
-        val uri: Uri,
+        val shareUri: PreparedShareUri,
         val mimeType: String,
         val sourceFingerprint: SourceFingerprint,
         val createdAtMillis: Long,
         val isFastPath: Boolean
-    )
+    ) {
+        val uri: Uri get() = shareUri.uri
+    }
+
+    private sealed interface SharePreparation {
+        class Ready(val share: PreparedShare) : SharePreparation
+
+        /** No readable PDF inside the provider roots, or no content URI for it. */
+        data object FileUnavailable : SharePreparation
+
+        /** The recipient name could not be published; nothing may be sent under a wrong name. */
+        data object NameUnavailable : SharePreparation
+    }
 
     private companion object {
         const val PDF_MIME_TYPE = "application/pdf"

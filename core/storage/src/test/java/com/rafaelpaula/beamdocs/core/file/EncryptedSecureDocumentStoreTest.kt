@@ -44,6 +44,11 @@ class EncryptedSecureDocumentStoreTest {
             file.writeBytes(byteArrayOf(1))
             file.setLastModified(System.currentTimeMillis() - 11 * 60 * 1000L)
         }
+        val expiredShareName = root.resolve("cache/ShareDisplayNames/${"0".repeat(32)}.bdname").also { file ->
+            file.parentFile?.mkdirs()
+            file.writeBytes(byteArrayOf(1))
+            file.setLastModified(System.currentTimeMillis() - 11 * 60 * 1000L)
+        }
 
         val store = EncryptedSecureDocumentStore(
             context = context,
@@ -53,11 +58,13 @@ class EncryptedSecureDocumentStoreTest {
 
         assertTrue(expiredPdf.exists())
         assertTrue(expiredThumbnail.exists())
+        assertTrue(expiredShareName.exists())
 
         store.cleanupExpiredCaches()
 
         assertFalse(expiredPdf.exists())
         assertFalse(expiredThumbnail.exists())
+        assertFalse(expiredShareName.exists())
     }
 
     @Test

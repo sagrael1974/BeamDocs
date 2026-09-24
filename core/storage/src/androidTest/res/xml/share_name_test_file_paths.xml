@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Mirrors the app's readable share root. -->
+    <cache-path
+        name="secure_document_read"
+        path="SecureDocumentRead/" />
+</paths>
