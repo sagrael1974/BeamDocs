@@ -131,7 +131,9 @@ Current product decisions:
   saved-document list draws `HomeDocumentCard` without a container; rows of a
   group touch and one `borderSoft` hairline from the text column separates
   them, as in Folders. `PremiumContentCard` and its shadow token are gone.
-  Contract: UI System top entry. The Start header edge line stays open.
+  The thumbnail grew to 80dp, flush with the page margin (Rafael's Luma
+  reference); rows are at least 96dp. Contract: UI System top entry. The Start
+  header edge line stays open.
 - **2026-09-24 fixed shell (accepted direction, pending implementation):** Start
   and the shell move to a stable frame - fixed opaque Start header outside the
   list, full-width opaque bottom shell (Scan row above four labelled tabs,

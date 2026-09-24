@@ -168,7 +168,8 @@ class DocumentCardMarkersInstrumentedTest {
             }
         }
 
-        val column = CardWidth - BeamUi.space12 * 2 - DocumentCardMetrics().stableThumbnailSize -
+        // The thumbnail is flush with the row start; only the end keeps the row padding.
+        val column = CardWidth - BeamUi.space12 - DocumentCardMetrics().stableThumbnailSize -
             BeamUi.space12 - BeamUi.minTouchTarget
         val nameBounds = composeRule.onNodeWithText(LongName, useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(column.value, (nameBounds.right - nameBounds.left).value, onePixel)
@@ -194,11 +195,11 @@ class DocumentCardMarkersInstrumentedTest {
         return layouts.single()
     }
 
-    /** The thumbnail comes first, inside the row's horizontal and vertical padding. */
+    /** The thumbnail comes first, flush with the row start and inside its vertical padding. */
     private fun thumbnailBounds(): DpRect {
         val card = composeRule.onNodeWithTag(CardTag).getUnclippedBoundsInRoot()
         val metrics = DocumentCardMetrics()
-        val left: Dp = card.left + BeamUi.space12
+        val left: Dp = card.left
         val top: Dp = card.top + metrics.verticalPadding
         return DpRect(left, top, left + metrics.stableThumbnailSize, top + metrics.stableThumbnailSize)
     }

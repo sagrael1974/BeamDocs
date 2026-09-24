@@ -19,9 +19,18 @@ the `PremiumContentCard` surface of the saved-document card contract below
 - A selected row keeps the `documentCardRadius` shape as a
   `selectedContainerSoft` fill plus the thumbnail check; the separator stays
   outside the fill. Press ripple is clipped to the same shape.
-- Unchanged: title/meta/status roles, thumbnail size and badges, menu, reminder
-  badge, signed copy chip, favorite star, 88dp row minimum, heading gaps
-  (8dp heading to row, 20dp before a group).
+- Thumbnail (same day, after Rafael compared with Luma; supersedes the 64dp
+  thumbnail and 12dp start padding of 2026-09-23): 80dp square
+  (`documentCardThumbnailSize`), flush with the list's page margin, so it lines
+  up with the section and day headings. The row keeps only its 12dp end
+  padding; the text column starts 12dp after the thumbnail (~4dp further right
+  than before). `documentRowMinHeight` equals the thumbnail (80dp), the outer
+  minimum is 96dp, and the menu stays centred on the thumbnail. Accepted cost:
+  one row less per screen at times, and at 200% a folder/page line may break
+  one width earlier. The selected fill starts at the thumbnail's edge.
+- Unchanged: title/meta/status roles, badges, menu, reminder badge, signed
+  copy chip, favorite star, heading gaps (8dp heading to row, 20dp before a
+  group), text size.
 - `PremiumContentCard`, `documentCardShadowElevation` and
   `documentCardSelectedBorderWidth` are removed; they had no other consumer.
 
@@ -85,8 +94,9 @@ problems, never for "not sorted yet".
 Supersedes earlier saved-document card dimensions and text roles:
 - Title: Roboto Flex SemiBold 16/22 sp; metadata: Regular 13/18 sp;
   status labels, including signed copy: Medium 12/16 sp.
-- Thumbnail: 64 dp square; horizontal padding: 12 dp; vertical padding: 8 dp.
-  The outer minimum stays 88 dp; content can grow beyond it. Keep the existing
+- Thumbnail: 64 dp square; horizontal padding: 12 dp; vertical padding: 8 dp
+  (thumbnail superseded 2026-09-24: 80 dp flush with the margin, 96 dp outer
+  minimum, see top). The outer minimum stays 88 dp; content can grow beyond it. Keep the existing
   12 dp thumbnail gap, 4 dp title/metadata gap and 8 dp status gap.
 - Unfiled attention keeps its three-day rule and amber fill, but loses its outline
   (superseded the same day: unfiled is neutral metadata, see above).

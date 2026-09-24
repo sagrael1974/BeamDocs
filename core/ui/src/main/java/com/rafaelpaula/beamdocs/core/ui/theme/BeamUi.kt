@@ -634,7 +634,8 @@ object BeamUi {
     val thumbnailCompact = 64.dp
     val thumbnailMedium = 72.dp
     val thumbnailDetail = 120.dp // Explicitly larger for detail screen
-    val documentRowMinHeight = 72.dp
+    /** A saved-document row is never shorter than its thumbnail. */
+    val documentRowMinHeight = 80.dp
     val documentChipIcon = 16.dp
     val documentMetadataItemMinHeight = 20.dp
     val compactPillPaddingVertical = 2.dp
@@ -718,7 +719,8 @@ object BeamUi {
     val listBottomActionPadding = 140.dp
     val statusChipHeight = 28.dp
     val documentCardRadius = BeamRadius.lg
-    val documentCardThumbnailSize = thumbnailCompact
+    /** Saved-document thumbnail, flush with the page margin (2026-09-24, after Luma). */
+    val documentCardThumbnailSize = 80.dp
     val documentCardVerticalPadding = space8
     val documentCardOuterMinHeight =
         documentRowMinHeight + documentCardVerticalPadding + documentCardVerticalPadding

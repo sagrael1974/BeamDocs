@@ -85,12 +85,16 @@ internal fun HomeDocumentCard(
     }
 }
 
-/** Where a row's text column starts, and so where the separator between two rows starts. */
-internal fun documentRowTextStart(thumbnailSize: Dp): Dp = BeamUi.space12 + thumbnailSize + BeamUi.space12
+/**
+ * Where a row's text column starts, and so where the separator between two rows starts. The
+ * thumbnail sits flush with the list's page margin; only the end keeps a row padding.
+ */
+internal fun documentRowTextStart(thumbnailSize: Dp): Dp = thumbnailSize + BeamUi.space12
 
 /**
- * One saved document: the top-aligned thumbnail with its corner badges, the text column with the
- * name, the folder/page line and the statuses, and the menu centred on the thumbnail.
+ * One saved document: the top-aligned thumbnail with its corner badges, flush with the row start,
+ * the text column with the name, the folder/page line and the statuses, and the menu centred on the
+ * thumbnail.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -129,7 +133,7 @@ internal fun HomeDocumentRow(
                 }
             }
             .combinedClickable(onClick = callbacks.onClick, onLongClick = callbacks.onLongClick)
-            .padding(horizontal = BeamUi.space12, vertical = metrics.verticalPadding),
+            .padding(end = BeamUi.space12, top = metrics.verticalPadding, bottom = metrics.verticalPadding),
         verticalAlignment = Alignment.Top
     ) {
         DocumentCardThumbnail(

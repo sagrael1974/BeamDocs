@@ -754,4 +754,13 @@ Dowód nowego testu: na c24f17b9 pada na styku (`rows are 12.19 dp apart`);
 na HEAD z wyłączonym rysowaniem linii pada na pikselach (`no separator at the
 text column (contrast 0)`), w obu motywach.
 
-Oczekuje: QA urządzenia po `installDebug` Rafaela.
+Rafael po `installDebug`: „wygląda nieźle”.
+
+Miniatura jak w Lumie (decyzja Rafaela po renderze porównawczym,
+`qa-fixed-shell/stage5/thumb/compare_*.png`): 80 dp, równo z marginesem
+strony, bez startowego wcięcia wiersza; wiersz min. 96 dp, menu nadal na
+środku miniatury. Zastępuje miniaturę 64 dp z 2026-09-23. Koszt: przy 200%
+linia folder/strony łamie się wcześniej. Testy kart na A065: jak wyżej - te
+same 3 istniejące czerwone w Markers, reszta zielona.
+
+Oczekuje: QA urządzenia po ponownym `installDebug` Rafaela.
