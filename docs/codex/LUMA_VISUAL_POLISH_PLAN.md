@@ -117,8 +117,8 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
 - Weryfikacja: `codex_check -Mode kotlin` zielony; DocumentCardTitleWrap,
   DocumentCardLargeText i SectionHeaderTitleFit 5/5 na A065. Zrzuty po:
   `qa/luma-baseline/stage1-medium/`; bez nowych ucięć w PL/DE 100–200%.
-- Do zrobienia po akceptacji Rafaela: zapisać Medium w
-  `BeamDocs_UI_System.md` (obecnie linia z SemiBold 16/22 z 2026-09-23).
+- Rafael zaakceptował Medium 2026-09-25; decyzja zapisana w
+  `BeamDocs_UI_System.md` (sekcja 2026-09-25).
 
 ### 2. Spokojniejsze „Zobacz wszystkie” — priorytet wysoki
 
@@ -217,7 +217,7 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 | Etap | Implementacja | Automatyczne sprawdzenie | Device QA / wybór |
 | --- | --- | --- | --- |
 | 0 — baza | wykonana (sonda na `probe/*`) | nie dotyczy | 36 zrzutów bazy; bez shellu i landscape |
-| 1 — tytuły | Medium 500 w `BeamDocumentListType.cardTitle` | gate kotlin, 5/5 testów ekranowych | 36 zrzutów po; czeka na akceptację |
+| 1 — tytuły | Medium 500 w `BeamDocumentListType.cardTitle` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
 | 2 — link sekcji | niewykonana | niewykonane | niewykonane |
 | 3 — akcje nagłówka | niewykonana | niewykonane | niewykonane |
 | 4 — daty | niewykonana | niewykonane | niewykonane |

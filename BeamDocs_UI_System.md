@@ -1,5 +1,18 @@
 # BeamDocs UI System
 
+## 2026-09-25 document title weight Medium (Luma polish stage 1)
+
+Rafael accepted after a before/after Compose render on A065
+(`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`, stage 1). Supersedes the SemiBold
+title of the 2026-09-23 card readability update.
+
+- `BeamDocumentListType.cardTitle` (`BeamType.documentCardTitle`) is Roboto
+  Flex Medium 500, 16/22 sp, `onSurface`; line limits unchanged. It serves
+  every saved-document list, so Start, lists, Favorites, folder, search and
+  Reminders stay one title role.
+- Material `titleMedium` and `BeamType.cardTitle` (folders, paywall,
+  PostScan) stay SemiBold; section headings keep leading the page.
+
 ## 2026-09-24 navigation rail in a wide window of compact height (fixed shell stage 6)
 
 Rafael chose the rail after a Compose render on A065
@@ -123,7 +136,7 @@ problems, never for "not sorted yet".
 ## 2026-09-23 document-card readability update (accepted after device review)
 
 Supersedes earlier saved-document card dimensions and text roles:
-- Title: Roboto Flex SemiBold 16/22 sp; metadata: Regular 13/18 sp;
+- Title: Roboto Flex SemiBold 16/22 sp (weight superseded 2026-09-25: Medium, see top); metadata: Regular 13/18 sp;
   status labels, including signed copy: Medium 12/16 sp.
 - Thumbnail: 64 dp square; horizontal padding: 12 dp; vertical padding: 8 dp
   (thumbnail superseded 2026-09-24: 80 dp flush with the margin, 96 dp outer
