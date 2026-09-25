@@ -224,7 +224,8 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
   24 dp w `textPrimary` zamiast 20 dp w `textSub`. Kompromis: w jasnym motywie
   ikony są ciemniejsze niż logo; do ponownej oceny po czasie.
 - Weryfikacja: `codex_check -Mode kotlin` i `-Mode ui` zielone; zmiana po
-  device QA etapów 1–4, więc sama nie ma jeszcze QA na urządzeniu.
+  device QA etapów 1–4. Build debug 75d54724 na A065: Rafael ocenił na
+  urządzeniu „wygląda bardzo dobrze” (2026-09-25).
 
 #### Device QA etapów 1–4 (2026-09-25)
 
