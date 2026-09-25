@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionActionPresentation
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -35,7 +36,7 @@ internal fun LazyListScope.recentDocumentsSectionItems(
             actionText = stringResource(R.string.view_all).takeIf { showViewAll },
             onActionClick = callbacks.onViewAllDocumentsClick,
             titleColor = BeamColors.current.textPrimary,
-            showActionChevron = true,
+            actionPresentation = BeamSectionActionPresentation.Link,
             modifier = Modifier.padding(top = BeamUi.space12)
         )
     }

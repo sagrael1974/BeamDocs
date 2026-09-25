@@ -1,6 +1,6 @@
 # BeamDocs — plan dopracowania UI po porównaniu z Luma
 
-Data: 2026-09-25. Status: etap 0 (baza) wykonany; etapy 1–5 niewykonane.
+Data: 2026-09-25. Status: etapy 0–1 wykonane, etap 2 czeka na ocenę; etapy 3–5 niewykonane.
 Zakres zlecenia: przygotowanie planu pięciu sugestii z porównania screenów.
 Plan nie zmienia obowiązującego kontraktu UI ani nie oznacza akceptacji wariantów.
 
@@ -134,6 +134,21 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
   na aktywny. Niemieckie teksty i duża czcionka nie powodują kolizji.
 - Weryfikacja: gate Kotlin, SectionHeaderTitleFitInstrumentedTest, QA PL/DE.
 
+#### Wynik etapu 2 (2026-09-25)
+
+- `BeamSectionHeader` nie dostał dziewiątego parametru: `showActionChevron: Boolean`
+  zastąpiono `actionPresentation: BeamSectionActionPresentation` (`Button` domyślnie,
+  `Link` = chevron + `BeamType.sectionLinkLabel`, czyli `labelLarge` Medium 500).
+  Jeden prywatny wybór stylu zasila pomiar szerokości i render w rzędzie oraz w stosie.
+- Konsument `Link`: tylko `RecentDocumentsSection`. `FolderHubHeaders` (bez akcji)
+  i globalne `buttonLabel`/`labelLarge` bez zmian.
+- Weryfikacja: `codex_check -Mode kotlin` zielony; DocumentCardTitleWrap,
+  DocumentCardLargeText i SectionHeaderTitleFit 5/5 na A065. Zrzuty po:
+  `qa/luma-baseline/stage2-link-medium/`, arkusz `qa/luma-baseline/stage2_sheet.png`.
+  Różnica pikseli względem etapu 1 obejmuje wyłącznie link; decyzja rząd/stos bez
+  zmian w PL/DE 100–200%.
+- Czeka na ocenę Rafaela; UI_System dopiero po akceptacji.
+
 ### 3. Lżejsze tło Import/Szukaj — priorytet wysoki
 
 - Porównać obecny pasek z wariantem bez wspólnego tła kapsuły. Zachować
@@ -218,7 +233,7 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 | --- | --- | --- | --- |
 | 0 — baza | wykonana (sonda na `probe/*`) | nie dotyczy | 36 zrzutów bazy; bez shellu i landscape |
 | 1 — tytuły | Medium 500 w `BeamDocumentListType.cardTitle` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
-| 2 — link sekcji | niewykonana | niewykonane | niewykonane |
+| 2 — link sekcji | Medium 500 przez `BeamSectionActionPresentation.Link` | gate kotlin, 5/5 testów ekranowych | zrzuty gotowe, czeka na ocenę |
 | 3 — akcje nagłówka | niewykonana | niewykonane | niewykonane |
 | 4 — daty | niewykonana | niewykonane | niewykonane |
 | 5 — jasne tło | opcjonalna | niewykonane | niewykonane |
