@@ -54,7 +54,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
- * The dock's shell: the raised, bordered surface the detail actions sit in.
+ * The dock's shell: the bordered surface the detail actions sit in, raised by a
+ * shadow in the dark theme only.
  *
  * The live rail and the opening placeholder both draw it, so its geometry and
  * colours are decided once here. Only the height differs between them, and that
@@ -84,7 +85,15 @@ internal fun DetailRailShell(
                 .fillMaxWidth()
                 .widthIn(max = DetailBottomRailMaxWidth)
                 .height(height)
-                .shadow(BeamElevation.raised, shellShape, clip = false)
+                // Light: the surface and its hairline carry the edge on their own; a cast
+                // shadow read as a second frame under the tools. Dark keeps its finish.
+                .then(
+                    if (palette.isDark) {
+                        Modifier.shadow(BeamElevation.raised, shellShape, clip = false)
+                    } else {
+                        Modifier
+                    }
+                )
                 .background(
                     if (palette.isDark) {
                         palette.bottomNavContainer.copy(alpha = 0.86f)

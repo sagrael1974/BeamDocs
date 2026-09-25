@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.sqrt
 
 /**
  * How much of a host's room a page-shaped tray may use.
@@ -22,8 +23,8 @@ class PdfWorkspaceTrayHeightTest {
             pageLayout = PdfWorkspacePageLayout.Horizontal
         )
 
-        // 328 - 2*8 of tray inset = 312 of page, at 1 : 0.707, plus the inset back again.
-        val expected = 312.dp / 0.707f + 16.dp
+        // 328 - 2*4 of tray inset = 320 of page, at 1 : 0.707, plus the inset back again.
+        val expected = 320.dp / 0.707f + 8.dp
         assertEquals(expected.value, height.value, 0.01f)
     }
 
@@ -79,6 +80,23 @@ class PdfWorkspaceTrayHeightTest {
         val height = pdfWorkspaceTrayHeight(328.dp, 1_200.dp, PdfWorkspacePageLayout.Vertical)
 
         assertEquals(1_200.dp, height)
+    }
+
+    /**
+     * The tray clips its content to its rounded corner, and the page inside is square-cornered.
+     * The arc has to pass outside the page corner, or the frame cuts into the document: on the
+     * diagonal the arc lies r * (1 - 1/sqrt 2) in from each edge, which must not exceed the inset.
+     */
+    @Test
+    fun `the tray corner never clips the square page corner`() {
+        val radius = PdfWorkspaceMetrics.trayCornerRadius.value
+        val arcInsetOnDiagonal = radius * (1f - 1f / sqrt(2f))
+
+        assertTrue(
+            "arc at $arcInsetOnDiagonal dp cuts a page inset by ${PdfWorkspaceMetrics.pageContentPadding}",
+            arcInsetOnDiagonal <= PdfWorkspaceMetrics.pageContentPadding.value
+        )
+        assertEquals(4.dp, PdfWorkspaceMetrics.pageContentPadding)
     }
 
     /** A budget that has run out is not a negative tray. */

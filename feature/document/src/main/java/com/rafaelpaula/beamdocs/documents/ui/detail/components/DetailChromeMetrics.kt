@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.platform.LocalConfiguration
@@ -12,7 +13,14 @@ import com.rafaelpaula.beamdocs.core.ui.layout.beamLabelledBarRowCount
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 internal val DetailBottomRailMaxWidth = 520.dp
-internal val DetailCollapsedOcrDockSlotHeight = 56.dp
+internal val DetailOcrDockSlotMinHeight = 56.dp
+
+/** Between the OCR dock and the action rail below it. */
+internal val DetailOcrDockToRailGap = BeamUi.space8
+
+/** The OCR action's label wraps rather than cutting its action or word count. */
+internal const val DetailOcrChipMaxLines = 2
+internal val DetailOcrChipVerticalPadding = BeamUi.space4
 
 /** How many actions the detail dock carries: share, sign, remind, more. */
 internal const val DetailRailActionCount = 4
@@ -28,18 +36,22 @@ internal const val DetailRailActionCount = 4
 @Immutable
 internal data class DetailBottomChrome(
     val dockLayout: BeamLabelledBarLayout,
+    val ocrDockSlotHeight: Dp,
     val railHeight: Dp,
     val signingChromeHeight: Dp
 )
 
 /**
- * Derived from ambient values only — font scale, window width and the four
- * measured labels — so every call site computes the same chrome without the
- * screen having to thread it through the tree.
+ * Derived from ambient values only — font scale, window width, the OCR label's
+ * line height and the four measured labels — so every call site computes the
+ * same chrome without the screen having to thread it through the tree.
  */
 @Composable
 internal fun rememberDetailBottomChrome(): DetailBottomChrome {
-    val fontScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    val ocrLineHeight = with(density) { MaterialTheme.typography.labelMedium.lineHeight.toDp() }
+    val ocrDockSlotHeight = detailOcrDockSlotHeight(ocrLineHeight)
     val labelWidths = rememberDetailRailLabelWidths(detailRailActionLabels())
     val windowWidth = LocalConfiguration.current.screenWidthDp.dp
     val workspace = rememberDetailWorkspaceLayout()
@@ -50,10 +62,21 @@ internal fun rememberDetailBottomChrome(): DetailBottomChrome {
     )
     return DetailBottomChrome(
         dockLayout = layout,
+        ocrDockSlotHeight = ocrDockSlotHeight,
         railHeight = detailBottomRailShellHeight(fontScale, layout),
-        signingChromeHeight = detailSigningBottomChromeHeight(fontScale, layout)
+        signingChromeHeight = detailSigningBottomChromeHeight(fontScale, layout, ocrDockSlotHeight)
     )
 }
+
+/**
+ * The OCR dock always reserves a two-line action, so a label that wraps at a
+ * large text scale neither overlaps the rail nor moves the page when signing
+ * starts. [chipLineHeight] is the label's line height in dp, which already
+ * carries the platform's (non-linear) font scaling.
+ */
+internal fun detailOcrDockSlotHeight(chipLineHeight: Dp): Dp =
+    (chipLineHeight * DetailOcrChipMaxLines + DetailOcrChipVerticalPadding * 2 + BeamUi.space8)
+        .coerceAtLeast(DetailOcrDockSlotMinHeight)
 
 /**
  * Room the rail's rows actually have: the width the rail is laid out in - the
@@ -94,10 +117,11 @@ internal fun detailDockLayoutFor(
  */
 internal fun detailSigningBottomChromeHeight(
     fontScale: Float,
-    layout: BeamLabelledBarLayout = BeamLabelledBarLayout.SingleRow
+    layout: BeamLabelledBarLayout = BeamLabelledBarLayout.SingleRow,
+    ocrDockSlotHeight: Dp = DetailOcrDockSlotMinHeight
 ): Dp =
-    DetailCollapsedOcrDockSlotHeight +
-        BeamUi.space12 +
+    ocrDockSlotHeight +
+        DetailOcrDockToRailGap +
         detailBottomRailShellHeight(fontScale, layout) +
         BeamUi.space12
 

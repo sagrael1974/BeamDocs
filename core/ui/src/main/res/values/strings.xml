@@ -231,7 +231,7 @@
     <string name="ocr_status_no_text_body">BeamDocs did not find readable text. You can keep organizing this document manually.</string>
     <string name="ocr_status_failed_body">Text recognition could not read this scan. You can continue manually.</string>
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
-    <string name="ocr_text_show">Show OCR text</string>
+    <string name="ocr_text_show">Show text</string>
     <string name="ocr_text_chip_label">OCR text</string>
     <string name="ocr_text_copy_all">Copy all text</string>
     <string name="document_text_panel_copy">Copy</string>

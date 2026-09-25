@@ -158,5 +158,18 @@ internal fun DetailWorkspaceFrame(
     }
 }
 
+/**
+ * The OCR dock above the action rail, at their own gap: the two read as one set of
+ * tools, so they sit closer to each other than the set sits to the page.
+ */
+@Composable
+internal fun DetailDockStack(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(DetailOcrDockToRailGap),
+        content = content
+    )
+}
+
 private const val SideColumnTextGrowth = 0.5f
 private const val SideColumnMaxWindowFraction = 0.5f

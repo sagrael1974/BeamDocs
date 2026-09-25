@@ -77,9 +77,7 @@ class SignedCopyMarkerInstrumentedTest {
                 isSignedCopy = isSignedCopy,
                 detailChromeVisible = true,
                 detailChromeAlpha = 1f,
-                showOverflow = true,
-                onBack = {},
-                onMore = {}
+                onBack = {}
             )
         }
     }

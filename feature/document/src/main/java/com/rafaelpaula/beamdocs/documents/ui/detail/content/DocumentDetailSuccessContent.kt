@@ -25,6 +25,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailCollapsedOcrDock
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailControlPanelActions
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentControlPanel
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockStack
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrDockToRailGap
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrBottomPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceFrame
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailBottomChrome
@@ -183,14 +185,37 @@ private fun ColumnScope.DetailBottomSlot(
         return
     }
     val viewerState = holders.viewerState
+    DetailDockStack {
+        DetailCollapsedOcrDock(
+            document = state.document,
+            interactive = viewerState.isCollapsedDockInteractive,
+            focusRequester = ocrActionFocusRequester,
+            onClick = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) }
+        )
+        DetailRail(
+            state = state,
+            holders = holders,
+            signingUi = signingUi,
+            callbacks = callbacks,
+            actions = actions,
+            isOcrPanelOpen = isOcrPanelOpen
+        )
+    }
+}
+
+/** The four document actions under the OCR dock. */
+@Composable
+private fun DetailRail(
+    state: DocumentDetailContentState,
+    holders: DocumentDetailContentHolders,
+    signingUi: InPlaceSigningUi?,
+    callbacks: DocumentDetailContentCallbacks,
+    actions: DocumentDetailContentActions,
+    isOcrPanelOpen: Boolean
+) {
+    val viewerState = holders.viewerState
     val signing = holders.signing
     val overlays = holders.overlays
-    DetailCollapsedOcrDock(
-        document = state.document,
-        interactive = viewerState.isCollapsedDockInteractive,
-        focusRequester = ocrActionFocusRequester,
-        onClick = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) }
-    )
     DetailDocumentControlPanel(
         document = state.document,
         isPreparingShare = state.isPreparingShare,
@@ -227,4 +252,4 @@ private fun ColumnScope.DetailBottomSlot(
 
 private val DetailBottomRailHeight = BeamUi.bottomNavShellHeight
 private val DetailCollapsedOcrBottomInset =
-    DetailBottomRailHeight + BeamUi.space12
+    DetailBottomRailHeight + DetailOcrDockToRailGap

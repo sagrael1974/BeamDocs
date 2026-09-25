@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.pdf.ui.viewer
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -18,27 +20,31 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * A host still owns its own chrome and the page axis.
  */
 object PdfWorkspaceMetrics {
-    /** Between the tray edge and the page. */
-    val pageContentPadding: Dp = BeamUi.space8
+    /** Between the tray edge and the page: one narrow frame around the document. */
+    val pageContentPadding: Dp = BeamUi.space4
 
     /** Between two pages. */
     val pageSpacing: Dp = BeamUi.space8
 
-    /** Between the page edge and the rendered bitmap. */
-    val pageInnerPadding: Dp = BeamUi.space4
+    /**
+     * The page itself is square-cornered and draws the bitmap to its edge. A rounded
+     * page clipped the document's own corners, and an inset inside it drew a second
+     * white frame within the tray's.
+     */
+    val pageShape: Shape = RectangleShape
 
     /** Inset of the page counter from the top-right corner of the tray. */
     val pageIndicatorPadding: Dp = BeamUi.space12
 
     /**
-     * The tray's own corner.
+     * The tray's own corner - the only rounded edge of the surface.
      *
-     * Concentric with the page it frames: the page card is [BeamRadius.md] and sits
-     * [pageContentPadding] inside the tray, so the tray's corner is that sum. A host that picked
-     * its own radius made the same surface read as two different components - Detail used 20 dp,
-     * post-scan 16 dp.
+     * The tray clips, so its arc must pass outside the square page corner that sits
+     * [pageContentPadding] in from both edges, or it would cut into the document. A host that
+     * picked its own radius made the same surface read as two different components - Detail used
+     * 20 dp, post-scan 16 dp.
      */
-    val trayCornerRadius: Dp = BeamRadius.md + pageContentPadding
+    val trayCornerRadius: Dp = BeamRadius.md
 }
 
 /**
@@ -55,9 +61,7 @@ object PdfWorkspaceMetrics {
  * whole budget by definition.
  *
  * The inset is counted twice because it is on both sides of the page card
- * ([PdfWorkspaceMetrics.pageContentPadding]). [PdfWorkspaceMetrics.pageInnerPadding] is deliberately
- * *not* counted: it sits inside the white page card, between the card and the bitmap, so it takes
- * nothing away from the tray.
+ * ([PdfWorkspaceMetrics.pageContentPadding]).
  */
 fun pdfWorkspaceTrayHeight(
     availableWidth: Dp,

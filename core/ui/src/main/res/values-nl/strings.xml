@@ -250,7 +250,7 @@
     <string name="empty_this_month_documents">Geen documenten van deze maand.</string>
     <string name="empty_invoices_documents">Geen facturen gevonden.</string>
     <string name="selection_count">Geselecteerd: %d</string>
-    <string name="ocr_text_show">OCR-tekst tonen</string>
+    <string name="ocr_text_show">Tekst tonen</string>
     <string name="ocr_text_chip_label">OCR-tekst</string>
     <string name="ocr_text_copy_all">Alle tekst kopiëren</string>
     <string name="document_text_panel_copy">Kopiëren</string>
