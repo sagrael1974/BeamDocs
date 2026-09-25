@@ -42,7 +42,8 @@ internal fun HomeTopBar(
     horizontalPadding: Dp,
     selectionCount: Int,
     onClearSelection: () -> Unit,
-    onSearchClick: () -> Unit,
+    /** Null on the empty Start: there is nothing to search yet. */
+    onSearchClick: (() -> Unit)?,
     /** Null on the empty Start, whose welcome hero offers import itself. */
     importAction: DocumentsImportAction?
 ) {
@@ -96,7 +97,7 @@ internal fun HomeTopBar(
 @Composable
 private fun homeHeaderActions(
     importAction: DocumentsImportAction?,
-    onSearchClick: () -> Unit
+    onSearchClick: (() -> Unit)?
 ): List<TopActionPillAction> = buildList {
     if (importAction != null) {
         add(
@@ -108,13 +109,15 @@ private fun homeHeaderActions(
             )
         )
     }
-    add(
-        TopActionPillAction(
-            icon = BeamIcons.Search,
-            contentDescription = stringResource(R.string.search_documents_pro),
-            onClick = onSearchClick
+    if (onSearchClick != null) {
+        add(
+            TopActionPillAction(
+                icon = BeamIcons.Search,
+                contentDescription = stringResource(R.string.search_documents_pro),
+                onClick = onSearchClick
+            )
         )
-    )
+    }
 }
 
 @Composable

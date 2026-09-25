@@ -224,16 +224,17 @@ private fun DocumentsScreenTopBar(
             scrolled = scrolled,
             onSearchClick = state::openFavoritesSearch
         )
-        modes.showHomeDashboard || modes.showHomeEmptyWelcome || modes.isHomeInlineSearchActive -> HomeTopBar(
-            horizontalPadding = horizontalPadding,
-            selectionCount = selectionCount,
-            onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
-            onSearchClick = state::openHomeSearch,
-            // The empty Start keeps search only; its welcome hero offers import itself.
-            importAction = binding.importAction.takeIf {
-                homeContentStateFor(homeDocumentCount) != HomeContentState.Empty
-            }
-        )
+        modes.showHomeDashboard || modes.showHomeEmptyWelcome || modes.isHomeInlineSearchActive -> {
+            // The empty Start has nothing to search, and its welcome hero offers import itself.
+            val libraryEmpty = homeContentStateFor(homeDocumentCount) == HomeContentState.Empty
+            HomeTopBar(
+                horizontalPadding = horizontalPadding,
+                selectionCount = selectionCount,
+                onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
+                onSearchClick = state::openHomeSearch.takeUnless { libraryEmpty },
+                importAction = binding.importAction.takeUnless { libraryEmpty }
+            )
+        }
         state.isSearchMode -> SearchTopAppBar(
             query = binding.filters.searchQuery,
             onQueryChange = { binding.callbacks.onAction(DocumentsAction.SearchQueryChanged(it)) },
