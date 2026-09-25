@@ -1,5 +1,18 @@
 # BeamDocs UI System
 
+## 2026-09-25 section view-all link weight Medium (Luma polish stage 2)
+
+Rafael accepted after a before/after Compose render on A065
+(`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`, stage 2).
+
+- A section header action that opens the list behind it uses
+  `BeamSectionActionPresentation.Link`: `BeamType.sectionLinkLabel`
+  (`labelLarge` at Medium 500, 14/20 sp), `primary`, trailing 16 dp chevron.
+  Today only the Start "Recently added" header uses it.
+- `Button`, the default, keeps the SemiBold `buttonLabel`. Global button and
+  Material label typography are unchanged; size, colour, hit target and the
+  row-or-stack rule are unchanged.
+
 ## 2026-09-25 document title weight Medium (Luma polish stage 1)
 
 Rafael accepted after a before/after Compose render on A065

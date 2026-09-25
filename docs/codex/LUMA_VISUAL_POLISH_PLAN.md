@@ -1,6 +1,6 @@
 # BeamDocs — plan dopracowania UI po porównaniu z Luma
 
-Data: 2026-09-25. Status: etapy 0–1 wykonane, etap 2 czeka na ocenę; etapy 3–5 niewykonane.
+Data: 2026-09-25. Status: etapy 0–2 wykonane; etapy 3–5 niewykonane.
 Zakres zlecenia: przygotowanie planu pięciu sugestii z porównania screenów.
 Plan nie zmienia obowiązującego kontraktu UI ani nie oznacza akceptacji wariantów.
 
@@ -147,7 +147,8 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
   `qa/luma-baseline/stage2-link-medium/`, arkusz `qa/luma-baseline/stage2_sheet.png`.
   Różnica pikseli względem etapu 1 obejmuje wyłącznie link; decyzja rząd/stos bez
   zmian w PL/DE 100–200%.
-- Czeka na ocenę Rafaela; UI_System dopiero po akceptacji.
+- Rafael zaakceptował Medium 2026-09-25; decyzja zapisana w
+  `BeamDocs_UI_System.md` (sekcja 2026-09-25, etap 2).
 
 ### 3. Lżejsze tło Import/Szukaj — priorytet wysoki
 
@@ -233,7 +234,7 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 | --- | --- | --- | --- |
 | 0 — baza | wykonana (sonda na `probe/*`) | nie dotyczy | 36 zrzutów bazy; bez shellu i landscape |
 | 1 — tytuły | Medium 500 w `BeamDocumentListType.cardTitle` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
-| 2 — link sekcji | Medium 500 przez `BeamSectionActionPresentation.Link` | gate kotlin, 5/5 testów ekranowych | zrzuty gotowe, czeka na ocenę |
+| 2 — link sekcji | Medium 500 przez `BeamSectionActionPresentation.Link` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
 | 3 — akcje nagłówka | niewykonana | niewykonane | niewykonane |
 | 4 — daty | niewykonana | niewykonane | niewykonane |
 | 5 — jasne tło | opcjonalna | niewykonane | niewykonane |
