@@ -106,6 +106,20 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
 - Weryfikacja: wspólny gate Kotlin, porównanie screenów i istniejące testy
   DocumentCardTitleWrap/DocumentCardLargeText; kontrakty fontów, jeśli dotknięte.
 
+#### Wynik etapu 1 (2026-09-25)
+
+- `BeamDocumentListType.cardTitle` = `titleMedium` z wagą Medium 500; rozmiar,
+  interlinia, kolor i limit linii bez zmian. Jedyny konsument to
+  `DocumentCardTitle`, więc zmiana obejmuje każdą listę dokumentów naraz.
+  Material `titleMedium` i `BeamType.cardTitle` (foldery, paywall, PostScan)
+  zostają SemiBold.
+- Kontrakt `DocumentListStatusContractTest` zaktualizowany do Medium.
+- Weryfikacja: `codex_check -Mode kotlin` zielony; DocumentCardTitleWrap,
+  DocumentCardLargeText i SectionHeaderTitleFit 5/5 na A065. Zrzuty po:
+  `qa/luma-baseline/stage1-medium/`; bez nowych ucięć w PL/DE 100–200%.
+- Do zrobienia po akceptacji Rafaela: zapisać Medium w
+  `BeamDocs_UI_System.md` (obecnie linia z SemiBold 16/22 z 2026-09-23).
+
 ### 2. Spokojniejsze „Zobacz wszystkie” — priorytet wysoki
 
 - Kandydat: Medium 500 zamiast obecnego ciężaru etykiety; zachować rozmiar,
@@ -203,7 +217,7 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 | Etap | Implementacja | Automatyczne sprawdzenie | Device QA / wybór |
 | --- | --- | --- | --- |
 | 0 — baza | wykonana (sonda na `probe/*`) | nie dotyczy | 36 zrzutów bazy; bez shellu i landscape |
-| 1 — tytuły | niewykonana | niewykonane | niewykonane |
+| 1 — tytuły | Medium 500 w `BeamDocumentListType.cardTitle` | gate kotlin, 5/5 testów ekranowych | 36 zrzutów po; czeka na akceptację |
 | 2 — link sekcji | niewykonana | niewykonane | niewykonane |
 | 3 — akcje nagłówka | niewykonana | niewykonane | niewykonane |
 | 4 — daty | niewykonana | niewykonane | niewykonane |
