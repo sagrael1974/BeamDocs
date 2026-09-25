@@ -189,7 +189,7 @@
     <!-- Empty State -->
     <string name="empty_welcome_title_prefix">Your first document starts with</string>
     <string name="empty_welcome_title_accent">Scan</string>
-    <string name="empty_welcome_body">Scan, save, and manage documents quickly and securely.</string>
+    <string name="empty_welcome_body">Scan a document or import a PDF.</string>
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
@@ -605,11 +605,11 @@
     <string name="folders_shortcut_unfiled_title">Unsorted</string>
     <string name="folders_shortcut_reminders_title">Due dates</string>
     <string name="folders_unfiled_subtitle">Documents to assign</string>
-    <string name="folders_empty_no_documents_title">Start organizing documents</string>
+    <string name="folders_empty_no_documents_title">No folders yet</string>
     <string name="folders_empty_with_documents_title">No folders yet</string>
-    <string name="folders_empty_body">Create a folder to organize your documents.</string>
-    <string name="folders_empty_body_with_documents">Your unfiled documents stay visible here. Create a folder when you are ready to organize them.</string>
-    <string name="folders_empty_create_first_folder">Create first folder</string>
+    <string name="folders_empty_body">Create a folder to group your documents.</string>
+    <string name="folders_empty_body_with_documents">Create a folder to group your documents.</string>
+    <string name="folders_empty_create_first_folder">Create folder</string>
     <string name="folder_search_placeholder">Search folders and documents</string>
     <string name="folders_search_empty_title">No results</string>
     <string name="folders_search_empty_body">No folders or documents match "%1$s".</string>

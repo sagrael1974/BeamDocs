@@ -164,7 +164,7 @@
     <!-- Empty State -->
     <string name="empty_welcome_title_prefix">Votre premier document commence par</string>
     <string name="empty_welcome_title_accent">Scan</string>
-    <string name="empty_welcome_body">Scannez, enregistrez et gérez vos documents rapidement et en sécurité.</string>
+    <string name="empty_welcome_body">Scannez un document ou importez un fichier PDF.</string>
 
     <!-- Language -->
     <string name="language">Langue</string>
@@ -545,11 +545,11 @@
     <string name="folders_shortcut_unfiled_title">Sans dossier</string>
     <string name="folders_shortcut_reminders_title">Rappels</string>
     <string name="folders_unfiled_subtitle">Documents à classer</string>
-    <string name="folders_empty_no_documents_title">Commencez à organiser vos documents</string>
+    <string name="folders_empty_no_documents_title">Aucun dossier</string>
     <string name="folders_empty_with_documents_title">Vous n’avez pas encore de dossiers</string>
-    <string name="folders_empty_body">Créez un dossier pour organiser vos documents.</string>
-    <string name="folders_empty_body_with_documents">Vos documents sans dossier restent visibles ici. Créez un dossier quand vous voulez les organiser.</string>
-    <string name="folders_empty_create_first_folder">Créer le premier dossier</string>
+    <string name="folders_empty_body">Créez un dossier pour regrouper vos documents.</string>
+    <string name="folders_empty_body_with_documents">Créez un dossier pour regrouper vos documents.</string>
+    <string name="folders_empty_create_first_folder">Créer un dossier</string>
     <string name="folder_search_placeholder">Rechercher des dossiers et documents</string>
     <string name="folders_search_empty_title">Aucun résultat</string>
     <string name="folders_search_empty_body">Aucun dossier ni document ne correspond à "%1$s".</string>

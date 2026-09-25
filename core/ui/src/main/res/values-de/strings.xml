@@ -184,7 +184,7 @@
     <!-- Empty State -->
     <string name="empty_welcome_title_prefix">Das erste Dokument beginnt mit</string>
     <string name="empty_welcome_title_accent">Scan</string>
-    <string name="empty_welcome_body">Scanne, speichere und verwalte Dokumente schnell und sicher.</string>
+    <string name="empty_welcome_body">Scanne ein Dokument oder importiere eine PDF-Datei.</string>
     <string name="home_folder_hint_title">In Ordnern organisieren</string>
     <string name="home_next_step_hint">Halte ein Dokument gedrückt und tippe dann auf das Ordner-Symbol.</string>
     <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden.</string>
@@ -599,11 +599,11 @@
     <string name="folders_shortcut_unfiled_title">Unsortiert</string>
     <string name="folders_shortcut_reminders_title">Fristen</string>
     <string name="folders_unfiled_subtitle">Dokumente zum Zuordnen</string>
-    <string name="folders_empty_no_documents_title">Dokumente organisieren</string>
+    <string name="folders_empty_no_documents_title">Noch keine Ordner</string>
     <string name="folders_empty_with_documents_title">Du hast noch keine Ordner</string>
-    <string name="folders_empty_body">Erstelle einen Ordner, um deine Dokumente zu ordnen.</string>
-    <string name="folders_empty_body_with_documents">Dokumente ohne Ordner bleiben hier sichtbar. Erstelle einen Ordner, wenn du sie organisieren möchtest.</string>
-    <string name="folders_empty_create_first_folder">Ersten Ordner erstellen</string>
+    <string name="folders_empty_body">Erstelle einen Ordner, um deine Dokumente zu gruppieren.</string>
+    <string name="folders_empty_body_with_documents">Erstelle einen Ordner, um deine Dokumente zu gruppieren.</string>
+    <string name="folders_empty_create_first_folder">Ordner erstellen</string>
     <string name="folder_search_placeholder">Ordner und Dokumente suchen</string>
     <string name="folders_search_empty_title">Keine Ergebnisse</string>
     <string name="folders_search_empty_body">Keine Ordner oder Dokumente passen zu "%1$s".</string>

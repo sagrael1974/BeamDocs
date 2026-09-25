@@ -166,7 +166,7 @@
     <!-- Empty State -->
     <string name="empty_welcome_title_prefix">Seu primeiro documento começa com</string>
     <string name="empty_welcome_title_accent">Scan</string>
-    <string name="empty_welcome_body">Digitalize, salve e gerencie documentos com rapidez e segurança.</string>
+    <string name="empty_welcome_body">Digitalize um documento ou importe um arquivo PDF.</string>
 
     <!-- Language -->
     <string name="language">Idioma</string>
@@ -545,11 +545,11 @@
     <string name="folders_shortcut_unfiled_title">Sem pasta</string>
     <string name="folders_shortcut_reminders_title">Lembretes</string>
     <string name="folders_unfiled_subtitle">Documentos para atribuir</string>
-    <string name="folders_empty_no_documents_title">Comece a organizar documentos</string>
+    <string name="folders_empty_no_documents_title">Nenhuma pasta</string>
     <string name="folders_empty_with_documents_title">Você ainda não tem pastas</string>
-    <string name="folders_empty_body">Crie uma pasta para organizar seus documentos.</string>
-    <string name="folders_empty_body_with_documents">Documentos sem pasta continuam visíveis aqui. Crie uma pasta quando quiser organizá-los.</string>
-    <string name="folders_empty_create_first_folder">Criar primeira pasta</string>
+    <string name="folders_empty_body">Crie uma pasta para agrupar seus documentos.</string>
+    <string name="folders_empty_body_with_documents">Crie uma pasta para agrupar seus documentos.</string>
+    <string name="folders_empty_create_first_folder">Criar pasta</string>
     <string name="folder_search_placeholder">Buscar pastas e documentos</string>
     <string name="folders_search_empty_title">Sem resultados</string>
     <string name="folders_search_empty_body">Nenhuma pasta ou documento corresponde a "%1$s".</string>

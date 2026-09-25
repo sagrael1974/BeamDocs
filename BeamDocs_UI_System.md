@@ -1,5 +1,21 @@
 # BeamDocs UI System
 
+## 2026-09-25 top-level empty states
+
+Start, the Foldery root and Ulubione use one restrained illustration family:
+stacked scan sheets, a folder with one sheet, and a document with a favorite
+star. Each is a decorative 160 dp vector with matching light and dark palettes;
+the title and body convey the state to accessibility services. The folder root
+uses the page background rather than a bordered promo card. Empty copy states
+what is missing and the next available action, without a speed, security or
+organization claim. Start keeps Scan and PDF Import, Foldery keeps Create Folder,
+and Ulubione names the existing document-menu action without adding a CTA.
+Search and empty individual-folder results retain their own contextual states.
+At large font or short height, Start omits the illustration before actions lose
+space. This supersedes the static `EmptyStateMotif` rule for these three roots;
+that motif still serves an empty individual-folder list.
+
+
 ## 2026-09-25 header action icons 24 dp in the primary text colour
 
 Rafael chose variant C from a Compose render of three variants on A065

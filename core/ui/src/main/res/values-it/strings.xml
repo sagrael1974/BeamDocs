@@ -166,7 +166,7 @@
     <!-- Empty State -->
     <string name="empty_welcome_title_prefix">Il primo documento inizia con</string>
     <string name="empty_welcome_title_accent">Scan</string>
-    <string name="empty_welcome_body">Scansiona, salva e gestisci i documenti in modo rapido e sicuro.</string>
+    <string name="empty_welcome_body">Scansiona un documento o importa un file PDF.</string>
 
     <!-- Language -->
     <string name="language">Lingua</string>
@@ -545,11 +545,11 @@
     <string name="folders_shortcut_unfiled_title">Senza cartella</string>
     <string name="folders_shortcut_reminders_title">Promemoria</string>
     <string name="folders_unfiled_subtitle">Documenti da assegnare</string>
-    <string name="folders_empty_no_documents_title">Inizia a organizzare i documenti</string>
+    <string name="folders_empty_no_documents_title">Nessuna cartella</string>
     <string name="folders_empty_with_documents_title">Non hai ancora cartelle</string>
-    <string name="folders_empty_body">Crea una cartella per organizzare i tuoi documenti.</string>
-    <string name="folders_empty_body_with_documents">I documenti senza cartella restano visibili qui. Crea una cartella quando vuoi organizzarli.</string>
-    <string name="folders_empty_create_first_folder">Crea la prima cartella</string>
+    <string name="folders_empty_body">Crea una cartella per raggruppare i documenti.</string>
+    <string name="folders_empty_body_with_documents">Crea una cartella per raggruppare i documenti.</string>
+    <string name="folders_empty_create_first_folder">Crea cartella</string>
     <string name="folder_search_placeholder">Cerca cartelle e documenti</string>
     <string name="folders_search_empty_title">Nessun risultato</string>
     <string name="folders_search_empty_body">Nessuna cartella o documento corrisponde a "%1$s".</string>
