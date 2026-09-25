@@ -8,7 +8,7 @@ poniższy wariant bez ponownego projektowania układu.
 
 | Slice | Stan |
 |---|---|
-| 0 — kontrakt, dokumentacja, punkt odniesienia | ✅ dokumenty i kontrakt; ⏳ nagranie punktu odniesienia otwarte (patrz §Punkt odniesienia) |
+| 0 — kontrakt, dokumentacja, punkt odniesienia | ✅ dokumenty, kontrakt i zrzuty punktu odniesienia (patrz §Punkt odniesienia) |
 | 1 — pomiar formularza i dolnych akcji | ⏳ otwarty |
 | 2 — płynne oddawanie miejsca przez PDF | ⏳ otwarty |
 | 3 — wartości zapisu oddzielone od propozycji | ⏳ otwarty |
@@ -72,19 +72,24 @@ Wymagane: nagranie obecnego ekranu na **syntetycznym** dokumencie w trzech
 stanach — bez sugestii, z sugestią, z otwartym arkuszem. Materiał QA pozostaje
 poza commitem.
 
-Stan 2026-09-25: **nie wykonane.** Brak podłączonego urządzenia (`adb devices`
-pusty). Uwagi dla wykonania:
+Stan 2026-09-25: **wykonane (zrzuty, bez nagrania wideo).** A065, 1080×2412,
+DE, 100% tekstu, ciemny motyw, `screencap` przy zezwoleniu na zrzuty w
+aplikacji, syntetyczne dokumenty testowe Rafaela. Pliki poza repo.
 
-- `FLAG_SECURE` czerni `screencap`/`screenrecord` aplikacji i jej dialogów,
-  więc nagranie wymaga albo nagrania przez Rafaela, albo renderu Compose z
-  syntetycznymi danymi.
-- Nigdy nie wykonywać `uiautomator dump` na prawdziwej bibliotece; tylko świeży
-  syntetyczny import.
-- Stan „z sugestią” wymaga syntetycznego PDF, którego nagłówek daje bezpieczną
-  propozycję (np. paragon z `PARAGON FISKALNY` i datą).
+| Stan | Obserwacja |
+|---|---|
+| Bez sugestii (import) | PDF ~1010 px, nazwa, `Kein Ordner` (kolor primary), notka importu, pasek Save/Discard; wszystko mieści się w pierwszym widoku. |
+| Z sugestią | Wiersz `Ordner` pokazuje proponowane `Rechnungen` jak wybrany folder (cel slice 3). Karta sugestii ucięta pod paskiem `Dokument speichern` — widoczna tylko górna połowa (cel slice 1). Karta pokazuje ogólny tekst, nie wartość propozycji. |
+| Otwarty arkusz | `Vorschlag prüfen`, pole nazwy M3 outlined (inne niż pole ekranu), proponowany folder zaznaczony z góry, `Kein Ordner`, akcje `Übernehmen` / `Vorschlag ablehnen` / `Abbrechen`. |
 
-Nagranie należy wykonać przed slice 1, bo slice 1 zmienia układ, który ma być
-punktem porównania.
+Uwagi dla porównania po zmianach:
+
+- `FLAG_SECURE` czerni `screencap` PostScan, dopóki w aplikacji nie są
+  dozwolone zrzuty ekranu.
+- Nigdy nie wykonywać `uiautomator dump` na prawdziwej bibliotece; tylko
+  syntetyczne dokumenty.
+- Powtórzyć te same trzy stany na tych samych dokumentach i w tej samej
+  konfiguracji; nagranie animacji dochodzi w slice 2.
 
 ## Cel i wiążące decyzje
 
