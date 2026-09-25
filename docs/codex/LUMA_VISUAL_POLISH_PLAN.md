@@ -1,6 +1,6 @@
 # BeamDocs — plan dopracowania UI po porównaniu z Luma
 
-Data: 2026-09-25. Status: plan przygotowany; implementacja i QA niewykonane.
+Data: 2026-09-25. Status: etap 0 (baza) wykonany; etapy 1–5 niewykonane.
 Zakres zlecenia: przygotowanie planu pięciu sugestii z porównania screenów.
 Plan nie zmienia obowiązującego kontraktu UI ani nie oznacza akceptacji wariantów.
 
@@ -47,6 +47,50 @@ Historyczny mockup v3 nie jest celem tego zadania.
 - Zmierzyć kontrast tokenów zamiast oceniać go wyłącznie ze skompresowanego JPEG.
 - Wynik: baza do zestawienia przed/po. Brak screenshotów oznacza brak wizualnej
   weryfikacji, nawet jeśli kompilacja przechodzi.
+
+#### Wynik etapu 0 (2026-09-25)
+
+- Render: lokalny test-sonda `LumaBaselineCaptureProbe` w `:feature:document`
+  androidTest, wyłącznie na gałęzi `probe/luma-baseline` (commit 8aed085d, nie do
+  scalenia). Renderuje prawdziwe `DocumentsScreen` z syntetyczną biblioteką;
+  instaluje tylko APK testowy biblioteki, bez BeamDocs i bez danych Rafaela.
+- Baza kodu: fbf4310a. Urządzenie A065, Android 16 (API 36), 1080x2412 px,
+  420 dpi (ok. 411x918 dp), portret, systemowy font 1.0, data 2026-09-25.
+- Macierz: Start u góry, Start przewinięty do końca, lista „Dokumenty” z
+  sortowaniem po dacie dokumentu (grupa bez daty) × jasny/ciemny × PL/DE ×
+  font 100/150/200%. Skala fontu przez `Density(context)`, czyli z nieliniowym
+  skalowaniem Androida 14+. 36 PNG w `qa/luma-baseline/before-fbf4310a/`
+  (ignorowane przez git, tylko lokalnie).
+- Zestaw: krótkie/długie tytuły, folder i Nieprzypisane, 1/2/3/7/12 stron,
+  ulubiony, podpisana kopia, przypomnienie dziś i po terminie (pasek
+  Przypomnień), Dzisiaj/Wczoraj/dwie daty poprzedniego roku, miniatura białej
+  strony i placeholder bez miniatury.
+- Ograniczenia: aktywność testowa nie ma shellu `:app` (dolna nawigacja, Skanuj),
+  landscape/rail, zaznaczenia ani stanu pustego. Te stany sprawdzić na urządzeniu
+  w etapie, który ich dotyczy.
+- Po zmianie etapu: `git checkout probe/luma-baseline -- <ścieżka sondy>`,
+  `installDebugAndroidTest`, `am instrument`, zrzuty do `qa/luma-baseline/<etap>-<sha>/`,
+  a następnie usunąć sondę z drzewa roboczego przed commitem etapu.
+
+Kontrast tokenów (WCAG, bez kompresji JPEG). Wartości tła i pigułki potwierdzone
+pikselami renderu (#F5F7FA/#E8EDF3, #090D12/#101720).
+
+| Rola | Jasny | Ciemny | Jasny na #FFFFFF |
+| --- | --- | --- | --- |
+| Tytuł dokumentu, nagłówek sekcji (onSurface) | 15.31:1 | 17.97:1 | 16.43:1 |
+| Metadane i nagłówek daty (onSurfaceVariant/textSub) | 5.89:1 | 10.69:1 | 6.32:1 |
+| „Zobacz wszystkie” (primary) | 5.50:1 | 10.23:1 | 5.91:1 |
+| Ikona Import/Szukaj na pigułce (iconPrimary) | 8.94:1 | 13.29:1 | — |
+| Pigułka Import/Szukaj względem tła | 1.10:1 | 1.08:1 | 1.18:1 |
+| Separator wiersza (borderSoft) względem tła | 1.33:1 | 2.47:1 | 1.42:1 |
+| Przypomnienie dziś (warning na warningContainer) | 4.72:1 | 6.10:1 | — |
+| Po terminie (error na errorContainer) | 4.92:1 | 5.36:1 | — |
+
+Wnioski dla kolejnych etapów: tekst ma zapas (etap 1 zmienia wagę, nie kolor);
+pigułka tła już jest prawie niewidoczna tonalnie (1.1:1), więc etap 3 zmienia
+głównie kształt plamy, a nie kontrast ikon. Separator jasny 1.33:1 jest
+dekoracyjny; przy etapie 5 biała miniatura na białym tle zależy wyłącznie od
+obramowania miniatury — to trzeba ocenić na zrzutach.
 
 ### 1. Lżejsze tytuły dokumentów — priorytet wysoki
 
@@ -158,7 +202,7 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 
 | Etap | Implementacja | Automatyczne sprawdzenie | Device QA / wybór |
 | --- | --- | --- | --- |
-| 0 — baza | niewykonana | nie dotyczy | niewykonane |
+| 0 — baza | wykonana (sonda na `probe/*`) | nie dotyczy | 36 zrzutów bazy; bez shellu i landscape |
 | 1 — tytuły | niewykonana | niewykonane | niewykonane |
 | 2 — link sekcji | niewykonana | niewykonane | niewykonane |
 | 3 — akcje nagłówka | niewykonana | niewykonane | niewykonane |
