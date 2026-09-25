@@ -16,8 +16,8 @@ class HomeEmptyMotifRuleTest {
 
     @Test
     fun `larger text needs a taller window before the motif returns`() {
-        assertTrue(showHomeEmptyMotif(availableHeight = 560.dp, fontScale = 1.5f))
-        assertFalse(showHomeEmptyMotif(availableHeight = 560.dp, fontScale = 2f))
+        assertTrue(showHomeEmptyMotif(availableHeight = 700.dp, fontScale = 1.5f))
+        assertFalse(showHomeEmptyMotif(availableHeight = 700.dp, fontScale = 2f))
         assertTrue(showHomeEmptyMotif(availableHeight = HomeEmptyMotifMinHeight * 2f, fontScale = 2f))
     }
 

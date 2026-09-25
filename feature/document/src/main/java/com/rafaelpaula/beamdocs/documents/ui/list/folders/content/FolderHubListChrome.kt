@@ -6,10 +6,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -102,13 +104,15 @@ internal fun LazyListScope.folderEmptySection(
 ) {
     item {
         if (isQueryBlank) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-            ) {
-                FolderHubNoCustomFoldersEmpty(
-                    hasAnyDocuments = hasAnyDocuments,
-                    onCreateFolderClick = onCreateFolderClick
-                )
+            if (hasAnyDocuments) {
+                FolderHubNoCustomFoldersEmpty(onCreateFolderClick = onCreateFolderClick)
+            } else {
+                Box(
+                    modifier = Modifier.fillParentMaxHeight(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    FolderHubNoCustomFoldersEmpty(onCreateFolderClick = onCreateFolderClick)
+                }
             }
         } else {
             FolderHubSearchEmpty(

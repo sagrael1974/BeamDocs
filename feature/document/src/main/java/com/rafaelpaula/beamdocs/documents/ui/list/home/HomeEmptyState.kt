@@ -26,14 +26,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
-import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateMotif
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateIllustration
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateIllustrationKind
 
 /**
- * No documents yet: a compact motif, a short message and the two ways to add a document. The block
- * centers in the space it gets and scrolls when it does not fit; the motif gives way before it can
+ * No documents yet: an illustration, a short message and the two ways to add a document. The block
+ * centers in the space it gets and scrolls when it does not fit; the illustration gives way before it can
  * push the actions down, see [showHomeEmptyMotif].
  */
 @Composable
@@ -62,15 +62,14 @@ internal fun HomeEmptyState(
             verticalArrangement = Arrangement.Center
         ) {
             if (showMotif) {
-                EmptyStateMotif(
-                    icon = BeamIcons.Document,
+                EmptyStateIllustration(
+                    kind = EmptyStateIllustrationKind.Scan,
                     modifier = Modifier.testTag(DocumentListTestTags.EmptyStateMotif)
                 )
                 Spacer(Modifier.height(BeamUi.space16))
             }
             Text(
-                text = stringResource(R.string.empty_welcome_title_prefix) + " " +
-                    stringResource(R.string.empty_welcome_title_accent),
+                text = stringResource(R.string.no_documents_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -99,14 +98,14 @@ internal fun HomeEmptyState(
 }
 
 /**
- * The motif shows only while the window leaves room for it above the message and both actions. That
+ * The illustration shows only while the window leaves room for it above the message and both actions. That
  * room grows with the text size, so larger text needs a taller window before the motif returns.
  */
 internal fun showHomeEmptyMotif(availableHeight: Dp, fontScale: Float): Boolean =
     availableHeight >= HomeEmptyMotifMinHeight * fontScale.coerceAtLeast(1f)
 
-/** Motif, message and both actions at 100% text, measured with a two-line title and body. */
-internal val HomeEmptyMotifMinHeight = 360.dp
+/** Illustration, message and both actions at 100% text, measured with a two-line title and body. */
+internal val HomeEmptyMotifMinHeight = 456.dp
 
 @Composable
 private fun HomeEmptyStateActions(

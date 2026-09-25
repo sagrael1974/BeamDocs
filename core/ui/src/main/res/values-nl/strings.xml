@@ -166,7 +166,7 @@
     <!-- Empty State -->
     <string name="empty_welcome_title_prefix">Je eerste document begint met</string>
     <string name="empty_welcome_title_accent">Scan</string>
-    <string name="empty_welcome_body">Scan, bewaar en beheer documenten snel en veilig.</string>
+    <string name="empty_welcome_body">Scan een document of importeer een pdf-bestand.</string>
 
     <!-- Language -->
     <string name="language">Taal</string>
@@ -545,11 +545,11 @@
     <string name="folders_shortcut_unfiled_title">Zonder map</string>
     <string name="folders_shortcut_reminders_title">Herinneringen</string>
     <string name="folders_unfiled_subtitle">Documenten om toe te wijzen</string>
-    <string name="folders_empty_no_documents_title">Begin documenten te ordenen</string>
+    <string name="folders_empty_no_documents_title">Nog geen mappen</string>
     <string name="folders_empty_with_documents_title">Je hebt nog geen mappen</string>
-    <string name="folders_empty_body">Maak een map om je documenten te ordenen.</string>
-    <string name="folders_empty_body_with_documents">Documenten zonder map blijven hier zichtbaar. Maak een map wanneer je ze wilt ordenen.</string>
-    <string name="folders_empty_create_first_folder">Eerste map maken</string>
+    <string name="folders_empty_body">Maak een map om je documenten te groeperen.</string>
+    <string name="folders_empty_body_with_documents">Maak een map om je documenten te groeperen.</string>
+    <string name="folders_empty_create_first_folder">Map maken</string>
     <string name="folder_search_placeholder">Mappen en documenten zoeken</string>
     <string name="folders_search_empty_title">Geen resultaten</string>
     <string name="folders_search_empty_body">Geen map of document komt overeen met "%1$s".</string>

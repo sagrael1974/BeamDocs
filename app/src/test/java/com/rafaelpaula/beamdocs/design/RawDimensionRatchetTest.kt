@@ -129,7 +129,8 @@ class RawDimensionRatchetTest {
          * what is left of that appearance reads BeamUi through
          * `PdfWorkspaceMetrics`.
          */
-        private const val MaxRawDimensionLiterals = 78
+        // The empty Foldery root dropped two local size literals with its promo card.
+        private const val MaxRawDimensionLiterals = 76
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

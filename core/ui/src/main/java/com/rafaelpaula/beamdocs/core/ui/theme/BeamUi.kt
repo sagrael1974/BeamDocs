@@ -638,6 +638,8 @@ object BeamUi {
     val sidePanePreferredWidth = 360.dp
 
     // Thumbnail Sizes
+    /** Shared visual bounds for top-level empty-state illustrations. */
+    val emptyStateIllustrationSize = 160.dp
     val thumbnailCompact = 64.dp
     val thumbnailMedium = 72.dp
     val thumbnailDetail = 120.dp // Explicitly larger for detail screen

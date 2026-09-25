@@ -197,7 +197,7 @@
     <!-- Empty State -->
     <string name="empty_welcome_title_prefix">Pierwszy dokument zaczyna się</string>
     <string name="empty_welcome_title_accent">od skanu</string>
-    <string name="empty_welcome_body">Skanuj, zapisuj i zarządzaj dokumentami szybko i bezpiecznie.</string>
+    <string name="empty_welcome_body">Zeskanuj dokument lub zaimportuj plik PDF.</string>
     <string name="home_folder_hint_title">Organizuj w folderach</string>
     <string name="home_next_step_hint">Przytrzymaj dokument, a potem stuknij ikonę folderu.</string>
     <string name="filtered_empty_message">Nie znaleziono dokumentów w tym widoku.</string>
@@ -611,11 +611,11 @@
     <string name="folders_shortcut_unfiled_title">Bez folderu</string>
     <string name="folders_shortcut_reminders_title">Przypomnienia</string>
     <string name="folders_unfiled_subtitle">Dokumenty do przypisania</string>
-    <string name="folders_empty_no_documents_title">Zacznij organizować dokumenty</string>
+    <string name="folders_empty_no_documents_title">Brak folderów</string>
     <string name="folders_empty_with_documents_title">Nie masz jeszcze folderów</string>
-    <string name="folders_empty_body">Utwórz folder, aby uporządkować dokumenty.</string>
-    <string name="folders_empty_body_with_documents">Dokumenty bez folderu pozostają widoczne tutaj. Utwórz folder, gdy chcesz je uporządkować.</string>
-    <string name="folders_empty_create_first_folder">Utwórz pierwszy folder</string>
+    <string name="folders_empty_body">Utwórz folder, aby pogrupować dokumenty.</string>
+    <string name="folders_empty_body_with_documents">Utwórz folder, aby pogrupować dokumenty.</string>
+    <string name="folders_empty_create_first_folder">Utwórz folder</string>
     <string name="folder_search_placeholder">Szukaj folderów i dokumentów</string>
     <string name="folders_search_empty_title">Brak wyników</string>
     <string name="folders_search_empty_body">Żaden folder ani dokument nie pasuje do "%1$s".</string>
