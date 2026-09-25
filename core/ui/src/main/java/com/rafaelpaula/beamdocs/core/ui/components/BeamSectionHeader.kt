@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,12 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
+/**
+ * How a section header's action reads. [Button] is a plain SemiBold label; [Link] is the lighter
+ * Medium label with a trailing chevron, for an action that opens the full list behind the section.
+ */
+enum class BeamSectionActionPresentation { Button, Link }
+
 @Composable
 fun BeamSectionHeader(
     title: String,
@@ -38,7 +45,7 @@ fun BeamSectionHeader(
     titleStyle: TextStyle = BeamType.sectionHeader,
     titleColor: Color = BeamColors.current.primary,
     titleFontWeight: FontWeight? = null,
-    showActionChevron: Boolean = false
+    actionPresentation: BeamSectionActionPresentation = BeamSectionActionPresentation.Button
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val policy = BeamUi.adaptivePolicyFor(
@@ -46,6 +53,8 @@ fun BeamSectionHeader(
             fontScale = LocalDensity.current.fontScale
         )
         val action = actionText?.takeIf { onActionClick != null }
+        val showChevron = actionPresentation == BeamSectionActionPresentation.Link
+        val actionStyle = sectionActionLabelStyle(actionPresentation)
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val titleWidthPx = measurer.measure(
@@ -59,12 +68,12 @@ fun BeamSectionHeader(
         } else {
             val labelWidthPx = measurer.measure(
                 text = action,
-                style = BeamType.buttonLabel,
+                style = actionStyle,
                 maxLines = 1,
                 softWrap = false
             ).size.width
             with(density) {
-                val chevronPx = if (showActionChevron) (BeamUi.space4 + BeamUi.iconSm).roundToPx() else 0
+                val chevronPx = if (showChevron) (BeamUi.space4 + BeamUi.iconSm).roundToPx() else 0
                 maxOf(
                     labelWidthPx + chevronPx + (BeamUi.space8 * 2).roundToPx(),
                     BeamUi.minTouchTarget.roundToPx()
@@ -94,7 +103,8 @@ fun BeamSectionHeader(
                 BeamSectionAction(
                     actionText = actionText,
                     onActionClick = onActionClick,
-                    showChevron = showActionChevron
+                    style = actionStyle,
+                    showChevron = showChevron
                 )
             }
         } else {
@@ -114,7 +124,8 @@ fun BeamSectionHeader(
                 BeamSectionAction(
                     actionText = actionText,
                     onActionClick = onActionClick,
-                    showChevron = showActionChevron
+                    style = actionStyle,
+                    showChevron = showChevron
                 )
             }
         }
@@ -155,6 +166,7 @@ internal fun sectionHeaderFitsOneRow(
 private fun BeamSectionAction(
     actionText: String?,
     onActionClick: (() -> Unit)?,
+    style: TextStyle,
     showChevron: Boolean
 ) {
     if (actionText == null || onActionClick == null) return
@@ -168,7 +180,7 @@ private fun BeamSectionAction(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = actionText,
-                style = BeamType.buttonLabel,
+                style = style,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 2,
                 overflow = TextOverflow.Clip
@@ -185,3 +197,12 @@ private fun BeamSectionAction(
         }
     }
 }
+
+/** One style for measuring and drawing the action, so the row-or-stack decision matches the render. */
+@Composable
+@ReadOnlyComposable
+private fun sectionActionLabelStyle(presentation: BeamSectionActionPresentation): TextStyle =
+    when (presentation) {
+        BeamSectionActionPresentation.Button -> BeamType.buttonLabel
+        BeamSectionActionPresentation.Link -> BeamType.sectionLinkLabel
+    }

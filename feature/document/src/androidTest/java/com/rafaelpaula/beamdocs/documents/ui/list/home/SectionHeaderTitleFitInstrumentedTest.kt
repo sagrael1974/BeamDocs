@@ -16,6 +16,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionActionPresentation
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import org.junit.Assert.assertFalse
@@ -74,7 +75,7 @@ class SectionHeaderTitleFitInstrumentedTest {
                             title = Title,
                             actionText = Action,
                             onActionClick = {},
-                            showActionChevron = true
+                            actionPresentation = BeamSectionActionPresentation.Link
                         )
                     }
                 }

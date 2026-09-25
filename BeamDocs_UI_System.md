@@ -1,5 +1,67 @@
 # BeamDocs UI System
 
+## 2026-09-25 header action icons 24 dp in the primary text colour
+
+Rafael chose variant C from a Compose render of three variants on A065
+(20 dp `textSub`, 24 dp `textSub`, 24 dp `textPrimary`), after comparing
+Luma's top-right icons; open to revisit after use.
+
+- `TopActionPill` icons (Start Import/Search, Folders Search/filter,
+  Favorites Search) are `BeamUi.iconLg` (24 dp) in `textPrimary`, so the
+  24-grid icons draw their full 1.8 stroke. Disabled keeps
+  `BeamStateAlpha.DisabledContent`; 48 dp targets and positions are unchanged.
+- Known trade-off: in light mode the icons are darker than the wordmark.
+- Supersedes the `textSub` tint noted in the capsule-free entry below; the icon
+  set's stroke width is unchanged everywhere else.
+
+
+Rafael accepted after a before/after Compose render on A065
+(`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`, stage 4).
+
+- `DocumentListGroupHeader` colours a heading by the existing
+  `DateAddedHeader.relativeDay`: Today and Yesterday use `textPrimary`; dates of
+  the current year, older dates and "no document date" keep `textSub`.
+- Colour only: `documentListDayHeading` (13/18 sp Medium), spacing and the
+  non-sticky semantic heading are unchanged.
+
+
+Rafael accepted the visual direction of stages 1-3 together after a
+before/after Compose render on A065 (`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`)
+and asked for one treatment across the top-level tabs. Supersedes the shared
+tonal capsule (`surfaceHigh` light / `surfaceMuted` dark) behind header actions.
+
+- Start (Import, Search), Folders (Search, filter) and Favorites (Search)
+  draw their icon actions directly on the header background. `TopActionPill`
+  keeps its 4/2 dp padding, so button positions, 48 dp targets, `textSub`
+  tint (superseded the same day: 24 dp `textPrimary`, see top), disabled alpha and the filter's active dot are unchanged.
+- Open: 200% font on the full shell, touch and TalkBack on a device; the
+  Compose probe covers only the rendered header.
+
+
+Rafael accepted after a before/after Compose render on A065
+(`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`, stage 2).
+
+- A section header action that opens the list behind it uses
+  `BeamSectionActionPresentation.Link`: `BeamType.sectionLinkLabel`
+  (`labelLarge` at Medium 500, 14/20 sp), `primary`, trailing 16 dp chevron.
+  Today only the Start "Recently added" header uses it.
+- `Button`, the default, keeps the SemiBold `buttonLabel`. Global button and
+  Material label typography are unchanged; size, colour, hit target and the
+  row-or-stack rule are unchanged.
+
+## 2026-09-25 document title weight Medium (Luma polish stage 1)
+
+Rafael accepted after a before/after Compose render on A065
+(`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`, stage 1). Supersedes the SemiBold
+title of the 2026-09-23 card readability update.
+
+- `BeamDocumentListType.cardTitle` (`BeamType.documentCardTitle`) is Roboto
+  Flex Medium 500, 16/22 sp, `onSurface`; line limits unchanged. It serves
+  every saved-document list, so Start, lists, Favorites, folder, search and
+  Reminders stay one title role.
+- Material `titleMedium` and `BeamType.cardTitle` (folders, paywall,
+  PostScan) stay SemiBold; section headings keep leading the page.
+
 ## 2026-09-24 navigation rail in a wide window of compact height (fixed shell stage 6)
 
 Rafael chose the rail after a Compose render on A065
@@ -123,7 +185,7 @@ problems, never for "not sorted yet".
 ## 2026-09-23 document-card readability update (accepted after device review)
 
 Supersedes earlier saved-document card dimensions and text roles:
-- Title: Roboto Flex SemiBold 16/22 sp; metadata: Regular 13/18 sp;
+- Title: Roboto Flex SemiBold 16/22 sp (weight superseded 2026-09-25: Medium, see top); metadata: Regular 13/18 sp;
   status labels, including signed copy: Medium 12/16 sp.
 - Thumbnail: 64 dp square; horizontal padding: 12 dp; vertical padding: 8 dp
   (thumbnail superseded 2026-09-24: 80 dp flush with the margin, 96 dp outer
@@ -403,7 +465,8 @@ Rules:
   its size. Every saved-document list reads one rhythm from
   `documentListGapBefore`: 12dp between cards, 8dp from a heading to its first
   card and 16dp before the next group. A day heading of the current year omits
-  the year (`d. MMM`); cards and older days keep `d. MMM yyyy`. The underlying plan is
+  the year (`d. MMM`); cards and older days keep `d. MMM yyyy`. Today and Yesterday
+  read in `textPrimary` (2026-09-25, see top). The underlying plan is
   `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
 - Long localized labels, especially Polish and German, must remain usable at
   150% and 200% font scale.

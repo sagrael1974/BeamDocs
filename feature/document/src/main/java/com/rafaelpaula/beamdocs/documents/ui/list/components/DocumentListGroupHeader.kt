@@ -35,9 +35,17 @@ internal fun DocumentListGroupHeader(
             .fillMaxWidth()
             .semantics { heading() },
         style = BeamType.documentListDayHeading,
-        color = BeamColors.current.textSub
+        color = if (header.isCurrentDay) BeamColors.current.textPrimary else BeamColors.current.textSub
     )
 }
+
+/**
+ * Today and Yesterday read in the primary text colour so the newest groups are easy to find; every
+ * older date and the "no document date" group keep the secondary colour. Size and weight stay shared.
+ */
+internal val DocumentListItem.Header.isCurrentDay: Boolean
+    get() = this is DocumentListItem.DateAddedHeader &&
+        (relativeDay == DocumentListRelativeDay.Today || relativeDay == DocumentListRelativeDay.Yesterday)
 
 /** The space above a list row. The rows of every saved-document list read this one rhythm. */
 internal val DocumentListGap.spacing: Dp

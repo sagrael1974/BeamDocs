@@ -22,6 +22,10 @@ it must not become a second product or UI specification.
 
 ## Agent And Harness
 
+- `docs/codex/LUMA_VISUAL_POLISH_PLAN.md` - plan dopracowania typografii,
+  akcji nagłówka i hierarchii dat po porównaniu z Luma; opcjonalna ocena
+  neutralnego jasnego tła. Plan z 2026-09-25, bez implementacji i device QA.
+
 - `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md` - plan stałych pasków Start,
   pełnoszerokiej nawigacji bez gradientów i etapowego porównania wyglądu listy;
   przygotowany 2026-09-24, implementacja i device QA jeszcze niewykonane.

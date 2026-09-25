@@ -45,7 +45,7 @@ class DocumentListStatusContractTest {
 
     @Test
     fun cardAndHeadingTextRolesMatchTheSpec() {
-        assertStyle(BeamDocumentListType.cardTitle, size = 16, lineHeight = 22, weight = FontWeight.SemiBold)
+        assertStyle(BeamDocumentListType.cardTitle, size = 16, lineHeight = 22, weight = FontWeight.Medium)
         assertStyle(BeamDocumentListType.cardMeta, size = 13, lineHeight = 18, weight = FontWeight.Normal)
         assertStyle(BeamDocumentListType.cardStatus, size = 12, lineHeight = 16, weight = FontWeight.Medium)
         assertStyle(BeamDocumentListType.dayHeading, size = 13, lineHeight = 18, weight = FontWeight.Medium)
