@@ -1,6 +1,6 @@
 # BeamDocs — plan dopracowania UI po porównaniu z Luma
 
-Data: 2026-09-25. Status: etapy 0–2 wykonane, etap 3 czeka na ocenę; etapy 4–5 niewykonane.
+Data: 2026-09-25. Status: etapy 0–3 wykonane (kierunek 1–3 zaakceptowany); etap 4 w toku; etap 5 osobno, później.
 Zakres zlecenia: przygotowanie planu pięciu sugestii z porównania screenów.
 Plan nie zmienia obowiązującego kontraktu UI ani nie oznacza akceptacji wariantów.
 
@@ -179,7 +179,16 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
   zmieniły położenia w PL/DE, jasnym/ciemnym, 100/200%.
 - Niesprawdzone sondą: stan wyłączonego importu, TalkBack, landscape/rail i
   selekcja (selekcja zastępuje akcje przyciskiem Zamknij, bez zmian w kodzie).
-- Czeka na ocenę Rafaela; wariant tonalny tylko, jeśli odkrywalność spadnie.
+- Wspólna ocena 1–3 (2026-09-25): Rafael zaakceptował kierunek wizualny i
+  poprosił o ten sam wygląd na Folderach i Ulubionych. Osobny commit usunął
+  kapsułę z `TopActionPill` całkowicie (bez przełącznika Pill/Bare, bo nie
+  zostałby żaden konsument pigułki). Sonda na `probe/luma-baseline` (7cfdad3b)
+  renderuje teraz też Foldery i Ulubione; zrzuty `qa/luma-baseline/roots-*`,
+  arkusz `roots_sheet.png`; Start bez różnic względem etapu 3.
+- Poza zakresem: spacja przed wielokropkiem w tytułach Medium.
+- Niepotwierdzone niezależnie: wartości kontrastu z etapu 0. Osobno do
+  sprawdzenia na urządzeniu: 200% w pełnym shellu, dotyk i TalkBack, kropka
+  aktywnego filtra Folderów (sonda nie ma folderów, więc filtr się nie pokazuje).
 
 ### 4. Hierarchia dat — po ocenie etapów 1–3
 
@@ -250,6 +259,6 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 | 0 — baza | wykonana (sonda na `probe/*`) | nie dotyczy | 36 zrzutów bazy; bez shellu i landscape |
 | 1 — tytuły | Medium 500 w `BeamDocumentListType.cardTitle` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
 | 2 — link sekcji | Medium 500 przez `BeamSectionActionPresentation.Link` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
-| 3 — akcje nagłówka | `TopActionPillPresentation.Bare` na Starcie | gate kotlin | zrzuty gotowe, czeka na ocenę |
+| 3 — akcje nagłówka | bez kapsuły na Starcie, Folderach i Ulubionych | gate kotlin | kierunek zaakceptowany 2026-09-25; 200%/TalkBack otwarte |
 | 4 — daty | niewykonana | niewykonane | niewykonane |
 | 5 — jasne tło | opcjonalna | niewykonane | niewykonane |

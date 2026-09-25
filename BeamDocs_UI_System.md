@@ -1,6 +1,19 @@
 # BeamDocs UI System
 
-## 2026-09-25 section view-all link weight Medium (Luma polish stage 2)
+## 2026-09-25 top-level header actions without a capsule (Luma polish stage 3)
+
+Rafael accepted the visual direction of stages 1-3 together after a
+before/after Compose render on A065 (`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`)
+and asked for one treatment across the top-level tabs. Supersedes the shared
+tonal capsule (`surfaceHigh` light / `surfaceMuted` dark) behind header actions.
+
+- Start (Import, Search), Folders (Search, filter) and Favorites (Search)
+  draw their icon actions directly on the header background. `TopActionPill`
+  keeps its 4/2 dp padding, so button positions, 48 dp targets, `textSub`
+  tint, disabled alpha and the filter's active dot are unchanged.
+- Open: 200% font on the full shell, touch and TalkBack on a device; the
+  Compose probe covers only the rendered header.
+
 
 Rafael accepted after a before/after Compose render on A065
 (`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`, stage 2).
