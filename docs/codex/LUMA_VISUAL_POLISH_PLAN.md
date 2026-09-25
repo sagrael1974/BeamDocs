@@ -1,6 +1,6 @@
 # BeamDocs — plan dopracowania UI po porównaniu z Luma
 
-Data: 2026-09-25. Status: etapy 0–3 wykonane (kierunek 1–3 zaakceptowany); etap 4 czeka na ocenę; etap 5 osobno, później.
+Data: 2026-09-25. Status: etapy 0–3 wykonane (kierunek 1–3 zaakceptowany); etap 4 zaakceptowany; etap 5 osobno, później.
 Zakres zlecenia: przygotowanie planu pięciu sugestii z porównania screenów.
 Plan nie zmienia obowiązującego kontraktu UI ani nie oznacza akceptacji wariantów.
 
@@ -215,7 +215,7 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
   `qa/luma-baseline/stage4-current-days/`, arkusze `stage4_start.png` i
   `stage4_detail.png`. Różnica pikseli obejmuje tylko etykiety Dzisiaj/Wczoraj
   (Start i Ulubione); lista po dacie dokumentu i koniec Startu bez zmian.
-- Czeka na ocenę Rafaela; UI_System po akceptacji.
+- Rafael zaakceptował 2026-09-25; decyzja zapisana w `BeamDocs_UI_System.md`.
 
 ### 5. Neutralniejsze tło jasnego motywu — opcjonalne, na końcu
 
@@ -274,5 +274,5 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 | 1 — tytuły | Medium 500 w `BeamDocumentListType.cardTitle` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
 | 2 — link sekcji | Medium 500 przez `BeamSectionActionPresentation.Link` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
 | 3 — akcje nagłówka | bez kapsuły na Starcie, Folderach i Ulubionych | gate kotlin | kierunek zaakceptowany 2026-09-25; 200%/TalkBack otwarte |
-| 4 — daty | Dzisiaj/Wczoraj w `textPrimary` | gate kotlin, test mapy | zrzuty gotowe, czeka na ocenę |
+| 4 — daty | Dzisiaj/Wczoraj w `textPrimary` | gate kotlin, test mapy | zaakceptowane przez Rafaela 2026-09-25 |
 | 5 — jasne tło | opcjonalna | niewykonane | niewykonane |

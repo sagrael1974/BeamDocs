@@ -1,6 +1,16 @@
 # BeamDocs UI System
 
-## 2026-09-25 top-level header actions without a capsule (Luma polish stage 3)
+## 2026-09-25 Today and Yesterday headings in the primary text colour (Luma polish stage 4)
+
+Rafael accepted after a before/after Compose render on A065
+(`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`, stage 4).
+
+- `DocumentListGroupHeader` colours a heading by the existing
+  `DateAddedHeader.relativeDay`: Today and Yesterday use `textPrimary`; dates of
+  the current year, older dates and "no document date" keep `textSub`.
+- Colour only: `documentListDayHeading` (13/18 sp Medium), spacing and the
+  non-sticky semantic heading are unchanged.
+
 
 Rafael accepted the visual direction of stages 1-3 together after a
 before/after Compose render on A065 (`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`)
@@ -442,7 +452,8 @@ Rules:
   its size. Every saved-document list reads one rhythm from
   `documentListGapBefore`: 12dp between cards, 8dp from a heading to its first
   card and 16dp before the next group. A day heading of the current year omits
-  the year (`d. MMM`); cards and older days keep `d. MMM yyyy`. The underlying plan is
+  the year (`d. MMM`); cards and older days keep `d. MMM yyyy`. Today and Yesterday
+  read in `textPrimary` (2026-09-25, see top). The underlying plan is
   `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
 - Long localized labels, especially Polish and German, must remain usable at
   150% and 200% font scale.
