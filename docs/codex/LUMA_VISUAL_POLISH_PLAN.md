@@ -1,6 +1,6 @@
 # BeamDocs — plan dopracowania UI po porównaniu z Luma
 
-Data: 2026-09-25. Status: etapy 0–3 wykonane (kierunek 1–3 zaakceptowany); etap 4 w toku; etap 5 osobno, później.
+Data: 2026-09-25. Status: etapy 0–3 wykonane (kierunek 1–3 zaakceptowany); etap 4 czeka na ocenę; etap 5 osobno, później.
 Zakres zlecenia: przygotowanie planu pięciu sugestii z porównania screenów.
 Plan nie zmienia obowiązującego kontraktu UI ani nie oznacza akceptacji wariantów.
 
@@ -203,6 +203,20 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
 - Weryfikacja: gate Kotlin, istniejące testy DocumentListItems, zrzuty wszystkich
   typów nagłówków. Test nowej mapy prezentacji tylko jeśli powstanie logika.
 
+#### Wynik etapu 4 (2026-09-25)
+
+- Decyzja Rafaela: wyróżnić Dzisiaj/Wczoraj wyłącznie kolorem, bez zmiany
+  rozmiaru i wagi. `DocumentListGroupHeader` bierze `textPrimary`, gdy
+  `Header.isCurrentDay` (czyli `DateAddedHeader.relativeDay` Today/Yesterday);
+  starsze daty, daty bieżącego roku i „Bez daty dokumentu” zostają `textSub`.
+  Styl `documentListDayHeading` (13/18 sp Medium) i odstępy bez zmian.
+- Test `DocumentListGroupHeaderTest` (2) sprawdza mapę relativeDay → wyróżnienie.
+- Weryfikacja: `codex_check -Mode kotlin` zielony. Zrzuty
+  `qa/luma-baseline/stage4-current-days/`, arkusze `stage4_start.png` i
+  `stage4_detail.png`. Różnica pikseli obejmuje tylko etykiety Dzisiaj/Wczoraj
+  (Start i Ulubione); lista po dacie dokumentu i koniec Startu bez zmian.
+- Czeka na ocenę Rafaela; UI_System po akceptacji.
+
 ### 5. Neutralniejsze tło jasnego motywu — opcjonalne, na końcu
 
 - Obecny `BackgroundLight` to #F5F7FA. Porównać go z neutralną bielą #FFFFFF
@@ -260,5 +274,5 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 | 1 — tytuły | Medium 500 w `BeamDocumentListType.cardTitle` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
 | 2 — link sekcji | Medium 500 przez `BeamSectionActionPresentation.Link` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
 | 3 — akcje nagłówka | bez kapsuły na Starcie, Folderach i Ulubionych | gate kotlin | kierunek zaakceptowany 2026-09-25; 200%/TalkBack otwarte |
-| 4 — daty | niewykonana | niewykonane | niewykonane |
+| 4 — daty | Dzisiaj/Wczoraj w `textPrimary` | gate kotlin, test mapy | zrzuty gotowe, czeka na ocenę |
 | 5 — jasne tło | opcjonalna | niewykonane | niewykonane |
