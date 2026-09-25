@@ -248,6 +248,17 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
   Ulubione, Ustawienia, Detail, PostScan, wyszukiwanie, sheet/dialog i selekcja.
   Jeśli całość traci hierarchię, pozostawić dotychczasowe tło.
 
+#### Wynik etapu 5 (2026-09-25) — odrzucony
+
+- Porównano `BackgroundLight` #F5F7FA z #FFFFFF przez sondę (Start, koniec
+  Startu, Foldery z folderami, Ulubione, lista po dacie dokumentu; jasny, PL 100%
+  i DE 200%) oraz build debug na A065. Zrzuty `qa/luma-baseline/stage5-before/`,
+  `stage5-white/`, arkusze `stage5_pair_*.png`, `stage5_sheet_*.png`.
+- Biel czyściła Start, ale grupy Folderów (`surface` #FFFFFF) odcinało od tła
+  już tylko obramowanie. Decyzja Rafaela: zostaje #F5F7FA, bo „foldery są
+  trochę za płaskie”. Kod bez zmian.
+
+
 ## Weryfikacja i zamknięcie każdego etapu
 
 Ścieżki skrócone powyżej odnoszą się do pakietu
@@ -291,4 +302,4 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 | 2 — link sekcji | Medium 500 przez `BeamSectionActionPresentation.Link` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
 | 3 — akcje nagłówka | bez kapsuły na Starcie, Folderach i Ulubionych | gate kotlin | zaakceptowane; device QA zaliczone przez Rafaela 2026-09-25 |
 | 4 — daty | Dzisiaj/Wczoraj w `textPrimary` | gate kotlin, test mapy | zaakceptowane przez Rafaela 2026-09-25 |
-| 5 — jasne tło | opcjonalna | niewykonane | niewykonane |
+| 5 — jasne tło | porównanie #FFFFFF, bez zmiany kodu | nie dotyczy | odrzucone przez Rafaela 2026-09-25 (Foldery za płaskie) |
