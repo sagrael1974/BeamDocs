@@ -156,7 +156,11 @@ private fun PostScanReviewBody(
             it.measure(content.copy(maxHeight = previewLimit))
         }
         val previewHeight = previewPlaceables.sumOf { it.height }
-        layout(constraints.maxWidth, previewHeight + gap + formHeight) {
+        // Never report less than the viewport. fillMaxSize() before the scroll
+        // leaves a minimum height here, and a layout shorter than its minimum is
+        // centred by its parent: when the Smart card left, the whole body dropped
+        // by half the card for a frame and climbed back as the preview grew.
+        layout(constraints.maxWidth, maxOf(previewHeight + gap + formHeight, constraints.minHeight)) {
             var y = 0
             previewPlaceables.forEach { it.place(0, y); y += it.height }
             y += gap
