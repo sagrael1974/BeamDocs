@@ -282,9 +282,7 @@ internal fun DocumentDetailTopBar(
     isSignedCopy: Boolean,
     detailChromeVisible: Boolean,
     detailChromeAlpha: Float,
-    showOverflow: Boolean,
-    onBack: () -> Unit,
-    onMore: () -> Unit
+    onBack: () -> Unit
 ) {
     val palette = postScanPalette()
     CenterAlignedTopAppBar(
@@ -314,23 +312,9 @@ internal fun DocumentDetailTopBar(
                 )
             }
         },
-        actions = {
-            if (showOverflow) {
-                IconButton(
-                    enabled = detailChromeVisible,
-                    onClick = onMore
-                ) {
-                    Icon(
-                        BeamIcons.MoreVertical,
-                        contentDescription = stringResource(R.string.post_scan_more_actions)
-                    )
-                }
-            }
-        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = palette.bg,
-            navigationIconContentColor = palette.text,
-            actionIconContentColor = palette.text
+            navigationIconContentColor = palette.text
         )
     )
 }

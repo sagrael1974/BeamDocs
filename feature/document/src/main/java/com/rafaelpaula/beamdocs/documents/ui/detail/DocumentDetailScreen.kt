@@ -138,9 +138,7 @@ fun DocumentDetailScreen(
                 isSignedCopy = doc?.isSignedCopy == true,
                 detailChromeVisible = state.detailChromeVisible,
                 detailChromeAlpha = detailChromeAlpha,
-                showOverflow = doc != null,
-                onBack = detailTopBarBackAction(signing, viewerState, actions.onAction),
-                onMore = { overlays.showOverflowSheet = true }
+                onBack = detailTopBarBackAction(signing, viewerState, actions.onAction)
             )
         },
         // The bottom slot (OCR dock + action rail, or the signing action bar) lives

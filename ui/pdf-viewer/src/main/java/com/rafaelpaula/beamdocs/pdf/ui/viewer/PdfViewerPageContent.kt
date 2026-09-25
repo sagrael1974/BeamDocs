@@ -86,14 +86,12 @@ internal fun PdfViewerPageItem(
         modifier = modifier,
         color = pdfPageSurfaceColor(),
         contentColor = BeamColors.current.text,
-        shape = RoundedCornerShape(BeamRadius.md)
+        shape = PdfWorkspaceMetrics.pageShape
     ) {
         ZoomableDocumentTransformBox(
             transformState = transformState,
             gesturesEnabled = zoomEnabled,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(PdfWorkspaceMetrics.pageInnerPadding)
+            modifier = Modifier.fillMaxSize()
         ) {
             Crossfade(
                 targetState = slot,

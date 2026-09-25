@@ -250,7 +250,7 @@
     <string name="empty_this_month_documents">No hay documentos de este mes.</string>
     <string name="empty_invoices_documents">No se encontraron facturas.</string>
     <string name="selection_count">Seleccionados: %d</string>
-    <string name="ocr_text_show">Mostrar texto OCR</string>
+    <string name="ocr_text_show">Mostrar texto</string>
     <string name="ocr_text_chip_label">Texto OCR</string>
     <string name="ocr_text_copy_all">Copiar todo el texto</string>
     <string name="document_text_panel_copy">Copiar</string>

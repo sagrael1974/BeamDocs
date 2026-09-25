@@ -235,7 +235,7 @@
     <string name="ocr_status_done">Tekst wykryty</string>
     <string name="ocr_status_no_text">Nie znaleziono czytelnego tekstu</string>
     <string name="ocr_search_hint">Szukanie… niektóre dokumenty są wciąż przetwarzane.</string>
-    <string name="ocr_text_show">Pokaż tekst OCR</string>
+    <string name="ocr_text_show">Pokaż tekst</string>
     <string name="ocr_text_chip_label">Tekst OCR</string>
     <string name="ocr_text_copy_all">Kopiuj cały tekst</string>
     <string name="document_text_panel_copy">Kopiuj</string>

@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -118,7 +119,7 @@ internal fun DetailOcrBottomPanel(
 }
 
 /**
- * Collapsed OCR dock in the Detail layout. It reserves a fixed slot between the
+ * Collapsed OCR dock in the Detail layout. It reserves a slot between the
  * preview and the control panel and shows the OCR chip. The chip fades in and
  * only becomes clickable once [interactive] is true — i.e. the sheet has settled
  * at Collapsed — so it never competes with the sliding sheet's drag handle.
@@ -138,7 +139,7 @@ internal fun DetailCollapsedOcrDock(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(DetailCollapsedOcrDockSlotHeight),
+            .height(rememberDetailBottomChrome().ocrDockSlotHeight),
         contentAlignment = Alignment.Center
     ) {
         DetailOcrActionChip(
@@ -162,54 +163,27 @@ private fun DetailOcrActionChip(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val wordCount = document.extractedText.wordCountOrNull()
-    val baseLabel = if (document.ocrStatus == OcrStatus.DONE) {
-        stringResource(R.string.ocr_text_show)
-    } else {
-        stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
-    }
-    val chipLabel = if (document.ocrStatus == OcrStatus.DONE) {
-        stringResource(R.string.ocr_text_chip_label)
-    } else {
-        stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
-    }
-    val fullLabel = if (document.ocrStatus == OcrStatus.DONE && wordCount != null) {
-        baseLabel + " \u00B7 " + pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
-    } else {
-        baseLabel
-    }
-    val compactLabel = if (document.ocrStatus == OcrStatus.DONE && wordCount != null) {
-        chipLabel +
-            " \u00B7 " +
-            pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
-    } else {
-        chipLabel
-    }
+    val label = detailOcrActionLabel(document)
     val iconColor = detailOcrPreviewColor(document.ocrStatus, palette)
+    // No outline: the tonal fill alone marks the action, so it reads as part of the
+    // tools below rather than as a second framed control over the page. The visible
+    // label may wrap at large text; the dock slot reserves two lines for it.
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
-            .height(DetailPreviewStatusChipHeight)
+            .heightIn(min = DetailPreviewStatusChipHeight)
             .focusRequester(focusRequester)
             .semantics(mergeDescendants = true) {
-                contentDescription = fullLabel
+                contentDescription = label
                 role = Role.Button
             },
         shape = RoundedCornerShape(BeamRadius.pill),
         color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-        contentColor = palette.text,
-        border = BorderStroke(
-            BeamUi.borderThin,
-            if (document.ocrStatus == OcrStatus.DONE) {
-                palette.secondary.copy(alpha = if (palette.isDark) 0.32f else 0.42f)
-            } else {
-                palette.borderSoft
-            }
-        )
+        contentColor = palette.text
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space10, vertical = BeamUi.space4),
+            modifier = Modifier.padding(horizontal = BeamUi.space10, vertical = DetailOcrChipVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space6)
         ) {
@@ -220,12 +194,13 @@ private fun DetailOcrActionChip(
                 modifier = Modifier.size(BeamUi.iconSm)
             )
             Text(
-                text = compactLabel,
+                text = label,
                 modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.labelMedium,
                 color = palette.text,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = DetailOcrChipMaxLines,
                 overflow = TextOverflow.Ellipsis
             )
             Icon(
@@ -236,6 +211,22 @@ private fun DetailOcrActionChip(
             )
         }
     }
+}
+
+/**
+ * One label for the eye and for TalkBack. Only recognized text offers "Show text",
+ * with the word count when there is text to count; every other status keeps its
+ * own message, so the chip never promises text that is not there.
+ */
+@Composable
+private fun detailOcrActionLabel(document: DocumentDetailUiModel): String {
+    if (document.ocrStatus != OcrStatus.DONE) {
+        return stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
+    }
+    val action = stringResource(R.string.ocr_text_show)
+    val wordCount = document.extractedText.wordCountOrNull() ?: return action
+    // A no-break space keeps the separator on the action's line when the label wraps.
+    return action + "\u00A0\u00B7 " + pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
 }
 
 private fun String?.wordCountOrNull(): Int? =

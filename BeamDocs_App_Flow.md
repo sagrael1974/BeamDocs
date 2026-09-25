@@ -803,7 +803,9 @@ Detail is the saved-document workspace, not the main post-scan decision screen:
   is not. No existing document is re-OCRed for formatting
 - offer fast actions for Share, Sign and Reminder
 - keep Detail's overflow sheet for secondary actions: move to folder, document
-  information, open externally, print, rename, delete and add/remove favorite
+  information, open externally, print, rename, delete and add/remove favorite.
+  Since 2026-09-25 the rail's `Więcej` is its single entry; the top bar has no
+  `⋮` (it only duplicated the same sheet) and no Share
 
 Detail V2 makes the local PDF workspace the default document-open flow.
 External preview is explicit-only through overflow `Open externally`; tapping a

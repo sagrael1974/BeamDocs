@@ -21,7 +21,6 @@ import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceMetrics
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceTrayBox
@@ -48,15 +47,17 @@ internal fun DetailOpeningContent(
                 DetailOpeningPreview(thumbnailUri = thumbnailUri, modifier = previewModifier)
             },
             dock = {
-                Spacer(Modifier.height(DetailCollapsedOcrDockSlotHeight))
-                DetailOpeningControlPanelPlaceholder(
-                    modifier = Modifier
-                        .documentWorkspaceTelemetry(
-                            onPlaced = {},
-                            onFirstDraw = onOpeningControlPanelFirstDraw
-                        )
-                        .alpha(detailChromeAlpha)
-                )
+                DetailDockStack {
+                    Spacer(Modifier.height(rememberDetailBottomChrome().ocrDockSlotHeight))
+                    DetailOpeningControlPanelPlaceholder(
+                        modifier = Modifier
+                            .documentWorkspaceTelemetry(
+                                onPlaced = {},
+                                onFirstDraw = onOpeningControlPanelFirstDraw
+                            )
+                            .alpha(detailChromeAlpha)
+                    )
+                }
             }
         )
     }
@@ -93,14 +94,12 @@ private fun DetailOpeningPreview(
                     modifier = Modifier
                         .fillMaxHeight()
                         .aspectRatio(DetailPdfPageAspectRatio),
-                    shape = RoundedCornerShape(BeamRadius.md),
+                    shape = PdfWorkspaceMetrics.pageShape,
                     color = pdfPageSurfaceColor(),
                     contentColor = palette.textSub
                 ) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(PdfWorkspaceMetrics.pageInnerPadding),
+                        modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
                         if (thumbnailUri != null) {

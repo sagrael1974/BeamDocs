@@ -1208,6 +1208,18 @@ PostScanReview:
 Document Detail:
 
 - PDF preview is the dominant object.
+- **Supersedes, 2026-09-25 (PDF preview polish):** the shared PDF frame, owned by
+  `PdfWorkspaceMetrics` in `:ui:pdf-viewer` and used by Detail, its opening
+  placeholder and post-scan alike, is one narrow frame: the tray sits 4dp
+  (`BeamUi.space4`) around the page, the page is square-cornered and draws the
+  bitmap to its edge (no inner 4dp inset, no second white frame), and only the
+  tray is rounded, at `BeamRadius.md`. The tray clips, so its radius stays small
+  enough that its arc passes outside the square page corner
+  (`PdfWorkspaceTrayHeightTest`); the document itself is never clipped. Colours,
+  page proportions, centring, zoom, scroll and the page counter are unchanged.
+- **Supersedes, 2026-09-25:** the Detail top bar holds Back, the name and the
+  signed-copy marker only; the rail's `Więcej` is the single entry to the
+  overflow sheet. There is no top-bar `⋮` and no top-bar Share.
 - Smart suggestions are a low-chrome review entry. Every presentation variant,
   including folder-only, opens the same review sheet rather than applying a
   name or folder directly from the banner.
@@ -1272,7 +1284,19 @@ Document Detail:
 - OCR should be compact, honest and resilient. OCR in Detail is a document
   layer opened from an explicit action row under the preview, not a passive
   status chip and not a fourth large rail action. Use action copy such as
-  `Pokaż rozpoznany tekst · 481 słów` with a chevron/expand affordance. The
+  `Pokaż tekst · 481 słów` (2026-09-25, supersedes `Pokaż rozpoznany tekst`; DE
+  `Text anzeigen · 481 Wörter`, EN `Show text · 481 words`) with a
+  chevron/expand affordance: `ocr_text_show` plus the `ocr_word_count` plural,
+  and TalkBack announces the same string. Only a ready OCR result says `Pokaż
+  tekst`; pending, failed and no-text keep their own status message. The action
+  has no outline, only its tonal fill, a 48dp+ touch target, and wraps to a
+  second line (a no-break space keeps `·` on the first) rather than cutting the
+  action or the count. The Detail metrics reserve a two-line action
+  (`detailOcrDockSlotHeight`, at least 56dp) for the live dock, the opening
+  placeholder, the snackbar and the signing reserve alike, and the dock sits
+  8dp (`DetailOcrDockToRailGap`) above the rail. In the light theme the rail
+  shell has no cast shadow, only its surface and hairline border; the dark
+  theme keeps its shadow and neutral container. The
   preview remains visible while the OCR panel is open, and raw OCR text should
   not be permanent main-screen content.
 - When the OCR panel is open, hide the preview OCR action and reduce preview
