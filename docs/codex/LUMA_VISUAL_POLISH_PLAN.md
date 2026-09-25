@@ -217,6 +217,12 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
   (Start i Ulubione); lista po dacie dokumentu i koniec Startu bez zmian.
 - Rafael zaakceptował 2026-09-25; decyzja zapisana w `BeamDocs_UI_System.md`.
 
+#### Device QA etapów 1–4 (2026-09-25)
+
+- Build debug z PR #121 na A065 (font 1.0): Rafael zgłosił QA jako zaliczone.
+  Lista kontrolna: Import/Szukaj na Starcie, Szukaj i Filtr z kropką aktywnego
+  filtra na Folderach, Szukaj na Ulubionych — trafienie, ripple, czytelność.
+
 ### 5. Neutralniejsze tło jasnego motywu — opcjonalne, na końcu
 
 - Obecny `BackgroundLight` to #F5F7FA. Porównać go z neutralną bielą #FFFFFF
@@ -273,6 +279,6 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 | 0 — baza | wykonana (sonda na `probe/*`) | nie dotyczy | 36 zrzutów bazy; bez shellu i landscape |
 | 1 — tytuły | Medium 500 w `BeamDocumentListType.cardTitle` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
 | 2 — link sekcji | Medium 500 przez `BeamSectionActionPresentation.Link` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
-| 3 — akcje nagłówka | bez kapsuły na Starcie, Folderach i Ulubionych | gate kotlin | kierunek zaakceptowany 2026-09-25; 200%/TalkBack otwarte |
+| 3 — akcje nagłówka | bez kapsuły na Starcie, Folderach i Ulubionych | gate kotlin | zaakceptowane; device QA zaliczone przez Rafaela 2026-09-25 |
 | 4 — daty | Dzisiaj/Wczoraj w `textPrimary` | gate kotlin, test mapy | zaakceptowane przez Rafaela 2026-09-25 |
 | 5 — jasne tło | opcjonalna | niewykonane | niewykonane |
