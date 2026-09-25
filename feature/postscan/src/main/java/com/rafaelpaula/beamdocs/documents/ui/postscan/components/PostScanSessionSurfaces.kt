@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageIndicatorFormat
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
@@ -44,7 +45,8 @@ internal fun PostScanPreviewSurface(
     interactive: Boolean = true
 ) {
     // [height] is the room post-scan can spare, not the tray's height: the tray takes what a page
-    // needs out of it and leaves the rest as screen background. The frame, the counter and the
+    // needs out of it and leaves the rest as screen background. `Dp.Unspecified` leaves the
+    // ceiling to the host's constraints - the review layout sizes it from the measured form. The frame, the counter and the
     // page's fit are the shared surface's own - there is nothing left here to restate.
     PdfWorkspaceTrayBox(
         pageLayout = PdfWorkspacePageLayout.Horizontal,
@@ -63,7 +65,8 @@ internal fun PostScanPreviewSurface(
             config = PdfWorkspaceConfig(
                 pageLayout = PdfWorkspacePageLayout.Horizontal,
                 pagingEnabled = interactive,
-                zoomEnabled = interactive
+                zoomEnabled = interactive,
+                pageIndicatorFormat = PdfViewerPageIndicatorFormat.Compact
             )
         )
     }

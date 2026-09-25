@@ -34,14 +34,14 @@ class PostScanReviewSectionsTest {
     }
 
     @Test
-    fun `without a proposal the review is preview and values`() {
+    fun `without a proposal the form is the values alone`() {
         val sections = postScanReviewSections(
             stripRole = PostScanSmartStripRole.Hidden,
             isImported = false
         )
 
         assertEquals(
-            listOf(PostScanReviewSection.Preview, PostScanReviewSection.Values),
+            listOf(PostScanReviewSection.Values),
             sections
         )
     }
@@ -55,7 +55,6 @@ class PostScanReviewSectionsTest {
 
         assertEquals(
             listOf(
-                PostScanReviewSection.Preview,
                 PostScanReviewSection.Values,
                 PostScanReviewSection.SmartReview,
                 PostScanReviewSection.ImportNotice

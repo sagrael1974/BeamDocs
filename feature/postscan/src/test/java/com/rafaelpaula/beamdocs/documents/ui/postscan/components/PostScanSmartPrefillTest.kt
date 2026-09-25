@@ -117,13 +117,23 @@ class PostScanSmartPrefillTest {
 
         assertTrue(sheetSource.contains("R.string.smart_edit_title"))
         assertTrue(sheetSource.contains("R.string.smart_postscan_sheet_body"))
-        assertTrue(sheetSource.contains("R.string.review_document_name_label"))
+        // The name field is the review's own, shared with the screen.
+        assertTrue(sheetSource.contains("PostScanNameField("))
+        assertFalse(sheetSource.contains("OutlinedTextField"))
         assertTrue(sheetSource.contains("R.string.review_folder_label"))
         assertTrue(sheetSource.contains("R.string.no_folder"))
-        // Three decisions: Übernehmen / Vorschlag ablehnen / Abbrechen.
+        // Three decisions: Übernehmen / Vorschlag ablehnen / Schließen, and a note
+        // that closing leaves the suggestion pending. Close has its own key; the
+        // global Cancel stays untouched.
         assertTrue(sheetSource.contains("R.string.smart_apply"))
         assertTrue(sheetSource.contains("R.string.smart_reject_suggestion"))
-        assertTrue(sheetSource.contains("R.string.cancel"))
+        assertTrue(sheetSource.contains("R.string.smart_sheet_close)"))
+        assertTrue(sheetSource.contains("R.string.smart_sheet_close_hint"))
+        assertFalse(sheetSource.contains("R.string.cancel"))
+        // One scrolling area: no capped folder list nested inside the sheet.
+        assertTrue(sheetSource.contains(".verticalScroll("))
+        assertFalse(sheetSource.contains("LazyColumn"))
+        assertFalse(sheetSource.contains("folderSheetListMaxHeight"))
         assertFalse(sheetSource.contains("R.string.smart_ignore"))
         assertFalse(sheetSource.contains("R.string.smart_category"))
         assertFalse(sheetSource.contains("R.string.smart_detected_type_value"))
@@ -331,45 +341,6 @@ class PostScanSmartPrefillTest {
                 proposedFolderName = "Invoices"
             )
         )
-    }
-
-    @Test
-    fun `document info hides proposed folder label after suggestion is dismissed`() {
-        val presentation = postScanDocumentInfoFolderPresentation(
-            state = PostScanSmartSuggestionState.Dismissed,
-            selectedFolderName = null,
-            proposedFolderName = "Invoices"
-        )
-
-        assertEquals(null, presentation.selectedFolderName)
-        assertEquals(null, presentation.proposedFolderName)
-        assertFalse(presentation.hasProposedFolder)
-    }
-
-    @Test
-    fun `document info shows no proposed folder after explicit no-folder choice`() {
-        val presentation = postScanDocumentInfoFolderPresentation(
-            state = PostScanSmartSuggestionState.ExplicitNoFolder,
-            selectedFolderName = null,
-            proposedFolderName = "Invoices"
-        )
-
-        assertEquals(null, presentation.selectedFolderName)
-        assertEquals(null, presentation.proposedFolderName)
-        assertFalse(presentation.hasProposedFolder)
-    }
-
-    @Test
-    fun `document info prefers manually selected folder over smart proposal`() {
-        val presentation = postScanDocumentInfoFolderPresentation(
-            state = PostScanSmartSuggestionState.Suggested,
-            selectedFolderName = "Receipts",
-            proposedFolderName = "Invoices"
-        )
-
-        assertEquals("Receipts", presentation.selectedFolderName)
-        assertEquals(null, presentation.proposedFolderName)
-        assertFalse(presentation.hasProposedFolder)
     }
 
     @Test

@@ -43,9 +43,9 @@ internal fun PostScanSmartFolderOptionRow(
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                 )
             },
-            supportingContent = supportingText?.let { value ->
-                { Text(text = value, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            },
+            // The sheet scrolls as a whole, so an option's explanation wraps in
+            // full instead of being cut at large text or in a narrow window.
+            supportingContent = supportingText?.let { value -> { Text(text = value) } },
             leadingContent = {
                 Icon(icon, contentDescription = null, tint = if (selected) palette.secondary else palette.textSub)
             },

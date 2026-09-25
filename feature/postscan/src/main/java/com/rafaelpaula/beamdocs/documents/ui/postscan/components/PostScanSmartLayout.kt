@@ -2,52 +2,57 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
- * Share of the available content height the PDF preview claims. The scan is the
- * subject of this screen, so it gets the lion's share; the tool rail and the
- * Smart strip fill what is left and scroll if they do not fit.
+ * The largest share of the height above the Save actions the PDF preview may
+ * claim. The scan is the subject of this screen, so it gets the lion's share
+ * whenever the form leaves it the room.
  */
 internal const val POST_SCAN_PREVIEW_HEIGHT_FRACTION = 0.70f
 
 /**
- * Preview height derived from the height actually left for scrolling content —
- * i.e. after the top bar and the sticky bottom Save bar have taken their share.
+ * Ceiling for the PDF preview, from measured heights rather than estimates.
  *
- * The preview takes [POST_SCAN_PREVIEW_HEIGHT_FRACTION] of that space and is
- * floored at [minimumPreviewHeight]. There is deliberately no upper cap: a fixed
- * one left a tall screen with dead space below the tool rail. The share is
- * proportional, so a large font scale shrinks the preview along with everything
- * else and content scrolls rather than the preview eating the Save bar.
+ * [availableHeight] is everything above the Save actions; [formHeight] is the
+ * rest of the body — the form with its gaps and padding. The preview takes what
+ * the form leaves, clamped between [minimumPreviewHeight] and
+ * [POST_SCAN_PREVIEW_HEIGHT_FRACTION] of the available height (never below the
+ * minimum). When even the minimum does not fit beside the form, the body
+ * scrolls; neither the text nor a touch target shrinks to make it fit.
+ *
+ * It is a ceiling, not a slot: the tray still hugs the page, so a landscape page
+ * does not leave a forced empty band under it.
  */
-internal fun postScanPreviewHeight(
-    availableContentHeight: Dp,
+internal fun postScanPreviewHeightLimit(
+    availableHeight: Dp,
+    formHeight: Dp,
     minimumPreviewHeight: Dp
 ): Dp {
-    if (availableContentHeight <= 0.dp) return minimumPreviewHeight
-    val share = availableContentHeight * POST_SCAN_PREVIEW_HEIGHT_FRACTION
-    return share.coerceAtLeast(minimumPreviewHeight)
+    val available = availableHeight.coerceAtLeast(0.dp)
+    val maximum = (available * POST_SCAN_PREVIEW_HEIGHT_FRACTION).coerceAtLeast(minimumPreviewHeight)
+    return (available - formHeight).coerceIn(minimumPreviewHeight, maximum)
 }
 
+/** How long the preview takes to hand room to the form, or take it back. */
+internal const val POST_SCAN_PREVIEW_RESIZE_MILLIS = 220
+
+/** What the preview does when its ceiling moves. */
+internal enum class PostScanPreviewResize { Snap, Animate, Defer }
+
 /**
- * Approximate height the Save bar occupies at the bottom of the screen. It is
- * subtracted from the full height before computing the preview, and it is also
- * the bottom padding the scrolling content reserves — the bar floats over that
- * content, so anything under it would otherwise be unreachable.
- *
- * At very large font scale the Save and Discard buttons stack, so the bar is
- * taller. The pill's own padding and the margins that keep it off the screen
- * edges are part of the height: leaving them out overestimates the room left for
- * the preview.
+ * A new window — the first layout, a rotation, a resized split screen — is a
+ * new page, so it is laid out at once: nothing on it was where the animation
+ * would start. On the same window, the preview never moves under the reader:
+ * while [isHeld] the latest ceiling waits, and older ones are not replayed.
+ * With animations switched off, the change is immediate.
  */
-internal fun postScanBottomBarHeight(policy: BeamUi.AdaptivePolicy): Dp {
-    val actionsHeight = if (policy.useStackedActionCta) {
-        BeamUi.minTouchTarget * 2f + BeamUi.space8
-    } else {
-        BeamUi.minTouchTarget
-    }
-    val pillPadding = BeamUi.space8 * 2f
-    val outerMargin = BeamUi.space8 + BeamUi.space12 + policy.bottomBarContentPadding
-    return actionsHeight + pillPadding + outerMargin
+internal fun postScanPreviewResize(
+    isNewWindow: Boolean,
+    isHeld: Boolean,
+    isReducedMotion: Boolean
+): PostScanPreviewResize = when {
+    isNewWindow -> PostScanPreviewResize.Snap
+    isHeld -> PostScanPreviewResize.Defer
+    isReducedMotion -> PostScanPreviewResize.Snap
+    else -> PostScanPreviewResize.Animate
 }

@@ -29,6 +29,7 @@
     <string name="detail_action_open_externally">Open externally</string>
     <string name="pdf_viewer_rotate_view">Rotate view</string>
     <string name="pdf_viewer_page_indicator">%1$d of %2$d</string>
+    <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>
     <string name="pdf_viewer_page_indicator_a11y">Page %1$d of %2$d</string>
     <string name="pdf_viewer_error">BeamDocs could not open this PDF. The document stays saved locally.</string>
     <string name="pdf_preview_error_open_failed">BeamDocs could not show the preview. Try opening the PDF from the menu.</string>
@@ -334,6 +335,8 @@
     <string name="smart_apply">Apply</string>
     <string name="smart_ignore">Ignore suggestion</string>
     <string name="smart_reject_suggestion">Reject suggestion</string>
+    <string name="smart_sheet_close">Close</string>
+    <string name="smart_sheet_close_hint">Closing keeps the suggestion for review.</string>
     <string name="smart_edit_title">Review suggestion</string>
     <string name="smart_edit_context">BeamDocs recognized the name and folder locally.</string>
     <string name="smart_postscan_sheet_body">BeamDocs recognized the name and folder locally.</string>

@@ -2,12 +2,12 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 /**
  * What the review shows: the two values Save writes. They travel as one thing
- * rather than as repeated arguments between the review body and the rows.
+ * rather than as repeated arguments between the review body and the rows. A
+ * pending Smart proposal is not one of them.
  */
 data class PostScanDocumentInfo(
     val name: String,
-    val selectedFolderName: String?,
-    val proposedFolderName: String?
+    val selectedFolderName: String?
 )
 
 /** The three edits the details card offers. */

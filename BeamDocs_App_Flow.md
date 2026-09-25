@@ -666,6 +666,22 @@ When full OCR is still pending, a high-confidence pre-save header category may
 record the user's explicit folder choice in category preference memory. It does
 not stand in for issuer-specific correction memory.
 
+- **Supersedes 2026-09-25 (PostScan intuitive review, accepted target, pending
+  implementation; plan `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md`):** a safe
+  suggestion no longer replaces the metadata rows, and a folder proposal is no
+  longer shown in the Folder row. The name field shows the current draft and
+  the Folder row shows only the selected folder or `Brak folderu` - exactly the
+  `folderId` Save will write; tapping it still opens the folder picker. The
+  proposal is shown separately, below the values, in one Smart card with
+  `Sugerowana nazwa` and `Sugerowany folder` built from the existing,
+  already-filtered suggestion data (no new OCR derivation, no bypass of the
+  visibility or privacy policy); `Sprawdź` opens the same review sheet.
+  Rendering the folder proposal in that card or the sheet counts as "rendered
+  in the review" for correction-memory demotion. In the sheet, `Zamknij` is not
+  a rejection and leaves the suggestion pending; `Zastosuj`, `Odrzuć sugestię`,
+  the `DEFERRED` save, explicit `Brak folderu`, folder creation only on
+  `Zastosuj` and the discard confirmation are unchanged.
+
 - **Supersedes 2026-09-17 (plan slice 11, Rafael):** the PostScanReview Smart
   sheet opens with the proposed folder selected when the document has no folder
   and the user has not chosen `Brak folderu` in this review. `Zastosuj` is the

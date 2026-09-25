@@ -259,25 +259,38 @@ internal fun PdfViewerPageRenderError.toMessageRes(): Int =
         PdfViewerPageRenderError.SESSION_CLOSED -> R.string.pdf_preview_error_open_failed
     }
 
+/** How the page counter spells its short, visible form. */
+enum class PdfViewerPageIndicatorFormat {
+    /** "1 of 3" - the default for every host that does not ask otherwise. */
+    Words,
+
+    /** "1 / 3" - for a host whose preview competes with its own form for attention. */
+    Compact
+}
+
+internal fun PdfViewerPageIndicatorFormat.labelRes(): Int =
+    when (this) {
+        PdfViewerPageIndicatorFormat.Words -> R.string.pdf_viewer_page_indicator
+        PdfViewerPageIndicatorFormat.Compact -> R.string.pdf_viewer_page_indicator_compact
+    }
+
 /**
  * The page counter. One component for both consumers, so its shape, colours and
  * placement cannot differ between them; the host decides only whether it is
- * visible and how it fades with its own chrome.
+ * visible, how it fades with its own chrome and which short form it shows. The
+ * spoken form is the same sentence in every format.
  */
 @Composable
 fun PdfViewerPageIndicator(
     visiblePage: Int,
     pageCount: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    format: PdfViewerPageIndicatorFormat = PdfViewerPageIndicatorFormat.Words
 ) {
     val safePageCount = pageCount.coerceAtLeast(1)
     val palette = BeamColors.current
     val displayPage = visiblePage.coerceIn(0, safePageCount - 1) + 1
-    val label = stringResource(
-        R.string.pdf_viewer_page_indicator,
-        displayPage,
-        safePageCount
-    )
+    val label = stringResource(format.labelRes(), displayPage, safePageCount)
     // The pill shows the short form because it is width-capped; a screen reader
     // has no such constraint and gets the sentence with the word "page" in it.
     val accessibilityLabel = stringResource(

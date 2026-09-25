@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.categoryFolderName
 import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSaveRequest
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartReviewCard
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestion
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestionState
@@ -128,6 +129,17 @@ internal data class PostScanReviewPresentation(
     val stripRole: PostScanSmartStripRole,
     val hasVisibleSmartSuggestion: Boolean
 ) {
+    /**
+     * The proposal the Smart card shows. Built only from values this review may
+     * already render: the folder is [suggestedFolderName], gated like everywhere
+     * else, and a name kept private stays out of the card and its semantics.
+     */
+    val smartCard: PostScanSmartReviewCard
+        get() = PostScanSmartReviewCard(
+            suggestedName = smart.suggestion.name
+                ?.takeUnless { smart.suggestion.namePrivacyKeptPrivate },
+            suggestedFolderName = suggestedFolderName
+        )
 }
 
 /**

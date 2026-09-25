@@ -76,6 +76,7 @@
     <string name="detail_action_open_externally">Extern öffnen</string>
     <string name="pdf_viewer_rotate_view">Ansicht drehen</string>
     <string name="pdf_viewer_page_indicator">%1$d von %2$d</string>
+    <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>
     <string name="pdf_viewer_page_indicator_a11y">Seite %1$d von %2$d</string>
     <string name="pdf_viewer_error">Diese PDF konnte nicht geöffnet werden. Das Dokument bleibt lokal gespeichert.</string>
     <string name="pdf_preview_error_open_failed">Die Vorschau konnte nicht angezeigt werden. Versuche, die PDF über das Menü zu öffnen.</string>
@@ -324,6 +325,8 @@
     <string name="smart_apply">&#220;bernehmen</string>
     <string name="smart_ignore">Ignorieren</string>
     <string name="smart_reject_suggestion">Vorschlag ablehnen</string>
+    <string name="smart_sheet_close">Schließen</string>
+    <string name="smart_sheet_close_hint">Beim Schließen bleibt der Vorschlag zur Prüfung erhalten.</string>
     <string name="smart_edit_title">Vorschlag pr&#252;fen</string>
     <string name="smart_edit_context">BeamDocs hat Name und Ordner lokal erkannt.</string>
     <string name="smart_postscan_sheet_body">BeamDocs hat Name und Ordner lokal erkannt.</string>

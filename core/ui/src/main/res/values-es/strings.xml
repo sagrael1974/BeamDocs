@@ -11,6 +11,7 @@
     <string name="detail_action_open_externally">Abrir externamente</string>
     <string name="pdf_viewer_rotate_view">Girar vista</string>
     <string name="pdf_viewer_page_indicator">%1$d de %2$d</string>
+    <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>
     <string name="pdf_viewer_page_indicator_a11y">Página %1$d de %2$d</string>
     <string name="pdf_viewer_error">No se pudo abrir este PDF.</string>
     <string name="pdf_preview_error_open_failed">BeamDocs no pudo mostrar la vista previa. Prueba a abrir el PDF desde el menú.</string>
@@ -317,6 +318,8 @@
     <string name="smart_apply">Aplicar</string>
     <string name="smart_ignore">Ignorar</string>
     <string name="smart_reject_suggestion">Rechazar sugerencia</string>
+    <string name="smart_sheet_close">Cerrar</string>
+    <string name="smart_sheet_close_hint">Al cerrar, la sugerencia queda pendiente de revisión.</string>
     <string name="smart_edit_title">Editar sugerencia</string>
     <string name="smart_edit_context">BeamDocs reconoció el nombre y la carpeta localmente.</string>
     <string name="smart_postscan_sheet_body">BeamDocs reconoció el nombre y la carpeta localmente.</string>

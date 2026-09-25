@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -20,23 +18,22 @@ import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
@@ -45,6 +42,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanNameField
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartFolderOption
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
@@ -65,7 +63,6 @@ internal fun PostScanSmartSuggestionSheet(
     val isAnalyzing = input.isAnalyzing
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val palette = BeamColors.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     val folderInput = remember(proposedFolderName, folders, input.selectedFolderId, input.explicitNoFolder) {
         PostScanSmartSheetFolderInput(
             proposedFolderName = proposedFolderName,
@@ -107,21 +104,30 @@ internal fun PostScanSmartSuggestionSheet(
         onDismissRequest = actions.onDismiss,
         sheetState = sheetState
     ) {
+        // Header, name, folders and actions are one scrolling area: at 200% text or
+        // with the keyboard up, every folder and all three actions stay reachable
+        // without a second, nested list competing for the same gesture.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = BeamUi.sheetHorizontalPadding)
                 .padding(bottom = BeamUi.space24),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             SmartSheetHeader(isAnalyzing = isAnalyzing)
 
-            SmartSheetNameField(
-                draftName = draftName,
-                onDraftNameChange = { draftName = it },
+            PostScanNameField(
+                value = draftName,
+                onValueChange = { draftName = it },
                 enabled = !isAnalyzing,
-                showNoSuggestionHint = !isAnalyzing && suggestedName.isNullOrBlank(),
-                onKeyboardDone = { keyboardController?.hide() }
+                // A blank name here keeps the current one; it is not an error.
+                blankIsError = false,
+                supportingText = if (!isAnalyzing && suggestedName.isNullOrBlank()) {
+                    stringResource(R.string.smart_no_strong_suggestion)
+                } else {
+                    null
+                }
             )
 
             Text(
@@ -194,41 +200,6 @@ private fun SmartSheetHeader(isAnalyzing: Boolean) {
 }
 
 @Composable
-private fun SmartSheetNameField(
-    draftName: String,
-    onDraftNameChange: (String) -> Unit,
-    enabled: Boolean,
-    showNoSuggestionHint: Boolean,
-    onKeyboardDone: () -> Unit
-) {
-    OutlinedTextField(
-        value = draftName,
-        onValueChange = onDraftNameChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.review_document_name_label)) },
-        singleLine = false,
-        maxLines = 2,
-        enabled = enabled,
-        // Done only dismisses the keyboard - it must never trigger the apply
-        // action. Keyboard submit with three differently-consequential actions is
-        // an easy path to an accidental accept.
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onKeyboardDone() }),
-        supportingText = if (showNoSuggestionHint) {
-            {
-                Text(
-                    text = stringResource(R.string.smart_no_strong_suggestion),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        } else {
-            null
-        }
-    )
-}
-
-@Composable
 private fun SmartSheetFolderOptions(
     proposedFolderName: String?,
     folders: List<FolderItem>,
@@ -244,41 +215,40 @@ private fun SmartSheetFolderOptions(
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
-        LazyColumn(modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)) {
+        // Rows of the sheet's own scroll, not a capped list inside it.
+        Column {
             if (!proposedFolderName.isNullOrBlank()) {
-                item {
+                PostScanSmartFolderOptionRow(
+                    label = proposedFolderName,
+                    supportingText = stringResource(R.string.smart_proposed_folder),
+                    icon = BeamIcons.Sparkle,
+                    selected = selectedOption == PostScanSmartFolderOption.Proposed,
+                    colors = colors,
+                    enabled = enabled,
+                    onClick = { onSelect(PostScanSmartFolderOption.Proposed) }
+                )
+            }
+            PostScanSmartFolderOptionRow(
+                label = stringResource(R.string.no_folder),
+                supportingText = stringResource(R.string.smart_no_folder_option_body),
+                icon = BeamIcons.FolderSelected,
+                selected = selectedOption == PostScanSmartFolderOption.NoFolder,
+                colors = colors,
+                enabled = enabled,
+                onClick = { onSelect(PostScanSmartFolderOption.NoFolder) }
+            )
+            folders.forEach { folder ->
+                key(folder.id) {
                     PostScanSmartFolderOptionRow(
-                        label = proposedFolderName,
-                        supportingText = stringResource(R.string.smart_proposed_folder),
-                        icon = BeamIcons.Sparkle,
-                        selected = selectedOption == PostScanSmartFolderOption.Proposed,
+                        label = folder.name,
+                        supportingText = null,
+                        icon = BeamIcons.Folder,
+                        selected = selectedOption == PostScanSmartFolderOption.Existing(folder.id),
                         colors = colors,
                         enabled = enabled,
-                        onClick = { onSelect(PostScanSmartFolderOption.Proposed) }
+                        onClick = { onSelect(PostScanSmartFolderOption.Existing(folder.id)) }
                     )
                 }
-            }
-            item {
-                PostScanSmartFolderOptionRow(
-                    label = stringResource(R.string.no_folder),
-                    supportingText = stringResource(R.string.smart_no_folder_option_body),
-                    icon = BeamIcons.FolderSelected,
-                    selected = selectedOption == PostScanSmartFolderOption.NoFolder,
-                    colors = colors,
-                    enabled = enabled,
-                    onClick = { onSelect(PostScanSmartFolderOption.NoFolder) }
-                )
-            }
-            items(folders, key = { it.id }) { folder ->
-                PostScanSmartFolderOptionRow(
-                    label = folder.name,
-                    supportingText = null,
-                    icon = BeamIcons.Folder,
-                    selected = selectedOption == PostScanSmartFolderOption.Existing(folder.id),
-                    colors = colors,
-                    enabled = enabled,
-                    onClick = { onSelect(PostScanSmartFolderOption.Existing(folder.id)) }
-                )
             }
         }
     }
@@ -291,10 +261,11 @@ private fun SmartSheetDecisionButtons(
     onReject: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    // Apply (primary) / reject the suggestion (secondary, highlighted) / cancel
-    // (secondary, neutral). Reject carries a permanent effect - an ignored
-    // fingerprint - so it is visually and verbally distinct from cancel, but not
-    // destructive-red: nothing is deleted.
+    val palette = BeamColors.current
+    // Apply (primary) / reject the suggestion (outlined) / close (neutral text).
+    // Reject carries a permanent effect - an ignored fingerprint - so it is
+    // visually and verbally distinct from close, but not destructive-red: nothing
+    // is deleted. Labels wrap instead of truncating; the buttons grow with them.
     Button(
         onClick = onConfirm,
         modifier = Modifier
@@ -303,7 +274,7 @@ private fun SmartSheetDecisionButtons(
         enabled = canConfirm,
         shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
     ) {
-        Text(stringResource(R.string.smart_apply))
+        Text(text = stringResource(R.string.smart_apply), textAlign = TextAlign.Center)
     }
     OutlinedButton(
         onClick = onReject,
@@ -312,11 +283,7 @@ private fun SmartSheetDecisionButtons(
             .heightIn(min = BeamUi.minTouchTarget),
         shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
     ) {
-        Text(
-            text = stringResource(R.string.smart_reject_suggestion),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Text(text = stringResource(R.string.smart_reject_suggestion), textAlign = TextAlign.Center)
     }
     TextButton(
         onClick = onDismiss,
@@ -324,6 +291,15 @@ private fun SmartSheetDecisionButtons(
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget)
     ) {
-        Text(stringResource(R.string.cancel))
+        Text(text = stringResource(R.string.smart_sheet_close), textAlign = TextAlign.Center)
     }
+    // Close is the only action with no effect, which is not obvious next to the
+    // other two: the suggestion stays on the review card until it is decided.
+    Text(
+        text = stringResource(R.string.smart_sheet_close_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = palette.textSub,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
+    )
 }

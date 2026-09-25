@@ -21,6 +21,7 @@
     <string name="detail_action_open_externally">Otwórz zewnętrznie</string>
     <string name="pdf_viewer_rotate_view">Obróć widok</string>
     <string name="pdf_viewer_page_indicator">%1$d z %2$d</string>
+    <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>
     <string name="pdf_viewer_page_indicator_a11y">Strona %1$d z %2$d</string>
     <string name="pdf_viewer_error">Nie udało się otworzyć tego PDF. Dokument nadal jest zapisany lokalnie.</string>
     <string name="pdf_preview_error_open_failed">Nie udało się pokazać podglądu. Spróbuj otworzyć PDF z menu.</string>
@@ -335,6 +336,8 @@
     <string name="smart_apply">Zastosuj</string>
     <string name="smart_ignore">Ignoruj sugesti&#281;</string>
     <string name="smart_reject_suggestion">Odrzuć sugestię</string>
+    <string name="smart_sheet_close">Zamknij</string>
+    <string name="smart_sheet_close_hint">Zamknięcie pozostawia sugestię do sprawdzenia.</string>
     <string name="smart_edit_title">Sprawd&#378; sugesti&#281;</string>
     <string name="smart_edit_context">BeamDocs lokalnie rozpozna&#322; nazw&#281; i folder.</string>
     <string name="smart_postscan_sheet_body">BeamDocs lokalnie rozpozna&#322; nazw&#281; i folder.</string>

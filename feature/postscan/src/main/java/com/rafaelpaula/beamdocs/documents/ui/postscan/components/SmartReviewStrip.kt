@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,14 +16,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -32,45 +35,55 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 
 /**
- * One trailing action a [SmartStrip] can carry: a label plus its click.
+ * What the Smart card under the values shows: the pending proposal, never a
+ * value Save writes. Both fields come from the already-filtered suggestion, so a
+ * value the visibility or privacy policy withheld is simply absent here.
  */
-internal data class SmartStripAction(
-    val label: String,
-    val onClick: () -> Unit
-)
+internal data class PostScanSmartReviewCard(
+    val suggestedName: String?,
+    val suggestedFolderName: String?
+) {
+    /**
+     * False while analysis runs or the name was kept private: the card then keeps
+     * its generic message instead of drawing empty proposal fields.
+     */
+    val hasValues: Boolean get() = suggestedName != null || suggestedFolderName != null
+}
 
 /**
- * Shared low strip for the PostScan Smart family.
+ * The optional Smart proposal, below the values it would change.
  *
- * One icon slot, a label + value column capped at two lines total, and optional
- * trailing actions. The whole strip is optionally tappable (e.g. to open the
- * details sheet); trailing actions are separate, safe controls. At very large
- * font scale actions drop below the text instead of squeezing it.
+ * The whole card is the one target: a single accessibility node with the Button
+ * role whose description carries the full values, and a `Review` label that is
+ * drawn, not a second button. At large font scale the label drops under the
+ * values instead of squeezing them, and it is never ellipsized.
  */
 @Composable
-internal fun SmartStrip(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    action: SmartStripAction?,
-    secondaryAction: SmartStripAction? = null,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null
+internal fun SmartReviewStrip(
+    card: PostScanSmartReviewCard,
+    onOpenSheet: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val palette = postScanPalette()
+    val shape = RoundedCornerShape(BeamRadius.lg)
+    val actionLabel = stringResource(R.string.smart_row_action_review)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val policy = BeamUi.adaptivePolicyFor(
+        val stackAction = BeamUi.adaptivePolicyFor(
             width = maxWidth,
             fontScale = LocalDensity.current.fontScale
-        )
-        val stackAction = policy.useStackedActionCta
+        ).useStackedActionCta
 
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onClick ?: {},
-            enabled = onClick != null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .clickable(
+                    onClickLabel = actionLabel,
+                    role = Role.Button,
+                    onClick = onOpenSheet
+                ),
             color = palette.surface,
-            shape = RoundedCornerShape(BeamRadius.lg),
+            shape = shape,
             border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
         ) {
             Column(
@@ -87,51 +100,15 @@ internal fun SmartStrip(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
                 ) {
-                    Surface(
-                        color = palette.secondaryCont,
-                        shape = RoundedCornerShape(BeamRadius.sm),
-                        modifier = Modifier.size(BeamUi.smartIconContainer)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = palette.secondary,
-                                modifier = Modifier.size(BeamUi.iconSm)
-                            )
-                        }
-                    }
-
-                    SmartStripText(
-                        label = label,
-                        value = value,
-                        labelColor = palette.secondary,
-                        valueColor = palette.text,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    if (!stackAction && (action != null || secondaryAction != null)) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            action?.let {
-                                SmartStripActionButton(action = it, fillWidth = false)
-                            }
-                            secondaryAction?.let {
-                                SmartStripActionButton(action = it, fillWidth = false)
-                            }
-                        }
-                    }
+                    SmartReviewIcon()
+                    SmartReviewValues(card = card, modifier = Modifier.weight(1f))
+                    if (!stackAction) SmartReviewActionLabel(text = actionLabel)
                 }
-
-                if (stackAction && (action != null || secondaryAction != null)) {
-                    action?.let {
-                        SmartStripActionButton(action = it, fillWidth = true)
-                    }
-                    secondaryAction?.let {
-                        SmartStripActionButton(action = it, fillWidth = true)
-                    }
+                if (stackAction) {
+                    SmartReviewActionLabel(
+                        text = actionLabel,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
@@ -139,77 +116,95 @@ internal fun SmartStrip(
 }
 
 @Composable
-private fun SmartStripText(
-    label: String,
-    value: String,
-    labelColor: androidx.compose.ui.graphics.Color,
-    valueColor: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = labelColor,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = valueColor,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun SmartStripActionButton(
-    action: SmartStripAction,
-    fillWidth: Boolean
-) {
+private fun SmartReviewIcon() {
     val palette = postScanPalette()
-    TextButton(
-        onClick = action.onClick,
-        modifier = Modifier
-            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-            .heightIn(min = BeamUi.minTouchTarget)
+    Surface(
+        color = palette.secondaryCont,
+        shape = RoundedCornerShape(BeamRadius.sm),
+        modifier = Modifier.size(BeamUi.smartIconContainer)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space8),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = action.label,
-                style = MaterialTheme.typography.labelLarge,
-                color = palette.secondary,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = BeamIcons.Sparkle,
+                contentDescription = null,
+                tint = palette.secondary,
+                modifier = Modifier.size(BeamUi.iconSm)
             )
         }
     }
 }
 
-/** A small, intentional entry point to review a safe name suggestion. */
+/** The proposed values, or the generic message while there are none to show. */
 @Composable
-internal fun SmartReviewStrip(
-    onOpenSheet: () -> Unit,
+private fun SmartReviewValues(
+    card: PostScanSmartReviewCard,
     modifier: Modifier = Modifier
 ) {
-    SmartStrip(
+    Column(
         modifier = modifier,
-        icon = BeamIcons.Sparkle,
-        label = stringResource(R.string.smart_postscan_title),
-        value = stringResource(R.string.smart_postscan_banner_body),
-        action = SmartStripAction(
-            label = stringResource(R.string.smart_row_action_review),
-            onClick = onOpenSheet
-        ),
-        onClick = onOpenSheet
-    )
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+    ) {
+        if (!card.hasValues) {
+            SmartReviewField(
+                label = stringResource(R.string.smart_postscan_title),
+                value = stringResource(R.string.smart_postscan_banner_body)
+            )
+            return@Column
+        }
+        card.suggestedName?.let {
+            SmartReviewField(label = stringResource(R.string.smart_row_suggested_name), value = it)
+        }
+        card.suggestedFolderName?.let {
+            SmartReviewField(label = stringResource(R.string.smart_row_suggested_folder), value = it)
+        }
+    }
+}
+
+@Composable
+private fun SmartReviewField(label: String, value: String) {
+    val palette = postScanPalette()
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.secondary,
+            fontWeight = FontWeight.SemiBold
+        )
+        // Shortened on screen only: the node's description and the sheet keep
+        // the whole value.
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.text,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * Drawn like a text button, but the card is the button: its semantics are
+ * cleared so TalkBack hears the label once, as the card's click label.
+ */
+@Composable
+private fun SmartReviewActionLabel(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = BeamUi.minTouchTarget)
+            .padding(horizontal = BeamUi.space8)
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = postScanPalette().secondary,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+    }
 }

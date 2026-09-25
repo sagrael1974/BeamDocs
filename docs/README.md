@@ -22,6 +22,11 @@ it must not become a second product or UI specification.
 
 ## Agent And Harness
 
+- `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md` - plan przeglądu PostScan:
+  zmierzony formularz i pasek Save, wysokość PDF oddająca miejsce formularzowi
+  (animacja 220 ms), wartości zapisu oddzielone od karty sugestii, uporządkowany
+  arkusz. Plan z 2026-09-25; slice 0 (kontrakt) wykonany, slice'y 1-5 otwarte.
+
 - `docs/codex/LUMA_VISUAL_POLISH_PLAN.md` - plan dopracowania typografii,
   akcji nagłówka i hierarchii dat po porównaniu z Luma; opcjonalna ocena
   neutralnego jasnego tła. Plan z 2026-09-25, bez implementacji i device QA.

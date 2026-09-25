@@ -115,7 +115,8 @@ fun PdfWorkspaceContent(
                 pageCount = uiState.pageCount,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .alpha(config.chromeAlpha)
+                    .alpha(config.chromeAlpha),
+                format = config.pageIndicatorFormat
             )
         }
     }
@@ -270,6 +271,7 @@ data class PdfWorkspaceConfig(
     val pagingEnabled: Boolean = true,
     val rotationRequests: Map<Int, Int> = emptyMap(),
     val zoomEnabled: Boolean = true,
+    val pageIndicatorFormat: PdfViewerPageIndicatorFormat = PdfViewerPageIndicatorFormat.Words,
     val pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
 )
 
