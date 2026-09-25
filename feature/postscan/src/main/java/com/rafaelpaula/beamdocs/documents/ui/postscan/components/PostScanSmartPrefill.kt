@@ -125,14 +125,6 @@ internal fun postScanSmartSuggestion(
     )
 }
 
-internal data class PostScanDocumentInfoFolderPresentation(
-    val selectedFolderName: String?,
-    val proposedFolderName: String?
-) {
-    val hasProposedFolder: Boolean
-        get() = selectedFolderName == null && proposedFolderName != null
-}
-
 internal enum class PostScanSmartSuggestionState {
     None,
     Suggested,
@@ -263,18 +255,6 @@ internal fun postScanSaveProposedFolderName(
 ): String? = proposedFolderName
     ?.takeIf { selectedFolderId == null }
     ?.takeIf { postScanAllowsProposedFolder(state) }
-
-internal fun postScanDocumentInfoFolderPresentation(
-    state: PostScanSmartSuggestionState,
-    selectedFolderName: String?,
-    proposedFolderName: String?
-): PostScanDocumentInfoFolderPresentation =
-    PostScanDocumentInfoFolderPresentation(
-        selectedFolderName = selectedFolderName,
-        proposedFolderName = proposedFolderName
-            ?.takeIf { selectedFolderName == null }
-            ?.takeIf { postScanAllowsProposedFolder(state) }
-    )
 
 /**
  * Patch for `Vorschlag ablehnen` in the Smart sheet (Slice 6 §3).

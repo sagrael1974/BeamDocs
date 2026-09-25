@@ -11,7 +11,7 @@ poniższy wariant bez ponownego projektowania układu.
 | 0 — kontrakt, dokumentacja, punkt odniesienia | ✅ dokumenty, kontrakt i zrzuty punktu odniesienia (patrz §Punkt odniesienia) |
 | 1 — pomiar formularza i dolnych akcji | ✅ `PostScanReviewLayout` (review + handoff), `postScanPreviewHeightLimit`, snackbar z pomiaru; gate kotlin zielony; A065 DE: 100% karta i notka nad Save, 200% stos, PDF 252 dp, całość przewijalna. Snackbar nad przyciskami niesprawdzony na urządzeniu |
 | 2 — płynne oddawanie miejsca przez PDF | ✅ kod: `PostScanPreviewHeight` (220 ms `easingStandard` w fazie layoutu, bez rekompozycji i renderu), `postScanPreviewResize` (nowe okno = od razu; blokady: fokus w formularzu, IME, dotyk PDF, przewinięcie, overlay/dialog; animacje wyłączone = od razu); gate kotlin zielony; A065 QA Rafaela 2026-09-25 zaliczone (pierwszy układ bez animacji, pisanie nie zmienia wysokości, odrzucenie sugestii = płynny wzrost bez błysku i skoku strony, obrót od razu). Nagrania nie zrobiono |
-| 3 — wartości zapisu oddzielone od propozycji | ⏳ otwarty |
+| 3 — wartości zapisu oddzielone od propozycji | 🟡 kod: wiersz `Folder` pokazuje tylko wybrany folder albo `Brak folderu`; karta pokazuje `Proponowana nazwa` / `Proponowany folder` z już przefiltrowanej propozycji (istniejące klucze `smart_row_suggested_*`), nazwa ukryta przez prywatność nie trafia do karty; cała karta = jeden węzeł z rolą Button, `Sprawdź` bez własnej semantyki, przy dużej czcionce pod treścią, bez ellipsis; `PostScanReviewValuesTest`; gate kotlin zielony. QA A065 otwarte |
 | 4 — spójny arkusz sugestii | ⏳ otwarty |
 | 5 — pełna weryfikacja i zamknięcie | ⏳ otwarty |
 

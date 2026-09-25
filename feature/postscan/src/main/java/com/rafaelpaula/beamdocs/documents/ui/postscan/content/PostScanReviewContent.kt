@@ -9,7 +9,6 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanPreviewViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewScreenState
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanDocumentInfoFolderPresentation
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanSmartStateForSuggestionAvailability
 
 /**
@@ -112,11 +111,6 @@ private fun PostScanReviewForm(
             )
         }
     }
-    val folderPresentation = postScanDocumentInfoFolderPresentation(
-        state = draft.smartSuggestionState,
-        selectedFolderName = presentation.selectedFolder?.name,
-        proposedFolderName = presentation.suggestedFolderName
-    )
     PostScanReviewFormColumn(
         state = PostScanReviewFormState(
             document = document,
@@ -126,9 +120,9 @@ private fun PostScanReviewForm(
             stripRole = presentation.stripRole,
             info = PostScanDocumentInfo(
                 name = draft.name,
-                selectedFolderName = folderPresentation.selectedFolderName,
-                proposedFolderName = folderPresentation.proposedFolderName
+                selectedFolderName = presentation.selectedFolder?.name
             ),
+            smartCard = presentation.smartCard,
             isOverlayOpen = overlays.isAnyOpen || state.showDiscardDialog
         ),
         actions = PostScanReviewFormActions(

@@ -103,8 +103,7 @@ fun PostScanReviewHandoffSurface(
                         PostScanReviewSummary(
                             info = PostScanDocumentInfo(
                                 name = preview.documentName,
-                                selectedFolderName = null,
-                                proposedFolderName = null
+                                selectedFolderName = null
                             ),
                             actions = PostScanDocumentInfoActions(
                                 onNameChange = {},

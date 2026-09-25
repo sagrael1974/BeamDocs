@@ -122,6 +122,7 @@ private fun PostScanReviewFormSections(
                 )
 
                 PostScanReviewSection.SmartReview -> SmartReviewStrip(
+                    card = state.smartCard,
                     modifier = Modifier.focusRequester(smartStripFocusRequester),
                     onOpenSheet = actions.onOpenSmartSheet
                 )

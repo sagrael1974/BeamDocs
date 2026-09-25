@@ -61,7 +61,6 @@ internal fun PostScanReviewSummary(
         )
         PostScanReviewFolderRow(
             selectedFolderName = info.selectedFolderName,
-            proposedFolderName = info.proposedFolderName,
             onClick = actions.onFolderClick
         )
     }
@@ -126,12 +125,13 @@ private fun PostScanReviewNameRow(
 @Composable
 private fun PostScanReviewFolderRow(
     selectedFolderName: String?,
-    proposedFolderName: String?,
     onClick: () -> Unit
 ) {
     val palette = postScanPalette()
-    val value = selectedFolderName ?: proposedFolderName ?: stringResource(R.string.no_folder)
-    val isUnassigned = selectedFolderName == null && proposedFolderName == null
+    // Exactly the folder Save writes. A Smart proposal is never substituted here;
+    // it waits in the card below until the user applies it.
+    val value = selectedFolderName ?: stringResource(R.string.no_folder)
+    val isUnassigned = selectedFolderName == null
     val label = stringResource(R.string.review_folder_label)
     // One target for the whole row, chevron included: the picker is what the row
     // is for, so there is nothing here to hit beside it.

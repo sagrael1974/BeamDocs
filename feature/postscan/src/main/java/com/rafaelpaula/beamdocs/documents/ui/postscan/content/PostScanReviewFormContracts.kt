@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartReviewCard
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
 
 /**
@@ -18,6 +19,8 @@ internal data class PostScanReviewFormState(
     val stripRole: PostScanSmartStripRole,
     /** Name and folder are the values the review saves. */
     val info: PostScanDocumentInfo,
+    /** What Smart proposes instead; shown only when [stripRole] is Smart. */
+    val smartCard: PostScanSmartReviewCard,
     /** A sheet or dialog is over the review; the preview keeps its height. */
     val isOverlayOpen: Boolean
 )

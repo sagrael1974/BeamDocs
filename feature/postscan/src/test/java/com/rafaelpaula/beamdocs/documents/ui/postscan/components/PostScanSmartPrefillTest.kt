@@ -334,45 +334,6 @@ class PostScanSmartPrefillTest {
     }
 
     @Test
-    fun `document info hides proposed folder label after suggestion is dismissed`() {
-        val presentation = postScanDocumentInfoFolderPresentation(
-            state = PostScanSmartSuggestionState.Dismissed,
-            selectedFolderName = null,
-            proposedFolderName = "Invoices"
-        )
-
-        assertEquals(null, presentation.selectedFolderName)
-        assertEquals(null, presentation.proposedFolderName)
-        assertFalse(presentation.hasProposedFolder)
-    }
-
-    @Test
-    fun `document info shows no proposed folder after explicit no-folder choice`() {
-        val presentation = postScanDocumentInfoFolderPresentation(
-            state = PostScanSmartSuggestionState.ExplicitNoFolder,
-            selectedFolderName = null,
-            proposedFolderName = "Invoices"
-        )
-
-        assertEquals(null, presentation.selectedFolderName)
-        assertEquals(null, presentation.proposedFolderName)
-        assertFalse(presentation.hasProposedFolder)
-    }
-
-    @Test
-    fun `document info prefers manually selected folder over smart proposal`() {
-        val presentation = postScanDocumentInfoFolderPresentation(
-            state = PostScanSmartSuggestionState.Suggested,
-            selectedFolderName = "Receipts",
-            proposedFolderName = "Invoices"
-        )
-
-        assertEquals("Receipts", presentation.selectedFolderName)
-        assertEquals(null, presentation.proposedFolderName)
-        assertFalse(presentation.hasProposedFolder)
-    }
-
-    @Test
     fun `suggested state saves proposed folder only when no real folder is selected`() {
         assertEquals(
             "Invoices",
