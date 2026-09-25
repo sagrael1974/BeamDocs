@@ -251,7 +251,6 @@
     <string name="empty_invoices_documents">Aucune facture trouvée.</string>
     <string name="selection_count">Sélectionnés : %d</string>
     <string name="ocr_text_show">Afficher le texte</string>
-    <string name="ocr_text_chip_label">Texte OCR</string>
     <string name="ocr_text_copy_all">Copier tout le texte</string>
     <string name="document_text_panel_copy">Copier</string>
     <string name="ocr_text_share_text">Partager le texte</string>

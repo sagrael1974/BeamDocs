@@ -227,7 +227,6 @@
     <string name="ocr_status_failed_body">Die Texterkennung konnte diesen Scan nicht lesen. Du kannst manuell fortfahren.</string>
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
     <string name="ocr_text_show">Text anzeigen</string>
-    <string name="ocr_text_chip_label">OCR-Text</string>
     <string name="ocr_text_copy_all">Gesamten Text kopieren</string>
     <string name="document_text_panel_copy">Kopieren</string>
     <string name="ocr_text_share_text">Text teilen</string>
