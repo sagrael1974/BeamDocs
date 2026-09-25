@@ -9,7 +9,7 @@ poniższy wariant bez ponownego projektowania układu.
 | Slice | Stan |
 |---|---|
 | 0 — kontrakt, dokumentacja, punkt odniesienia | ✅ dokumenty, kontrakt i zrzuty punktu odniesienia (patrz §Punkt odniesienia) |
-| 1 — pomiar formularza i dolnych akcji | ⏳ otwarty |
+| 1 — pomiar formularza i dolnych akcji | ✅ `PostScanReviewLayout` (review + handoff), `postScanPreviewHeightLimit`, snackbar z pomiaru; gate kotlin zielony; A065 DE: 100% karta i notka nad Save, 200% stos, PDF 252 dp, całość przewijalna. Snackbar nad przyciskami niesprawdzony na urządzeniu |
 | 2 — płynne oddawanie miejsca przez PDF | ⏳ otwarty |
 | 3 — wartości zapisu oddzielone od propozycji | ⏳ otwarty |
 | 4 — spójny arkusz sugestii | ⏳ otwarty |

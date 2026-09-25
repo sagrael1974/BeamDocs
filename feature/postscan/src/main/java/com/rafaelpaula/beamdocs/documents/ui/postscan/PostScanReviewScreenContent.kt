@@ -7,8 +7,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
@@ -27,6 +32,9 @@ internal fun PostScanReviewScreen(
     previewViewModel: PostScanPreviewViewModel
 ) {
     val palette = postScanPalette()
+    // Measured by the review layout, read by the snackbar: the Save bar is
+    // scaffold content, so the Scaffold cannot offset the snackbar for it.
+    var actionsHeight by remember { mutableStateOf(0.dp) }
     Scaffold(
         containerColor = palette.bg,
         topBar = {
@@ -37,7 +45,7 @@ internal fun PostScanReviewScreen(
         snackbarHost = {
             PostScanReviewSnackbarHost(
                 hostState = snackbarHostState,
-                reserveBottomBar = state.uiState is DocumentDetailUiState.Success
+                bottomReserve = if (state.uiState is DocumentDetailUiState.Success) actionsHeight else 0.dp
             )
         }
     ) { padding ->
@@ -62,7 +70,8 @@ internal fun PostScanReviewScreen(
                     document = current.document,
                     state = state,
                     actions = actions,
-                    previewViewModel = previewViewModel
+                    previewViewModel = previewViewModel,
+                    onActionsHeightChanged = { actionsHeight = it }
                 )
             }
         }

@@ -44,7 +44,8 @@ internal fun PostScanPreviewSurface(
     interactive: Boolean = true
 ) {
     // [height] is the room post-scan can spare, not the tray's height: the tray takes what a page
-    // needs out of it and leaves the rest as screen background. The frame, the counter and the
+    // needs out of it and leaves the rest as screen background. `Dp.Unspecified` leaves the
+    // ceiling to the host's constraints - the review layout sizes it from the measured form. The frame, the counter and the
     // page's fit are the shared surface's own - there is nothing left here to restate.
     PdfWorkspaceTrayBox(
         pageLayout = PdfWorkspacePageLayout.Horizontal,

@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanPreviewViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewActions
@@ -21,7 +22,8 @@ internal fun PostScanReviewContent(
     document: DocumentDetailUiModel,
     state: PostScanReviewScreenState,
     actions: PostScanReviewActions,
-    previewViewModel: PostScanPreviewViewModel
+    previewViewModel: PostScanPreviewViewModel,
+    onActionsHeightChanged: (Dp) -> Unit
 ) {
     val draft = rememberPostScanReviewDraftStates(document)
     val overlays = rememberPostScanReviewOverlayStates(document)
@@ -63,7 +65,8 @@ internal fun PostScanReviewContent(
         actions = actions,
         draft = draft,
         overlays = overlays,
-        presentation = presentation
+        presentation = presentation,
+        onActionsHeightChanged = onActionsHeightChanged
     )
 
     PostScanReviewOverlays(
@@ -90,7 +93,8 @@ private fun PostScanReviewForm(
     actions: PostScanReviewActions,
     draft: PostScanReviewDraftStates,
     overlays: PostScanReviewOverlayStates,
-    presentation: PostScanReviewPresentation
+    presentation: PostScanReviewPresentation,
+    onActionsHeightChanged: (Dp) -> Unit
 ) {
     val saveReview: (Boolean) -> Unit = { requiresSignature ->
         if (!state.isSaving) {
@@ -131,7 +135,8 @@ private fun PostScanReviewForm(
             onNameChange = { draft.name = it },
             onFolderClick = { overlays.showFolderPicker = true },
             onSave = { saveReview(false) },
-            onDiscard = actions.onRequestDiscardConfirmation
+            onDiscard = actions.onRequestDiscardConfirmation,
+            onActionsHeightChanged = onActionsHeightChanged
         ),
         smartStripFocusRequester = overlays.smartStripFocusRequester
     )

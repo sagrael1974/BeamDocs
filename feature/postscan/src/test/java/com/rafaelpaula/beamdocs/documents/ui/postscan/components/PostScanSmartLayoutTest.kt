@@ -4,47 +4,66 @@ import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * The preview's ceiling follows the measured form: it takes what the form
+ * leaves, between the 252 dp floor and 70% of the height above the actions.
+ */
 class PostScanSmartLayoutTest {
 
     private val minimum = 252.dp
 
     @Test
-    fun `preview takes the configured share on a mid screen`() {
-        val height = postScanPreviewHeight(
-            availableContentHeight = 500.dp,
+    fun `a short form leaves the preview its full share`() {
+        val limit = postScanPreviewHeightLimit(
+            availableHeight = 730.dp,
+            formHeight = 150.dp,
             minimumPreviewHeight = minimum
         )
 
-        assertEquals(500.dp * POST_SCAN_PREVIEW_HEIGHT_FRACTION, height)
+        assertEquals(730.dp * POST_SCAN_PREVIEW_HEIGHT_FRACTION, limit)
     }
 
     @Test
-    fun `preview keeps growing on a tall screen instead of hitting a cap`() {
-        val height = postScanPreviewHeight(
-            availableContentHeight = 900.dp,
+    fun `a longer form takes its room from the preview`() {
+        val limit = postScanPreviewHeightLimit(
+            availableHeight = 730.dp,
+            formHeight = 320.dp,
             minimumPreviewHeight = minimum
         )
 
-        assertEquals(900.dp * POST_SCAN_PREVIEW_HEIGHT_FRACTION, height)
+        assertEquals(410.dp, limit)
     }
 
     @Test
-    fun `preview never drops below the minimum on a short screen`() {
-        val height = postScanPreviewHeight(
-            availableContentHeight = 300.dp,
+    fun `a form that crowds the screen leaves the preview its minimum and the body scrolls`() {
+        val limit = postScanPreviewHeightLimit(
+            availableHeight = 500.dp,
+            formHeight = 400.dp,
             minimumPreviewHeight = minimum
         )
 
-        assertEquals(minimum, height)
+        assertEquals(minimum, limit)
+    }
+
+    @Test
+    fun `on a short screen the maximum never drops below the minimum`() {
+        val limit = postScanPreviewHeightLimit(
+            availableHeight = 300.dp,
+            formHeight = 0.dp,
+            minimumPreviewHeight = minimum
+        )
+
+        assertEquals(minimum, limit)
     }
 
     @Test
     fun `non-positive available height falls back to the minimum`() {
-        val height = postScanPreviewHeight(
-            availableContentHeight = 0.dp,
+        val limit = postScanPreviewHeightLimit(
+            availableHeight = 0.dp,
+            formHeight = 200.dp,
             minimumPreviewHeight = minimum
         )
 
-        assertEquals(minimum, height)
+        assertEquals(minimum, limit)
     }
 }

@@ -4,18 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -23,19 +17,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfoActions
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSummary
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewSurface
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewLayout
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewLayoutSlots
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSummary
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SmartReviewStrip
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanBottomBarHeight
-import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPreviewHeight
 
 /**
  * The scrolling review body plus the Save bar — everything the user sees on the
@@ -54,73 +47,61 @@ internal fun PostScanReviewFormColumn(
     actions: PostScanReviewFormActions,
     smartStripFocusRequester: FocusRequester
 ) {
+    val palette = postScanPalette()
+    val focusManager = LocalFocusManager.current
     BeamAdaptiveContent { metrics ->
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            // Compute the preview from the height left for scrolling content once
-            // the Save bar has taken its share, so a large font scale makes
-            // content scroll instead of the preview crowding out Save.
-            val bottomBarHeight = postScanBottomBarHeight(metrics.adaptivePolicy)
-            val availableContentHeight = (maxHeight - bottomBarHeight).coerceAtLeast(0.dp)
-            val previewHeight = postScanPreviewHeight(
-                availableContentHeight = availableContentHeight,
-                minimumPreviewHeight = BeamUi.Preview.postScanHeight
-            )
-
-            PostScanReviewScrollColumn(
-                state = state,
-                actions = actions,
-                smartStripFocusRequester = smartStripFocusRequester,
-                previewHeight = previewHeight,
-                horizontalPadding = metrics.screenPaddingHorizontal,
-                // The bar floats over this column rather than sitting beside it,
-                // so the content reserves the bar's height itself. Without this
-                // the import line would hide underneath it again.
-                modifier = Modifier
-                    .fillMaxSize()
-                    .imePadding()
-                    .padding(bottom = bottomBarHeight)
-            )
-
-            PostScanSaveBar(
-                isNameValid = state.isNameValid,
-                isSaving = state.isSaving,
-                horizontalPadding = metrics.screenPaddingHorizontal,
-                bottomPadding = metrics.adaptivePolicy.bottomBarContentPadding,
-                onSave = actions.onSave,
-                onDiscard = actions.onDiscard,
-                // Deliberately no imePadding: while the name is being typed there
-                // is nothing to save, so the keyboard is allowed to cover the bar
-                // and give the metadata line the space back.
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
+        PostScanReviewLayout(
+            slots = PostScanReviewLayoutSlots(
+                // The preview's height is the layout's to give: it follows the
+                // measured form, so the ceiling here is left open.
+                preview = {
+                    PostScanPreviewSurface(
+                        preview = state.preview.state,
+                        callbacks = state.preview.callbacks,
+                        height = Dp.Unspecified
+                    )
+                },
+                form = {
+                    PostScanReviewFormSections(
+                        state = state,
+                        actions = actions,
+                        smartStripFocusRequester = smartStripFocusRequester
+                    )
+                },
+                actions = {
+                    PostScanSaveBar(
+                        isNameValid = state.isNameValid,
+                        isSaving = state.isSaving,
+                        horizontalPadding = metrics.screenPaddingHorizontal,
+                        bottomPadding = metrics.adaptivePolicy.bottomBarContentPadding,
+                        onSave = actions.onSave,
+                        onDiscard = actions.onDiscard
+                    )
+                }
+            ),
+            horizontalPadding = metrics.screenPaddingHorizontal,
+            bodyModifier = Modifier
+                .background(palette.bg)
+                // Tapping away from the name closes the keyboard. A gesture, not an
+                // action: no ripple, no role, nothing added to the semantics tree —
+                // the accessible way out is the field's own Done key.
+                .pointerInput(Unit) {
+                    detectTapGestures { focusManager.clearFocus() }
+                },
+            onActionsHeightChanged = actions.onActionsHeightChanged
+        )
     }
 }
 
-/** Everything the review scrolls through, in the order the reviewer reads it. */
+/** The form under the preview, in the order the reviewer reads it. */
 @Composable
-private fun PostScanReviewScrollColumn(
+private fun PostScanReviewFormSections(
     state: PostScanReviewFormState,
     actions: PostScanReviewFormActions,
-    smartStripFocusRequester: FocusRequester,
-    previewHeight: Dp,
-    horizontalPadding: Dp,
-    modifier: Modifier = Modifier
+    smartStripFocusRequester: FocusRequester
 ) {
-    val palette = postScanPalette()
-    val focusManager = LocalFocusManager.current
-    val document = state.document
     Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .background(palette.bg)
-            // Tapping away from the name closes the keyboard. A gesture, not an
-            // action: no ripple, no role, nothing added to the semantics tree —
-            // the accessible way out is the field's own Done key.
-            .pointerInput(Unit) {
-                detectTapGestures { focusManager.clearFocus() }
-            }
-            .padding(horizontal = horizontalPadding, vertical = BeamUi.space8),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {
         // Order and presence are decided by postScanReviewSections, not here,
@@ -128,15 +109,9 @@ private fun PostScanReviewScrollColumn(
         // rather than a comment on an if/else.
         postScanReviewSections(
             stripRole = state.stripRole,
-            isImported = document.sourceType == SOURCE_TYPE_IMPORT
+            isImported = state.document.sourceType == SOURCE_TYPE_IMPORT
         ).forEach { section ->
             when (section) {
-                PostScanReviewSection.Preview -> PostScanPreviewSurface(
-                    preview = state.preview.state,
-                    callbacks = state.preview.callbacks,
-                    height = previewHeight
-                )
-
                 PostScanReviewSection.Values -> PostScanReviewSummary(
                     info = state.info,
                     actions = PostScanDocumentInfoActions(

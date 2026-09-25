@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
@@ -25,14 +26,19 @@ internal data class PostScanReviewFormActions(
     val onNameChange: (String) -> Unit,
     val onFolderClick: () -> Unit,
     val onSave: () -> Unit,
-    val onDiscard: () -> Unit
+    val onDiscard: () -> Unit,
+    /** The measured height of the Save / Discard slot, for the snackbar above it. */
+    val onActionsHeightChanged: (Dp) -> Unit
 )
 
-/** One block of the review body, in the order the reviewer reads it. */
-internal enum class PostScanReviewSection { Preview, Values, SmartReview, ImportNotice }
+/**
+ * One block of the review form, in the order the reviewer reads it. The preview
+ * above them is a slot of its own, because its height follows theirs.
+ */
+internal enum class PostScanReviewSection { Values, SmartReview, ImportNotice }
 
 /**
- * What the review body shows, in order.
+ * What the review form under the preview shows, in order.
  *
  * [PostScanReviewSection.Values] — the name and folder Save will commit — is
  * unconditional. A pending Smart proposal used to take its place, which left the
@@ -45,7 +51,6 @@ internal fun postScanReviewSections(
     stripRole: PostScanSmartStripRole,
     isImported: Boolean
 ): List<PostScanReviewSection> = buildList {
-    add(PostScanReviewSection.Preview)
     add(PostScanReviewSection.Values)
     if (stripRole == PostScanSmartStripRole.Smart) add(PostScanReviewSection.SmartReview)
     if (isImported) add(PostScanReviewSection.ImportNotice)

@@ -1,7 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -12,12 +10,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 
 /**
@@ -54,26 +51,16 @@ internal fun PostScanReviewTopBar(
 
 /**
  * The sticky Save bar is scaffold content, not `bottomBar`, so the Scaffold
- * cannot offset the snackbar for it. Reserve the bar's height here so a message
- * never covers Save / Discard or the trust line above them.
+ * cannot offset the snackbar for it. [bottomReserve] is the bar's measured
+ * height, so a message never covers Save / Discard.
  */
 @Composable
 internal fun PostScanReviewSnackbarHost(
     hostState: SnackbarHostState,
-    reserveBottomBar: Boolean
+    bottomReserve: Dp
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val policy = BeamUi.adaptivePolicyFor(
-            width = maxWidth,
-            fontScale = LocalDensity.current.fontScale
-        )
-        BeamSnackbarHost(
-            hostState = hostState,
-            modifier = if (reserveBottomBar) {
-                Modifier.padding(bottom = postScanBottomBarHeight(policy))
-            } else {
-                Modifier
-            }
-        )
-    }
+    BeamSnackbarHost(
+        hostState = hostState,
+        modifier = Modifier.padding(bottom = bottomReserve)
+    )
 }
