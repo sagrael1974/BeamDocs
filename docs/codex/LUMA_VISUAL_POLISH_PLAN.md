@@ -1,0 +1,166 @@
+# BeamDocs — plan dopracowania UI po porównaniu z Luma
+
+Data: 2026-09-25. Status: plan przygotowany; implementacja i QA niewykonane.
+Zakres zlecenia: przygotowanie planu pięciu sugestii z porównania screenów.
+Plan nie zmienia obowiązującego kontraktu UI ani nie oznacza akceptacji wariantów.
+
+## Cel i kontekst
+
+Odciążyć wizualnie Start: mocny nagłówek sekcji, spokojniejsze tytuły dokumentów
+i akcje pomocnicze, jedno wyraźne CTA Skanuj. Zachować czytelność oraz wspólny
+język wszystkich list dokumentów. Luma jest odniesieniem dla hierarchii,
+nie wzorem do kopiowania kontrastu, funkcji czy kolorowych miniatur.
+
+Podstawa: cztery screenshoty dostarczone przez Rafaela (Luma i BeamDocs,
+jasny/ciemny motyw), AI_LESSONS, Project Memory, UI System, playbook analizy,
+TASK_ROUTING, ACCEPTANCE_CRITERIA, COMMANDS i wskazane niżej komponenty.
+Aktualną bazą są wiersze bez kart i stały shell z decyzji 2026-09-24.
+Historyczny mockup v3 nie jest celem tego zadania.
+
+## Granice
+
+- Zachować miniatury 80dp, obecne odstępy, separatory, menu dokumentów,
+  oznaczenia przypomnień/podpisanych kopii, logo i zielone Skanuj.
+- Zachować callbacki, pozycje akcji, obszary dotykowe co najmniej 48dp,
+  etykiety TalkBack, stany disabled/selected i adaptację dużego tekstu.
+- Bez zmian tras, scan/import/save, OCR, Smart, przypomnień, danych,
+  prywatności, Pro, kluczy lokalizacji i semantyki sortowania/grupowania.
+- Nie zmieniać globalnego Material titleMedium lub buttonLabel tylko po to,
+  by poprawić pojedynczą rolę. Rozszerzać właściciela komponentu/tokena.
+- Przed implementacją przeczytać Development Rules i sprawdzić rozmiary
+  dotykanych plików/funkcji oraz konsumentów. BeamSectionHeader ma już
+  rozbudowane API: nie dopisywać kolejnych parametrów ponad limit; potrzebne
+  uporządkowanie API wykonać w tym samym etapie, bez zmiany domyślnych stylów
+  innych konsumentów. Bez nowych wyjątków architektonicznych.
+- Screenshotów prywatnych dokumentów nie kopiować do repo ani zewnętrznych
+  usług. Powtarzalne QA wykonać na syntetycznej bibliotece.
+
+## Etapy
+
+### 0. Punkt odniesienia — przed zmianami
+
+- Przygotować syntetyczny zestaw: krótkie/długie tytuły, folder/brak folderu,
+  1/wiele stron, ulubiony, podpisana kopia, termin dziś/zaległy, grupy
+  Dzisiaj/Wczoraj/starszy rok oraz lista bez daty dokumentu.
+- Zapisać lokalne porównanie Startu w obu motywach, przy tym samym przewinięciu,
+  rozmiarze okna, języku i skali fontu. Odnotować commit i ustawienia telefonu.
+- Zmierzyć kontrast tokenów zamiast oceniać go wyłącznie ze skompresowanego JPEG.
+- Wynik: baza do zestawienia przed/po. Brak screenshotów oznacza brak wizualnej
+  weryfikacji, nawet jeśli kompilacja przechodzi.
+
+### 1. Lżejsze tytuły dokumentów — priorytet wysoki
+
+- W `BeamDocumentListType.cardTitle` porównać aktualne SemiBold 600 z Medium 500.
+  Zachować 16/22sp, kolor, font, odstępy i adaptacyjny limit linii; dwie linie
+  dotyczą standardowego tekstu, istniejące wyjątki large-font pozostają.
+- Właściciel: `core/ui/.../theme/Type.kt`. `BeamUi.kt` i
+  `home/card/DocumentCardMeta.kt` są istniejącymi konsumentami do kontroli.
+- Zakres oddziaływania: Start, listy, Ulubione, folder/search i Przypomnienia.
+  Nie tworzyć odmiennego tytułu dokumentu tylko na Start.
+- Akceptacja: tytuł łatwo odróżnić od metadanych, nagłówek sekcji ma większą
+  wagę wizualną; brak nowych ucięć oraz pogorszenia czytelności w dark mode.
+- Weryfikacja: wspólny gate Kotlin, porównanie screenów i istniejące testy
+  DocumentCardTitleWrap/DocumentCardLargeText; kontrakty fontów, jeśli dotknięte.
+
+### 2. Spokojniejsze „Zobacz wszystkie” — priorytet wysoki
+
+- Kandydat: Medium 500 zamiast obecnego ciężaru etykiety; zachować rozmiar,
+  zielony kolor, chevron, hitbox i zasady pojawiania się akcji.
+- Pliki: `core/ui/.../components/BeamSectionHeader.kt`,
+  `feature/document/.../list/home/RecentDocumentsSection.kt`; ewentualny
+  semantyczny styl w `core/ui/.../theme/Type.kt`.
+- Ten sam styl musi zasilać pomiar szerokości i renderowanie akcji w układzie
+  poziomym oraz pionowym. Nie zmieniać globalnej typografii przycisków.
+- Sprawdzić konsumenta `FolderHubHeaders.kt`; zachować jego wygląd domyślny.
+- Akceptacja: nagłówek dominuje nad linkiem; link jest nadal czytelny i wygląda
+  na aktywny. Niemieckie teksty i duża czcionka nie powodują kolizji.
+- Weryfikacja: gate Kotlin, SectionHeaderTitleFitInstrumentedTest, QA PL/DE.
+
+### 3. Lżejsze tło Import/Szukaj — priorytet wysoki
+
+- Porównać obecny pasek z wariantem bez wspólnego tła kapsuły. Zachować
+  wymiary i rozmieszczenie obu IconButton, ripple/focus oraz stałą wysokość
+  nagłówka. Jeśli odkrywalność spadnie, porównać wariant z subtelnym tonalnym
+  tłem z istniejącej palety zamiast zmniejszać obszary dotyku.
+- Pliki: `feature/document/.../list/components/TopActionPill.kt` oraz
+  `.../list/home/HomeTopBar.kt`.
+- `DocumentsRootTopBars.kt` również używa TopActionPill. Wariant Startu
+  przekazać przez jawny styl prezentacji z dotychczasowym domyślnym wyglądem;
+  nie kopiować implementacji akcji ani zmieniać pozostałych nagłówków ukradkiem.
+- Akceptacja: logo i zawartość odzyskują pierwszeństwo, Import/Szukaj pozostają
+  łatwe do znalezienia; stan wyłączony i aktywna kropka nadal są rozróżnialne.
+- Weryfikacja: gate Kotlin, QA Start oraz smoke-check pozostałych konsumentów,
+  TalkBack, import/search, selekcja i wąskie okno/landscape.
+
+### 4. Hierarchia dat — po ocenie etapów 1–3
+
+- Dzisiaj/Wczoraj: istniejąca waga Medium i kolor tekstu głównego; starsze
+  daty oraz brak daty: obecny kolor pomocniczy. Zachować rozmiar i odstępy.
+- Właściciel: `feature/document/.../list/components/DocumentListGroupHeader.kt`.
+  Odczytać istniejące `DateAddedHeader.relativeDay` z `DocumentListItems.kt`.
+  Nie porównywać tłumaczonych napisów ani ponownie obliczać daty w rendererze.
+- Bez nowych etykiet dni tygodnia, formatów, sticky headers i kluczy tekstowych.
+- Akceptacja: bieżące grupy są łatwiejsze do znalezienia, starsze pozostają
+  czytelne; daty nie konkurują z nazwami dokumentów.
+- Weryfikacja: gate Kotlin, istniejące testy DocumentListItems, zrzuty wszystkich
+  typów nagłówków. Test nowej mapy prezentacji tylko jeśli powstanie logika.
+
+### 5. Neutralniejsze tło jasnego motywu — opcjonalne, na końcu
+
+- Obecny `BackgroundLight` to #F5F7FA. Porównać go z neutralną bielą #FFFFFF
+  jako kandydatem, a nie przesądzoną wartością produkcyjną.
+- Właściciel: `core/ui/.../theme/Color.kt`; sprawdzić mapowanie w Theme/BeamUi
+  oraz istniejące dokumenty tokenów `docs/design.md` i `docs/design.html`.
+- To zmiana całego jasnego motywu. Nie dodawać lokalnego białego tła Startu
+  ani nie kompensować kontrastu przypadkowymi kolorami w poszczególnych ekranach.
+- Akceptacja: białe PDF-y mają czytelną granicę, zaznaczenia i powierzchnie nadal
+  są rozróżnialne. Tekst zwykły >=4.5:1, duży >=3:1; wymagające rozróżnienia
+  kontrolki i stany >=3:1. Brak zmian dark mode.
+- Weryfikacja: gate Kotlin, pomiar kontrastu oraz jasne Start, Foldery,
+  Ulubione, Ustawienia, Detail, PostScan, wyszukiwanie, sheet/dialog i selekcja.
+  Jeśli całość traci hierarchię, pozostawić dotychczasowe tło.
+
+## Weryfikacja i zamknięcie każdego etapu
+
+Ścieżki skrócone powyżej odnoszą się do pakietu
+`src/main/java/com/rafaelpaula/beamdocs/` w podanym module. Przed zmianą
+odszukać wszystkie użycia zmienianego symbolu przez `rg`.
+
+Każdy etap z Android code kończyć pełnym gate, nie samą kompilacją:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin
+git diff --check
+```
+
+Celowane testy ekranowe etapu 1 i 2 (podłączony testowy telefon/emulator):
+
+```powershell
+.\gradlew.bat :feature:document:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.rafaelpaula.beamdocs.documents.ui.list.DocumentCardTitleWrapInstrumentedTest,com.rafaelpaula.beamdocs.documents.ui.list.DocumentCardLargeTextInstrumentedTest,com.rafaelpaula.beamdocs.documents.ui.list.home.SectionHeaderTitleFitInstrumentedTest" --console=plain
+```
+
+- Macierz dotkniętych ekranów: PL/DE, light/dark, font 100/150/200%, wąski
+  portrait i landscape/rail; zaznaczenie, pusta i zapełniona lista.
+- Screeny przed/po w tym samym stanie. Osobno zapisać wynik automatyczny,
+  wizualny i akceptację Rafaela; nie oznaczać QA jako zaliczonego po compile.
+- Po wyborze wariantu promować konkretną decyzję do `BeamDocs_UI_System.md`;
+  tokeny synchronizować z `docs/design.md` i `docs/design.html`, jeśli zmienione.
+  Project Memory aktualizować tylko dla istotnej decyzji przekrojowej.
+- Każdy zweryfikowany etap to osobny commit na `codex/*`; powrót przez revert
+  jego commita. Bez zmian danych i migracji. Zaproponować PR, nie scalać main.
+- Nie dodawać testów kopiujących wartości stylistyczne. Zachować sensowne
+  kontrakty, przetestować zmienioną logikę i oprzeć ocenę wyglądu na device QA.
+
+## Kolejność i status
+
+0 → 1 → 2 → 3 → ocena wspólnego efektu → 4 → opcjonalnie 5.
+Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
+
+| Etap | Implementacja | Automatyczne sprawdzenie | Device QA / wybór |
+| --- | --- | --- | --- |
+| 0 — baza | niewykonana | nie dotyczy | niewykonane |
+| 1 — tytuły | niewykonana | niewykonane | niewykonane |
+| 2 — link sekcji | niewykonana | niewykonane | niewykonane |
+| 3 — akcje nagłówka | niewykonana | niewykonane | niewykonane |
+| 4 — daty | niewykonana | niewykonane | niewykonane |
+| 5 — jasne tło | opcjonalna | niewykonane | niewykonane |
