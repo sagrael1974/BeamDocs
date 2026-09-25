@@ -32,6 +32,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
 import com.rafaelpaula.beamdocs.documents.ui.list.components.TopActionPill
 import com.rafaelpaula.beamdocs.documents.ui.list.components.TopActionPillAction
+import com.rafaelpaula.beamdocs.documents.ui.list.components.TopActionPillPresentation
 
 /**
  * The Start header: one opaque bar under the status bar, outside the list, so the wordmark, its
@@ -85,7 +86,10 @@ internal fun HomeTopBar(
                             )
                         }
                     } else {
-                        TopActionPill(actions = homeHeaderActions(importAction, onSearchClick))
+                        TopActionPill(
+                            actions = homeHeaderActions(importAction, onSearchClick),
+                            presentation = TopActionPillPresentation.Bare
+                        )
                     }
                 }
             }

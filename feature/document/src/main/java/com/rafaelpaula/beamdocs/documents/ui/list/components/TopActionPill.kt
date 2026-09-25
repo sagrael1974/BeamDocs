@@ -42,20 +42,31 @@ internal data class TopActionPillAction(
     val onClick: () -> Unit
 )
 
+/**
+ * [Pill] groups the actions on a shared tonal capsule. [Bare] drops the capsule and keeps the
+ * same padding, so the buttons sit where they would on the pill and keep their 48 dp targets.
+ */
+internal enum class TopActionPillPresentation { Pill, Bare }
+
 @Composable
 internal fun TopActionPill(
-    actions: List<TopActionPillAction>
+    actions: List<TopActionPillAction>,
+    presentation: TopActionPillPresentation = TopActionPillPresentation.Pill
 ) {
     if (actions.isEmpty()) return
 
     val palette = BeamColors.current
     val iconColor = palette.textSub
     val disabledIconColor = iconColor.copy(alpha = BeamStateAlpha.DisabledContent)
-    Row(
-        modifier = Modifier
+    val capsule = if (presentation == TopActionPillPresentation.Pill) {
+        Modifier
             .clip(RoundedCornerShape(BeamRadius.pill))
             .background(if (palette.isDark) palette.surfaceMuted else palette.surfaceHigh)
-            .padding(horizontal = BeamUi.space4, vertical = 2.dp),
+    } else {
+        Modifier
+    }
+    Row(
+        modifier = capsule.padding(horizontal = BeamUi.space4, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         actions.forEach { action ->

@@ -1,6 +1,6 @@
 # BeamDocs — plan dopracowania UI po porównaniu z Luma
 
-Data: 2026-09-25. Status: etapy 0–2 wykonane; etapy 3–5 niewykonane.
+Data: 2026-09-25. Status: etapy 0–2 wykonane, etap 3 czeka na ocenę; etapy 4–5 niewykonane.
 Zakres zlecenia: przygotowanie planu pięciu sugestii z porównania screenów.
 Plan nie zmienia obowiązującego kontraktu UI ani nie oznacza akceptacji wariantów.
 
@@ -166,6 +166,21 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
 - Weryfikacja: gate Kotlin, QA Start oraz smoke-check pozostałych konsumentów,
   TalkBack, import/search, selekcja i wąskie okno/landscape.
 
+#### Wynik etapu 3 (2026-09-25)
+
+- `TopActionPill` dostał jawne `presentation: TopActionPillPresentation`
+  (`Pill` domyślnie, `Bare` bez kapsuły). `Bare` zachowuje padding 4/2 dp, więc
+  oba IconButton 48 dp, ripple, kolory ikon, stan wyłączony i kropka aktywności
+  zostają bez zmian. Tylko `HomeTopBar` przekazuje `Bare`; `DocumentsRootTopBars`
+  (Dokumenty, Foldery, Ulubione) zostaje przy pigułce.
+- Weryfikacja: `codex_check -Mode kotlin` zielony. Zrzuty po:
+  `qa/luma-baseline/stage3-bare-actions/`, arkusz `qa/luma-baseline/stage3_sheet.png`.
+  Różnica pikseli względem etapu 2 obejmuje wyłącznie obszar kapsuły; ikony nie
+  zmieniły położenia w PL/DE, jasnym/ciemnym, 100/200%.
+- Niesprawdzone sondą: stan wyłączonego importu, TalkBack, landscape/rail i
+  selekcja (selekcja zastępuje akcje przyciskiem Zamknij, bez zmian w kodzie).
+- Czeka na ocenę Rafaela; wariant tonalny tylko, jeśli odkrywalność spadnie.
+
 ### 4. Hierarchia dat — po ocenie etapów 1–3
 
 - Dzisiaj/Wczoraj: istniejąca waga Medium i kolor tekstu głównego; starsze
@@ -235,6 +250,6 @@ Etapy 1–3 stanowią podstawowy pakiet; 4 i 5 można odrzucić niezależnie.
 | 0 — baza | wykonana (sonda na `probe/*`) | nie dotyczy | 36 zrzutów bazy; bez shellu i landscape |
 | 1 — tytuły | Medium 500 w `BeamDocumentListType.cardTitle` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
 | 2 — link sekcji | Medium 500 przez `BeamSectionActionPresentation.Link` | gate kotlin, 5/5 testów ekranowych | zaakceptowane przez Rafaela 2026-09-25 |
-| 3 — akcje nagłówka | niewykonana | niewykonane | niewykonane |
+| 3 — akcje nagłówka | `TopActionPillPresentation.Bare` na Starcie | gate kotlin | zrzuty gotowe, czeka na ocenę |
 | 4 — daty | niewykonana | niewykonane | niewykonane |
 | 5 — jasne tło | opcjonalna | niewykonane | niewykonane |
