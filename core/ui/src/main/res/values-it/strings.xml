@@ -11,6 +11,7 @@
     <string name="detail_action_open_externally">Apri esternamente</string>
     <string name="pdf_viewer_rotate_view">Ruota vista</string>
     <string name="pdf_viewer_page_indicator">%1$d di %2$d</string>
+    <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>
     <string name="pdf_viewer_page_indicator_a11y">Pagina %1$d di %2$d</string>
     <string name="pdf_viewer_error">Impossibile aprire questo PDF.</string>
     <string name="pdf_preview_error_open_failed">BeamDocs non è riuscito a mostrare l\'anteprima. Prova ad aprire il PDF dal menu.</string>
@@ -317,6 +318,8 @@
     <string name="smart_apply">Applica</string>
     <string name="smart_ignore">Ignora</string>
     <string name="smart_reject_suggestion">Rifiuta il suggerimento</string>
+    <string name="smart_sheet_close">Chiudi</string>
+    <string name="smart_sheet_close_hint">Chiudendo, il suggerimento resta da controllare.</string>
     <string name="smart_edit_title">Modifica suggerimento</string>
     <string name="smart_edit_context">BeamDocs ha riconosciuto localmente il nome e la cartella.</string>
     <string name="smart_postscan_sheet_body">BeamDocs ha riconosciuto il nome e la cartella in locale.</string>

@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageIndicatorFormat
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
@@ -64,7 +65,8 @@ internal fun PostScanPreviewSurface(
             config = PdfWorkspaceConfig(
                 pageLayout = PdfWorkspacePageLayout.Horizontal,
                 pagingEnabled = interactive,
-                zoomEnabled = interactive
+                zoomEnabled = interactive,
+                pageIndicatorFormat = PdfViewerPageIndicatorFormat.Compact
             )
         )
     }
