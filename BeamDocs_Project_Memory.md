@@ -126,6 +126,16 @@ Current product decisions:
   button wired to the existing ML Kit scan start path, not a route or tab. The
   anchored import menu is part of that Scan action; the import coach mark
   remains a later shell slice.
+- **2026-09-25 PostScan intuitive review (accepted target, pending
+  implementation):** PostScan always shows the values Save commits - the name
+  draft and the selected folder or `Brak folderu`, never a proposed folder in
+  that row - and a separate Smart card below them with the suggested name and
+  folder and one `Sprawdź`. The preview gives the form its room: its height is
+  `clamp(A - F, 252dp, max(252dp, 70% A))` from the measured form and measured
+  Save/Discard slot, animated over 220 ms, whole page always visible. Smart
+  rules, save, folder creation and discard confirmation are unchanged.
+  Contract: UI System PostScanReview and App Flow PostScanReview; plan
+  `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md`.
 - **2026-09-24 navigation rail in landscape (fixed shell stage 6):** in a
   wide window of compact height (`isWideCompactHeightWindow`, shared with
   Detail's side dock) the four tabs stand in a start-edge rail headed by Scan

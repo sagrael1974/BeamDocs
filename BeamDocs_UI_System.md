@@ -1217,9 +1217,58 @@ PostScanReview:
 - OCR status must never block preview, share, print, discard or save.
 - A safe Smart name uses a compact banner with one textual `Sprawdź` action and
   replaces the name/folder rows until reviewed. It is not an apply CTA.
+  *Superseded by the 2026-09-25 entry below; the code already stopped hiding
+  the rows before that entry (`postScanReviewSections`).*
 - The review sheet is the only place to confirm, edit or reject a Smart name or
   choose an optional folder. At 150% and 200% font scale its actions wrap or
   stack; no label may be clipped.
+- **Supersedes, 2026-09-25 (PostScan intuitive review, accepted target,
+  pending implementation):** plan `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md`,
+  slices 1-4. Current BeamDocs colours, type, components and tokens stay; the
+  change is layout behaviour.
+  - Order: preview, then the values Save commits (name, folder), then the
+    optional Smart card, then the import note. The values are never hidden or
+    replaced by a proposal.
+  - The Save/Discard actions own their own layout slot at the bottom; content
+    ends above them with no double bottom padding. Their height is measured,
+    not estimated, and the same measurement positions the snackbar. The
+    row/stack rule stays `beamLabelledBarLayoutFor` and is not copied.
+  - Preview height limit: `A` is the height above the actions, `F` the measured
+    form with its spacing (independent of the animated preview height). Limit =
+    `clamp(A - F, BeamUi.Preview.postScanHeight, max(postScanHeight, 70% A))`.
+    When the minimum preview plus the form exceeds `A`, everything above the
+    actions scrolls; text and touch targets never shrink. The tray still hugs
+    the page aspect, so a landscape page leaves no forced empty band. Height
+    follows the form's content only; there is no scroll-driven collapse.
+  - The page is always whole in fit mode: no crop, stretch or clipped corners.
+    It scales proportionally, stays centred and keeps the full width.
+  - A limit change animates over 220 ms with `BeamMotion.easingStandard`, no
+    spring. The first layout appears at its final height. The top edge stays
+    put; the bottom edge moves and the form follows. Viewer identity, page and
+    bitmap cache survive; no reopen and no per-frame render. Manual zoom is not
+    reset.
+  - The change is deferred while the name has focus, the keyboard is open, the
+    PDF is being touched, an overlay is open or the form is scrolled past its
+    start; only the latest target is applied afterwards. Orientation or window
+    size changes and disabled system animations apply the height instantly.
+  - The Smart card shows `Sugerowana nazwa` (up to two lines) and, when present,
+    `Sugerowany folder`, with one `Sprawdź` action opening the review sheet.
+    The whole card is one touch target and one accessibility node with the
+    Button role; its description carries the full values. At large font scale
+    the action moves under the content and is never ellipsized. Analysis and
+    privacy-withheld states keep their existing message and never show empty
+    proposal fields.
+  - The review sheet is one scrolling area (header, name field, folder options,
+    actions); the folder list is no longer a separate nested scroll. Actions:
+    filled `Zastosuj`, outlined `Odrzuć sugestię`, neutral text `Zamknij` with
+    the note that closing keeps the suggestion for later. Actions are at least
+    48dp, grow with text and are never ellipsized. The sheet stays on the
+    shared `BeamBottomSheet` surface.
+  - The screen and sheet share one local name field: label above, `BeamRadius.lg`,
+    existing colours, border and type, multi-line; IME Done only closes the
+    keyboard.
+  - The PostScan page counter reads `1 / N` with the full TalkBack description,
+    as an opt-in of the shared viewer; Detail keeps its current counter.
 
 Document Detail:
 
