@@ -1,6 +1,19 @@
 # BeamDocs UI System
 
-## 2026-09-25 Today and Yesterday headings in the primary text colour (Luma polish stage 4)
+## 2026-09-25 header action icons 24 dp in the primary text colour
+
+Rafael chose variant C from a Compose render of three variants on A065
+(20 dp `textSub`, 24 dp `textSub`, 24 dp `textPrimary`), after comparing
+Luma's top-right icons; open to revisit after use.
+
+- `TopActionPill` icons (Start Import/Search, Folders Search/filter,
+  Favorites Search) are `BeamUi.iconLg` (24 dp) in `textPrimary`, so the
+  24-grid icons draw their full 1.8 stroke. Disabled keeps
+  `BeamStateAlpha.DisabledContent`; 48 dp targets and positions are unchanged.
+- Known trade-off: in light mode the icons are darker than the wordmark.
+- Supersedes the `textSub` tint noted in the capsule-free entry below; the icon
+  set's stroke width is unchanged everywhere else.
+
 
 Rafael accepted after a before/after Compose render on A065
 (`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`, stage 4).
@@ -20,7 +33,7 @@ tonal capsule (`surfaceHigh` light / `surfaceMuted` dark) behind header actions.
 - Start (Import, Search), Folders (Search, filter) and Favorites (Search)
   draw their icon actions directly on the header background. `TopActionPill`
   keeps its 4/2 dp padding, so button positions, 48 dp targets, `textSub`
-  tint, disabled alpha and the filter's active dot are unchanged.
+  tint (superseded the same day: 24 dp `textPrimary`, see top), disabled alpha and the filter's active dot are unchanged.
 - Open: 200% font on the full shell, touch and TalkBack on a device; the
   Compose probe covers only the rendered header.
 

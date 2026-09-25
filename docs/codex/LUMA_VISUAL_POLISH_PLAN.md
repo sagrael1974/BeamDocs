@@ -217,6 +217,15 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
   (Start i Ulubione); lista po dacie dokumentu i koniec Startu bez zmian.
 - Rafael zaakceptował 2026-09-25; decyzja zapisana w `BeamDocs_UI_System.md`.
 
+#### Ikony akcji nagłówka (2026-09-25, po QA)
+
+- Po porównaniu z Lumą Rafael wybrał wariant C z trzech renderów
+  (`qa/luma-baseline/icons_sheet.png`, `icons_zoom.png`): ikony `TopActionPill`
+  24 dp w `textPrimary` zamiast 20 dp w `textSub`. Kompromis: w jasnym motywie
+  ikony są ciemniejsze niż logo; do ponownej oceny po czasie.
+- Weryfikacja: `codex_check -Mode kotlin` i `-Mode ui` zielone; zmiana po
+  device QA etapów 1–4, więc sama nie ma jeszcze QA na urządzeniu.
+
 #### Device QA etapów 1–4 (2026-09-25)
 
 - Build debug z PR #121 na A065 (font 1.0): Rafael zgłosił QA jako zaliczone.

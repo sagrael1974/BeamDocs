@@ -53,7 +53,8 @@ internal fun TopActionPill(
     if (actions.isEmpty()) return
 
     val palette = BeamColors.current
-    val iconColor = palette.textSub
+    // 24 dp in the primary text colour (2026-09-25): the full 1.8 stroke of the 24-grid icons.
+    val iconColor = palette.textPrimary
     val disabledIconColor = iconColor.copy(alpha = BeamStateAlpha.DisabledContent)
     Row(
         modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = 2.dp),
@@ -75,7 +76,7 @@ internal fun TopActionPill(
                         imageVector = action.icon,
                         contentDescription = action.contentDescription,
                         tint = if (action.enabled) iconColor else disabledIconColor,
-                        modifier = Modifier.size(BeamUi.iconMd)
+                        modifier = Modifier.size(BeamUi.iconLg)
                     )
                     if (action.showActiveDot) {
                         Box(
