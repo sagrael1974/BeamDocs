@@ -88,6 +88,7 @@ internal fun PostScanReviewFormColumn(
                 .pointerInput(Unit) {
                     detectTapGestures { focusManager.clearFocus() }
                 },
+            isOverlayOpen = state.isOverlayOpen,
             onActionsHeightChanged = actions.onActionsHeightChanged
         )
     }

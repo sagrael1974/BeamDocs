@@ -2,21 +2,30 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /** What the post-scan review body is built from; see [PostScanReviewLayout]. */
@@ -43,6 +52,11 @@ private enum class PostScanReviewSlot { Actions, Body }
  * The keyboard may cover the actions — while the name is being typed there is
  * nothing to save — so only the part of it above them shrinks the body. The
  * preview's ceiling ignores the keyboard, so typing never resizes the page.
+ *
+ * When the form grows or shrinks, the preview follows over
+ * [POST_SCAN_PREVIEW_RESIZE_MILLIS] — but never under the reader: not while
+ * anything in the form has focus, the keyboard is up, a finger is on the page,
+ * the body is scrolled or [isOverlayOpen]. See [PostScanPreviewHeight].
  */
 @Composable
 internal fun PostScanReviewLayout(
@@ -50,6 +64,7 @@ internal fun PostScanReviewLayout(
     horizontalPadding: Dp,
     modifier: Modifier = Modifier,
     bodyModifier: Modifier = Modifier,
+    isOverlayOpen: Boolean = false,
     onActionsHeightChanged: (Dp) -> Unit = {}
 ) {
     val density = LocalDensity.current
@@ -75,6 +90,7 @@ internal fun PostScanReviewLayout(
                 availableHeight = bodyAvailable,
                 actionsHeight = actionsHeightDp,
                 horizontalPadding = horizontalPadding,
+                isOverlayOpen = isOverlayOpen,
                 modifier = bodyModifier
             )
         }.map { it.measure(Constraints.fixed(width, bodyHeight)) }
@@ -91,16 +107,35 @@ private fun PostScanReviewBody(
     availableHeight: Dp,
     actionsHeight: Dp,
     horizontalPadding: Dp,
+    isOverlayOpen: Boolean,
     modifier: Modifier
 ) {
+    val scrollState = rememberScrollState()
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val overlayOpen by rememberUpdatedState(isOverlayOpen)
+    var formHasFocus by remember { mutableStateOf(false) }
+    var isTouchingPreview by remember { mutableStateOf(false) }
+    val previewHeight = rememberPostScanPreviewHeight(
+        isHeld = {
+            formHasFocus || ime.getBottom(density) > 0 || isTouchingPreview ||
+                scrollState.value > 0 || overlayOpen
+        }
+    )
+    val preview = @Composable {
+        Box(modifier = Modifier.observePreviewTouch { isTouchingPreview = it }) {
+            slots.preview()
+        }
+    }
     Layout(
-        contents = listOf(slots.preview, slots.form),
+        contents = listOf(preview, slots.form),
         modifier = Modifier
             .fillMaxSize()
+            .onFocusChanged { formHasFocus = it.hasFocus }
             // The keyboard rises from the screen edge, over the actions first.
             .consumeWindowInsets(PaddingValues(bottom = actionsHeight))
             .imePadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .then(modifier)
             .padding(horizontal = horizontalPadding, vertical = PostScanBodyVerticalPadding)
     ) { (previewMeasurables, formMeasurables), constraints ->
@@ -109,11 +144,14 @@ private fun PostScanReviewBody(
         val formHeight = formPlaceables.sumOf { it.height }
         val gap = PostScanPreviewFormGap.roundToPx()
         val formBlock = formHeight + gap + (PostScanBodyVerticalPadding * 2).roundToPx()
-        val previewLimit = postScanPreviewHeightLimit(
-            availableHeight = availableHeight,
-            formHeight = formBlock.toDp(),
-            minimumPreviewHeight = BeamUi.Preview.postScanHeight
-        ).roundToPx()
+        val previewLimit = previewHeight.limitFor(
+            targetPx = postScanPreviewHeightLimit(
+                availableHeight = availableHeight,
+                formHeight = formBlock.toDp(),
+                minimumPreviewHeight = BeamUi.Preview.postScanHeight
+            ).roundToPx(),
+            window = IntSize(constraints.maxWidth, availableHeight.roundToPx())
+        )
         val previewPlaceables = previewMeasurables.map {
             it.measure(content.copy(maxHeight = previewLimit))
         }

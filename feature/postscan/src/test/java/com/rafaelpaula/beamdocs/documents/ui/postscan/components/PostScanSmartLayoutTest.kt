@@ -66,4 +66,36 @@ class PostScanSmartLayoutTest {
 
         assertEquals(minimum, limit)
     }
+
+    @Test
+    fun `a new window is laid out at once, even mid-gesture`() {
+        assertEquals(
+            PostScanPreviewResize.Snap,
+            postScanPreviewResize(isNewWindow = true, isHeld = true, isReducedMotion = false)
+        )
+    }
+
+    @Test
+    fun `a held review keeps the preview where it is`() {
+        assertEquals(
+            PostScanPreviewResize.Defer,
+            postScanPreviewResize(isNewWindow = false, isHeld = true, isReducedMotion = false)
+        )
+        assertEquals(
+            PostScanPreviewResize.Defer,
+            postScanPreviewResize(isNewWindow = false, isHeld = true, isReducedMotion = true)
+        )
+    }
+
+    @Test
+    fun `a free review animates unless animations are off`() {
+        assertEquals(
+            PostScanPreviewResize.Animate,
+            postScanPreviewResize(isNewWindow = false, isHeld = false, isReducedMotion = false)
+        )
+        assertEquals(
+            PostScanPreviewResize.Snap,
+            postScanPreviewResize(isNewWindow = false, isHeld = false, isReducedMotion = true)
+        )
+    }
 }

@@ -17,7 +17,9 @@ internal data class PostScanReviewFormState(
     val isNameValid: Boolean,
     val stripRole: PostScanSmartStripRole,
     /** Name and folder are the values the review saves. */
-    val info: PostScanDocumentInfo
+    val info: PostScanDocumentInfo,
+    /** A sheet or dialog is over the review; the preview keeps its height. */
+    val isOverlayOpen: Boolean
 )
 
 /** Every way out of the review body. */

@@ -73,6 +73,9 @@ internal class PostScanReviewOverlayStates(
     var showFolderPicker by folderPickerState
     var showCreateFolderDialog by createFolderDialogState
     var showSmartSuggestionSheet by smartSuggestionSheetState
+
+    val isAnyOpen: Boolean
+        get() = showFolderPicker || showCreateFolderDialog || showSmartSuggestionSheet
 }
 
 /**

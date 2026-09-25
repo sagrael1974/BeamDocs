@@ -32,3 +32,27 @@ internal fun postScanPreviewHeightLimit(
     val maximum = (available * POST_SCAN_PREVIEW_HEIGHT_FRACTION).coerceAtLeast(minimumPreviewHeight)
     return (available - formHeight).coerceIn(minimumPreviewHeight, maximum)
 }
+
+/** How long the preview takes to hand room to the form, or take it back. */
+internal const val POST_SCAN_PREVIEW_RESIZE_MILLIS = 220
+
+/** What the preview does when its ceiling moves. */
+internal enum class PostScanPreviewResize { Snap, Animate, Defer }
+
+/**
+ * A new window — the first layout, a rotation, a resized split screen — is a
+ * new page, so it is laid out at once: nothing on it was where the animation
+ * would start. On the same window, the preview never moves under the reader:
+ * while [isHeld] the latest ceiling waits, and older ones are not replayed.
+ * With animations switched off, the change is immediate.
+ */
+internal fun postScanPreviewResize(
+    isNewWindow: Boolean,
+    isHeld: Boolean,
+    isReducedMotion: Boolean
+): PostScanPreviewResize = when {
+    isNewWindow -> PostScanPreviewResize.Snap
+    isHeld -> PostScanPreviewResize.Defer
+    isReducedMotion -> PostScanPreviewResize.Snap
+    else -> PostScanPreviewResize.Animate
+}

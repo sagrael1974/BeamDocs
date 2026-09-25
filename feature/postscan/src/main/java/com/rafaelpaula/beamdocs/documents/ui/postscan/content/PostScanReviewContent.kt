@@ -128,7 +128,8 @@ private fun PostScanReviewForm(
                 name = draft.name,
                 selectedFolderName = folderPresentation.selectedFolderName,
                 proposedFolderName = folderPresentation.proposedFolderName
-            )
+            ),
+            isOverlayOpen = overlays.isAnyOpen || state.showDiscardDialog
         ),
         actions = PostScanReviewFormActions(
             onOpenSmartSheet = { overlays.showSmartSuggestionSheet = true },
