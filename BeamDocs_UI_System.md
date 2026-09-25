@@ -928,7 +928,8 @@ Start / Home:
 - Right-side Scan supports a layered discovery model for secondary add-document
   actions: empty Start exposes `Importuj PDF` as a secondary action, populated
   Start exposes icon-only `Importuj PDF` beside Search in one borderless tonal
-  top-action pill, contextual overflow may include `Importuj PDF` where a
+  top-action pill (empty Start shows neither Import nor Search in its header,
+  2026-09-25: there is nothing to search yet), contextual overflow may include `Importuj PDF` where a
   non-Home screen already has natural list actions, long-press/custom
   accessibility action opens the anchored menu, and a one-time coach mark after
   the first successful saved scan may teach the shortcut. Settings/help may

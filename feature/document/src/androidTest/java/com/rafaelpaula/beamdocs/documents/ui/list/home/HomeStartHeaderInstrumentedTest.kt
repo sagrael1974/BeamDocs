@@ -90,6 +90,15 @@ class HomeStartHeaderInstrumentedTest {
     }
 
     @Test
+    fun emptyStartHeaderOffersNeitherSearchNorImport() {
+        composeRule.setContent { StartScene(documents = emptyList()) }
+
+        composeRule.onNodeWithTag(DocumentListTestTags.TopBar).assertExists()
+        composeRule.onAllNodesWithContentDescription(searchLabel).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(importLabel).assertCountEquals(0)
+    }
+
+    @Test
     fun selectionCountAndClearStayInTheHeaderAfterScrolling() {
         var selectedIds by mutableStateOf(emptySet<Long>())
         composeRule.setContent { StartScene(documents = Documents, selectedIds = selectedIds) }
