@@ -15,7 +15,7 @@ Quality Pass).
 | 2 — nowa polityka nazw i ogólne nagłówki z numerem | otwarty |
 | 3 — centralna ochrona i ekstrakcja tytułów | otwarty |
 | 4 — pewność pól i rozstrzyganie kandydatów | otwarty |
-| 5 — jedna decyzja folderu i osiem języków | otwarty; najpierw rozstrzygnąć §Otwarte decyzje, pkt 1 |
+| 5 — jedna decyzja folderu i osiem języków | otwarty; zakres kategorii rozstrzygnięty (§Decyzje, pkt 1) |
 | 6 — pamięć korekt bez maskowania konfliktów | otwarty |
 | 7 — integracja i zgodność z zapisem | otwarty |
 | 8 — obrazowe QA i raport końcowy | otwarty |
@@ -302,7 +302,23 @@ maskuje niepewnego wystawcy.
 
 **Zakres**
 
-- Rozszerzyć aliasy wszystkich obsługiwanych kategorii na osiem języków.
+- Rozdzielić kwalifikację do sugerowania istniejącego folderu od kwalifikacji
+  do proponowania nowego. Dopasowanie istniejących folderów obejmuje 11 jawnie
+  wymienionych kategorii (`invoice`, `receipt`, `contract`, `tax`, `note`,
+  `medical`, `bank`, `insurance`, `official_letter`, `car`, `work`), z aliasami
+  w ośmiu językach. Propozycje nowych folderów obejmują wyłącznie `invoice`,
+  `receipt`, `contract`, `tax`, `note`, `medical`, `bank`. `OTHER` i nieznane
+  kategorie pozostają wyłączone. Niejednoznaczność blokuje wskazanie folderu
+  oraz propozycję duplikatu. Utworzenie folderu nadal wymaga potwierdzenia
+  użytkownika.
+- Samo dodanie aliasu nie może pośrednio zezwalać na propozycję nowego
+  folderu. Oba uprawnienia mają osobne testy, w tym: polisa z istniejącym
+  folderem „Ubezpieczenia” → `ExistingFolder`; polisa bez takiego folderu →
+  brak propozycji nowego folderu.
+- To świadome zawężenie zachowania: obecny `FolderSuggestionPolicy` dopuszcza
+  propozycję nowego folderu także dla `insurance`, `official_letter`, `car` i
+  `work`.
+- Rozszerzyć aliasy 11 kategorii na osiem języków.
 - Dopasowywać kluczem NFKC/lowercase/odstępy, zachowując diakrytykę. Dodatkowe
   warianty wyłącznie jawnie w słowniku.
 - Wprowadzić domenowy wynik: `ExistingFolder`, `ProposedCategory`, `Ambiguous`,
@@ -479,14 +495,11 @@ Znane luki pomiaru (do slice'u 1, bez zmiany w slice'ie 0):
 - Korpus nie ma `familyId` ani podziału tuning/holdout; warianty indeksowane są
   jednym szablonem na grupę i język, więc nie są niezależnymi dokumentami.
 
-## Otwarte decyzje
+## Decyzje
 
-1. **Aliasy folderów dla kategorii spoza listy formalnej (przed slice'em 5).**
-   Project Memory ogranicza automatyczne propozycje folderów do formalnych
-   kategorii o wysokiej pewności (`invoice`, `receipt`, `contract`, `tax`,
-   `note`, `medical`, `bank`). Slice 5 mówi o aliasach „wszystkich
-   obsługiwanych kategorii”. Do decyzji Rafaela: czy dopasowanie aliasem do
-   **istniejącego** folderu może obejmować kategorie spoza tej listy, czy
-   rozszerzamy tylko języki aliasów dla kategorii z listy. Do tego czasu
-   obowiązuje obecna lista; propozycja **nowego** folderu pozostaje ograniczona
-   do niej w obu wariantach.
+1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**
+   Project Memory wymieniało 7 kategorii, a `FolderSuggestionPolicy` dopuszcza
+   11 (dodatkowo `insurance`, `official_letter`, `car`, `work`, z aliasami).
+   Decyzja: istniejące foldery dla 11 kategorii, nowe foldery tylko dla 7
+   (szczegóły w slice'ie 5). Zapisane w Project Memory jako świadome zawężenie
+   produktu. Do slice'u 5 kod zachowuje obecne zachowanie dla 11 kategorii.

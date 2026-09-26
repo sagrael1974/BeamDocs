@@ -1560,6 +1560,20 @@ PostScanReview:
   no proposed folder (`folderId = null`), which the UI presents as Skrzynka.
   Category label helpers may still localize names, but they must not create
   automatic folder suggestions.
+- **Supersedes 2026-09-26 (OCR naming quality, Rafael):** the line above
+  listed 7 categories while `FolderSuggestionPolicy` admits 11 (also
+  `insurance`, `official_letter`, `car`, `work`, each with aliases). Two
+  separate permissions replace the single allowlist. *Suggest an existing
+  folder* (alias, category preference, correction memory): all 11 categories,
+  aliases in all 8 app languages. *Propose a new folder*: only `invoice`,
+  `receipt`, `contract`, `tax`, `note`, `medical`, `bank`. `OTHER` and unknown
+  categories get neither. Ambiguity blocks both a folder pick and a duplicate
+  proposal; creating a folder still needs the user's confirmation. Adding an
+  alias must never grant the new-folder permission. This is a deliberate
+  product narrowing: today's code can propose a new folder for the other four
+  categories and stops doing so. Both permissions get their own tests. Lands in
+  slice 5 of `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`; until then the
+  code keeps the 11-category behavior.
 - Pre-save header recognition is a lightweight PostScan helper, separate from
   full OCR. In the PendingScanSession path it starts against the staged PDF as
   soon as the session is `READY_FOR_REVIEW`/`FINALIZING`, in parallel with
