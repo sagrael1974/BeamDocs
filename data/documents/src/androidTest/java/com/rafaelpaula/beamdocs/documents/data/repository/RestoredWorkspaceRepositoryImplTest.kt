@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -386,7 +387,8 @@ class RestoredWorkspaceRepositoryImplTest {
             analysisConfidence: Float?,
             analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int
+            namingSuppressedFieldCount: Int,
+            suggestedNameBasis: SuggestedNameBasis?
         ): Unit = unsupported()
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
@@ -400,6 +402,7 @@ class RestoredWorkspaceRepositoryImplTest {
             analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
+            suggestedNameBasis: SuggestedNameBasis?,
             artifact: OcrArtifactWrite,
             derivedCache: OcrDerivedCacheWrite?
         ): Unit = unsupported()

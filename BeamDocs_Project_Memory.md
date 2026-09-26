@@ -264,7 +264,14 @@ Current product decisions:
   addresses the reader, a page counter and a receipt header are never a
   title or issuer; public bodies and companies are told from person names by
   whole words. Generic type labels keep PL/FR diacritics (`Opłaty
-  mieszkaniowe`, `Impôt`, `Médical`). PostScan/Detail integration: slice 7.
+  mieszkaniowe`, `Impôt`, `Médical`; ES/PT `Médico`). Slice 4d (2026-09-26)
+  qualifies a concrete title on its own: a document without type evidence
+  gets only a ranked title that heads the page, and the OCR result write keeps
+  that name with its origin in the new `documents.suggestedNameBasis` column
+  (migration 31 -> 32, NULL for older rows) while type, category, issuer,
+  confidence and fingerprint stay empty. PostScan and Detail show it for
+  review only (App Flow owns the rule). The type stays `OTHER` with the same
+  confidence. PostScan/Detail integration of the remaining rules: slice 7.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field

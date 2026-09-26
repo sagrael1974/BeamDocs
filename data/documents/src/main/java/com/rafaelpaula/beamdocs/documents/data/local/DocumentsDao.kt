@@ -132,7 +132,12 @@ interface DocumentsDao {
         return DocumentCreationResult.Committed(pendingDocument.id)
     }
 
-    @Query("UPDATE documents SET category = :category, suggestedName = :suggestedName WHERE id = :id")
+    /** Clearing the name clears its origin; keeping the name keeps the origin it was written with. */
+    @Query(
+        "UPDATE documents SET category = :category, suggestedName = :suggestedName, " +
+            "suggestedNameBasis = CASE WHEN :suggestedName IS NULL THEN NULL ELSE suggestedNameBasis END " +
+            "WHERE id = :id"
+    )
     suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)
 
     @Query("""
@@ -147,7 +152,8 @@ interface DocumentsDao {
             analysisConfidence = :analysisConfidence,
             analysisSignalFingerprint = :analysisSignalFingerprint,
             namingFinalPrivacyBand = :namingFinalPrivacyBand,
-            namingSuppressedFieldCount = :namingSuppressedFieldCount
+            namingSuppressedFieldCount = :namingSuppressedFieldCount,
+            suggestedNameBasis = :suggestedNameBasis
         WHERE id = :id
     """)
     suspend fun updateOcrSuccessWithAnalysis(
@@ -161,7 +167,8 @@ interface DocumentsDao {
         analysisConfidence: Float?,
         analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: String?,
-        namingSuppressedFieldCount: Int
+        namingSuppressedFieldCount: Int,
+        suggestedNameBasis: String?
     )
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -186,6 +193,7 @@ interface DocumentsDao {
         analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: String?,
         namingSuppressedFieldCount: Int,
+        suggestedNameBasis: String?,
         artifact: DocumentOcrArtifactEntity,
         derivedCache: DocumentOcrDerivedCacheEntity?
     ) {
@@ -200,7 +208,8 @@ interface DocumentsDao {
             analysisConfidence = analysisConfidence,
             analysisSignalFingerprint = analysisSignalFingerprint,
             namingFinalPrivacyBand = namingFinalPrivacyBand,
-            namingSuppressedFieldCount = namingSuppressedFieldCount
+            namingSuppressedFieldCount = namingSuppressedFieldCount,
+            suggestedNameBasis = suggestedNameBasis
         )
         upsertOcrArtifact(artifact)
         if (derivedCache != null) {

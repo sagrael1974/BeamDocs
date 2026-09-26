@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.StandaloneTitleSuggestion
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentDate
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -62,6 +63,8 @@ data class DocumentDetailUiModel(
     val category: String? = null,
     val categoryLabel: Int? = null,
     val suggestedName: String? = null,
+    /** [suggestedName] is a qualified title without a recognized type: manual review only (slice 4d). */
+    val isStandaloneTitleSuggestion: Boolean = false,
     val learnedTitleProposal: String? = null,
     val canAutoPrefillLearnedTitle: Boolean = false,
     val preferredFolderId: Long? = null,
@@ -134,6 +137,7 @@ fun DocumentItem.toDetailUiModel(
         category = safeCategory,
         categoryLabel = getCategoryLabel(safeCategory),
         suggestedName = suggestedName.takeIf { smartReady },
+        isStandaloneTitleSuggestion = StandaloneTitleSuggestion.isStoredOn(this),
         learnedTitleProposal = learnedTitleProposal.takeIf { smartReady },
         canAutoPrefillLearnedTitle = canAutoPrefillLearnedTitle && smartReady,
         preferredFolderId = preferredFolderId.takeIf { smartReady },

@@ -35,6 +35,12 @@ data class DocumentEntity(
     val analysisSignalFingerprint: String? = null,
     val namingFinalPrivacyBand: String? = null,
     val namingSuppressedFieldCount: Int = 0,
+    /**
+     * Which source the stored [suggestedName] came from (`SuggestedNameBasis.name`), written only
+     * by the OCR result write. Null for rows written before it existed, so they never qualify as a
+     * stand-alone title suggestion.
+     */
+    val suggestedNameBasis: String? = null,
     val isFavorite: Boolean = false,
     val isPending: Boolean = false,
     val pendingSessionId: String? = null,

@@ -316,6 +316,10 @@ Out of scope unless explicitly approved:
   institution only through a whole institution word or a German compound
   ending (`PrivacySafetyEvaluator`); a marker inside a word (`Agata`,
   `Barbara`) no longer lifts person-name protection.
+  Slice 4d (2026-09-26): `documents.suggestedNameBasis` stores only the closed
+  `SuggestedNameBasis` code of a stored Smart name, never document text; a
+  stand-alone title is stored only after the same privacy evaluation (HIGH
+  name and final band) and carries no issuer, type or confidence.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.

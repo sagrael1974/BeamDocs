@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.repository
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -91,7 +92,8 @@ interface DocumentsRepository {
         analysisConfidence: Float?,
         analysisSignalFingerprint: String? = null,
         namingFinalPrivacyBand: PrivacySafetyBand? = null,
-        namingSuppressedFieldCount: Int = 0
+        namingSuppressedFieldCount: Int = 0,
+        suggestedNameBasis: SuggestedNameBasis? = null
     )
     suspend fun updateOcrSuccessWithArtifact(
         id: Long,
@@ -105,6 +107,7 @@ interface DocumentsRepository {
         analysisSignalFingerprint: String? = null,
         namingFinalPrivacyBand: PrivacySafetyBand? = null,
         namingSuppressedFieldCount: Int = 0,
+        suggestedNameBasis: SuggestedNameBasis? = null,
         artifact: OcrArtifactWrite,
         derivedCache: OcrDerivedCacheWrite? = null
     )

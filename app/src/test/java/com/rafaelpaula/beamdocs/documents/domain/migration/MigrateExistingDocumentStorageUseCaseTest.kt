@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.migration
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeFormat
 import com.rafaelpaula.beamdocs.core.file.PreparedDocumentStorageMigration
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationCopyResult
@@ -471,7 +472,8 @@ class MigrateExistingDocumentStorageUseCaseTest {
             analysisConfidence: Float?,
             analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int
+            namingSuppressedFieldCount: Int,
+            suggestedNameBasis: SuggestedNameBasis?
         ): Unit = unsupported()
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
@@ -485,6 +487,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
             analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
+            suggestedNameBasis: SuggestedNameBasis?,
             artifact: OcrArtifactWrite,
             derivedCache: OcrDerivedCacheWrite?
         ): Unit = unsupported()

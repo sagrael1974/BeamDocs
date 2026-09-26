@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
@@ -459,7 +460,8 @@ class DocumentsRepositoryImpl @Inject constructor(
         analysisConfidence: Float?,
         analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int
+        namingSuppressedFieldCount: Int,
+        suggestedNameBasis: SuggestedNameBasis?
     ) {
         dao.updateOcrSuccessWithAnalysis(
             id = id,
@@ -472,7 +474,8 @@ class DocumentsRepositoryImpl @Inject constructor(
             analysisConfidence = analysisConfidence,
             analysisSignalFingerprint = analysisSignalFingerprint,
             namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
-            namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0)
+            namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
+            suggestedNameBasis = suggestedNameBasis?.name
         )
     }
 
@@ -488,6 +491,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int,
+        suggestedNameBasis: SuggestedNameBasis?,
         artifact: OcrArtifactWrite,
         derivedCache: OcrDerivedCacheWrite?
     ) {
@@ -516,6 +520,7 @@ class DocumentsRepositoryImpl @Inject constructor(
                 analysisSignalFingerprint = analysisSignalFingerprint,
                 namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
                 namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
+                suggestedNameBasis = suggestedNameBasis?.name,
                 artifact = requireNotNull(artifactEntity),
                 derivedCache = derivedCacheEntity
             )

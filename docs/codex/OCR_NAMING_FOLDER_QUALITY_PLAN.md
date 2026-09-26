@@ -15,7 +15,7 @@ Quality Pass).
 | 2 — nowa polityka nazw i ogólne nagłówki z numerem | ✅ `DocumentNamingPolicy.choose` (tytuł → wystawca → typ → brak), `GenericDocumentHeaderGrammar`, `suggestedName` = null zamiast `Scan`, `SuggestedNameBasis`, poprawione `keptFields`; manifest `:app` zaktualizowany do nowej polityki; ratchet poprawnych sugestii contract ≥ 21. Wyniki: §Wyniki slice'u 2 |
 | 3 — centralna ochrona i ekstrakcja tytułów | ✅ 3a: tabela prywatności w `DocumentNameGenerator` (`NamingPrivacyContext`, `NamingSensitivityEvidence`, `MedicalNeutralTitles`), ochrona nazw osób dla tytułów, wyświetlanie NFC; 3b: `DocumentTitleCandidateExtractor` + `OcrTextLine.bounds`; 3c: ekstraktor jako fallback za stałymi tytułami, etykiety polis w gramatyce nagłówków, manifest `:app` (12 wierszy), zero przecieków i ratchet ≥ 53. Wyniki: §Wyniki slice'u 3 |
 | 4 — pewność pól i rozstrzyganie kandydatów | ✅ 4a: osoba vs. instytucja po całych słowach (8 języków); 4b: ranking tytułów (0,75 / przewaga 0,10), pewność tytułu w `DocumentEntities` do generatora, blokada `READER_ADDRESS`; 4c: własna pewność wystawcy (0,65) dla obu ekstraktorów, nagłówki paragonów i numery stron nie są wystawcą; etykiety typów z diakrytyką PL/FR; ratchet ≥ 58. Wyniki: §Wyniki slice'u 4 |
-| 4d — niezależna kwalifikacja konkretnego tytułu | w toku; zakres zatwierdzony 2026-09-26 (Rafael, „tak”): krok 0 poprawka harnessu ✅, kroki 1–6 otwarte. §Slice 4d |
+| 4d — niezależna kwalifikacja konkretnego tytułu | ✅ zakres zatwierdzony 2026-09-26 (Rafael); krok 0 poprawka harnessu, 1 tytuł przy `OTHER` (tylko w nagłówku), 3 zapis z kolumną `suggestedNameBasis` (migracja 31→32), 5 wspólna polityka UI i bramka Detail (MEDIUM, tylko ręcznie), 6 harness; ratchet ≥ 68. §Slice 4d |
 | 5 — jedna decyzja folderu i osiem języków | otwarty; zakres kategorii rozstrzygnięty (§Decyzje, pkt 1) |
 | 6 — pamięć korekt bez maskowania konfliktów | otwarty |
 | 7 — integracja i zgodność z zapisem | otwarty |
@@ -760,6 +760,40 @@ wcześniejszych wyników:** zysk slice'u 4a na 4 pismach urzędowych DE/FR/IT/NL
 wynikał z fałszywego sygnału faktury (pismo było widoczne jako `INVOICE`); po
 poprawce te pisma znów są `OTHER` bez sugestii. Reguła osoba/instytucja z 4a
 pozostaje poprawna, ale nie ona dała tamte nazwy.
+
+**Kroki 1–6 — wynik.**
+
+| Zestaw | po kroku 0 → po 4d | precision | coverage | przecieki |
+|---|---|---|---|---|
+| contract | 47 → 68 | 100% → 100% | 58,75% → 85,00% | 0 → 0 |
+| tuning | 3 → 11 | 100% → 100% | 12,50% → 45,83% | 0 → 0 |
+| holdout | 20 → 20 | 100% → 100% | 83,33% → 83,33% | 0 → 0 |
+
+- MISSED 58 → 29, stabilność 100%. Pozostałe braki wymagają typu: pisma
+  urzędowe (oczekiwany wystawca; przy `OTHER` wystawca nie jest liczony),
+  paragony ES/IT/PT/NL, ogólne nagłówki z numerem w tuningu i holdoucie.
+- Krok 1: przy `OTHER` bez dowodów tylko tytuł i wrażliwość treści;
+  samodzielny tytuł musi stać w pierwszych trzech liniach albo w ramce
+  nagłówka (`TitleAbstention.NOT_IN_HEADER`) — wyszło na negatywnym fixture
+  `fr_other_negative_noise_001` (notatka „Rappel banque ferme vendredi”).
+- Krok 3: tabela w pkt 3 była niepełna — samo „jest nazwa, brak typu” nie
+  dowodzi kwalifikacji (stare rekordy sprzed historii repo, przyszłe ścieżki
+  zapisu, pasmo HIGH także bez nazwy). Decyzja Rafaela: jawny znacznik
+  `documents.suggestedNameBasis` (migracja 31→32, NULL dla starych rekordów),
+  zapisywany wyłącznie przez zapis wyniku OCR; `updateSmartMetadata` czyści
+  go razem z nazwą, zmiana typu go nie rusza. Reguła w jednym miejscu:
+  `StandaloneTitleSuggestion` (`qualifies` przy zapisie, `isStoredOn` przy
+  odczycie: OCR `DONE`, niepusta nazwa, `CONCRETE_TITLE`, brak typu, HIGH).
+- Krok 5: PostScan i Detail przechodzą przez wspólną
+  `SmartSuggestionUiPolicy`; samodzielny tytuł dostaje pasmo prezentacji
+  MEDIUM tylko dla pola nazwy (`ReviewOnly`, nigdy `Applyable`), folder i
+  kategoria dalej używają pewności analizy. Bramka Detail pokazuje nazwę bez
+  podsumowania typu; `canAutoPrefill` i podpowiedź darmowa bez zmian.
+  Akceptacja nie uczy: pamięć korekt pomija zapis bez `analysisType`.
+- Krok 6: „pokazane” w harnessie = widoczna pewność albo, bez sugestii typu,
+  `StandaloneTitleSuggestion.qualifies` — ta sama reguła co zapis.
+- `AppDatabaseMigrationTest` (13 testów, w tym 31→32) zielony na A065.
+  Nie wykonano QA obrazowego PostScan/Detail (slice 8).
 
 ## Decyzje
 

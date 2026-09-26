@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
 import com.rafaelpaula.beamdocs.backup.data.BdbakHeader
@@ -712,7 +713,8 @@ class CommitBdbakRestoreUseCaseTest {
             analysisConfidence: Float?,
             analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int
+            namingSuppressedFieldCount: Int,
+            suggestedNameBasis: SuggestedNameBasis?
         ): Unit = unsupported()
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
@@ -726,6 +728,7 @@ class CommitBdbakRestoreUseCaseTest {
             analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
+            suggestedNameBasis: SuggestedNameBasis?,
             artifact: OcrArtifactWrite,
             derivedCache: OcrDerivedCacheWrite?
         ): Unit = unsupported()

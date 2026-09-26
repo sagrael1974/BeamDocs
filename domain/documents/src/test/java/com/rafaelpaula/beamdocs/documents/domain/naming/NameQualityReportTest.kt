@@ -1,7 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.domain.naming
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentUnderstandingEngine
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionSuggestionStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.ConfidenceScorer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentCandidateExtractor
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentEntityExtractor
@@ -67,8 +69,10 @@ class NameQualityReportTest {
     }
 
     /**
-     * "Shown" mirrors what PostScan may offer: visible recognition confidence, a HIGH final privacy
-     * band and a non-empty name. The retired `Scan` placeholder never counts as a suggestion.
+     * "Shown" mirrors what PostScan may offer: visible recognition confidence, or, without a
+     * user-facing type, a qualified stand-alone title (slice 4d, the same rule the OCR result write
+     * uses); then a HIGH final privacy band and a non-empty name. The retired `Scan` placeholder
+     * never counts as a suggestion.
      */
     private fun observe(fixture: NameQualityFixture): NameObservation = try {
         val text = textCleaner.cleanToDocumentText(fixture.text)
@@ -78,7 +82,10 @@ class NameQualityReportTest {
             nameLanguage = fixture.language.code
         ).analysis
         val name = analysis.nameDecision.suggestedName?.trim().orEmpty()
-        val shown = RecognitionThresholds.isVisible(analysis.confidence.overall) &&
+        val hasUserFacingType = analysis.recognitionStatus == RecognitionSuggestionStatus.SUGGESTION &&
+            analysis.recognitionStrength != SuggestionStrength.LOW
+        val standaloneTitle = !hasUserFacingType && StandaloneTitleSuggestion.qualifies(analysis.nameDecision)
+        val shown = (RecognitionThresholds.isVisible(analysis.confidence.overall) || standaloneTitle) &&
             analysis.nameDecision.privacySafety.band == PrivacySafetyBand.HIGH &&
             name.isNotEmpty() &&
             !name.equals(SCAN_FALLBACK, ignoreCase = true)
@@ -91,12 +98,12 @@ class NameQualityReportTest {
         const val SCAN_FALLBACK = "Scan"
 
         /**
-         * Measured 2026-09-26 at the start of slice 4d: 47 of 80 eligible contract cases. Lowered from 58
-         * because the DE/FR/IT/NL fixtures carried an "invoice date" line in every document, which inflated
-         * type confidence; the corrected corpus is the honest baseline (plan, slice 4d step 0).
+         * Measured 2026-09-26 after slice 4d: 68 of 80 eligible contract cases. Slice 4d step 0 first
+         * lowered it from 58 to 47, because the DE/FR/IT/NL fixtures carried an "invoice date" line in every
+         * document, which inflated type confidence; stand-alone titles then raised it to 68.
          * A ratchet on the count, not on precision, so hiding suggestions cannot pass it. Raise it
          * with each slice.
          */
-        const val CONTRACT_CORRECT_SUGGESTION_FLOOR = 47
+        const val CONTRACT_CORRECT_SUGGESTION_FLOOR = 68
     }
 }

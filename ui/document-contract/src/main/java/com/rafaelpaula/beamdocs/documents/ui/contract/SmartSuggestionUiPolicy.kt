@@ -191,6 +191,12 @@ data class SmartSuggestionUiInput(
     val currentFolderId: Long?,
     val category: String?,
     val analysisSource: String = SmartSuggestionFingerprint.DEFAULT_SOURCE,
+    /**
+     * The name is a qualified title without a recognized type (slice 4d). It is shown for review
+     * in the MEDIUM presentation band; [analysisConfidence] is untouched and still decides the
+     * folder and the category.
+     */
+    val isStandaloneTitle: Boolean = false,
     val ignoredFingerprintKeys: Set<String> = emptySet(),
     val acceptedFingerprintKeys: Set<String> = emptySet()
 )
@@ -267,7 +273,7 @@ object SmartSuggestionUiPolicy {
         val suggested = value?.trim()?.takeIf { it.isNotBlank() }
             ?: return SmartFieldPolicy.hidden(SmartPolicyReason.NoValue)
         blockedReason(suggested)?.let(SmartFieldPolicy::hidden)?.let { return it }
-        val band = SmartConfidenceBand.fromAnalysisConfidence(input.analysisConfidence)
+        val band = presentationBand(input, field)
         if (band == SmartConfidenceBand.NONE) {
             return SmartFieldPolicy.hidden(SmartPolicyReason.ConfidenceTooLow)
         }
@@ -308,6 +314,16 @@ object SmartSuggestionUiPolicy {
             availability = SmartActionAvailability.ContextOnly,
             reason = SmartPolicyReason.ContextMetadata
         )
+    }
+
+    /**
+     * The analysis band, except that a stand-alone title name is presented as MEDIUM: review only,
+     * never one-tap apply. Folders and categories keep the analysis band.
+     */
+    private fun presentationBand(input: SmartSuggestionUiInput, field: SmartSuggestionField): SmartConfidenceBand {
+        val analysisBand = SmartConfidenceBand.fromAnalysisConfidence(input.analysisConfidence)
+        val standaloneName = field == SmartSuggestionField.NAME && input.isStandaloneTitle
+        return if (standaloneName && analysisBand == SmartConfidenceBand.NONE) SmartConfidenceBand.MEDIUM else analysisBand
     }
 
     private fun presentationFor(

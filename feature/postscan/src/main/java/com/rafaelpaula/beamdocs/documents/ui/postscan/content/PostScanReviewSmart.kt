@@ -72,7 +72,8 @@ internal fun rememberPostScanReviewSmart(
         hasAnalysisSummary = analysisSummary != null,
         suggestedName = document.suggestedName,
         currentName = document.displayName,
-        hasCategoryLabel = document.categoryLabel != null
+        hasCategoryLabel = document.categoryLabel != null,
+        isStandaloneTitle = document.isStandaloneTitleSuggestion
     )
     val suggestion = postScanSmartSuggestion(
         baselineName = document.displayName,
@@ -168,6 +169,7 @@ internal fun postScanReviewPresentation(
             proposedFolderName = suggestion.folderName,
             currentFolderId = selectedFolderId,
             category = document.category,
+            isStandaloneTitle = document.isStandaloneTitleSuggestion,
             ignoredFingerprintKeys = document.ignoredSmartFingerprintKeys,
             acceptedFingerprintKeys = document.acceptedSmartFingerprintKeys
         )

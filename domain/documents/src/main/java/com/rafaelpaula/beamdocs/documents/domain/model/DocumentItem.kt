@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.model
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 
@@ -30,6 +31,8 @@ data class DocumentItem(
     val analysisConfidence: Float? = null,
     val analysisSignalFingerprint: String? = null,
     val namingFinalPrivacyBand: PrivacySafetyBand? = null,
+    /** The source [suggestedName] came from; null when unknown (older rows). */
+    val suggestedNameBasis: SuggestedNameBasis? = null,
     val namingSuppressedFieldCount: Int = 0,
     val isFavorite: Boolean = false,
     val isPending: Boolean = false,

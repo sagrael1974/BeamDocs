@@ -40,7 +40,8 @@ internal fun DetailDocumentControlPanel(
         hasAnalysisSummary = analysisSummary != null,
         suggestedName = document.suggestedName,
         currentName = document.displayName,
-        hasCategoryLabel = categoryLabel != null
+        hasCategoryLabel = categoryLabel != null,
+        isStandaloneTitle = document.isStandaloneTitleSuggestion
     )
     val smartDecision = SmartSuggestionUiPolicy.evaluate(
         SmartSuggestionUiInput(
@@ -51,6 +52,7 @@ internal fun DetailDocumentControlPanel(
             proposedFolderName = proposedFolderName,
             currentFolderId = document.folderId,
             category = document.category,
+            isStandaloneTitle = document.isStandaloneTitleSuggestion,
             ignoredFingerprintKeys = document.ignoredSmartFingerprintKeys,
             acceptedFingerprintKeys = document.acceptedSmartFingerprintKeys
         )

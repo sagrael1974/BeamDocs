@@ -1238,7 +1238,8 @@ class DocumentsRepositoryImplTest {
             analysisConfidence = 0.91f,
             analysisSignalFingerprint = "fingerprint-v1",
             namingFinalPrivacyBand = null,
-            namingSuppressedFieldCount = 0
+            namingSuppressedFieldCount = 0,
+            suggestedNameBasis = null
         )
     }
 
@@ -1288,6 +1289,7 @@ class DocumentsRepositoryImplTest {
             analysisSignalFingerprint = eq("fingerprint-v1"),
             namingFinalPrivacyBand = isNull(),
             namingSuppressedFieldCount = eq(0),
+            suggestedNameBasis = isNull(),
             artifact = argThat {
                 documentId == 7L &&
                     status == DocumentOcrArtifactStatus.READY &&
@@ -1357,6 +1359,7 @@ class DocumentsRepositoryImplTest {
             analysisSignalFingerprint = eq("fingerprint-v2"),
             namingFinalPrivacyBand = isNull(),
             namingSuppressedFieldCount = eq(0),
+            suggestedNameBasis = isNull(),
             artifact = any(),
             derivedCache = argThat {
                 documentId == 7L &&

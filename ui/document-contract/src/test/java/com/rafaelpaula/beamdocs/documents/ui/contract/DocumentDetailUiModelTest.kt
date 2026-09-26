@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
@@ -108,6 +109,30 @@ class DocumentDetailUiModelTest {
         assertNull(recognizedDocument(OcrStatus.DONE).copy(analysisDate = "2026-02-30").toDetailUiModel().formattedDocumentDate)
         assertNull(recognizedDocument(OcrStatus.DONE).copy(analysisDate = null).toDetailUiModel().formattedDocumentDate)
         assertEquals(false, done.formattedDate.isBlank())
+    }
+
+    @Test
+    fun `a stored stand-alone title reaches the ui model and an older row does not`() {
+        val standalone = recognizedDocument(OcrStatus.DONE).copy(
+            category = null,
+            analysisType = null,
+            analysisIssuer = null,
+            analysisConfidence = null,
+            suggestedNameBasis = SuggestedNameBasis.CONCRETE_TITLE
+        )
+
+        assertEquals(true, standalone.toDetailUiModel().isStandaloneTitleSuggestion)
+        assertEquals(false, standalone.copy(suggestedNameBasis = null).toDetailUiModel().isStandaloneTitleSuggestion)
+        assertEquals(
+            false,
+            standalone.copy(ocrStatus = OcrStatus.FAILED).toDetailUiModel().isStandaloneTitleSuggestion
+        )
+        // A typed suggestion is never treated as stand-alone.
+        assertEquals(
+            false,
+            recognizedDocument(OcrStatus.DONE).copy(suggestedNameBasis = SuggestedNameBasis.CONCRETE_TITLE)
+                .toDetailUiModel().isStandaloneTitleSuggestion
+        )
     }
 
     private fun recognizedDocument(status: OcrStatus) = DocumentItem(

@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
@@ -31,6 +32,7 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     analysisConfidence = analysisConfidence,
     analysisSignalFingerprint = analysisSignalFingerprint,
     namingFinalPrivacyBand = namingFinalPrivacyBand.toPrivacySafetyBandOrNull(),
+    suggestedNameBasis = suggestedNameBasis?.let { stored -> SuggestedNameBasis.entries.firstOrNull { it.name == stored } },
     namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
     isFavorite = isFavorite,
     isPending = isPending
@@ -59,6 +61,7 @@ fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     analysisConfidence = analysisConfidence,
     analysisSignalFingerprint = analysisSignalFingerprint,
     namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
+    suggestedNameBasis = suggestedNameBasis?.name,
     namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
     isFavorite = isFavorite,
     isPending = isPending

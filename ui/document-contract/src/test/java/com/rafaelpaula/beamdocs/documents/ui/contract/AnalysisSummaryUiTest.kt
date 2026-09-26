@@ -13,6 +13,49 @@ import org.junit.Test
 class AnalysisSummaryUiTest {
 
     @Test
+    fun `a stand-alone title is shown without a type summary but never auto-prefilled`() {
+        val gate = AnalysisSummaryUi.buildSuggestionGate(
+            ocrStatus = OcrStatus.DONE,
+            confidence = null,
+            hasAnalysisSummary = false,
+            suggestedName = "Świadectwo pracy",
+            currentName = "Scan",
+            hasCategoryLabel = false,
+            isStandaloneTitle = true
+        )
+
+        assertTrue(gate.showSmartSuggestion)
+        assertFalse(gate.canAutoPrefill)
+        assertFalse(gate.showFreeHint)
+    }
+
+    @Test
+    fun `a stand-alone title stays hidden before OCR is done or when it is already the name`() {
+        OcrStatus.entries.filter { it != OcrStatus.DONE }.forEach { status ->
+            val gate = AnalysisSummaryUi.buildSuggestionGate(
+                ocrStatus = status,
+                confidence = null,
+                hasAnalysisSummary = false,
+                suggestedName = "Świadectwo pracy",
+                currentName = "Scan",
+                hasCategoryLabel = false,
+                isStandaloneTitle = true
+            )
+            assertFalse(status.name, gate.showSmartSuggestion)
+        }
+        val sameName = AnalysisSummaryUi.buildSuggestionGate(
+            ocrStatus = OcrStatus.DONE,
+            confidence = null,
+            hasAnalysisSummary = false,
+            suggestedName = "Świadectwo pracy",
+            currentName = "Świadectwo pracy",
+            hasCategoryLabel = false,
+            isStandaloneTitle = true
+        )
+        assertFalse(sameName.showSmartSuggestion)
+    }
+
+    @Test
     fun `hides summary below confidence threshold`() {
         val summary = AnalysisSummaryUi.buildSummary(
             confidence = 0.39f,
