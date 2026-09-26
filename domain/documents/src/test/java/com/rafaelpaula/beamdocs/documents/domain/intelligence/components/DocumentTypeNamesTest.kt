@@ -17,4 +17,11 @@ class DocumentTypeNamesTest {
         assertEquals("Impôt", DocumentTypeNames.forLanguage(DocumentType.TAX, "fr"))
         assertEquals("Médical", DocumentTypeNames.forLanguage(DocumentType.MEDICAL, "fr"))
     }
+
+    @Test
+    fun `spanish and portuguese medical labels keep the accent while italian has none`() {
+        assertEquals("Médico", DocumentTypeNames.forLanguage(DocumentType.MEDICAL, "es"))
+        assertEquals("Médico", DocumentTypeNames.forLanguage(DocumentType.MEDICAL, "pt"))
+        assertEquals("Medico", DocumentTypeNames.forLanguage(DocumentType.MEDICAL, "it"))
+    }
 }

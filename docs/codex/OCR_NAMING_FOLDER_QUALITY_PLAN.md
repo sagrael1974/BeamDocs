@@ -713,6 +713,18 @@ Polecenie jak w §Baseline slice'u 1. Oczekiwania harnessu nie zmienione.
   zmiany klasyfikatora; oba poza zakresem slice'u 4. 3 WRONG_TYPE: wrażliwe
   nagłówki medyczne holdoutu (DE jako faktura; ES/PT etykieta `Medico` bez
   akcentu wobec `Médico` w harnessie).
+- Uzupełnienie 2026-09-26 (decyzja Rafaela): ES/PT `Médico` poprawione
+  (włoskie `Medico` bez akcentu). To były błędy pisowni etykiety, nie
+  klasyfikacji: holdout 19 → 21 poprawnych, WRONG_TYPE 3 → 1. Pozostały
+  przypadek (DE medyczny jako `INVOICE`) to wada harnessu: wspólna linia daty
+  paczek DE/FR/IT/NL brzmi „data faktury” (`Rechnungsdatum`, `Date de
+  facture`, `Data fattura`, `Factuurdatum`) i trafia do każdego fixture'a,
+  także medycznego i urzędowego; to jedyny sygnał typu obok nazwy kliniki.
+- Follow-up poza zakresem planu (decyzja Rafaela): `ConfidenceScorer` daje
+  wystawcy stałą ocenę 0,8 (wkład 0,8 × 0,25 = 0,20 do sumy ważonej przed
+  ograniczeniami). Ogólna pewność zasila też foldery i inne decyzje, więc jej
+  przebudowa to osobne zadanie kalibracyjne z porównaniem wszystkich zależnych
+  decyzji. Polityka nazw korzysta z osobnej oceny wystawcy (4c).
 
 ## Decyzje
 
