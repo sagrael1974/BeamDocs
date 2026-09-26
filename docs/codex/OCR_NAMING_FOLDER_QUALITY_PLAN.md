@@ -15,6 +15,7 @@ Quality Pass).
 | 2 — nowa polityka nazw i ogólne nagłówki z numerem | ✅ `DocumentNamingPolicy.choose` (tytuł → wystawca → typ → brak), `GenericDocumentHeaderGrammar`, `suggestedName` = null zamiast `Scan`, `SuggestedNameBasis`, poprawione `keptFields`; manifest `:app` zaktualizowany do nowej polityki; ratchet poprawnych sugestii contract ≥ 21. Wyniki: §Wyniki slice'u 2 |
 | 3 — centralna ochrona i ekstrakcja tytułów | ✅ 3a: tabela prywatności w `DocumentNameGenerator` (`NamingPrivacyContext`, `NamingSensitivityEvidence`, `MedicalNeutralTitles`), ochrona nazw osób dla tytułów, wyświetlanie NFC; 3b: `DocumentTitleCandidateExtractor` + `OcrTextLine.bounds`; 3c: ekstraktor jako fallback za stałymi tytułami, etykiety polis w gramatyce nagłówków, manifest `:app` (12 wierszy), zero przecieków i ratchet ≥ 53. Wyniki: §Wyniki slice'u 3 |
 | 4 — pewność pól i rozstrzyganie kandydatów | ✅ 4a: osoba vs. instytucja po całych słowach (8 języków); 4b: ranking tytułów (0,75 / przewaga 0,10), pewność tytułu w `DocumentEntities` do generatora, blokada `READER_ADDRESS`; 4c: własna pewność wystawcy (0,65) dla obu ekstraktorów, nagłówki paragonów i numery stron nie są wystawcą; etykiety typów z diakrytyką PL/FR; ratchet ≥ 58. Wyniki: §Wyniki slice'u 4 |
+| 4d — niezależna kwalifikacja konkretnego tytułu | w toku; zakres zatwierdzony 2026-09-26 (Rafael, „tak”): krok 0 poprawka harnessu ✅, kroki 1–6 otwarte. §Slice 4d |
 | 5 — jedna decyzja folderu i osiem języków | otwarty; zakres kategorii rozstrzygnięty (§Decyzje, pkt 1) |
 | 6 — pamięć korekt bez maskowania konfliktów | otwarty |
 | 7 — integracja i zgodność z zapisem | otwarty |
@@ -725,6 +726,40 @@ Polecenie jak w §Baseline slice'u 1. Oczekiwania harnessu nie zmienione.
   ograniczeniami). Ogólna pewność zasila też foldery i inne decyzje, więc jej
   przebudowa to osobne zadanie kalibracyjne z porównaniem wszystkich zależnych
   decyzji. Polityka nazw korzysta z osobnej oceny wystawcy (4c).
+
+## Slice 4d — niezależna kwalifikacja konkretnego tytułu
+
+Zatwierdzony 2026-09-26 (Rafael, „tak”), wykonywany przed slice'em 7.
+Dokument oceniony jako `OTHER` może dostać sugestię konkretnego tytułu, jeśli
+tytuł sam przejdzie próg 0,75, przewagę 0,10 i centralną politykę
+prywatności. Typ pozostaje `OTHER` z tą samą pewnością; pewny tytuł nie
+odblokowuje folderu, uczenia kategorii ani automatycznego zastosowania nazwy.
+Nie obiecujemy odzyskania wszystkich brakujących sugestii.
+
+| # | Miejsce | Zmiana |
+|---|---|---|
+| 0 | harness, paczki DE/FR/IT/NL | neutralna linia daty zamiast „data faktury”; oczekiwania bez zmian; nowy baseline |
+| 1 | `DocumentCandidateExtractor` | kandydaci tytułu także przy `OTHER` bez dowodów |
+| 2 | `DocumentNameGenerator` | bez zmian (próg, przewaga, prywatność) |
+| 3 | `OcrArtifactPersistence` | zapis nazwy opartej na pewnym tytule bez typu, kategorii i folderu |
+| 4 | podgląd nagłówka przed zapisem | bez zmian |
+| 5 | PostScan / Detail | nazwa bez typu ma zaufanie MEDIUM: widoczna, nigdy auto-wypełniana; test |
+| 6 | harness, definicja „pokazane” | odzwierciedla regułę z pkt 3 i 5 |
+
+Poza zakresem: foldery, uczenie kategorii, `ConfidenceScorer`, klasyfikator.
+
+**Krok 0 — wynik (nowy baseline).** Linia daty DE/FR/IT/NL brzmiała
+`Rechnungsdatum` / `Date de facture` / `Data fattura` / `Factuurdatum` w każdym
+fixture'ze (także medycznym, urzędowym, mieszkaniowym). Teraz
+`Ausstellungsdatum` / `Date d'émission` / `Data di emissione` /
+`Uitgiftedatum`, jak w EN/PL/ES/PT. Wynik: contract 58 → 47 poprawnych
+(precision 100%, coverage 72,50% → 58,75%), tuning 15 → 3, holdout 21 → 20;
+MISSED 33 → 58, WRONG_TYPE 1 → 0, przecieki 0, stabilność 100%. Ratchet
+obniżony do 47 jako skorygowany pomiar, nie regres kodu. **Korekta
+wcześniejszych wyników:** zysk slice'u 4a na 4 pismach urzędowych DE/FR/IT/NL
+wynikał z fałszywego sygnału faktury (pismo było widoczne jako `INVOICE`); po
+poprawce te pisma znów są `OTHER` bez sugestii. Reguła osoba/instytucja z 4a
+pozostaje poprawna, ale nie ona dała tamte nazwy.
 
 ## Decyzje
 

@@ -91,11 +91,12 @@ class NameQualityReportTest {
         const val SCAN_FALLBACK = "Scan"
 
         /**
-         * Measured 2026-09-26 after slice 4 (58 of 80 eligible contract cases; 53 after slice 3, 21 after
-         * slice 2).
+         * Measured 2026-09-26 at the start of slice 4d: 47 of 80 eligible contract cases. Lowered from 58
+         * because the DE/FR/IT/NL fixtures carried an "invoice date" line in every document, which inflated
+         * type confidence; the corrected corpus is the honest baseline (plan, slice 4d step 0).
          * A ratchet on the count, not on precision, so hiding suggestions cannot pass it. Raise it
          * with each slice.
          */
-        const val CONTRACT_CORRECT_SUGGESTION_FLOOR = 58
+        const val CONTRACT_CORRECT_SUGGESTION_FLOOR = 47
     }
 }
