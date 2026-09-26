@@ -25,8 +25,8 @@ it must not become a second product or UI specification.
 - `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md` - plan jakości nazw i folderów
   z OCR: tytuł → wystawca → typ → brak sugestii, ochrona prywatności
   kandydatów, jedna decyzja folderu w 8 językach, zestawy contract/tuning/holdout
-  i metryki. Plan z 2026-09-26; slice 0 (dokumentacja i baseline) wykonany,
-  slice'y 1-8 otwarte.
+  i metryki. Plan z 2026-09-26; slice'y 0-1 (baseline, harness contract/tuning/holdout)
+  wykonane, slice'y 2-8 otwarte.
 
 - `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md` - plan przeglądu PostScan:
   zmierzony formularz i pasek Save, wysokość PDF oddająca miejsce formularzowi

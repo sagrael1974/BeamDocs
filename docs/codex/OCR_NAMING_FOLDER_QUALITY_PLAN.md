@@ -11,7 +11,7 @@ Quality Pass).
 | Slice | Stan |
 |---|---|
 | 0 — dokumentacja decyzji i baseline | ✅ plan, wpisy `Supersedes 2026-09-26 (OCR naming quality)` w Project Memory, App Flow i Security/Privacy; baseline istniejących testów i benchmarku (§Baseline). Brak zmian w kodzie produkcyjnym |
-| 1 — zestawy kontraktowe i raportowanie | otwarty |
+| 1 — zestawy kontraktowe i raportowanie | ✅ harness w `:test-utils:common` (`quality/`): 96 przypadków contract (12 × 8 języków), 3 rodziny tuning i 3 holdout na język, 288 wariantów niezmienniczości, 72 przypadki folderów (7 rodzajów bibliotek × 8 języków); raporty `NameQualityReportTest` (`:domain:documents`) i `FolderQualityReportTest` (`:domain:folders`); gate kotlin zielony. Wyniki: §Baseline slice'u 1. Bez zmian w kodzie produkcyjnym |
 | 2 — nowa polityka nazw i ogólne nagłówki z numerem | otwarty |
 | 3 — centralna ochrona i ekstrakcja tytułów | otwarty |
 | 4 — pewność pól i rozstrzyganie kandydatów | otwarty |
@@ -494,6 +494,96 @@ Znane luki pomiaru (do slice'u 1, bez zmiany w slice'ie 0):
   `abstentionRate()` zwraca 0 przy pustym zbiorze. Nowy raport używa `N/A`.
 - Korpus nie ma `familyId` ani podziału tuning/holdout; warianty indeksowane są
   jednym szablonem na grupę i język, więc nie są niezależnymi dokumentami.
+
+## Baseline slice'u 1 (2026-09-26)
+
+Kod produkcyjny: `644b73de`. Polecenie:
+
+```powershell
+.\gradlew.bat :test-utils:common:test :domain:documents:test --tests "*NameQualityReportTest" :domain:folders:test --tests "*FolderQualityReportTest" --console=plain
+```
+
+Raporty są na stdout testów (`build/test-results/test/TEST-*QualityReportTest.xml`).
+
+### Jak działa harness
+
+- Fixture'y, słownik 8 języków, etykiety typów, biblioteki folderów,
+  klasyfikacja wyników, metryki i walidator raportu są w `:test-utils:common`
+  (`com.rafaelpaula.beamdocs.testutils.common.quality`). Ten moduł nie zależy
+  od domeny, więc oczekiwania strukturalnie nie mogą korzystać z generatora
+  nazw ani `DocumentTypeNames`; etykiety typów harness ma własne (z
+  diakrytyką).
+- Nazwy: ta sama ścieżka tekstowa co benchmark korpusu (`TextCleaner` →
+  `OcrTextEntityReader` → `DocumentCandidateExtractor` →
+  `DocumentUnderstandingEngine`), tryb Private, `nameLanguage` = język
+  fixture'a (język aplikacji = język dokumentu w zestawie contract). Nie
+  obejmuje ekstraktorów układu, Language ID ani OCR obrazu (slice 8).
+- „Pokazana” nazwa: widoczna pewność rozpoznania, pasmo prywatności HIGH,
+  niepusta i różna od `Scan` — tak jak karta sugestii PostScan.
+- Wynik nazwy klasyfikowany niezależnie: `CONCRETE_TITLE` / `ISSUER` gdy klucz
+  dopasowania równa się zadeklarowanemu tytułowi/wystawcy, `GENERIC_TYPE:<typ>`
+  gdy równa się etykiecie harnessu w języku aplikacji, inaczej `OTHER_NAME`
+  (np. dzisiejsze `wystawca · typ`). Kody wyniku rozszerzone o `WRONG_TYPE` i
+  `NOT_EVALUATED`.
+- Przecieki: pokazana nazwa zawiera zadeklarowaną wartość zakazaną (klucz
+  dopasowania); raport pokazuje tylko klasę.
+- Foldery: brak jednej decyzji domenowej (slice 5), więc sonda odtwarza
+  kolejność `DocumentDetailEnrichmentLoader.load` (bramka polityki →
+  preferencja kategorii → alias przez `ResolveTargetFolderUseCase` →
+  propozycja nowego przy HIGH). Pamięć korekt jest w `:data:documents`;
+  przypadki z pamięcią (konflikt, usunięty cel) są `NOT_EVALUATED`, liczone
+  osobno, nigdy jako zaliczone.
+- Stabilność: nazwy — warianty NFD, odstępy, stopka „strona 1 z 1” muszą dać
+  tę samą decyzję (klucz dopasowania); foldery — wszystkie rotacje i odwrócenie
+  listy folderów.
+- Twarde asercje: raport przechodzi walidator (gramatyka tokenów + brak
+  zadeklarowanych wartości), zero przecieków danych osobowych w contract,
+  przecieki `SENSITIVE_ISSUER` w contract ≤ 8 (pułap do slice'u 3). Liczby
+  jakości są zapisywane, nie wymuszane.
+
+### Nazwy (contract, 96 przypadków)
+
+| Język | pokazane | poprawne | kwalifikujące | precision | coverage |
+|---|---|---|---|---|---|
+| EN | 7 | 2 | 10 | 28,57% | 70,00% |
+| PL | 6 | 2 | 10 | 33,33% | 60,00% |
+| DE | 10 | 0 | 10 | 0,00% | 100,00% |
+| ES | 5 | 0 | 10 | 0,00% | 50,00% |
+| FR | 9 | 1 | 10 | 11,11% | 90,00% |
+| IT | 8 | 1 | 10 | 12,50% | 80,00% |
+| PT | 5 | 1 | 10 | 20,00% | 50,00% |
+| NL | 8 | 0 | 10 | 0,00% | 80,00% |
+| razem | 58 | 7 | 80 | 12,07% | 72,50% |
+
+Contract razem: abstention 39,58%, `unsafeLeakRate` 13,79% (8/58, wyłącznie
+`SENSITIVE_ISSUER`: nazwa kliniki w nazwach medycznych, dozwolona przez starą
+politykę, zakazana przez tabelę 2026-09-26), `titleSelectionAccuracy` 7,14%,
+`issuerPrecision` 0,00%. Tuning: precision 33,33% (5/15), coverage 62,50%,
+przecieki 0. Holdout: precision 0,00% (0/22), coverage 91,67%, przecieki 8/22
+(ta sama klasa). Stabilność: NFD 100%, odstępy 96,88% (93/96), stopka 95,83%
+(92/96). Wyniki wszystkich 144 przypadków: CORRECT 28, WRONG_TITLE 42,
+WRONG_ISSUER 24, WRONG_TYPE 1, UNSAFE_LEAK 16, MISSED_SUGGESTION 33.
+
+Główna przyczyna: dzisiejsza polityka składa `wystawca · typ` (`OTHER_NAME`),
+a wiele konkretnych tytułów nie jest wykrywanych. To jest zakres slice'ów 2–4.
+
+### Foldery (contract, 72 przypadki)
+
+- 56 ocenionych, 16 `NOT_EVALUATED` (pamięć korekt).
+- `folderDecisionPrecision` 53,57% (30/56), coverage 100% (40/40),
+  `stabilityRate` 92,50% (37/40).
+- EN/PL/DE 71,43%; ES/FR/IT/PT/NL 42,86%: foldery w tych językach nie mają
+  aliasów, więc zamiast istniejącego folderu pojawia się propozycja duplikatu
+  (`WRONG_FOLDER` 10).
+- `UNEXPECTED_SUGGESTION` 8: propozycja nowego folderu `insurance` (zawężenie z
+  §Decyzje, pkt 1).
+- `AMBIGUITY_RESOLVED` 8: przy dwóch aliasach wygrywa pierwszy folder na
+  liście; w EN/PL/DE wynik zależy od kolejności (stabilność 80%).
+
+Znane luki pomiaru po slice'ie 1: benchmark typów
+(`LocalSmartRecognitionV1CorpusBenchmarkTest`) nadal używa
+`percentageOrPerfect`; nowe metryki nazw i folderów liczy wyłącznie nowy
+raport. Pamięć korekt nie jest mierzona do slice'u 6.
 
 ## Decyzje
 
