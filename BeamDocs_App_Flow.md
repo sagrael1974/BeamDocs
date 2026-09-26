@@ -723,7 +723,7 @@ suggestion never renames a document to `Scan`. Reading a suggestion never
 creates a folder; an explicit user folder choice wins and is checked for
 existence before it is applied. Plan:
 `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`; no `Scan` since slice 2, the
-rest enforced from slices 5 and 7.
+folder decision since slice 5, the rest from slice 7.
 
 **Supersedes 2026-09-26 (OCR naming quality, slice 4d, Rafael):** Detail used to
 show a Smart suggestion only behind a visible issuer/type/date summary. A

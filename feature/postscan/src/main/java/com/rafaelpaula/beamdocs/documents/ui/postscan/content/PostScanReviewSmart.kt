@@ -59,7 +59,7 @@ internal fun rememberPostScanReviewSmart(
     // live draft, so a `!= name` filter here would reintroduce F3.
     val preSaveHeaderCanAutoFill = preSaveHeaderRecognition.isHighConfidence
     val preSaveHeaderFolderName = folderSuggestionName(
-        FolderSuggestionPolicy.computeFolderSuggestion(
+        FolderSuggestionPolicy.computeNewFolderProposal(
             categoryKey = preSaveHeaderResult?.categoryKey,
             confidence = FolderSuggestionConfidence.fromHighConfidence(preSaveHeaderCanAutoFill)
         )

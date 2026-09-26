@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderDecision
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderDecisionPolicy
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
@@ -15,10 +17,10 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepo
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
-import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
 /**
  * Everything the detail screen shows about a document that is not stored on the document row:
@@ -39,7 +41,6 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
     private val foldersRepository: FoldersRepository,
     private val correctionMemoryRepository: CorrectionMemoryRepository,
     private val settingsRepository: DocumentSettingsRepository,
-    private val resolveTargetFolder: ResolveTargetFolderUseCase,
     private val dueDateCandidateDetector: DocumentDueDateCandidateDetector,
     private val a4CopyWriter: DocumentA4CopyWriter
 ) {
@@ -56,25 +57,34 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
         } else {
             null
         }
-        val preferredFolder = memoryFolderSuggestion?.folder
-            ?: folderableCategory?.let { foldersRepository.getPreferredFolderForCategory(it) }
-
-        val preferredFolderName = preferredFolder?.name
-            ?: resolveTargetFolder(
-                doc.category,
-                doc.analysisConfidence,
-                proposedName = null,
-                allowCategoryAliasWhenProposalMissing = true
+        val folderDecision = if (folderableCategory != null) {
+            val folders = foldersRepository.getFolders().first()
+            val memoryFolder = memoryFolderSuggestion?.folder
+                ?.takeIf { remembered -> folders.any { it.id == remembered.id } }
+            FolderDecisionPolicy.decide(
+                categoryKey = folderableCategory,
+                confidence = FolderSuggestionConfidence.fromAnalysisConfidence(doc.analysisConfidence),
+                folders = folders,
+                memoryFolder = memoryFolder,
+                preferredFolder = if (memoryFolder == null) {
+                    foldersRepository.getPreferredFolderForCategory(folderableCategory)
+                } else {
+                    null
+                }
             )
-                ?.let { foldersRepository.getFolderById(it) }
-                ?.name
-        val proposedNewFolderCategoryKey = folderableCategory
+        } else {
+            FolderDecision.None
+        }
+        val existingFolder = folderDecision as? FolderDecision.ExistingFolder
+        val memoryRuleId = memoryFolderSuggestion?.sourceRuleId
+            ?.takeIf { existingFolder?.source == FolderDecision.Source.MEMORY }
+        // Only a remembered or preferred folder is a learning signal; an alias match is not.
+        val preferredFolder = existingFolder?.folder
+            ?.takeIf { existingFolder.source != FolderDecision.Source.ALIAS }
+        val preferredFolderName = existingFolder?.folder?.name
+        val proposedNewFolderCategoryKey = (folderDecision as? FolderDecision.ProposedCategory)
+            ?.categoryKey
             ?.takeIf { doc.folderId == null }
-            ?.takeIf { preferredFolderName == null }
-            ?.takeIf {
-                FolderSuggestionConfidence.fromAnalysisConfidence(doc.analysisConfidence) ==
-                    FolderSuggestionConfidence.HIGH
-            }
         val folderName = doc.folderId
             ?.let { foldersRepository.getFolderById(it) }
             ?.name
@@ -99,7 +109,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
             preferredFolderName = preferredFolderName,
             preferredFolderId = preferredFolder?.id,
             proposedNewFolderCategoryKey = proposedNewFolderCategoryKey,
-            preferredFolderMemoryRuleId = memoryFolderSuggestion?.sourceRuleId,
+            preferredFolderMemoryRuleId = memoryRuleId,
             learnedTitleProposal = learnedTitleProposal?.name,
             canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
             hasCorrectionMemoryForIssuer = hasCorrectionMemoryForIssuer,

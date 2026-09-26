@@ -47,6 +47,42 @@ object FolderSuggestionPolicy {
         DocumentCategoryKeys.WORK
     )
 
+    /**
+     * Categories that may propose creating a new folder. Deliberately narrower than
+     * [folderableCategoryKeys]: an alias lets `insurance`, `official_letter`, `car` and `work`
+     * reach an existing folder, but never proposes a new one.
+     */
+    private val newFolderCategoryKeys = setOf(
+        DocumentCategoryKeys.INVOICE,
+        DocumentCategoryKeys.RECEIPT,
+        DocumentCategoryKeys.CONTRACT,
+        DocumentCategoryKeys.TAX,
+        DocumentCategoryKeys.NOTE,
+        DocumentCategoryKeys.MEDICAL,
+        DocumentCategoryKeys.BANK
+    )
+
+    /**
+     * Whether a category may propose creating a new folder: high confidence, no conflict and one
+     * of the seven new-folder categories. Reading a proposal never creates the folder.
+     */
+    fun computeNewFolderProposal(
+        categoryKey: String?,
+        confidence: FolderSuggestionConfidence,
+        hasConflicts: Boolean = false
+    ): FolderSuggestion {
+        val normalizedCategory = normalizedCategoryKey(categoryKey) ?: return FolderSuggestion.None
+        return if (
+            confidence == FolderSuggestionConfidence.HIGH &&
+            !hasConflicts &&
+            normalizedCategory in newFolderCategoryKeys
+        ) {
+            FolderSuggestion.Allowed(normalizedCategory)
+        } else {
+            FolderSuggestion.None
+        }
+    }
+
     fun computeFolderSuggestion(
         categoryKey: String?,
         confidence: FolderSuggestionConfidence,

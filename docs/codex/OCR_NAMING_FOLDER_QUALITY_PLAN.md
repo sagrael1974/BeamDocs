@@ -16,7 +16,7 @@ Quality Pass).
 | 3 — centralna ochrona i ekstrakcja tytułów | ✅ 3a: tabela prywatności w `DocumentNameGenerator` (`NamingPrivacyContext`, `NamingSensitivityEvidence`, `MedicalNeutralTitles`), ochrona nazw osób dla tytułów, wyświetlanie NFC; 3b: `DocumentTitleCandidateExtractor` + `OcrTextLine.bounds`; 3c: ekstraktor jako fallback za stałymi tytułami, etykiety polis w gramatyce nagłówków, manifest `:app` (12 wierszy), zero przecieków i ratchet ≥ 53. Wyniki: §Wyniki slice'u 3 |
 | 4 — pewność pól i rozstrzyganie kandydatów | ✅ 4a: osoba vs. instytucja po całych słowach (8 języków); 4b: ranking tytułów (0,75 / przewaga 0,10), pewność tytułu w `DocumentEntities` do generatora, blokada `READER_ADDRESS`; 4c: własna pewność wystawcy (0,65) dla obu ekstraktorów, nagłówki paragonów i numery stron nie są wystawcą; etykiety typów z diakrytyką PL/FR; ratchet ≥ 58. Wyniki: §Wyniki slice'u 4 |
 | 4d — niezależna kwalifikacja konkretnego tytułu | ✅ zakres zatwierdzony 2026-09-26 (Rafael); krok 0 poprawka harnessu, 1 tytuł przy `OTHER` (tylko w nagłówku), 3 zapis z kolumną `suggestedNameBasis` (migracja 31→32), 5 wspólna polityka UI i bramka Detail (MEDIUM, tylko ręcznie), 6 harness; ratchet ≥ 68. §Slice 4d |
-| 5 — jedna decyzja folderu i osiem języków | otwarty; zakres kategorii rozstrzygnięty (§Decyzje, pkt 1) |
+| 5 — jedna decyzja folderu i osiem języków | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `FolderDecisionPolicy` (`ExistingFolder`/`ProposedCategory`/`Ambiguous`/`None`) dla Detail, PostScan i harnessu; osobne uprawnienie nowego folderu (7 kategorii); aliasy 11 kategorii × 8 języków, klucz NFKC; akceptacja bez zgadywania przy remisie; foldery 56/56, ratchet ≥ 56. §Wyniki slice'u 5 |
 | 6 — pamięć korekt bez maskowania konfliktów | otwarty |
 | 7 — integracja i zgodność z zapisem | otwarty |
 | 8 — obrazowe QA i raport końcowy | otwarty |
@@ -726,6 +726,39 @@ Polecenie jak w §Baseline slice'u 1. Oczekiwania harnessu nie zmienione.
   ograniczeniami). Ogólna pewność zasila też foldery i inne decyzje, więc jej
   przebudowa to osobne zadanie kalibracyjne z porównaniem wszystkich zależnych
   decyzji. Polityka nazw korzysta z osobnej oceny wystawcy (4c).
+
+## Wyniki slice'u 5 (2026-09-26)
+
+Polecenie jak w §Baseline slice'u 1 (`FolderQualityReportTest`). Oczekiwania
+harnessu nie zmienione.
+
+| Foldery (contract) | przed → po |
+|---|---|
+| poprawne / ocenione | 30/56 → 56/56 |
+| `folderDecisionPrecision` | 53,57% → 100,00% |
+| stabilność permutacji | 92,50% → 100,00% |
+| `WRONG_FOLDER` / `UNEXPECTED_SUGGESTION` / `AMBIGUITY_RESOLVED` | 10 / 8 / 8 → 0 / 0 / 0 |
+| `NOT_EVALUATED` (pamięć, slice 6) | 16 → 16 |
+
+- **Jedna decyzja.** `FolderDecisionPolicy.decide`: pamięć → preferencja
+  kategorii → jeden alias → propozycja (HIGH, 7 kategorii). Pamięć i preferencja
+  liczą się tylko, gdy folder nadal istnieje. `DocumentDetailEnrichmentLoader`
+  woła politykę zamiast własnego łańcucha; `preferredFolderId` (sygnał uczenia)
+  tylko dla pamięci i preferencji, nie dla aliasu — jak dotąd.
+- **Dwa uprawnienia.** `computeFolderSuggestion` (11, istniejący folder) i
+  `computeNewFolderProposal` (7, nowy folder, tylko HIGH). Nagłówek PostScan
+  przed zapisem proponuje nazwę kategorii tylko w ramach drugiego uprawnienia.
+- **Aliasy.** 11 kategorii × 8 języków, w tym każda nazwa folderu, którą
+  aplikacja sama proponuje (`category_folder_*`). Każdy alias należy do jednej
+  kategorii (test) — `Rachunki` tylko paragony. Klucz: NFKC, małe litery,
+  zwinięte odstępy; diakrytyka znacząca (`Samochod` ≠ `Samochód`), warianty
+  tylko jawnie (`Medico`/`Médico`).
+- **Akceptacja** (`ResolveTargetFolderUseCase`): istniejąca nazwa → ten folder;
+  nazwa kategorii w dowolnym języku → jedyny folder-alias, przy kilku nic nie
+  wybiera i nic nie tworzy; inna nazwa wybrana przez użytkownika → tworzona tak,
+  jak ją wpisał (wcześniej przekierowanie do folderu-aliasu). Parametr
+  `allowCategoryAliasWhenProposalMissing` usunięty (jedynym użytkownikiem był
+  loader).
 
 ## Slice 4d — niezależna kwalifikacja konkretnego tytułu
 

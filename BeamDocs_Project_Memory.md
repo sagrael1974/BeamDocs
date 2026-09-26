@@ -1608,9 +1608,16 @@ PostScanReview:
   proposal; creating a folder still needs the user's confirmation. Adding an
   alias must never grant the new-folder permission. This is a deliberate
   product narrowing: today's code can propose a new folder for the other four
-  categories and stops doing so. Both permissions get their own tests. Lands in
-  slice 5 of `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`; until then the
-  code keeps the 11-category behavior.
+  categories and stops doing so. Both permissions get their own tests. Landed in
+  slice 5 of `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md` (2026-09-26):
+  `FolderDecisionPolicy` in `:domain:folders` is the one decision for Detail,
+  PostScan and the quality harness; `FolderSuggestionPolicy.computeNewFolderProposal`
+  owns the 7-category permission. Every alias belongs to exactly one category, so
+  Polish `Rachunki` (the app's own receipt folder) is no longer an invoice alias.
+  On accept, a confirmed name that matches an existing folder is reused, a category
+  name in any language goes to the single alias folder (several: nothing is picked
+  or created), and any other name the user chose is created as typed instead of
+  being redirected to an alias folder.
 - Pre-save header recognition is a lightweight PostScan helper, separate from
   full OCR. In the PendingScanSession path it starts against the staged PDF as
   soon as the session is `READY_FOR_REVIEW`/`FINALIZING`, in parallel with
