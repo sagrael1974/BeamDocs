@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentTitleVocabulary
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivity
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivityEvidence
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingTextKeys
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceComponent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.extractors.semanticConfidence
 
@@ -61,7 +62,10 @@ internal enum class TitleAbstention {
     LOW_CONFIDENCE,
 
     /** Another distinct candidate scored within [DocumentTitleCandidateExtractor.MIN_MARGIN]. */
-    AMBIGUOUS_CANDIDATES
+    AMBIGUOUS_CANDIDATES,
+
+    /** A title without type evidence must head the page; the leader stands lower (slice 4d). */
+    NOT_IN_HEADER
 }
 
 /**
@@ -137,6 +141,23 @@ internal class DocumentTitleCandidateExtractor {
      * for all. The leader must clear [ADMISSION_THRESHOLD] and beat every other
      * distinct title by [MIN_MARGIN]; a tie or a near tie is ambiguous.
      */
+    /**
+     * The title of a document without type evidence (slice 4d). The title is
+     * then the only evidence, so on top of the usual ranking it must stand in
+     * the leading lines or in a header box; a family word lower down (`Rappel
+     * banque ferme vendredi` in a memo) is not enough.
+     */
+    fun extractStandalone(text: OcrDocumentText): TitleExtraction {
+        val ranked = extract(text)
+        val layout = ranked.confidence?.components?.get(SemanticConfidenceComponent.LAYOUT_CONSISTENCY)
+            ?: return ranked
+        return if (layout >= LEADING_LAYOUT) {
+            ranked
+        } else {
+            ranked.copy(title = null, confidence = null, abstention = TitleAbstention.NOT_IN_HEADER)
+        }
+    }
+
     private fun rank(candidates: List<TitleCandidate>): TitleExtraction {
         val distinct = candidates
             .filter { it.isAdmitted }

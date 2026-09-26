@@ -218,6 +218,17 @@ class DocumentTitleCandidateExtractorTest {
         assertEquals(TitleAbstention.LOW_CONFIDENCE, result.abstention)
     }
 
+    @Test
+    fun `a standalone title must head the page`() {
+        val headed = extractor.extractStandalone(clean("Brightmoor", "Świadectwo pracy", "Anna Testowska"))
+        val lower = extractor.extractStandalone(clean("Memo", "Budget", "Liste", "Rappel banque ferme vendredi"))
+
+        assertEquals("Świadectwo pracy", headed.title)
+        assertNull(lower.title)
+        assertEquals(TitleAbstention.NOT_IN_HEADER, lower.abstention)
+        assertEquals("Rappel banque ferme vendredi", extractor.extract(clean("Memo", "Budget", "Liste", "Rappel banque ferme vendredi")).title)
+    }
+
     // Joining
 
     @Test

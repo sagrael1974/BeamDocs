@@ -52,6 +52,22 @@ class DocumentEntityExtractor @Inject constructor(
         )
     }
 
+    /**
+     * For a document without type evidence (slice 4d): only a ranked concrete
+     * title that heads the page and the content sensitivity that the naming
+     * privacy table needs.
+     * No issuer, date, amount or number, so nothing feeds the type confidence,
+     * folders or category learning.
+     */
+    fun extractTitleOnly(text: OcrDocumentText): DocumentEntities {
+        val rankedTitle = titleCandidateExtractor.extractStandalone(text)
+        return DocumentEntities(
+            documentTitle = rankedTitle.title,
+            documentTitleConfidence = rankedTitle.confidence,
+            contentSensitivity = NamingSensitivityEvidence.detect(text.matchingReady)
+        )
+    }
+
     fun extract(text: TextCleaner.CleanedText, type: DocumentType): DocumentEntities {
         val documentText = OcrDocumentText(
             rawText = text.rawLines.joinToString("\n"),

@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntityType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,6 +21,37 @@ class DocumentCandidateExtractorTest {
         DocumentEntityExtractor()
     )
     private val entityReader = OcrTextEntityReader.default()
+
+    @Test
+    fun `a document without type evidence keeps only its ranked title and sensitivity`() {
+        val text = textCleaner.cleanToDocumentText(
+            listOf("Brightmoor", "Świadectwo pracy", "Anna Testowska", "Data wystawienia: 2026-03-14")
+                .joinToString("\n")
+        )
+        val result = extractor.extract(text, entityReader.read(text).entities)
+        val entities = result.selected.entities
+
+        assertEquals(DocumentType.OTHER, result.selected.type)
+        assertEquals("Świadectwo pracy", entities.documentTitle)
+        assertNotNull(entities.documentTitleConfidence)
+        assertNull(entities.issuer)
+        assertNull(entities.issuerConfidence)
+        assertNull(entities.date)
+        assertNull(entities.documentNumber)
+        assertNull(entities.amount)
+    }
+
+    @Test
+    fun `a family word below the header of a document without type evidence is not a title`() {
+        val text = textCleaner.cleanToDocumentText(
+            listOf("Memo personnel jardin", "Budget du mois", "Liste du week-end", "Rappel banque ferme vendredi")
+                .joinToString("\n")
+        )
+        val result = extractor.extract(text, entityReader.read(text).entities)
+
+        assertEquals(DocumentType.OTHER, result.selected.type)
+        assertNull(result.selected.entities.documentTitle)
+    }
 
     @Test
     fun `should select postal authorization as official letter candidate`() {
