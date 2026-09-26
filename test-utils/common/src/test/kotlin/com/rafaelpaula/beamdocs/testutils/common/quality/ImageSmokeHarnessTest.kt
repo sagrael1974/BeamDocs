@@ -8,13 +8,14 @@ import org.junit.Test
 class ImageSmokeHarnessTest {
 
     @Test
-    fun `two contract templates per language, each in every rendering`() {
+    fun `two contract and four context templates per language, each in every rendering`() {
         val templates = ImageSmokeCorpus.templates
-        assertEquals(QualityLanguage.entries.size * 2, templates.size)
+        assertEquals(QualityLanguage.entries.size * 6, templates.size)
         QualityLanguage.entries.forEach { language ->
-            assertEquals(2, templates.count { it.fixture.language == language })
+            assertEquals(2, templates.count { it.fixture.language == language && it.fixture.split == QualitySplit.CONTRACT })
+            assertEquals(4, templates.count { it.fixture.language == language && it.fixture.split == QualitySplit.IMAGE_SMOKE })
         }
-        assertTrue(templates.all { it.fixture.split == QualitySplit.CONTRACT })
+        assertEquals(QualityLanguage.entries.size * 2, templates.count { it.fixture.split == QualitySplit.CONTRACT })
         assertEquals(templates.size, templates.map { it.seed }.toSet().size)
         assertEquals(templates.size * ImageSmokeRendering.entries.size, ImageSmokeCorpus.cases.size)
         assertEquals(emptyList<String>(), QualityCorpusGuards.duplicateIds(ImageSmokeCorpus.cases.map { it.id }))

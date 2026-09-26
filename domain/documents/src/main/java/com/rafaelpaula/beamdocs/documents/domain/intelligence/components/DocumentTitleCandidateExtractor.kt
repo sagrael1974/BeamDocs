@@ -120,9 +120,7 @@ internal class DocumentTitleCandidateExtractor {
             val display = NamingTextKeys.display(parts.joinToString(" ") { it.raw })
             if (DocumentTitleVocabulary.hasFamilyWord(display)) {
                 val evidence = evidence(line, index, joined != null, headerBlocks)
-                val previous = pageLines.getOrNull(index - 1)
-                val following = pageLines.getOrNull(index + parts.size)
-                val blocks = blocks(display, parts, previous, following, index, text, firstPage)
+                val blocks = blocks(display, parts, pageLines, index, text, firstPage)
                 candidates += TitleCandidate(
                     text = display,
                     matchKey = NamingTextKeys.matchKey(display),
@@ -234,8 +232,7 @@ internal class DocumentTitleCandidateExtractor {
     private fun blocks(
         display: String,
         parts: List<OcrTextLine>,
-        previous: OcrTextLine?,
-        following: OcrTextLine?,
+        pageLines: List<OcrTextLine>,
         position: Int,
         text: OcrDocumentText,
         firstPage: Int?
@@ -252,45 +249,20 @@ internal class DocumentTitleCandidateExtractor {
         if (GenericDocumentHeaderGrammar.classify(display) != HeaderClass.NOT_GENERIC) {
             add(TitleBlockReason.GENERIC_HEADER)
         }
-        if (ADDRESS_MARKERS.containsMatchIn(key)) add(TitleBlockReason.ADDRESS_LIKE)
-        if (PAYMENT_MARKERS.containsMatchIn(key)) add(TitleBlockReason.PAYMENT_TERMS)
+        if (TitleLocalContext.ADDRESS_MARKERS.containsMatchIn(key)) add(TitleBlockReason.ADDRESS_LIKE)
+        if (TitleLocalContext.PAYMENT_MARKERS.containsMatchIn(key)) add(TitleBlockReason.PAYMENT_TERMS)
         if (ORGANIZATION_MARKERS.containsMatchIn(key)) add(TitleBlockReason.ORGANIZATION_NAME)
         if (key.split(' ').any { it in READER_PRONOUNS }) add(TitleBlockReason.READER_ADDRESS)
-        if (previous != null && isRecipientLabel(previous.raw)) add(TitleBlockReason.RECIPIENT_CONTEXT)
+        val previous = pageLines.getOrNull(position - 1)
+        val above = TitleLocalContext.neighbours(parts, pageLines, position).first
+        if (listOfNotNull(previous, above).any { TitleLocalContext.isRecipientLabel(it.raw) }) {
+            add(TitleBlockReason.RECIPIENT_CONTEXT)
+        }
         if (NamingSensitivityEvidence.detect(key) != NamingSensitivity.NONE) add(TitleBlockReason.SENSITIVE_DETAIL)
         if (segmentOf(text, firstPage, first)?.type == OcrTextStructuralSegmentType.FOOTER) {
             add(TitleBlockReason.BODY_ONLY)
         }
-        val window = (listOfNotNull(previous) + parts + listOfNotNull(following))
-            .filter { it.pageIndex == first.pageIndex }
-        addAll(localSegmentBlocks(text, firstPage, window))
-    }
-
-    /**
-     * An address, payment or table segment refuses a title only on local
-     * evidence (slice 8b): the lines of the window (the candidate and the line
-     * right before and after it, in reading order on the page) that lie in
-     * such a segment must carry a structural signal, and the signal names the
-     * reason. A payment or address line further away does not disqualify an
-     * independent header. The window is counted in lines and the reason comes
-     * from the line, not from the segment type, which follows the OCR blocks:
-     * the same street line sits in an address segment on a scan and in a
-     * table segment when the whole page is one block. Dates and years are
-     * masked first: they are not a postal code, an amount or a table row.
-     */
-    private fun localSegmentBlocks(
-        text: OcrDocumentText,
-        firstPage: Int?,
-        window: List<OcrTextLine>
-    ): Set<TitleBlockReason> = buildSet {
-        val lines = window
-            .filter { segmentOf(text, firstPage, it)?.type in REFUSING_SEGMENTS }
-            .map { OcrStructuralSignals.withoutDates(it.raw) }
-        if (lines.isEmpty()) return@buildSet
-        val raw = lines.joinToString("\n")
-        if (OcrStructuralSignals.hasAddressCue(raw)) add(TitleBlockReason.ADDRESS_LIKE)
-        if (OcrStructuralSignals.isPaymentText(raw)) add(TitleBlockReason.PAYMENT_TERMS)
-        if (lines.any(OcrStructuralSignals::isDenseLine)) add(TitleBlockReason.TABLE_LIKE)
+        addAll(TitleLocalContext.refusals(parts, pageLines, position))
     }
 
     private fun segmentOf(text: OcrDocumentText, firstPage: Int?, line: OcrTextLine): OcrTextStructuralSegment? {
@@ -305,11 +277,6 @@ internal class DocumentTitleCandidateExtractor {
         text.structuralSegments
             .firstOrNull { it.type == OcrTextStructuralSegmentType.HEADER && it.pageIndex == (firstPage ?: 0) }
             ?.let { it.startBlockIndex..it.endBlockIndex }
-
-    private fun isRecipientLabel(raw: String): Boolean {
-        val key = NamingTextKeys.dictionaryKey(raw).trimEnd(':', ' ')
-        return RECIPIENT_LABELS.matches(key)
-    }
 
     private fun words(value: String): List<String> = value.split(' ').filter { word -> word.any(Char::isLetterOrDigit) }
 
@@ -343,11 +310,6 @@ internal class DocumentTitleCandidateExtractor {
         private const val TOP_OF_PAGE_LIMIT = 0.35f
         private const val BODY_TOP_LIMIT = 0.5f
         private val SENTENCE_END = setOf('.', '!', '?', ',', ';')
-        private val REFUSING_SEGMENTS = setOf(
-            OcrTextStructuralSegmentType.ADDRESS,
-            OcrTextStructuralSegmentType.PAYMENT,
-            OcrTextStructuralSegmentType.TABLE_LIKE
-        )
 
         /** Words a title does not end on: the line continues into a sentence or a party name. */
         private val CONNECTORS = setOf(
@@ -374,19 +336,6 @@ internal class DocumentTitleCandidateExtractor {
             "uw", "jouw", "je"
         )
 
-        private val RECIPIENT_LABELS = Regex(
-            "^(?:bill to|ship to|to|recipient|customer|nabywca|odbiorca|adresat|platnik|" +
-                "rechnungsempfanger|empfanger|an|kunde|cliente|destinatario|client|destinataire|" +
-                "klant|ontvanger|geadresseerde)$"
-        )
-        private val ADDRESS_MARKERS = Regex(
-            "(?:^|\\s)(?:ul\\.|al\\.|os\\.|street|st\\.|road|rd\\.|avenue|lane|strasse|str\\.|platz|weg|" +
-                "rue|avenue|boulevard|calle|avenida|plaza|via|viale|piazza|rua|travessa|straat|laan|plein)(?:\\s|$)"
-        )
-        private val PAYMENT_MARKERS = Regex(
-            "\\b(?:do zaplaty|termin platnosci|amount due|payable|payment terms|zahlbar|zu zahlen|zahlungsziel|" +
-                "a pagar|plazo de pago|a payer|conditions de paiement|da pagare|te betalen|betaaltermijn|iban)\\b"
-        )
         private val ORGANIZATION_MARKERS = Regex(
             "(?:^|\\s)(?:gmbh|ag|kg|ug|ltd|limited|inc|llc|plc|s\\.?a\\.?|s\\.?l\\.?|sp\\. ?z ?o\\.? ?o\\.?|sp\\.? j\\.?|" +
                 "s\\.?r\\.?l\\.?|s\\.?p\\.?a\\.?|sarl|sas|lda|b\\.?v\\.?|n\\.?v\\.?)(?:\\s|$)"
