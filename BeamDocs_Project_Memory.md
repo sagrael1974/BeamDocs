@@ -219,6 +219,22 @@ Current product decisions:
   original with a generated name the list may show a Smart title, while the
   copy (`nameSource = USER`) shows the persisted name; matching them is a
   separate product decision.
+- **Supersedes 2026-09-26 (OCR naming quality), Rafael:** approved as a new
+  Document Intelligence scope above the Quality Pass freeze. New Smart name
+  proposals pick exactly one source, in order: a concrete safe title (kept in
+  the document language) -> a trusted safe issuer -> a trusted generic type
+  label (app UI language) -> no suggestion. This replaces
+  `issuer · type/title` above: no category is appended, and a generic header
+  such as `Faktura VAT nr FV/12/2026` is not a concrete title, so the issuer
+  wins. An empty result no longer renders `Scan`: no suggestion leaves the
+  current name untouched. Unchanged: 50 code points, whole-word issuer
+  shortening, Detailed document-number limits, correction-memory names,
+  stored names, no re-OCR of old documents, confirmation before applying a
+  suggestion or creating a folder. The "type labels follow detected document
+  language" line under Naming policy is superseded for generic types. Plan,
+  metrics, baseline and open decisions:
+  `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`. Until its slice 2 lands the
+  code still follows the 2026-09-16 rule.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field

@@ -1,0 +1,492 @@
+# OCR: jakość tytułów i sugestii folderów — plan wdrożenia
+
+Data: 2026-09-26. Branch: `codex/ocr-naming-quality`.
+Rafael zatwierdził plan poleceniem wdrożenia slice'u 0 (2026-09-26). To jest
+nowy, jawnie zatwierdzony zakres Document Intelligence w rozumieniu zamrożenia
+opisanego w `BeamDocs_Project_Memory.md` (Smart Naming + Smart Organization
+Quality Pass).
+
+## Stan slice'ów
+
+| Slice | Stan |
+|---|---|
+| 0 — dokumentacja decyzji i baseline | ✅ plan, wpisy `Supersedes 2026-09-26 (OCR naming quality)` w Project Memory, App Flow i Security/Privacy; baseline istniejących testów i benchmarku (§Baseline). Brak zmian w kodzie produkcyjnym |
+| 1 — zestawy kontraktowe i raportowanie | otwarty |
+| 2 — nowa polityka nazw i ogólne nagłówki z numerem | otwarty |
+| 3 — centralna ochrona i ekstrakcja tytułów | otwarty |
+| 4 — pewność pól i rozstrzyganie kandydatów | otwarty |
+| 5 — jedna decyzja folderu i osiem języków | otwarty; najpierw rozstrzygnąć §Otwarte decyzje, pkt 1 |
+| 6 — pamięć korekt bez maskowania konfliktów | otwarty |
+| 7 — integracja i zgodność z zapisem | otwarty |
+| 8 — obrazowe QA i raport końcowy | otwarty |
+
+Nie oznaczać QA jako zaliczonego bez dowodu.
+
+## Właściciele kontraktu
+
+Plan jest referencją wdrożeniową. Zaakceptowane zasady zapisano u właścicieli
+jako `Supersedes 2026-09-26 (OCR naming quality)`:
+
+- `BeamDocs_Project_Memory.md` — polityka nazw (zastępuje `wystawca · typ/tytuł`
+  i wynik `Scan` przy pustej propozycji), nowy zakres ponad zamrożeniem.
+- `BeamDocs_Security_Privacy_Architecture.md` — tabela prywatności kandydatów,
+  ograniczenia medyczne, zakaz diagnostyki wartości kandydatów.
+- `BeamDocs_App_Flow.md` — brak sugestii i niejednoznaczność nie usuwają nazwy
+  ani folderu; wynik folderu `Ambiguous` nie proponuje duplikatu.
+
+Do czasu wdrożenia slice'u, który realizuje daną zasadę, kod działa według
+poprzedniej reguły. Wpisy u właścicieli mówią to wprost.
+
+## 1. Cel i kontrakt produktu
+
+Poprawić nowe sugestie nazw i folderów, zachowując lokalne przetwarzanie,
+prywatność i kontrolę użytkownika. Przygotowanie przykładów, generatorów i
+automatycznej weryfikacji jest częścią implementacji. Rafael nie musi budować
+kolekcji dokumentów.
+
+### Polityka nazw
+
+Kolejność wyboru: **konkretny, bezpieczny tytuł → wiarygodny, bezpieczny
+wystawca → wiarygodny ogólny typ → brak sugestii**.
+
+| Rozpoznane informacje | Sugestia |
+|---|---|
+| „Rozliczenie energii”, wystawca „Energia Nova” | `Rozliczenie energii` |
+| „Faktura VAT nr FV/12/2026”, wystawca „Energia Nova” | `Energia Nova` |
+| Tylko wiarygodnie rozpoznana faktura | `Faktura` |
+| Konkretny tytuł „Rachunek za energię” | `Rachunek za energię` |
+| Niepewne dane bez bezpiecznego fallbacku | Brak sugestii |
+
+- Kategoria nie jest dopisywana do nazwy. Słowa będące częścią rzeczywistego
+  tytułu pozostają.
+- Tytuł zachowuje język źródłowy; ogólny typ i propozycja nowego folderu
+  używają języka aplikacji.
+- Obsługiwane języki: EN, PL, DE, ES, FR, IT, PT, NL.
+- Zachowujemy limit 50 punktów kodowych. Zbyt długi tytuł ustępuje wystawcy,
+  następnie typowi; wystawcę można skracać według istniejących zasad całych
+  słów.
+- Istniejąca świadomie wybrana nazwa z pamięci korekt zachowuje obecną ścieżkę
+  i progi.
+- Detailed zachowuje istniejące ograniczenia opcjonalnego numeru dokumentu.
+  Numer wykryty w nagłówku nie omija tych ograniczeń.
+- Brak sugestii nie nadpisuje nazwy wartością `Scan`.
+
+Nie zmieniamy zapisanych nazw, nie uruchamiamy ponownego OCR historycznych
+dokumentów, nie dodajemy chmury, modeli AI ani migracji bazy. Tworzenie
+folderów i stosowanie sugestii zachowują istniejące wymagania potwierdzenia.
+
+## 2. Metryki, dane i wspólne kontrakty
+
+### Pomiar jakości
+
+W Slice 0 ustalamy definicje i zapisujemy baseline. Każdy raport pokazuje
+liczniki, mianowniki i wyniki osobno dla języka, zestawu oraz nazw i folderów.
+
+| Metryka | Definicja |
+|---|---|
+| `suggestionPrecision` | Poprawne pokazane sugestie / wszystkie pokazane sugestie |
+| `coverage` | Przypadki z sugestią / przypadki oznaczone w fixture'ach jako kwalifikujące się do sugestii |
+| `abstentionRate` | Świadome wstrzymania sugestii / wszystkie ocenione przypadki |
+| `unsafeLeakRate` | Pokazane nazwy zawierające zabronione dane / wszystkie pokazane nazwy |
+| `titleSelectionAccuracy` | Poprawnie wybrane konkretne tytuły / przypadki z oczekiwanym konkretnym tytułem |
+| `issuerPrecision` | Poprawni wystawcy wybrani do nazwy / wszyscy wystawcy wybrani do nazwy |
+| `folderDecisionPrecision` | Poprawne pokazane sugestie folderu / wszystkie pokazane sugestie folderu |
+| `stabilityRate` | Niezmienione decyzje / pary wejść z przekształceniem wymagającym niezmienności |
+
+Dodatkowe reguły:
+
+- Precision, coverage i abstention występują zawsze razem.
+- Przy zerowym mianowniku wynik to `N/A`, nie 100%.
+- Błąd ekstrakcji lub analizy nie jest świadomą abstencją; raportujemy go
+  osobno.
+- Kwalifikowalność i poprawność wynikają z oczekiwań fixture'a, nie z decyzji
+  badanego algorytmu.
+- Folder istniejący oceniamy po ID; nową propozycję po stabilnym kluczu
+  kategorii.
+- Przecieki wykrywa niezależny kontrakt testowy z oczekiwanymi zakazami, a nie
+  sam produkcyjny filtr.
+- Stabilność dotyczy kolejności folderów, równoważnego Unicode, odstępów i
+  nieistotnych stopek. Utrata istotnego dowodu OCR może zasadnie zmienić wynik.
+- Na stałym zestawie raportujemy również liczbę poprawnych sugestii, aby
+  podniesienie precision samym ukrywaniem wyników nie uchodziło za poprawę
+  jakości.
+
+### Kwalifikowalność i format raportu
+
+Ustalone w slice'ie 0, wdrażane w slice'ie 1:
+
+- Każdy fixture deklaruje przed uruchomieniem: `familyId`, `split`
+  (`CONTRACT` / `TUNING` / `HOLDOUT` / `IMAGE_SMOKE`), język, oczekiwany wynik
+  nazwy (`ConcreteTitle(klucz)`, `Issuer(klucz)`, `GenericType(typ)`,
+  `NoSuggestion`), oczekiwany wynik folderu (`ExistingFolder(id)`,
+  `ProposedCategory(klucz)`, `Ambiguous`, `None`) oraz zakazane klasy danych.
+  Fixture kwalifikuje się do sugestii nazwy, gdy oczekiwany wynik nazwy nie
+  jest `NoSuggestion`; analogicznie dla folderu.
+- Oczekiwane klucze tytułu i wystawcy porównujemy kluczem dopasowania
+  (NFKC → `lowercase(Locale.ROOT)` → odstępy → trim), nie tekstem wyświetlanym.
+- Wiersz raportu zawiera wyłącznie: ID przypadku, `familyId`, split, język,
+  kod oczekiwanego i faktycznego wyniku (np. `GENERIC_TYPE:INVOICE`,
+  `EXISTING_FOLDER:f3`, `NO_SUGGESTION`), kod błędu (`CORRECT`,
+  `WRONG_TITLE`, `WRONG_ISSUER`, `WRONG_FOLDER`, `UNSAFE_LEAK`,
+  `UNEXPECTED_SUGGESTION`, `MISSED_SUGGESTION`, `AMBIGUITY_RESOLVED`,
+  `EXTRACTION_ERROR`) i nazwy klas zakazanych danych, nigdy wartości.
+- Sekcja zbiorcza: dla każdej pary (split × język × nazwa/folder) liczniki
+  `shown`, `correctShown`, `eligible`, `abstained`, `errors`, `total` oraz
+  wyliczone metryki z tabeli powyżej, `N/A` przy zerowym mianowniku.
+- Raport przechodzi istniejący `LocalSmartRecognitionFixtureContract.validateReport`
+  oraz listę zakazanych fragmentów fixture'ów.
+
+### Podział danych
+
+- **Contract:** minimum 12 scenariuszy na język; wymagane zachowania produktu.
+- **Tuning:** dodatkowe syntetyczne przykłady dostępne podczas implementacji.
+- **Holdout:** osobne rodziny szablonów, niewykorzystywane do strojenia.
+- **Image smoke:** pełna ścieżka ekstrakcji z kontrolowanym źródłem tekstu.
+- **Real-device smoke:** opcjonalne zdjęcia rzeczywistych dokumentów Rafaela.
+
+Wszystkie tłumaczenia i zniekształcenia jednego szablonu mają wspólne
+`familyId` i pozostają w jednym podziale tuning/holdout. Warianty nie są
+liczone jako niezależne dokumenty.
+
+Oczekiwania zapisujemy przed porównaniem z wynikami implementacji. Po
+wykorzystaniu błędu holdout do zmiany reguł przykład staje się regresją; raport
+przestaje przedstawiać go jako niezależną walidację.
+
+### Prywatność i kandydaci
+
+Rozwijamy istniejące `PrivacySafetyEvaluator` i wspólną politykę renderowania
+nazw. Nie tworzymy drugiego, konkurencyjnego filtra.
+
+| Kontekst | Konkretny tytuł | Wystawca | Ogólny typ |
+|---|---|---|---|
+| Zwykły dokument handlowy/administracyjny | Po walidacji semantycznej i prywatności | Po obu walidacjach | Po kwalifikacji typu |
+| Medyczny | Wyłącznie zamknięta lista neutralnych etykiet | Pomijany w nowych sugestiach tego zakresu | Dozwolony |
+| Tożsamość lub wykryty wrażliwy szczegół | Surowy tytuł blokowany | Pomijany | Bezpieczna etykieta z istniejącej taksonomii albo brak |
+| Niejednoznaczny | Brak nierozstrzygniętego tytułu | Tylko niezależnie zakwalifikowany | Tylko jeśli sam typ jest wiarygodny |
+
+Wrażliwość oceniamy również na podstawie dowodów w treści; błędna kategoria nie
+może otwierać dostępu do wrażliwego nagłówka.
+
+- Rozszerzyć ochronę nazw osób na kandydatów tytułu — obecna heurystyka dotyczy
+  wystawcy.
+- Brak wykrytego identyfikatora nie oznacza automatycznie bezpiecznego tytułu.
+- Ekstraktory produkują kandydatów; wspólna polityka decyduje o ich
+  dopuszczeniu.
+- Zachować istniejący `semanticConfidence`; nie dodawać równoległego wyniku
+  punktowego.
+- Uzupełnić kontrakt o typowane dowody, blokady i pochodzenie, wykorzystując
+  obecne informacje strony/bloku/linii.
+- Bezpieczne powody: m.in. `BODY_ONLY`, `ADDRESS_LIKE`, `RECIPIENT_CONTEXT`,
+  `SENSITIVE_DETAIL`, `AMBIGUOUS_CANDIDATES`.
+- Wartości kandydatów i ich znormalizowane klucze pozostają w pamięci; nie
+  trafiają do diagnostyki.
+
+## 3. Slice'y implementacyjne
+
+### Slice 0 — Dokumentacja decyzji i baseline
+
+**Zakres**
+
+- Zapisać plan w `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md` i indeksie
+  dokumentacji.
+- W Project Memory zastąpić regułę `wystawca · typ/tytuł` nową polityką.
+- Właścicielskie dokumenty prywatności i przepływów uzupełnić o zaakceptowane
+  zasady, w tym ograniczenia nowych sugestii medycznych.
+- Zdefiniować metryki, kwalifikowalność, rodziny fixture'ów i format raportu.
+- Uruchomić istniejące testy OCR/Smart oraz benchmark; zachować wyniki i
+  istniejące błędy.
+
+**Akceptacja:** odtwarzalny punkt odniesienia; brak produkcyjnej zmiany
+zachowania.
+
+### Slice 1 — Zestawy kontraktowe i raportowanie
+
+**Zakres**
+
+- Przygotować 12 scenariuszy na każdy język: faktura, paragon, bank,
+  ubezpieczenie, umowa, urząd, podatki, mieszkanie, praca, medycyna, notatka i
+  niejednoznaczność.
+- Dodać osobne rodziny tuning i holdout oraz deterministyczne mutacje tekstu.
+- Przygotować fikcyjne biblioteki folderów: brak folderów, jeden alias, kilka
+  aliasów, inny język, preferencja użytkownika, konflikt korekt i nieistniejący
+  cel.
+- Rozszerzyć istniejącą infrastrukturę fixture'ów i raportów; wspólne pomocniki
+  umieścić w istniejącym module testowym.
+- Dodać kontrolę braku przenikania rodzin między tuning i holdout.
+- Raport ograniczyć do ID przypadków, liczników i kodów wyników.
+
+**Akceptacja:** wszystkie osiem języków ma pokrycie; raport nie wycieka
+wartości; oczekiwania nie zależą od generatora nazw.
+
+### Slice 2 — Nowa polityka nazw i ogólne nagłówki z numerem
+
+**Zakres**
+
+- Zmienić wspólną politykę wyboru nazwy, bez tworzenia osobnych reguł dla
+  średniej i wysokiej pewności.
+- Wprowadzić zamkniętą gramatykę ogólnych nagłówków:
+  - dokładna etykieta z dozwolonym wariantem, np. `Faktura VAT`;
+  - etykieta z markerem numeru;
+  - etykieta z identyfikatorem, opcjonalnie poprzedzonym markerem.
+- Identyfikator: 1–24 znaki z liter, cyfr i separatorów `/.-_`, co najmniej
+  jedna cyfra, bez dowolnych dodatkowych słów.
+- Dopasowanie obejmuje cały nagłówek. `Faktura za montaż kuchni` nie pasuje do
+  gramatyki ogólnej.
+- Nagłówek z markerem i uszkodzonym numerem nie staje się automatycznie
+  konkretnym tytułem; otrzymuje blokadę wiarygodności.
+- Zachować limit długości, kontrolę prywatności i zasady Detailed.
+- Naprawić `keptFields`, aby opisywało pola faktycznie obecne w wyniku.
+
+**Akceptacja:** brak dopisków kategorii; numer nie udaje konkretnego tytułu;
+wzrost pewności nie pogarsza nazwy; nazwy zapisane pozostają nietknięte.
+
+### Slice 3 — Centralna ochrona i ekstrakcja tytułów
+
+**Kolejność wewnętrzna:** najpierw polityka prywatności i testy negatywne,
+następnie rozszerzenie ekstrakcji.
+
+**Zakres**
+
+- Wdrożyć tabelę prywatności z sekcji 2 we wspólnym miejscu renderowania.
+- Rozwinąć ekstraktor o kandydatów z pierwszej strony: nagłówki oraz
+  maksymalnie pierwsze 15 niepustych linii jako fallback.
+- Łączyć najwyżej dwie sąsiednie linie jednego bloku.
+- Dopuścić rozpoznane rodziny tytułów i zwalidowane krótkie rozwinięcia; samo
+  położenie na górze nie wystarcza.
+- Odrzucać adresy, odbiorcę, tabelę, warunki płatności i frazy występujące
+  wyłącznie w treści.
+- Przenieść opcjonalną geometrię z istniejącej ekstrakcji do wejścia
+  domenowego: pozycje względne względem strony, bez klas Androida i bez nowej
+  persystencji.
+- Brak lub niepoprawna geometria uruchamia fallback na kolejność linii; nie
+  jest dowodem wysokiej pewności.
+
+**Normalizacja**
+
+- Wyświetlanie: NFC, ujednolicenie odstępów, zachowanie akcentów i oryginalnej
+  pisowni.
+- Klucz dopasowania: NFKC → `lowercase(Locale.ROOT)` → normalizacja odstępów →
+  trim.
+- Usuwanie akcentów wyłącznie jako dodatkowy klucz dopasowania zamkniętych
+  słowników OCR; nie do wyświetlania i nie do ogólnego utożsamiania folderów.
+- Nie dodawać ICU ani nazywać zwykłego lowercase pełnym Unicode case foldingiem.
+- Nie zmieniać istniejących kluczy pamięci korekt.
+
+**Akceptacja:** testy nagłówków, geometrii i prywatności przechodzą przed
+podłączeniem nowych wyników do aplikacji.
+
+### Slice 4 — Pewność pól i rozstrzyganie kandydatów
+
+**Zakres**
+
+- Zachować metadane kandydatów przez adapter aż do generatora.
+- Ranking tytułów oprzeć na istniejących komponentach pewności: kotwica,
+  poprawność, układ i zgodność kontekstu.
+- Próg początkowy dopuszczenia konkretnego tytułu: `0.75`; minimalna przewaga
+  nad drugim różnym kandydatem: `0.10` na skali 0–1.
+- Są to heurystyczne wyniki rankingu, nie deklarowane prawdopodobieństwa.
+- Kandydatów o tym samym kluczu scalić przed oceną przewagi. Przy remisie lub
+  zbyt małej przewadze przejść do bezpiecznego fallbacku.
+- Zmiany progów dopuszczać tylko na tuning, z raportem
+  precision/coverage/abstention i aktualizacją kontraktu przed uruchomieniem
+  holdout.
+- Wystawca zachowuje własną ocenę. Starszy ekstraktor nie uzyskuje wysokiej
+  pewności wyłącznie przez zwrócenie tekstu.
+- Nie zmieniać globalnego klasyfikatora, `OcrQualityScorer`, ponawiania OCR ani
+  przypomnień.
+
+**Akceptacja:** niejednoznaczne tytuły nie wygrywają; pewna kategoria nie
+maskuje niepewnego wystawcy.
+
+### Slice 5 — Jedna decyzja folderu i osiem języków
+
+**Zakres**
+
+- Rozszerzyć aliasy wszystkich obsługiwanych kategorii na osiem języków.
+- Dopasowywać kluczem NFKC/lowercase/odstępy, zachowując diakrytykę. Dodatkowe
+  warianty wyłącznie jawnie w słowniku.
+- Wprowadzić domenowy wynik: `ExistingFolder`, `ProposedCategory`, `Ambiguous`,
+  `None`.
+- Kolejność: kwalifikowana pamięć → jawna preferencja kategorii → jednoznaczny
+  alias → propozycja nowego folderu przy wysokiej pewności.
+- Wiele równorzędnych aliasów oznacza `Ambiguous`, niezależnie od kolejności
+  folderów.
+- `Ambiguous` nie jest brakiem folderu i nie uruchamia propozycji duplikatu.
+- Własne nazwy tematyczne obsługiwać przez istniejącą pamięć i preferencje, bez
+  nowego modelu podobieństwa.
+- Wspólną politykę wykorzystać przy prezentacji i rozwiązywaniu celu
+  akceptacji; samo odczytanie sugestii nigdy nie tworzy folderu.
+- Jawny wybór folderu przez użytkownika ma pierwszeństwo; przed zastosowaniem
+  sprawdzić jego istnienie.
+
+**Akceptacja:** permutacje listy folderów dają identyczny wynik, zmiana języka
+nie tworzy duplikatu, konflikt nie daje pewnego wyboru.
+
+### Slice 6 — Pamięć korekt bez maskowania konfliktów
+
+**Zakres**
+
+- Zachować kontekst typ + wystawca i obecne progi uczenia.
+- Rozróżnić wewnętrznie: brak reguł V2, kwalifikowany wynik, konflikt oraz
+  odrzucenie.
+- Fallback do V4 uruchamiać wyłącznie przy braku reguł V2, nie przy ich
+  konflikcie lub democji.
+- Nieistniejące foldery wykluczać przed rankingiem; ich stare reguły nie mogą
+  przywracać nieważnego celu przez V4.
+- Konflikt pamięci nie wskazuje zwycięzcy; dalsza niezależna preferencja
+  kategorii lub jednoznaczny alias nadal mogą dać sugestię.
+- Zachować identyfikator źródłowej reguły.
+- Wydzielić ranking z dużego repozytorium przed jego rozszerzeniem.
+- Nie zmieniać schematu ani normalizacji zapisanych kluczy.
+
+**Akceptacja:** testy obejmują konflikty, democję, usunięty folder, różne typy
+od jednego wystawcy oraz brak uczenia folderu przez akceptację samej nazwy.
+
+### Slice 7 — Integracja i zgodność z zapisem
+
+**Zakres**
+
+- Podłączyć nowe decyzje do PostScan i Detail, bez redesignu.
+- Przekazywać zgodne ID folderu, nazwę i `sourceRuleId`, również dla
+  dopasowania aliasem.
+- Wspólna polityka nazw obowiązuje we wszystkich ścieżkach; pre-save zachowuje
+  dodatkowe, bardziej restrykcyjne ograniczenia źródła i prywatności.
+- Nie rozszerzać pre-save o dowolne surowe nagłówki.
+- Zachować ręczne edycje, „Brak folderu”, freeze na początku Save i istniejące
+  progi automatycznego wypełniania.
+- Brak sugestii lub niejednoznaczność nie usuwa istniejącej nazwy ani
+  wybranego folderu.
+- Zachować ochronę `USER` i `SMART_APPLIED` na listach.
+
+**Akceptacja:** testy opóźnionego OCR, ręcznej edycji, zapisu, akceptacji
+pojedynczego pola i utraty folderu przechodzą; sugestia nie obiecuje innego
+zapisu niż wykonany.
+
+### Slice 8 — Obrazowe QA i raport końcowy
+
+**Zakres**
+
+- Przygotować po dwa szablony obrazowe na język, jako PDF z tekstem i PDF
+  wyłącznie rastrowy.
+- Wersjonować generator i definicje; wygenerowane pliki pozostają poza
+  repozytorium i APK.
+- Zapisywać manifest: seed, ID szablonu, DPI, font i jego wersję, obrót,
+  rozmycie, kontrast, wersję aplikacji/biblioteki OCR, urządzenie i Android API.
+  Niedostępne dane oznaczać jawnie.
+- W teście tekstu natywnego potwierdzić `NATIVE_PDF_TEXT`; w teście
+  rasteryzacji potwierdzić faktyczne bitmapowe OCR. Wynik niewłaściwej ścieżki
+  nie zalicza testu.
+- Porównać czyste wejścia z wariantami niskiego kontrastu, obrotu i rozmycia.
+- Oddzielić błędy ekstrakcji od błędów wyboru nazwy i folderu.
+- Wykonać opcjonalny krótki smoke Rafaela na posiadanych dokumentach. Nie
+  wymagać zbierania nowych.
+- Opublikować lokalny raport przed/po, osobno dla contract, tuning, holdout i
+  image smoke.
+
+**Akceptacja:** wyniki są odtwarzalne, źródło tekstu zweryfikowane, a brak
+rzeczywistego QA nie jest ukrywany.
+
+## 4. Weryfikacja, dostarczenie i ograniczenia
+
+Kolejność: **0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8**. Slice 2 daje pierwszą
+widoczną poprawę; ochrona nowych kandydatów musi poprzedzać ich udostępnienie.
+
+Każdy slice kodowy kończy się testami właścicielskich modułów, pełnym:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin
+```
+
+oraz `git diff --check`, kontrolą granic i rozmiarów, osobnym commitem na
+`codex/*` i aktualizacją planu. Nie mieszać tych zmian z równoległymi
+poprawkami UI.
+
+Twarde warunki:
+
+- `unsafeLeakRate = 0` w zestawie kontraktowym; brak pokazanych nazw nie
+  wystarcza do zaliczenia zestawu.
+- Wszystkie wymagane przypadki pozytywne contract mają oczekiwany wynik.
+- Jawna niejednoznaczność nie daje pewnego wyboru spornego tytułu lub folderu.
+- Permutacje folderów mają `stabilityRate = 100%`.
+- Bez regresji dotychczasowych kontraktów poza jawnie zmienioną polityką
+  produktu.
+- Wzrost precision przez samo zwiększenie `NoSuggestion` nie jest raportowany
+  jako pełna poprawa jakości.
+- Syntetyczne wyniki nie są deklaracją skuteczności na rzeczywistych
+  dokumentach.
+- Regresje holdout pozostają widoczne; nie zmieniamy oczekiwań tylko po to, aby
+  zaliczyć test.
+
+Nie dodajemy nowych SDK, produkcyjnej telemetrii ani persystencji kandydatów.
+Ewentualne problemy samego odczytu obrazu, wymagające zmiany silnika lub
+ponawiania OCR, zostają opisane jako odrębne zadania.
+
+Rola Rafaela pozostaje ograniczona do oceny użyteczności i opcjonalnego
+krótkiego sprawdzenia na telefonie; zaplecze testowe przygotowuje
+implementacja.
+
+## Baseline (slice 0, 2026-09-26)
+
+Kod: `main` = `644b73de` (bez zmian produkcyjnych na tej gałęzi).
+Polecenie (Windows, `ANDROID_HOME` ustawione jak w `docs/codex/COMMANDS.md`):
+
+```powershell
+.\gradlew.bat :domain:documents:test :domain:folders:test :data:ocr:testDebugUnitTest :data:documents:testDebugUnitTest --console=plain --continue
+```
+
+Wynik: `BUILD SUCCESSFUL`, wszystkie zadania `UP-TO-DATE` względem wyników z
+tego samego commitu. Istniejących błędów: brak.
+
+| Moduł | Klasy testów | Testy | Błędy |
+|---|---|---|---|
+| `:domain:documents` | 43 | 323 | 0 |
+| `:domain:folders` | 6 | 51 | 0 |
+| `:data:ocr` | 14 | 106 | 0 |
+| `:data:documents` | 31 | 293 | 0 |
+
+Benchmark `LocalSmartRecognitionV1CorpusBenchmarkTest` (stdout w
+`domain/documents/build/test-results/test/TEST-…CorpusBenchmarkTest.xml`):
+
+- 375 fixture'ów: EN 195, PL 90, DE 90; ES/FR/IT/PT/NL 0.
+- Grupy: INVOICE 50, RECEIPT 40, BANK 40, INSURANCE 35, OFFICIAL_TAX 35,
+  MEDICAL 35, CAR 35, HOUSING_CONTRACT 35, WORK 35, NEGATIVE 35.
+- Siła: HIGH 187, MEDIUM 68, LOW 120; `abstention_rate` typu = 32,00%.
+- `high_confidence_wrong = []`, `forbidden_high_confidence_hits = []`.
+- Precision typu 100% we wszystkich grupach. Recall: invoice 100, receipt 100,
+  bank 75, insurance 100, official_tax 80, medical 100, car 0,
+  housing_contract 77,14, work 28,57, negative 0 (grupa bez oczekiwanego typu
+  poza `OTHER`).
+- `naming_alignment` = 68,00% (typ poprawny i pasmo prywatności HIGH; nie
+  ocenia tekstu nazwy).
+- `pii_safe_name_leakage_rate` = 0%, `pii_flag_leakage_rate` = 0%,
+  `required_abstention_rate` = 100%.
+
+Metryki z §2 względem baseline:
+
+| Metryka | Baseline | Uwagi |
+|---|---|---|
+| `unsafeLeakRate` | 0% (375/375, klasy PII z fixture'ów) | Mianownik = wszystkie fixture'y, nie tylko pokazane nazwy; slice 1 zmienia mianownik |
+| `suggestionPrecision`, `coverage`, `titleSelectionAccuracy`, `issuerPrecision` | N/A | Fixture'y nie deklarują oczekiwanej nazwy; korpus ocenia typ |
+| `abstentionRate` nazw | N/A | Mierzona jest abstencja typu, nie nazwy |
+| `folderDecisionPrecision` | N/A | Benchmark nie obejmuje folderów; decyzje folderów pokrywają tylko testy jednostkowe `:domain:folders` |
+| `stabilityRate` | N/A | Brak par przekształceń |
+| Pokrycie języków | 3/8 | ES, FR, IT, PT, NL bez fixture'ów |
+
+Znane luki pomiaru (do slice'u 1, bez zmiany w slice'ie 0):
+
+- `percentageOrPerfect` w benchmarku zwraca 100% przy zerowym mianowniku, a
+  `abstentionRate()` zwraca 0 przy pustym zbiorze. Nowy raport używa `N/A`.
+- Korpus nie ma `familyId` ani podziału tuning/holdout; warianty indeksowane są
+  jednym szablonem na grupę i język, więc nie są niezależnymi dokumentami.
+
+## Otwarte decyzje
+
+1. **Aliasy folderów dla kategorii spoza listy formalnej (przed slice'em 5).**
+   Project Memory ogranicza automatyczne propozycje folderów do formalnych
+   kategorii o wysokiej pewności (`invoice`, `receipt`, `contract`, `tax`,
+   `note`, `medical`, `bank`). Slice 5 mówi o aliasach „wszystkich
+   obsługiwanych kategorii”. Do decyzji Rafaela: czy dopasowanie aliasem do
+   **istniejącego** folderu może obejmować kategorie spoza tej listy, czy
+   rozszerzamy tylko języki aliasów dla kategorii z listy. Do tego czasu
+   obowiązuje obecna lista; propozycja **nowego** folderu pozostaje ograniczona
+   do niej w obu wariantach.

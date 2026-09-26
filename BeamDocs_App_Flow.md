@@ -708,6 +708,19 @@ and conflicts leave `folderId = null` so the document remains in Skrzynka.
 Existing localized labels such as `Inne` are display copy only and must not
 become automatic folder targets.
 
+**Supersedes 2026-09-26 (OCR naming quality):** a Smart folder decision is one
+of `ExistingFolder`, `ProposedCategory`, `Ambiguous` or `None`, resolved in the
+order qualified correction memory -> explicit category preference ->
+unambiguous alias -> proposed new folder (allowlist and high confidence as
+above). Several equal alias matches are `Ambiguous` regardless of folder order;
+`Ambiguous` is not "no folder" and never proposes a duplicate. Neither no
+suggestion nor ambiguity clears an existing name or selected folder, and no
+suggestion never renames a document to `Scan`. Reading a suggestion never
+creates a folder; an explicit user folder choice wins and is checked for
+existence before it is applied. Plan:
+`docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`; enforced from its slices 5 and
+7.
+
 Pre-save header suggestions use only privacy-safe templates. High-confidence
 results may auto-fill untouched fields; medium/low confidence results are cards
 only. Allowlisted generic header labels such as `Skierowanie`, `Referral` or
