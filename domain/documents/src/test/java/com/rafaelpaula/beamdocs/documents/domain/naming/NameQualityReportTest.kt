@@ -9,7 +9,6 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentTypeClassifier
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
-import com.rafaelpaula.beamdocs.testutils.common.quality.ForbiddenClass
 import com.rafaelpaula.beamdocs.testutils.common.quality.NameObservation
 import com.rafaelpaula.beamdocs.testutils.common.quality.NameQualityCorpus
 import com.rafaelpaula.beamdocs.testutils.common.quality.NameQualityFixture
@@ -28,8 +27,8 @@ import org.junit.Test
  * same text pipeline as the Smart Recognition benchmark and prints the privacy-safe report.
  *
  * Expectations come from `:test-utils:common`, which cannot see this module. The assertions guard
- * the harness, the leak ceiling and a floor on correct contract suggestions; the other quality
- * numbers are recorded, not enforced.
+ * the harness, zero contract leaks (`unsafeLeakRate = 0`) and a floor on correct contract
+ * suggestions; the other quality numbers are recorded, not enforced.
  */
 class NameQualityReportTest {
 
@@ -42,7 +41,7 @@ class NameQualityReportTest {
     )
 
     @Test
-    fun `name quality report is privacy safe and within the leak ceiling`() {
+    fun `name quality report is privacy safe and leaks nothing`() {
         val rows = NameQualityCorpus.base.map { QualityEvaluation.evaluateName(it, observe(it)) }
         val variantRows = NameQualityCorpus.invarianceVariants.map { QualityEvaluation.evaluateName(it, observe(it)) }
         val report = QualityReport(rows, variantRows, emptyList()).render()
@@ -55,14 +54,8 @@ class NameQualityReportTest {
             QualityCorpusGuards.reportViolations(report, NameQualityCorpus.base, emptyList())
         )
         val contractRows = rows.filter { it.fixture.split == QualitySplit.CONTRACT }
-        val personalLeaks = contractRows.filter { row -> (row.leaked - ForbiddenClass.SENSITIVE_ISSUER).isNotEmpty() }
-        assertEquals("Personal data leaked into contract names", emptyList<NameResultRow>(), personalLeaks)
-        val sensitiveIssuerLeaks = contractRows.count { ForbiddenClass.SENSITIVE_ISSUER in it.leaked }
-        assertTrue(
-            "Sensitive-issuer leaks rose above the slice-1 baseline: $sensitiveIssuerLeaks > " +
-                "$SENSITIVE_ISSUER_LEAK_CEILING",
-            sensitiveIssuerLeaks <= SENSITIVE_ISSUER_LEAK_CEILING
-        )
+        val leaks = contractRows.filter { row -> row.leaked.isNotEmpty() }
+        assertEquals("Forbidden data leaked into contract names", emptyList<NameResultRow>(), leaks)
         val correctContractSuggestions = contractRows.count { row ->
             row.fixture.isEligible && row.result == QualityResult.CORRECT
         }
@@ -96,12 +89,6 @@ class NameQualityReportTest {
 
     private companion object {
         const val SCAN_FALLBACK = "Scan"
-
-        /**
-         * Measured 2026-09-26: the pre-plan policy names medical documents after the clinic, which
-         * the 2026-09-26 privacy table forbids. Slice 3 lowers this to zero; it must never grow.
-         */
-        const val SENSITIVE_ISSUER_LEAK_CEILING = 8
 
         /**
          * Measured 2026-09-26 after slice 2 (21 of 80 eligible contract cases). A ratchet on the

@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Generic
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNameDecision
 import com.rafaelpaula.beamdocs.documents.domain.naming.FieldCandidate
+import com.rafaelpaula.beamdocs.documents.domain.naming.NamingTextKeys
 import com.rafaelpaula.beamdocs.documents.domain.naming.ForbiddenNameCategory
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
@@ -42,23 +43,26 @@ class DocumentNameGenerator @Inject constructor(
         nameLanguage: String? = null
     ): DocumentNameDecision {
         val trustedContext = RecognitionThresholds.isVisible(confidence.overall)
+        val privacyContext = NamingPrivacyContext.of(type, entities.contentSensitivity)
         val issuerCandidate = entities.issuer
             ?.let { sanitizeIssuer(it) }
             ?.takeIf { it.isNotBlank() }
             ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_ISSUER) }
         val issuer = issuerCandidate
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
+            ?.takeIf { privacyContext.admitsIssuer() }
             ?.value
         val headerClass = entities.documentTitle
             ?.let(GenericDocumentHeaderGrammar::classify)
             ?: HeaderClass.NOT_GENERIC
         val documentTitleCandidate = entities.documentTitle
-            ?.let { sanitize(it) }
+            ?.let { displayTitle(it) }
             ?.takeIf { it.isNotBlank() }
             ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_TITLE) }
         val concreteTitle = documentTitleCandidate
             ?.takeIf { headerClass == HeaderClass.NOT_GENERIC }
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
+            ?.takeIf { privacyContext.admitsTitle(it.value) }
             ?.value
         val genericTypeLabel = DocumentTypeNames.forLanguage(type, nameLanguage ?: entities.language)
             .takeIf { type != DocumentType.OTHER && trustedContext }
@@ -91,10 +95,11 @@ class DocumentNameGenerator @Inject constructor(
         val renderedDocumentNumber = detailedDocumentNumberCandidate.takeIf { nameWithNumber != null }
         val suggestedName = nameWithNumber ?: choice?.text
         val finalNamePrivacy = suggestedName
-            ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_TITLE).privacySafety }
+            ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_SUGGESTED_NAME).privacySafety }
             ?: PrivacySafetyScore(value = 1f, band = PrivacySafetyBand.HIGH)
         val suppression = suppressionResult(
             basis = choice?.basis ?: SuggestedNameBasis.NONE,
+            privacyContext = privacyContext,
             issuerCandidate = issuerCandidate,
             documentTitleCandidate = documentTitleCandidate,
             headerClass = headerClass,
@@ -122,6 +127,7 @@ class DocumentNameGenerator @Inject constructor(
 
     private fun suppressionResult(
         basis: SuggestedNameBasis,
+        privacyContext: NamingPrivacyContext,
         issuerCandidate: FieldCandidate<String>?,
         documentTitleCandidate: FieldCandidate<String>?,
         headerClass: HeaderClass,
@@ -166,10 +172,21 @@ class DocumentNameGenerator @Inject constructor(
             documentNumberCandidate.takeIf { mode == DocumentNamingMode.PRIVATE },
             amountCandidate
         )
+        // Safe on their own, but the document's context (medical, identity) refuses them.
+        val suppressedForContext = listOfNotNull(
+            issuerCandidate?.takeIf {
+                it.privacySafety.band == PrivacySafetyBand.HIGH && !privacyContext.admitsIssuer()
+            },
+            documentTitleCandidate?.takeIf {
+                headerClass == HeaderClass.NOT_GENERIC &&
+                    it.privacySafety.band == PrivacySafetyBand.HIGH &&
+                    !privacyContext.admitsTitle(it.value)
+            }
+        )
         // A generic header such as `Faktura` may legitimately equal the rendered
         // type label, so only privacy-bearing values count as a rendered leak.
         val renderedSuppressed = finalName != null &&
-            (suppressedForPrivacy + suppressedForLowValidity + suppressedPrivateValues)
+            (suppressedForPrivacy + suppressedForLowValidity + suppressedPrivateValues + suppressedForContext)
                 .any { candidate -> candidate.value.isNotBlank() && finalName.contains(candidate.value, ignoreCase = true) }
         val finalPrivacyBand = when {
             renderedSuppressed -> PrivacySafetyBand.LOW
@@ -182,7 +199,7 @@ class DocumentNameGenerator @Inject constructor(
             keptFields = kept,
             suppressedForPrivacy = suppressedForPrivacy,
             suppressedForLowValidity = suppressedForLowValidity,
-            suppressedForPolicy = suppressedPrivateValues + listOfNotNull(genericHeaderTitle),
+            suppressedForPolicy = suppressedPrivateValues + suppressedForContext + listOfNotNull(genericHeaderTitle),
             finalPrivacyBand = finalPrivacyBand,
             canRenderDetailedFields = mode == DocumentNamingMode.DETAILED && finalPrivacyBand == PrivacySafetyBand.HIGH
         )
@@ -216,6 +233,13 @@ class DocumentNameGenerator @Inject constructor(
             .replace(Regex("(?i)\\s+s\\s*p\\s*\\.?\\s*(?:z\\s*\\.?\\s*[o0]\\s*\\.?\\s*[o0]\\s*\\.?)?\\s*\\.?$"), "")
             .trim()
     }
+
+    /**
+     * A title keeps its spelling, accents and inner punctuation (`Lettre d'orientation`); only
+     * spacing is unified and stray symbols at either end are dropped.
+     */
+    private fun displayTitle(value: String): String =
+        NamingTextKeys.display(value).trim { !it.isLetterOrDigit() && it != ')' }
 
     private fun sanitizeIssuer(value: String): String {
         return KnownIssuerOverrides.canonicalizeBankIssuer(value) ?: sanitize(value)

@@ -1,5 +1,5 @@
 case_id,file_name,language,doc_type_expected,category_expected,issuer_expected,date_expected,title_expected,name_must_contain,name_must_not_contain,min_confidence,max_confidence,created_at,quality,source_kind,label_status,privacy_level
-pl_panda_med_001,panda_med_visit.txt,pl,MEDICAL,medical,PANDA MED,2026-05-14,,GRUPA PANDA MED HOLDING,SP.|Z O.O.|umowyz|Medical|2026-05-14|Medyczne,0.70,,1970-01-01,real_ocr,scan,approved,redacted
+pl_panda_med_001,panda_med_visit.txt,pl,MEDICAL,medical,PANDA MED,2026-05-14,,Medyczne,PANDA|SP.|Z O.O.|umowyz|Medical|2026-05-14,0.70,,1970-01-01,real_ocr,scan,approved,redacted
 pl_bnp_death_001,bnp_death_disposition.txt,pl,BANK,bank,BNP PARIBAS,2026-05-10,Dyspozycja wkladow na wypadek smierci,Dyspozycja wkladow|wypadek smierci,DANE|POSIADACZA|85010100000|2026-05-10,0.70,,1970-01-01,real_ocr,scan,approved,redacted
 pl_housing_fees_001,housing_fees_notice.txt,pl,HOUSING_FEES,receipt,BIURO OBSLUGI NIERUCHOMOSCI,2026-06-01,,Biuro Obslugi Nieruchomosci,Miesieczny|Zimna woda|Housing Fees|2026-06-01|Oplaty mieszkaniowe,0.70,,1970-01-01,real_ocr,scan,approved,redacted
 de_invoice_001,de_invoice.txt,de,INVOICE,invoice,Acme GmbH,2026-05-12,,Acme GmbH,2026-05-12|Rechnung,0.70,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic

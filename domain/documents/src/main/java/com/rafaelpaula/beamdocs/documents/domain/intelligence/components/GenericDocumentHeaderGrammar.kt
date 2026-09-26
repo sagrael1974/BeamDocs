@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
-import java.text.Normalizer
-import java.util.Locale
+import com.rafaelpaula.beamdocs.documents.domain.naming.NamingTextKeys
 
 /**
  * Closed grammar of generic document headers such as `Faktura VAT`,
@@ -49,19 +48,8 @@ internal object GenericDocumentHeaderGrammar {
 
     private fun String.trimLabelSeparator(): String = trimStart(' ', ':').trimStart()
 
-    /**
-     * NFKC, lowercase, single spaces, and diacritics removed: the list below is
-     * a closed OCR dictionary, where the accent-free key is an extra match key.
-     */
-    private fun matchKey(value: String): String =
-        Normalizer.normalize(
-            Normalizer.normalize(value, Normalizer.Form.NFKC).lowercase(Locale.ROOT),
-            Normalizer.Form.NFD
-        )
-            .replace(Regex("\\p{Mn}+"), "")
-            .replace('ł', 'l')
-            .replace(Regex("\\s+"), " ")
-            .trim()
+    /** The list below is a closed OCR dictionary, so it matches on the accent-free key. */
+    private fun matchKey(value: String): String = NamingTextKeys.dictionaryKey(value)
 
     private val IDENTIFIER = Regex("[\\p{L}\\p{N}/._-]{1,24}")
 

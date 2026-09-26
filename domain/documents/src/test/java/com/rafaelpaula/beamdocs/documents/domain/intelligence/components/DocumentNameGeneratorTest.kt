@@ -244,7 +244,7 @@ class DocumentNameGeneratorTest {
         )
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
 
-        val name = generator.generate(DocumentType.MEDICAL, entities, confidence)
+        val name = generator.generate(DocumentType.INVOICE, entities, confidence)
 
         assertEquals("GRUPA PANDA MED HOLDING", name)
     }
@@ -257,7 +257,7 @@ class DocumentNameGeneratorTest {
         )
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
 
-        val name = generator.generate(DocumentType.MEDICAL, entities, confidence)
+        val name = generator.generate(DocumentType.INVOICE, entities, confidence)
 
         assertEquals("GRUPA PANDA MED HOLDING", name)
     }
@@ -273,7 +273,8 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.MEDICAL, entities, confidence)
 
-        assertEquals("GRUPA PANDA MED HOLDING", name)
+        // Since slice 3 of the OCR naming quality plan a medical document never renders its issuer.
+        assertEquals("Medical", name)
     }
 
     @Test
@@ -284,7 +285,7 @@ class DocumentNameGeneratorTest {
         )
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
 
-        val name = generator.generate(DocumentType.MEDICAL, entities, confidence)
+        val name = generator.generate(DocumentType.INVOICE, entities, confidence)
 
         assertEquals("GRUPA PANDA MED HOLDING", name)
     }

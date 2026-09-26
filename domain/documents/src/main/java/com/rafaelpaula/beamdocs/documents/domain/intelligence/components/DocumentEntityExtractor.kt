@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguageCo
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
+import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivityEvidence
 import javax.inject.Inject
 
 class DocumentEntityExtractor @Inject constructor(
@@ -35,7 +36,8 @@ class DocumentEntityExtractor @Inject constructor(
             date = layoutFields.date ?: extractDate(text),
             amount = layoutFields.amount ?: extractAmount(normalizedText),
             documentNumber = layoutFields.documentNumber ?: extractReference(type, casedText),
-            language = chooseDocumentLanguage(detectedLanguage, heuristicLanguage)
+            language = chooseDocumentLanguage(detectedLanguage, heuristicLanguage),
+            contentSensitivity = NamingSensitivityEvidence.detect(normalizedText)
         )
     }
 
