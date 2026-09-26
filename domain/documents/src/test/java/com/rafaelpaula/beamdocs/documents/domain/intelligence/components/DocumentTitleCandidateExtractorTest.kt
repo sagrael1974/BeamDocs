@@ -105,9 +105,11 @@ class DocumentTitleCandidateExtractorTest {
     }
 
     @Test
-    fun `an organization line and the issuer itself are refused`() {
-        assertNull(extract("Allianz Versicherungs GmbH").title)
-        assertNull(extractor.extract(clean("Versicherungskammer Nord"), issuer = "Versicherungskammer Nord").title)
+    fun `an organization line with a legal form is refused`() {
+        val result = extract("Allianz Versicherungs GmbH")
+
+        assertNull(result.title)
+        assertTrue(TitleBlockReason.ORGANIZATION_NAME in result.candidates.single().blocks)
     }
 
     @Test

@@ -307,8 +307,11 @@ Out of scope unless explicitly approved:
   only case IDs, counts and closed reason codes (for example `BODY_ONLY`,
   `ADDRESS_LIKE`, `RECIPIENT_CONTEXT`, `SENSITIVE_DETAIL`,
   `AMBIGUOUS_CANDIDATES`). No candidate persistence, telemetry or new SDK.
-  Plan: `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`; enforced from its
-  slice 3.
+  Plan: `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`. In code since slice 3
+  (2026-09-26): `NamingPrivacyContext` in `DocumentNameGenerator`, closed
+  markers in `NamingSensitivityEvidence`, the neutral list in
+  `MedicalNeutralTitles`; candidate reasons are the closed
+  `TitleBlockReason` codes. The contract report requires zero leaks.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.

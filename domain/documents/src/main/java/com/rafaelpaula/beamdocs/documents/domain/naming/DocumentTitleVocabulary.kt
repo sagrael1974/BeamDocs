@@ -33,7 +33,7 @@ internal object DocumentTitleVocabulary {
         // English
         "invoice", "bill", "statement", "confirmation", "certificate", "agreement", "contract", "policy",
         "notice", "assessment", "settlement", "referral", "prescription", "reminder", "report",
-        "application", "declaration", "authorisation", "authorization", "summary", "terms", "conditions",
+        "application", "declaration", "authorisation", "authorization", "terms", "conditions",
         "estimate", "quotation", "notification", "decision", "payslip", "tenancy", "lease",
         // Polish
         "faktur", "rachunek", "wyciag", "potwierdzen", "zaswiadczen", "swiadectw", "umowa", "umowy",

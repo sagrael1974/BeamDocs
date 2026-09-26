@@ -57,20 +57,22 @@ internal object GenericDocumentHeaderGrammar {
     private val labels = listOf(
         // English
         "invoice", "tax invoice", "vat invoice", "receipt", "bill", "contract", "agreement", "document",
+        "policy", "insurance policy",
         // Polish
-        "faktura", "faktura vat", "paragon", "paragon fiskalny", "rachunek", "umowa", "dokument",
+        "faktura", "faktura vat", "paragon", "paragon fiskalny", "rachunek", "umowa", "dokument", "polisa",
         // German
-        "rechnung", "quittung", "kassenbon", "beleg", "vertrag",
+        "rechnung", "quittung", "kassenbon", "beleg", "vertrag", "police", "versicherungspolice",
+        "versicherungsschein",
         // Spanish
-        "factura", "factura simplificada", "recibo", "contrato", "documento",
+        "factura", "factura simplificada", "recibo", "contrato", "documento", "poliza",
         // French
-        "facture", "recu", "ticket", "ticket de caisse", "contrat",
+        "facture", "recu", "ticket", "ticket de caisse", "contrat", "police d'assurance",
         // Italian
-        "fattura", "ricevuta", "scontrino", "scontrino fiscale", "contratto",
+        "fattura", "ricevuta", "scontrino", "scontrino fiscale", "contratto", "polizza",
         // Portuguese
-        "fatura", "fatura-recibo",
+        "fatura", "fatura-recibo", "apolice",
         // Dutch
-        "factuur", "kassabon", "bon", "overeenkomst"
+        "factuur", "kassabon", "bon", "overeenkomst", "polis"
     ).distinct().sortedByDescending(String::length)
 
     private val markers = listOf(

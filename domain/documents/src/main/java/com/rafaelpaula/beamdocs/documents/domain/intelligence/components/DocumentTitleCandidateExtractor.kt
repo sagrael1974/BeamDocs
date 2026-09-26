@@ -81,13 +81,12 @@ internal data class TitleExtraction(
  */
 internal class DocumentTitleCandidateExtractor {
 
-    fun extract(text: OcrDocumentText, issuer: String? = null): TitleExtraction {
+    fun extract(text: OcrDocumentText): TitleExtraction {
         val firstPage = text.lines.mapNotNull { it.pageIndex }.minOrNull()
         val pageLines = text.lines
             .filter { it.pageIndex == firstPage || it.pageIndex == null }
             .filter { it.raw.isNotBlank() }
             .sortedBy { it.lineIndex }
-        val issuerKey = issuer?.let(NamingTextKeys::matchKey)
         val headerBlocks = headerBlockRange(text, firstPage)
         val candidates = mutableListOf<TitleCandidate>()
         var index = 0
@@ -105,7 +104,7 @@ internal class DocumentTitleCandidateExtractor {
                     firstLineIndex = line.lineIndex,
                     lineCount = parts.size,
                     evidence = evidence(line, index, joined != null, headerBlocks),
-                    blocks = blocks(display, parts, pageLines.getOrNull(index - 1), index, issuerKey, text, firstPage)
+                    blocks = blocks(display, parts, pageLines.getOrNull(index - 1), index, text, firstPage)
                 )
             }
             index += parts.size
@@ -149,7 +148,6 @@ internal class DocumentTitleCandidateExtractor {
         parts: List<OcrTextLine>,
         previous: OcrTextLine?,
         position: Int,
-        issuerKey: String?,
         text: OcrDocumentText,
         firstPage: Int?
     ): Set<TitleBlockReason> = buildSet {
@@ -168,7 +166,6 @@ internal class DocumentTitleCandidateExtractor {
         if (ADDRESS_MARKERS.containsMatchIn(key)) add(TitleBlockReason.ADDRESS_LIKE)
         if (PAYMENT_MARKERS.containsMatchIn(key)) add(TitleBlockReason.PAYMENT_TERMS)
         if (ORGANIZATION_MARKERS.containsMatchIn(key)) add(TitleBlockReason.ORGANIZATION_NAME)
-        if (issuerKey != null && NamingTextKeys.matchKey(display) == issuerKey) add(TitleBlockReason.ORGANIZATION_NAME)
         if (previous != null && isRecipientLabel(previous.raw)) add(TitleBlockReason.RECIPIENT_CONTEXT)
         if (NamingSensitivityEvidence.detect(key) != NamingSensitivity.NONE) add(TitleBlockReason.SENSITIVE_DETAIL)
         segmentBlock(text, firstPage, first)?.let(::add)

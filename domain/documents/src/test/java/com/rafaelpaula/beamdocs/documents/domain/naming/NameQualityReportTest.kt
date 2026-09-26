@@ -60,7 +60,7 @@ class NameQualityReportTest {
             row.fixture.isEligible && row.result == QualityResult.CORRECT
         }
         assertTrue(
-            "Correct contract name suggestions fell below the slice-2 floor: $correctContractSuggestions < " +
+            "Correct contract name suggestions fell below the ratchet floor: $correctContractSuggestions < " +
                 "$CONTRACT_CORRECT_SUGGESTION_FLOOR",
             correctContractSuggestions >= CONTRACT_CORRECT_SUGGESTION_FLOOR
         )
@@ -91,9 +91,10 @@ class NameQualityReportTest {
         const val SCAN_FALLBACK = "Scan"
 
         /**
-         * Measured 2026-09-26 after slice 2 (21 of 80 eligible contract cases). A ratchet on the
-         * count, not on precision, so hiding suggestions cannot pass it. Raise it with each slice.
+         * Measured 2026-09-26 after slice 3 (53 of 80 eligible contract cases; 21 after slice 2).
+         * A ratchet on the count, not on precision, so hiding suggestions cannot pass it. Raise it
+         * with each slice.
          */
-        const val CONTRACT_CORRECT_SUGGESTION_FLOOR = 21
+        const val CONTRACT_CORRECT_SUGGESTION_FLOOR = 53
     }
 }

@@ -13,7 +13,7 @@ Quality Pass).
 | 0 — dokumentacja decyzji i baseline | ✅ plan, wpisy `Supersedes 2026-09-26 (OCR naming quality)` w Project Memory, App Flow i Security/Privacy; baseline istniejących testów i benchmarku (§Baseline). Brak zmian w kodzie produkcyjnym |
 | 1 — zestawy kontraktowe i raportowanie | ✅ harness w `:test-utils:common` (`quality/`): 96 przypadków contract (12 × 8 języków), 3 rodziny tuning i 3 holdout na język, 288 wariantów niezmienniczości, 72 przypadki folderów (7 rodzajów bibliotek × 8 języków); raporty `NameQualityReportTest` (`:domain:documents`) i `FolderQualityReportTest` (`:domain:folders`); gate kotlin zielony. Wyniki: §Baseline slice'u 1. Bez zmian w kodzie produkcyjnym |
 | 2 — nowa polityka nazw i ogólne nagłówki z numerem | ✅ `DocumentNamingPolicy.choose` (tytuł → wystawca → typ → brak), `GenericDocumentHeaderGrammar`, `suggestedName` = null zamiast `Scan`, `SuggestedNameBasis`, poprawione `keptFields`; manifest `:app` zaktualizowany do nowej polityki; ratchet poprawnych sugestii contract ≥ 21. Wyniki: §Wyniki slice'u 2 |
-| 3 — centralna ochrona i ekstrakcja tytułów | otwarty |
+| 3 — centralna ochrona i ekstrakcja tytułów | ✅ 3a: tabela prywatności w `DocumentNameGenerator` (`NamingPrivacyContext`, `NamingSensitivityEvidence`, `MedicalNeutralTitles`), ochrona nazw osób dla tytułów, wyświetlanie NFC; 3b: `DocumentTitleCandidateExtractor` + `OcrTextLine.bounds`; 3c: ekstraktor jako fallback za stałymi tytułami, etykiety polis w gramatyce nagłówków, manifest `:app` (12 wierszy), zero przecieków i ratchet ≥ 53. Wyniki: §Wyniki slice'u 3 |
 | 4 — pewność pól i rozstrzyganie kandydatów | otwarty |
 | 5 — jedna decyzja folderu i osiem języków | otwarty; zakres kategorii rozstrzygnięty (§Decyzje, pkt 1) |
 | 6 — pamięć korekt bez maskowania konfliktów | otwarty |
@@ -619,6 +619,52 @@ Zmiana kontraktu kodu: `DocumentNameDecision.suggestedName` i
 liczy decyzję bez nazwy tak jak wcześniej `Scan` (semantyka statystyk
 nieruszona). `PreSaveHeaderNamePolicy` przy braku nazwy domenowej nadal podaje
 etykietę typu — bez zmian do slice'u 7.
+
+## Wyniki slice'u 3 (2026-09-26)
+
+Polecenie jak w §Baseline slice'u 1. Oczekiwania harnessu nie zmienione.
+
+| Zestaw | poprawne pokazane | precision | coverage | abstention | przecieki |
+|---|---|---|---|---|---|
+| contract (po slice 2 → po slice 3) | 21 → 53 | 36,21% → 91,38% | 72,50% → 72,50% | 39,58% → 39,58% | 8 → 0 |
+| tuning | 11 → 15 | 73,33% → 100,00% | 62,50% → 62,50% | — | 0 → 0 |
+| holdout | 8 → 18 | 36,36% → 81,82% | 91,67% → 91,67% | — | 8 → 0 |
+
+- Coverage i abstencja bez zmian: wzrost precision wynika z poprawnych
+  tytułów, nie z ukrywania sugestii. Contract: `titleSelectionAccuracy`
+  17,86% → 75,00%, `issuerPrecision` 27,59% → 100,00%.
+- Wyniki 144 przypadków: CORRECT 56 → 102, WRONG_TITLE 34 → 0, WRONG_ISSUER
+  4 → 4, WRONG_TYPE 1 → 5, UNSAFE_LEAK 16 → 0, MISSED_SUGGESTION 33 → 33.
+- Stabilność: NFD 100%, odstępy 96,88% → 98,96%, stopka 95,83% bez zmian.
+- `NameQualityReportTest` wymaga teraz zera przecieków w contract (pułap
+  `SENSITIVE_ISSUER` usunięty) i ≥ 53 poprawnych sugestii.
+- **Holdout nie jest już niezależną walidacją.** Przy czytaniu
+  `QualityLanguagePacks.kt` przed napisaniem słownika rodzin tytułów widoczne
+  były też teksty holdoutu (ten sam plik). Słownik budowano z ogólnych rodzin
+  dokumentów w 8 językach, ale wyniku holdoutu nie należy przedstawiać jako
+  dowodu uogólnienia; od slice'u 3 traktujemy go jak regresję. Kolejne slice'y
+  potrzebują nowych rodzin holdout, jeśli mają raportować walidację.
+- 4 nowe WRONG_TYPE to wrażliwe nagłówki medyczne holdoutu sklasyfikowane jako
+  inny typ: nazwa jest bezpieczną etykietą typu (bez wystawcy i tytułu), ale
+  typ jest błędny — klasyfikacja należy do slice'u 4.
+- Pozostałe błędy: 33 MISSED to wstrzymania przez próg widoczności
+  (niska pewność typu, m.in. urzędowe, mieszkaniowe, paragony ES/IT/PT/NL) i
+  4 WRONG_ISSUER (pismo urzędowe DE/FR/IT/NL jako `INVOICE`) — slice 4.
+- Manifest `:app` zaktualizowany do polityki: 11 rzeczywistych/syntetycznych
+  fixture'ów dostaje teraz poprawny konkretny tytuł zamiast wystawcy
+  (np. `Steuerbescheid`, `Releve de compte`, `Aanslag inkomstenbelasting`),
+  a `pl_panda_med_001` etykietę `Medyczne` zamiast nazwy przychodni. Dwa
+  błędne tytuły z pierwszego podłączenia (`VAT summary`, `Insurance Policy`)
+  usunięto u źródła: bez rdzenia `summary`, a gołe etykiety polis są ogólnymi
+  nagłówkami.
+
+Zmiany kontraktu kodu: `DocumentEntities.contentSensitivity`,
+`OcrTextLine.bounds` (`OcrRelativeBounds`, tylko w pamięci),
+`PrivacySafetyEvaluator.FIELD_SUGGESTED_NAME` dla gotowej nazwy (osoba
+sprawdzana na `FIELD_TITLE` i `FIELD_ISSUER`). Tytuł jest wyświetlany w formie
+NFC z zachowaniem akcentów i apostrofów (`NamingTextKeys.display`) zamiast
+`sanitize`. Rankingu konkurujących tytułów nie ma: dwa różne dopuszczone
+tytuły dają brak tytułu (slice 4).
 
 ## Decyzje
 

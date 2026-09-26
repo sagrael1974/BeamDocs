@@ -33,6 +33,16 @@ class GenericDocumentHeaderGrammarTest {
     }
 
     @Test
+    fun `a bare insurance policy label is generic but a described policy is a title`() {
+        listOf("Insurance Policy", "Polisa nr PL-2291", "Versicherungsschein", "Póliza n.º PL-2291", "Polis").forEach { header ->
+            assertEquals(header, HeaderClass.GENERIC, GenericDocumentHeaderGrammar.classify(header))
+        }
+        listOf("Polisa ubezpieczenia mieszkania", "Versicherungsschein Hausratversicherung").forEach { header ->
+            assertEquals(header, HeaderClass.NOT_GENERIC, GenericDocumentHeaderGrammar.classify(header))
+        }
+    }
+
+    @Test
     fun `label with a bare identifier is generic`() {
         listOf("Faktura 12/2026", "Rechnung 2026-17", "Invoice A1").forEach { header ->
             assertEquals(header, HeaderClass.GENERIC, GenericDocumentHeaderGrammar.classify(header))

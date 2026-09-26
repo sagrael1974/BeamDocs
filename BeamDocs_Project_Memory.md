@@ -240,9 +240,21 @@ Current product decisions:
   `GenericDocumentHeaderGrammar` keeps generic headers (whole-header match:
   label, label + marker + identifier, label + identifier; identifier 1-24
   chars of letters, digits and `/.-_` with a digit) out of concrete titles. A
-  label with a marker and a broken number is blocked as low validity. The
-  medical issuer restriction and new title candidates follow in slice 3;
-  PostScan/Detail integration in slice 7.
+  label with a marker and a broken number is blocked as low validity. Slice 3
+  (2026-09-26) put the privacy table and title extraction in code:
+  `NamingPrivacyContext` (strictest of category and closed content markers)
+  refuses the issuer for medical and identity documents, admits a medical
+  title only from `MedicalNeutralTitles` and no identity title; title
+  candidates get person-name protection unless they carry a
+  `DocumentTitleVocabulary` family word. `DocumentTitleCandidateExtractor`
+  reads the first 15 non-empty lines of page 1 (two lines of one block may
+  join), needs a family word, refuses closed reasons (field value, sentence
+  fragment, address, recipient, payment terms, organization, sensitive
+  detail, generic header) and yields no title for two distinct admitted
+  candidates; it fills in after the fixed per-type titles. OCR line boxes
+  reach `OcrTextLine.bounds` as page-relative fractions, in memory only.
+  Receipt headers are not title families. Ranking of competing titles:
+  slice 4; PostScan/Detail integration: slice 7.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field
