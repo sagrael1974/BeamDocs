@@ -219,6 +219,21 @@ For the final release QA pass, use `docs/qa/release-qa-matrix.md` as the
 screen/state checklist and record any blocked or deferred rows with a concrete
 owner.
 
+## OCR Image Smoke
+
+Synthetic contract templates drawn on the device as PDF text and as pixels only,
+read by the real OCR path and analysed by the production pipeline (OCR naming
+quality plan, slice 8). Uses the `:data:ocr` library test APK only, so the
+installed app and its documents are untouched. Needs a connected device with
+API 35+. The privacy-safe report lands in `qa-ocr-image/<timestamp>/` (ignored):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\ocr_image_qa.ps1
+```
+
+Quality numbers are recorded, not enforced; the run fails only on a text source
+from the wrong path, a leaked declared value or a report outside its grammar.
+
 ## OCR QA Export
 
 Use only for local, redacted OCR/Smart QA:
