@@ -47,7 +47,7 @@ class DocumentAnalyzerTest {
                 }
             }
 
-            val normalizedName = normalizeForMatch(result.suggestedName)
+            val normalizedName = normalizeForMatch(result.suggestedName.orEmpty())
             case.nameMustContain.forEach { part ->
                 assertTrue("Suggested name should contain '$part' for ${case.caseId}: ${result.suggestedName}", normalizedName.contains(normalizeForMatch(part)))
             }
@@ -84,8 +84,8 @@ class DocumentAnalyzerTest {
         assertEquals(DocumentType.INVOICE, result.documentType)
         assertEquals("SuperMarket Sp. z o.o.", result.entities.issuer)
         assertTrue("Date mismatch: ${result.entities.date}", result.entities.date?.contains("2026-05-14") == true)
-        assertTrue("Name should contain issuer", result.suggestedName.contains("SuperMarket"))
-        assertFalse("Name should not contain date", result.suggestedName.contains("2026"))
+        assertTrue("Name should contain issuer", result.suggestedName.orEmpty().contains("SuperMarket"))
+        assertFalse("Name should not contain date", result.suggestedName.orEmpty().contains("2026"))
         assertTrue("Confidence too low: ${result.confidence.overall}", result.confidence.overall >= 0.5f)
     }
 
@@ -118,8 +118,8 @@ class DocumentAnalyzerTest {
         )
 
         assertEquals(DocumentType.OFFICIAL_LETTER, result.documentType)
-        assertTrue("Suggested name should use warning title: ${result.suggestedName}", result.suggestedName.contains("Verwarnung"))
-        assertTrue("Suggested name should not use generic bank name: ${result.suggestedName}", !result.suggestedName.contains("Bank"))
+        assertTrue("Suggested name should use warning title: ${result.suggestedName}", result.suggestedName.orEmpty().contains("Verwarnung"))
+        assertTrue("Suggested name should not use generic bank name: ${result.suggestedName}", !result.suggestedName.orEmpty().contains("Bank"))
     }
 
     @Test
@@ -141,9 +141,9 @@ class DocumentAnalyzerTest {
         assertEquals(DocumentType.OFFICIAL_LETTER, result.documentType)
         assertTrue(
             "Suggested name should use payment notice title: ${result.suggestedName}",
-            result.suggestedName.contains("Zahlungsaufforderung")
+            result.suggestedName.orEmpty().contains("Zahlungsaufforderung")
         )
-        assertTrue("Suggested name should not use generic bank name: ${result.suggestedName}", !result.suggestedName.contains("Bank"))
+        assertTrue("Suggested name should not use generic bank name: ${result.suggestedName}", !result.suggestedName.orEmpty().contains("Bank"))
     }
 
     @Test

@@ -21,7 +21,7 @@ internal object PreSaveHeaderNamePolicy {
         nameLanguage: String?
     ): String {
         val decision = analysis.nameDecision
-        val domainName = decision.suggestedName.trim().takeIf {
+        val domainName = decision.suggestedName?.trim()?.takeIf {
             it.isNotEmpty() &&
                 analysis.documentType == userFacingType &&
                 decision.privacySafety.band == PrivacySafetyBand.HIGH &&

@@ -148,7 +148,7 @@ class LocalSmartRecognitionV1CorpusBenchmarkTest {
             isPrivacySafeName = understanding.analysis.nameDecision.privacySafety.band == PrivacySafetyBand.HIGH,
             leakedPiiFlags = LocalSmartRecognitionFixtureContract.leakedPiiFlags(
                 fixture = fixture,
-                suggestedName = understanding.analysis.nameDecision.suggestedName
+                suggestedName = understanding.analysis.nameDecision.suggestedName.orEmpty()
             ),
             isNamingAligned = actualType == fixture.expectedType &&
                 understanding.analysis.nameDecision.privacySafety.band == PrivacySafetyBand.HIGH

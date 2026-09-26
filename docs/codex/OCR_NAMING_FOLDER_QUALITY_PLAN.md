@@ -12,7 +12,7 @@ Quality Pass).
 |---|---|
 | 0 — dokumentacja decyzji i baseline | ✅ plan, wpisy `Supersedes 2026-09-26 (OCR naming quality)` w Project Memory, App Flow i Security/Privacy; baseline istniejących testów i benchmarku (§Baseline). Brak zmian w kodzie produkcyjnym |
 | 1 — zestawy kontraktowe i raportowanie | ✅ harness w `:test-utils:common` (`quality/`): 96 przypadków contract (12 × 8 języków), 3 rodziny tuning i 3 holdout na język, 288 wariantów niezmienniczości, 72 przypadki folderów (7 rodzajów bibliotek × 8 języków); raporty `NameQualityReportTest` (`:domain:documents`) i `FolderQualityReportTest` (`:domain:folders`); gate kotlin zielony. Wyniki: §Baseline slice'u 1. Bez zmian w kodzie produkcyjnym |
-| 2 — nowa polityka nazw i ogólne nagłówki z numerem | otwarty |
+| 2 — nowa polityka nazw i ogólne nagłówki z numerem | ✅ `DocumentNamingPolicy.choose` (tytuł → wystawca → typ → brak), `GenericDocumentHeaderGrammar`, `suggestedName` = null zamiast `Scan`, `SuggestedNameBasis`, poprawione `keptFields`; manifest `:app` zaktualizowany do nowej polityki; ratchet poprawnych sugestii contract ≥ 21. Wyniki: §Wyniki slice'u 2 |
 | 3 — centralna ochrona i ekstrakcja tytułów | otwarty |
 | 4 — pewność pól i rozstrzyganie kandydatów | otwarty |
 | 5 — jedna decyzja folderu i osiem języków | otwarty; zakres kategorii rozstrzygnięty (§Decyzje, pkt 1) |
@@ -584,6 +584,41 @@ Znane luki pomiaru po slice'ie 1: benchmark typów
 (`LocalSmartRecognitionV1CorpusBenchmarkTest`) nadal używa
 `percentageOrPerfect`; nowe metryki nazw i folderów liczy wyłącznie nowy
 raport. Pamięć korekt nie jest mierzona do slice'u 6.
+
+## Wyniki slice'u 2 (2026-09-26)
+
+Polecenie jak w §Baseline slice'u 1. Oczekiwania harnessu (w tym holdout) nie
+zmienione; holdoutu nie oglądano przed implementacją.
+
+| Zestaw | poprawne pokazane | precision | coverage | abstention | przecieki |
+|---|---|---|---|---|---|
+| contract (przed → po) | 7 → 21 | 12,07% → 36,21% | 72,50% → 72,50% | 39,58% → 39,58% | 8 → 8 |
+| tuning | 5 → 11 | 33,33% → 73,33% | 62,50% → 62,50% | — | 0 → 0 |
+| holdout | 0 → 8 | 0,00% → 36,36% | 91,67% → 91,67% | — | 8 → 8 |
+
+- Coverage i abstencja bez zmian: poprawa nie wynika z ukrywania sugestii.
+- Contract: `titleSelectionAccuracy` 7,14% → 17,86%, `issuerPrecision`
+  0% → 27,59%. Wyniki 144 przypadków: CORRECT 28 → 56, WRONG_TITLE 42 → 34,
+  WRONG_ISSUER 24 → 4, UNSAFE_LEAK 16 → 16, MISSED_SUGGESTION 33 → 33.
+- Stabilność bez zmian (NFD 100%, odstępy 96,88%, stopka 95,83%).
+- Przecieki nadal wyłącznie `SENSITIVE_ISSUER` (klinika jako nazwa
+  dokumentu medycznego) — zakres slice'u 3; pułap 8 bez zmian.
+- Nowy ratchet w `NameQualityReportTest`: liczba poprawnych sugestii contract
+  ≥ 21 (liczba, nie precision, więc ukrywanie go nie przejdzie).
+- Pozostałe błędy należą do kolejnych slice'ów: brak ekstrakcji konkretnych
+  tytułów (bank, ubezpieczenie, mieszkanie, praca — slice 3), błędny typ pisma
+  urzędowego w DE/FR/IT/NL (`GENERIC_TYPE:INVOICE` — slice 4), wystawca
+  odrzucany jako „osoba” przy dwóch słowach z wielkiej litery (slice 4).
+- Znane: etykiety `DocumentTypeNames` są bez diakrytyki (np. PL „Oplaty
+  mieszkaniowe”, FR „Impot”), a harness oczekuje form z diakrytyką. Zmiana
+  etykiet jest widoczna dla użytkownika i nie weszła do slice'u 2.
+
+Zmiana kontraktu kodu: `DocumentNameDecision.suggestedName` i
+`DocumentAnalysisResult.suggestedName` są `String?`; `null` = brak sugestii
+(zapisywany jako `null`, jak dotąd przy braku sugestii). `SmartNamingShadowStatsRecorder`
+liczy decyzję bez nazwy tak jak wcześniej `Scan` (semantyka statystyk
+nieruszona). `PreSaveHeaderNamePolicy` przy braku nazwy domenowej nadal podaje
+etykietę typu — bez zmian do slice'u 7.
 
 ## Decyzje
 

@@ -233,8 +233,16 @@ Current product decisions:
   suggestion or creating a folder. The "type labels follow detected document
   language" line under Naming policy is superseded for generic types. Plan,
   metrics, baseline and open decisions:
-  `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`. Until its slice 2 lands the
-  code still follows the 2026-09-16 rule.
+  `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`. Slice 2 (2026-09-26) put the
+  order in code: `DocumentNamingPolicy.choose` is the one policy for every
+  confidence level, `DocumentNameDecision.suggestedName` is null for no
+  suggestion and `basis` names the winning source, and
+  `GenericDocumentHeaderGrammar` keeps generic headers (whole-header match:
+  label, label + marker + identifier, label + identifier; identifier 1-24
+  chars of letters, digits and `/.-_` with a digit) out of concrete titles. A
+  label with a marker and a broken number is blocked as low validity. The
+  medical issuer restriction and new title candidates follow in slice 3;
+  PostScan/Detail integration in slice 7.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field

@@ -722,8 +722,8 @@ suggestion nor ambiguity clears an existing name or selected folder, and no
 suggestion never renames a document to `Scan`. Reading a suggestion never
 creates a folder; an explicit user folder choice wins and is checked for
 existence before it is applied. Plan:
-`docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`; enforced from its slices 5 and
-7.
+`docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`; no `Scan` since slice 2, the
+rest enforced from slices 5 and 7.
 
 Pre-save header suggestions use only privacy-safe templates. High-confidence
 results may auto-fill untouched fields; medium/low confidence results are cards

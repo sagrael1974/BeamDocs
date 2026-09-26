@@ -123,7 +123,7 @@ class DocumentIntelligenceBenchmarkTest {
             ): BenchmarkRow {
                 val result = understanding.analysis
                 val modelSignal = understanding.modelSignal
-                val normalizedName = normalizeForMatch(result.suggestedName)
+                val normalizedName = normalizeForMatch(result.suggestedName.orEmpty())
                 val entityCounts = understanding.detectedEntities.groupingBy { it.type }.eachCount().toSortedMap()
                 return BenchmarkRow(
                     caseId = case.caseId,
@@ -142,7 +142,7 @@ class DocumentIntelligenceBenchmarkTest {
                     modelLatencyMillis = modelSignal?.inferenceLatencyMillis,
                     expectedCategory = case.expectedCategoryKey,
                     actualCategory = result.documentType.categoryKey,
-                    suggestedName = result.suggestedName,
+                    suggestedName = result.suggestedName.orEmpty(),
                     confidence = result.confidence.overall,
                     confidenceBand = ConfidenceBand.from(result.confidence.overall),
                     missingNameIncludes = case.nameMustContain.filterNot { part ->

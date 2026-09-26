@@ -46,6 +46,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
@@ -784,7 +785,8 @@ class OcrWorkProcessorTest {
         suggestedName = suggestedName,
         privacySafety = PrivacySafetyScore(1f, finalPrivacyBand),
         semanticConfidence = SemanticConfidenceScore(0.82f, SemanticConfidenceBand.HIGH),
-        suppression = SuppressionPolicyResult(finalPrivacyBand = finalPrivacyBand)
+        suppression = SuppressionPolicyResult(finalPrivacyBand = finalPrivacyBand),
+        basis = SuggestedNameBasis.ISSUER
     )
 
     private class FakeOcrTextExtractor(

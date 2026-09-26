@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -62,7 +63,8 @@ class PreSaveHeaderNamePolicyTest {
             suggestedName = name,
             privacySafety = PrivacySafetyScore(1f, band),
             semanticConfidence = SemanticConfidenceScore(1f, SemanticConfidenceBand.HIGH),
-            suppression = SuppressionPolicyResult(finalPrivacyBand = suppressionBand)
+            suppression = SuppressionPolicyResult(finalPrivacyBand = suppressionBand),
+            basis = SuggestedNameBasis.ISSUER
         ),
         documentType = type,
         entities = DocumentEntities(),

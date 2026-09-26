@@ -4,19 +4,21 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdow
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.GenericDocumentHeaderGrammar.HeaderClass
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNameDecision
 import com.rafaelpaula.beamdocs.documents.domain.naming.FieldCandidate
 import com.rafaelpaula.beamdocs.documents.domain.naming.ForbiddenNameCategory
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceComponent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
 import java.text.Normalizer
-import java.util.Locale
 import javax.inject.Inject
 
 class DocumentNameGenerator @Inject constructor(
@@ -30,7 +32,7 @@ class DocumentNameGenerator @Inject constructor(
         confidence: ConfidenceBreakdown,
         mode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
         nameLanguage: String? = null
-    ): String = decide(type, entities, confidence, mode, nameLanguage).suggestedName
+    ): String? = decide(type, entities, confidence, mode, nameLanguage).suggestedName
 
     fun decide(
         type: DocumentType,
@@ -39,6 +41,7 @@ class DocumentNameGenerator @Inject constructor(
         mode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
         nameLanguage: String? = null
     ): DocumentNameDecision {
+        val trustedContext = RecognitionThresholds.isVisible(confidence.overall)
         val issuerCandidate = entities.issuer
             ?.let { sanitizeIssuer(it) }
             ?.takeIf { it.isNotBlank() }
@@ -46,14 +49,19 @@ class DocumentNameGenerator @Inject constructor(
         val issuer = issuerCandidate
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
             ?.value
-        val typeName = DocumentTypeNames.forLanguage(type, nameLanguage ?: entities.language)
+        val headerClass = entities.documentTitle
+            ?.let(GenericDocumentHeaderGrammar::classify)
+            ?: HeaderClass.NOT_GENERIC
         val documentTitleCandidate = entities.documentTitle
             ?.let { sanitize(it) }
             ?.takeIf { it.isNotBlank() }
             ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_TITLE) }
-        val documentTitle = documentTitleCandidate
+        val concreteTitle = documentTitleCandidate
+            ?.takeIf { headerClass == HeaderClass.NOT_GENERIC }
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
             ?.value
+        val genericTypeLabel = DocumentTypeNames.forLanguage(type, nameLanguage ?: entities.language)
+            .takeIf { type != DocumentType.OTHER && trustedContext }
         val documentNumberCandidate = entities.documentNumber
             ?.let { sanitizedDocumentNumber(it) }
             ?.takeIf { it.isNotBlank() }
@@ -66,41 +74,32 @@ class DocumentNameGenerator @Inject constructor(
                 privacySafetyEvaluator.evaluate(shortened, PrivacySafetyEvaluator.FIELD_DOCUMENT_NUMBER)
                     .takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
             }
-        val detailedDocumentNumber = detailedDocumentNumberCandidate?.let { "#${it.value}" }
         val amountCandidate = entities.amount
             ?.let { sanitize(it) }
             ?.takeIf { it.isNotBlank() }
             ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_AMOUNT) }
 
-        val parts = when {
-            RecognitionThresholds.isDetected(confidence.overall) ->
-                DocumentNamingPolicy.highConfidenceParts(
-                    type = type,
-                    issuer = issuer,
-                    typeName = typeName,
-                    documentTitle = documentTitle
-                )
-            RecognitionThresholds.isVisible(confidence.overall) ->
-                DocumentNamingPolicy.mediumConfidenceParts(
-                    type = type,
-                    issuer = issuer,
-                    typeName = typeName,
-                    documentTitle = documentTitle
-                )
-            else ->
-                DocumentNamingPolicy.lowConfidenceParts(documentTitle)
+        val choice = DocumentNamingPolicy.choose(
+            concreteTitle = concreteTitle,
+            issuer = issuer?.takeIf { trustedContext },
+            genericTypeLabel = genericTypeLabel
+        )
+        val nameWithNumber = choice?.let { chosen ->
+            detailedDocumentNumberCandidate
+                ?.let { DocumentNamingPolicy.appendIfFits(chosen.text, "#${it.value}") }
         }
-        val suggestedName = truncateAtSegmentBoundary(parts + listOfNotNull(detailedDocumentNumber?.let(::NameSegment)))
-        val finalNamePrivacy = privacySafetyEvaluator
-            .evaluate(suggestedName, PrivacySafetyEvaluator.FIELD_TITLE)
-            .privacySafety
+        val renderedDocumentNumber = detailedDocumentNumberCandidate.takeIf { nameWithNumber != null }
+        val suggestedName = nameWithNumber ?: choice?.text
+        val finalNamePrivacy = suggestedName
+            ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_TITLE).privacySafety }
+            ?: PrivacySafetyScore(value = 1f, band = PrivacySafetyBand.HIGH)
         val suppression = suppressionResult(
+            basis = choice?.basis ?: SuggestedNameBasis.NONE,
             issuerCandidate = issuerCandidate,
-            renderedIssuer = issuer,
             documentTitleCandidate = documentTitleCandidate,
-            renderedDocumentTitle = documentTitle,
+            headerClass = headerClass,
             documentNumberCandidate = documentNumberCandidate,
-            renderedDocumentNumber = detailedDocumentNumberCandidate,
+            renderedDocumentNumber = renderedDocumentNumber,
             amountCandidate = amountCandidate,
             mode = mode,
             confidence = confidence,
@@ -114,40 +113,45 @@ class DocumentNameGenerator @Inject constructor(
                 .takeUnless { suppression.finalPrivacyBand == PrivacySafetyBand.LOW }
                 ?: finalNamePrivacy.copy(band = PrivacySafetyBand.LOW, value = 0f),
             semanticConfidence = semanticConfidence(confidence),
-            suppression = suppression
+            suppression = suppression,
+            basis = choice?.basis ?: SuggestedNameBasis.NONE
         )
         shadowStatsRecorder.recordDecision(decision)
         return decision
     }
 
     private fun suppressionResult(
+        basis: SuggestedNameBasis,
         issuerCandidate: FieldCandidate<String>?,
-        renderedIssuer: String?,
         documentTitleCandidate: FieldCandidate<String>?,
-        renderedDocumentTitle: String?,
+        headerClass: HeaderClass,
         documentNumberCandidate: FieldCandidate<String>?,
         renderedDocumentNumber: FieldCandidate<String>?,
         amountCandidate: FieldCandidate<String>?,
         mode: DocumentNamingMode,
         confidence: ConfidenceBreakdown,
-        finalName: String,
+        finalName: String?,
         finalNamePrivacyBand: PrivacySafetyBand
     ): SuppressionPolicyResult {
         val kept = listOfNotNull(
-            issuerCandidate.takeIfRendered(renderedIssuer),
-            documentTitleCandidate.takeIfRendered(renderedDocumentTitle),
+            issuerCandidate.takeIf { basis == SuggestedNameBasis.ISSUER },
+            documentTitleCandidate.takeIf { basis == SuggestedNameBasis.CONCRETE_TITLE },
             renderedDocumentNumber
         )
         val suppressedForPrivacy = listOfNotNull(
-            issuerCandidate.takeIfSuppressedForPrivacy(renderedIssuer),
-            documentTitleCandidate.takeIfSuppressedForPrivacy(renderedDocumentTitle),
+            issuerCandidate?.takeIf { it.privacySafety.band != PrivacySafetyBand.HIGH },
+            documentTitleCandidate?.takeIf { it.privacySafety.band != PrivacySafetyBand.HIGH },
             documentNumberCandidate?.takeIf {
                 mode == DocumentNamingMode.DETAILED &&
                     renderedDocumentNumber == null &&
                     it.hasPrivacyBlockingCategory()
             }
         )
+        val brokenHeaderTitle = documentTitleCandidate?.takeIf {
+            headerClass == HeaderClass.BROKEN_NUMBER && it.privacySafety.band == PrivacySafetyBand.HIGH
+        }
         val suppressedForLowValidity = listOfNotNull(
+            brokenHeaderTitle,
             documentNumberCandidate?.takeIf {
                 mode == DocumentNamingMode.DETAILED &&
                     renderedDocumentNumber == null &&
@@ -155,12 +159,18 @@ class DocumentNameGenerator @Inject constructor(
                     !hasValidDetailedNumberFormat(it.value, confidence)
             }
         )
-        val suppressedForPolicy = listOfNotNull(
+        val genericHeaderTitle = documentTitleCandidate?.takeIf {
+            headerClass == HeaderClass.GENERIC && it.privacySafety.band == PrivacySafetyBand.HIGH
+        }
+        val suppressedPrivateValues = listOfNotNull(
             documentNumberCandidate.takeIf { mode == DocumentNamingMode.PRIVATE },
             amountCandidate
         )
-        val renderedSuppressed = (suppressedForPrivacy + suppressedForLowValidity + suppressedForPolicy)
-            .any { candidate -> candidate.value.isNotBlank() && finalName.contains(candidate.value, ignoreCase = true) }
+        // A generic header such as `Faktura` may legitimately equal the rendered
+        // type label, so only privacy-bearing values count as a rendered leak.
+        val renderedSuppressed = finalName != null &&
+            (suppressedForPrivacy + suppressedForLowValidity + suppressedPrivateValues)
+                .any { candidate -> candidate.value.isNotBlank() && finalName.contains(candidate.value, ignoreCase = true) }
         val finalPrivacyBand = when {
             renderedSuppressed -> PrivacySafetyBand.LOW
             finalNamePrivacyBand == PrivacySafetyBand.LOW ->
@@ -172,17 +182,11 @@ class DocumentNameGenerator @Inject constructor(
             keptFields = kept,
             suppressedForPrivacy = suppressedForPrivacy,
             suppressedForLowValidity = suppressedForLowValidity,
-            suppressedForPolicy = suppressedForPolicy,
+            suppressedForPolicy = suppressedPrivateValues + listOfNotNull(genericHeaderTitle),
             finalPrivacyBand = finalPrivacyBand,
             canRenderDetailedFields = mode == DocumentNamingMode.DETAILED && finalPrivacyBand == PrivacySafetyBand.HIGH
         )
     }
-
-    private fun FieldCandidate<String>?.takeIfRendered(renderedValue: String?): FieldCandidate<String>? =
-        this?.takeIf { renderedValue != null && it.value == renderedValue }
-
-    private fun FieldCandidate<String>?.takeIfSuppressedForPrivacy(renderedValue: String?): FieldCandidate<String>? =
-        this?.takeIf { renderedValue == null && it.privacySafety.band != PrivacySafetyBand.HIGH }
 
     private fun FieldCandidate<String>.hasPrivacyBlockingCategory(): Boolean {
         val allowedDetailedCategories = setOf(ForbiddenNameCategory.LONG_IDENTIFIER)
@@ -246,62 +250,9 @@ class DocumentNameGenerator @Inject constructor(
         return compact.takeLast(DETAILED_NUMBER_SUFFIX_LENGTH)
     }
 
-    /**
-     * Joins segments with [SEGMENT_SEPARATOR] within [MAX_SUGGESTED_NAME_LENGTH]
-     * code points. Fixed segments are placed first and fall back or drop out when
-     * they do not fit; a shrinkable segment then takes the longest whole-word
-     * prefix that still fits and does not end on a connector. Nothing is cut
-     * inside a word or a surrogate pair.
-     */
-    private fun truncateAtSegmentBoundary(segments: List<NameSegment>): String {
-        val chosen = arrayOfNulls<String>(segments.size)
-        segments.forEachIndexed { index, segment ->
-            if (segment.shrinkable) return@forEachIndexed
-            chosen[index] = listOfNotNull(segment.text, segment.fallback)
-                .map(::normalizeName)
-                .firstOrNull { it.isNotBlank() && fitsLimit(chosen.filterNotNull() + it) }
-        }
-        segments.forEachIndexed { index, segment ->
-            if (!segment.shrinkable) return@forEachIndexed
-            chosen[index] = wordPrefixes(normalizeName(segment.text))
-                .firstOrNull { fitsLimit(chosen.filterNotNull() + it) }
-        }
-        return chosen.filterNotNull().joinToString(SEGMENT_SEPARATOR)
-            .ifEmpty { DocumentNamingPolicy.FALLBACK_NAME }
-    }
-
-    private fun wordPrefixes(value: String): List<String> {
-        val words = value.split(' ').filter { it.isNotBlank() }
-        return (words.size downTo 1)
-            .filter { count -> count == words.size || !DocumentNamingPolicy.isDanglingIssuerEnd(words[count - 1]) }
-            .map { count -> words.take(count).joinToString(" ") }
-    }
-
-    private fun fitsLimit(segments: List<String>): Boolean {
-        val joined = segments.joinToString(SEGMENT_SEPARATOR)
-        return joined.codePointCount(0, joined.length) <= MAX_SUGGESTED_NAME_LENGTH
-    }
-
-    private fun normalizeName(value: String): String {
-        return value
-            .replace(Regex("\\s+"), " ")
-            .replace(Regex("(?i)(\\p{L})(20\\d{2}[-/.]\\d{1,2}[-/.]\\d{1,2})"), "$1 $2")
-            .replace(Regex("\\b(20\\d{2})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b")) {
-                "%s-%02d-%02d".format(
-                    Locale.US,
-                    it.groupValues[1],
-                    it.groupValues[2].toInt(),
-                    it.groupValues[3].toInt()
-                )
-            }
-            .trim()
-    }
-
     private companion object {
         private const val MIN_DETAILED_NUMBER_CONFIDENCE = 0.7f
         private const val DETAILED_NUMBER_SUFFIX_LENGTH = 6
-        private const val MAX_SUGGESTED_NAME_LENGTH = 50
-        private const val SEGMENT_SEPARATOR = " · "
     }
 
 }

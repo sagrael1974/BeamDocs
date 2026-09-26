@@ -48,7 +48,8 @@ class SmartNamingShadowStatsRecorderTest {
                 suppressedForPrivacy = listOf(suppressedPerson),
                 suppressedForPolicy = listOf(suppressedAmount),
                 finalPrivacyBand = PrivacySafetyBand.HIGH
-            )
+            ),
+            basis = SuggestedNameBasis.GENERIC_TYPE
         )
 
         recorder.recordDecision(decision)
@@ -81,7 +82,8 @@ class SmartNamingShadowStatsRecorderTest {
                 suppression = SuppressionPolicyResult(
                     suppressedForPolicy = listOf(amount),
                     finalPrivacyBand = PrivacySafetyBand.LOW
-                )
+                ),
+                basis = SuggestedNameBasis.GENERIC_TYPE
             )
         )
 
@@ -101,7 +103,8 @@ class SmartNamingShadowStatsRecorderTest {
                 suggestedName = "Receipt 2026-05-14",
                 privacySafety = PrivacySafetyScore(1f, PrivacySafetyBand.HIGH),
                 semanticConfidence = SemanticConfidenceScore(1f, SemanticConfidenceBand.HIGH),
-                suppression = SuppressionPolicyResult(finalPrivacyBand = PrivacySafetyBand.HIGH)
+                suppression = SuppressionPolicyResult(finalPrivacyBand = PrivacySafetyBand.HIGH),
+                basis = SuggestedNameBasis.GENERIC_TYPE
             )
         )
 

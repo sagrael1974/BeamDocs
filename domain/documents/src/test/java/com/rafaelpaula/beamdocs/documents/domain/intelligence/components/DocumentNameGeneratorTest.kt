@@ -19,7 +19,7 @@ class DocumentNameGeneratorTest {
     private val generator = DocumentNameGenerator(PrivacySafetyEvaluator(), shadowStatsRecorder)
 
     @Test
-    fun `should generate high confidence invoice name`() {
+    fun `should name a high confidence invoice after its issuer without a category`() {
         val entities = DocumentEntities(
             issuer = "Apple",
             date = "2026-05-14",
@@ -28,7 +28,7 @@ class DocumentNameGeneratorTest {
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0.9f, 0f)
         
         val name = generator.generate(DocumentType.INVOICE, entities, confidence)
-        assertEquals("Apple · Invoice", name)
+        assertEquals("Apple", name)
     }
 
     @Test
@@ -47,7 +47,7 @@ class DocumentNameGeneratorTest {
             mode = DocumentNamingMode.PRIVATE
         )
 
-        assertEquals("Apple · Invoice", name)
+        assertEquals("Apple", name)
     }
 
     @Test
@@ -66,7 +66,7 @@ class DocumentNameGeneratorTest {
             mode = DocumentNamingMode.DETAILED
         )
 
-        assertEquals("Apple · Invoice · #000123", name)
+        assertEquals("Apple · #000123", name)
     }
 
     @Test
@@ -85,7 +85,7 @@ class DocumentNameGeneratorTest {
             mode = DocumentNamingMode.DETAILED
         )
 
-        assertEquals("Apple · Invoice", name)
+        assertEquals("Apple", name)
     }
 
     @Test
@@ -104,7 +104,7 @@ class DocumentNameGeneratorTest {
             mode = DocumentNamingMode.DETAILED
         )
 
-        assertEquals("ING · Bank", name)
+        assertEquals("ING", name)
     }
 
     @Test
@@ -123,7 +123,7 @@ class DocumentNameGeneratorTest {
             mode = DocumentNamingMode.DETAILED
         )
 
-        assertEquals("Shop · Receipt", name)
+        assertEquals("Shop", name)
     }
 
     @Test
@@ -137,7 +137,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.RECEIPT, entities, confidence)
 
-        assertEquals("Shop · Receipt", name)
+        assertEquals("Shop", name)
     }
 
     @Test
@@ -187,16 +187,16 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.BANK, entities, confidence)
 
-        assertEquals("ING · Bank", name)
+        assertEquals("ING", name)
     }
 
     @Test
-    fun `should fallback for low confidence`() {
+    fun `should suggest nothing for low confidence instead of Scan`() {
         val entities = DocumentEntities(date = "2026-05-14")
         val confidence = ConfidenceBreakdown(0.1f, 0f, 0f, 0f, 0f, 0f)
         
         val name = generator.generate(DocumentType.OTHER, entities, confidence)
-        assertEquals("Scan", name)
+        assertEquals(null, name)
     }
 
     @Test
@@ -219,11 +219,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.OFFICIAL_LETTER, entities, confidence)
 
-        assertEquals("Poczta Polska · Letter", name)
+        assertEquals("Poczta Polska", name)
     }
 
     @Test
-    fun `should omit date from high confidence official form name`() {
+    fun `should prefer a concrete official form title over the issuer`() {
         val entities = DocumentEntities(
             issuer = "Poczta Polska",
             documentTitle = "Pelnomocnictwo pocztowe",
@@ -233,11 +233,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.OFFICIAL_LETTER, entities, confidence)
 
-        assertEquals("Poczta Polska · Pelnomocnictwo pocztowe", name)
+        assertEquals("Pelnomocnictwo pocztowe", name)
     }
 
     @Test
-    fun `should remove trailing polish company suffix before appending type`() {
+    fun `should remove trailing polish company suffix from the issuer`() {
         val entities = DocumentEntities(
             issuer = "GRUPA PANDA MED HOLDING SP",
             date = "2026-05-14"
@@ -246,11 +246,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.MEDICAL, entities, confidence)
 
-        assertEquals("GRUPA PANDA MED HOLDING · Medical", name)
+        assertEquals("GRUPA PANDA MED HOLDING", name)
     }
 
     @Test
-    fun `should remove complete polish company suffix before appending type`() {
+    fun `should remove complete polish company suffix from the issuer`() {
         val entities = DocumentEntities(
             issuer = "GRUPA PANDA MED HOLDING SP. Z O.O.",
             date = "2026-05-14"
@@ -259,7 +259,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.MEDICAL, entities, confidence)
 
-        assertEquals("GRUPA PANDA MED HOLDING · Medical", name)
+        assertEquals("GRUPA PANDA MED HOLDING", name)
     }
 
     @Test
@@ -273,7 +273,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.MEDICAL, entities, confidence)
 
-        assertEquals("GRUPA PANDA MED HOLDING · Medical", name)
+        assertEquals("GRUPA PANDA MED HOLDING", name)
     }
 
     @Test
@@ -286,7 +286,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.MEDICAL, entities, confidence)
 
-        assertEquals("GRUPA PANDA MED HOLDING · Medical", name)
+        assertEquals("GRUPA PANDA MED HOLDING", name)
     }
 
     @Test
@@ -300,7 +300,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.BANK, entities, confidence)
 
-        assertEquals("BNP PARIBAS · Dyspozycja na wypadek smierci", name)
+        assertEquals("Dyspozycja na wypadek smierci", name)
     }
 
     @Test
@@ -313,11 +313,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.BANK, entities, confidence)
 
-        assertEquals("ING · Bank", name)
+        assertEquals("ING", name)
     }
 
     @Test
-    fun `should fall back to the type label when a title does not fit`() {
+    fun `should fall back to the issuer when a title does not fit`() {
         val entities = DocumentEntities(
             issuer = "BNP PARIBAS BANK POLSKA S.A.",
             documentTitle = "Dyspozycja wkladow na wypadek smierci posiadacza rachunku",
@@ -327,11 +327,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.BANK, entities, confidence)
 
-        assertEquals("BNP PARIBAS · Bank", name)
+        assertEquals("BNP PARIBAS", name)
     }
 
     @Test
-    fun `should drop trailing issuer words before dropping the title`() {
+    fun `should keep a fitting title whole instead of combining it with the issuer`() {
         val entities = DocumentEntities(
             issuer = "BNP PARIBAS BANK POLSKA S.A.",
             documentTitle = "Dyspozycja wkladow na wypadek smierci",
@@ -341,11 +341,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.BANK, entities, confidence)
 
-        assertEquals("BNP \u00B7 Dyspozycja wkladow na wypadek smierci", name)
+        assertEquals("Dyspozycja wkladow na wypadek smierci", name)
     }
 
     @Test
-    fun `should keep the type label and shorten a long issuer by whole words`() {
+    fun `should shorten a long issuer by whole words`() {
         val entities = DocumentEntities(
             issuer = "Administracja Domow Miejskich Sp z o o Oddzial Polnocny",
             language = "pl"
@@ -354,7 +354,8 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.HOUSING_FEES, entities, confidence)
 
-        assertTrue("Type label lost: $name", name.endsWith(" \u00B7 " + DocumentTypeNames.forLanguage(DocumentType.HOUSING_FEES, "pl")))
+        requireNotNull(name)
+        assertFalse("Type label appended: $name", name.contains("\u00B7"))
         assertTrue("Issuer not a word prefix: $name", name.startsWith("Administracja Domow"))
         assertTrue("Over limit: $name", name.codePointCount(0, name.length) <= 50)
     }
@@ -363,11 +364,11 @@ class DocumentNameGeneratorTest {
     fun `shortened issuer should not end on a connector in german polish or english`() {
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
         val cases = listOf(
-            Triple("Nordwind Stadtwerke Versorgung und Entsorgung GmbH", "de", "Nordwind Stadtwerke Versorgung · Rechnung"),
-            Triple("Nordwind Stadtwerke Gesellschaft für Energieversorgung", "de", "Nordwind Stadtwerke Gesellschaft · Rechnung"),
-            Triple("Zaklad Wodociagow Miejskich i Kanalizacji Spolka", "pl", "Zaklad Wodociagow Miejskich · Faktura"),
-            Triple("Northern Regional Water Supply and Wastewater Ltd", "en", "Northern Regional Water Supply · Invoice"),
-            Triple("Northern Regional Water Supply & Wastewater Ltd", "en", "Northern Regional Water Supply · Invoice")
+            Triple("Nordwind Stadtwerke Versorgung und Entsorgungsbetriebe", "de", "Nordwind Stadtwerke Versorgung"),
+            Triple("Nordwind Stadtwerke Gesellschaft für Energieversorgung", "de", "Nordwind Stadtwerke Gesellschaft"),
+            Triple("Przedsiebiorstwo Wodociagow Miejskich i Kanalizacji", "pl", "Przedsiebiorstwo Wodociagow Miejskich"),
+            Triple("Northern Regional Water Supply Services and Wastewater", "en", "Northern Regional Water Supply Services"),
+            Triple("Nordwind Stadtwerke Versorgung und Entsorgung GmbH", "de", "Nordwind Stadtwerke Versorgung und Entsorgung GmbH")
         )
 
         cases.forEach { (issuer, language, expected) ->
@@ -383,7 +384,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.INVOICE, entities, confidence)
 
-        assertEquals("Stadtwerke Nord und Ost · Rechnung", name)
+        assertEquals("Stadtwerke Nord und Ost", name)
     }
 
     @Test
@@ -398,11 +399,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.TAX, entities, confidence)
 
-        assertEquals("ING · FATCA CRS Self-certification", name)
+        assertEquals("FATCA CRS Self-certification", name)
     }
 
     @Test
-    fun `should use polish type label for polish document names`() {
+    fun `should use the issuer for a polish insurance document`() {
         val entities = DocumentEntities(
             issuer = "InterRisk",
             date = "2021-08-24",
@@ -412,11 +413,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.INSURANCE, entities, confidence)
 
-        assertEquals("InterRisk · Ubezpieczenie", name)
+        assertEquals("InterRisk", name)
     }
 
     @Test
-    fun `should use german type label for german document names`() {
+    fun `should use the issuer for a german invoice`() {
         val entities = DocumentEntities(
             issuer = "Vodafone",
             date = "2026-07-21",
@@ -426,11 +427,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.INVOICE, entities, confidence)
 
-        assertEquals("Vodafone · Rechnung", name)
+        assertEquals("Vodafone", name)
     }
 
     @Test
-    fun `should omit a type label already present as an issuer word`() {
+    fun `should keep an issuer that contains a type word`() {
         val entities = DocumentEntities(
             issuer = "Agentur fur Arbeit",
             date = "2026-05-14",
@@ -444,7 +445,7 @@ class DocumentNameGeneratorTest {
     }
 
     @Test
-    fun `should keep a type label that is not an issuer word`() {
+    fun `should not append a type label to the issuer`() {
         val entities = DocumentEntities(
             issuer = "Finanzamt",
             date = "2026-05-14",
@@ -454,11 +455,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.TAX, entities, confidence)
 
-        assertEquals("Finanzamt · Steuer", name)
+        assertEquals("Finanzamt", name)
     }
 
     @Test
-    fun `should omit document date from a one-off name with a title`() {
+    fun `should use a one-off title without the issuer or document date`() {
         val entities = DocumentEntities(
             issuer = "Agentur fur Arbeit",
             documentTitle = "Pelnomocnictwo pocztowe",
@@ -469,7 +470,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.WORK, entities, confidence)
 
-        assertEquals("Agentur fur Arbeit · Pelnomocnictwo pocztowe", name)
+        assertEquals("Pelnomocnictwo pocztowe", name)
     }
 
     @Test
@@ -479,7 +480,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.INVOICE, entities, confidence)
 
-        assertEquals("Apple · Invoice", name)
+        assertEquals("Apple", name)
     }
 
     @Test
@@ -493,7 +494,7 @@ class DocumentNameGeneratorTest {
     }
 
     @Test
-    fun `should use UI language for the type label without changing document title`() {
+    fun `should keep a concrete title in its source language`() {
         val entities = DocumentEntities(
             issuer = "Vodafone",
             documentTitle = "Rechnung Juli",
@@ -509,7 +510,7 @@ class DocumentNameGeneratorTest {
             nameLanguage = "pl"
         )
 
-        assertEquals("Vodafone · Faktura", name)
+        assertEquals("Rechnung Juli", name)
         assertEquals("Rechnung Juli", entities.documentTitle)
         assertEquals("de", entities.language)
     }
@@ -526,7 +527,7 @@ class DocumentNameGeneratorTest {
 
             val name = generator.generate(DocumentType.TAX, entities, confidence)
 
-            assertEquals("Failed for $fragment", "ING · Tax", name)
+            assertEquals("Failed for $fragment", "ING", name)
         }
     }
 
@@ -542,11 +543,11 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.INSURANCE, entities, confidence)
 
-        assertEquals("InterRisk · Ubezpieczenie", name)
+        assertEquals("InterRisk", name)
     }
 
     @Test
-    fun `should omit an oversized segment instead of truncating it`() {
+    fun `should fall back to the type label when the issuer is a single oversized word`() {
         val longIssuer = "Issuer".repeat(13)
         val entities = DocumentEntities(
             issuer = longIssuer,
@@ -571,7 +572,7 @@ class DocumentNameGeneratorTest {
                 confidence.copy(overall = overall)
             )
 
-            assertFalse("Dated name for $overall: $name", name.contains("2026"))
+            assertFalse("Dated name for $overall: $name", name.orEmpty().contains("2026"))
         }
     }
 
@@ -584,8 +585,7 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.RECEIPT, entities, confidence)
 
-        assertTrue("Issuer dropped: $name", name.startsWith(issuer))
-        assertTrue("Over limit: $name", name.codePointCount(0, name.length) <= 50)
+        assertEquals(issuer, name)
     }
 
     @Test
@@ -597,17 +597,17 @@ class DocumentNameGeneratorTest {
 
         val name = generator.generate(DocumentType.RECEIPT, entities, confidence)
 
-        assertEquals("$composed \u00B7 Receipt", name)
+        assertEquals(composed, name)
     }
 
     @Test
-    fun `should fall back to Scan when the only segment is oversized`() {
+    fun `should suggest nothing when the only candidate is oversized`() {
         val entities = DocumentEntities(documentTitle = "Title".repeat(11))
         val confidence = ConfidenceBreakdown(0.1f, 0f, 0f, 0f, 0f, 0f)
 
         val name = generator.generate(DocumentType.OTHER, entities, confidence)
 
-        assertEquals("Scan", name)
+        assertEquals(null, name)
     }
 
 }

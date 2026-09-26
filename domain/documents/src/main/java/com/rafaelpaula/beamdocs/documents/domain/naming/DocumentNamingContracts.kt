@@ -7,13 +7,25 @@ enum class DocumentNamingMode {
     DETAILED
 }
 
+/**
+ * [suggestedName] is null when no candidate qualified: no suggestion is shown
+ * and nothing replaces the current name. [basis] says which candidate won.
+ */
 data class DocumentNameDecision(
     val mode: DocumentNamingMode,
-    val suggestedName: String,
+    val suggestedName: String?,
     val privacySafety: PrivacySafetyScore,
     val semanticConfidence: SemanticConfidenceScore,
-    val suppression: SuppressionPolicyResult
+    val suppression: SuppressionPolicyResult,
+    val basis: SuggestedNameBasis
 )
+
+enum class SuggestedNameBasis {
+    CONCRETE_TITLE,
+    ISSUER,
+    GENERIC_TYPE,
+    NONE
+}
 
 data class PrivacySafetyScore(
     val value: Float,
