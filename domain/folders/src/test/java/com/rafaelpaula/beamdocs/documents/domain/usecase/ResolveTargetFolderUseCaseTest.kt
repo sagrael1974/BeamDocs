@@ -67,6 +67,30 @@ class ResolveTargetFolderUseCaseTest {
     }
 
     @Test
+    fun `a confirmed existing-folder suggestion moves to that folder after a rename`() = runTest {
+        whenever(foldersRepository.getFolders()).thenReturn(flowOf(listOf(folder(8L, "Rachunki za prąd"))))
+
+        assertEquals(8L, useCase("invoice", 0.91f, "Faktury", SuggestedExistingFolder(8L, "Faktury")))
+        verify(foldersRepository, never()).createFolder(org.mockito.kotlin.any())
+    }
+
+    @Test
+    fun `a confirmed existing-folder suggestion whose folder is gone creates nothing`() = runTest {
+        whenever(foldersRepository.getFolders()).thenReturn(flowOf(listOf(folder(9L, "Umowy"))))
+
+        assertEquals(null, useCase("invoice", 0.91f, "Faktury", SuggestedExistingFolder(8L, "Faktury")))
+        verify(foldersRepository, never()).createFolder(org.mockito.kotlin.any())
+    }
+
+    @Test
+    fun `a name other than the suggested folder resolves as before`() = runTest {
+        whenever(foldersRepository.getFolders()).thenReturn(flowOf(listOf(folder(9L, "Umowy"))))
+        whenever(foldersRepository.createFolder("Invoices 2026")).thenReturn(10L)
+
+        assertEquals(10L, useCase("invoice", 0.91f, "Invoices 2026", SuggestedExistingFolder(8L, "Faktury")))
+    }
+
+    @Test
     fun `creates confirmed folder when allowed category has no existing match`() = runTest {
         whenever(foldersRepository.getFolders()).thenReturn(flowOf(emptyList()))
         whenever(foldersRepository.createFolder("Insurance")).thenReturn(23L)

@@ -33,7 +33,9 @@ internal data class PostScanSmartSuggestion(
      * separate flag, never folded into [trust]: "kept private" is a confident
      * decision to hide, not low confidence (principle 9).
      */
-    val namePrivacyKeptPrivate: Boolean
+    val namePrivacyKeptPrivate: Boolean,
+    /** The existing folder [folderName] was decided for; `null` for a new-folder proposal. */
+    val folderId: Long? = null
 ) {
     val hasAnything: Boolean get() = name != null || folderName != null
 }
@@ -58,7 +60,8 @@ internal fun postScanSmartSuggestion(
     maxFolderNameLength: Int,
     ocrStatus: OcrStatus,
     preSaveHeaderRunning: Boolean,
-    namePrivacyState: SmartNamePrivacyUiState?
+    namePrivacyState: SmartNamePrivacyUiState?,
+    proposedFolderId: Long? = null
 ): PostScanSmartSuggestion {
     fun distinctFromBaseline(value: String?): String? =
         value?.trim()?.takeIf { it.isNotBlank() && !it.equals(baselineName.trim(), ignoreCase = false) }
@@ -121,7 +124,8 @@ internal fun postScanSmartSuggestion(
         folderName = folderName,
         trust = trust,
         isAnalyzing = isAnalyzing,
-        namePrivacyKeptPrivate = keptPrivate
+        namePrivacyKeptPrivate = keptPrivate,
+        folderId = proposedFolderId?.takeIf { folderName != null }
     )
 }
 

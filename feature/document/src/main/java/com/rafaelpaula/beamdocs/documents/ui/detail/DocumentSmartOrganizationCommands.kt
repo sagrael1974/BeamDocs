@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
+import com.rafaelpaula.beamdocs.documents.domain.usecase.SuggestedExistingFolder
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionFingerprint
 import javax.inject.Inject
@@ -78,7 +79,8 @@ class DocumentSmartOrganizationCommands @Inject constructor(
             val targetFolderId = resolveTargetFolder(
                 effectiveCategory,
                 doc.analysisConfidence,
-                proposed
+                proposed,
+                doc.suggestedExistingFolder()
             ) ?: return@runCommand SmartOrganizationResult.NoOp
             recordFolderLearning.moveAndRecord(
                 doc.toFolderLearningInput(
@@ -130,7 +132,9 @@ class DocumentSmartOrganizationCommands @Inject constructor(
         val targetFolderId = folderName
             ?.trim()
             ?.takeIf { it.isNotBlank() }
-            ?.let { resolveTargetFolder(effectiveCategory, doc.analysisConfidence, it) }
+            ?.let {
+                resolveTargetFolder(effectiveCategory, doc.analysisConfidence, it, doc.suggestedExistingFolder())
+            }
         documentsRepository.updateSmartMetadata(doc.id, effectiveCategory, null)
         smartNamingShadowStatsRecorder.recordEvent(
             if (matchesSuggestion) SmartNamingShadowEvent.APPLIED else SmartNamingShadowEvent.EDITED
@@ -311,6 +315,12 @@ class DocumentSmartOrganizationCommands @Inject constructor(
     }
 
     private fun visibleSmartFolderName(doc: DocumentDetailUiModel): String? = doc.preferredFolderName
+
+    private fun DocumentDetailUiModel.suggestedExistingFolder(): SuggestedExistingFolder? {
+        val id = suggestedFolderId ?: return null
+        val name = preferredFolderName ?: return null
+        return SuggestedExistingFolder(id, name)
+    }
 
     private suspend fun runCommand(
         block: suspend () -> SmartOrganizationResult

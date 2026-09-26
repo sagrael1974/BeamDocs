@@ -98,7 +98,8 @@ private fun PostScanReviewSmartSheet(
             currentName = draft.name,
             selectedFolderId = draft.selectedFolderId,
             explicitNoFolder = draft.smartSuggestionState == PostScanSmartSuggestionState.ExplicitNoFolder,
-            isAnalyzing = suggestion.isAnalyzing
+            isAnalyzing = suggestion.isAnalyzing,
+            proposedFolderId = suggestion.folderId
         ),
         folders = folders,
         actions = PostScanSmartSheetActions(

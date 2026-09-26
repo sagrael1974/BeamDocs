@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.first
  * that is not a category alias is created as-is. Only a category name (an alias in any language)
  * is redirected to the single existing alias folder, so a language change never creates a
  * duplicate; when several alias folders fit, nothing is picked and nothing is created.
+ *
+ * A confirmed suggestion of an existing folder ([suggestedFolder]) is that folder, by ID: it moves
+ * there even after a rename, and when the folder is gone nothing is picked and nothing is created.
  */
 class ResolveTargetFolderUseCase @Inject constructor(
     private val foldersRepository: FoldersRepository
@@ -27,6 +30,7 @@ class ResolveTargetFolderUseCase @Inject constructor(
         category: String?,
         confidence: Float?,
         proposedName: String?,
+        suggestedFolder: SuggestedExistingFolder? = null,
         creationFailureHandling: FolderCreationFailureHandling = FolderCreationFailureHandling.Propagate
     ): Long? {
         val folderableCategory = FolderSuggestionPolicy.computeFolderSuggestion(
@@ -35,6 +39,9 @@ class ResolveTargetFolderUseCase @Inject constructor(
         ).allowedCategoryKey() ?: return null
         val normalizedProposal = proposedName?.trim()?.takeIf { it.isNotBlank() } ?: return null
         val folders = foldersRepository.getFolders().first()
+        if (suggestedFolder != null && normalizedProposal == suggestedFolder.name.trim()) {
+            return folders.firstOrNull { it.id == suggestedFolder.id }?.id
+        }
         folders.findByProposedName(normalizedProposal)?.let { return it.id }
         if (CategoryFolderAliases.matches(folderableCategory, normalizedProposal)) {
             when (val match = FolderDecisionPolicy.matchAlias(folderableCategory, folders)) {
@@ -58,6 +65,9 @@ class ResolveTargetFolderUseCase @Inject constructor(
     private fun FolderSuggestion.allowedCategoryKey(): String? =
         (this as? FolderSuggestion.Allowed)?.categoryKey
 }
+
+/** The existing folder a Smart suggestion showed: its ID and the name it was shown under. */
+data class SuggestedExistingFolder(val id: Long, val name: String)
 
 enum class FolderCreationFailureHandling {
     Propagate,
