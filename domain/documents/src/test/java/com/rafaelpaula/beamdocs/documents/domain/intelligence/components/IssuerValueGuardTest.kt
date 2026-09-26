@@ -44,6 +44,26 @@ class IssuerValueGuardTest {
     }
 
     @Test
+    fun `page counters in eight languages are never issuers`() {
+        listOf(
+            "Page 1 of 1", "Strona 1 z 2", "Seite 1 von 1", "Page 1 sur 1", "Página 1 de 1",
+            "Pagina 1 di 3", "Página 2 de 2", "Pagina 1 van 1"
+        ).forEach { value ->
+            assertTrue(value, IssuerValueGuard.isPageNumber(value))
+        }
+        listOf("Pagina Media", "Seite Eins GmbH", "Beam Labs GmbH").forEach { value ->
+            assertFalse(value, IssuerValueGuard.isPageNumber(value))
+        }
+    }
+
+    @Test
+    fun `legacy issuer extractor skips a trailing page counter`() {
+        val text = cleaner.cleanToDocumentText("KASSENBON\nVollkornbrot 1 x 4,20\nSUMME EUR 4,20\nSeite 1 von 1")
+
+        assertEquals(null, IssuerExtractor().extractWithoutOverrides(text))
+    }
+
+    @Test
     fun `legacy issuer extractor skips a payment term header`() {
         val text = cleaner.cleanToDocumentText(
             """

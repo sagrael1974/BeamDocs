@@ -33,6 +33,13 @@ internal object DocumentNamingPolicy {
      * (initial value from the plan, slice 4; tune it only on the tuning split).
      */
     const val MIN_TITLE_CONFIDENCE = 0.75f
+
+    /**
+     * An issuer is rendered only at or above this confidence of its own, so a
+     * confident document type cannot carry an uncertain issuer (slice 4). An
+     * unanchored name in the header clears it; a line further down does not.
+     */
+    const val MIN_ISSUER_CONFIDENCE = 0.65f
     const val SEGMENT_SEPARATOR = " · "
 
     fun choose(

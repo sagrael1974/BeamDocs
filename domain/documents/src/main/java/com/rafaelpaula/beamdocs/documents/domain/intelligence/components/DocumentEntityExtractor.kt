@@ -30,13 +30,14 @@ class DocumentEntityExtractor @Inject constructor(
         val casedText = text.extractionReady
         val heuristicLanguage = inferDocumentLanguage(text.matchingReady)
         val layoutFields = layoutAwareFieldExtractor.extract(text)
-        val issuer = layoutFields.issuer ?: issuerExtractor.extract(text)
+        val ruleIssuer = if (layoutFields.issuer == null) issuerExtractor.extractScored(text) else null
         // The fixed per-type titles keep priority; the ranked family extractor fills the rest.
         val curatedTitle = titleExtractor.extract(type, text)
         val rankedTitle = if (curatedTitle == null) titleCandidateExtractor.extract(text) else null
 
         return DocumentEntities(
-            issuer = issuer,
+            issuer = layoutFields.issuer ?: ruleIssuer?.value,
+            issuerConfidence = layoutFields.issuerConfidence ?: ruleIssuer?.confidence,
             documentTitle = curatedTitle ?: rankedTitle?.title,
             documentTitleConfidence = if (curatedTitle != null) {
                 DocumentTitleExtractor.CURATED_TITLE_CONFIDENCE

@@ -253,8 +253,18 @@ Current product decisions:
   detail, generic header) and yields no title for two distinct admitted
   candidates; it fills in after the fixed per-type titles. OCR line boxes
   reach `OcrTextLine.bounds` as page-relative fractions, in memory only.
-  Receipt headers are not title families. Ranking of competing titles:
-  slice 4; PostScan/Detail integration: slice 7.
+  Receipt headers are not title families. Slice 4 (2026-09-26) gave every
+  name source its own confidence on the shared `semanticConfidence`
+  components: a title needs 0.75 and a 0.10 lead over any other distinct
+  title (same match key merges first; a tie abstains), an issuer needs 0.65
+  (`DocumentNamingPolicy.MIN_TITLE_CONFIDENCE` / `MIN_ISSUER_CONFIDENCE`), and
+  both scores travel in `DocumentEntities` to the generator, which renders no
+  unscored value, so a confident type no longer carries an uncertain issuer.
+  The stored `entities.issuer` for folder learning is unchanged. A line that
+  addresses the reader, a page counter and a receipt header are never a
+  title or issuer; public bodies and companies are told from person names by
+  whole words. Generic type labels keep PL/FR diacritics (`Opłaty
+  mieszkaniowe`, `Impôt`, `Médical`). PostScan/Detail integration: slice 7.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field

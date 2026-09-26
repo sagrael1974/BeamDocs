@@ -8,6 +8,11 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
  */
 data class DocumentEntities(
     val issuer: String? = null,
+    /**
+     * The issuer's own confidence. Null means unscored, and an unscored issuer
+     * is never rendered in a name; the value itself still serves folder learning.
+     */
+    val issuerConfidence: SemanticConfidenceScore? = null,
     val documentTitle: String? = null,
     /**
      * The ranking confidence of [documentTitle]. Null means unscored, and an

@@ -14,7 +14,7 @@ Quality Pass).
 | 1 — zestawy kontraktowe i raportowanie | ✅ harness w `:test-utils:common` (`quality/`): 96 przypadków contract (12 × 8 języków), 3 rodziny tuning i 3 holdout na język, 288 wariantów niezmienniczości, 72 przypadki folderów (7 rodzajów bibliotek × 8 języków); raporty `NameQualityReportTest` (`:domain:documents`) i `FolderQualityReportTest` (`:domain:folders`); gate kotlin zielony. Wyniki: §Baseline slice'u 1. Bez zmian w kodzie produkcyjnym |
 | 2 — nowa polityka nazw i ogólne nagłówki z numerem | ✅ `DocumentNamingPolicy.choose` (tytuł → wystawca → typ → brak), `GenericDocumentHeaderGrammar`, `suggestedName` = null zamiast `Scan`, `SuggestedNameBasis`, poprawione `keptFields`; manifest `:app` zaktualizowany do nowej polityki; ratchet poprawnych sugestii contract ≥ 21. Wyniki: §Wyniki slice'u 2 |
 | 3 — centralna ochrona i ekstrakcja tytułów | ✅ 3a: tabela prywatności w `DocumentNameGenerator` (`NamingPrivacyContext`, `NamingSensitivityEvidence`, `MedicalNeutralTitles`), ochrona nazw osób dla tytułów, wyświetlanie NFC; 3b: `DocumentTitleCandidateExtractor` + `OcrTextLine.bounds`; 3c: ekstraktor jako fallback za stałymi tytułami, etykiety polis w gramatyce nagłówków, manifest `:app` (12 wierszy), zero przecieków i ratchet ≥ 53. Wyniki: §Wyniki slice'u 3 |
-| 4 — pewność pól i rozstrzyganie kandydatów | otwarty |
+| 4 — pewność pól i rozstrzyganie kandydatów | ✅ 4a: osoba vs. instytucja po całych słowach (8 języków); 4b: ranking tytułów (0,75 / przewaga 0,10), pewność tytułu w `DocumentEntities` do generatora, blokada `READER_ADDRESS`; 4c: własna pewność wystawcy (0,65) dla obu ekstraktorów, nagłówki paragonów i numery stron nie są wystawcą; etykiety typów z diakrytyką PL/FR; ratchet ≥ 58. Wyniki: §Wyniki slice'u 4 |
 | 5 — jedna decyzja folderu i osiem języków | otwarty; zakres kategorii rozstrzygnięty (§Decyzje, pkt 1) |
 | 6 — pamięć korekt bez maskowania konfliktów | otwarty |
 | 7 — integracja i zgodność z zapisem | otwarty |
@@ -668,6 +668,51 @@ sprawdzana na `FIELD_TITLE` i `FIELD_ISSUER`). Tytuł jest wyświetlany w formie
 NFC z zachowaniem akcentów i apostrofów (`NamingTextKeys.display`) zamiast
 `sanitize`. Rankingu konkurujących tytułów nie ma: dwa różne dopuszczone
 tytuły dają brak tytułu (slice 4).
+
+## Wyniki slice'u 4 (2026-09-26)
+
+Polecenie jak w §Baseline slice'u 1. Oczekiwania harnessu nie zmienione.
+
+| Zestaw | poprawne pokazane | precision | coverage | abstention | przecieki |
+|---|---|---|---|---|---|
+| contract (po slice 3 → po slice 4) | 53 → 58 | 91,38% → 100,00% | 72,50% → 72,50% | 39,58% → 39,58% | 0 → 0 |
+| tuning | 15 → 15 | 100,00% → 100,00% | 62,50% → 62,50% | — | 0 → 0 |
+| holdout (regresja, nie walidacja) | 18 → 19 | 81,82% → 86,36% | 91,67% → 91,67% | — | 0 → 0 |
+
+- Wyniki 144 przypadków: CORRECT 102 → 108, WRONG_ISSUER 4 → 0,
+  WRONG_TYPE 5 → 3, MISSED_SUGGESTION 33 → 33. Stabilność: NFD, odstępy i
+  stopka 100%.
+- **4a — osoba vs. instytucja.** `PrivacySafetyEvaluator` dopasowywał
+  znaczniki instytucji jako podciągi, więc „Agata”, „Barbara”, „Magdalena”
+  znosiły ochronę nazw osób (`ag`, `bar`, `sp`). Teraz całe słowa albo końcówki
+  niemieckich złożeń (`…verwaltung`, `…amt`), z urzędami i firmami w 8
+  językach. Wystawca ze słowem rodziny tytułów to błędnie odczytany nagłówek,
+  nie osoba. Efekt: 4 pisma urzędowe DE/FR/IT/NL dostają wystawcę.
+- **4b — ranking tytułów.** Składniki (kotwica, forma, układ, kontekst) na
+  wspólnej skali `semanticConfidence`; dopuszczenie 0,75, przewaga 0,10,
+  scalenie kluczy przed oceną, remis → brak tytułu. Przy średniej z pięciu
+  składników przewaga 0,10 wymaga wyraźnej różnicy (ramka nagłówka kontra
+  długa lub sklejona linia niżej), więc ranking rozstrzyga ostrożnie. Linia
+  zwracająca się do czytelnika („Przegladaj swoje polisy…”) jest blokowana
+  (`READER_ADDRESS`) — wyszła na rzeczywistym fixture `pl_interrisk`, gdy
+  ranking zastąpił regułę „≥ 2 kandydatów → brak”. Wynik harnessu bez zmian:
+  zestaw nie ma konkurujących tytułów.
+- **4c — pewność wystawcy.** Jedna funkcja `issuerConfidence` dla obu
+  ekstraktorów; stary ekstraktor nie dostaje już wysokiej pewności za sam
+  tekst. Znane nadpisania (`KnownIssuerOverrides`) mają stałą wysoką pewność.
+  Nagłówek paragonu (`KASSENBON`, `SCONTRINO`…) i licznik stron („Seite 1 von
+  1”) nie są wystawcą — to drugie usunęło 5 niestabilnych par stopki.
+- Nie zmieniono: klasyfikatora, `OcrQualityScorer`, `ConfidenceScorer`
+  (wystawca nadal podnosi ogólną pewność o stałe 0,8 × 0,25 — zmiana
+  przesunęłaby próg widoczności dla wszystkich sugestii, więc zostaje do
+  decyzji przy slice'ie 7), zapisywanego `entities.issuer`.
+- Pozostałe błędy: 33 MISSED to dokumenty, które klasyfikator ocenia jako
+  `OTHER` z pewnością 0,05 — encje są wtedy puste, a próg widoczności ukrywa
+  także jednoznaczny tytuł („Świadectwo pracy”, „Rozliczenie mediów”).
+  Poprawa wymaga decyzji produktowej (sugestia nazwy niezależna od typu) albo
+  zmiany klasyfikatora; oba poza zakresem slice'u 4. 3 WRONG_TYPE: wrażliwe
+  nagłówki medyczne holdoutu (DE jako faktura; ES/PT etykieta `Medico` bez
+  akcentu wobec `Médico` w harnessie).
 
 ## Decyzje
 

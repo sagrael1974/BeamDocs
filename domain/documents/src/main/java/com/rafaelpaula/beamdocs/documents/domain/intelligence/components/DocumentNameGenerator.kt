@@ -48,8 +48,10 @@ class DocumentNameGenerator @Inject constructor(
             ?.let { sanitizeIssuer(it) }
             ?.takeIf { it.isNotBlank() }
             ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_ISSUER) }
+            ?.copy(semanticConfidence = entities.issuerConfidence ?: UNSCORED)
         val issuer = issuerCandidate
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
+            ?.takeIf { it.isConfidentIssuer() }
             ?.takeIf { privacyContext.admitsIssuer() }
             ?.value
         val headerClass = entities.documentTitle
@@ -163,9 +165,13 @@ class DocumentNameGenerator @Inject constructor(
                 it.privacySafety.band == PrivacySafetyBand.HIGH &&
                 !it.isConfidentTitle()
         }
+        val unconfidentIssuer = issuerCandidate?.takeIf {
+            it.privacySafety.band == PrivacySafetyBand.HIGH && !it.isConfidentIssuer()
+        }
         val suppressedForLowValidity = listOfNotNull(
             brokenHeaderTitle,
             unconfidentTitle,
+            unconfidentIssuer,
             documentNumberCandidate?.takeIf {
                 mode == DocumentNamingMode.DETAILED &&
                     renderedDocumentNumber == null &&
@@ -212,6 +218,9 @@ class DocumentNameGenerator @Inject constructor(
             canRenderDetailedFields = mode == DocumentNamingMode.DETAILED && finalPrivacyBand == PrivacySafetyBand.HIGH
         )
     }
+
+    private fun FieldCandidate<String>.isConfidentIssuer(): Boolean =
+        semanticConfidence.value >= DocumentNamingPolicy.MIN_ISSUER_CONFIDENCE
 
     private fun FieldCandidate<String>.isConfidentTitle(): Boolean =
         semanticConfidence.value >= DocumentNamingPolicy.MIN_TITLE_CONFIDENCE

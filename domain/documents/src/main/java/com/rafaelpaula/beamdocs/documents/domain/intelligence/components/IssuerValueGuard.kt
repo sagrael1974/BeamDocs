@@ -21,6 +21,9 @@ internal object IssuerValueGuard {
         return PAYMENT_TERM_PATTERNS.any { it.containsMatchIn(normalized) }
     }
 
+    /** A page counter (`Page 1 of 2`, `Strona 1 z 1`, `Seite 1 von 1`) is layout, never an issuer. */
+    fun isPageNumber(value: String): Boolean = PAGE_NUMBER.matches(normalize(value).trim())
+
     private fun normalize(value: String): String =
         Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(COMBINING_MARKS, "")
@@ -29,6 +32,10 @@ internal object IssuerValueGuard {
             .replace(WHITESPACE, " ")
 
     private val COMBINING_MARKS = Regex("\\p{InCombiningDiacriticalMarks}+")
+    private val PAGE_NUMBER = Regex(
+        "^(?:page|strona|str\\.?|seite|s\\.|pagina|pag\\.?|blad|blz\\.?)\\s*\\d{1,3}\\s*" +
+            "(?:of|z|ze|von|sur|de|di|van|/)\\s*\\d{1,3}$"
+    )
     private val WHITESPACE = Regex("\\s+")
 
     private val PAYMENT_TERM_PATTERNS = listOf(

@@ -91,11 +91,11 @@ class NameQualityReportTest {
         const val SCAN_FALLBACK = "Scan"
 
         /**
-         * Measured 2026-09-26 after slice 4a (57 of 80 eligible contract cases; 53 after slice 3, 21 after
+         * Measured 2026-09-26 after slice 4 (58 of 80 eligible contract cases; 53 after slice 3, 21 after
          * slice 2).
          * A ratchet on the count, not on precision, so hiding suggestions cannot pass it. Raise it
          * with each slice.
          */
-        const val CONTRACT_CORRECT_SUGGESTION_FLOOR = 57
+        const val CONTRACT_CORRECT_SUGGESTION_FLOOR = 58
     }
 }

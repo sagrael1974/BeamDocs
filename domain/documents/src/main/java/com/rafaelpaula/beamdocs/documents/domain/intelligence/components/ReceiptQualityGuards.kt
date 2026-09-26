@@ -86,11 +86,24 @@ internal object ReceiptQualityGuards {
         "OPODATKOWANA",
         "OPODATKOWANY",
         "OPODATKOWANE",
-        "SPOPA"
+        "SPOPA",
+        "RECEIPT",
+        "KASSENBON",
+        "KASSENZETTEL",
+        "QUITTUNG",
+        "TIQUE",
+        "SCONTRINO",
+        "TALAO",
+        "KASSABON",
+        "BONNETJE"
     )
 
     private val BLOCKED_ISSUER_PHRASES = setOf(
         "PARAGON FISKALNY",
+        "TICKET DE CAISSE",
+        "TICKET DE COMPRA",
+        "RECIBO DE COMPRA",
+        "CUPOM FISCAL",
         "SPRZEDAZ OPODATKOWANA",
         "SP OP A"
     )

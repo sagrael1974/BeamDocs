@@ -2,7 +2,16 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.extractors.issuerConfidence
+import com.rafaelpaula.beamdocs.documents.domain.naming.extractors.semanticConfidence
 import javax.inject.Inject
+
+/** An issuer value with its own confidence (OCR naming quality plan, slice 4). */
+data class ScoredIssuer(
+    val value: String,
+    val confidence: SemanticConfidenceScore
+)
 
 /**
  * Extracts an issuer from document headers without making document-type decisions.
@@ -16,9 +25,17 @@ import javax.inject.Inject
  */
 class IssuerExtractor @Inject constructor() {
 
-    fun extract(text: OcrDocumentText): String? {
-        KnownIssuerOverrides.resolve(text.matchingReady)?.let { return it.canonicalName }
-        return extractWithoutOverrides(text)
+    fun extract(text: OcrDocumentText): String? = extractScored(text)?.value
+
+    /**
+     * The issuer with its confidence. A known override is proven by its fixture;
+     * every rule-based value is scored by [issuerConfidence] from where it was found.
+     */
+    fun extractScored(text: OcrDocumentText): ScoredIssuer? {
+        KnownIssuerOverrides.resolve(text.matchingReady)?.let {
+            return ScoredIssuer(it.canonicalName, KNOWN_ISSUER_CONFIDENCE)
+        }
+        return extractScoredWithoutOverrides(text)
     }
 
     /**
@@ -27,7 +44,9 @@ class IssuerExtractor @Inject constructor() {
      * Exposed so the override contract test can prove that every entry in [KnownIssuerOverrides]
      * covers a case the general rules cannot already recover.
      */
-    internal fun extractWithoutOverrides(text: OcrDocumentText): String? {
+    internal fun extractWithoutOverrides(text: OcrDocumentText): String? = extractScoredWithoutOverrides(text)?.value
+
+    private fun extractScoredWithoutOverrides(text: OcrDocumentText): ScoredIssuer? {
         extractPracticeIssuer(text)?.let { return it }
         extractServiceCompanyIssuer(text)?.let { return it }
 
@@ -40,12 +59,28 @@ class IssuerExtractor @Inject constructor() {
                 val candidate = sanitizeIssuerCandidate(line.raw)
                     ?.takeUnless(ReceiptQualityGuards::isBlockedReceiptIssuer)
                     ?.takeUnless(IssuerValueGuard::isPaymentTerm)
+                    ?.takeUnless(IssuerValueGuard::isPageNumber)
                     ?: return@mapNotNull null
                 IssuerCandidate(line = line, value = candidate)
             }
             .maxByOrNull { scoreIssuer(it.line) }
-            ?.value
+            ?.let { candidate ->
+                ScoredIssuer(
+                    value = candidate.value,
+                    confidence = issuerConfidence(
+                        anchored = isAnchored(candidate.line.raw),
+                        value = candidate.value,
+                        line = candidate.line
+                    )
+                )
+            }
     }
+
+    /** A label, a legal form or an institution keyword names the issuer explicitly. */
+    private fun isAnchored(raw: String): Boolean =
+        ISSUER_LABEL_PREFIX.containsMatchIn(raw) ||
+            COMPANY_SUFFIX.containsMatchIn(raw) ||
+            INSTITUTION_KEYWORD.containsMatchIn(raw)
 
     private data class IssuerCandidate(
         val line: OcrTextLine,
@@ -66,19 +101,25 @@ class IssuerExtractor @Inject constructor() {
      * otherwise prefer a longer body line. The rule matches the institution keyword class, never
      * a specific practice or practitioner.
      */
-    private fun extractPracticeIssuer(text: OcrDocumentText): String? =
-        text.rawLines
+    private fun extractPracticeIssuer(text: OcrDocumentText): ScoredIssuer? {
+        val line = text.lines
             .take(MAX_HEADER_LINES)
-            .firstOrNull { PRACTICE_KEYWORD.containsMatchIn(it) && !IssuerValueGuard.isPaymentTerm(it) }
-            ?.replace(SENDER_LINE_PREFIX, "")
-            ?.replace(Regex("\\s+"), " ")
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
+            .firstOrNull { PRACTICE_KEYWORD.containsMatchIn(it.raw) && !IssuerValueGuard.isPaymentTerm(it.raw) }
+            ?: return null
+        val value = line.raw
+            .replace(SENDER_LINE_PREFIX, "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .takeIf { it.isNotBlank() }
+            ?: return null
+        return ScoredIssuer(value, issuerConfidence(anchored = true, value = value, line = line))
+    }
 
-    private fun extractServiceCompanyIssuer(text: OcrDocumentText): String? {
+    private fun extractServiceCompanyIssuer(text: OcrDocumentText): ScoredIssuer? {
         val serviceCompanyPattern = Regex("(?i)\\b(?:firma\\s+)?(?:us[lł]?ugowa|usugowa)\\s+(.+)$")
 
-        return text.rawLines.take(8).firstNotNullOfOrNull { rawLine ->
+        return text.lines.take(8).firstNotNullOfOrNull { line ->
+            val rawLine = line.raw
             if (IssuerValueGuard.isPaymentTerm(rawLine)) return@firstNotNullOfOrNull null
             val suffix = serviceCompanyPattern.find(rawLine)?.groupValues?.getOrNull(1)
                 ?: return@firstNotNullOfOrNull null
@@ -87,7 +128,9 @@ class IssuerExtractor @Inject constructor() {
                 .takeWhile { token -> !token.equals("redacted", ignoreCase = true) && !token.any { it.isDigit() } }
                 .filter { it.length >= 2 }
 
-            nameTokens.takeIf { it.isNotEmpty() }?.joinToString(" ", prefix = "Usugowa ")
+            nameTokens.takeIf { it.isNotEmpty() }
+                ?.joinToString(" ", prefix = "Usugowa ")
+                ?.let { value -> ScoredIssuer(value, issuerConfidence(anchored = true, value = value, line = line)) }
         }
     }
 
@@ -179,6 +222,15 @@ class IssuerExtractor @Inject constructor() {
     }
 
     private companion object {
+        /** Known overrides are bounded data, each proven by a fixture: a curated, strong anchor. */
+        val KNOWN_ISSUER_CONFIDENCE: SemanticConfidenceScore = semanticConfidence(
+            inputQuality = 0.8f,
+            anchorStrength = 0.95f,
+            formatValidity = 0.9f,
+            layoutConsistency = 0.86f,
+            crossFieldConsistency = 0.8f
+        )
+
         const val MAX_HEADER_LINES = 15
         val ISSUER_LABEL_PREFIX = Regex(
             "(?i)^(seller|vendor|supplier|sprzedawca|wystawca|issuer|firma|company|anbieter|aussteller|" +
