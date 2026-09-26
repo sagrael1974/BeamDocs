@@ -1006,11 +1006,71 @@ regule, jak powinny.
   dodanym nieistotnym blokiem ulica pod tytułem zostaje w BODY i nic nie
   blokuje tytułu — tak samo jak przed 8b. Poprawka wymaga zmiany segmentera
   (osobny slice).
-- Kształt kodu pocztowego obejmuje każdą liczbę 4–5-cyfrową (także rok), więc
-  linia daty obok tytułu w segmencie odmawiającym blokuje tytuł — ostrożnie,
-  po stronie prywatności.
+- ~~Kształt kodu pocztowego obejmuje każdą liczbę 4–5-cyfrową (także rok), więc
+  linia daty obok tytułu w segmencie odmawiającym blokuje tytuł.~~ Naprawione
+  w uzupełnieniu poniżej.
 - QA PostScan/Detail na telefonie (widoczność, akceptacja, zapis) nie
   wykonane.
+
+### Uzupełnienie 8b po recenzji (2026-09-27)
+
+Rafael zaakceptował oba odstępstwa. 80/80 to zaliczenie tego smoke, nie pełne
+zamknięcie jakości. Do sprawdzenia: niestabilny adres 5/6, data lub rok obok
+tytułu (blokada adresowa i tabelaryczna), niezależny nagłówek nad adresem lub
+IBAN-em a kandydat należący do danych odbiorcy lub płatności. Naprawy tylko w
+lokalnej polityce ekstraktora, bez rozszerzania reguł segmentera.
+
+**Data i rok — naprawione.** Sygnały segmentera czytają każdą liczbę
+4–5-cyfrową jako kod pocztowy, datę jako linię gęstą od liczb, a `14.03` jako
+kwotę. Reguła tytułu maskuje daty, stemple miesiąc-rok i lata 19xx/20xx
+(`OcrStructuralSignals.withoutDates`), zanim sprawdzi sygnały. Segmenter nadal
+klasyfikuje tekst bez maskowania, więc jego wynik dla innych konsumentów się nie
+zmienia. Testy: data ISO, europejska z kropkami i ukośnikami oraz rok obok
+tytułu, w 6 podziałach każdy, dają tytuł. Data europejska obok tytułu ze słowem
+konta nie jest już kwotą. Kontrole: `00-950`, `12345` i wiersz z kwotą
+dalej blokują. Koszt: 4-cyfrowy kod pocztowy wyglądający jak rok (np. NL
+`2011`) nie jest sygnałem; 5-cyfrowe i `xx-xxx` bez zmian.
+
+**Adres 5/6 — nie da się naprawić lokalnie bez nowego błędu.** Sprawdzona
+reguła: słowo ulicy (`ADDRESS_MARKERS` ekstraktora) w linii sąsiedniej odrzuca
+tytuł bez segmentu. Dała 6/6, ale gate kotlin padł na zredagowanym fixture
+`pl_housing_fees_001`: w nagłówku pisma adres wystawcy stoi bezpośrednio nad
+tytułem `ZAWIADOMIENIE O WYSOKOŚCI OPŁAT`, więc prawdziwy tytuł przegrywał z
+wystawcą. Reguła wycofana; test `an issuer address right above the title does
+not refuse it without a segment` pilnuje tego przypadku. Adres blokuje w 5/6
+podziałach, kandydat wewnątrz danych odbiorcy w 4/6. Odpadają tylko podziały
+„blok na linię” (segmenter łączy w adres najwyżej trzy bloki), testy
+wyłączają je jawnie.
+
+**Niezależny nagłówek a dane — reguła sąsiedztwa ich nie rozróżnia.** Testy:
+nagłówek z danymi o jedną linię dalej przyjęty w 6/6 (IBAN i adres); nagłówek
+bezpośrednio nad IBAN-em odrzucony w 6/6 (zaakceptowane zaostrzenie);
+kandydat między IBAN-em a kwotą odrzucony w 6/6; kandydat między osobą a
+ulicą odrzucony w 4/6. Pomiar tego samego pisma mieszkaniowego jako stron
+podzielonych na bloki: jeden blok i jeden blok + nieistotny odrzucają tytuł
+(`ADDRESS_LIKE`, `TABLE_LIKE`: linia adresu wystawcy ma trzy liczby, więc jest
+też „gęsta”), pozostałe 4 podziały przyjmują. Przed 8b natywny jeden blok też
+odrzucał (segment `TABLE_LIKE`), więc to nie regresja, tylko nierozwiązany
+przypadek tej samej klasy co BANK. Decyzja o zasadzie: patrz raport do
+Rafaela (otwarte).
+
+**Harness tekstowy nie sprawdza segmentacji.** `NameQualityReportTest` i
+`FolderQualityReportTest` czytają czysty tekst bez bloków i segmentów, więc ich
+niezmienione wyniki (contract 68/80, tuning 11/24, holdout 20/24, foldery
+72/72) nie są dowodem braku regresji w tej warstwie. Tę warstwę sprawdzają
+tylko `TitleSegmentLocalityTest` i image smoke. Pośrednio pokazał ją gate
+`:app` na manifeście prawdziwych fixture'ów, bo tamta ścieżka też jest bez
+segmentów, a złapała regułę działającą bez segmentu.
+
+**Weryfikacja uzupełnienia:** `TitleSegmentLocalityTest` 20/20 na
+`764935b6`; na kodzie z `8d9d6f11` padają testy daty, roku i daty
+europejskiej (dowód poprawki maskowania). Gate kotlin zielony na `764935b6`.
+Image smoke (A065, raport `qa-ocr-image/20260927-001837`, manifest
+`764935b6_dirty` = kod z commitu, niezacommitowane tylko dokumenty): nazwy
+80/80 (16/16 w każdym renderingu), 0 SELECTION/EXTRACTION/PIPELINE, przecieki
+0/80, źródło 80/80, foldery 35/80 — bez zmian względem pierwszego pomiaru 8b.
+Szablony smoke nie mają daty obok tytułu ani adresu wystawcy nad tytułem, więc
+ten wynik nie sprawdza żadnej z poprawek uzupełnienia.
 
 ## Slice 4d — niezależna kwalifikacja konkretnego tytułu
 
