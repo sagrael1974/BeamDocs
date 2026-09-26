@@ -42,6 +42,7 @@ class CorrectionMemoryRepositoryImplTest {
         runBlocking {
             whenever(dao.getRulesForBucket(any(), any())).thenReturn(emptyList())
             whenever(dao.getRulesForAnalysis(any(), any(), any(), any())).thenReturn(emptyList())
+            whenever(dao.getPreferencesForAnalysis(any(), any(), any())).thenReturn(emptyList())
         }
     }
 
@@ -121,15 +122,27 @@ class CorrectionMemoryRepositoryImplTest {
     }
 
     @Test
+    fun `accepting a title with type and issuer records no folder learning`() = runTest {
+        repository.recordTitleCorrection("invoice", "ACME", "Rozliczenie energii", 0.9f)
+
+        verify(dao, never()).incrementPreference(any(), any(), any(), any(), any())
+        verify(dao, never()).incrementRule(
+            ruleId = any(),
+            analysisType = any(),
+            issuerKey = any(),
+            titleKey = any(),
+            targetKind = eq(TARGET_KIND_FOLDER),
+            targetKey = any(),
+            now = any()
+        )
+    }
+
+    @Test
     fun `getPreferredFolderForAnalysis requires at least two matching corrections`() = runTest {
-        whenever(
-            dao.getBestPreference(
-                analysisType = "BANK",
-                issuerKey = "BNP PARIBAS",
-                titleKey = NO_TITLE_KEY,
-                minCount = 2
-            )
-        ).thenReturn(null)
+        whenever(dao.getPreferencesForAnalysis("BANK", "BNP PARIBAS", NO_TITLE_KEY))
+            .thenReturn(listOf(preference(folderId = 12L, count = 1, lastUsedAt = 200L)))
+        whenever(folderDao.findFolderById(12L))
+            .thenReturn(FolderEntity(id = 12L, name = "Bank", createdAt = 100L))
 
         val result = repository.getPreferredFolderForAnalysis(
             analysisType = "bank",
@@ -138,19 +151,19 @@ class CorrectionMemoryRepositoryImplTest {
         )
 
         assertNull(result)
-        verify(dao).getBestPreference(
-            analysisType = "BANK",
-            issuerKey = "BNP PARIBAS",
-            titleKey = NO_TITLE_KEY,
-            minCount = 2
-        )
-        verifyNoInteractions(folderDao)
     }
 
     @Test
     fun `getPreferredFolderForAnalysis returns ranked dao preference when folder still exists`() = runTest {
-        whenever(dao.getBestPreference("MEDICAL", "PANDA MED", NO_TITLE_KEY, 2))
-            .thenReturn(preference(folderId = 12L, count = 4, lastUsedAt = 200L))
+        whenever(dao.getPreferencesForAnalysis("MEDICAL", "PANDA MED", NO_TITLE_KEY))
+            .thenReturn(
+                listOf(
+                    preference(folderId = 11L, count = 2, lastUsedAt = 300L),
+                    preference(folderId = 12L, count = 4, lastUsedAt = 200L)
+                )
+            )
+        whenever(folderDao.findFolderById(11L))
+            .thenReturn(FolderEntity(id = 11L, name = "Other", createdAt = 100L))
         whenever(folderDao.findFolderById(12L))
             .thenReturn(FolderEntity(id = 12L, name = "Medical", createdAt = 100L))
 
@@ -162,19 +175,21 @@ class CorrectionMemoryRepositoryImplTest {
 
         assertEquals(12L, result?.folder?.id)
         assertEquals("Medical", result?.folder?.name)
-        verify(dao).getBestPreference(
-            analysisType = "MEDICAL",
-            issuerKey = "PANDA MED",
-            titleKey = NO_TITLE_KEY,
-            minCount = 2
-        )
+        assertNull(result?.sourceRuleId)
     }
 
     @Test
     fun `getPreferredFolderForAnalysis ignores stale preference when folder was deleted`() = runTest {
-        whenever(dao.getBestPreference("INVOICE", "ACME", NO_TITLE_KEY, 2))
-            .thenReturn(preference(folderId = 99L, count = 3, lastUsedAt = 300L))
+        whenever(dao.getPreferencesForAnalysis("INVOICE", "ACME", NO_TITLE_KEY))
+            .thenReturn(
+                listOf(
+                    preference(folderId = 99L, count = 3, lastUsedAt = 300L),
+                    preference(folderId = 12L, count = 2, lastUsedAt = 200L)
+                )
+            )
         whenever(folderDao.findFolderById(99L)).thenReturn(null)
+        whenever(folderDao.findFolderById(12L))
+            .thenReturn(FolderEntity(id = 12L, name = "Invoices", createdAt = 100L))
 
         val result = repository.getPreferredFolderForAnalysis(
             analysisType = "invoice",
@@ -182,11 +197,11 @@ class CorrectionMemoryRepositoryImplTest {
             confidence = 0.8f
         )
 
-        assertNull(result)
+        assertEquals(12L, result?.folder?.id)
     }
 
     @Test
-    fun `getPreferredFolderForAnalysis returns clear V2 winner before V4 fallback`() = runTest {
+    fun `getPreferredFolderForAnalysis returns clear V2 winner before V4 counters`() = runTest {
         whenever(dao.getRulesForAnalysis("BANK", "BNP PARIBAS", NO_TITLE_KEY, TARGET_KIND_FOLDER))
             .thenReturn(
                 listOf(
@@ -194,8 +209,12 @@ class CorrectionMemoryRepositoryImplTest {
                     rule(targetKey = "13", positiveCount = 2, negativeCount = 0, lastUsedAt = 300L)
                 )
             )
+        whenever(dao.getPreferencesForAnalysis("BANK", "BNP PARIBAS", NO_TITLE_KEY))
+            .thenReturn(listOf(preference(folderId = 13L, count = 9, lastUsedAt = 400L)))
         whenever(folderDao.findFolderById(12L))
             .thenReturn(FolderEntity(id = 12L, name = "Bank", createdAt = 100L))
+        whenever(folderDao.findFolderById(13L))
+            .thenReturn(FolderEntity(id = 13L, name = "Other", createdAt = 100L))
 
         val result = repository.getPreferredFolderForAnalysis(
             analysisType = "bank",
@@ -205,11 +224,10 @@ class CorrectionMemoryRepositoryImplTest {
 
         assertEquals(12L, result?.folder?.id)
         assertEquals("BANK|ISSUER|__NONE__|FOLDER|12", result?.sourceRuleId)
-        verify(dao, never()).getBestPreference(any(), any(), any(), any())
     }
 
     @Test
-    fun `getPreferredFolderForAnalysis falls back to V4 when V2 conflict is too close`() = runTest {
+    fun `getPreferredFolderForAnalysis names no folder when V2 conflict is too close`() = runTest {
         whenever(dao.getRulesForAnalysis("BANK", "BNP PARIBAS", NO_TITLE_KEY, TARGET_KIND_FOLDER))
             .thenReturn(
                 listOf(
@@ -217,28 +235,46 @@ class CorrectionMemoryRepositoryImplTest {
                     rule(targetKey = "13", positiveCount = 3, negativeCount = 0, lastUsedAt = 300L)
                 )
             )
-        whenever(dao.getBestPreference("BANK", "BNP PARIBAS", NO_TITLE_KEY, 2))
-            .thenReturn(preference(folderId = 14L, count = 2, lastUsedAt = 400L))
-        whenever(folderDao.findFolderById(14L))
-            .thenReturn(FolderEntity(id = 14L, name = "Fallback", createdAt = 100L))
+        whenever(dao.getPreferencesForAnalysis("BANK", "BNP PARIBAS", NO_TITLE_KEY))
+            .thenReturn(listOf(preference(folderId = 14L, count = 2, lastUsedAt = 400L)))
+        listOf(12L, 13L, 14L).forEach { id ->
+            whenever(folderDao.findFolderById(id))
+                .thenReturn(FolderEntity(id = id, name = "Folder $id", createdAt = 100L))
+        }
 
         val result = repository.getPreferredFolderForAnalysis("bank", "BNP Paribas", 0.9f)
 
-        assertEquals(14L, result?.folder?.id)
-        assertNull(result?.sourceRuleId)
+        assertNull(result)
     }
 
     @Test
     fun `getPreferredFolderForAnalysis ignores V2 rule when negative count catches positive count`() = runTest {
         whenever(dao.getRulesForAnalysis("BANK", "BNP PARIBAS", NO_TITLE_KEY, TARGET_KIND_FOLDER))
             .thenReturn(listOf(rule(targetKey = "12", positiveCount = 3, negativeCount = 3)))
-        whenever(dao.getBestPreference("BANK", "BNP PARIBAS", NO_TITLE_KEY, 2))
-            .thenReturn(null)
+        whenever(dao.getPreferencesForAnalysis("BANK", "BNP PARIBAS", NO_TITLE_KEY))
+            .thenReturn(listOf(preference(folderId = 12L, count = 3, lastUsedAt = 400L)))
+        whenever(folderDao.findFolderById(12L))
+            .thenReturn(FolderEntity(id = 12L, name = "Bank", createdAt = 100L))
 
         val result = repository.getPreferredFolderForAnalysis("bank", "BNP Paribas", 0.9f)
 
         assertNull(result)
-        verifyNoInteractions(folderDao)
+    }
+
+    @Test
+    fun `getPreferredFolderForAnalysis keeps one issuer's document types apart`() = runTest {
+        whenever(dao.getRulesForAnalysis("INVOICE", "ACME", NO_TITLE_KEY, TARGET_KIND_FOLDER))
+            .thenReturn(listOf(rule(targetKey = "12", positiveCount = 3, negativeCount = 0)))
+        whenever(dao.getRulesForAnalysis("CONTRACT", "ACME", NO_TITLE_KEY, TARGET_KIND_FOLDER))
+            .thenReturn(listOf(rule(targetKey = "13", positiveCount = 3, negativeCount = 0)))
+        whenever(folderDao.findFolderById(12L))
+            .thenReturn(FolderEntity(id = 12L, name = "Invoices", createdAt = 100L))
+        whenever(folderDao.findFolderById(13L))
+            .thenReturn(FolderEntity(id = 13L, name = "Contracts", createdAt = 100L))
+
+        assertEquals(12L, repository.getPreferredFolderForAnalysis("invoice", "ACME", 0.9f)?.folder?.id)
+        assertEquals(13L, repository.getPreferredFolderForAnalysis("contract", "ACME", 0.9f)?.folder?.id)
+        assertNull(repository.getPreferredFolderForAnalysis("receipt", "ACME", 0.9f))
     }
 
     @Test

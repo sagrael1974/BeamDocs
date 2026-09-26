@@ -4,7 +4,12 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionMemoryRul
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
+import com.rafaelpaula.beamdocs.documents.domain.classifier.CorrectionMemoryFolderRanking
+import com.rafaelpaula.beamdocs.documents.domain.classifier.MemoryFolderOutcome
+import com.rafaelpaula.beamdocs.documents.domain.classifier.MemoryFolderPreference
+import com.rafaelpaula.beamdocs.documents.domain.classifier.MemoryFolderRule
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryKeyNormalizer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryRuleScore
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemorySignalFingerprint
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTitlePatternPolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTypeBoost
@@ -29,11 +34,8 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
         const val TARGET_KIND_DOCUMENT_TYPE = "DOCUMENT_TYPE"
 
         private const val MIN_WRITE_CONFIDENCE = 0.4f
-        private const val MIN_V4_SUGGESTION_COUNT = 2
-        private const val MIN_V2_FOLDER_SCORE = 70
         private const val MIN_V2_TITLE_SCORE = 70
         private const val MIN_TYPE_BOOST_SCORE = 50
-        private const val MIN_SCORE_GAP = 15
         private const val PRUNE_WEAK_RULE_AGE_MS = 30L * 24L * 60L * 60L * 1000L
         private const val MAX_RULES_PER_BUCKET = 20
     }
@@ -191,19 +193,31 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
             return null
         }
 
-        val v2Suggestion = getV2PreferredFolder(type, issuerKey)
-        if (v2Suggestion != null) return v2Suggestion
-
-        val best = dao.getBestPreference(
+        val rules = dao.getRulesForAnalysis(
             analysisType = type,
             issuerKey = issuerKey,
             titleKey = NO_TITLE_KEY,
-            minCount = MIN_V4_SUGGESTION_COUNT
-        ) ?: return null
+            targetKind = TARGET_KIND_FOLDER
+        ).mapNotNull { rule ->
+            val folderId = rule.targetKey.toLongOrNull() ?: return@mapNotNull null
+            MemoryFolderRule(rule.ruleId, folderId, rule.positiveCount, rule.negativeCount, rule.lastUsedAt)
+        }
+        val preferences = dao.getPreferencesForAnalysis(
+            analysisType = type,
+            issuerKey = issuerKey,
+            titleKey = NO_TITLE_KEY
+        ).map { MemoryFolderPreference(it.folderId, it.count, it.lastUsedAt) }
+        val existingFolders = (rules.map { it.folderId } + preferences.map { it.folderId })
+            .distinct()
+            .mapNotNull { folderDao.findFolderById(it)?.toDomain() }
+            .associateBy { it.id }
 
-        return folderDao.findFolderById(best.folderId)
-            ?.toDomain()
-            ?.let { CorrectionMemoryFolderSuggestion(folder = it) }
+        val outcome = CorrectionMemoryFolderRanking.rank(rules, preferences, existingFolders.keys)
+        if (outcome !is MemoryFolderOutcome.Qualified) return null
+        return CorrectionMemoryFolderSuggestion(
+            folder = existingFolders.getValue(outcome.folderId),
+            sourceRuleId = outcome.sourceRuleId
+        )
     }
 
     override suspend fun getTitleMemorySignal(
@@ -301,7 +315,7 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
             }
             .maxOfOrNull { it.score() } ?: 0
 
-        if (best.second < MIN_TYPE_BOOST_SCORE || best.second - secondScore < MIN_SCORE_GAP) {
+        if (best.second < MIN_TYPE_BOOST_SCORE || best.second - secondScore < CorrectionMemoryRuleScore.MIN_SCORE_GAP) {
             return null
         }
 
@@ -339,35 +353,6 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
         dao.pruneWeakRules(now - PRUNE_WEAK_RULE_AGE_MS)
     }
 
-    private suspend fun getV2PreferredFolder(
-        type: String,
-        issuerKey: String
-    ): CorrectionMemoryFolderSuggestion? {
-        val ranked = dao.getRulesForAnalysis(
-            analysisType = type,
-            issuerKey = issuerKey,
-            titleKey = NO_TITLE_KEY,
-            targetKind = TARGET_KIND_FOLDER
-        ).filter { it.isUsable() }
-            .mapNotNull { rule ->
-                val folderId = rule.targetKey.toLongOrNull() ?: return@mapNotNull null
-                val score = rule.score()
-                Triple(rule, folderId, score)
-            }
-            .sortedWith(compareByDescending<Triple<DocumentCorrectionMemoryRuleEntity, Long, Int>> { it.third }
-                .thenByDescending { it.first.lastUsedAt })
-
-        val best = ranked.firstOrNull() ?: return null
-        val secondScore = ranked.getOrNull(1)?.third ?: 0
-        if (best.third < MIN_V2_FOLDER_SCORE || best.third - secondScore < MIN_SCORE_GAP) return null
-
-        val folder = folderDao.findFolderById(best.second)?.toDomain() ?: return null
-        return CorrectionMemoryFolderSuggestion(
-            folder = folder,
-            sourceRuleId = best.first.ruleId
-        )
-    }
-
     private suspend fun pruneBucket(type: String, issuerKey: String) {
         val extraRuleIds = dao.getRulesForBucket(type, issuerKey)
             .sortedWith(compareByDescending<DocumentCorrectionMemoryRuleEntity> { it.positiveCount - it.negativeCount }
@@ -381,15 +366,15 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
     }
 
     private fun DocumentCorrectionMemoryRuleEntity.isUsable(): Boolean =
-        positiveCount > negativeCount
+        CorrectionMemoryRuleScore.isUsable(positiveCount, negativeCount)
 
     private fun DocumentCorrectionMemoryRuleEntity.score(): Int =
-        (positiveCount * 25) - (negativeCount * 30)
+        CorrectionMemoryRuleScore.of(positiveCount, negativeCount)
 
     private fun Pair<DocumentCorrectionMemoryRuleEntity, Int>.isDominantTitleCandidate(secondScore: Int): Boolean {
         val (rule, score) = this
         return score >= MIN_V2_TITLE_SCORE &&
-            score - secondScore >= MIN_SCORE_GAP &&
+            score - secondScore >= CorrectionMemoryRuleScore.MIN_SCORE_GAP &&
             rule.positiveCount > rule.negativeCount
     }
 

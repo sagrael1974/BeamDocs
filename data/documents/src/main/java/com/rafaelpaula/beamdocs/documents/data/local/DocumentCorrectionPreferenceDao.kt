@@ -47,16 +47,12 @@ interface DocumentCorrectionPreferenceDao {
         WHERE analysisType = :analysisType
           AND normalizedIssuerKey = :issuerKey
           AND normalizedTitleKey = :titleKey
-          AND count >= :minCount
-        ORDER BY count DESC, lastUsedAt DESC
-        LIMIT 1
     """)
-    suspend fun getBestPreference(
+    suspend fun getPreferencesForAnalysis(
         analysisType: String,
         issuerKey: String,
-        titleKey: String,
-        minCount: Int
-    ): DocumentCorrectionPreferenceEntity?
+        titleKey: String
+    ): List<DocumentCorrectionPreferenceEntity>
 
     @Query("DELETE FROM document_correction_preferences WHERE folderId = :folderId")
     suspend fun deletePreferencesForFolder(folderId: Long)
