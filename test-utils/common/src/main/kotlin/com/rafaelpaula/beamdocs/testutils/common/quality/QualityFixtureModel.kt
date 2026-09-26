@@ -25,7 +25,10 @@ enum class QualitySplit {
     HOLDOUT,
 
     /** A former holdout case used to change rules; no longer independent validation. */
-    REGRESSION
+    REGRESSION,
+
+    /** A contract case drawn into a PDF and read back through the device extraction path. */
+    IMAGE_SMOKE
 }
 
 /** The twelve contract scenarios every language must cover. */
