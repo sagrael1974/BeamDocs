@@ -27,6 +27,12 @@ internal data class NameChoice(
 internal object DocumentNamingPolicy {
 
     const val MAX_SUGGESTED_NAME_LENGTH = 50
+
+    /**
+     * A concrete title is admitted only at or above this semantic confidence
+     * (initial value from the plan, slice 4; tune it only on the tuning split).
+     */
+    const val MIN_TITLE_CONFIDENCE = 0.75f
     const val SEGMENT_SEPARATOR = " · "
 
     fun choose(

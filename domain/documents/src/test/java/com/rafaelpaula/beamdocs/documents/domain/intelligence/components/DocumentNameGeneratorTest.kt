@@ -180,7 +180,7 @@ class DocumentNameGeneratorTest {
     fun `private naming should drop identifier-like title`() {
         val entities = DocumentEntities(
             issuer = "ING",
-            documentTitle = "IBAN DE12 5001 0517 5433 5989 49",
+            documentTitle = "IBAN DE12 5001 0517 5433 5989 49", documentTitleConfidence = CONFIDENT_TITLE,
             date = "2026-05-14"
         )
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0f, 0f)
@@ -202,7 +202,7 @@ class DocumentNameGeneratorTest {
     @Test
     fun `should use official form title instead of generic document for medium confidence`() {
         val entities = DocumentEntities(
-            documentTitle = "Pelnomocnictwo pocztowe",
+            documentTitle = "Pelnomocnictwo pocztowe", documentTitleConfidence = CONFIDENT_TITLE,
             date = "2026-05-26"
         )
         val confidence = ConfidenceBreakdown(0.55f, 0.7f, 0f, 0.9f, 0f, 0f)
@@ -226,7 +226,7 @@ class DocumentNameGeneratorTest {
     fun `should prefer a concrete official form title over the issuer`() {
         val entities = DocumentEntities(
             issuer = "Poczta Polska",
-            documentTitle = "Pelnomocnictwo pocztowe",
+            documentTitle = "Pelnomocnictwo pocztowe", documentTitleConfidence = CONFIDENT_TITLE,
             date = "2026-05-26"
         )
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.8f, 0.9f, 0f, 0f)
@@ -294,7 +294,7 @@ class DocumentNameGeneratorTest {
     fun `should use bank document title when available`() {
         val entities = DocumentEntities(
             issuer = "BNP PARIBAS BANK POLSKA S.A.",
-            documentTitle = "Dyspozycja na wypadek smierci",
+            documentTitle = "Dyspozycja na wypadek smierci", documentTitleConfidence = CONFIDENT_TITLE,
             date = "2026-05-10"
         )
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
@@ -321,7 +321,7 @@ class DocumentNameGeneratorTest {
     fun `should fall back to the issuer when a title does not fit`() {
         val entities = DocumentEntities(
             issuer = "BNP PARIBAS BANK POLSKA S.A.",
-            documentTitle = "Dyspozycja wkladow na wypadek smierci posiadacza rachunku",
+            documentTitle = "Dyspozycja wkladow na wypadek smierci posiadacza rachunku", documentTitleConfidence = CONFIDENT_TITLE,
             date = "2026-05-10"
         )
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
@@ -335,7 +335,7 @@ class DocumentNameGeneratorTest {
     fun `should keep a fitting title whole instead of combining it with the issuer`() {
         val entities = DocumentEntities(
             issuer = "BNP PARIBAS BANK POLSKA S.A.",
-            documentTitle = "Dyspozycja wkladow na wypadek smierci",
+            documentTitle = "Dyspozycja wkladow na wypadek smierci", documentTitleConfidence = CONFIDENT_TITLE,
             date = "2026-05-10"
         )
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
@@ -392,7 +392,7 @@ class DocumentNameGeneratorTest {
     fun `should use FATCA CRS title for tax self certification names`() {
         val entities = DocumentEntities(
             issuer = "ING-DiBo AG",
-            documentTitle = "FATCA CRS Self-certification",
+            documentTitle = "FATCA CRS Self-certification", documentTitleConfidence = CONFIDENT_TITLE,
             date = "2003-05-31",
             documentNumber = "GBFCFE403"
         )
@@ -463,7 +463,7 @@ class DocumentNameGeneratorTest {
     fun `should use a one-off title without the issuer or document date`() {
         val entities = DocumentEntities(
             issuer = "Agentur fur Arbeit",
-            documentTitle = "Pelnomocnictwo pocztowe",
+            documentTitle = "Pelnomocnictwo pocztowe", documentTitleConfidence = CONFIDENT_TITLE,
             date = "2026-05-14",
             language = "de"
         )
@@ -498,7 +498,7 @@ class DocumentNameGeneratorTest {
     fun `should keep a concrete title in its source language`() {
         val entities = DocumentEntities(
             issuer = "Vodafone",
-            documentTitle = "Rechnung Juli",
+            documentTitle = "Rechnung Juli", documentTitleConfidence = CONFIDENT_TITLE,
             date = "2026-07-21",
             language = "de"
         )
@@ -603,7 +603,7 @@ class DocumentNameGeneratorTest {
 
     @Test
     fun `should suggest nothing when the only candidate is oversized`() {
-        val entities = DocumentEntities(documentTitle = "Title".repeat(11))
+        val entities = DocumentEntities(documentTitle = "Title".repeat(11), documentTitleConfidence = CONFIDENT_TITLE)
         val confidence = ConfidenceBreakdown(0.1f, 0f, 0f, 0f, 0f, 0f)
 
         val name = generator.generate(DocumentType.OTHER, entities, confidence)

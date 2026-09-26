@@ -31,12 +31,18 @@ class DocumentEntityExtractor @Inject constructor(
         val heuristicLanguage = inferDocumentLanguage(text.matchingReady)
         val layoutFields = layoutAwareFieldExtractor.extract(text)
         val issuer = layoutFields.issuer ?: issuerExtractor.extract(text)
+        // The fixed per-type titles keep priority; the ranked family extractor fills the rest.
+        val curatedTitle = titleExtractor.extract(type, text)
+        val rankedTitle = if (curatedTitle == null) titleCandidateExtractor.extract(text) else null
 
         return DocumentEntities(
             issuer = issuer,
-            // The fixed per-type titles keep priority; the family extractor fills the rest.
-            documentTitle = titleExtractor.extract(type, text)
-                ?: titleCandidateExtractor.extract(text).title,
+            documentTitle = curatedTitle ?: rankedTitle?.title,
+            documentTitleConfidence = if (curatedTitle != null) {
+                DocumentTitleExtractor.CURATED_TITLE_CONFIDENCE
+            } else {
+                rankedTitle?.confidence
+            },
             date = layoutFields.date ?: extractDate(text),
             amount = layoutFields.amount ?: extractAmount(normalizedText),
             documentNumber = layoutFields.documentNumber ?: extractReference(type, casedText),

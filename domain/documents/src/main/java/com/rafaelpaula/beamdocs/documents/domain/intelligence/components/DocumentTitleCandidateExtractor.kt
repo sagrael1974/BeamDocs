@@ -8,6 +8,8 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentTitleVocabulary
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivity
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivityEvidence
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingTextKeys
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.extractors.semanticConfidence
 
 /** Why a title candidate was admitted. Closed codes only; never the candidate's text. */
 internal enum class TitleEvidence {
@@ -28,13 +30,17 @@ internal enum class TitleBlockReason {
     TABLE_LIKE,
     FIELD_VALUE,
     GENERIC_HEADER,
-    ORGANIZATION_NAME
+    ORGANIZATION_NAME,
+
+    /** The line speaks to the reader (`Przeglądaj swoje polisy`, `Your account`): copy, not a title. */
+    READER_ADDRESS
 }
 
 /**
  * One possible concrete title. [text] is the display form and [matchKey] the
  * comparison key; both stay in memory for this analysis only. Provenance is the
  * page and the first source line; [lineCount] is 2 for a joined title.
+ * [confidence] ranks admitted candidates; a blocked candidate has none.
  */
 internal data class TitleCandidate(
     val text: String,
@@ -43,23 +49,34 @@ internal data class TitleCandidate(
     val firstLineIndex: Int,
     val lineCount: Int,
     val evidence: Set<TitleEvidence>,
-    val blocks: Set<TitleBlockReason>
+    val blocks: Set<TitleBlockReason>,
+    val confidence: SemanticConfidenceScore? = null
 ) {
     val isAdmitted: Boolean get() = blocks.isEmpty()
 }
 
+/** Why no title was chosen although admitted candidates exist. Closed codes, safe for diagnostics. */
+internal enum class TitleAbstention {
+    /** The best candidate scored below [DocumentTitleCandidateExtractor.ADMISSION_THRESHOLD]. */
+    LOW_CONFIDENCE,
+
+    /** Another distinct candidate scored within [DocumentTitleCandidateExtractor.MIN_MARGIN]. */
+    AMBIGUOUS_CANDIDATES
+}
+
 /**
- * The extractor's verdict. [title] is set only when exactly one distinct
- * admitted candidate exists; two or more make the result
- * [TitleExtraction.isAmbiguous] and yield no title, because an unresolved
- * choice must not be rendered (slice 4 adds ranking).
+ * The extractor's verdict. [title] and [confidence] are set only when the best
+ * distinct admitted candidate clears the admission threshold and leads every
+ * other distinct candidate by the minimum margin. Otherwise [abstention] says
+ * why; an unresolved choice is never rendered.
  */
 internal data class TitleExtraction(
     val title: String?,
-    val candidates: List<TitleCandidate>
+    val candidates: List<TitleCandidate>,
+    val confidence: SemanticConfidenceScore? = null,
+    val abstention: TitleAbstention? = null
 ) {
-    val isAmbiguous: Boolean
-        get() = candidates.filter { it.isAdmitted }.distinctBy { it.matchKey }.size > 1
+    val isAmbiguous: Boolean get() = abstention == TitleAbstention.AMBIGUOUS_CANDIDATES
 }
 
 /**
@@ -97,24 +114,71 @@ internal class DocumentTitleCandidateExtractor {
             val parts = listOfNotNull(line, joined)
             val display = NamingTextKeys.display(parts.joinToString(" ") { it.raw })
             if (DocumentTitleVocabulary.hasFamilyWord(display)) {
+                val evidence = evidence(line, index, joined != null, headerBlocks)
+                val blocks = blocks(display, parts, pageLines.getOrNull(index - 1), index, text, firstPage)
                 candidates += TitleCandidate(
                     text = display,
                     matchKey = NamingTextKeys.matchKey(display),
                     pageIndex = line.pageIndex,
                     firstLineIndex = line.lineIndex,
                     lineCount = parts.size,
-                    evidence = evidence(line, index, joined != null, headerBlocks),
-                    blocks = blocks(display, parts, pageLines.getOrNull(index - 1), index, text, firstPage)
+                    evidence = evidence,
+                    blocks = blocks,
+                    confidence = if (blocks.isEmpty()) confidence(display, index, evidence) else null
                 )
             }
             index += parts.size
         }
-        val admitted = candidates.filter { it.isAdmitted }.distinctBy { it.matchKey }
+        return rank(candidates)
+    }
+
+    /**
+     * Candidates with one match key are one title: its best-scored reading stands
+     * for all. The leader must clear [ADMISSION_THRESHOLD] and beat every other
+     * distinct title by [MIN_MARGIN]; a tie or a near tie is ambiguous.
+     */
+    private fun rank(candidates: List<TitleCandidate>): TitleExtraction {
+        val distinct = candidates
+            .filter { it.isAdmitted }
+            .groupBy { it.matchKey }
+            .map { (_, same) -> same.maxBy { it.score() } }
+            .sortedByDescending { it.score() }
+        val best = distinct.firstOrNull() ?: return TitleExtraction(title = null, candidates = candidates)
+        val runnerUp = distinct.getOrNull(1)
+        val abstention = when {
+            best.score() < ADMISSION_THRESHOLD -> TitleAbstention.LOW_CONFIDENCE
+            runnerUp != null && best.score() - runnerUp.score() < MIN_MARGIN -> TitleAbstention.AMBIGUOUS_CANDIDATES
+            else -> null
+        }
         return TitleExtraction(
-            title = admitted.singleOrNull()?.text,
-            candidates = candidates
+            title = best.text.takeIf { abstention == null },
+            candidates = candidates,
+            confidence = best.confidence.takeIf { abstention == null },
+            abstention = abstention
         )
     }
+
+    private fun TitleCandidate.score(): Float = confidence?.value ?: 0f
+
+    /**
+     * Heuristic ranking components on the shared semantic-confidence scale, not
+     * probabilities: the family word is the anchor, a short line is valid form,
+     * the header position or box is the layout, and a line standing on its own
+     * (not joined with the next one) is the context.
+     */
+    private fun confidence(display: String, position: Int, evidence: Set<TitleEvidence>): SemanticConfidenceScore =
+        semanticConfidence(
+            inputQuality = NEUTRAL_INPUT_QUALITY,
+            anchorStrength = FAMILY_ANCHOR,
+            formatValidity = if (words(display).size <= SHORT_TITLE_WORDS) SHORT_FORM else LONG_FORM,
+            layoutConsistency = when {
+                TitleEvidence.TOP_OF_PAGE in evidence || TitleEvidence.HEADER_SEGMENT in evidence -> HEADER_LAYOUT
+                position < LEADING_LINES -> LEADING_LAYOUT
+                position < UPPER_LINES -> UPPER_LAYOUT
+                else -> LOWER_LAYOUT
+            },
+            crossFieldConsistency = if (TitleEvidence.JOINED_LINES in evidence) JOINED_CONTEXT else STANDALONE_CONTEXT
+        )
 
     private fun canJoin(first: OcrTextLine, second: OcrTextLine): Boolean {
         if (first.blockIndex == null || first.blockIndex != second.blockIndex) return false
@@ -166,6 +230,7 @@ internal class DocumentTitleCandidateExtractor {
         if (ADDRESS_MARKERS.containsMatchIn(key)) add(TitleBlockReason.ADDRESS_LIKE)
         if (PAYMENT_MARKERS.containsMatchIn(key)) add(TitleBlockReason.PAYMENT_TERMS)
         if (ORGANIZATION_MARKERS.containsMatchIn(key)) add(TitleBlockReason.ORGANIZATION_NAME)
+        if (key.split(' ').any { it in READER_PRONOUNS }) add(TitleBlockReason.READER_ADDRESS)
         if (previous != null && isRecipientLabel(previous.raw)) add(TitleBlockReason.RECIPIENT_CONTEXT)
         if (NamingSensitivityEvidence.detect(key) != NamingSensitivity.NONE) add(TitleBlockReason.SENSITIVE_DETAIL)
         segmentBlock(text, firstPage, first)?.let(::add)
@@ -202,17 +267,36 @@ internal class DocumentTitleCandidateExtractor {
     private fun lastWord(value: String): String =
         NamingTextKeys.dictionaryKey(value).split(' ').lastOrNull { it.isNotBlank() }.orEmpty()
 
-    private companion object {
+    internal companion object {
+        /** Initial thresholds (plan, slice 4); change them only on the tuning split. */
+        const val ADMISSION_THRESHOLD = DocumentNamingPolicy.MIN_TITLE_CONFIDENCE
+        const val MIN_MARGIN = 0.10f
+
+        /** OCR input quality is not judged here, so it is neutral and equal for every candidate. */
+        private const val NEUTRAL_INPUT_QUALITY = 0.8f
+        private const val FAMILY_ANCHOR = 0.9f
+        private const val SHORT_TITLE_WORDS = 6
+        private const val SHORT_FORM = 0.9f
+        private const val LONG_FORM = 0.75f
+        private const val HEADER_LAYOUT = 0.95f
+        private const val LEADING_LINES = 3
+        private const val LEADING_LAYOUT = 0.85f
+        private const val UPPER_LINES = 8
+        private const val UPPER_LAYOUT = 0.7f
+        private const val LOWER_LAYOUT = 0.5f
+        private const val STANDALONE_CONTEXT = 0.8f
+        private const val JOINED_CONTEXT = 0.65f
+
         /** The fallback header zone: the first fifteen non-empty lines of the first page. */
-        const val HEADER_LINE_LIMIT = 15
-        const val MAX_TITLE_WORDS = 8
-        const val SHORT_SENTENCE_WORDS = 3
-        const val TOP_OF_PAGE_LIMIT = 0.35f
-        const val BODY_TOP_LIMIT = 0.5f
-        val SENTENCE_END = setOf('.', '!', '?', ',', ';')
+        private const val HEADER_LINE_LIMIT = 15
+        private const val MAX_TITLE_WORDS = 8
+        private const val SHORT_SENTENCE_WORDS = 3
+        private const val TOP_OF_PAGE_LIMIT = 0.35f
+        private const val BODY_TOP_LIMIT = 0.5f
+        private val SENTENCE_END = setOf('.', '!', '?', ',', ';')
 
         /** Words a title does not end on: the line continues into a sentence or a party name. */
-        val CONNECTORS = setOf(
+        private val CONNECTORS = setOf(
             "and", "or", "of", "for", "the", "to", "by", "with", "between", "from",
             "i", "a", "oraz", "lub", "z", "ze", "w", "we", "o", "dla", "na", "do", "od", "za", "miedzy", "pomiedzy",
             "und", "oder", "von", "vom", "fur", "zu", "zum", "zur", "mit", "der", "die", "das", "des", "dem", "den",
@@ -224,20 +308,32 @@ internal class DocumentTitleCandidateExtractor {
             "en", "of", "van", "het", "een", "voor", "met", "tussen"
         )
 
-        val RECIPIENT_LABELS = Regex(
+        /** Second-person possessives and pronouns per language, in dictionary-key form. */
+        private val READER_PRONOUNS = setOf(
+            "your", "you",
+            "swoj", "swoja", "swoje", "swojej", "swoich", "twoj", "twoja", "twoje", "twojej", "twoich",
+            "ihr", "ihre", "ihren", "ihrer", "ihres", "dein", "deine", "deinen",
+            "tu", "tus", "su", "sus", "vuestro", "vuestra",
+            "votre", "vos", "ton", "ta", "tes",
+            "tuo", "tua", "tuoi", "tue", "vostro", "vostra",
+            "seu", "seus", "suas", "teu",
+            "uw", "jouw", "je"
+        )
+
+        private val RECIPIENT_LABELS = Regex(
             "^(?:bill to|ship to|to|recipient|customer|nabywca|odbiorca|adresat|platnik|" +
                 "rechnungsempfanger|empfanger|an|kunde|cliente|destinatario|client|destinataire|" +
                 "klant|ontvanger|geadresseerde)$"
         )
-        val ADDRESS_MARKERS = Regex(
+        private val ADDRESS_MARKERS = Regex(
             "(?:^|\\s)(?:ul\\.|al\\.|os\\.|street|st\\.|road|rd\\.|avenue|lane|strasse|str\\.|platz|weg|" +
                 "rue|avenue|boulevard|calle|avenida|plaza|via|viale|piazza|rua|travessa|straat|laan|plein)(?:\\s|$)"
         )
-        val PAYMENT_MARKERS = Regex(
+        private val PAYMENT_MARKERS = Regex(
             "\\b(?:do zaplaty|termin platnosci|amount due|payable|payment terms|zahlbar|zu zahlen|zahlungsziel|" +
                 "a pagar|plazo de pago|a payer|conditions de paiement|da pagare|te betalen|betaaltermijn|iban)\\b"
         )
-        val ORGANIZATION_MARKERS = Regex(
+        private val ORGANIZATION_MARKERS = Regex(
             "(?:^|\\s)(?:gmbh|ag|kg|ug|ltd|limited|inc|llc|plc|s\\.?a\\.?|s\\.?l\\.?|sp\\. ?z ?o\\.? ?o\\.?|sp\\.? j\\.?|" +
                 "s\\.?r\\.?l\\.?|s\\.?p\\.?a\\.?|sarl|sas|lda|b\\.?v\\.?|n\\.?v\\.?)(?:\\s|$)"
         )

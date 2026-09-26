@@ -259,7 +259,8 @@ private const val MAX_LINES_SCANNED_FOR_ISSUER = 16
 private fun <T> Sequence<T>.withCandidateBudget(): Sequence<T> =
     take(MAX_CANDIDATES_PER_EXTRACTOR)
 
-private fun semanticConfidence(
+/** The shared field confidence: the plain average of its components, banded. */
+internal fun semanticConfidence(
     inputQuality: Float,
     anchorStrength: Float,
     formatValidity: Float,
