@@ -275,19 +275,22 @@ internal class DocumentTitleCandidateExtractor {
      * independent header. The window is counted in lines and the reason comes
      * from the line, not from the segment type, which follows the OCR blocks:
      * the same street line sits in an address segment on a scan and in a
-     * table segment when the whole page is one block.
+     * table segment when the whole page is one block. Dates and years are
+     * masked first: they are not a postal code, an amount or a table row.
      */
     private fun localSegmentBlocks(
         text: OcrDocumentText,
         firstPage: Int?,
         window: List<OcrTextLine>
     ): Set<TitleBlockReason> = buildSet {
-        val lines = window.filter { segmentOf(text, firstPage, it)?.type in REFUSING_SEGMENTS }
+        val lines = window
+            .filter { segmentOf(text, firstPage, it)?.type in REFUSING_SEGMENTS }
+            .map { OcrStructuralSignals.withoutDates(it.raw) }
         if (lines.isEmpty()) return@buildSet
-        val raw = lines.joinToString("\n") { it.raw }
+        val raw = lines.joinToString("\n")
         if (OcrStructuralSignals.hasAddressCue(raw)) add(TitleBlockReason.ADDRESS_LIKE)
         if (OcrStructuralSignals.isPaymentText(raw)) add(TitleBlockReason.PAYMENT_TERMS)
-        if (lines.any { OcrStructuralSignals.isDenseLine(it.raw) }) add(TitleBlockReason.TABLE_LIKE)
+        if (lines.any(OcrStructuralSignals::isDenseLine)) add(TitleBlockReason.TABLE_LIKE)
     }
 
     private fun segmentOf(text: OcrDocumentText, firstPage: Int?, line: OcrTextLine): OcrTextStructuralSegment? {

@@ -26,7 +26,19 @@ internal object OcrStructuralSignals {
         NUMBER_TOKEN_REGEX.findAll(line).count() >= MIN_TABLE_NUMBER_TOKENS ||
             CURRENCY_REGEX.containsMatchIn(line)
 
+    /**
+     * [text] with dates, month-year stamps and years (19xx, 20xx) blanked out.
+     * A title's neighbour is often a date line, and the postal and number
+     * signals would read it as an address or a table. Only the title rule uses
+     * this; the segmenter classifies the unmasked text.
+     */
+    fun withoutDates(text: String): String = DATE_REGEX.replace(text, " ")
+
     private const val MIN_TABLE_NUMBER_TOKENS = 2
+
+    private val DATE_REGEX = Regex(
+        """\b\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}\b|\b\d{1,2}[-/.](?:19|20)\d{2}\b|\b(?:19|20)\d{2}[-/.]\d{1,2}\b|\b(?:19|20)\d{2}\b"""
+    )
 
     private val PAYMENT_CUES = listOf(
         "iban", "account", "konto", "rachunek", "payment", "payable",

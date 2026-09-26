@@ -120,8 +120,8 @@ class TitleSegmentLocalityTest {
     /**
      * The segmenter groups at most three consecutive blocks into an address, so
      * one block per line plus an unrelated block leaves the street in body text
-     * and nothing refuses the title: a segmenter limit, not this rule's, and the
-     * one partition left out here (recorded in the plan, slice 8b).
+     * and nothing refuses the title: the one partition left out here (plan,
+     * slice 8b, open decision).
      */
     @Test
     fun `address evidence refuses in every partition the segmenter marks`() {
@@ -132,6 +132,101 @@ class TitleSegmentLocalityTest {
                 val candidate = titleCandidate(analyzed(*blocks.toTypedArray()))
                 assertTrue("$blocks", TitleBlockReason.ADDRESS_LIKE in candidate.blocks)
             }
+    }
+
+    /**
+     * A letterhead puts the issuer's address right above the title (redacted
+     * manifest fixture `pl_housing_fees_001`). Without a segment nothing
+     * refuses it; a neighbour rule on street words alone broke that fixture.
+     */
+    @Test
+    fun `an issuer address right above the title does not refuse it without a segment`() {
+        val text = cleaner.cleanToDocumentText(
+            listOf(HOUSING_ISSUER, HOUSING_ISSUER_ADDRESS, HOUSING_TITLE, HOUSING_PERIOD).joinToString("\n")
+        )
+
+        assertEquals(HOUSING_TITLE, extractor.extract(text).title)
+    }
+
+    // Dates and years next to the title
+
+    @Test
+    fun `a date line next to the title is neither an address nor a table`() {
+        listOf(DATE, "Data wystawienia: 14.03.2026", "Data wystawienia: 14/03/2026").forEach { date ->
+            partitions(listOf(BANK, TITLE, date, PERSON, ACCOUNT)).forEach { blocks ->
+                val candidate = titleCandidate(analyzed(*blocks.toTypedArray()))
+                assertTrue("$blocks ${candidate.blocks}", candidate.isAdmitted)
+            }
+        }
+    }
+
+    @Test
+    fun `a year next to the title is not a postal code`() {
+        partitions(listOf(BANK, TITLE, "Okres rozliczeniowy 2025", PERSON, ACCOUNT)).forEach { blocks ->
+            val candidate = titleCandidate(analyzed(*blocks.toTypedArray()))
+            assertTrue("$blocks ${candidate.blocks}", candidate.isAdmitted)
+        }
+    }
+
+    @Test
+    fun `a European date next to a title with an account word is not an amount`() {
+        val text = analyzed(listOf("Corvane Bank", "Account statement", "Issue date: 14.03.2026", "Jordan Pellow", ACCOUNT))
+
+        assertEquals(OcrTextStructuralSegmentType.PAYMENT, text.structuralSegments.single().type)
+        assertEquals("Account statement", extractor.extract(text).title)
+    }
+
+    @Test
+    fun `masking dates keeps real postal codes and table rows refusing`() {
+        val postal = analyzed(listOf(BANK, TITLE, POSTAL_TOWN, PERSON, ACCOUNT))
+        val german = analyzed(listOf(BANK, TITLE, "12345 Neufeld", PERSON, ACCOUNT))
+        val row = analyzed(listOf(BANK, TITLE, "Opłata 2 120,00 PLN", PERSON, ACCOUNT))
+
+        assertTrue(TitleBlockReason.ADDRESS_LIKE in titleCandidate(postal).blocks)
+        assertTrue(TitleBlockReason.ADDRESS_LIKE in titleCandidate(german).blocks)
+        assertTrue(TitleBlockReason.TABLE_LIKE in titleCandidate(row).blocks)
+    }
+
+    // An independent header against a candidate that belongs to the data
+
+    @Test
+    fun `a header one line above an IBAN or an address is independent`() {
+        listOf(
+            listOf(BANK, TITLE, PERSON, ACCOUNT, DATE),
+            listOf(BANK, TITLE, PERSON, STREET, POSTAL_TOWN)
+        ).forEach { page ->
+            partitions(page).forEach { blocks ->
+                assertTrue("$blocks", titleCandidate(analyzed(*blocks.toTypedArray())).isAdmitted)
+            }
+        }
+    }
+
+    /** The accepted 8b tightening: an adjacent data line is local evidence, header or not. */
+    @Test
+    fun `a header directly above an IBAN is refused`() {
+        partitions(listOf(BANK, TITLE, ACCOUNT, DATE)).forEach { blocks ->
+            assertTrue("$blocks", TitleBlockReason.PAYMENT_TERMS in titleCandidate(analyzed(*blocks.toTypedArray())).blocks)
+        }
+    }
+
+    @Test
+    fun `a candidate inside the payment data is refused`() {
+        partitions(listOf(BANK, PERSON, ACCOUNT, TITLE, "Kwota: 120,00 PLN")).forEach { blocks ->
+            val candidate = titleCandidate(analyzed(*blocks.toTypedArray()))
+            assertTrue("$blocks", TitleBlockReason.PAYMENT_TERMS in candidate.blocks)
+        }
+    }
+
+    /** One block per line hides the address from the segmenter, as above; those two partitions are left out. */
+    @Test
+    fun `a candidate inside the recipient data is refused`() {
+        partitions(listOf(BANK, DATE, PERSON, TITLE, STREET, POSTAL_TOWN))
+            .filterNot { blocks -> blocks.all { it.size == 1 } }
+            .also { assertEquals(4, it.size) }
+            .forEach { blocks ->
+            val candidate = titleCandidate(analyzed(*blocks.toTypedArray()))
+            assertTrue("$blocks", TitleBlockReason.ADDRESS_LIKE in candidate.blocks)
+        }
     }
 
     /** One block, one block per line, pairs, and each of those with an unrelated closing block. */
@@ -169,6 +264,10 @@ class TitleSegmentLocalityTest {
         const val ACCOUNT = "Numer rachunku: PL00 0000 0000 0000 0000 0000 0000"
         const val DATE = "Data wystawienia: 2026-03-14"
         const val UNRELATED = "Dziękujemy za skorzystanie z usług"
+        const val HOUSING_ISSUER = "Biuro Obsługi Nieruchomości"
+        const val HOUSING_ISSUER_ADDRESS = "ul. Osiedlowa 10, 00-003 Warszawa"
+        const val HOUSING_TITLE = "Zawiadomienie o wysokości opłat"
+        const val HOUSING_PERIOD = "Miesięczny wymiar opłat od dnia: 2026-06-01"
 
         /** The image smoke bank template (Polish), in reading order. */
         val BANK_PAGE = listOf(BANK, TITLE, PERSON, ADDRESS, ACCOUNT, DATE)
