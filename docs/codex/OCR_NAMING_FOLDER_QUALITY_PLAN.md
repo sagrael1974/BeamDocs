@@ -17,7 +17,7 @@ Quality Pass).
 | 4 — pewność pól i rozstrzyganie kandydatów | ✅ 4a: osoba vs. instytucja po całych słowach (8 języków); 4b: ranking tytułów (0,75 / przewaga 0,10), pewność tytułu w `DocumentEntities` do generatora, blokada `READER_ADDRESS`; 4c: własna pewność wystawcy (0,65) dla obu ekstraktorów, nagłówki paragonów i numery stron nie są wystawcą; etykiety typów z diakrytyką PL/FR; ratchet ≥ 58. Wyniki: §Wyniki slice'u 4 |
 | 4d — niezależna kwalifikacja konkretnego tytułu | ✅ zakres zatwierdzony 2026-09-26 (Rafael); krok 0 poprawka harnessu, 1 tytuł przy `OTHER` (tylko w nagłówku), 3 zapis z kolumną `suggestedNameBasis` (migracja 31→32), 5 wspólna polityka UI i bramka Detail (MEDIUM, tylko ręcznie), 6 harness; ratchet ≥ 68. §Slice 4d |
 | 5 — jedna decyzja folderu i osiem języków | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `FolderDecisionPolicy` (`ExistingFolder`/`ProposedCategory`/`Ambiguous`/`None`) dla Detail, PostScan i harnessu; osobne uprawnienie nowego folderu (7 kategorii); aliasy 11 kategorii × 8 języków, klucz NFKC; akceptacja bez zgadywania przy remisie; foldery 56/56, ratchet ≥ 56. §Wyniki slice'u 5 |
-| 6 — pamięć korekt bez maskowania konfliktów | otwarty |
+| 6 — pamięć korekt bez maskowania konfliktów | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `CorrectionMemoryFolderRanking` (brak reguł / kwalifikowany / konflikt / odrzucenie); V4 tylko bez reguł V2 albo jako potwierdzenie niedojrzałego lidera V2; usunięte foldery odpadają przed rankingiem; progi, klucze i schemat bez zmian; foldery 72/72, ratchet ≥ 72. §Wyniki slice'u 6 |
 | 7 — integracja i zgodność z zapisem | otwarty |
 | 8 — obrazowe QA i raport końcowy | otwarty |
 
@@ -759,6 +759,45 @@ harnessu nie zmienione.
   jak ją wpisał (wcześniej przekierowanie do folderu-aliasu). Parametr
   `allowCategoryAliasWhenProposalMissing` usunięty (jedynym użytkownikiem był
   loader).
+
+## Wyniki slice'u 6 (2026-09-26)
+
+Zakres zatwierdzony przez Rafaela („tak”). Oczekiwania harnessu nie zmienione;
+przypadki pamięci są teraz oceniane.
+
+| Foldery (contract) | przed → po |
+|---|---|
+| poprawne / wszystkie | 56/72 → 72/72 |
+| `NOT_EVALUATED` (pamięć) | 16 → 0 |
+| `folderDecisionPrecision` / stabilność permutacji | 100% / 100% → 100% / 100% |
+
+- **Ranking poza repozytorium.** `CorrectionMemoryFolderRanking.rank(reguły V2,
+  liczniki V4, istniejące foldery)` w `:domain:folders` zwraca `NoRules`,
+  `Qualified(folderId, sourceRuleId)`, `Conflict` albo `Rejected`.
+  `CorrectionMemoryRepositoryImpl` tylko czyta dane (DAO zwraca wszystkie
+  liczniki koszyka zamiast `LIMIT 1`) i zwraca folder wyłącznie dla
+  `Qualified`. Interfejs repozytorium i loader Detail bez zmian: konflikt daje
+  `null`, więc decyzję przejmuje preferencja kategorii lub jeden alias.
+- **Bez maskowania.** Konflikt (przewaga < 15) i democja (negatywne ≥
+  pozytywne) nie sięgają już do V4. V4 odpowiada, gdy nie ma reguł V2 dla
+  istniejących folderów, albo potwierdza własnym licznikiem wyraźnego, ale
+  niedojrzałego lidera V2 (< 70 pkt) — to zachowuje dzisiejszy próg dwóch
+  korekt. `sourceRuleId` tylko dla wyniku V2, jak dotąd.
+- **Usunięte foldery** odpadają przed rankingiem w V2 i V4: martwa reguła nie
+  wygrywa i nie zmniejsza przewagi żywego folderu; najwyższy licznik V4
+  usuniętego folderu nie zasłania drugiego, istniejącego.
+- **Wspólna punktacja.** `CorrectionMemoryRuleScore` (`:domain:documents`):
+  wynik reguły, użyteczność i przewaga 15 dla pamięci folderów, tytułów i typów.
+- **Harness.** Stan pamięci to reguły V2 plus silniejszy licznik V4 dla
+  pierwszego folderu konfliktu lub dla usuniętego folderu. Test mutacyjny
+  (przywrócenie fallbacku V4 przy konflikcie): 8 × `WRONG_FOLDER`. Przypadki
+  usuniętego folderu dodatkowo chroni loader (pamięć liczy się tylko dla
+  folderu z listy), więc ich regresję łapią testy rankingu.
+- **Testy repozytorium:** konflikt, democja przy wysokim liczniku V4, usunięty
+  folder, różne typy od jednego wystawcy, akceptacja tytułu bez uczenia
+  folderu. Test utrwalający fallback V4 przy konflikcie odwrócony.
+- Poza zakresem: zapis korekt, przycinanie, pamięć tytułów i typów, sprzątanie
+  reguł i liczników przy usuwaniu folderu (zmiana zapisu), UI, analityka.
 
 ## Slice 4d — niezależna kwalifikacja konkretnego tytułu
 
