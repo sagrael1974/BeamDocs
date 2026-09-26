@@ -612,6 +612,9 @@ zmienione; holdoutu nie oglądano przed implementacją.
 - Znane: etykiety `DocumentTypeNames` są bez diakrytyki (np. PL „Oplaty
   mieszkaniowe”, FR „Impot”), a harness oczekuje form z diakrytyką. Zmiana
   etykiet jest widoczna dla użytkownika i nie weszła do slice'u 2.
+  Rozstrzygnięte 2026-09-26 (decyzja Rafaela, przed slice'em 4): PL „Opłaty
+  mieszkaniowe”, FR „Impôt”, „Médical”; test `DocumentTypeNamesTest`. Holdout
+  18 → 19 poprawnych, contract bez zmian.
 
 Zmiana kontraktu kodu: `DocumentNameDecision.suggestedName` i
 `DocumentAnalysisResult.suggestedName` są `String?`; `null` = brak sugestii
