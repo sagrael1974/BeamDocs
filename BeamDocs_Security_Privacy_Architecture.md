@@ -312,6 +312,10 @@ Out of scope unless explicitly approved:
   markers in `NamingSensitivityEvidence`, the neutral list in
   `MedicalNeutralTitles`; candidate reasons are the closed
   `TitleBlockReason` codes. The contract report requires zero leaks.
+  Slice 4a (2026-09-26): an issuer shaped like a person's name counts as an
+  institution only through a whole institution word or a German compound
+  ending (`PrivacySafetyEvaluator`); a marker inside a word (`Agata`,
+  `Barbara`) no longer lifts person-name protection.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.
