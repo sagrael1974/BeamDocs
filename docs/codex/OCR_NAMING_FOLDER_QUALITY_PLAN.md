@@ -19,8 +19,8 @@ Quality Pass).
 | 5 — jedna decyzja folderu i osiem języków | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `FolderDecisionPolicy` (`ExistingFolder`/`ProposedCategory`/`Ambiguous`/`None`) dla Detail, PostScan i harnessu; osobne uprawnienie nowego folderu (7 kategorii); aliasy 11 kategorii × 8 języków, klucz NFKC; akceptacja bez zgadywania przy remisie; foldery 56/56, ratchet ≥ 56. §Wyniki slice'u 5 |
 | 6 — pamięć korekt bez maskowania konfliktów | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `CorrectionMemoryFolderRanking` (brak reguł / kwalifikowany / konflikt / odrzucenie); V4 tylko bez reguł V2 albo jako potwierdzenie niedojrzałego lidera V2; usunięte foldery odpadają przed rankingiem; progi, klucze i schemat bez zmian; foldery 72/72, ratchet ≥ 72. §Wyniki slice'u 6 |
 | 7 — integracja i zgodność z zapisem | ✅ zakres zatwierdzony 2026-09-26 (Rafael); sugestia istniejącego folderu niesie ID dla każdego źródła (także alias), akceptacja w Detail i PostScan przenosi do tego ID, zniknięty folder nie jest tworzony od nowa; nagłówek pre-save przez `FolderDecisionPolicy` (alias w innym języku, remis bez propozycji). §Wyniki slice'u 7 |
-| 8 — obrazowe QA i raport końcowy | ✅ tylko kod testowy: `ImageSmokeCorpus` (2 szablony contract × 8 języków × 5 renderingów) i `OcrImageQualitySmokeInstrumentedTest` na A065; źródło tekstu 80/80, przecieki 0, nazwy 0 → 59/80 (16 szablonów × 5 renderingów, smoke regresyjny); objaw 21 błędów: BANK dostaje wystawcę zamiast tytułu (5 EXTRACTION, 16 PIPELINE). Smoke na dokumentach Rafaela nie wykonany. §Wyniki slice'u 8 |
-| 8b — lokalna blokada tytułu przez segmenty | ✅ zakres zatwierdzony 2026-09-27 (Rafael); segment ADDRESS/PAYMENT/TABLE_LIKE blokuje tytuł tylko sygnałem w oknie kandydat ± 1 linia; sygnały wspólne z segmenterem (`OcrStructuralSignals`); image smoke nazwy 59 → 80/80, przecieki 0, zestawy tekstowe bez zmian. QA PostScan/Detail na telefonie nie wykonane. §Wyniki slice'u 8b |
+| 8 — obrazowe QA i raport końcowy | ✅ tylko kod testowy: `ImageSmokeCorpus` (2 szablony contract × 8 języków × 5 renderingów) i `OcrImageQualitySmokeInstrumentedTest` na A065; źródło tekstu 80/80, przecieki 0, nazwy 0 → 59/80 (16 szablonów × 5 renderingów, smoke regresyjny); objaw 21 błędów: BANK dostaje wystawcę zamiast tytułu (5 EXTRACTION, 16 PIPELINE). Smoke na dokumentach Rafaela nie wykonany (opcjonalny, Rafael zrobi go później). QA PostScan/Detail zaliczone 2026-09-27 (§Uzupełnienie 8c przed scaleniem). §Wyniki slice'u 8 |
+| 8b — lokalna blokada tytułu przez segmenty | ✅ zakres zatwierdzony 2026-09-27 (Rafael); segment ADDRESS/PAYMENT/TABLE_LIKE blokuje tytuł tylko sygnałem w oknie kandydat ± 1 linia; sygnały wspólne z segmenterem (`OcrStructuralSignals`); image smoke nazwy 59 → 80/80, przecieki 0, zestawy tekstowe bez zmian. QA PostScan/Detail na A065 zaliczone razem z 8c (build z całym stosem, §Uzupełnienie 8c przed scaleniem). §Wyniki slice'u 8b |
 | 8c — lokalny kontekst tytułu | ✅ zakres zatwierdzony 2026-09-27 (Rafael); `TitleLocalContext`: dane w kandydacie blokują, jednostronne nie blokują i nie potwierdzają, obustronne tylko jako spójny kontekst; sąsiedzi wizualni przy geometrii, bez bloków i segmentów; rok maskowany tylko w kontekście daty; `PersonNameShape`; image smoke 48 szablonów, nazwy 238/240, przecieki 0; uzupełnienie przed scaleniem (testy brzegowe, `ß`, słaby kształt osoby, kontrola kompletności smoke); QA PostScan/Detail na A065 zaliczone. §Wyniki slice'u 8c |
 
 Nie oznaczać QA jako zaliczonego bez dowodu.
@@ -934,7 +934,7 @@ DE/FR/IT/NL, więc część różnicy to korekta pomiaru, nie kodu):
   poprawnych sugestii wzrosła w każdym zestawie.
 - Wyniki syntetyczne nie są deklaracją skuteczności na rzeczywistych
   dokumentach. **Smoke na dokumentach Rafaela nie został wykonany** (opcjonalny,
-  zależy od Rafaela); QA PostScan/Detail na urządzeniu też nie.
+  zależy od Rafaela); QA PostScan/Detail na urządzeniu też nie. *Aktualizacja 2026-09-27:* QA PostScan/Detail zaliczone (§Uzupełnienie 8c przed scaleniem); smoke na dokumentach Rafaela nadal otwarty.
 
 Follow-upy: (1) blokada tytułu przez segmenty (powyżej) — zrobione w slice'ie
 8b; (2) sprzątanie reguł i liczników pamięci przy
@@ -1174,7 +1174,7 @@ Gate kotlin (w tym manifest prawdziwych fixture'ów `:app`) zielony.
   inicjałem nie jest osobą, więc taki blok odbiorcy nie otacza kandydata.
 - Kod pocztowy bez nazwy miejscowości w tej samej linii (sam `00-950`) nie
   jest adresem.
-- QA PostScan/Detail na telefonie nie wykonane.
+- ~~QA PostScan/Detail na telefonie nie wykonane~~ — zaliczone, niżej.
 
 ### Uzupełnienie 8c przed scaleniem (2026-09-27)
 
@@ -1328,7 +1328,7 @@ pozostaje poprawna, ale nie ona dała tamte nazwy.
 - Krok 6: „pokazane” w harnessie = widoczna pewność albo, bez sugestii typu,
   `StandaloneTitleSuggestion.qualifies` — ta sama reguła co zapis.
 - `AppDatabaseMigrationTest` (13 testów, w tym 31→32) zielony na A065.
-  Nie wykonano QA obrazowego PostScan/Detail (slice 8).
+  Nie wykonano QA obrazowego PostScan/Detail (slice 8). *Aktualizacja 2026-09-27:* QA na A065 potwierdziło widoczność, ręczne przyjęcie i odrzucenie oraz brak automatycznego zastosowania (§Uzupełnienie 8c przed scaleniem); nie potwierdzono, że dokument testowy szedł ścieżką samodzielnego tytułu bez typu — ta ścieżka nie ma osobnego dowodu z urządzenia.
 
 ## Decyzje
 
