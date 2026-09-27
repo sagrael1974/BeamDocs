@@ -752,11 +752,15 @@ a card for manual acceptance: no auto-fill, no folder proposal, no category.
 
 Pre-save header suggestions use only privacy-safe templates. High-confidence
 results may auto-fill untouched fields; medium/low confidence results are cards
-only. Allowlisted generic header labels such as `Skierowanie`, `Referral` or
-`Uberweisung` may appear in the suggested name with a safe date, while names,
-addresses, access codes, barcodes, identifiers and medical details stay out of
-PostScan names. An issuer reaches a PostScan name only through the shared
-Smart Naming decision (Project Memory), never as a raw header string.
+only. **Supersedes 2026-09-27 (pre-save S3, Rafael):** the header's name is
+exactly the shared Smart Naming decision (Project Memory) or no name. The
+header no longer falls back to a type label of its own and has no private
+safety filter; a generic label such as `Faktura` appears only when the shared
+decision chose it. A header with a type but no shared name stays READY and
+offers its folder alone, a MEDIUM-trust card for review. Names, addresses,
+access codes, barcodes, identifiers and medical details stay out of PostScan
+names through that shared policy. Where a document came from (scan or import)
+never hides a label.
 
 Receipt suggestions must use document structure, not only issuer extraction.
 When OCR contains explicit fiscal receipt context such as `PARAGON FISKALNY`,
