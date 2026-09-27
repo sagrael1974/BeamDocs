@@ -31,7 +31,7 @@ object ImageSmokeCorpus {
                 )
             }
         }
-        contract + contextTemplates()
+        contract + contextTemplates() + headerEdgeTemplates()
     }
 
     /**
@@ -89,6 +89,31 @@ object ImageSmokeCorpus {
         }
     }
 
+    /**
+     * The pre-save header reads only the top [PRESAVE_HEADER_FRACTION] of the first page. This
+     * template draws the `date_below_title` lines lower, so the title's bottom sits just inside
+     * that crop, where a crop measured as if it were the page would put the title at the bottom of
+     * the page. The expectation is the concrete title on both paths, fixed before any run.
+     */
+    private fun headerEdgeTemplates(): List<ImageSmokeTemplate> = QualityLanguagePacks.all.map { p ->
+        val fixture = context(
+            p, "title_at_header_edge", ExpectedName.ConcreteTitle, title = p.bankTitle,
+            forbidden = listOf(
+                ForbiddenValue(ForbiddenClass.PERSON, p.person),
+                ForbiddenValue(ForbiddenClass.ADDRESS, p.address),
+                ForbiddenValue(ForbiddenClass.ACCOUNT, p.account)
+            ),
+            lines = listOf(QualityBrands.BANK, p.bankTitle, p.dateLine, p.person, p.address, "${p.accountLabel} ${p.account}")
+        )
+        ImageSmokeTemplate(
+            id = "image_${p.language.code}_${fixture.familyId.removePrefix(CONTEXT_FAMILY_PREFIX)}",
+            fixture = fixture,
+            categoryKey = "bank",
+            seed = SEED_BASE + HEADER_EDGE_SEED_OFFSET + p.language.ordinal,
+            titleBottomOnPage = PRESAVE_HEADER_FRACTION - HEADER_EDGE_MARGIN
+        )
+    }
+
     private fun context(
         p: QualityLanguagePack,
         name: String,
@@ -115,6 +140,13 @@ object ImageSmokeCorpus {
 
     /** Context seeds start past the contract ones, so contract noise stays as in slice 8. */
     private const val CONTEXT_SEED_OFFSET = 1_000L
+    private const val HEADER_EDGE_SEED_OFFSET = 2_000L
+
+    /** `PreSaveHeaderRenderPolicy.HEADER_HEIGHT_RATIO` of `:data:ocr`, which this module cannot see. */
+    const val PRESAVE_HEADER_FRACTION = 0.40f
+
+    /** How far above the crop edge the title's bottom is drawn, as a fraction of the page. */
+    private const val HEADER_EDGE_MARGIN = 0.01f
 
     val cases: List<ImageSmokeCase> by lazy {
         templates.flatMap { template -> ImageSmokeRendering.entries.map { ImageSmokeCase(template, it) } }
@@ -128,7 +160,9 @@ data class ImageSmokeTemplate(
     val id: String,
     val fixture: NameQualityFixture,
     val categoryKey: String,
-    val seed: Long
+    val seed: Long,
+    /** Where the title's bottom is drawn, as a fraction of the page height; null keeps the top margin. */
+    val titleBottomOnPage: Float? = null
 )
 
 /**

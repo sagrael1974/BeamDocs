@@ -19,6 +19,9 @@ internal object PreSaveHeaderRenderPolicy {
         val sourceClip: SourceClip
     ) {
         val pixelCount: Long = width.toLong() * height.toLong()
+
+        /** Bitmap pixels per page unit; the render and the page frame of its text both use it. */
+        val scale: Float = width.toFloat() / sourceClip.width
     }
 
     fun calculate(pageWidth: Int, pageHeight: Int): RenderSpec {

@@ -8,7 +8,6 @@ import android.graphics.Rect
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
@@ -16,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.usePage
 import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -90,7 +90,11 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         }
     }
 
-    private suspend fun recognizeReadablePdf(
+    /**
+     * Reads the header of [pdfFile]'s first page. Internal only so the image smoke can run the
+     * real pre-save path on a generated PDF; production reaches it through [recognize].
+     */
+    internal suspend fun recognizeReadablePdf(
         pdfFile: File,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult = withContext(Dispatchers.IO) {
@@ -106,7 +110,14 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
                         try {
                             coroutineContext.ensureActive()
                             val text = recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
-                            return@withContext analyzeHeaderText(text, createdAtMillis, startedAt)
+                            val extraction = PreSaveHeaderPageFrame.extraction(
+                                text = text.text,
+                                cropBlocks = MlKitTextBlockMapper.toExtractedBlocks(text, PreSaveHeaderPageFrame.PAGE_INDEX),
+                                spec = spec,
+                                pageWidth = page.width,
+                                pageHeight = page.height
+                            )
+                            return@withContext analyzeHeaderText(extraction, createdAtMillis, startedAt)
                         } finally {
                             bitmap.recycle()
                         }
@@ -130,9 +141,8 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         val bitmap = Bitmap.createBitmap(spec.width, spec.height, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).drawColor(Color.WHITE)
         val matrix = Matrix().apply {
-            val scale = spec.width.toFloat() / spec.sourceClip.width.coerceAtLeast(1)
-            postScale(scale, scale)
-            postTranslate(0f, -spec.sourceClip.top * scale)
+            postScale(spec.scale, spec.scale)
+            postTranslate(-spec.sourceClip.left * spec.scale, -spec.sourceClip.top * spec.scale)
         }
         val destination = Rect(0, 0, spec.width, spec.height)
         page.render(bitmap, destination, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -140,17 +150,17 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
     }
 
     private suspend fun analyzeHeaderText(
-        text: Text,
+        extraction: OcrExtractionResult,
         createdAtMillis: Long,
         startedAt: Long
     ): PreSaveHeaderRecognitionResult {
-        val rawText = text.text.trim()
+        val rawText = extraction.text.trim()
         if (rawText.length < MIN_HEADER_TEXT_CHARS) return noSignal(startedAt, "short")
 
         val nameLanguage = DocumentNameLanguageResolver.resolve(settingsRepository.languageFlow.first())
         val analysis = analyzer.analyze(
             DocumentAnalysisRequest(
-                ocrText = textCleaner.cleanToDocumentText(rawText),
+                ocrText = OcrStructuredDocumentText.of(extraction, textCleaner).documentText,
                 createdAtMillis = createdAtMillis,
                 nameLanguage = nameLanguage
             )

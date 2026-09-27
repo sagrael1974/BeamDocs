@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeCase
+import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeTemplate
 import com.rafaelpaula.beamdocs.testutils.common.quality.QualityMatchKey
 import java.io.File
 import java.security.MessageDigest
@@ -21,7 +22,8 @@ import kotlin.math.roundToInt
  * and seed reproduce a page.
  *
  * Layout: the first line in bold at 15 pt, the fixture's declared title in bold at 20 pt, every
- * other line at 11 pt, one column from the left margin.
+ * other line at 11 pt, one column from the left margin. A template with
+ * [ImageSmokeTemplate.titleBottomOnPage] moves the whole column so the title ends there.
  */
 internal class OcrImageQualityPages(private val font: OcrImageQualityFont) {
 
@@ -67,22 +69,28 @@ internal class OcrImageQualityPages(private val font: OcrImageQualityFont) {
 
     private fun drawLines(canvas: Canvas, case: ImageSmokeCase, color: Int) {
         val fixture = case.template.fixture
-        var baseline = TopMargin
-        fixture.text.lines().filter { it.isNotBlank() }.forEachIndexed { index, line ->
-            val isTitle = QualityMatchKey.same(line, fixture.title)
-            val size = when {
-                isTitle -> TitleSize
-                index == 0 -> HeaderSize
-                else -> BodySize
-            }
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val lines = fixture.text.lines().filter { it.isNotBlank() }
+        val titleIndex = lines.indexOfFirst { QualityMatchKey.same(it, fixture.title) }
+        val paints = lines.indices.map { index ->
+            val isTitle = index == titleIndex
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.color = color
-                textSize = size
+                textSize = when {
+                    isTitle -> TitleSize
+                    index == 0 -> HeaderSize
+                    else -> BodySize
+                }
                 typeface = if (isTitle || index == 0) font.bold else font.regular
             }
-            baseline += size * LineAdvance
-            canvas.drawText(line, LeftMargin, baseline, paint)
         }
+        var next = TopMargin
+        val baselines = paints.map { paint -> (next + paint.textSize * LineAdvance).also { next = it } }
+        // A template that places its title moves every line by the same amount, keeping the layout.
+        val shift = case.template.titleBottomOnPage?.let { bottom ->
+            require(titleIndex >= 0) { "A placed title must be one of the template lines" }
+            bottom * PageHeight - (baselines[titleIndex] + paints[titleIndex].fontMetrics.descent)
+        } ?: 0f
+        lines.forEachIndexed { index, line -> canvas.drawText(line, LeftMargin, baselines[index] + shift, paints[index]) }
     }
 
     /** One pass of a box blur over gray levels; two passes in each direction approximate a Gaussian. */

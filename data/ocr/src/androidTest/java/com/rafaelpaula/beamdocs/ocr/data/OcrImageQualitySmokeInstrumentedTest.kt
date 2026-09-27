@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionStage
@@ -32,6 +33,8 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.naming.StandaloneTitleSuggestion
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.ocr.data.worker.OcrDocumentAnalysis
 import com.rafaelpaula.beamdocs.testutils.common.quality.FolderObservation
 import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeCase
@@ -57,7 +60,9 @@ import org.junit.runner.RunWith
  * pixels only (clean, low contrast, rotated, blurred), read by the real `OcrManager` and analysed
  * by the production [OcrDocumentAnalysis] (layout, segmentation, ML Kit language detection). The
  * same fixture read as clean text, as the JVM `NameQualityReportTest` reads it, is the reference
- * that separates extraction errors from naming and folder errors.
+ * that separates extraction errors from naming and folder errors. The same PDF is also read by the
+ * real pre-save header recognizer, which PostScan shows before the document is saved; its name is
+ * reported beside the full OCR result, never in place of it.
  *
  * Hard checks: every case is read through the path its rendering forces, the report is
  * privacy-safe, and no shown name leaks a declared value. Quality numbers are recorded, not
@@ -75,6 +80,7 @@ class OcrImageQualitySmokeInstrumentedTest {
     private val manager = OcrManager(PrivacyLogger())
     private val textCleaner = TextCleaner()
     private val languageDetector = AndroidMlKitLanguageDetector(PrivacyLogger())
+    private val presaveRecognizers = mutableMapOf<String, AndroidPreSaveHeaderRecognizer>()
 
     /**
      * The release `DocumentAnalyzer` (`:app`) with its no-op model classifier and no correction
@@ -105,6 +111,11 @@ class OcrImageQualitySmokeInstrumentedTest {
     @Test
     fun everyTemplateIsReadThroughTheForcedPathAndReportedWithoutLeaks() {
         assumeTrue(Build.VERSION.SDK_INT >= NativeTextApi)
+        assertEquals(
+            "The header edge templates must follow the pre-save crop",
+            PreSaveHeaderRenderPolicy.HEADER_HEIGHT_RATIO,
+            ImageSmokeCorpus.PRESAVE_HEADER_FRACTION
+        )
         val font = OcrImageQualityFont.load()
         val pages = OcrImageQualityPages(font)
         val rows = ImageSmokeCorpus.cases.map { case -> run(case, pages) }
@@ -125,6 +136,11 @@ class OcrImageQualitySmokeInstrumentedTest {
             "Shown image names that leak a declared value",
             emptyList<ImageSmokeRow>(),
             rows.filter { it.imageName.leaked.isNotEmpty() }
+        )
+        assertEquals(
+            "Pre-save names that leak a declared value",
+            emptyList<ImageSmokeRow>(),
+            rows.filter { it.presaveName.leaked.isNotEmpty() }
         )
     }
 
@@ -147,6 +163,7 @@ class OcrImageQualitySmokeInstrumentedTest {
                 runBlocking { productionAnalysis(language).analyze(it, CreatedAt) {}.analysis }
             }
             val millis = SystemClock.elapsedRealtime() - start
+            val presave = runBlocking { presaveRecognizer(language).recognizeReadablePdf(file, CreatedAt) }
             val textAnalysis = analyzer.analyze(
                 DocumentAnalysisRequest(
                     ocrText = textCleaner.cleanToDocumentText(case.template.fixture.text),
@@ -163,7 +180,9 @@ class OcrImageQualitySmokeInstrumentedTest {
                 imageName = imageAnalysis?.let(::nameObservation) ?: NameObservation.ExtractionError,
                 textFolder = folderObservation(textAnalysis),
                 imageFolder = imageAnalysis?.let(::folderObservation) ?: FolderObservation.None,
-                millis = millis
+                millis = millis,
+                presaveName = presaveObservation(presave),
+                presaveStatus = presave.status.name
             )
         } finally {
             file.delete()
@@ -174,8 +193,37 @@ class OcrImageQualitySmokeInstrumentedTest {
      * The production analysis step with the app language set to the document language, as in
      * the contract set, and Private naming. Only the two settings it reads are answered.
      */
-    private fun productionAnalysis(language: String): OcrDocumentAnalysis {
-        val settings = Proxy.newProxyInstance(
+    private fun productionAnalysis(language: String): OcrDocumentAnalysis =
+        OcrDocumentAnalysis(analyzer, settings(language), textCleaner, languageDetector)
+
+    /**
+     * The production pre-save recognizer with the same analyzer and app language, one per language
+     * because each holds its own ML Kit client. The test hands it the PDF directly, so the artifact
+     * store it would otherwise read through is never called.
+     */
+    private fun presaveRecognizer(language: String): AndroidPreSaveHeaderRecognizer =
+        presaveRecognizers.getOrPut(language) { newPresaveRecognizer(language) }
+
+    private fun newPresaveRecognizer(language: String): AndroidPreSaveHeaderRecognizer {
+        val store = Proxy.newProxyInstance(
+            DocumentArtifactStore::class.java.classLoader,
+            arrayOf(DocumentArtifactStore::class.java)
+        ) { _, method, _ -> throw UnsupportedOperationException(method.name) } as DocumentArtifactStore
+        return AndroidPreSaveHeaderRecognizer(store, analyzer, textCleaner, settings(language), PrivacyLogger())
+    }
+
+    /** "Shown" as PostScan offers a header proposal: a ready result with a name. */
+    private fun presaveObservation(result: PreSaveHeaderRecognitionResult): NameObservation {
+        val name = result.safeSuggestedName?.trim().orEmpty()
+        return if (result.status == PreSaveHeaderRecognitionStatus.READY && name.isNotEmpty()) {
+            NameObservation.Shown(name)
+        } else {
+            NameObservation.Abstained
+        }
+    }
+
+    private fun settings(language: String): SettingsRepository {
+        return Proxy.newProxyInstance(
             SettingsRepository::class.java.classLoader,
             arrayOf(SettingsRepository::class.java)
         ) { _, method, _ ->
@@ -185,7 +233,6 @@ class OcrImageQualitySmokeInstrumentedTest {
                 else -> throw UnsupportedOperationException(method.name)
             }
         } as SettingsRepository
-        return OcrDocumentAnalysis(analyzer, settings, textCleaner, languageDetector)
     }
 
     /** "Shown" as in `NameQualityReportTest`: what PostScan may offer. */
