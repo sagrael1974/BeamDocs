@@ -1343,7 +1343,7 @@ pełny OCR startuje dopiero po zapisie. Ta ścieżka czyta ML Kit tylko w górny
 | Slice | Zakres |
 |---|---|
 | S1 | Geometria nagłówka w układzie strony (skala renderu i początek wycinka); wspólne `OcrStructuredDocumentText` dla obu ścieżek; smoke rzeczywistej ścieżki pre-save, także z tytułem na granicy wycinka |
-| S2 | Pewny, bezpieczny samodzielny tytuł przy `OTHER` według kontraktu 4d; bez wystawcy, tylko ręczne przyjęcie, bez folderu |
+| S2 | Pewny, bezpieczny samodzielny tytuł przy `OTHER` według kontraktu 4d; tylko ręczne przyjęcie, bez folderu. **Rozszerzone 2026-09-27 (Rafael):** także wystawca przy `OTHER` z niezależnie potwierdzoną rolą (kotwica), przez wspólną politykę prywatności, bez podnoszenia pewności typu |
 | S3 | Usunięcie ścieżek pre-save, które omijają wspólną politykę nazw; bez ukrywania ogólnych etykiet tylko dlatego, że dokument pochodzi z importu |
 | S4 | Tytuły wieloliniowe i układ dwóch kolumn, z syntetycznymi odpowiednikami NextPark i Elbląga |
 

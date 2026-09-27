@@ -304,6 +304,24 @@ Current product decisions:
   order. A bare year is masked only in a date or period context. The
   person-name shape is `PersonNameShape`, shared with `PrivacySafetyEvaluator`
   unchanged; correction memory keeps its own key rule.
+  **Extends slice 4d, pre-save S2 (2026-09-27, Rafael, deliberate):** a
+  document without type evidence may also be named by its issuer, not only by
+  a concrete title (4d said title only, no issuer). The issuer must have its
+  role confirmed independently of any type: its own anchor (explicit issuer
+  label, legal form, institution keyword or known issuer; `ANCHOR_STRENGTH`
+  >= 0.9, `StandaloneTitleSuggestion.MIN_ISSUER_ROLE_ANCHOR`); header position
+  and a name-sized value alone do not count. It passes the shared privacy
+  policy unchanged (HIGH band, `NamingPrivacyContext` still refuses medical and
+  identity issuers), the 0.65 issuer confidence and the usual order (a
+  concrete title wins). It is carried in `DocumentEntities.standaloneIssuer*`,
+  never in `issuer`, so it does not raise the type confidence, fill the stored
+  `analysisIssuer`, propose a folder or feed learning; the stored row keeps
+  `suggestedNameBasis = ISSUER` with no type. A recognized type below the
+  visible threshold still gains no issuer. `StandaloneTitleSuggestion`
+  (`qualifies`, `confirmsIssuerRole`, `isStoredOn`) stays the one decision for
+  the full-OCR write, PostScan/Detail review and the pre-save header, which now
+  shows such a name for a header without a type (READY with no type, category,
+  folder or confidence; manual acceptance only).
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field
