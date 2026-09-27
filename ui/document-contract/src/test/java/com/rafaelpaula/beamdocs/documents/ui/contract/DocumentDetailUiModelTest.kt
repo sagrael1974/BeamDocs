@@ -112,7 +112,7 @@ class DocumentDetailUiModelTest {
     }
 
     @Test
-    fun `a stored stand-alone title reaches the ui model and an older row does not`() {
+    fun `a stored stand-alone title or issuer reaches the ui model and an older row does not`() {
         val standalone = recognizedDocument(OcrStatus.DONE).copy(
             category = null,
             analysisType = null,
@@ -122,6 +122,10 @@ class DocumentDetailUiModelTest {
         )
 
         assertEquals(true, standalone.toDetailUiModel().isStandaloneTitleSuggestion)
+        assertEquals(
+            true,
+            standalone.copy(suggestedNameBasis = SuggestedNameBasis.ISSUER).toDetailUiModel().isStandaloneTitleSuggestion
+        )
         assertEquals(false, standalone.copy(suggestedNameBasis = null).toDetailUiModel().isStandaloneTitleSuggestion)
         assertEquals(
             false,

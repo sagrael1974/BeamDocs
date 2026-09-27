@@ -43,6 +43,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceComponent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
@@ -233,6 +234,45 @@ class OcrWorkProcessorTest {
         assertNull(update.analysisIssuer)
         assertNull(update.analysisConfidence)
         assertNull(update.analysisSignalFingerprint)
+    }
+
+    @Test
+    fun `an anchored issuer without a type is stored alone and never as the stored issuer`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val analyzer = FakeAnalyzer(
+            result = analysisResult(
+                type = DocumentType.OTHER,
+                suggestedName = "Brightmoor GmbH",
+                source = SemanticConfidenceScore(
+                    value = 0.75f,
+                    band = SemanticConfidenceBand.MEDIUM,
+                    components = mapOf(SemanticConfidenceComponent.ANCHOR_STRENGTH to 0.9f)
+                )
+            )
+        )
+
+        processor(repository, FakeOcrTextExtractor(), analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        val update = requireNotNull(repository.successUpdate)
+        assertEquals("Brightmoor GmbH", update.suggestedName)
+        assertEquals(SuggestedNameBasis.ISSUER, update.suggestedNameBasis)
+        assertNull(update.category)
+        assertNull(update.analysisType)
+        assertNull(update.analysisIssuer)
+        assertNull(update.analysisConfidence)
+        assertNull(update.analysisSignalFingerprint)
+    }
+
+    @Test
+    fun `an issuer without a type and without a confirmed role is not stored`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val analyzer = FakeAnalyzer(result = analysisResult(type = DocumentType.OTHER, suggestedName = "Brightmoor"))
+
+        processor(repository, FakeOcrTextExtractor(), analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        val update = requireNotNull(repository.successUpdate)
+        assertNull(update.suggestedName)
+        assertNull(update.suggestedNameBasis)
     }
 
     @Test
@@ -815,10 +855,11 @@ class OcrWorkProcessorTest {
         suggestedName: String = "Suggested name",
         analysisSignalFingerprint: String? = "fingerprint-v1",
         basis: SuggestedNameBasis = SuggestedNameBasis.ISSUER,
-        finalPrivacyBand: PrivacySafetyBand = PrivacySafetyBand.HIGH
+        finalPrivacyBand: PrivacySafetyBand = PrivacySafetyBand.HIGH,
+        source: SemanticConfidenceScore? = null
     ) = DocumentAnalysisResult(
         suggestedName = suggestedName,
-        nameDecision = nameDecision(suggestedName, finalPrivacyBand, basis),
+        nameDecision = nameDecision(suggestedName, finalPrivacyBand, basis, source),
         documentType = type,
         entities = DocumentEntities(
             issuer = "Acme",
@@ -838,14 +879,16 @@ class OcrWorkProcessorTest {
     private fun nameDecision(
         suggestedName: String,
         finalPrivacyBand: PrivacySafetyBand = PrivacySafetyBand.HIGH,
-        basis: SuggestedNameBasis = SuggestedNameBasis.ISSUER
+        basis: SuggestedNameBasis = SuggestedNameBasis.ISSUER,
+        source: SemanticConfidenceScore? = null
     ) = DocumentNameDecision(
         mode = DocumentNamingMode.PRIVATE,
         suggestedName = suggestedName,
         privacySafety = PrivacySafetyScore(1f, finalPrivacyBand),
         semanticConfidence = SemanticConfidenceScore(0.82f, SemanticConfidenceBand.HIGH),
         suppression = SuppressionPolicyResult(finalPrivacyBand = finalPrivacyBand),
-        basis = basis
+        basis = basis,
+        sourceConfidence = source
     )
 
     private class FakeOcrTextExtractor(

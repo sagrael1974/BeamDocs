@@ -17,7 +17,12 @@ data class DocumentNameDecision(
     val privacySafety: PrivacySafetyScore,
     val semanticConfidence: SemanticConfidenceScore,
     val suppression: SuppressionPolicyResult,
-    val basis: SuggestedNameBasis
+    val basis: SuggestedNameBasis,
+    /**
+     * The winning source's own confidence (title or issuer); null for a type label or no name.
+     * [semanticConfidence] is the analysis confidence and says nothing about the source.
+     */
+    val sourceConfidence: SemanticConfidenceScore? = null
 )
 
 enum class SuggestedNameBasis {

@@ -171,7 +171,8 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         }
         val modelType = analysis.modelSuggestedType
             ?.takeIf { it != DocumentType.OTHER && analysis.modelConfidence >= MIN_MODEL_CONFIDENCE }
-        val userFacingType = strongRuleType ?: modelType ?: return noSignal(startedAt, "weak")
+        val userFacingType = strongRuleType ?: modelType
+            ?: return standaloneOrNoSignal(PreSaveHeaderNamePolicy.standalone(analysis), startedAt)
         val band = when {
             strongRuleType != null -> confidenceBand(analysis.confidence.overall)
             else -> PreSaveHeaderConfidenceBand.MEDIUM
@@ -200,6 +201,25 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
             safeProposedFolderName = folderName,
             safeDate = safeDate,
             confidenceBand = band
+        )
+    }
+
+    /**
+     * A header without a type may still name the document (pre-save S2). It carries no type,
+     * category, folder, date or confidence, so PostScan offers it for manual review only.
+     */
+    private fun standaloneOrNoSignal(name: String?, startedAt: Long): PreSaveHeaderRecognitionResult {
+        val safeName = name?.takeIf(::isSafeVisibleValue) ?: return noSignal(startedAt, "weak")
+        privacyLogger.debug(
+            SafeErrorCode.of("presave_header_recognition_done"),
+            PrivacyMetadata.of(
+                "status" to PrivacySafeString.safe("standalone"),
+                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt)
+            )
+        )
+        return PreSaveHeaderRecognitionResult(
+            status = PreSaveHeaderRecognitionStatus.READY,
+            safeSuggestedName = safeName
         )
     }
 

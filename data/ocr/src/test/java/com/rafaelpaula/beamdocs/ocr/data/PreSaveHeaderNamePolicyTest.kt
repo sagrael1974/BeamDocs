@@ -12,7 +12,9 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceComponent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PreSaveHeaderNamePolicyTest {
@@ -51,11 +53,45 @@ class PreSaveHeaderNamePolicyTest {
         }
     }
 
+    @Test
+    fun `a header without a type shows only a name the stand-alone contract qualifies`() {
+        val title = analysis(name = "Świadectwo pracy", type = DocumentType.OTHER, basis = SuggestedNameBasis.CONCRETE_TITLE)
+        val issuer = analysis(name = "Brightmoor GmbH", type = DocumentType.OTHER, source = anchored(0.9f))
+
+        assertEquals("Świadectwo pracy", PreSaveHeaderNamePolicy.standalone(title))
+        assertEquals("Brightmoor GmbH", PreSaveHeaderNamePolicy.standalone(issuer))
+    }
+
+    @Test
+    fun `a header without a type shows no unconfirmed issuer, type label or unsafe name`() {
+        listOf(
+            analysis(name = "Brightmoor", type = DocumentType.OTHER),
+            analysis(name = "Brightmoor", type = DocumentType.OTHER, source = anchored(0.45f)),
+            analysis(name = "Rechnung", type = DocumentType.OTHER, basis = SuggestedNameBasis.GENERIC_TYPE),
+            analysis(
+                name = "Brightmoor GmbH",
+                type = DocumentType.OTHER,
+                source = anchored(0.9f),
+                suppressionBand = PrivacySafetyBand.LOW
+            )
+        ).forEach { analysis ->
+            assertNull(analysis.nameDecision.toString(), PreSaveHeaderNamePolicy.standalone(analysis))
+        }
+    }
+
+    private fun anchored(value: Float) = SemanticConfidenceScore(
+        value = 0.75f,
+        band = SemanticConfidenceBand.MEDIUM,
+        components = mapOf(SemanticConfidenceComponent.ANCHOR_STRENGTH to value)
+    )
+
     private fun analysis(
         name: String,
         type: DocumentType,
         band: PrivacySafetyBand = PrivacySafetyBand.HIGH,
-        suppressionBand: PrivacySafetyBand = PrivacySafetyBand.HIGH
+        suppressionBand: PrivacySafetyBand = PrivacySafetyBand.HIGH,
+        basis: SuggestedNameBasis = SuggestedNameBasis.ISSUER,
+        source: SemanticConfidenceScore? = null
     ) = DocumentAnalysisResult(
         suggestedName = name,
         nameDecision = DocumentNameDecision(
@@ -64,7 +100,8 @@ class PreSaveHeaderNamePolicyTest {
             privacySafety = PrivacySafetyScore(1f, band),
             semanticConfidence = SemanticConfidenceScore(1f, SemanticConfidenceBand.HIGH),
             suppression = SuppressionPolicyResult(finalPrivacyBand = suppressionBand),
-            basis = SuggestedNameBasis.ISSUER
+            basis = basis,
+            sourceConfidence = source
         ),
         documentType = type,
         entities = DocumentEntities(),

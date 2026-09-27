@@ -7,6 +7,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivityEvidence
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.StandaloneTitleSuggestion
 import javax.inject.Inject
 
 class DocumentEntityExtractor @Inject constructor(
@@ -30,14 +32,14 @@ class DocumentEntityExtractor @Inject constructor(
         val casedText = text.extractionReady
         val heuristicLanguage = inferDocumentLanguage(text.matchingReady)
         val layoutFields = layoutAwareFieldExtractor.extract(text)
-        val ruleIssuer = if (layoutFields.issuer == null) issuerExtractor.extractScored(text) else null
+        val issuer = issuerField(text, layoutFields)
         // The fixed per-type titles keep priority; the ranked family extractor fills the rest.
         val curatedTitle = titleExtractor.extract(type, text)
         val rankedTitle = if (curatedTitle == null) titleCandidateExtractor.extract(text) else null
 
         return DocumentEntities(
-            issuer = layoutFields.issuer ?: ruleIssuer?.value,
-            issuerConfidence = layoutFields.issuerConfidence ?: ruleIssuer?.confidence,
+            issuer = issuer.value,
+            issuerConfidence = issuer.confidence,
             documentTitle = curatedTitle ?: rankedTitle?.title,
             documentTitleConfidence = if (curatedTitle != null) {
                 DocumentTitleExtractor.CURATED_TITLE_CONFIDENCE
@@ -53,20 +55,36 @@ class DocumentEntityExtractor @Inject constructor(
     }
 
     /**
-     * For a document without type evidence (slice 4d): only a ranked concrete
-     * title that heads the page and the content sensitivity that the naming
-     * privacy table needs.
-     * No issuer, date, amount or number, so nothing feeds the type confidence,
-     * folders or category learning.
+     * For a document without type evidence (slice 4d, pre-save S2): only a ranked
+     * concrete title that heads the page, an issuer whose own anchor confirms its
+     * role, and the content sensitivity that the naming privacy table needs.
+     * The issuer sits in the stand-alone fields; there is no issuer, date, amount
+     * or number, so nothing feeds the type confidence, folders or category learning.
      */
-    fun extractTitleOnly(text: OcrDocumentText): DocumentEntities {
+    fun extractStandaloneName(text: OcrDocumentText): DocumentEntities {
         val rankedTitle = titleCandidateExtractor.extractStandalone(text)
+        // The same issuer sources as [extract]; only an anchored one is kept.
+        val issuer = issuerField(text, layoutAwareFieldExtractor.extract(text))
+            .takeIf { StandaloneTitleSuggestion.confirmsIssuerRole(it.confidence) }
         return DocumentEntities(
             documentTitle = rankedTitle.title,
             documentTitleConfidence = rankedTitle.confidence,
+            standaloneIssuer = issuer?.value,
+            standaloneIssuerConfidence = issuer?.confidence,
             contentSensitivity = NamingSensitivityEvidence.detect(text.matchingReady)
         )
     }
+
+    /** The layout-aware issuer, else the rule-based one, with its own confidence. */
+    private fun issuerField(text: OcrDocumentText, layoutFields: LayoutAwareEntityFields): IssuerField {
+        val ruleIssuer = if (layoutFields.issuer == null) issuerExtractor.extractScored(text) else null
+        return IssuerField(
+            value = layoutFields.issuer ?: ruleIssuer?.value,
+            confidence = layoutFields.issuerConfidence ?: ruleIssuer?.confidence
+        )
+    }
+
+    private data class IssuerField(val value: String?, val confidence: SemanticConfidenceScore?)
 
     fun extract(text: TextCleaner.CleanedText, type: DocumentType): DocumentEntities {
         val documentText = OcrDocumentText(
