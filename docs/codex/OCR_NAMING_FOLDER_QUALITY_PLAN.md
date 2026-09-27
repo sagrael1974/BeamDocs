@@ -21,7 +21,7 @@ Quality Pass).
 | 7 — integracja i zgodność z zapisem | ✅ zakres zatwierdzony 2026-09-26 (Rafael); sugestia istniejącego folderu niesie ID dla każdego źródła (także alias), akceptacja w Detail i PostScan przenosi do tego ID, zniknięty folder nie jest tworzony od nowa; nagłówek pre-save przez `FolderDecisionPolicy` (alias w innym języku, remis bez propozycji). §Wyniki slice'u 7 |
 | 8 — obrazowe QA i raport końcowy | ✅ tylko kod testowy: `ImageSmokeCorpus` (2 szablony contract × 8 języków × 5 renderingów) i `OcrImageQualitySmokeInstrumentedTest` na A065; źródło tekstu 80/80, przecieki 0, nazwy 0 → 59/80 (16 szablonów × 5 renderingów, smoke regresyjny); objaw 21 błędów: BANK dostaje wystawcę zamiast tytułu (5 EXTRACTION, 16 PIPELINE). Smoke na dokumentach Rafaela nie wykonany. §Wyniki slice'u 8 |
 | 8b — lokalna blokada tytułu przez segmenty | ✅ zakres zatwierdzony 2026-09-27 (Rafael); segment ADDRESS/PAYMENT/TABLE_LIKE blokuje tytuł tylko sygnałem w oknie kandydat ± 1 linia; sygnały wspólne z segmenterem (`OcrStructuralSignals`); image smoke nazwy 59 → 80/80, przecieki 0, zestawy tekstowe bez zmian. QA PostScan/Detail na telefonie nie wykonane. §Wyniki slice'u 8b |
-| 8c — lokalny kontekst tytułu | ✅ zakres zatwierdzony 2026-09-27 (Rafael); `TitleLocalContext`: dane w kandydacie blokują, jednostronne nie blokują i nie potwierdzają, obustronne tylko jako spójny kontekst; sąsiedzi wizualni przy geometrii, bez bloków i segmentów; rok maskowany tylko w kontekście daty; `PersonNameShape`; image smoke 48 szablonów, nazwy 238/240, przecieki 0. QA PostScan/Detail na telefonie nie wykonane. §Wyniki slice'u 8c |
+| 8c — lokalny kontekst tytułu | ✅ zakres zatwierdzony 2026-09-27 (Rafael); `TitleLocalContext`: dane w kandydacie blokują, jednostronne nie blokują i nie potwierdzają, obustronne tylko jako spójny kontekst; sąsiedzi wizualni przy geometrii, bez bloków i segmentów; rok maskowany tylko w kontekście daty; `PersonNameShape`; image smoke 48 szablonów, nazwy 238/240, przecieki 0; uzupełnienie przed scaleniem (testy brzegowe, `ß`, słaby kształt osoby, kontrola kompletności smoke); QA PostScan/Detail na A065 zaliczone. §Wyniki slice'u 8c |
 
 Nie oznaczać QA jako zaliczonego bez dowodu.
 
@@ -1249,6 +1249,18 @@ zielony, zestawy tekstowe bez zmian (contract 68/80, tuning 11/24, holdout
 kompletny 240/240, nazwy 238/240, przecieki 0/240; te same dwa błędy
 EXTRACTION, przyczyna decyzji niepotwierdzona. Raport
 `qa-ocr-image/20260927-120033`. Pozostałe formaty adresów poza tym slice'em.
+
+**QA PostScan/Detail na A065** (2026-09-27, build debug z `5f0d8965`,
+syntetyczne PDF-y z warstwą tekstu importowane z Pobranych, UI po niemiecku):
+
+| # | Dokument | Wynik |
+|---|---|---|
+| 1 | bank, tytuł nad danymi odbiorcy | pole nazwy = nazwa pliku; propozycja „Wyciąg z rachunku” widoczna, nie zastosowana sama |
+| 2 | ten sam, „Prüfen” → zastosuj → zapisz | zapisana nazwa „Wyciąg z rachunku” |
+| 3 | tytuł w danych odbiorcy pod `ANNA TESTOWSKA` | brak propozycji nazwy, pole = nazwa pliku |
+| 4 | bank, „Prüfen” → odrzuć → zapisz | propozycja zniknęła, nazwa pozostała nazwą pliku |
+
+Pliki usunięte z Pobranych; zaimportowane dokumenty QA usuwa Rafael.
 
 ## Slice 4d — niezależna kwalifikacja konkretnego tytułu
 
