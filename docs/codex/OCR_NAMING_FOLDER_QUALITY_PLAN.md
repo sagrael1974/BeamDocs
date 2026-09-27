@@ -19,7 +19,7 @@ Quality Pass).
 | 5 — jedna decyzja folderu i osiem języków | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `FolderDecisionPolicy` (`ExistingFolder`/`ProposedCategory`/`Ambiguous`/`None`) dla Detail, PostScan i harnessu; osobne uprawnienie nowego folderu (7 kategorii); aliasy 11 kategorii × 8 języków, klucz NFKC; akceptacja bez zgadywania przy remisie; foldery 56/56, ratchet ≥ 56. §Wyniki slice'u 5 |
 | 6 — pamięć korekt bez maskowania konfliktów | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `CorrectionMemoryFolderRanking` (brak reguł / kwalifikowany / konflikt / odrzucenie); V4 tylko bez reguł V2 albo jako potwierdzenie niedojrzałego lidera V2; usunięte foldery odpadają przed rankingiem; progi, klucze i schemat bez zmian; foldery 72/72, ratchet ≥ 72. §Wyniki slice'u 6 |
 | 7 — integracja i zgodność z zapisem | ✅ zakres zatwierdzony 2026-09-26 (Rafael); sugestia istniejącego folderu niesie ID dla każdego źródła (także alias), akceptacja w Detail i PostScan przenosi do tego ID, zniknięty folder nie jest tworzony od nowa; nagłówek pre-save przez `FolderDecisionPolicy` (alias w innym języku, remis bez propozycji). §Wyniki slice'u 7 |
-| 8 — obrazowe QA i raport końcowy | otwarty |
+| 8 — obrazowe QA i raport końcowy | ✅ tylko kod testowy: `ImageSmokeCorpus` (2 szablony contract × 8 języków × 5 renderingów) i `OcrImageQualitySmokeInstrumentedTest` na A065; źródło tekstu 80/80, przecieki 0, nazwy 0 → 59/80; wszystkie błędy to tytuł BANK blokowany przez segmenty strukturalne (osobny slice). Smoke na dokumentach Rafaela nie wykonany. §Wyniki slice'u 8 |
 
 Nie oznaczać QA jako zaliczonego bez dowodu.
 
@@ -832,6 +832,107 @@ zmian (dotyczą decyzji, nie akceptacji).
 - Poza zakresem: podłączenie w composable nie ma testu Compose (PostScan nie
   ma testów Compose). QA obrazowe i urządzeniowe zostaje na slice 8, podobnie
   sprzątanie reguł przy usuwaniu folderu.
+
+## Wyniki slice'u 8 (2026-09-26)
+
+Tylko kod testowy; bez zmian produkcyjnych. Polecenie:
+`powershell -ExecutionPolicy Bypass -File .\scripts\ocr_image_qa.ps1`
+(`docs/codex/COMMANDS.md`, §OCR Image Smoke). Urządzenie A065, Android API 36.
+
+**Jak działa.** `ImageSmokeCorpus` (`:test-utils:common`) bierze po dwa
+szablony contract na język, wybrane według scenariusza przed uruchomieniem:
+INVOICE (oczekiwany wystawca, zakazane: osoba, adres, kwota, numer) i BANK
+(oczekiwany tytuł). Każdy szablon ma pięć renderingów: warstwa tekstowa PDF
+oraz same piksele 200 DPI — czyste, niski kontrast (szarość 120 na 205), obrót
+2,5°, rozmycie (box blur r=2, 2 przejścia); raster ma szum σ=4 z seedem
+szablonu. Strony powstają na urządzeniu (`OcrImageQualityPages`, font z pliku
+systemowego z SHA-256 w manifeście) i są usuwane po przypadku; nic nie trafia
+do repozytorium ani APK. Test `OcrImageQualitySmokeInstrumentedTest`
+(`:data:ocr`, APK testowe biblioteki — aplikacja i dokumenty nietknięte)
+czyta stronę prawdziwym `OcrManager` i analizuje produkcyjnym
+`OcrDocumentAnalysis` (układ, segmentacja, Language ID); analizator odpowiada
+wydaniowemu `DocumentAnalyzer` (model no-op, bez pamięci korekt). Ten sam
+fixture przeczytany jako czysty tekst (jak `NameQualityReportTest`) jest
+odniesieniem: `SELECTION` = błąd już na czystym tekście, `EXTRACTION` = czysty
+tekst poprawny, a ze strony nie wróciła któraś linia, `PIPELINE` = wszystkie
+linie wróciły, a decyzja jest inna. Twarde warunki: źródło tekstu zgodne z
+renderingiem (`NATIVE_PDF_TEXT` bez żadnego rozpoznania bitmapy albo `OCR` z
+rozpoznaniem; inna ścieżka nie zalicza), zero przecieków, raport tylko z kodów.
+Liczby jakości są zapisywane, nie wymuszane.
+
+Manifest: seed bazowy 20260926, 16 szablonów, A4 595×842 pt, font
+`Roboto-Regular.ttf` (SHA-256 `d5633ff957d2…`), parametry renderingów, ML Kit
+text-recognition 16.0.1 (Latin, bundled), language-id 17.0.6, urządzenie,
+API, build ID, commit. Wersja aplikacji: nie dotyczy (APK testowe biblioteki),
+jawnie oznaczone w raporcie.
+
+**Źródło tekstu:** 80/80 przypadków przez właściwą ścieżkę (16 natywnych,
+64 bitmapowe). Przecieki: 0/80 przed i po.
+
+| Image smoke, nazwy (poprawne pokazane / 16) | przed (`9a1acf64`) | po (slice 8) | atrybucja błędów po |
+|---|---|---|---|
+| NATIVE_TEXT | 0 | 8 | 8 × PIPELINE |
+| RASTER_CLEAN | 0 | 12 | 1 × EXTRACTION, 3 × PIPELINE |
+| RASTER_LOW_CONTRAST | 0 | 13 | 2 × EXTRACTION, 1 × PIPELINE |
+| RASTER_ROTATED | 0 | 10 | 2 × EXTRACTION, 4 × PIPELINE |
+| RASTER_BLURRED | 0 | 16 | — |
+| razem | 0/80 | 59/80 | 5 EXTRACTION, 16 PIPELINE, 0 SELECTION |
+
+- „Przed” = ten sam harness i test na kodzie sprzed planu (worktree z
+  `9a1acf64`, adapter bez samodzielnych tytułów i bez `FolderDecisionPolicy`):
+  stara polityka `wystawca · typ` nie trafia w żadne oczekiwanie (40 ×
+  `WRONG_ISSUER`, 39 × `WRONG_TITLE`, 1 brak).
+- Linie odzyskane w całości: natywny 16/16, czysty raster 7/16, niski kontrast
+  4/16, obrót 9/16, rozmycie 0/16. Rozmycie daje mimo to 16/16 nazw: poprawna
+  nazwa oznacza, że tytuł albo wystawca wrócił, więc tracone są inne linie.
+  Kompletność linii jest więc ostrą miarą ekstrakcji, nie nazwy.
+- **Wszystkie 21 błędów po to jeden wzorzec: szablon BANK dostaje wystawcę
+  zamiast tytułu.** Faktury są poprawne w każdym renderingu i języku.
+  Diagnoza (jednorazowy test, niecommitowany): bez segmentów strukturalnych
+  każdy przypadek BANK daje tytuł; Language ID nie ma wpływu. Mechanizm
+  `DocumentTitleCandidateExtractor.segmentBlock` blokuje tytuł, gdy jego blok
+  OCR należy do segmentu ADDRESS/PAYMENT/TABLE_LIKE:
+  1. natywny tekst PDF to jeden blok na stronę, więc linia numeru konta robi
+     z całej strony segment `PAYMENT` i tytuł dostaje `PAYMENT_TERMS` (8/8
+     języków) — dotyczy każdego PDF z warstwą tekstu i wskazówką płatności;
+  2. w rastrze segmenter łączy kolejne nieprzypisane bloki (tytuł, osoba,
+     adres) w jeden segment `ADDRESS`, więc tytuł dostaje `ADDRESS_LIKE`
+     (w czystym rastrze PL/DE/ES/PT; zależnie od podziału ML Kit na bloki). Rozmycie scala
+     bloki inaczej i segmentu adresu nie ma.
+  Harness JVM tego nie widział: czyta czysty tekst bez segmentów. To zmiana
+  reguły nazw, a nie odczytu obrazu — osobny slice do zatwierdzenia.
+- **Foldery (pusta biblioteka, oczekiwana propozycja kategorii):** 35/80 przed
+  i po, obraz = czysty tekst w 80/80 (0 EXTRACTION, 0 PIPELINE). 45 × SELECTION:
+  czysty tekst 9 z 16 szablonów nie osiąga pewności HIGH wymaganej dla nowego
+  folderu (m.in. oba szablony ES i PT). To właściwość syntetycznych tekstów i
+  progu, nie obrazu; oczekiwanie ustalone przed uruchomieniem zostaje.
+- Uboczne: ML Kit Language ID rozpoznaje krótkie teksty ES jako `gl`, a PT
+  nie rozpoznaje wcale; w tym zestawie bez wpływu na decyzje.
+
+**Raport końcowy przed/po** („przed” = baseline slice'u 1 na kodzie sprzed
+planu; zestawy tekstowe liczone od slice'u 4d z poprawioną linią daty
+DE/FR/IT/NL, więc część różnicy to korekta pomiaru, nie kodu):
+
+| Zestaw | poprawne pokazane | precision | coverage | przecieki |
+|---|---|---|---|---|
+| contract | 7 → 68 | 12,07% → 100% | 72,50% → 85,00% | 8 → 0 |
+| tuning | 5 → 11 | 33,33% → 100% | 62,50% → 45,83% | 0 → 0 |
+| holdout (od slice'u 3 regresja, nie walidacja) | 0 → 20 | 0% → 100% | 91,67% → 83,33% | 8 → 0 |
+| image smoke | 0 → 59 (z 80) | 0% → 73,75% | 98,75% → 100% | 0 → 0 |
+| foldery contract | 30/56 (16 nieocenionych) → 72/72 | 53,57% → 100% | 100% → 100% | — |
+
+- Stabilność nazw (NFD, odstępy, stopka) 100%, permutacje folderów 100%.
+- Spadek coverage tuning i holdout po slice'ie 4d wynika z usunięcia
+  fałszywego sygnału „data faktury”, nie z ukrywania sugestii; liczba
+  poprawnych sugestii wzrosła w każdym zestawie.
+- Wyniki syntetyczne nie są deklaracją skuteczności na rzeczywistych
+  dokumentach. **Smoke na dokumentach Rafaela nie został wykonany** (opcjonalny,
+  zależy od Rafaela); QA PostScan/Detail na urządzeniu też nie.
+
+Follow-upy: (1) blokada tytułu przez segmenty (powyżej) — osobny slice,
+obszar chroniony (reguły nazw); (2) sprzątanie reguł i liczników pamięci przy
+usuwaniu folderu; (3) kalibracja `ConfidenceScorer`; (4) nowe rodziny holdout;
+(5) Language ID dla ES/PT.
 
 ## Slice 4d — niezależna kwalifikacja konkretnego tytułu
 

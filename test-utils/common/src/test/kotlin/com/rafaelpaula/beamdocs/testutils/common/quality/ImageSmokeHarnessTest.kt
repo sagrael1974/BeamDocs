@@ -1,0 +1,118 @@
+package com.rafaelpaula.beamdocs.testutils.common.quality
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ImageSmokeHarnessTest {
+
+    @Test
+    fun `two contract templates per language, each in every rendering`() {
+        val templates = ImageSmokeCorpus.templates
+        assertEquals(QualityLanguage.entries.size * 2, templates.size)
+        QualityLanguage.entries.forEach { language ->
+            assertEquals(2, templates.count { it.fixture.language == language })
+        }
+        assertTrue(templates.all { it.fixture.split == QualitySplit.CONTRACT })
+        assertEquals(templates.size, templates.map { it.seed }.toSet().size)
+        assertEquals(templates.size * ImageSmokeRendering.entries.size, ImageSmokeCorpus.cases.size)
+        assertEquals(emptyList<String>(), QualityCorpusGuards.duplicateIds(ImageSmokeCorpus.cases.map { it.id }))
+        assertEquals(
+            emptyList<String>(),
+            QualityCorpusGuards.declarationViolations(ImageSmokeCorpus.cases.map { it.nameFixture })
+        )
+    }
+
+    @Test
+    fun `an image case keeps the contract expectation under its own split`() {
+        val case = ImageSmokeCorpus.cases.first { it.rendering == ImageSmokeRendering.RASTER_BLURRED }
+
+        assertEquals(QualitySplit.IMAGE_SMOKE, case.nameFixture.split)
+        assertEquals(case.template.fixture.expectedName, case.nameFixture.expectedName)
+        assertEquals(case.template.fixture.id, case.nameFixture.variantOf)
+        assertEquals(ExpectedFolder.ProposedCategory(case.template.categoryKey), case.folderFixture.expected)
+    }
+
+    @Test
+    fun `text from the other path never verifies the source`() {
+        val native = ImageSmokeRendering.NATIVE_TEXT
+        val raster = ImageSmokeRendering.RASTER_CLEAN
+
+        assertTrue(ImageSmokeEvaluation.sourceVerified(native, ImageSmokeEvaluation.NATIVE_SOURCE, 0))
+        assertFalse(ImageSmokeEvaluation.sourceVerified(native, ImageSmokeEvaluation.NATIVE_SOURCE, 1))
+        assertFalse(ImageSmokeEvaluation.sourceVerified(native, ImageSmokeEvaluation.BITMAP_SOURCE, 1))
+        assertTrue(ImageSmokeEvaluation.sourceVerified(raster, ImageSmokeEvaluation.BITMAP_SOURCE, 1))
+        assertFalse(ImageSmokeEvaluation.sourceVerified(raster, ImageSmokeEvaluation.BITMAP_SOURCE, 0))
+        assertFalse(ImageSmokeEvaluation.sourceVerified(raster, ImageSmokeEvaluation.NATIVE_SOURCE, 0))
+        assertFalse(ImageSmokeEvaluation.sourceVerified(raster, "MIXED", 1))
+        assertFalse(ImageSmokeEvaluation.sourceVerified(raster, ImageSmokeEvaluation.NO_SOURCE, 0))
+    }
+
+    @Test
+    fun `a wrong clean-text decision is a selection error, not an image error`() {
+        val correct = QualityResult.CORRECT
+        val wrong = QualityResult.WRONG_ISSUER
+
+        assertEquals(ImageSmokeAttribution.CORRECT, ImageSmokeEvaluation.attribute(wrong, correct, false))
+        assertEquals(ImageSmokeAttribution.SELECTION, ImageSmokeEvaluation.attribute(wrong, wrong, false))
+        assertEquals(ImageSmokeAttribution.EXTRACTION, ImageSmokeEvaluation.attribute(correct, wrong, false))
+        assertEquals(ImageSmokeAttribution.PIPELINE, ImageSmokeEvaluation.attribute(correct, wrong, true))
+    }
+
+    @Test
+    fun `lines are recovered by match key and a lost line is counted`() {
+        val fixture = invoiceCase(ImageSmokeRendering.RASTER_CLEAN).nameFixture
+        val lines = fixture.text.lines()
+        val reflowed = lines.joinToString("  \r\n").uppercase()
+
+        assertEquals(lines.size, ImageSmokeEvaluation.linesTotal(fixture))
+        assertEquals(lines.size, ImageSmokeEvaluation.linesRecovered(fixture, reflowed))
+        assertEquals(lines.size - 1, ImageSmokeEvaluation.linesRecovered(fixture, lines.drop(1).joinToString("\n")))
+    }
+
+    @Test
+    fun `an extraction loss is attributed and the report holds codes only`() {
+        val case = invoiceCase(ImageSmokeRendering.RASTER_LOW_CONTRAST)
+        val fixture = case.nameFixture
+        val issuer = requireNotNull(fixture.issuer)
+        val row = ImageSmokeEvaluation.evaluate(
+            case = case,
+            source = ImageSmokeEvaluation.BITMAP_SOURCE,
+            recognitions = 1,
+            extractedText = fixture.text.lines().drop(1).joinToString("\n"),
+            textName = NameObservation.Shown(issuer),
+            imageName = NameObservation.Abstained,
+            textFolder = FolderObservation.Proposed(case.template.categoryKey),
+            imageFolder = FolderObservation.None,
+            millis = 812
+        )
+
+        assertTrue(row.sourceVerified)
+        assertEquals(ImageSmokeAttribution.EXTRACTION, row.nameAttribution)
+        assertEquals(ImageSmokeAttribution.EXTRACTION, row.folderAttribution)
+        assertEquals(QualityResult.MISSED_SUGGESTION, row.imageName.result)
+
+        val report = ImageSmokeReport(
+            manifest = listOf("device" to "Nothing A065", "font" to "Roboto-Regular.ttf", "commit" to ""),
+            rows = listOf(row)
+        ).render()
+
+        assertEquals(
+            emptyList<String>(),
+            QualityCorpusGuards.reportViolations(report, listOf(fixture), listOf(case.folderFixture))
+        )
+        assertTrue(report.contains("manifest device=nothing_a065"))
+        assertTrue(report.contains("manifest font=roboto_regular_ttf"))
+        assertTrue(report.contains("manifest commit=${ImageSmokeReport.UNAVAILABLE}"))
+        assertTrue(report.contains("name_attribution=EXTRACTION"))
+        assertFalse(row.toString().contains(issuer))
+    }
+
+    private fun invoiceCase(rendering: ImageSmokeRendering): ImageSmokeCase =
+        ImageSmokeCorpus.cases.first {
+            it.template.fixture.language == QualityLanguage.PL &&
+                it.template.fixture.scenario == QualityScenario.INVOICE &&
+                it.rendering == rendering
+        }
+}

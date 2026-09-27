@@ -5,6 +5,12 @@ plugins {
 
 android {
     namespace = "com.rafaelpaula.beamdocs.data.ocr"
+
+    defaultConfig {
+        // Recorded in the image smoke manifest (OcrImageQualitySmokeInstrumentedTest).
+        testInstrumentationRunnerArguments["mlkitTextRecognition"] = libs.versions.mlkitTextRecognition.get()
+        testInstrumentationRunnerArguments["mlkitLanguageId"] = libs.versions.mlkitLanguageId.get()
+    }
 }
 
 dependencies {
@@ -29,5 +35,7 @@ dependencies {
     testImplementation(libs.coroutines.test)
 
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(project(":domain:folders"))
+    androidTestImplementation(project(":test-utils:common"))
     androidTestImplementation(libs.androidx.test.runner)
 }
