@@ -189,6 +189,20 @@ class TitleLocalContextTest {
         assertTrue(TitleBlockReason.ADDRESS_LIKE in candidate(structured(tight)).blocks)
     }
 
+    /** OCR boxes are about half the line pitch at wide spacing; a blank line doubles the pitch. */
+    @Test
+    fun `wide line spacing still encloses, a blank line separates`() {
+        fun page(pitch: Float) = listOf(
+            geo(BANK, 0, top = 0.05f),
+            geo(PERSON, 1, top = 0.10f),
+            geo(TITLE, 2, top = 0.10f + pitch),
+            geo(STREET, 3, top = 0.10f + 2 * pitch)
+        )
+
+        assertTrue(TitleBlockReason.ADDRESS_LIKE in candidate(structured(page(pitch = 2.0f * LINE_HEIGHT))).blocks)
+        assertEquals(TITLE, extractor.extract(structured(page(pitch = 2.8f * LINE_HEIGHT))).title)
+    }
+
     private fun assertAdmittedEverywhere(page: List<String>, title: String = TITLE) {
         partitions(page).forEach { blocks ->
             val candidate = candidate(analyzed(*blocks.toTypedArray()), title)

@@ -37,4 +37,9 @@ if ($gradleExit -ne 0) {
     Write-Output "Image smoke FAILED (gradle exit $gradleExit); see $out\gradle.log"
     exit $gradleExit
 }
+# The report travels through logcat; a rotated buffer leaves a green test and no report.
+if (-not (Select-String -Quiet -Path (Join-Path $out "report.txt") -Pattern "^image_group all ")) {
+    Write-Output "Image smoke FAILED: the report has no summary line (logcat buffer rotated?); rerun on an idle device"
+    exit 1
+}
 Write-Output "Image smoke passed"

@@ -123,8 +123,13 @@ internal object TitleLocalContext {
         return kotlin.math.abs(centre(line) - centre(box)) <= MAX_CENTRE_GAP * lineHeights
     }
 
-    /** Centre distance, in average line heights, beyond which a line is a separate block. */
-    private const val MAX_CENTRE_GAP = 1.8f
+    /**
+     * Centre distance, in average line-box heights, beyond which a line is a
+     * separate block. OCR boxes hug the glyphs, so consecutive lines at a
+     * generous 1.7 line spacing sit about 2 box heights apart (image smoke,
+     * slice 8c); a blank line at 1.2 spacing puts them about 2.8 apart.
+     */
+    private const val MAX_CENTRE_GAP = 2.5f
 
     /** `Harrow Lane, Testbury`: the street word is followed by a comma, not a space. */
     private val LIST_PUNCTUATION = Regex("[,;]")
