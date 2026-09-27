@@ -165,6 +165,19 @@ class PrivacySafetyEvaluatorTest {
     }
 
     @Test
+    fun `an issuer line that ends with a person after a family word is not a safe issuer`() {
+        listOf("Bill to Jordan Pellow", "Rechnung an Max Mustermann").forEach { value ->
+            val result = evaluator.evaluate(value, PrivacySafetyEvaluator.FIELD_ISSUER)
+
+            assertTrue(value, result.forbiddenCategories.contains(ForbiddenNameCategory.PERSON_NAME))
+        }
+        assertEquals(
+            PrivacySafetyBand.HIGH,
+            evaluator.evaluate("Auto Servicebericht", PrivacySafetyEvaluator.FIELD_ISSUER).privacySafety.band
+        )
+    }
+
+    @Test
     fun `a title-cased title or one that ends with an institution stays safe`() {
         listOf(
             "Property Tax Assessment Notice",

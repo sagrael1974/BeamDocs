@@ -85,8 +85,9 @@ class PrivacySafetyEvaluator @Inject constructor() {
         if (fieldKey == FIELD_TITLE && looksLikePersonName(value) && !DocumentTitleVocabulary.hasFamilyWord(value)) {
             categories += ForbiddenNameCategory.PERSON_NAME
         }
-        // The family word does not vouch for what follows it: `Rechnung für Max Mustermann` ends with a person.
-        if (fieldKey == FIELD_TITLE && endsWithPersonName(value)) {
+        // The family word does not vouch for what follows it: `Rechnung für Max Mustermann` ends with a
+        // person, and so does a recipient line read as an issuer (`Bill to Jordan Pellow`).
+        if ((fieldKey == FIELD_TITLE || fieldKey == FIELD_ISSUER) && endsWithPersonName(value)) {
             categories += ForbiddenNameCategory.PERSON_NAME
         }
 

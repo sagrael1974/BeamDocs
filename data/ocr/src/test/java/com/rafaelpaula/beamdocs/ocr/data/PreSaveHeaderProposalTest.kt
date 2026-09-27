@@ -94,6 +94,15 @@ class PreSaveHeaderProposalTest {
     }
 
     @Test
+    fun `a recipient line read as the issuer does not name the header`() {
+        val result = header("en", "VAT Invoice", "Bill to: Jordan Pellow", "Invoice date: 2026-03-14")
+        val name = result.safeSuggestedName.orEmpty()
+
+        assertFalse(name, name.contains("Pellow"))
+        assertEquals(DocumentType.INVOICE.categoryKey, result.safeProposedFolderName)
+    }
+
+    @Test
     fun `a title longer than the old header limit is never shown past the shared length limit`() {
         val title = "Account statement for the joint household savings and everyday current accounts"
         assertTrue(title.length > 72)
