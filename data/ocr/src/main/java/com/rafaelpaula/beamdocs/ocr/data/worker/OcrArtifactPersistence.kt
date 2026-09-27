@@ -45,8 +45,9 @@ class OcrArtifactPersistence @Inject constructor(
                 analysis.recognitionStrength != SuggestionStrength.LOW
         }
         val hasUserFacingSuggestion = userFacingType != null
-        // Slice 4d: a qualified concrete title is kept without a type. It carries no category,
-        // issuer, confidence or fingerprint, so folders and learning see nothing new.
+        // Slice 4d / pre-save S2: a qualified title or anchored issuer name is kept without a type.
+        // It carries no category, stored issuer, confidence or fingerprint, so folders and learning
+        // see nothing new.
         val keepsStandaloneTitle = !hasUserFacingSuggestion &&
             StandaloneTitleSuggestion.qualifies(analysis.nameDecision)
         val storedName = analysis.suggestedName.takeIf { hasUserFacingSuggestion || keepsStandaloneTitle }

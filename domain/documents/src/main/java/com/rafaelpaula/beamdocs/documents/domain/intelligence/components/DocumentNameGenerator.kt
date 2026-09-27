@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceComponent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
+import com.rafaelpaula.beamdocs.documents.domain.naming.StandaloneTitleSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
 import java.text.Normalizer
@@ -44,11 +45,24 @@ class DocumentNameGenerator @Inject constructor(
     ): DocumentNameDecision {
         val trustedContext = RecognitionThresholds.isVisible(confidence.overall)
         val privacyContext = NamingPrivacyContext.of(type, entities.contentSensitivity)
-        val issuerCandidate = entities.issuer
+        // A document without type evidence carries its issuer apart (pre-save S2), so it never
+        // counted towards the type confidence; it faces the same privacy and confidence rules.
+        val issuerConfidence = if (entities.issuer != null) {
+            entities.issuerConfidence
+        } else {
+            entities.standaloneIssuerConfidence
+        }
+        val issuerCandidate = (entities.issuer ?: entities.standaloneIssuer)
             ?.let { sanitizeIssuer(it) }
             ?.takeIf { it.isNotBlank() }
             ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_ISSUER) }
-            ?.copy(semanticConfidence = entities.issuerConfidence ?: UNSCORED)
+            ?.copy(semanticConfidence = issuerConfidence ?: UNSCORED)
+        // Without a trusted type, only an issuer whose own anchor confirms the role may name an
+        // OTHER document; the decision stays review-only (StandaloneTitleSuggestion).
+        val issuerContext = trustedContext || (
+            type == DocumentType.OTHER &&
+                StandaloneTitleSuggestion.confirmsIssuerRole(issuerCandidate?.semanticConfidence)
+            )
         val issuer = issuerCandidate
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
             ?.takeIf { it.isConfidentIssuer() }
@@ -89,7 +103,7 @@ class DocumentNameGenerator @Inject constructor(
 
         val choice = DocumentNamingPolicy.choose(
             concreteTitle = concreteTitle,
-            issuer = issuer?.takeIf { trustedContext },
+            issuer = issuer?.takeIf { issuerContext },
             genericTypeLabel = genericTypeLabel
         )
         val nameWithNumber = choice?.let { chosen ->
@@ -123,7 +137,12 @@ class DocumentNameGenerator @Inject constructor(
                 ?: finalNamePrivacy.copy(band = PrivacySafetyBand.LOW, value = 0f),
             semanticConfidence = semanticConfidence(confidence),
             suppression = suppression,
-            basis = choice?.basis ?: SuggestedNameBasis.NONE
+            basis = choice?.basis ?: SuggestedNameBasis.NONE,
+            sourceConfidence = when (choice?.basis) {
+                SuggestedNameBasis.CONCRETE_TITLE -> documentTitleCandidate?.semanticConfidence
+                SuggestedNameBasis.ISSUER -> issuerCandidate?.semanticConfidence
+                else -> null
+            }
         )
         shadowStatsRecorder.recordDecision(decision)
         return decision

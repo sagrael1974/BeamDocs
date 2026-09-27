@@ -19,6 +19,13 @@ data class DocumentEntities(
      * unscored title is never rendered: returning text alone earns no trust.
      */
     val documentTitleConfidence: SemanticConfidenceScore? = null,
+    /**
+     * An issuer found for a document without type evidence (pre-save slice S2), kept apart from
+     * [issuer] so it never feeds the type confidence, folders, learning or the stored issuer. Only
+     * the name policy reads it, and only when its own anchor confirms the issuer role.
+     */
+    val standaloneIssuer: String? = null,
+    val standaloneIssuerConfidence: SemanticConfidenceScore? = null,
     val date: String? = null,      // ISO format: yyyy-MM-dd
     val amount: String? = null,    // Formatted string (e.g. "245.20 EUR")
     val documentNumber: String? = null,

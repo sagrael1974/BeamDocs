@@ -744,13 +744,19 @@ accept memory works as for any name. It unlocks no folder proposal, category or
 learning, because it carries no type, issuer or confidence. Qualification lives
 in `StandaloneTitleSuggestion` and needs every one of: OCR `DONE`, a non-blank
 name, stored origin `CONCRETE_TITLE`, no analysis type and a HIGH privacy band.
+**Extended by pre-save S2 (2026-09-27, Rafael):** the stored origin may also be
+`ISSUER` when the issuer's own anchor confirmed its role (Project Memory owns
+the rule); it behaves exactly like the stand-alone title above. The PostScan
+pre-save header offers the same qualified name for a header without a type, as
+a card for manual acceptance: no auto-fill, no folder proposal, no category.
 
 Pre-save header suggestions use only privacy-safe templates. High-confidence
 results may auto-fill untouched fields; medium/low confidence results are cards
 only. Allowlisted generic header labels such as `Skierowanie`, `Referral` or
 `Uberweisung` may appear in the suggested name with a safe date, while names,
-addresses, access codes, barcodes, identifiers, issuer strings and medical
-details stay out of PostScan names.
+addresses, access codes, barcodes, identifiers and medical details stay out of
+PostScan names. An issuer reaches a PostScan name only through the shared
+Smart Naming decision (Project Memory), never as a raw header string.
 
 Receipt suggestions must use document structure, not only issuer extraction.
 When OCR contains explicit fiscal receipt context such as `PARAGON FISKALNY`,
