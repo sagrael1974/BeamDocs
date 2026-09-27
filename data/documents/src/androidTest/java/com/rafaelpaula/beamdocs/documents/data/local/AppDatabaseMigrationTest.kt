@@ -764,6 +764,34 @@ class AppDatabaseMigrationTest {
         assertFalse(indexes.contains("index_legacy_artifact_delete_intents_createdAt"))
     }
 
+    @Test
+    fun migrate31To32LeavesTheOriginOfExistingSuggestionsUnknown() {
+        helper.createDatabase(TEST_DB, 31).apply {
+            insertReminderMigrationDocument(id = 1, fileName = "Scan.pdf")
+            // A name without a type, as an older build might have stored it.
+            execSQL(
+                "UPDATE documents SET ocrStatus = 'DONE', suggestedName = 'Umowa najmu', " +
+                    "namingFinalPrivacyBand = 'HIGH' WHERE id = 1"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            32,
+            true,
+            AppDatabase.MIGRATION_31_32
+        )
+
+        assertTableHasColumn(db, "documents", "suggestedNameBasis")
+        // An unknown origin never qualifies as a stand-alone title suggestion.
+        db.query("SELECT suggestedName, suggestedNameBasis FROM documents WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Umowa najmu", cursor.getString(0))
+            assertTrue(cursor.isNull(1))
+        }
+    }
+
     private fun SupportSQLiteDatabase.insertVersion27Reminder(
         reminderId: String,
         documentId: Long,

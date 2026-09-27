@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
@@ -1800,7 +1801,8 @@ private class FakeDocumentsRepository(
         analysisConfidence: Float?,
         analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int
+        namingSuppressedFieldCount: Int,
+        suggestedNameBasis: SuggestedNameBasis?
     ) = Unit
 
     override suspend fun updateOcrSuccessWithArtifact(
@@ -1815,6 +1817,7 @@ private class FakeDocumentsRepository(
         analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int,
+        suggestedNameBasis: SuggestedNameBasis?,
         artifact: OcrArtifactWrite,
         derivedCache: OcrDerivedCacheWrite?
     ) = Unit

@@ -52,7 +52,7 @@ class DocumentCandidateExtractor @Inject constructor(
                 score = if (selected) classification.score else score,
                 confidence = if (selected) classification.confidence else alternateConfidence(score, classification.score),
                 entities = if (type == DocumentType.OTHER && evidence.isEmpty()) {
-                    DocumentEntities()
+                    entityExtractor.extractTitleOnly(text)
                 } else {
                     entityExtractor.extract(text, type, detectedLanguage)
                 },

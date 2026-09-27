@@ -93,6 +93,24 @@ class CorrectionMemoryRepositoryImplTest {
     }
 
     @Test
+    fun `accepting a stand-alone title records no title or folder learning`() = runTest {
+        // A stand-alone title has no type, issuer or confidence (slice 4d).
+        repository.recordTitleCorrection(null, null, "Świadectwo pracy", null)
+        repository.recordFolderCorrection(null, null, 1L, null)
+
+        verify(dao, never()).incrementPreference(any(), any(), any(), any(), any())
+        verify(dao, never()).incrementRule(
+            ruleId = any(),
+            analysisType = any(),
+            issuerKey = any(),
+            titleKey = any(),
+            targetKind = any(),
+            targetKey = any(),
+            now = any()
+        )
+    }
+
+    @Test
     fun `recordFolderCorrection skips low confidence unknown type missing folder and missing issuer`() = runTest {
         repository.recordFolderCorrection("invoice", "ACME", 1L, 0.39f)
         repository.recordFolderCorrection("other", "ACME", 1L, 0.9f)

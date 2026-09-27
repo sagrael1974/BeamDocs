@@ -14,7 +14,8 @@ Quality Pass).
 | 1 — zestawy kontraktowe i raportowanie | ✅ harness w `:test-utils:common` (`quality/`): 96 przypadków contract (12 × 8 języków), 3 rodziny tuning i 3 holdout na język, 288 wariantów niezmienniczości, 72 przypadki folderów (7 rodzajów bibliotek × 8 języków); raporty `NameQualityReportTest` (`:domain:documents`) i `FolderQualityReportTest` (`:domain:folders`); gate kotlin zielony. Wyniki: §Baseline slice'u 1. Bez zmian w kodzie produkcyjnym |
 | 2 — nowa polityka nazw i ogólne nagłówki z numerem | ✅ `DocumentNamingPolicy.choose` (tytuł → wystawca → typ → brak), `GenericDocumentHeaderGrammar`, `suggestedName` = null zamiast `Scan`, `SuggestedNameBasis`, poprawione `keptFields`; manifest `:app` zaktualizowany do nowej polityki; ratchet poprawnych sugestii contract ≥ 21. Wyniki: §Wyniki slice'u 2 |
 | 3 — centralna ochrona i ekstrakcja tytułów | ✅ 3a: tabela prywatności w `DocumentNameGenerator` (`NamingPrivacyContext`, `NamingSensitivityEvidence`, `MedicalNeutralTitles`), ochrona nazw osób dla tytułów, wyświetlanie NFC; 3b: `DocumentTitleCandidateExtractor` + `OcrTextLine.bounds`; 3c: ekstraktor jako fallback za stałymi tytułami, etykiety polis w gramatyce nagłówków, manifest `:app` (12 wierszy), zero przecieków i ratchet ≥ 53. Wyniki: §Wyniki slice'u 3 |
-| 4 — pewność pól i rozstrzyganie kandydatów | otwarty |
+| 4 — pewność pól i rozstrzyganie kandydatów | ✅ 4a: osoba vs. instytucja po całych słowach (8 języków); 4b: ranking tytułów (0,75 / przewaga 0,10), pewność tytułu w `DocumentEntities` do generatora, blokada `READER_ADDRESS`; 4c: własna pewność wystawcy (0,65) dla obu ekstraktorów, nagłówki paragonów i numery stron nie są wystawcą; etykiety typów z diakrytyką PL/FR; ratchet ≥ 58. Wyniki: §Wyniki slice'u 4 |
+| 4d — niezależna kwalifikacja konkretnego tytułu | ✅ zakres zatwierdzony 2026-09-26 (Rafael); krok 0 poprawka harnessu, 1 tytuł przy `OTHER` (tylko w nagłówku), 3 zapis z kolumną `suggestedNameBasis` (migracja 31→32), 5 wspólna polityka UI i bramka Detail (MEDIUM, tylko ręcznie), 6 harness; ratchet ≥ 68. §Slice 4d |
 | 5 — jedna decyzja folderu i osiem języków | otwarty; zakres kategorii rozstrzygnięty (§Decyzje, pkt 1) |
 | 6 — pamięć korekt bez maskowania konfliktów | otwarty |
 | 7 — integracja i zgodność z zapisem | otwarty |
@@ -612,6 +613,9 @@ zmienione; holdoutu nie oglądano przed implementacją.
 - Znane: etykiety `DocumentTypeNames` są bez diakrytyki (np. PL „Oplaty
   mieszkaniowe”, FR „Impot”), a harness oczekuje form z diakrytyką. Zmiana
   etykiet jest widoczna dla użytkownika i nie weszła do slice'u 2.
+  Rozstrzygnięte 2026-09-26 (decyzja Rafaela, przed slice'em 4): PL „Opłaty
+  mieszkaniowe”, FR „Impôt”, „Médical”; test `DocumentTypeNamesTest`. Holdout
+  18 → 19 poprawnych, contract bez zmian.
 
 Zmiana kontraktu kodu: `DocumentNameDecision.suggestedName` i
 `DocumentAnalysisResult.suggestedName` są `String?`; `null` = brak sugestii
@@ -665,6 +669,131 @@ sprawdzana na `FIELD_TITLE` i `FIELD_ISSUER`). Tytuł jest wyświetlany w formie
 NFC z zachowaniem akcentów i apostrofów (`NamingTextKeys.display`) zamiast
 `sanitize`. Rankingu konkurujących tytułów nie ma: dwa różne dopuszczone
 tytuły dają brak tytułu (slice 4).
+
+## Wyniki slice'u 4 (2026-09-26)
+
+Polecenie jak w §Baseline slice'u 1. Oczekiwania harnessu nie zmienione.
+
+| Zestaw | poprawne pokazane | precision | coverage | abstention | przecieki |
+|---|---|---|---|---|---|
+| contract (po slice 3 → po slice 4) | 53 → 58 | 91,38% → 100,00% | 72,50% → 72,50% | 39,58% → 39,58% | 0 → 0 |
+| tuning | 15 → 15 | 100,00% → 100,00% | 62,50% → 62,50% | — | 0 → 0 |
+| holdout (regresja, nie walidacja) | 18 → 19 | 81,82% → 86,36% | 91,67% → 91,67% | — | 0 → 0 |
+
+- Wyniki 144 przypadków: CORRECT 102 → 108, WRONG_ISSUER 4 → 0,
+  WRONG_TYPE 5 → 3, MISSED_SUGGESTION 33 → 33. Stabilność: NFD, odstępy i
+  stopka 100%.
+- **4a — osoba vs. instytucja.** `PrivacySafetyEvaluator` dopasowywał
+  znaczniki instytucji jako podciągi, więc „Agata”, „Barbara”, „Magdalena”
+  znosiły ochronę nazw osób (`ag`, `bar`, `sp`). Teraz całe słowa albo końcówki
+  niemieckich złożeń (`…verwaltung`, `…amt`), z urzędami i firmami w 8
+  językach. Wystawca ze słowem rodziny tytułów to błędnie odczytany nagłówek,
+  nie osoba. Efekt: 4 pisma urzędowe DE/FR/IT/NL dostają wystawcę.
+- **4b — ranking tytułów.** Składniki (kotwica, forma, układ, kontekst) na
+  wspólnej skali `semanticConfidence`; dopuszczenie 0,75, przewaga 0,10,
+  scalenie kluczy przed oceną, remis → brak tytułu. Przy średniej z pięciu
+  składników przewaga 0,10 wymaga wyraźnej różnicy (ramka nagłówka kontra
+  długa lub sklejona linia niżej), więc ranking rozstrzyga ostrożnie. Linia
+  zwracająca się do czytelnika („Przegladaj swoje polisy…”) jest blokowana
+  (`READER_ADDRESS`) — wyszła na rzeczywistym fixture `pl_interrisk`, gdy
+  ranking zastąpił regułę „≥ 2 kandydatów → brak”. Wynik harnessu bez zmian:
+  zestaw nie ma konkurujących tytułów.
+- **4c — pewność wystawcy.** Jedna funkcja `issuerConfidence` dla obu
+  ekstraktorów; stary ekstraktor nie dostaje już wysokiej pewności za sam
+  tekst. Znane nadpisania (`KnownIssuerOverrides`) mają stałą wysoką pewność.
+  Nagłówek paragonu (`KASSENBON`, `SCONTRINO`…) i licznik stron („Seite 1 von
+  1”) nie są wystawcą — to drugie usunęło 5 niestabilnych par stopki.
+- Nie zmieniono: klasyfikatora, `OcrQualityScorer`, `ConfidenceScorer`
+  (wystawca nadal podnosi ogólną pewność o stałe 0,8 × 0,25 — zmiana
+  przesunęłaby próg widoczności dla wszystkich sugestii, więc zostaje do
+  decyzji przy slice'ie 7), zapisywanego `entities.issuer`.
+- Pozostałe błędy: 33 MISSED to dokumenty, które klasyfikator ocenia jako
+  `OTHER` z pewnością 0,05 — encje są wtedy puste, a próg widoczności ukrywa
+  także jednoznaczny tytuł („Świadectwo pracy”, „Rozliczenie mediów”).
+  Poprawa wymaga decyzji produktowej (sugestia nazwy niezależna od typu) albo
+  zmiany klasyfikatora; oba poza zakresem slice'u 4. 3 WRONG_TYPE: wrażliwe
+  nagłówki medyczne holdoutu (DE jako faktura; ES/PT etykieta `Medico` bez
+  akcentu wobec `Médico` w harnessie).
+- Uzupełnienie 2026-09-26 (decyzja Rafaela): ES/PT `Médico` poprawione
+  (włoskie `Medico` bez akcentu). To były błędy pisowni etykiety, nie
+  klasyfikacji: holdout 19 → 21 poprawnych, WRONG_TYPE 3 → 1. Pozostały
+  przypadek (DE medyczny jako `INVOICE`) to wada harnessu: wspólna linia daty
+  paczek DE/FR/IT/NL brzmi „data faktury” (`Rechnungsdatum`, `Date de
+  facture`, `Data fattura`, `Factuurdatum`) i trafia do każdego fixture'a,
+  także medycznego i urzędowego; to jedyny sygnał typu obok nazwy kliniki.
+- Follow-up poza zakresem planu (decyzja Rafaela): `ConfidenceScorer` daje
+  wystawcy stałą ocenę 0,8 (wkład 0,8 × 0,25 = 0,20 do sumy ważonej przed
+  ograniczeniami). Ogólna pewność zasila też foldery i inne decyzje, więc jej
+  przebudowa to osobne zadanie kalibracyjne z porównaniem wszystkich zależnych
+  decyzji. Polityka nazw korzysta z osobnej oceny wystawcy (4c).
+
+## Slice 4d — niezależna kwalifikacja konkretnego tytułu
+
+Zatwierdzony 2026-09-26 (Rafael, „tak”), wykonywany przed slice'em 7.
+Dokument oceniony jako `OTHER` może dostać sugestię konkretnego tytułu, jeśli
+tytuł sam przejdzie próg 0,75, przewagę 0,10 i centralną politykę
+prywatności. Typ pozostaje `OTHER` z tą samą pewnością; pewny tytuł nie
+odblokowuje folderu, uczenia kategorii ani automatycznego zastosowania nazwy.
+Nie obiecujemy odzyskania wszystkich brakujących sugestii.
+
+| # | Miejsce | Zmiana |
+|---|---|---|
+| 0 | harness, paczki DE/FR/IT/NL | neutralna linia daty zamiast „data faktury”; oczekiwania bez zmian; nowy baseline |
+| 1 | `DocumentCandidateExtractor` | kandydaci tytułu także przy `OTHER` bez dowodów |
+| 2 | `DocumentNameGenerator` | bez zmian (próg, przewaga, prywatność) |
+| 3 | `OcrArtifactPersistence` | zapis nazwy opartej na pewnym tytule bez typu, kategorii i folderu |
+| 4 | podgląd nagłówka przed zapisem | bez zmian |
+| 5 | PostScan / Detail | nazwa bez typu ma zaufanie MEDIUM: widoczna, nigdy auto-wypełniana; test |
+| 6 | harness, definicja „pokazane” | odzwierciedla regułę z pkt 3 i 5 |
+
+Poza zakresem: foldery, uczenie kategorii, `ConfidenceScorer`, klasyfikator.
+
+**Krok 0 — wynik (nowy baseline).** Linia daty DE/FR/IT/NL brzmiała
+`Rechnungsdatum` / `Date de facture` / `Data fattura` / `Factuurdatum` w każdym
+fixture'ze (także medycznym, urzędowym, mieszkaniowym). Teraz
+`Ausstellungsdatum` / `Date d'émission` / `Data di emissione` /
+`Uitgiftedatum`, jak w EN/PL/ES/PT. Wynik: contract 58 → 47 poprawnych
+(precision 100%, coverage 72,50% → 58,75%), tuning 15 → 3, holdout 21 → 20;
+MISSED 33 → 58, WRONG_TYPE 1 → 0, przecieki 0, stabilność 100%. Ratchet
+obniżony do 47 jako skorygowany pomiar, nie regres kodu. **Korekta
+wcześniejszych wyników:** zysk slice'u 4a na 4 pismach urzędowych DE/FR/IT/NL
+wynikał z fałszywego sygnału faktury (pismo było widoczne jako `INVOICE`); po
+poprawce te pisma znów są `OTHER` bez sugestii. Reguła osoba/instytucja z 4a
+pozostaje poprawna, ale nie ona dała tamte nazwy.
+
+**Kroki 1–6 — wynik.**
+
+| Zestaw | po kroku 0 → po 4d | precision | coverage | przecieki |
+|---|---|---|---|---|
+| contract | 47 → 68 | 100% → 100% | 58,75% → 85,00% | 0 → 0 |
+| tuning | 3 → 11 | 100% → 100% | 12,50% → 45,83% | 0 → 0 |
+| holdout | 20 → 20 | 100% → 100% | 83,33% → 83,33% | 0 → 0 |
+
+- MISSED 58 → 29, stabilność 100%. Pozostałe braki wymagają typu: pisma
+  urzędowe (oczekiwany wystawca; przy `OTHER` wystawca nie jest liczony),
+  paragony ES/IT/PT/NL, ogólne nagłówki z numerem w tuningu i holdoucie.
+- Krok 1: przy `OTHER` bez dowodów tylko tytuł i wrażliwość treści;
+  samodzielny tytuł musi stać w pierwszych trzech liniach albo w ramce
+  nagłówka (`TitleAbstention.NOT_IN_HEADER`) — wyszło na negatywnym fixture
+  `fr_other_negative_noise_001` (notatka „Rappel banque ferme vendredi”).
+- Krok 3: tabela w pkt 3 była niepełna — samo „jest nazwa, brak typu” nie
+  dowodzi kwalifikacji (stare rekordy sprzed historii repo, przyszłe ścieżki
+  zapisu, pasmo HIGH także bez nazwy). Decyzja Rafaela: jawny znacznik
+  `documents.suggestedNameBasis` (migracja 31→32, NULL dla starych rekordów),
+  zapisywany wyłącznie przez zapis wyniku OCR; `updateSmartMetadata` czyści
+  go razem z nazwą, zmiana typu go nie rusza. Reguła w jednym miejscu:
+  `StandaloneTitleSuggestion` (`qualifies` przy zapisie, `isStoredOn` przy
+  odczycie: OCR `DONE`, niepusta nazwa, `CONCRETE_TITLE`, brak typu, HIGH).
+- Krok 5: PostScan i Detail przechodzą przez wspólną
+  `SmartSuggestionUiPolicy`; samodzielny tytuł dostaje pasmo prezentacji
+  MEDIUM tylko dla pola nazwy (`ReviewOnly`, nigdy `Applyable`), folder i
+  kategoria dalej używają pewności analizy. Bramka Detail pokazuje nazwę bez
+  podsumowania typu; `canAutoPrefill` i podpowiedź darmowa bez zmian.
+  Akceptacja nie uczy: pamięć korekt pomija zapis bez `analysisType`.
+- Krok 6: „pokazane” w harnessie = widoczna pewność albo, bez sugestii typu,
+  `StandaloneTitleSuggestion.qualifies` — ta sama reguła co zapis.
+- `AppDatabaseMigrationTest` (13 testów, w tym 31→32) zielony na A065.
+  Nie wykonano QA obrazowego PostScan/Detail (slice 8).
 
 ## Decyzje
 

@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.export
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
@@ -206,7 +207,8 @@ class SavePdfToDestinationUseCaseTest {
             analysisConfidence: Float?,
             analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int
+            namingSuppressedFieldCount: Int,
+            suggestedNameBasis: SuggestedNameBasis?
         ) = Unit
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
@@ -220,6 +222,7 @@ class SavePdfToDestinationUseCaseTest {
             analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
+            suggestedNameBasis: SuggestedNameBasis?,
             artifact: OcrArtifactWrite,
             derivedCache: OcrDerivedCacheWrite?
         ) = Unit

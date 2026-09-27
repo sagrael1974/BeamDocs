@@ -27,7 +27,7 @@ class NamingPrivacyTableTest {
     fun `medical document never renders its issuer`() {
         val decision = generator.decide(
             DocumentType.MEDICAL,
-            DocumentEntities(issuer = "Solvi Clinic", language = "en"),
+            DocumentEntities(issuer = "Solvi Clinic", issuerConfidence = CONFIDENT_ISSUER, language = "en"),
             trusted
         )
 
@@ -40,14 +40,14 @@ class NamingPrivacyTableTest {
     fun `medical document renders only a neutral title from the closed list`() {
         val neutral = generator.generate(
             DocumentType.MEDICAL,
-            DocumentEntities(issuer = "Solvi Clinic", documentTitle = "Skierowanie", language = "pl"),
+            DocumentEntities(issuer = "Solvi Clinic", issuerConfidence = CONFIDENT_ISSUER, documentTitle = "Skierowanie", documentTitleConfidence = CONFIDENT_TITLE, language = "pl"),
             trusted
         )
         val revealing = generator.decide(
             DocumentType.MEDICAL,
             DocumentEntities(
-                issuer = "Solvi Clinic",
-                documentTitle = "Hospital discharge summary oncology ward",
+                issuer = "Solvi Clinic", issuerConfidence = CONFIDENT_ISSUER,
+                documentTitle = "Hospital discharge summary oncology ward", documentTitleConfidence = CONFIDENT_TITLE,
                 language = "en"
             ),
             trusted
@@ -62,7 +62,7 @@ class NamingPrivacyTableTest {
     fun `a neutral label with a revealing extension is not neutral`() {
         val name = generator.generate(
             DocumentType.MEDICAL,
-            DocumentEntities(documentTitle = "Referral to oncology", language = "en"),
+            DocumentEntities(documentTitle = "Referral to oncology", documentTitleConfidence = CONFIDENT_TITLE, language = "en"),
             trusted
         )
 
@@ -74,8 +74,8 @@ class NamingPrivacyTableTest {
         val decision = generator.decide(
             DocumentType.INVOICE,
             DocumentEntities(
-                issuer = "Solvi Clinic",
-                documentTitle = "Hospital discharge summary",
+                issuer = "Solvi Clinic", issuerConfidence = CONFIDENT_ISSUER,
+                documentTitle = "Hospital discharge summary", documentTitleConfidence = CONFIDENT_TITLE,
                 language = "en",
                 contentSensitivity = NamingSensitivity.MEDICAL
             ),
@@ -91,8 +91,8 @@ class NamingPrivacyTableTest {
         val decision = generator.decide(
             DocumentType.OFFICIAL_LETTER,
             DocumentEntities(
-                issuer = "Passport Office",
-                documentTitle = "Passport renewal confirmation",
+                issuer = "Passport Office", issuerConfidence = CONFIDENT_ISSUER,
+                documentTitle = "Passport renewal confirmation", documentTitleConfidence = CONFIDENT_TITLE,
                 language = "en",
                 contentSensitivity = NamingSensitivity.IDENTITY
             ),
@@ -108,8 +108,8 @@ class NamingPrivacyTableTest {
         val decision = generator.decide(
             DocumentType.OTHER,
             DocumentEntities(
-                issuer = "Passport Office",
-                documentTitle = "Passport renewal confirmation",
+                issuer = "Passport Office", issuerConfidence = CONFIDENT_ISSUER,
+                documentTitle = "Passport renewal confirmation", documentTitleConfidence = CONFIDENT_TITLE,
                 contentSensitivity = NamingSensitivity.IDENTITY
             ),
             trusted
@@ -123,7 +123,7 @@ class NamingPrivacyTableTest {
     fun `a title shaped like a person name is refused and the issuer takes over`() {
         val name = generator.generate(
             DocumentType.CONTRACT,
-            DocumentEntities(issuer = "SOLVANE MEDIA", documentTitle = "Anna Testowska", language = "en"),
+            DocumentEntities(issuer = "SOLVANE MEDIA", issuerConfidence = CONFIDENT_ISSUER, documentTitle = "Anna Testowska", documentTitleConfidence = CONFIDENT_TITLE, language = "en"),
             trusted
         )
 
@@ -134,7 +134,7 @@ class NamingPrivacyTableTest {
     fun `a capitalized title with a family word is not a person`() {
         val name = generator.generate(
             DocumentType.CONTRACT,
-            DocumentEntities(documentTitle = "Allgemeine Geschäftsbedingungen", language = "de"),
+            DocumentEntities(documentTitle = "Allgemeine Geschäftsbedingungen", documentTitleConfidence = CONFIDENT_TITLE, language = "de"),
             trusted
         )
 
@@ -145,7 +145,7 @@ class NamingPrivacyTableTest {
     fun `a title keeps its accents and apostrophes`() {
         val name = generator.generate(
             DocumentType.CONTRACT,
-            DocumentEntities(documentTitle = "  Contrat d'assurance   habitation ", language = "fr"),
+            DocumentEntities(documentTitle = "  Contrat d'assurance   habitation ", documentTitleConfidence = CONFIDENT_TITLE, language = "fr"),
             trusted
         )
 
@@ -156,7 +156,7 @@ class NamingPrivacyTableTest {
     fun `ordinary document still renders a safe issuer`() {
         val name = generator.generate(
             DocumentType.INVOICE,
-            DocumentEntities(issuer = "KESTREL MEDIA", language = "en"),
+            DocumentEntities(issuer = "KESTREL MEDIA", issuerConfidence = CONFIDENT_ISSUER, language = "en"),
             trusted
         )
 

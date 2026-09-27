@@ -119,7 +119,8 @@ object AnalysisSummaryUi {
         hasAnalysisSummary: Boolean,
         suggestedName: String?,
         currentName: String,
-        hasCategoryLabel: Boolean
+        hasCategoryLabel: Boolean,
+        isStandaloneTitle: Boolean = false
     ): SmartSuggestionGate {
         val safeConfidence = confidence ?: 0f
         val ocrDone = ocrStatus == OcrStatus.DONE
@@ -130,8 +131,11 @@ object AnalysisSummaryUi {
             it.isNotBlank() && it != currentName
         } != null
 
+        // Slice 4d: a qualified title without a type is shown for review although there is no
+        // type summary. It opens nothing else: auto-prefill and the free hint still need analysis.
+        val standaloneName = ocrDone && isStandaloneTitle && hasActionableName
         return SmartSuggestionGate(
-            showSmartSuggestion = visibleAnalysis && (hasActionableName || hasCategoryLabel),
+            showSmartSuggestion = (visibleAnalysis && (hasActionableName || hasCategoryLabel)) || standaloneName,
             canAutoPrefill = visibleAnalysis &&
                 RecognitionThresholds.isDetected(safeConfidence) &&
                 hasActionableName,

@@ -48,8 +48,10 @@ class DocumentNameGenerator @Inject constructor(
             ?.let { sanitizeIssuer(it) }
             ?.takeIf { it.isNotBlank() }
             ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_ISSUER) }
+            ?.copy(semanticConfidence = entities.issuerConfidence ?: UNSCORED)
         val issuer = issuerCandidate
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
+            ?.takeIf { it.isConfidentIssuer() }
             ?.takeIf { privacyContext.admitsIssuer() }
             ?.value
         val headerClass = entities.documentTitle
@@ -59,8 +61,10 @@ class DocumentNameGenerator @Inject constructor(
             ?.let { displayTitle(it) }
             ?.takeIf { it.isNotBlank() }
             ?.let { privacySafetyEvaluator.evaluate(it, PrivacySafetyEvaluator.FIELD_TITLE) }
+            ?.copy(semanticConfidence = entities.documentTitleConfidence ?: UNSCORED)
         val concreteTitle = documentTitleCandidate
             ?.takeIf { headerClass == HeaderClass.NOT_GENERIC }
+            ?.takeIf { it.isConfidentTitle() }
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
             ?.takeIf { privacyContext.admitsTitle(it.value) }
             ?.value
@@ -156,8 +160,18 @@ class DocumentNameGenerator @Inject constructor(
         val brokenHeaderTitle = documentTitleCandidate?.takeIf {
             headerClass == HeaderClass.BROKEN_NUMBER && it.privacySafety.band == PrivacySafetyBand.HIGH
         }
+        val unconfidentTitle = documentTitleCandidate?.takeIf {
+            headerClass == HeaderClass.NOT_GENERIC &&
+                it.privacySafety.band == PrivacySafetyBand.HIGH &&
+                !it.isConfidentTitle()
+        }
+        val unconfidentIssuer = issuerCandidate?.takeIf {
+            it.privacySafety.band == PrivacySafetyBand.HIGH && !it.isConfidentIssuer()
+        }
         val suppressedForLowValidity = listOfNotNull(
             brokenHeaderTitle,
+            unconfidentTitle,
+            unconfidentIssuer,
             documentNumberCandidate?.takeIf {
                 mode == DocumentNamingMode.DETAILED &&
                     renderedDocumentNumber == null &&
@@ -204,6 +218,12 @@ class DocumentNameGenerator @Inject constructor(
             canRenderDetailedFields = mode == DocumentNamingMode.DETAILED && finalPrivacyBand == PrivacySafetyBand.HIGH
         )
     }
+
+    private fun FieldCandidate<String>.isConfidentIssuer(): Boolean =
+        semanticConfidence.value >= DocumentNamingPolicy.MIN_ISSUER_CONFIDENCE
+
+    private fun FieldCandidate<String>.isConfidentTitle(): Boolean =
+        semanticConfidence.value >= DocumentNamingPolicy.MIN_TITLE_CONFIDENCE
 
     private fun FieldCandidate<String>.hasPrivacyBlockingCategory(): Boolean {
         val allowedDetailedCategories = setOf(ForbiddenNameCategory.LONG_IDENTIFIER)
@@ -276,6 +296,7 @@ class DocumentNameGenerator @Inject constructor(
 
     private companion object {
         private const val MIN_DETAILED_NUMBER_CONFIDENCE = 0.7f
+        private val UNSCORED = SemanticConfidenceScore(value = 0f, band = SemanticConfidenceBand.LOW)
         private const val DETAILED_NUMBER_SUFFIX_LENGTH = 6
     }
 

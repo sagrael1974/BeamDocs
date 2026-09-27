@@ -1,13 +1,24 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence
 
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivity
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
 
 /**
  * Extracted metadata from a document.
  */
 data class DocumentEntities(
     val issuer: String? = null,
+    /**
+     * The issuer's own confidence. Null means unscored, and an unscored issuer
+     * is never rendered in a name; the value itself still serves folder learning.
+     */
+    val issuerConfidence: SemanticConfidenceScore? = null,
     val documentTitle: String? = null,
+    /**
+     * The ranking confidence of [documentTitle]. Null means unscored, and an
+     * unscored title is never rendered: returning text alone earns no trust.
+     */
+    val documentTitleConfidence: SemanticConfidenceScore? = null,
     val date: String? = null,      // ISO format: yyyy-MM-dd
     val amount: String? = null,    // Formatted string (e.g. "245.20 EUR")
     val documentNumber: String? = null,

@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.FieldCandidate
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.extractors.AmountFieldExtractor
 import com.rafaelpaula.beamdocs.documents.domain.naming.extractors.DocumentDateFieldExtractor
 import com.rafaelpaula.beamdocs.documents.domain.naming.extractors.DocumentNumberFieldExtractor
@@ -31,8 +32,10 @@ class LayoutAwareEntityFieldExtractor @Inject constructor(
 
     fun extract(text: OcrDocumentText): LayoutAwareEntityFields {
         val boundedText = text.withLayoutCandidateBudget()
+        val issuer = issuerExtractor.extract(boundedText).selectable()
         return LayoutAwareEntityFields(
-            issuer = issuerExtractor.extract(boundedText).takeIfSelectable(),
+            issuer = issuer?.value,
+            issuerConfidence = issuer?.semanticConfidence,
             date = dateExtractor.extract(boundedText).takeIfSelectable(),
             documentNumber = documentNumberExtractor.extract(boundedText).takeIfSelectable(),
             // Amounts are deliberately retained as LOW-privacy evidence only. They are never
@@ -41,11 +44,12 @@ class LayoutAwareEntityFieldExtractor @Inject constructor(
         )
     }
 
-    private fun FieldCandidate<String>?.takeIfSelectable(): String? =
+    private fun FieldCandidate<String>?.takeIfSelectable(): String? = selectable()?.value
+
+    private fun FieldCandidate<String>?.selectable(): FieldCandidate<String>? =
         this
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
             ?.takeIf { it.semanticConfidence.band == SemanticConfidenceBand.HIGH }
-            ?.value
 
     private fun OcrDocumentText.withLayoutCandidateBudget(): OcrDocumentText {
         val permittedPages = linkedSetOf<Int>()
@@ -87,6 +91,7 @@ class LayoutAwareEntityFieldExtractor @Inject constructor(
 
 data class LayoutAwareEntityFields(
     val issuer: String?,
+    val issuerConfidence: SemanticConfidenceScore? = null,
     val date: String?,
     val documentNumber: String?,
     val amount: String?

@@ -36,7 +36,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingSmartSummar
         PendingSmartSummaryCleanupEntity::class,
         LegacyArtifactDeleteIntentEntity::class
     ],
-    version = 31,
+    version = 32,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -608,6 +608,16 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * The origin of a stored Smart name (OCR naming quality plan, slice 4d). Existing rows get
+         * NULL, which never qualifies a name as a stand-alone title suggestion.
+         */
+        val MIGRATION_31_32 = object : Migration(31, 32) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `suggestedNameBasis` TEXT DEFAULT NULL")
+            }
+        }
+
+        /**
          * Every migration, in order, as one list.
          *
          * The Hilt provider used to spell the ladder out and so did an upgrade test, which meant a
@@ -646,7 +656,8 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_27_28,
             MIGRATION_28_29,
             MIGRATION_29_30,
-            MIGRATION_30_31
+            MIGRATION_30_31,
+            MIGRATION_31_32
         )
 
         private data class PendingOwner(

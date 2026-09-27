@@ -6,6 +6,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import org.junit.Assert.assertEquals
@@ -21,19 +23,51 @@ class DocumentNameGeneratorPolicyTest {
     private val high = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0.9f, 0f)
 
     @Test
+    fun `a confident type does not carry an unscored or weak issuer`() {
+        val unscored = DocumentEntities(issuer = "Kestrel Media", language = "pl")
+        val weak = unscored.copy(
+            issuerConfidence = SemanticConfidenceScore(value = 0.57f, band = SemanticConfidenceBand.MEDIUM)
+        )
+
+        listOf(unscored, weak).forEach { entities ->
+            val decision = generator.decide(DocumentType.INVOICE, entities, high)
+
+            assertEquals("Faktura", decision.suggestedName)
+            assertEquals(SuggestedNameBasis.GENERIC_TYPE, decision.basis)
+            assertEquals(listOf("Kestrel Media"), decision.suppression.suppressedForLowValidity.map { it.value })
+        }
+    }
+
+    @Test
+    fun `an unscored or unconfident title is not rendered and the issuer takes over`() {
+        val unscored = DocumentEntities(issuer = "ENERGIA NOVA", issuerConfidence = CONFIDENT_ISSUER, documentTitle = "Rozliczenie energii", language = "pl")
+        val weak = unscored.copy(
+            documentTitleConfidence = SemanticConfidenceScore(value = 0.6f, band = SemanticConfidenceBand.MEDIUM)
+        )
+
+        listOf(unscored, weak).forEach { entities ->
+            val decision = generator.decide(DocumentType.INVOICE, entities, high)
+
+            assertEquals("ENERGIA NOVA", decision.suggestedName)
+            assertEquals(SuggestedNameBasis.ISSUER, decision.basis)
+            assertEquals(listOf("Rozliczenie energii"), decision.suppression.suppressedForLowValidity.map { it.value })
+        }
+    }
+
+    @Test
     fun `plan examples follow title then issuer then type`() {
         assertEquals(
             "Rozliczenie energii",
-            name(DocumentType.INVOICE, DocumentEntities(issuer = "ENERGIA NOVA", documentTitle = "Rozliczenie energii", language = "pl"))
+            name(DocumentType.INVOICE, DocumentEntities(issuer = "ENERGIA NOVA", issuerConfidence = CONFIDENT_ISSUER, documentTitle = "Rozliczenie energii", documentTitleConfidence = CONFIDENT_TITLE, language = "pl"))
         )
         assertEquals(
             "ENERGIA NOVA",
-            name(DocumentType.INVOICE, DocumentEntities(issuer = "ENERGIA NOVA", documentTitle = "Faktura VAT nr FV/12/2026", language = "pl"))
+            name(DocumentType.INVOICE, DocumentEntities(issuer = "ENERGIA NOVA", issuerConfidence = CONFIDENT_ISSUER, documentTitle = "Faktura VAT nr FV/12/2026", documentTitleConfidence = CONFIDENT_TITLE, language = "pl"))
         )
         assertEquals("Faktura", name(DocumentType.INVOICE, DocumentEntities(language = "pl")))
         assertEquals(
             "Rachunek za energię",
-            name(DocumentType.INVOICE, DocumentEntities(documentTitle = "Rachunek za energię", language = "pl"))
+            name(DocumentType.INVOICE, DocumentEntities(documentTitle = "Rachunek za energię", documentTitleConfidence = CONFIDENT_TITLE, language = "pl"))
         )
     }
 
@@ -41,7 +75,7 @@ class DocumentNameGeneratorPolicyTest {
     fun `generic header without an issuer falls to the type label in the app language`() {
         val decision = generator.decide(
             DocumentType.INVOICE,
-            DocumentEntities(documentTitle = "Rechnung Nr. 2026-17", language = "de"),
+            DocumentEntities(documentTitle = "Rechnung Nr. 2026-17", documentTitleConfidence = CONFIDENT_TITLE, language = "de"),
             high,
             nameLanguage = "pl"
         )
@@ -55,7 +89,7 @@ class DocumentNameGeneratorPolicyTest {
     fun `a header number never renders as a concrete title`() {
         val decision = generator.decide(
             DocumentType.INVOICE,
-            DocumentEntities(issuer = "ENERGIA NOVA", documentTitle = "Faktura VAT nr FV/12/2026", language = "pl"),
+            DocumentEntities(issuer = "ENERGIA NOVA", issuerConfidence = CONFIDENT_ISSUER, documentTitle = "Faktura VAT nr FV/12/2026", documentTitleConfidence = CONFIDENT_TITLE, language = "pl"),
             high,
             mode = DocumentNamingMode.DETAILED
         )
@@ -69,7 +103,7 @@ class DocumentNameGeneratorPolicyTest {
     fun `header with a broken number is blocked as low validity`() {
         val decision = generator.decide(
             DocumentType.INVOICE,
-            DocumentEntities(issuer = "ENERGIA NOVA", documentTitle = "Faktura nr ###", language = "pl"),
+            DocumentEntities(issuer = "ENERGIA NOVA", issuerConfidence = CONFIDENT_ISSUER, documentTitle = "Faktura nr ###", documentTitleConfidence = CONFIDENT_TITLE, language = "pl"),
             high
         )
 
@@ -82,7 +116,7 @@ class DocumentNameGeneratorPolicyTest {
     fun `a generic header equal to the type label does not mark the name as a leak`() {
         val decision = generator.decide(
             DocumentType.INVOICE,
-            DocumentEntities(documentTitle = "Faktura", language = "pl"),
+            DocumentEntities(documentTitle = "Faktura", documentTitleConfidence = CONFIDENT_TITLE, language = "pl"),
             high
         )
 
@@ -96,7 +130,7 @@ class DocumentNameGeneratorPolicyTest {
         val low = ConfidenceBreakdown(0.1f, 0f, 0f, 0f, 0f, 0f)
         val decisions = listOf(
             generator.decide(DocumentType.OTHER, DocumentEntities(), high),
-            generator.decide(DocumentType.INVOICE, DocumentEntities(issuer = "ENERGIA NOVA"), low)
+            generator.decide(DocumentType.INVOICE, DocumentEntities(issuer = "ENERGIA NOVA", issuerConfidence = CONFIDENT_ISSUER), low)
         )
 
         decisions.forEach { decision ->
@@ -111,7 +145,7 @@ class DocumentNameGeneratorPolicyTest {
         val longTitle = "Dyspozycja wkladow na wypadek smierci posiadacza rachunku"
         val issuerDecision = generator.decide(
             DocumentType.BANK,
-            DocumentEntities(issuer = "ENERGIA NOVA", documentTitle = longTitle),
+            DocumentEntities(issuer = "ENERGIA NOVA", issuerConfidence = CONFIDENT_ISSUER, documentTitle = longTitle, documentTitleConfidence = CONFIDENT_TITLE),
             high
         )
         assertEquals("ENERGIA NOVA", issuerDecision.suggestedName)
@@ -119,14 +153,14 @@ class DocumentNameGeneratorPolicyTest {
 
         val titleDecision = generator.decide(
             DocumentType.BANK,
-            DocumentEntities(issuer = "ENERGIA NOVA", documentTitle = "Umsatzdetails"),
+            DocumentEntities(issuer = "ENERGIA NOVA", issuerConfidence = CONFIDENT_ISSUER, documentTitle = "Umsatzdetails", documentTitleConfidence = CONFIDENT_TITLE),
             high
         )
         assertEquals(listOf("Umsatzdetails"), titleDecision.suppression.keptFields.map { it.value })
 
         val numberDecision = generator.decide(
             DocumentType.INVOICE,
-            DocumentEntities(issuer = "Apple", documentNumber = "FV-2026-000123"),
+            DocumentEntities(issuer = "Apple", issuerConfidence = CONFIDENT_ISSUER, documentNumber = "FV-2026-000123"),
             high,
             mode = DocumentNamingMode.DETAILED
         )
@@ -137,9 +171,9 @@ class DocumentNameGeneratorPolicyTest {
     @Test
     fun `more confidence never makes the name worse`() {
         val entitiesByCase = listOf(
-            DocumentEntities(issuer = "ENERGIA NOVA", documentTitle = "Rozliczenie energii"),
-            DocumentEntities(issuer = "ENERGIA NOVA"),
-            DocumentEntities(documentTitle = "Faktura nr 12"),
+            DocumentEntities(issuer = "ENERGIA NOVA", issuerConfidence = CONFIDENT_ISSUER, documentTitle = "Rozliczenie energii", documentTitleConfidence = CONFIDENT_TITLE),
+            DocumentEntities(issuer = "ENERGIA NOVA", issuerConfidence = CONFIDENT_ISSUER),
+            DocumentEntities(documentTitle = "Faktura nr 12", documentTitleConfidence = CONFIDENT_TITLE),
             DocumentEntities()
         )
         val levels = listOf(0.1f, 0.3f, 0.5f, 0.7f, 0.9f)
@@ -155,8 +189,8 @@ class DocumentNameGeneratorPolicyTest {
     @Test
     fun `no category is appended to any basis`() {
         listOf(
-            DocumentEntities(issuer = "Vodafone", language = "de"),
-            DocumentEntities(documentTitle = "Rechnung Juli", language = "de"),
+            DocumentEntities(issuer = "Vodafone", issuerConfidence = CONFIDENT_ISSUER, language = "de"),
+            DocumentEntities(documentTitle = "Rechnung Juli", documentTitleConfidence = CONFIDENT_TITLE, language = "de"),
             DocumentEntities(language = "de")
         ).forEach { entities ->
             val name = requireNotNull(name(DocumentType.INVOICE, entities))

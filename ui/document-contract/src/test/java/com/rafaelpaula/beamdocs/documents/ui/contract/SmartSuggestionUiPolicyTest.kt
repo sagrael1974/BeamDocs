@@ -25,6 +25,62 @@ class SmartSuggestionUiPolicyTest {
     }
 
     @Test
+    fun `a stand-alone title is shown for review only and never applyable`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(analysisConfidence = null, suggestedName = "Świadectwo pracy", isStandaloneTitle = true)
+        )
+
+        assertEquals(SmartActionAvailability.ReviewOnly, decision.name.availability)
+        assertEquals(SmartPresentation.ReviewMedium, decision.presentation)
+        assertTrue(decision.shouldShow)
+    }
+
+    @Test
+    fun `a stand-alone title unlocks no folder proposal`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = null,
+                suggestedName = "Świadectwo pracy",
+                proposedFolderName = "Praca",
+                isStandaloneTitle = true
+            )
+        )
+
+        assertFalse(decision.folder.isVisible)
+        assertEquals(SmartPolicyReason.ConfidenceTooLow, decision.folder.reason)
+    }
+
+    @Test
+    fun `the same name without the stand-alone origin stays hidden`() {
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(analysisConfidence = null, suggestedName = "Świadectwo pracy")
+        )
+
+        assertFalse(decision.shouldShow)
+        assertEquals(SmartPolicyReason.ConfidenceTooLow, decision.name.reason)
+    }
+
+    @Test
+    fun `an ignored stand-alone title stays hidden`() {
+        val shown = SmartSuggestionUiPolicy.evaluate(
+            input(analysisConfidence = null, suggestedName = "Świadectwo pracy", isStandaloneTitle = true)
+        )
+        val ignoredKey = requireNotNull(shown.name.fingerprint).storageKey()
+
+        val decision = SmartSuggestionUiPolicy.evaluate(
+            input(
+                analysisConfidence = null,
+                suggestedName = "Świadectwo pracy",
+                isStandaloneTitle = true,
+                ignoredFingerprintKeys = setOf(ignoredKey)
+            )
+        )
+
+        assertFalse(decision.shouldShow)
+        assertEquals(SmartPolicyReason.PreviouslyIgnored, decision.name.reason)
+    }
+
+    @Test
     fun `medium confidence name is capped at review-only`() {
         val decision = SmartSuggestionUiPolicy.evaluate(
             input(
@@ -384,7 +440,8 @@ class SmartSuggestionUiPolicyTest {
         currentFolderId: Long? = null,
         category: String? = null,
         ignoredFingerprintKeys: Set<String> = emptySet(),
-        acceptedFingerprintKeys: Set<String> = emptySet()
+        acceptedFingerprintKeys: Set<String> = emptySet(),
+        isStandaloneTitle: Boolean = false
     ): SmartSuggestionUiInput = SmartSuggestionUiInput(
         ocrDone = ocrDone,
         analysisConfidence = analysisConfidence,
@@ -394,6 +451,7 @@ class SmartSuggestionUiPolicyTest {
         currentFolderId = currentFolderId,
         category = category,
         ignoredFingerprintKeys = ignoredFingerprintKeys,
-        acceptedFingerprintKeys = acceptedFingerprintKeys
+        acceptedFingerprintKeys = acceptedFingerprintKeys,
+        isStandaloneTitle = isStandaloneTitle
     )
 }

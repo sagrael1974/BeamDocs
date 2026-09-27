@@ -36,6 +36,40 @@ class PrivacySafetyEvaluatorTest {
     }
 
     @Test
+    fun `person names that merely contain an institution marker stay person names`() {
+        listOf("Agata Nowak", "Barbara Kowalska", "Magdalena Sparks", "Slawomir Nowak", "Medard Kowal", "Inca Ruiz")
+            .forEach { name ->
+                val result = evaluator.evaluate(name, PrivacySafetyEvaluator.FIELD_ISSUER)
+
+                assertEquals("Failed for $name", setOf(ForbiddenNameCategory.PERSON_NAME), result.forbiddenCategories)
+            }
+    }
+
+    @Test
+    fun `public bodies and companies in eight languages are not person names`() {
+        listOf(
+            "Testbury City Council",
+            "Stadtverwaltung Neufeld",
+            "Mairie de Villeneuve",
+            "Comune di Villanova",
+            "Gemeente Nieuwveld",
+            "Ayuntamiento de Villanueva",
+            "Câmara Municipal Vila",
+            "Gmina Nowe Pole",
+            "Energia Nova",
+            "Solvane Media",
+            "Stadtwerke Neufeld",
+            "Finanzamt Neufeld",
+            "Kowalski Sp. z o.o.",
+            "Acme S.A."
+        ).forEach { name ->
+            val result = evaluator.evaluate(name, PrivacySafetyEvaluator.FIELD_ISSUER)
+
+            assertEquals("Failed for $name", PrivacySafetyBand.HIGH, result.privacySafety.band)
+        }
+    }
+
+    @Test
     fun `institution phrase with short reference is not treated as long identifier`() {
         val result = evaluator.evaluate(
             "Zarzad Komunikacji Miejskiej 009129",

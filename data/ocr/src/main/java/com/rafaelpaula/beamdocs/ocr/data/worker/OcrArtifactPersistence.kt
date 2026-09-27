@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.ocr.data.worker
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.StandaloneTitleSuggestion
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutContract
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayout
@@ -44,6 +45,11 @@ class OcrArtifactPersistence @Inject constructor(
                 analysis.recognitionStrength != SuggestionStrength.LOW
         }
         val hasUserFacingSuggestion = userFacingType != null
+        // Slice 4d: a qualified concrete title is kept without a type. It carries no category,
+        // issuer, confidence or fingerprint, so folders and learning see nothing new.
+        val keepsStandaloneTitle = !hasUserFacingSuggestion &&
+            StandaloneTitleSuggestion.qualifies(analysis.nameDecision)
+        val storedName = analysis.suggestedName.takeIf { hasUserFacingSuggestion || keepsStandaloneTitle }
         if (hasUserFacingSuggestion) {
             smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.SHOWN)
         }
@@ -52,7 +58,7 @@ class OcrArtifactPersistence @Inject constructor(
             id = documentId,
             text = normalizedText,
             category = userFacingType?.categoryKey,
-            suggestedName = analysis.suggestedName.takeIf { hasUserFacingSuggestion },
+            suggestedName = storedName,
             analysisType = userFacingType?.name,
             analysisIssuer = analysis.entities.issuer.takeIf { hasUserFacingSuggestion },
             analysisDate = analysis.entities.date,
@@ -60,6 +66,7 @@ class OcrArtifactPersistence @Inject constructor(
             analysisSignalFingerprint = analysis.analysisSignalFingerprint.takeIf { hasUserFacingSuggestion },
             namingFinalPrivacyBand = analysis.nameDecision.suppression.finalPrivacyBand,
             namingSuppressedFieldCount = analysis.nameDecision.suppression.suppressedFieldCount(),
+            suggestedNameBasis = analysis.nameDecision.basis.takeIf { storedName != null },
             artifact = artifactWrite,
             derivedCache = derivedCache
         )

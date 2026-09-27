@@ -121,6 +121,17 @@ class DocumentTitleCandidateExtractorTest {
     }
 
     @Test
+    fun `a line that speaks to the reader is refused`() {
+        listOf("Przeglądaj swoje polisy w portalu Klienta", "Check your policy online", "Consultez votre contrat")
+            .forEach { copy ->
+                val result = extract("InterRisk", copy)
+
+                assertNull(copy, result.title)
+                assertTrue(copy, TitleBlockReason.READER_ADDRESS in result.candidates.single().blocks)
+            }
+    }
+
+    @Test
     fun `lines past the header zone are body only`() {
         val filler = (1..15).map { "Zeile $it" }
         val result = extract(*(filler + "Kontoauszug").toTypedArray())
@@ -134,7 +145,9 @@ class DocumentTitleCandidateExtractorTest {
         val result = extract("Kontoauszug", "Nebenkostenabrechnung")
 
         assertTrue(result.isAmbiguous)
+        assertEquals(TitleAbstention.AMBIGUOUS_CANDIDATES, result.abstention)
         assertNull(result.title)
+        assertNull(result.confidence)
     }
 
     @Test
@@ -143,6 +156,77 @@ class DocumentTitleCandidateExtractorTest {
 
         assertFalse(result.isAmbiguous)
         assertEquals("Kontoauszug", result.title)
+    }
+
+    // Ranking
+
+    @Test
+    fun `an admitted title carries its ranking confidence`() {
+        val result = extract("Aquaro", "Rozliczenie mediów")
+
+        assertNotNull(result.confidence)
+        assertTrue(result.confidence!!.value >= DocumentTitleCandidateExtractor.ADMISSION_THRESHOLD)
+        assertNull(result.abstention)
+    }
+
+    @Test
+    fun `a header-box title that leads by the margin wins over a lower title`() {
+        val filler = (1..8).map { index -> line("Zeile $index", block = index, index = index) }
+        val result = extractor.extract(
+            structured(
+                line("Nebenkostenabrechnung", block = 0, index = 0, bounds = OcrRelativeBounds(0.1f, 0.05f, 0.5f, 0.08f)),
+                *filler.toTypedArray(),
+                line(
+                    "Bestätigung über die jährliche Abrechnung der Nebenkosten",
+                    block = 9,
+                    index = 9,
+                    bounds = OcrRelativeBounds(0.1f, 0.45f, 0.9f, 0.48f)
+                )
+            )
+        )
+
+        assertEquals("Nebenkostenabrechnung", result.title)
+        assertEquals(2, result.candidates.count { it.isAdmitted })
+    }
+
+    @Test
+    fun `a near tie between different titles abstains`() {
+        val result = extractor.extract(
+            structured(
+                line("Nebenkostenabrechnung", block = 0, index = 0, bounds = OcrRelativeBounds(0.1f, 0.05f, 0.5f, 0.08f)),
+                line("Kontoauszug", block = 1, index = 1, bounds = OcrRelativeBounds(0.1f, 0.4f, 0.5f, 0.43f))
+            )
+        )
+
+        assertNull(result.title)
+        assertEquals(TitleAbstention.AMBIGUOUS_CANDIDATES, result.abstention)
+    }
+
+    @Test
+    fun `a lone title below the admission threshold abstains`() {
+        val filler = (0..7).map { index -> line("Zeile $index", block = index, index = index) }
+        val result = extractor.extract(
+            structured(
+                *filler.toTypedArray(),
+                line("Neue Bestätigung zur Kündigung", block = 8, index = 8),
+                line("der alten Wohnung", block = 8, index = 9)
+            )
+        )
+
+        assertEquals(1, result.candidates.count { it.isAdmitted })
+        assertNull(result.title)
+        assertEquals(TitleAbstention.LOW_CONFIDENCE, result.abstention)
+    }
+
+    @Test
+    fun `a standalone title must head the page`() {
+        val headed = extractor.extractStandalone(clean("Brightmoor", "Świadectwo pracy", "Anna Testowska"))
+        val lower = extractor.extractStandalone(clean("Memo", "Budget", "Liste", "Rappel banque ferme vendredi"))
+
+        assertEquals("Świadectwo pracy", headed.title)
+        assertNull(lower.title)
+        assertEquals(TitleAbstention.NOT_IN_HEADER, lower.abstention)
+        assertEquals("Rappel banque ferme vendredi", extractor.extract(clean("Memo", "Budget", "Liste", "Rappel banque ferme vendredi")).title)
     }
 
     // Joining

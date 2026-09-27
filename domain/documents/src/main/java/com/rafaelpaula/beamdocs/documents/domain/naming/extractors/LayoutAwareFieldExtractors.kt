@@ -66,13 +66,7 @@ class IssuerFieldExtractor @Inject constructor(
         ): FieldCandidate<String> {
             val privacy = evaluator.evaluate(value, fieldKey)
             return privacy.copy(
-                semanticConfidence = semanticConfidence(
-                    inputQuality = 0.72f,
-                    anchorStrength = if (anchor != null) 0.9f else 0.45f,
-                    formatValidity = if (value.length <= 48) 0.82f else 0.62f,
-                    layoutConsistency = if ((line.blockIndex ?: line.lineIndex) <= 4) 0.86f else 0.45f,
-                    crossFieldConsistency = 0.62f
-                ),
+                semanticConfidence = issuerConfidence(anchored = anchor != null, value = value, line = line),
                 anchor = anchor,
                 format = "issuer_text",
                 sourcePageIndex = line.pageIndex,
@@ -259,7 +253,22 @@ private const val MAX_LINES_SCANNED_FOR_ISSUER = 16
 private fun <T> Sequence<T>.withCandidateBudget(): Sequence<T> =
     take(MAX_CANDIDATES_PER_EXTRACTOR)
 
-private fun semanticConfidence(
+/**
+ * The issuer's own confidence, the same for every issuer source: an explicit
+ * anchor (label, legal form, institution keyword), a name-sized value and a
+ * header position. Returning text alone earns only the neutral components.
+ */
+internal fun issuerConfidence(anchored: Boolean, value: String, line: OcrTextLine): SemanticConfidenceScore =
+    semanticConfidence(
+        inputQuality = 0.72f,
+        anchorStrength = if (anchored) 0.9f else 0.45f,
+        formatValidity = if (value.length <= 48) 0.82f else 0.62f,
+        layoutConsistency = if ((line.blockIndex ?: line.lineIndex) <= 4) 0.86f else 0.45f,
+        crossFieldConsistency = 0.62f
+    )
+
+/** The shared field confidence: the plain average of its components, banded. */
+internal fun semanticConfidence(
     inputQuality: Float,
     anchorStrength: Float,
     formatValidity: Float,
@@ -327,6 +336,7 @@ private fun isIssuerNoise(value: String): Boolean {
     if (normalized.contains("@") || normalized.contains("iban")) return true
     if (ISSUER_NOISE.any { normalized.contains(it) }) return true
     if (IssuerValueGuard.isPaymentTerm(value)) return true
+    if (IssuerValueGuard.isPageNumber(value)) return true
     val digits = value.count(Char::isDigit)
     return digits > value.length / 3
 }

@@ -74,7 +74,10 @@ class PrivacySafetyEvaluator @Inject constructor() {
         if (looksLikeLongIdentifier(value)) {
             categories += ForbiddenNameCategory.LONG_IDENTIFIER
         }
-        if (fieldKey == FIELD_ISSUER && looksLikePersonName(value) && !looksLikeInstitutionName(value)) {
+        // An issuer line that carries a title-family word (`Auto Servicebericht`) is a misread header, not a person.
+        if (fieldKey == FIELD_ISSUER && looksLikePersonName(value) && !looksLikeInstitutionName(value) &&
+            !DocumentTitleVocabulary.hasFamilyWord(value)
+        ) {
             categories += ForbiddenNameCategory.PERSON_NAME
         }
         // A title candidate shaped like a name is a person unless it carries a title-family word,
@@ -109,9 +112,19 @@ class PrivacySafetyEvaluator @Inject constructor() {
             }
     }
 
+    /**
+     * An issuer carries an institution or company word as a whole word (`Gemeente Nieuwveld`,
+     * `Acme S.A.`) or as the end of a compound (`Stadtverwaltung`, `Finanzamt`). Markers never
+     * match inside a word, so `Agata` or `Barbara` stay person names.
+     */
     private fun looksLikeInstitutionName(value: String): Boolean {
-        val normalized = value.lowercase(Locale.US)
-        return INSTITUTION_MARKERS.any { normalized.contains(it) }
+        val words = NamingTextKeys.dictionaryKey(value)
+            .split(WHITESPACE)
+            .map { word -> word.filter(Char::isLetterOrDigit) }
+            .filter { it.isNotEmpty() }
+        return words.any { word ->
+            word in INSTITUTION_WORDS || INSTITUTION_COMPOUND_ENDINGS.any { word.length > it.length && word.endsWith(it) }
+        } || words.windowed(2).any { (first, second) -> "$first$second" in INSTITUTION_WORDS }
     }
 
     companion object {
@@ -140,43 +153,33 @@ class PrivacySafetyEvaluator @Inject constructor() {
 
         private val GOV_ID_MARKERS = setOf("pesel", "nip", "regon", "idnumber", "identitynumber")
         private val MEDICAL_ID_MARKERS = setOf("patientid", "patientnumber", "medicalrecord", "mrn")
-        private val INSTITUTION_MARKERS = setOf(
-            "bank",
-            "banca",
-            "banco",
-            "banque",
-            "bar",
-            "biuro",
-            "cafe",
-            "insurance",
-            "assurance",
-            "seguro",
-            "ubezpieczenie",
-            "urzad",
-            "finanzamt",
-            "poczta",
-            "clinic",
-            "klinika",
-            "praxis",
-            "med",
-            "service",
-            "agentur",
-            "administracja",
-            "autoridade",
-            "marche",
-            "nieruchomosci",
-            "obslugi",
-            "taller",
-            "tributaria",
-            "zarzad",
-            "gmbh",
-            "inc",
-            "ltd",
-            "llc",
-            "sl",
-            "sp",
-            "s.a",
-            "ag"
+        private val WHITESPACE = Regex("\\s+")
+
+        /** Whole words in [NamingTextKeys.dictionaryKey] form, punctuation removed (`s.a.` is `sa`). */
+        private val INSTITUTION_WORDS = setOf(
+            // Legal forms
+            "gmbh", "ag", "kg", "ug", "ev", "inc", "ltd", "llc", "plc", "sa", "sp", "spzoo", "sl", "srl", "spa",
+            "sarl", "sas", "lda", "bv", "nv",
+            // Sector and trade words
+            "bank", "banca", "banco", "banque", "bar", "cafe", "insurance", "assurance", "seguro", "seguros",
+            "ubezpieczenie", "ubezpieczenia", "clinic", "klinika", "praxis", "med", "service", "services",
+            "servicos", "servizi", "agentur", "marche", "taller", "energy", "energia", "energie", "media",
+            "telecom", "group", "grupa", "gruppe", "company", "holding",
+            // Public bodies and offices
+            "council", "city", "county", "municipality", "authority", "office", "department", "agency",
+            "urzad", "gmina", "miasta", "starostwo", "poczta", "biuro", "administracja", "zarzad",
+            "nieruchomosci", "obslugi", "spoldzielnia", "wspolnota",
+            "stadt", "gemeinde", "verwaltung", "finanzamt", "landratsamt", "kreis",
+            "ayuntamiento", "agencia", "hacienda", "consejeria", "diputacion",
+            "mairie", "prefecture", "caisse", "tresor",
+            "comune", "agenzia", "regione", "provincia", "questura",
+            "camara", "municipal", "junta", "freguesia", "autoridade", "tributaria",
+            "gemeente", "belastingdienst", "provincie", "waterschap"
+        )
+
+        /** German compounds name their institution at the end: `Stadtverwaltung`, `Krankenkasse`. */
+        private val INSTITUTION_COMPOUND_ENDINGS = setOf(
+            "amt", "verwaltung", "werke", "kasse", "versicherung", "bank", "gericht", "behorde"
         )
     }
 }

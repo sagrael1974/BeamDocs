@@ -122,6 +122,7 @@ class OcrWorkProcessorTest {
                 analysisSignalFingerprint = "fingerprint-v1",
                 namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
                 namingSuppressedFieldCount = 0,
+                suggestedNameBasis = SuggestedNameBasis.ISSUER,
                 artifact = repository.successUpdate?.artifact,
                 derivedCache = repository.successUpdate?.derivedCache
             ),
@@ -208,6 +209,61 @@ class OcrWorkProcessorTest {
         assertNull(update.analysisConfidence)
         assertNull(update.analysisSignalFingerprint)
         assertEquals(DocumentOcrArtifactStatus.READY, update.artifact?.status)
+    }
+
+    @Test
+    fun `a qualified title without a type is stored alone with its origin`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val analyzer = FakeAnalyzer(
+            result = analysisResult(
+                type = DocumentType.OTHER,
+                suggestedName = "Świadectwo pracy",
+                basis = SuggestedNameBasis.CONCRETE_TITLE
+            )
+        )
+
+        processor(repository, FakeOcrTextExtractor(), analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        val update = requireNotNull(repository.successUpdate)
+        assertEquals("Świadectwo pracy", update.suggestedName)
+        assertEquals(SuggestedNameBasis.CONCRETE_TITLE, update.suggestedNameBasis)
+        // Nothing that would feed a folder, a category or learning comes with it.
+        assertNull(update.category)
+        assertNull(update.analysisType)
+        assertNull(update.analysisIssuer)
+        assertNull(update.analysisConfidence)
+        assertNull(update.analysisSignalFingerprint)
+    }
+
+    @Test
+    fun `a title without a type is not stored when its privacy is not high`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val analyzer = FakeAnalyzer(
+            result = analysisResult(
+                type = DocumentType.OTHER,
+                suggestedName = "Świadectwo pracy",
+                basis = SuggestedNameBasis.CONCRETE_TITLE,
+                finalPrivacyBand = PrivacySafetyBand.LOW
+            )
+        )
+
+        processor(repository, FakeOcrTextExtractor(), analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        val update = requireNotNull(repository.successUpdate)
+        assertNull(update.suggestedName)
+        assertNull(update.suggestedNameBasis)
+    }
+
+    @Test
+    fun `a typed suggestion stores the origin of its name`() = runTest {
+        val repository = FakeDocumentsRepository()
+
+        processor(repository, FakeOcrTextExtractor(), FakeAnalyzer(result = analysisResult()))
+            .process(DOCUMENT_ID, runAttemptCount = 0)
+
+        val update = requireNotNull(repository.successUpdate)
+        assertEquals("Suggested name", update.suggestedName)
+        assertEquals(SuggestedNameBasis.ISSUER, update.suggestedNameBasis)
     }
 
     @Test
@@ -757,10 +813,12 @@ class OcrWorkProcessorTest {
     private fun analysisResult(
         type: DocumentType = DocumentType.INVOICE,
         suggestedName: String = "Suggested name",
-        analysisSignalFingerprint: String? = "fingerprint-v1"
+        analysisSignalFingerprint: String? = "fingerprint-v1",
+        basis: SuggestedNameBasis = SuggestedNameBasis.ISSUER,
+        finalPrivacyBand: PrivacySafetyBand = PrivacySafetyBand.HIGH
     ) = DocumentAnalysisResult(
         suggestedName = suggestedName,
-        nameDecision = nameDecision(suggestedName),
+        nameDecision = nameDecision(suggestedName, finalPrivacyBand, basis),
         documentType = type,
         entities = DocumentEntities(
             issuer = "Acme",
@@ -779,14 +837,15 @@ class OcrWorkProcessorTest {
 
     private fun nameDecision(
         suggestedName: String,
-        finalPrivacyBand: PrivacySafetyBand = PrivacySafetyBand.HIGH
+        finalPrivacyBand: PrivacySafetyBand = PrivacySafetyBand.HIGH,
+        basis: SuggestedNameBasis = SuggestedNameBasis.ISSUER
     ) = DocumentNameDecision(
         mode = DocumentNamingMode.PRIVATE,
         suggestedName = suggestedName,
         privacySafety = PrivacySafetyScore(1f, finalPrivacyBand),
         semanticConfidence = SemanticConfidenceScore(0.82f, SemanticConfidenceBand.HIGH),
         suppression = SuppressionPolicyResult(finalPrivacyBand = finalPrivacyBand),
-        basis = SuggestedNameBasis.ISSUER
+        basis = basis
     )
 
     private class FakeOcrTextExtractor(
@@ -988,7 +1047,8 @@ class OcrWorkProcessorTest {
             analysisConfidence: Float?,
             analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int
+            namingSuppressedFieldCount: Int,
+            suggestedNameBasis: SuggestedNameBasis?
         ) {
             successUpdate = SuccessUpdate(
                 id = id,
@@ -1015,6 +1075,7 @@ class OcrWorkProcessorTest {
             analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
+            suggestedNameBasis: SuggestedNameBasis?,
             artifact: OcrArtifactWrite,
             derivedCache: OcrDerivedCacheWrite?
         ) {
@@ -1030,6 +1091,7 @@ class OcrWorkProcessorTest {
                 analysisSignalFingerprint = analysisSignalFingerprint,
                 namingFinalPrivacyBand = namingFinalPrivacyBand,
                 namingSuppressedFieldCount = namingSuppressedFieldCount,
+                suggestedNameBasis = suggestedNameBasis,
                 artifact = artifact,
                 derivedCache = derivedCache
             )
@@ -1111,6 +1173,7 @@ class OcrWorkProcessorTest {
         val analysisSignalFingerprint: String? = null,
         val namingFinalPrivacyBand: PrivacySafetyBand? = null,
         val namingSuppressedFieldCount: Int = 0,
+        val suggestedNameBasis: SuggestedNameBasis? = null,
         val artifact: OcrArtifactWrite? = null,
         val derivedCache: OcrDerivedCacheWrite? = null
     )

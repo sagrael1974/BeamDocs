@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.extractors.semanticConfidence
 
 class DocumentTitleExtractor {
     fun extract(type: DocumentType, text: OcrDocumentText): String? = when (type) {
@@ -63,10 +65,22 @@ class DocumentTitleExtractor {
     private fun looksLikePostalAuthorizationTitle(text: String): Boolean =
         Regex("\\bpelno?n?mocn\\w*\\s+poczt\\w*\\b").containsMatchIn(text)
 
-    private companion object {
-        const val HEADER_LINE_COUNT = 6
-        val AGB_REGEX = Regex("\\bagb\\b")
-        val STATUT_REGEX = Regex("\\bstatut\\b")
-        val SATZUNG_REGEX = Regex("\\bsatzung\\b")
+    internal companion object {
+        /**
+         * Curated titles come from a closed phrase list, a strong anchor, but
+         * their position is not tracked, so layout stays neutral.
+         */
+        val CURATED_TITLE_CONFIDENCE: SemanticConfidenceScore = semanticConfidence(
+            inputQuality = 0.8f,
+            anchorStrength = 0.95f,
+            formatValidity = 0.9f,
+            layoutConsistency = 0.6f,
+            crossFieldConsistency = 0.8f
+        )
+
+        private const val HEADER_LINE_COUNT = 6
+        private val AGB_REGEX = Regex("\\bagb\\b")
+        private val STATUT_REGEX = Regex("\\bstatut\\b")
+        private val SATZUNG_REGEX = Regex("\\bsatzung\\b")
     }
 }

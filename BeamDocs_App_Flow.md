@@ -725,6 +725,16 @@ existence before it is applied. Plan:
 `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`; no `Scan` since slice 2, the
 rest enforced from slices 5 and 7.
 
+**Supersedes 2026-09-26 (OCR naming quality, slice 4d, Rafael):** Detail used to
+show a Smart suggestion only behind a visible issuer/type/date summary. A
+qualified concrete title on a document whose type was not recognized is now shown
+in PostScan and Detail without that summary, in the MEDIUM (review-only) band:
+it needs a manual confirm, is never auto-applied or auto-prefilled, and ignore /
+accept memory works as for any name. It unlocks no folder proposal, category or
+learning, because it carries no type, issuer or confidence. Qualification lives
+in `StandaloneTitleSuggestion` and needs every one of: OCR `DONE`, a non-blank
+name, stored origin `CONCRETE_TITLE`, no analysis type and a HIGH privacy band.
+
 Pre-save header suggestions use only privacy-safe templates. High-confidence
 results may auto-fill untouched fields; medium/low confidence results are cards
 only. Allowlisted generic header labels such as `Skierowanie`, `Referral` or

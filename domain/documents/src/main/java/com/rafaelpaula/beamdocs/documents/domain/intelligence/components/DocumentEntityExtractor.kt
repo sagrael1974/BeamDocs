@@ -30,18 +30,41 @@ class DocumentEntityExtractor @Inject constructor(
         val casedText = text.extractionReady
         val heuristicLanguage = inferDocumentLanguage(text.matchingReady)
         val layoutFields = layoutAwareFieldExtractor.extract(text)
-        val issuer = layoutFields.issuer ?: issuerExtractor.extract(text)
+        val ruleIssuer = if (layoutFields.issuer == null) issuerExtractor.extractScored(text) else null
+        // The fixed per-type titles keep priority; the ranked family extractor fills the rest.
+        val curatedTitle = titleExtractor.extract(type, text)
+        val rankedTitle = if (curatedTitle == null) titleCandidateExtractor.extract(text) else null
 
         return DocumentEntities(
-            issuer = issuer,
-            // The fixed per-type titles keep priority; the family extractor fills the rest.
-            documentTitle = titleExtractor.extract(type, text)
-                ?: titleCandidateExtractor.extract(text).title,
+            issuer = layoutFields.issuer ?: ruleIssuer?.value,
+            issuerConfidence = layoutFields.issuerConfidence ?: ruleIssuer?.confidence,
+            documentTitle = curatedTitle ?: rankedTitle?.title,
+            documentTitleConfidence = if (curatedTitle != null) {
+                DocumentTitleExtractor.CURATED_TITLE_CONFIDENCE
+            } else {
+                rankedTitle?.confidence
+            },
             date = layoutFields.date ?: extractDate(text),
             amount = layoutFields.amount ?: extractAmount(normalizedText),
             documentNumber = layoutFields.documentNumber ?: extractReference(type, casedText),
             language = chooseDocumentLanguage(detectedLanguage, heuristicLanguage),
             contentSensitivity = NamingSensitivityEvidence.detect(normalizedText)
+        )
+    }
+
+    /**
+     * For a document without type evidence (slice 4d): only a ranked concrete
+     * title that heads the page and the content sensitivity that the naming
+     * privacy table needs.
+     * No issuer, date, amount or number, so nothing feeds the type confidence,
+     * folders or category learning.
+     */
+    fun extractTitleOnly(text: OcrDocumentText): DocumentEntities {
+        val rankedTitle = titleCandidateExtractor.extractStandalone(text)
+        return DocumentEntities(
+            documentTitle = rankedTitle.title,
+            documentTitleConfidence = rankedTitle.confidence,
+            contentSensitivity = NamingSensitivityEvidence.detect(text.matchingReady)
         )
     }
 
