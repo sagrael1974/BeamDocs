@@ -219,6 +219,42 @@ Current product decisions:
   original with a generated name the list may show a Smart title, while the
   copy (`nameSource = USER`) shows the persisted name; matching them is a
   separate product decision.
+- **Supersedes 2026-09-26 (OCR naming quality), Rafael:** approved as a new
+  Document Intelligence scope above the Quality Pass freeze. New Smart name
+  proposals pick exactly one source, in order: a concrete safe title (kept in
+  the document language) -> a trusted safe issuer -> a trusted generic type
+  label (app UI language) -> no suggestion. This replaces
+  `issuer · type/title` above: no category is appended, and a generic header
+  such as `Faktura VAT nr FV/12/2026` is not a concrete title, so the issuer
+  wins. An empty result no longer renders `Scan`: no suggestion leaves the
+  current name untouched. Unchanged: 50 code points, whole-word issuer
+  shortening, Detailed document-number limits, correction-memory names,
+  stored names, no re-OCR of old documents, confirmation before applying a
+  suggestion or creating a folder. The "type labels follow detected document
+  language" line under Naming policy is superseded for generic types. Plan,
+  metrics, baseline and open decisions:
+  `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`. Slice 2 (2026-09-26) put the
+  order in code: `DocumentNamingPolicy.choose` is the one policy for every
+  confidence level, `DocumentNameDecision.suggestedName` is null for no
+  suggestion and `basis` names the winning source, and
+  `GenericDocumentHeaderGrammar` keeps generic headers (whole-header match:
+  label, label + marker + identifier, label + identifier; identifier 1-24
+  chars of letters, digits and `/.-_` with a digit) out of concrete titles. A
+  label with a marker and a broken number is blocked as low validity. Slice 3
+  (2026-09-26) put the privacy table and title extraction in code:
+  `NamingPrivacyContext` (strictest of category and closed content markers)
+  refuses the issuer for medical and identity documents, admits a medical
+  title only from `MedicalNeutralTitles` and no identity title; title
+  candidates get person-name protection unless they carry a
+  `DocumentTitleVocabulary` family word. `DocumentTitleCandidateExtractor`
+  reads the first 15 non-empty lines of page 1 (two lines of one block may
+  join), needs a family word, refuses closed reasons (field value, sentence
+  fragment, address, recipient, payment terms, organization, sensitive
+  detail, generic header) and yields no title for two distinct admitted
+  candidates; it fills in after the fixed per-type titles. OCR line boxes
+  reach `OcrTextLine.bounds` as page-relative fractions, in memory only.
+  Receipt headers are not title families. Ranking of competing titles:
+  slice 4; PostScan/Detail integration: slice 7.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field
@@ -1544,6 +1580,20 @@ PostScanReview:
   no proposed folder (`folderId = null`), which the UI presents as Skrzynka.
   Category label helpers may still localize names, but they must not create
   automatic folder suggestions.
+- **Supersedes 2026-09-26 (OCR naming quality, Rafael):** the line above
+  listed 7 categories while `FolderSuggestionPolicy` admits 11 (also
+  `insurance`, `official_letter`, `car`, `work`, each with aliases). Two
+  separate permissions replace the single allowlist. *Suggest an existing
+  folder* (alias, category preference, correction memory): all 11 categories,
+  aliases in all 8 app languages. *Propose a new folder*: only `invoice`,
+  `receipt`, `contract`, `tax`, `note`, `medical`, `bank`. `OTHER` and unknown
+  categories get neither. Ambiguity blocks both a folder pick and a duplicate
+  proposal; creating a folder still needs the user's confirmation. Adding an
+  alias must never grant the new-folder permission. This is a deliberate
+  product narrowing: today's code can propose a new folder for the other four
+  categories and stops doing so. Both permissions get their own tests. Lands in
+  slice 5 of `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`; until then the
+  code keeps the 11-category behavior.
 - Pre-save header recognition is a lightweight PostScan helper, separate from
   full OCR. In the PendingScanSession path it starts against the staged PDF as
   soon as the session is `READY_FOR_REVIEW`/`FINALIZING`, in parallel with

@@ -150,9 +150,9 @@ class SmartNamingShadowStatsRecorder @Inject constructor() {
         )
     }
 
-    private fun Any?.renderedIn(suggestedName: String): Boolean {
+    private fun Any?.renderedIn(suggestedName: String?): Boolean {
         val value = this as? String ?: return false
-        return value.isNotBlank() && suggestedName.contains(value, ignoreCase = true)
+        return value.isNotBlank() && suggestedName?.contains(value, ignoreCase = true) == true
     }
 
     private fun ratio(numerator: Int, denominator: Int): Float =

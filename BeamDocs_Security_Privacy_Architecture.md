@@ -291,6 +291,27 @@ Out of scope unless explicitly approved:
   sensitive details were kept out of a suggested name. It must not persist or
   display raw suppressed candidates, OCR snippets, issuer/title/entity values,
   paths, URIs or technical suppression reason codes.
+- **Supersedes 2026-09-26 (OCR naming quality):** new title candidates pass
+  the same shared `PrivacySafetyEvaluator` and naming render policy as issuers;
+  no second filter. Admission per context: ordinary commercial/administrative
+  documents may render a concrete title or issuer after semantic and privacy
+  validation; medical documents may render a concrete title only from a closed
+  list of neutral labels and never render the issuer in new suggestions;
+  identity documents or detected sensitive details block the raw title and the
+  issuer and fall back to a safe taxonomy label or nothing; ambiguous
+  candidates render no unresolved title. Sensitivity is judged from content
+  evidence too, so a wrong category cannot unlock a sensitive header, and the
+  absence of a detected identifier does not make a title safe. Person-name
+  protection extends from issuers to title candidates. Candidate values and
+  their normalized keys stay in memory only; diagnostics and reports may carry
+  only case IDs, counts and closed reason codes (for example `BODY_ONLY`,
+  `ADDRESS_LIKE`, `RECIPIENT_CONTEXT`, `SENSITIVE_DETAIL`,
+  `AMBIGUOUS_CANDIDATES`). No candidate persistence, telemetry or new SDK.
+  Plan: `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`. In code since slice 3
+  (2026-09-26): `NamingPrivacyContext` in `DocumentNameGenerator`, closed
+  markers in `NamingSensitivityEvidence`, the neutral list in
+  `MedicalNeutralTitles`; candidate reasons are the closed
+  `TitleBlockReason` codes. The contract report requires zero leaks.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.

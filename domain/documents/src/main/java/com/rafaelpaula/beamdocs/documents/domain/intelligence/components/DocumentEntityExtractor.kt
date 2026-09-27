@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguageCo
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
+import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivityEvidence
 import javax.inject.Inject
 
 class DocumentEntityExtractor @Inject constructor(
@@ -18,6 +19,7 @@ class DocumentEntityExtractor @Inject constructor(
     )
 
     private val titleExtractor = DocumentTitleExtractor()
+    private val titleCandidateExtractor = DocumentTitleCandidateExtractor()
 
     fun extract(
         text: OcrDocumentText,
@@ -28,14 +30,18 @@ class DocumentEntityExtractor @Inject constructor(
         val casedText = text.extractionReady
         val heuristicLanguage = inferDocumentLanguage(text.matchingReady)
         val layoutFields = layoutAwareFieldExtractor.extract(text)
-        
+        val issuer = layoutFields.issuer ?: issuerExtractor.extract(text)
+
         return DocumentEntities(
-            issuer = layoutFields.issuer ?: issuerExtractor.extract(text),
-            documentTitle = titleExtractor.extract(type, text),
+            issuer = issuer,
+            // The fixed per-type titles keep priority; the family extractor fills the rest.
+            documentTitle = titleExtractor.extract(type, text)
+                ?: titleCandidateExtractor.extract(text).title,
             date = layoutFields.date ?: extractDate(text),
             amount = layoutFields.amount ?: extractAmount(normalizedText),
             documentNumber = layoutFields.documentNumber ?: extractReference(type, casedText),
-            language = chooseDocumentLanguage(detectedLanguage, heuristicLanguage)
+            language = chooseDocumentLanguage(detectedLanguage, heuristicLanguage),
+            contentSensitivity = NamingSensitivityEvidence.detect(normalizedText)
         )
     }
 

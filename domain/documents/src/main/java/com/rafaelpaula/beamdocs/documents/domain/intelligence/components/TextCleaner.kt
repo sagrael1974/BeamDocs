@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrRelativeBounds
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.ocr.OcrDocumentSource
@@ -63,13 +64,19 @@ class TextCleaner @Inject constructor() {
                 .copy(source = extraction.source.toDocumentTextSource())
         }
 
+        val pageSizes = extraction.pageGeometry.associateBy { it.pageIndex }
         val lines = structuredLines.mapIndexed { index, sourceLine ->
             OcrTextLine(
                 raw = sourceLine.text.trim(),
                 normalized = normalizeAscii(sourceLine.text.trim()).lowercase(Locale.US),
                 pageIndex = sourceLine.pageIndex,
                 blockIndex = sourceLine.blockIndex,
-                lineIndex = index
+                lineIndex = index,
+                bounds = sourceLine.bounds?.let { box ->
+                    pageSizes[sourceLine.pageIndex]?.let { page ->
+                        OcrRelativeBounds.fromPage(box.left, box.top, box.right, box.bottom, page.width, page.height)
+                    }
+                }
             )
         }
 

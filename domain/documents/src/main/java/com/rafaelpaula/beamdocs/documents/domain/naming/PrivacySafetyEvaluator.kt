@@ -77,6 +77,11 @@ class PrivacySafetyEvaluator @Inject constructor() {
         if (fieldKey == FIELD_ISSUER && looksLikePersonName(value) && !looksLikeInstitutionName(value)) {
             categories += ForbiddenNameCategory.PERSON_NAME
         }
+        // A title candidate shaped like a name is a person unless it carries a title-family word,
+        // so `Anna Testowska` is refused while `Allgemeine Geschäftsbedingungen` stays a title.
+        if (fieldKey == FIELD_TITLE && looksLikePersonName(value) && !DocumentTitleVocabulary.hasFamilyWord(value)) {
+            categories += ForbiddenNameCategory.PERSON_NAME
+        }
 
         return categories
     }
@@ -112,7 +117,11 @@ class PrivacySafetyEvaluator @Inject constructor() {
     companion object {
         const val FIELD_GENERIC = "generic"
         const val FIELD_ISSUER = "issuer"
+        /** A concrete title candidate before it is chosen. */
         const val FIELD_TITLE = "title"
+
+        /** The rendered name, built only from candidates that already passed their own field checks. */
+        const val FIELD_SUGGESTED_NAME = "suggested_name"
         const val FIELD_DOCUMENT_NUMBER = "document_number"
         const val FIELD_DOCUMENT_DATE = "document_date"
         const val FIELD_AMOUNT = "amount"

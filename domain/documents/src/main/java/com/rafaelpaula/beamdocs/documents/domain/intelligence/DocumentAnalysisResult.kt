@@ -6,19 +6,21 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyScore
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
 
 /**
  * The final output of the Document Intelligence pipeline.
  */
 data class DocumentAnalysisResult(
-    val suggestedName: String,
+    val suggestedName: String?,
     val nameDecision: DocumentNameDecision = DocumentNameDecision(
         mode = DocumentNamingMode.PRIVATE,
         suggestedName = suggestedName,
         privacySafety = PrivacySafetyScore(1f, PrivacySafetyBand.HIGH),
         semanticConfidence = SemanticConfidenceScore(1f, SemanticConfidenceBand.HIGH),
-        suppression = SuppressionPolicyResult(finalPrivacyBand = PrivacySafetyBand.HIGH)
+        suppression = SuppressionPolicyResult(finalPrivacyBand = PrivacySafetyBand.HIGH),
+        basis = if (suggestedName == null) SuggestedNameBasis.NONE else SuggestedNameBasis.CONCRETE_TITLE
     ),
     val documentType: DocumentType,
     val entities: DocumentEntities,

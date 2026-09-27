@@ -25,8 +25,59 @@ data class OcrTextLine(
     val normalized: String,
     val pageIndex: Int? = null,
     val blockIndex: Int? = null,
-    val lineIndex: Int
+    val lineIndex: Int,
+    /** Where the line sits on its page; null when the engine reported no usable geometry. */
+    val bounds: OcrRelativeBounds? = null
 )
+
+/**
+ * A line box as fractions of its page, origin top-left, so rules can read
+ * "near the top" without knowing pixels, points or Android types. Held in
+ * memory for one analysis only; never persisted.
+ */
+data class OcrRelativeBounds(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float
+) {
+    companion object {
+        /** Tolerance for boxes that overshoot the page edge by a rounding pixel or two. */
+        private const val EDGE_TOLERANCE = 0.02f
+
+        /**
+         * Null for a missing or degenerate page size, an inverted box or a box that lies
+         * outside the page: bad geometry is no geometry, never a confident position.
+         */
+        fun fromPage(
+            left: Float,
+            top: Float,
+            right: Float,
+            bottom: Float,
+            pageWidth: Int,
+            pageHeight: Int
+        ): OcrRelativeBounds? {
+            if (pageWidth <= 0 || pageHeight <= 0) return null
+            val values = listOf(left, top, right, bottom)
+            if (values.any { !it.isFinite() }) return null
+            val relative = OcrRelativeBounds(
+                left = left / pageWidth,
+                top = top / pageHeight,
+                right = right / pageWidth,
+                bottom = bottom / pageHeight
+            )
+            val fraction = -EDGE_TOLERANCE..(1f + EDGE_TOLERANCE)
+            val inside = listOf(relative.left, relative.top, relative.right, relative.bottom).all { it in fraction }
+            if (!inside || relative.right <= relative.left || relative.bottom <= relative.top) return null
+            return OcrRelativeBounds(
+                left = relative.left.coerceIn(0f, 1f),
+                top = relative.top.coerceIn(0f, 1f),
+                right = relative.right.coerceIn(0f, 1f),
+                bottom = relative.bottom.coerceIn(0f, 1f)
+            )
+        }
+    }
+}
 
 enum class OcrTextSource {
     OCR,
