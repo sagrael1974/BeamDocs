@@ -1205,9 +1205,8 @@ poprawki (sprawdzone).
   zwykłe linie;
 - sama miejscowość (`Nowe Pole`) ma kształt nazwiska, a osoba pod kandydatem
   nie zamyka adresu — ulica nad + miejscowość pod nie blokują;
-- `ANNA TESTOWSKA`, `A. Testowska`, `Anna T.` nie są osobą, więc taki blok
-  odbiorcy nie otacza kandydata. Rozszerzenie kształtu nazwiska to zmiana
-  reguły nazw — wymaga osobnej zgody Rafaela.
+- ~~`ANNA TESTOWSKA`, `A. Testowska`, `Anna T.` nie są osobą~~ — zastąpione
+  niżej (§Słaby kształt osoby).
 
 **Skrypt smoke.** Nowy `scripts/ocr_image_report_check.ps1`: liczba
 `image_row` = szablony z manifestu × renderingi, unikalne identyfikatory,
@@ -1226,6 +1225,30 @@ wierszy, nazwy 238/240, przecieki 0/240, źródło tekstu 240/240; te same dwa
 błędy EXTRACTION co przed uzupełnieniem (DE rozmycie `title_above_iban` 1/5
 linii, NL niski kontrast `title_inside_recipient` 4/6), przyczyna nadal
 niepotwierdzona. Raport `qa-ocr-image/20260927-092827`.
+
+**Słaby kształt osoby** (zatwierdzone 2026-09-27, Rafael). `PersonNameShape`
+pozostaje jedynym miejscem definicji kształtu nazwiska i ocenia go jako
+`NONE`, `WEAK` albo `STRONG`. Wersaliki (`ANNA TESTOWSKA`) i inicjał
+(`A. Testowska`, `Anna T.`) to `WEAK`, bo takie kształty mają też nagłówki
+firm. `looksLikePersonName` bez zmian, więc `PrivacySafetyEvaluator`
+zachowuje się jak wcześniej (test). Słaby kształt nad kandydatem blokuje
+tylko wtedy, gdy adres pod kandydatem ciągnie się w następnej linii (blok
+odbiorcy); sama para „słaby kształt + jedna linia adresu” nie blokuje.
+
+| Przypadek (6 podziałów) | Wynik |
+|---|---|
+| kandydat w danych odbiorcy pod `ANNA TESTOWSKA` / `A. Testowska` / `Anna T.` (ulica + kod z miastem pod) | odrzucony |
+| słaby kształt nad kandydatem, pod jedna linia adresu | przyjęty |
+| nagłówek firmy wersalikami (`ZIELONA DOLINA`) + tytuł + jednoliniowy adres wystawcy | przyjęty |
+| nagłówek z słowem instytucji wersalikami + tytuł + adres dwuliniowy | przyjęty |
+| nagłówek firmy wersalikami bez słowa instytucji + tytuł + adres dwuliniowy | **odrzucony — znane ograniczenie** (te same sygnały co blok odbiorcy) |
+
+Bez nowej gałęzi oba testy blokady są czerwone (sprawdzone). Gate kotlin
+zielony, zestawy tekstowe bez zmian (contract 68/80, tuning 11/24, holdout
+20/24, przecieki 0, foldery 72/72). Image smoke A065 na `ca3be7da`: raport
+kompletny 240/240, nazwy 238/240, przecieki 0/240; te same dwa błędy
+EXTRACTION, przyczyna decyzji niepotwierdzona. Raport
+`qa-ocr-image/20260927-120033`. Pozostałe formaty adresów poza tym slice'em.
 
 ## Slice 4d — niezależna kwalifikacja konkretnego tytułu
 
