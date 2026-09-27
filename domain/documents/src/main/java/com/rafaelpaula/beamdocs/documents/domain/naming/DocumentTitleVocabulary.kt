@@ -16,7 +16,9 @@ package com.rafaelpaula.beamdocs.documents.domain.naming
 internal object DocumentTitleVocabulary {
 
     fun hasFamilyWord(value: String): Boolean =
-        words(value).any { word -> stems.any { stem -> word.matchesStem(stem) } }
+        words(value).any { word ->
+            notFamily.none { word.startsWith(it) } && stems.any { stem -> word.matchesStem(stem) }
+        }
 
     private fun words(value: String): List<String> =
         NamingTextKeys.dictionaryKey(value).split(NON_LETTER).filter { it.isNotEmpty() }
@@ -28,6 +30,12 @@ internal object DocumentTitleVocabulary {
     }
 
     private val NON_LETTER = Regex("[^\\p{L}]+")
+
+    /**
+     * Words a long stem matches inside but that name no document: `doswiadczenie` (experience)
+     * holds `swiadczen` of `zaswiadczenie` (S4.0 smoke, a CV section heading).
+     */
+    private val notFamily: Set<String> = setOf("doswiadczen")
 
     private val stems: Set<String> = setOf(
         // English

@@ -1,7 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentTitleVocabulary
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingTextKeys
+import com.rafaelpaula.beamdocs.documents.domain.naming.PersonNameShape
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -11,14 +13,17 @@ import kotlin.math.min
  * pre-save header and the full OCR path, because both hand their lines to
  * [DocumentTitleCandidateExtractor].
  *
- * A title set in capitals over two or three lines (`DECYZJA` / `W SPRAWIE WYMIARU PODATKU`,
- * `REZERWACJA` / `PARKINGU`) arrives from the engine as separate lines, often separate blocks. The
- * lines form one block only when the page says so: both carry geometry, both are set in capitals,
- * they have a similar height, the lower one follows closely, they overlap horizontally (so a line
- * of the neighbouring column never joins) and they share a centre or a left edge. A line with a
- * digit or a colon is a field, never a continuation. Without geometry nothing is joined here; the
- * extractor's text rule stays the only one, since the platform reports no line positions for a
- * PDF's own text layer.
+ * A title set in capitals over two or three lines (`DECYZJA` / `W SPRAWIE WYMIARU PODATKU`)
+ * arrives from the engine as separate lines, often separate blocks. Geometry only nominates the
+ * lines; the words confirm them (S4.2, Rafael: policy A). The block starts with a line that carries
+ * a title-family word, and every continuation opens with a closed subject phrase (`W SPRAWIE`,
+ * `ON THE`, `ÜBER`, `RELATIVE À`, `SOBRE`, `IN MATERIA DI`, `OVER`, ...) and has no person-name
+ * shape of any strength, so a name set in capitals above or below a title never joins it. On the
+ * page both lines carry geometry and are set in capitals, they have a similar height, the lower
+ * one follows closely, they overlap horizontally (so a line of the neighbouring column never
+ * joins) and they share a centre or a left edge. A line with a digit or a colon is a field, never
+ * a continuation. Without geometry nothing is joined here; the extractor's text rule stays the
+ * only one, since the platform reports no line positions for a PDF's own text layer.
  *
  * Letter-spaced words (`D E C Y Z J A`) are closed up in the candidate text only; the OCR text
  * itself is not changed.
@@ -35,7 +40,8 @@ internal object TitleBlockReconstructor {
         textJoin: (OcrTextLine, OcrTextLine) -> Boolean
     ): List<OcrTextLine> {
         val block = mutableListOf(lines[start])
-        while (block.size < MAX_BLOCK_LINES) {
+        val titleHead = DocumentTitleVocabulary.hasFamilyWord(closeLetterSpacing(lines[start].raw))
+        while (titleHead && block.size < MAX_BLOCK_LINES) {
             val next = lines.getOrNull(start + block.size) ?: break
             if (!joinsByLayout(block.last(), next)) break
             block += next
@@ -53,12 +59,17 @@ internal object TitleBlockReconstructor {
     fun closeLetterSpacing(value: String): String =
         LETTER_SPACED_WORD.replace(value) { match -> match.value.replace(" ", "") }
 
-    /** Whether [lower] continues the capital title line [upper] on the page. */
+    /**
+     * Whether [lower] continues the capital title line [upper]: it opens with a subject phrase,
+     * has no person-name shape and sits under [upper] on the page.
+     */
     fun joinsByLayout(upper: OcrTextLine, lower: OcrTextLine): Boolean {
         val a = upper.bounds ?: return false
         val b = lower.bounds ?: return false
         if (upper.pageIndex != lower.pageIndex || lower.lineIndex != upper.lineIndex + 1) return false
         if (lower.raw.any { it.isDigit() || it == ':' }) return false
+        if (!opensWithSubject(lower.raw)) return false
+        if (PersonNameShape.strength(lower.raw) != PersonNameShape.Strength.NONE) return false
         if (!isCapitalLine(upper.raw) || !isCapitalLine(lower.raw)) return false
         val upperHeight = a.bottom - a.top
         val lowerHeight = b.bottom - b.top
@@ -72,6 +83,11 @@ internal object TitleBlockReconstructor {
         return centred || leftAligned
     }
 
+    private fun opensWithSubject(value: String): Boolean {
+        val key = NamingTextKeys.dictionaryKey(value)
+        return SUBJECT_OPENINGS.any { key.startsWith("$it ") }
+    }
+
     private fun isCapitalLine(value: String): Boolean {
         val letters = value.filter(Char::isLetter)
         return letters.length >= MIN_LETTERS && letters.count(Char::isUpperCase) >= letters.length * CAPITAL_SHARE
@@ -79,6 +95,22 @@ internal object TitleBlockReconstructor {
 
     /** Four or more single letters separated by single spaces, standing as their own word. */
     private val LETTER_SPACED_WORD = Regex("(?<![\\p{L}\\p{N}])\\p{L}(?: \\p{L}){3,}(?![\\p{L}\\p{N}])")
+
+    /**
+     * Phrases that open the subject line of a title (`DECYZJA` / `W SPRAWIE ...`), in dictionary-key
+     * form, eight languages. A bare name particle (`de`, `van`, `di`) is never one: names open with
+     * them too.
+     */
+    private val SUBJECT_OPENINGS = listOf(
+        "w sprawie", "w przedmiocie", "o", "dotyczaca", "dotyczace", "dotyczacy",
+        "on the", "on", "of the", "for the", "regarding", "concerning",
+        "uber", "zur", "zum", "fur", "betreffend", "wegen",
+        "relative a", "relatif a", "relatives a", "concernant", "portant sur",
+        "sobre", "relativa a", "relativo a", "relativa al", "relativo al", "en materia de",
+        "in materia di", "concernente", "riguardante",
+        "relativa ao", "relativo ao", "referente a", "referente ao",
+        "over", "inzake", "betreffende", "met betrekking tot"
+    )
 
     const val MAX_BLOCK_LINES = 3
     private const val MIN_LETTERS = 2

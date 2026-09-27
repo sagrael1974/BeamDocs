@@ -43,18 +43,23 @@ class TitleBlockReconstructorTest {
     }
 
     @Test
-    fun `a two-line title in the right column joins, the left column never does`() {
+    fun `a title never joins a line of the neighbouring column`() {
+        val head = line("DECISION", 0, box(0.096f, 0.092f, 0.260f, 0.106f))
+        val besideIt = line("ON THE ASSESSMENT OF PROPERTY TAX", 1, box(0.522f, 0.118f, 0.880f, 0.132f))
+
+        assertFalse(TitleBlockReconstructor.joinsByLayout(head, besideIt))
+    }
+
+    @Test
+    fun `layout alone confirms no title - a capital heading without a family word stays one line each`() {
+        // Policy A (S4.2): the two-column heading of the NextPark equivalent has no family word and
+        // no subject phrase, so geometry nominates it but nothing confirms it.
         val lines = listOf(
-            line("PARKORA", 0, box(0.096f, 0.092f, 0.175f, 0.104f)),
-            line("TERMINAL P", 1, box(0.094f, 0.125f, 0.231f, 0.136f)),
-            line("PARKING", 2, box(0.522f, 0.089f, 0.642f, 0.104f)),
-            line("RESERVATION", 3, box(0.522f, 0.118f, 0.710f, 0.134f))
+            line("PARKING", 0, box(0.522f, 0.089f, 0.642f, 0.104f)),
+            line("RESERVATION", 1, box(0.522f, 0.118f, 0.710f, 0.134f))
         )
 
-        assertEquals(listOf("PARKING", "RESERVATION"), TitleBlockReconstructor.block(lines, 2) { _, _ -> false }.map { it.raw })
-        // Same height and caps, one above the other in reading order, but side by side on the page.
-        val sideBySide = listOf(lines[0], line("PARKING", 1, box(0.522f, 0.089f, 0.642f, 0.104f)))
-        assertFalse(TitleBlockReconstructor.joinsByLayout(sideBySide[0], sideBySide[1]))
+        assertEquals(listOf("PARKING"), TitleBlockReconstructor.block(lines, 0) { _, _ -> false }.map { it.raw })
     }
 
     @Test
@@ -87,7 +92,8 @@ class TitleBlockReconstructorTest {
     @Test
     fun `a block holds at most three lines`() {
         val lines = (0..4).map { index ->
-            line("LINE ${"ABCDE"[index]} OF TITLE", index, box(0.3f, 0.2f + index * 0.02f, 0.7f, 0.212f + index * 0.02f))
+            val raw = if (index == 0) "DECISION" else "ON THE ASSESSMENT OF PROPERTY TAX"
+            line(raw, index, box(0.3f, 0.2f + index * 0.02f, 0.7f, 0.212f + index * 0.02f))
         }
 
         assertEquals(TitleBlockReconstructor.MAX_BLOCK_LINES, TitleBlockReconstructor.block(lines, 0) { _, _ -> false }.size)

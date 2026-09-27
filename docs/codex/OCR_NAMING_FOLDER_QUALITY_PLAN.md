@@ -1480,7 +1480,7 @@ instrukcji; „D E C Y Z J A” to pojedyncze litery.
 |---|---|
 | S4.0 | Pomiar najpierw: 5 szablonów nagłówka × 8 języków z własnym układem (rozstrzelone wersaliki na dwie linie, okładka instrukcji, dwie kolumny z nieznanym tytułem, marka bez tytułu, duże imię i nazwisko); oczekiwania ustalone przed uruchomieniem; bez zmian w logice |
 | S4.1 | Wspólne odtwarzanie bloku tytułu z geometrii: rozstrzelone litery (tylko w kandydatach tytułu), linie o zgodnej wysokości, wyrównaniu i odstępie, do 3 linii, nigdy przez kolumny; bez geometrii obecna reguła |
-| S4.2 | Ocena kandydatów bez bramki słownika (wielkość pisma, izolacja, wyśrodkowanie, pozycja, forma; słowo rodziny jako wzmocnienie); obecne odmowy, próg i margines; nieznany tytuł tylko z geometrią i ostrzej; inaczej fallback |
+| S4.2 | Ocena kandydatów bez bramki słownika (wielkość pisma, izolacja, wyśrodkowanie, pozycja, forma; słowo rodziny jako wzmocnienie); obecne odmowy, próg i margines; nieznany tytuł tylko z geometrią i ostrzej; inaczej fallback. **Zmienione 2026-09-27 (Rafael, polityka A):** geometria tylko wskazuje; bez kandydatów z samej geometrii — niżej |
 | S4.3 | Kontrolowane skracanie: zamknięta tabela krótkich form (decyzja + kwalifikator podatkowy z samego tytułu, instrukcja) w 8 językach; kontrakt: każdy wpis ma przykład, którego nie odzyskają reguły ogólne |
 
 Fallback: obecny porządek `DocumentNamingPolicy` (wystawca spełniający
@@ -1563,6 +1563,58 @@ OCR: poprawne, błędne, pokrycie, abstencja, przecieki, zmiany per przypadek.
   wobec krótkiej formy (S4.3). PL: blok 51 znaków nie mieści się w limicie,
   więc do S4.3 zostaje urząd; dwie kolumny czekają na S4.2 (brak słowa
   rodziny).
+
+### Decyzja S4.2 (2026-09-27, Rafael: polityka A)
+
+Nieznany tytuł 2–3 słów wersalikami (`REZERWACJA PARKINGU`) ma kształt imienia
+i nazwiska wersalikami; tekst ich nie odróżni. Rafael wybrał A jako bieżącą
+politykę ostrożności: geometria wskazuje kandydata, nie potwierdza jego
+znaczenia; zwykłe pismo ani ≥ 4 słowa nie są automatycznie bezpieczne; każdy
+kandydat przechodzi wspólną ocenę prywatności, a niejednoznaczny wynik to
+fallback. Negatywne testy nazwisk wieloczłonowych, inicjałów i różnej
+wielkości liter, także bez danych kontaktowych obok. `rezerwacja` sprawdzić
+osobno jako ogólną rodzinę słownictwa dokumentowego (bez typu i folderu);
+NextPark pozostaje nierozwiązany, dopóki nie przejdzie testu.
+
+Skutek dla planu: tytuł bez słowa dokumentowego jest zawsze niejednoznaczny
+z osobą, więc S4.2 nie wprowadza kandydatów z samej geometrii; kontrakt 4d
+(tytuł wymaga słowa rodziny) zostaje bez zmian i nie dostaje wpisu
+Supersedes.
+
+### Wyniki S4.2
+
+- Wyciek wprowadzony w S4.1 i zamknięty: blok wersalików łączył
+  `ZAŚWIADCZENIE` z imieniem i nazwiskiem wersalikami nad albo pod nim
+  (`ANNA TESTOWSKA`, `ANNA MARIA KOWALSKA-NOWAK` trafiały do nazwy; nazwiska
+  4-członowe wersalikami nie mają nawet kształtu osoby). Korpus smoke tego
+  układu nie miał. Teraz blok zaczyna linia ze słowem rodziny, a każda
+  kontynuacja otwiera się zamkniętą frazą przedmiotu (`W SPRAWIE`, `ON THE`,
+  `ÜBER`, `RELATIVE À`, `SOBRE`, `IN MATERIA DI`, `OVER`…; nigdy sama
+  partykuła nazwiska) i nie ma kształtu osoby żadnej siły.
+- `HeaderPersonNameNegativeTest`: 15 form (wieloczłonowe, z partykułami, z
+  inicjałami, małe, wielkie i mieszane litery) × 3 układy (samo dużym
+  pismem, nad tytułem, pod tytułem), bez danych kontaktowych, przez pełną
+  analizę do pokazanej nazwy. Przed poprawką wyciekały 2 formy w dwóch
+  układach.
+- `DocumentTitleVocabulary`: `doswiadczen` nie jest słowem rodziny (rdzeń
+  `swiadczen` trafiał w `Doświadczenie zawodowe`); `Zaświadczenie`,
+  `Świadectwo` bez zmian. Test pada bez poprawki.
+- Koszt polityki A w łączeniu: kontynuacja o słabym kształcie osoby się nie
+  łączy, także gdy to przedmiot (`RELATIVE À LA TAXE FONCIÈRE`, `OVER DE
+  ONROERENDEZAAKBELASTING`: 2–3 słowa wersalikami).
+- Smoke A065, `qa-ocr-image/20260927-231011`: 480, przecieki 0. Stare 280
+  identyczne. Nowe 200: pełny OCR 0/48 pokazanych, poprawne ogółem 40
+  (było 0/53, 35); pre-save 0/29, poprawne ogółem 40 (było 0/33, 36). Zmiana:
+  5 przypadków PL z osobą nie pokazuje już nagłówka sekcji.
+- S4.2b (kolejny mały krok, poza tym slice'em): rodzina `rezerwacja` /
+  `reservation` w 8 językach. Z kodu: sama rodzina da `REZERWACJA`, nie
+  `REZERWACJA PARKINGU` — dopełnienie `PARKINGU` nie otwiera się frazą
+  przedmiotu, a w EN słowo rodziny jest w drugiej linii. Wymaga osobnej
+  decyzji o bezpiecznym łączeniu dopełnień. NextPark: nierozwiązany.
+- Poza S4 (osobno): wystawca z formą prawną nad dużym sloganem przegrywa
+  wybór wystawcy (`IssuerExtractor` liczy wielkie litery ×2, slogan
+  wersalikami wygrywa i nie ma kotwicy); formy prawne `SARL`, `S.L.`,
+  `S.r.l.`, `Lda`, `B.V.` nie są kotwicą.
 
 ## Decyzje
 
