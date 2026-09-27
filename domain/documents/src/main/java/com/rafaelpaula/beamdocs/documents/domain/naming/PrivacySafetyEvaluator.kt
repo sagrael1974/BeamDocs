@@ -99,33 +99,10 @@ class PrivacySafetyEvaluator @Inject constructor() {
             compact.any(Char::isDigit)
     }
 
-    private fun looksLikePersonName(value: String): Boolean {
-        val words = value
-            .split(Regex("\\s+"))
-            .filter { it.any(Char::isLetter) }
-            .filterNot { it.length <= 2 }
+    private fun looksLikePersonName(value: String): Boolean = PersonNameShape.looksLikePersonName(value)
 
-        return words.size in 2..3 &&
-            words.all { word ->
-                word.firstOrNull()?.isUpperCase() == true &&
-                    word.drop(1).any(Char::isLowerCase)
-            }
-    }
-
-    /**
-     * An issuer carries an institution or company word as a whole word (`Gemeente Nieuwveld`,
-     * `Acme S.A.`) or as the end of a compound (`Stadtverwaltung`, `Finanzamt`). Markers never
-     * match inside a word, so `Agata` or `Barbara` stay person names.
-     */
-    private fun looksLikeInstitutionName(value: String): Boolean {
-        val words = NamingTextKeys.dictionaryKey(value)
-            .split(WHITESPACE)
-            .map { word -> word.filter(Char::isLetterOrDigit) }
-            .filter { it.isNotEmpty() }
-        return words.any { word ->
-            word in INSTITUTION_WORDS || INSTITUTION_COMPOUND_ENDINGS.any { word.length > it.length && word.endsWith(it) }
-        } || words.windowed(2).any { (first, second) -> "$first$second" in INSTITUTION_WORDS }
-    }
+    /** An issuer carries an institution or company word ([PersonNameShape.looksLikeInstitutionName]). */
+    private fun looksLikeInstitutionName(value: String): Boolean = PersonNameShape.looksLikeInstitutionName(value)
 
     companion object {
         const val FIELD_GENERIC = "generic"
@@ -153,33 +130,5 @@ class PrivacySafetyEvaluator @Inject constructor() {
 
         private val GOV_ID_MARKERS = setOf("pesel", "nip", "regon", "idnumber", "identitynumber")
         private val MEDICAL_ID_MARKERS = setOf("patientid", "patientnumber", "medicalrecord", "mrn")
-        private val WHITESPACE = Regex("\\s+")
-
-        /** Whole words in [NamingTextKeys.dictionaryKey] form, punctuation removed (`s.a.` is `sa`). */
-        private val INSTITUTION_WORDS = setOf(
-            // Legal forms
-            "gmbh", "ag", "kg", "ug", "ev", "inc", "ltd", "llc", "plc", "sa", "sp", "spzoo", "sl", "srl", "spa",
-            "sarl", "sas", "lda", "bv", "nv",
-            // Sector and trade words
-            "bank", "banca", "banco", "banque", "bar", "cafe", "insurance", "assurance", "seguro", "seguros",
-            "ubezpieczenie", "ubezpieczenia", "clinic", "klinika", "praxis", "med", "service", "services",
-            "servicos", "servizi", "agentur", "marche", "taller", "energy", "energia", "energie", "media",
-            "telecom", "group", "grupa", "gruppe", "company", "holding",
-            // Public bodies and offices
-            "council", "city", "county", "municipality", "authority", "office", "department", "agency",
-            "urzad", "gmina", "miasta", "starostwo", "poczta", "biuro", "administracja", "zarzad",
-            "nieruchomosci", "obslugi", "spoldzielnia", "wspolnota",
-            "stadt", "gemeinde", "verwaltung", "finanzamt", "landratsamt", "kreis",
-            "ayuntamiento", "agencia", "hacienda", "consejeria", "diputacion",
-            "mairie", "prefecture", "caisse", "tresor",
-            "comune", "agenzia", "regione", "provincia", "questura",
-            "camara", "municipal", "junta", "freguesia", "autoridade", "tributaria",
-            "gemeente", "belastingdienst", "provincie", "waterschap"
-        )
-
-        /** German compounds name their institution at the end: `Stadtverwaltung`, `Krankenkasse`. */
-        private val INSTITUTION_COMPOUND_ENDINGS = setOf(
-            "amt", "verwaltung", "werke", "kasse", "versicherung", "bank", "gericht", "behorde"
-        )
     }
 }

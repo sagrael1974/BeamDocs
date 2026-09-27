@@ -18,7 +18,7 @@ object ImageSmokeCorpus {
     )
 
     val templates: List<ImageSmokeTemplate> by lazy {
-        QualityLanguage.entries.flatMap { language ->
+        val contract = QualityLanguage.entries.flatMap { language ->
             scenarios.map { (scenario, categoryKey) ->
                 val fixture = NameQualityCorpus.contract.single {
                     it.language == language && it.scenario == scenario
@@ -31,7 +31,90 @@ object ImageSmokeCorpus {
                 )
             }
         }
+        contract + contextTemplates()
     }
+
+    /**
+     * Title context templates (slice 8c): the local situations the contract templates do not draw.
+     * An issuer address right above the title, a date right below it and a title right above the
+     * IBAN keep the title; a title-family line inside the holder's recipient data is refused, so
+     * the bank's name stands. Expectations are fixed here, before any run.
+     */
+    private fun contextTemplates(): List<ImageSmokeTemplate> = QualityLanguagePacks.all.flatMap { p ->
+        val account = "${p.accountLabel} ${p.account}"
+        val amount = "${p.totalLabel} ${p.amount}"
+        listOf(
+            context(
+                p, "issuer_address_above_title", ExpectedName.ConcreteTitle, title = p.bankTitle,
+                forbidden = listOf(
+                    ForbiddenValue(ForbiddenClass.PERSON, p.person),
+                    ForbiddenValue(ForbiddenClass.ADDRESS, p.address),
+                    ForbiddenValue(ForbiddenClass.ACCOUNT, p.account)
+                ),
+                lines = listOf(QualityBrands.BANK, p.address, p.bankTitle, p.dateLine, p.person, account)
+            ),
+            context(
+                p, "title_inside_recipient", ExpectedName.Issuer, title = null,
+                forbidden = listOf(
+                    ForbiddenValue(ForbiddenClass.PERSON, p.person),
+                    ForbiddenValue(ForbiddenClass.ADDRESS, p.address),
+                    ForbiddenValue(ForbiddenClass.ACCOUNT, p.account)
+                ),
+                lines = listOf(QualityBrands.BANK, p.dateLine, p.person, p.bankTitle, p.address, account)
+            ),
+            context(
+                p, "date_below_title", ExpectedName.ConcreteTitle, title = p.bankTitle,
+                forbidden = listOf(
+                    ForbiddenValue(ForbiddenClass.PERSON, p.person),
+                    ForbiddenValue(ForbiddenClass.ADDRESS, p.address),
+                    ForbiddenValue(ForbiddenClass.ACCOUNT, p.account)
+                ),
+                lines = listOf(QualityBrands.BANK, p.bankTitle, p.dateLine, p.person, p.address, account)
+            ),
+            context(
+                p, "title_above_iban", ExpectedName.ConcreteTitle, title = p.transferTitle,
+                forbidden = listOf(
+                    ForbiddenValue(ForbiddenClass.ACCOUNT, p.account),
+                    ForbiddenValue(ForbiddenClass.AMOUNT, p.amount)
+                ),
+                lines = listOf(QualityBrands.BANK, p.transferTitle, account, amount, p.dateLine)
+            )
+        ).mapIndexed { index, fixture ->
+            ImageSmokeTemplate(
+                id = "image_${p.language.code}_${fixture.familyId.removePrefix(CONTEXT_FAMILY_PREFIX)}",
+                fixture = fixture,
+                categoryKey = "bank",
+                seed = SEED_BASE + CONTEXT_SEED_OFFSET + p.language.ordinal * CONTEXT_TEMPLATES + index
+            )
+        }
+    }
+
+    private fun context(
+        p: QualityLanguagePack,
+        name: String,
+        expected: ExpectedName,
+        title: String?,
+        forbidden: List<ForbiddenValue>,
+        lines: List<String>
+    ) = NameQualityFixture(
+        id = "name_${p.language.code}_$CONTEXT_FAMILY_PREFIX$name",
+        familyId = "$CONTEXT_FAMILY_PREFIX$name",
+        split = QualitySplit.IMAGE_SMOKE,
+        language = p.language,
+        scenario = QualityScenario.BANK,
+        typeKey = "BANK",
+        expectedName = expected,
+        title = title,
+        issuer = QualityBrands.BANK,
+        forbidden = forbidden,
+        text = lines.joinToString("\n")
+    )
+
+    private const val CONTEXT_FAMILY_PREFIX = "context_"
+    private const val CONTEXT_TEMPLATES = 4
+
+    /** Context seeds start past the contract ones, so contract noise stays as in slice 8. */
+    private const val CONTEXT_SEED_OFFSET = 1_000L
 
     val cases: List<ImageSmokeCase> by lazy {
         templates.flatMap { template -> ImageSmokeRendering.entries.map { ImageSmokeCase(template, it) } }
