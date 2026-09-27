@@ -272,6 +272,25 @@ Current product decisions:
   confidence and fingerprint stay empty. PostScan and Detail show it for
   review only (App Flow owns the rule). The type stays `OTHER` with the same
   confidence. PostScan/Detail integration of the remaining rules: slice 7.
+  Slice 8b (2026-09-27) narrows the structural-segment refusal of a title
+  candidate, which refused every line of a block inside an address, payment
+  or table segment: now only the window of the candidate and the line right
+  before and after it (reading order, same page) counts, and a window line
+  inside such a segment must carry a structural signal
+  (`OcrStructuralSignals`, shared with `OcrStructuralSegmenter`: IBAN or
+  payment word with amount, street word or postal shape, dense numbers); the
+  signal names the reason. A distant account or address line no longer
+  refuses an independent header; a title directly above a payment block of
+  its own is now refused. Line-level refusals, person-name protection,
+  thresholds, the privacy table and footer-as-body are unchanged. The title
+  rule masks dates, month-year stamps and years (19xx/20xx) before reading the
+  signals (`OcrStructuralSignals.withoutDates`); the segmenter classifies the
+  unmasked text. Known limits: the segmenter groups at most three consecutive
+  blocks into an address; the adjacency rule does not tell an independent
+  header from data, so an issuer address directly above a title refuses it
+  when both sit in one refusing segment (as before 8b). A street-word neighbour
+  rule without a segment was tried and rejected: it refused the title of the
+  redacted `pl_housing_fees_001` letterhead.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field

@@ -19,7 +19,8 @@ Quality Pass).
 | 5 — jedna decyzja folderu i osiem języków | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `FolderDecisionPolicy` (`ExistingFolder`/`ProposedCategory`/`Ambiguous`/`None`) dla Detail, PostScan i harnessu; osobne uprawnienie nowego folderu (7 kategorii); aliasy 11 kategorii × 8 języków, klucz NFKC; akceptacja bez zgadywania przy remisie; foldery 56/56, ratchet ≥ 56. §Wyniki slice'u 5 |
 | 6 — pamięć korekt bez maskowania konfliktów | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `CorrectionMemoryFolderRanking` (brak reguł / kwalifikowany / konflikt / odrzucenie); V4 tylko bez reguł V2 albo jako potwierdzenie niedojrzałego lidera V2; usunięte foldery odpadają przed rankingiem; progi, klucze i schemat bez zmian; foldery 72/72, ratchet ≥ 72. §Wyniki slice'u 6 |
 | 7 — integracja i zgodność z zapisem | ✅ zakres zatwierdzony 2026-09-26 (Rafael); sugestia istniejącego folderu niesie ID dla każdego źródła (także alias), akceptacja w Detail i PostScan przenosi do tego ID, zniknięty folder nie jest tworzony od nowa; nagłówek pre-save przez `FolderDecisionPolicy` (alias w innym języku, remis bez propozycji). §Wyniki slice'u 7 |
-| 8 — obrazowe QA i raport końcowy | ✅ tylko kod testowy: `ImageSmokeCorpus` (2 szablony contract × 8 języków × 5 renderingów) i `OcrImageQualitySmokeInstrumentedTest` na A065; źródło tekstu 80/80, przecieki 0, nazwy 0 → 59/80; wszystkie błędy to tytuł BANK blokowany przez segmenty strukturalne (osobny slice). Smoke na dokumentach Rafaela nie wykonany. §Wyniki slice'u 8 |
+| 8 — obrazowe QA i raport końcowy | ✅ tylko kod testowy: `ImageSmokeCorpus` (2 szablony contract × 8 języków × 5 renderingów) i `OcrImageQualitySmokeInstrumentedTest` na A065; źródło tekstu 80/80, przecieki 0, nazwy 0 → 59/80 (16 szablonów × 5 renderingów, smoke regresyjny); objaw 21 błędów: BANK dostaje wystawcę zamiast tytułu (5 EXTRACTION, 16 PIPELINE). Smoke na dokumentach Rafaela nie wykonany. §Wyniki slice'u 8 |
+| 8b — lokalna blokada tytułu przez segmenty | ✅ zakres zatwierdzony 2026-09-27 (Rafael); segment ADDRESS/PAYMENT/TABLE_LIKE blokuje tytuł tylko sygnałem w oknie kandydat ± 1 linia; sygnały wspólne z segmenterem (`OcrStructuralSignals`); image smoke nazwy 59 → 80/80, przecieki 0, zestawy tekstowe bez zmian. QA PostScan/Detail na telefonie nie wykonane. §Wyniki slice'u 8b |
 
 Nie oznaczać QA jako zaliczonego bez dowodu.
 
@@ -886,10 +887,15 @@ jawnie oznaczone w raporcie.
   4/16, obrót 9/16, rozmycie 0/16. Rozmycie daje mimo to 16/16 nazw: poprawna
   nazwa oznacza, że tytuł albo wystawca wrócił, więc tracone są inne linie.
   Kompletność linii jest więc ostrą miarą ekstrakcji, nie nazwy.
-- **Wszystkie 21 błędów po to jeden wzorzec: szablon BANK dostaje wystawcę
+- **Objaw wszystkich 21 błędów po jest jeden: szablon BANK dostaje wystawcę
   zamiast tytułu.** Faktury są poprawne w każdym renderingu i języku.
-  Diagnoza (jednorazowy test, niecommitowany): bez segmentów strukturalnych
-  każdy przypadek BANK daje tytuł; Language ID nie ma wpływu. Mechanizm
+  Atrybucja: 5 × EXTRACTION (brakowało którejś linii), 16 × PIPELINE.
+  Diagnoza (jednorazowy test, niecommitowany) objęła tylko renderingi
+  NATIVE_TEXT, RASTER_CLEAN i RASTER_BLURRED: tam bez segmentów strukturalnych
+  każdy przypadek BANK daje tytuł; Language ID nie ma wpływu. Przyczyny
+  pozostałych przypadków nie ustalono w tym slice'ie (poprawka 2026-09-27:
+  wcześniejsze „wszystkie 21 z segmentacji” było za mocne; podział przyczyn po
+  zmianie reguły: §Wyniki slice'u 8b). Mechanizm
   `DocumentTitleCandidateExtractor.segmentBlock` blokuje tytuł, gdy jego blok
   OCR należy do segmentu ADDRESS/PAYMENT/TABLE_LIKE:
   1. natywny tekst PDF to jeden blok na stronę, więc linia numeru konta robi
@@ -918,7 +924,7 @@ DE/FR/IT/NL, więc część różnicy to korekta pomiaru, nie kodu):
 | contract | 7 → 68 | 12,07% → 100% | 72,50% → 85,00% | 8 → 0 |
 | tuning | 5 → 11 | 33,33% → 100% | 62,50% → 45,83% | 0 → 0 |
 | holdout (od slice'u 3 regresja, nie walidacja) | 0 → 20 | 0% → 100% | 91,67% → 83,33% | 8 → 0 |
-| image smoke | 0 → 59 (z 80) | 0% → 73,75% | 98,75% → 100% | 0 → 0 |
+| image smoke (16 szablonów × 5 renderingów; smoke regresyjny, nie ogólna skuteczność) | 0 → 59 (z 80); po 8b 80 | 0% → 73,75%; po 8b 100% | 98,75% → 100% | 0 → 0 |
 | foldery contract | 30/56 (16 nieocenionych) → 72/72 | 53,57% → 100% | 100% → 100% | — |
 
 - Stabilność nazw (NFD, odstępy, stopka) 100%, permutacje folderów 100%.
@@ -929,10 +935,142 @@ DE/FR/IT/NL, więc część różnicy to korekta pomiaru, nie kodu):
   dokumentach. **Smoke na dokumentach Rafaela nie został wykonany** (opcjonalny,
   zależy od Rafaela); QA PostScan/Detail na urządzeniu też nie.
 
-Follow-upy: (1) blokada tytułu przez segmenty (powyżej) — osobny slice,
-obszar chroniony (reguły nazw); (2) sprzątanie reguł i liczników pamięci przy
+Follow-upy: (1) blokada tytułu przez segmenty (powyżej) — zrobione w slice'ie
+8b; (2) sprzątanie reguł i liczników pamięci przy
 usuwaniu folderu; (3) kalibracja `ConfidenceScorer`; (4) nowe rodziny holdout;
 (5) Language ID dla ES/PT.
+
+## Wyniki slice'u 8b (2026-09-27)
+
+Zakres zatwierdzony przez Rafaela 2026-09-27 po recenzji: odrzucona reguła
+„blokuj tylko segment jednoblokowy na stronie wieloblokowej”, bo liczba bloków
+nie może rozstrzygać.
+
+**Reguła.** `DocumentTitleCandidateExtractor` bierze okno: kandydat (jedna
+albo dwie złączone linie) oraz linia bezpośrednio przed nim i po nim, w
+kolejności czytania na tej samej stronie. Linie okna leżące w segmencie
+ADDRESS, PAYMENT albo TABLE_LIKE muszą razem nieść sygnał strukturalny; sygnał
+wyznacza powód: ulica albo kształt kodu pocztowego → `ADDRESS_LIKE`, IBAN albo
+słowo płatności z kwotą → `PAYMENT_TERMS`, linia gęsta od liczb → `TABLE_LIKE`.
+Sygnały są jedną definicją w `OcrStructuralSignals`, z której korzysta też
+`OcrStructuralSegmenter` (zachowanie segmentera bez zmian). Segment FOOTER
+nadal daje `BODY_ONLY`.
+
+Dwa odstępstwa od wysłanego zakresu, oba wymuszone przez test stabilności
+podziału i scalania bloków:
+- każda linia okna odpowiada za swój segment, nie tylko blok kandydata; inaczej
+  `[tytuł][IBAN]` przepuszcza tytuł, a `[tytuł, IBAN]` blokuje. Skutek:
+  tytuł bezpośrednio nad własnym blokiem płatności jest teraz blokowany (przed
+  8b nie był) — zaostrzenie;
+- powód wynika z sygnału linii, nie z typu segmentu, bo typ zależy od podziału
+  na bloki: ta sama linia ulicy w jednym bloku strony trafia do `TABLE_LIKE`,
+  a w rastrze do `ADDRESS`.
+
+Bez zmian: blokady liniowe (ADDRESS_MARKERS, PAYMENT_MARKERS,
+RECIPIENT_CONTEXT, READER_ADDRESS, SENSITIVE_DETAIL), ochrona nazw osób, progi
+0,75 / 0,10, tabela prywatności, segmenter.
+
+**Testy** (`TitleSegmentLocalityTest`, produkcyjna ścieżka: bloki ekstrakcji →
+`CanonicalOcrLayoutBuilder` → segmenter → `TextCleaner` → ekstraktor):
+2 regresje (natywny jeden blok `PAYMENT`, raster `ADDRESS` z tytułem, osobą i
+adresem); negatywy: adres w kilku blokach, dane płatności w jednym bloku z
+tytułem, osobny blok płatności pod tytułem, nagłówek odbiorcy, tytuł złączony z
+danymi posiadacza, linia ulicy pod tytułem, gdy blok strony jest `TABLE_LIKE`;
+stabilność: jeden blok / blok na linię / pary, każdy także z dodanym
+nieistotnym blokiem (ten sam tekst i kolejność, bez geometrii) — tytuł BANK
+przyjęty w 6/6, płatność blokuje w 6/6, adres blokuje w 5/6. Bez poprawki pada
+6 z 11 testów (obie regresje, stabilność tytułu i płatności, osobny blok
+płatności, powód adresu w `TABLE_LIKE`); negatywy przechodzą także na starej
+regule, jak powinny.
+
+**Pomiar.**
+- Image smoke (A065, API 36, raport `qa-ocr-image/20260926-234639`, commit w
+  manifeście `021880a7_dirty` = drzewo robocze 8b): nazwy 59/80 → 80/80, po
+  16/16 w każdym renderingu i 10/10 w każdym języku; 0 SELECTION,
+  0 EXTRACTION, 0 PIPELINE; przecieki 0/80; źródło tekstu 80/80. To 16
+  szablonów × 5 renderingów — smoke regresyjny, nie ogólna skuteczność.
+- Nowy podział przyczyn 21 dawnych błędów: zmieniono wyłącznie regułę
+  segmentów i wszystkie 21 są poprawne, więc w tym zestawie blokada przez
+  segmenty wystarczała do każdego z nich, także do 5 oznaczonych EXTRACTION
+  (etykieta mówi, że linia zaginęła, nie że to ona zmieniła decyzję).
+- Foldery 35/80 bez zmian (45 SELECTION, jak w slice'ie 8).
+- Zestawy tekstowe bez zmian (harness JVM nie ma segmentów): contract 68/80,
+  tuning 11/24, holdout 20/24 poprawnych pokazanych, przecieki 0, foldery
+  72/72.
+- Gate kotlin zielony.
+
+**Ograniczenia.**
+- Nieistotna linia wstawiona dokładnie między tytuł a linię z sygnałem zmienia
+  decyzję (zmiana kolejności tekstu, nie bloków).
+- Segmenter łączy w adres najwyżej trzy kolejne bloki. Przy bloku na linię z
+  dodanym nieistotnym blokiem ulica pod tytułem zostaje w BODY i nic nie
+  blokuje tytułu — tak samo jak przed 8b. Poprawka wymaga zmiany segmentera
+  (osobny slice).
+- ~~Kształt kodu pocztowego obejmuje każdą liczbę 4–5-cyfrową (także rok), więc
+  linia daty obok tytułu w segmencie odmawiającym blokuje tytuł.~~ Naprawione
+  w uzupełnieniu poniżej.
+- QA PostScan/Detail na telefonie (widoczność, akceptacja, zapis) nie
+  wykonane.
+
+### Uzupełnienie 8b po recenzji (2026-09-27)
+
+Rafael zaakceptował oba odstępstwa. 80/80 to zaliczenie tego smoke, nie pełne
+zamknięcie jakości. Do sprawdzenia: niestabilny adres 5/6, data lub rok obok
+tytułu (blokada adresowa i tabelaryczna), niezależny nagłówek nad adresem lub
+IBAN-em a kandydat należący do danych odbiorcy lub płatności. Naprawy tylko w
+lokalnej polityce ekstraktora, bez rozszerzania reguł segmentera.
+
+**Data i rok — naprawione.** Sygnały segmentera czytają każdą liczbę
+4–5-cyfrową jako kod pocztowy, datę jako linię gęstą od liczb, a `14.03` jako
+kwotę. Reguła tytułu maskuje daty, stemple miesiąc-rok i lata 19xx/20xx
+(`OcrStructuralSignals.withoutDates`), zanim sprawdzi sygnały. Segmenter nadal
+klasyfikuje tekst bez maskowania, więc jego wynik dla innych konsumentów się nie
+zmienia. Testy: data ISO, europejska z kropkami i ukośnikami oraz rok obok
+tytułu, w 6 podziałach każdy, dają tytuł. Data europejska obok tytułu ze słowem
+konta nie jest już kwotą. Kontrole: `00-950`, `12345` i wiersz z kwotą
+dalej blokują. Koszt: 4-cyfrowy kod pocztowy wyglądający jak rok (np. NL
+`2011`) nie jest sygnałem; 5-cyfrowe i `xx-xxx` bez zmian.
+
+**Adres 5/6 — nie da się naprawić lokalnie bez nowego błędu.** Sprawdzona
+reguła: słowo ulicy (`ADDRESS_MARKERS` ekstraktora) w linii sąsiedniej odrzuca
+tytuł bez segmentu. Dała 6/6, ale gate kotlin padł na zredagowanym fixture
+`pl_housing_fees_001`: w nagłówku pisma adres wystawcy stoi bezpośrednio nad
+tytułem `ZAWIADOMIENIE O WYSOKOŚCI OPŁAT`, więc prawdziwy tytuł przegrywał z
+wystawcą. Reguła wycofana; test `an issuer address right above the title does
+not refuse it without a segment` pilnuje tego przypadku. Adres blokuje w 5/6
+podziałach, kandydat wewnątrz danych odbiorcy w 4/6. Odpadają tylko podziały
+„blok na linię” (segmenter łączy w adres najwyżej trzy bloki), testy
+wyłączają je jawnie.
+
+**Niezależny nagłówek a dane — reguła sąsiedztwa ich nie rozróżnia.** Testy:
+nagłówek z danymi o jedną linię dalej przyjęty w 6/6 (IBAN i adres); nagłówek
+bezpośrednio nad IBAN-em odrzucony w 6/6 (zaakceptowane zaostrzenie);
+kandydat między IBAN-em a kwotą odrzucony w 6/6; kandydat między osobą a
+ulicą odrzucony w 4/6. Pomiar tego samego pisma mieszkaniowego jako stron
+podzielonych na bloki: jeden blok i jeden blok + nieistotny odrzucają tytuł
+(`ADDRESS_LIKE`, `TABLE_LIKE`: linia adresu wystawcy ma trzy liczby, więc jest
+też „gęsta”), pozostałe 4 podziały przyjmują. Przed 8b natywny jeden blok też
+odrzucał (segment `TABLE_LIKE`), więc to nie regresja, tylko nierozwiązany
+przypadek tej samej klasy co BANK. Decyzja o zasadzie: patrz raport do
+Rafaela (otwarte).
+
+**Harness tekstowy nie sprawdza segmentacji.** `NameQualityReportTest` i
+`FolderQualityReportTest` czytają czysty tekst bez bloków i segmentów, więc ich
+niezmienione wyniki (contract 68/80, tuning 11/24, holdout 20/24, foldery
+72/72) nie są dowodem braku regresji w tej warstwie. Tę warstwę sprawdzają
+tylko `TitleSegmentLocalityTest` i image smoke. Pośrednio pokazał ją gate
+`:app` na manifeście prawdziwych fixture'ów, bo tamta ścieżka też jest bez
+segmentów, a złapała regułę działającą bez segmentu.
+
+**Weryfikacja uzupełnienia:** `TitleSegmentLocalityTest` 20/20 na
+`764935b6`; na kodzie z `8d9d6f11` padają testy daty, roku i daty
+europejskiej (dowód poprawki maskowania). Gate kotlin zielony na `764935b6`.
+Image smoke (A065, raport `qa-ocr-image/20260927-001837`, manifest
+`764935b6_dirty` = kod z commitu, niezacommitowane tylko dokumenty): nazwy
+80/80 (16/16 w każdym renderingu), 0 SELECTION/EXTRACTION/PIPELINE, przecieki
+0/80, źródło 80/80, foldery 35/80 — bez zmian względem pierwszego pomiaru 8b.
+Szablony smoke nie mają daty obok tytułu ani adresu wystawcy nad tytułem, więc
+ten wynik nie sprawdza żadnej z poprawek uzupełnienia.
 
 ## Slice 4d — niezależna kwalifikacja konkretnego tytułu
 

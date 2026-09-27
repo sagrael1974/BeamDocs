@@ -127,21 +127,11 @@ class OcrStructuralSegmenter @Inject constructor() {
     private fun CanonicalOcrBlock.normalizedText(): String =
         lines.joinToString(separator = "\n") { it.text }.trim().ifBlank { text.trim() }
 
-    private fun IndexedOcrBlock.isPaymentLike(): Boolean {
-        val lower = text.lowercase()
-        val hasPaymentCue = PAYMENT_CUES.any { lower.contains(it) }
-        val hasIban = IBAN_REGEX.containsMatchIn(text)
-        val hasCurrency = CURRENCY_REGEX.containsMatchIn(text)
-        return hasIban || (hasPaymentCue && hasCurrency)
-    }
+    private fun IndexedOcrBlock.isPaymentLike(): Boolean = OcrStructuralSignals.isPaymentText(text)
 
     private fun IndexedOcrBlock.isTableLike(): Boolean {
         if (lineTexts.size < MIN_TABLE_LINES) return false
-        val denseLines = lineTexts.count { line ->
-            NUMBER_TOKEN_REGEX.findAll(line).count() >= MIN_TABLE_NUMBER_TOKENS ||
-                CURRENCY_REGEX.containsMatchIn(line)
-        }
-        return denseLines >= MIN_TABLE_DENSE_LINES
+        return lineTexts.count(OcrStructuralSignals::isDenseLine) >= MIN_TABLE_DENSE_LINES
     }
 
     private fun IndexedOcrBlock.isFooterLike(): Boolean {
@@ -153,11 +143,8 @@ class OcrStructuralSegmenter @Inject constructor() {
     private fun List<IndexedOcrBlock>.isAddressLike(): Boolean {
         if (size !in MIN_ADDRESS_BLOCKS..MAX_ADDRESS_BLOCKS) return false
         val combined = joinToString(separator = "\n") { it.text }
-        val lower = combined.lowercase()
-        val hasAddressCue = ADDRESS_CUES.any { lower.contains(it) }
-        val hasPostalShape = POSTAL_CODE_REGEX.containsMatchIn(combined)
         val compactLines = flatMap { it.lineTexts }.count { it.length in 4..56 }
-        return compactLines >= MIN_ADDRESS_LINES && (hasAddressCue || hasPostalShape)
+        return compactLines >= MIN_ADDRESS_LINES && OcrStructuralSignals.hasAddressCue(combined)
     }
 
     private fun List<IndexedOcrBlock>.groupConsecutive(): List<List<IndexedOcrBlock>> {
@@ -224,27 +211,15 @@ class OcrStructuralSegmenter @Inject constructor() {
         private const val MIN_BLOCKS_FOR_FOOTER = 5
         private const val MIN_TABLE_LINES = 3
         private const val MIN_TABLE_DENSE_LINES = 2
-        private const val MIN_TABLE_NUMBER_TOKENS = 2
         private const val MIN_ADDRESS_BLOCKS = 1
         private const val MAX_ADDRESS_BLOCKS = 3
         private const val MIN_ADDRESS_LINES = 2
         private const val PAGE_SEPARATOR = "\n\n"
         private const val BLOCK_SEPARATOR = "\n\n"
 
-        private val PAYMENT_CUES = listOf(
-            "iban", "account", "konto", "rachunek", "payment", "payable",
-            "przelew", "zaplaty", "zahlung", "bank transfer"
-        )
-        private val ADDRESS_CUES = listOf(
-            "street", "strasse", "str.", "ul.", "al.", "avenue", "road", "platz"
-        )
         private val FOOTER_CUES = listOf(
             "www.", "email", "e-mail", "kontakt", "contact", "telefon", "phone"
         )
-        private val CURRENCY_REGEX = Regex("""(?i)(\b\d+[.,]\d{2}\b|\b(pln|eur|usd|gbp|zloty|euro)\b)""")
-        private val IBAN_REGEX = Regex("""(?i)\b[A-Z]{2}\d{2}[A-Z0-9 ]{8,}\b""")
-        private val NUMBER_TOKEN_REGEX = Regex("""\b\d{2,}\b""")
-        private val POSTAL_CODE_REGEX = Regex("""\b(\d{2}-\d{3}|\d{5}|\d{4,5})\b""")
         private val PAGE_NUMBER_REGEX = Regex("""(?i)\b(page|seite|strona)\s+\d+\b""")
     }
 }
