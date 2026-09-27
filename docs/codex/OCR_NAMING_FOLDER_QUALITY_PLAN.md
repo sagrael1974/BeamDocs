@@ -23,6 +23,7 @@ Quality Pass).
 | 8b — lokalna blokada tytułu przez segmenty | ✅ zakres zatwierdzony 2026-09-27 (Rafael); segment ADDRESS/PAYMENT/TABLE_LIKE blokuje tytuł tylko sygnałem w oknie kandydat ± 1 linia; sygnały wspólne z segmenterem (`OcrStructuralSignals`); image smoke nazwy 59 → 80/80, przecieki 0, zestawy tekstowe bez zmian. QA PostScan/Detail na A065 zaliczone razem z 8c (build z całym stosem, §Uzupełnienie 8c przed scaleniem). §Wyniki slice'u 8b |
 | 8c — lokalny kontekst tytułu | ✅ zakres zatwierdzony 2026-09-27 (Rafael); `TitleLocalContext`: dane w kandydacie blokują, jednostronne nie blokują i nie potwierdzają, obustronne tylko jako spójny kontekst; sąsiedzi wizualni przy geometrii, bez bloków i segmentów; rok maskowany tylko w kontekście daty; `PersonNameShape`; image smoke 48 szablonów, nazwy 238/240, przecieki 0; uzupełnienie przed scaleniem (testy brzegowe, `ß`, słaby kształt osoby, kontrola kompletności smoke); QA PostScan/Detail na A065 zaliczone. §Wyniki slice'u 8c |
 | Pre-save S1 — geometria nagłówka | ✅ zakres zatwierdzony 2026-09-27 (Rafael); nagłówek przed zapisem z geometrią w układzie strony, wspólne `OcrStructuredDocumentText`, smoke pre-save (raport v2, 280 przypadków): 91/280, przecieki 0, bez zmiany wobec starego wejścia — wynik zasłaniają bramka typu i własny filtr pre-save (S2/S3). §Pre-save |
+| Pre-save S2 — nazwa bez typu | ✅ zakres zatwierdzony 2026-09-27 (Rafael), rozszerzony o wystawcę z kotwicą roli; smoke: pre-save 124/280 (było 91), 0 błędnych, przecieki 0, pełna ścieżka bez zmian co do przypadku. §Wyniki S2 |
 
 Nie oznaczać QA jako zaliczonego bez dowodu.
 
@@ -1383,6 +1384,31 @@ oryginale. Pole nazwy (nazwa pliku) i sugestia to osobne źródła.
   „Account statement” (EN) i „Rekeningafschrift” (NL) nie przechodzą, choć
   wspólna polityka je dopuściła. To drugi filtr równoległy do
   `PrivacySafetyEvaluator` — zakres S3.
+
+### Wyniki S2
+
+- Kontrakt 4d rozszerzony (Project Memory, App Flow): nazwę dokumentu bez
+  typu daje konkretny tytuł albo wystawca, którego rolę potwierdza jego własna
+  kotwica (etykieta wystawcy, forma prawna, słowo instytucji, znany wystawca;
+  `ANCHOR_STRENGTH` >= 0,9). Pozycja w nagłówku i długość nazwy nie wystarczą.
+  Wystawca płynie w `DocumentEntities.standaloneIssuer*`, nie w `issuer`, więc
+  nie podnosi pewności typu (`ConfidenceScorer`), nie trafia do zapisanego
+  `analysisIssuer`, folderów ani nauki. Typ rozpoznany poniżej progu nadal nie
+  dostaje wystawcy. Jedna decyzja: `StandaloneTitleSuggestion`.
+- Pre-save: nagłówek bez typu zwraca `READY` bez typu, kategorii, folderu,
+  daty i pewności (karta do ręcznego przyjęcia, bez auto-uzupełnienia).
+  Własny filtr `isSafeVisibleValue` zostaje do S3.
+- Testy JVM: 8 nowych w `StandaloneIssuerNameTest` (bez zmiany generatora
+  pada test z wystawcą z kotwicą), rozszerzone `StandaloneTitleSuggestionTest`,
+  `PreSaveHeaderNamePolicyTest`, `OcrWorkProcessorTest`,
+  `DocumentDetailUiModelTest`.
+- Smoke A065, `6b6307aa`, `qa-ocr-image/20260927-195540`: pre-save 124/280
+  (było 91), 0 błędnych nazw, przecieki 0, zgodność z pełną ścieżką 122/124.
+  `NO_SIGNAL` 152 -> 119. Wszystkie 33 nowe nazwy to `CONCRETE_TITLE`
+  (PL 20, FR 4, IT 4, PT 5); żaden inny przypadek się nie zmienił. Pełna
+  ścieżka identyczna co do przypadku (nazwa i folder), 278/280.
+- Luka pomiaru: korpus nie ma dokumentu bez typu z wystawcą z kotwicą, więc
+  gałąź wystawcy sprawdzają tylko testy JVM, nie smoke.
 
 ## Decyzje
 
