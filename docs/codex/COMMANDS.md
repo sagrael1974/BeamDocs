@@ -232,7 +232,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\ocr_image_qa.ps1
 ```
 
 Quality numbers are recorded, not enforced; the run fails only on a text source
-from the wrong path, a leaked declared value or a report outside its grammar.
+from the wrong path, a leaked declared value, a report outside its grammar or a
+report without its summary line (the report travels through logcat; run on an
+idle device and machine, a concurrent Gradle build can rotate the buffer). Since
+slice 8c there are six templates per language (two contract, four title
+context), 240 cases, about two minutes on A065.
 
 ## OCR QA Export
 

@@ -291,6 +291,19 @@ Current product decisions:
   when both sit in one refusing segment (as before 8b). A street-word neighbour
   rule without a segment was tried and rejected: it refused the title of the
   redacted `pl_housing_fees_001` letterhead.
+  **Supersedes the 8b segment window, slice 8c (2026-09-27, Rafael):** the
+  local context decides (`TitleLocalContext`), never OCR blocks or segments
+  (a footer segment still makes body text). Data in the candidate itself and a
+  recipient label right above it refuse it; data on one side only neither
+  refuses nor confirms, so the candidate still has to pass every other rule;
+  data on both sides refuses only as one coherent context (person, address or
+  recipient label above an address; payment with payment or amount; table
+  rows on both sides). A header right above an IBAN is no longer refused.
+  With page geometry the neighbours are visual: the nearest line above and
+  below in the same column within 2.5 line heights; without it, the reading
+  order. A bare year is masked only in a date or period context. The
+  person-name shape is `PersonNameShape`, shared with `PrivacySafetyEvaluator`
+  unchanged; correction memory keeps its own key rule.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field

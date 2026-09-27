@@ -21,6 +21,7 @@ Quality Pass).
 | 7 — integracja i zgodność z zapisem | ✅ zakres zatwierdzony 2026-09-26 (Rafael); sugestia istniejącego folderu niesie ID dla każdego źródła (także alias), akceptacja w Detail i PostScan przenosi do tego ID, zniknięty folder nie jest tworzony od nowa; nagłówek pre-save przez `FolderDecisionPolicy` (alias w innym języku, remis bez propozycji). §Wyniki slice'u 7 |
 | 8 — obrazowe QA i raport końcowy | ✅ tylko kod testowy: `ImageSmokeCorpus` (2 szablony contract × 8 języków × 5 renderingów) i `OcrImageQualitySmokeInstrumentedTest` na A065; źródło tekstu 80/80, przecieki 0, nazwy 0 → 59/80 (16 szablonów × 5 renderingów, smoke regresyjny); objaw 21 błędów: BANK dostaje wystawcę zamiast tytułu (5 EXTRACTION, 16 PIPELINE). Smoke na dokumentach Rafaela nie wykonany. §Wyniki slice'u 8 |
 | 8b — lokalna blokada tytułu przez segmenty | ✅ zakres zatwierdzony 2026-09-27 (Rafael); segment ADDRESS/PAYMENT/TABLE_LIKE blokuje tytuł tylko sygnałem w oknie kandydat ± 1 linia; sygnały wspólne z segmenterem (`OcrStructuralSignals`); image smoke nazwy 59 → 80/80, przecieki 0, zestawy tekstowe bez zmian. QA PostScan/Detail na telefonie nie wykonane. §Wyniki slice'u 8b |
+| 8c — lokalny kontekst tytułu | ✅ zakres zatwierdzony 2026-09-27 (Rafael); `TitleLocalContext`: dane w kandydacie blokują, jednostronne nie blokują i nie potwierdzają, obustronne tylko jako spójny kontekst; sąsiedzi wizualni przy geometrii, bez bloków i segmentów; rok maskowany tylko w kontekście daty; `PersonNameShape`; image smoke 48 szablonów, nazwy 238/240, przecieki 0. QA PostScan/Detail na telefonie nie wykonane. §Wyniki slice'u 8c |
 
 Nie oznaczać QA jako zaliczonego bez dowodu.
 
@@ -1051,8 +1052,8 @@ podzielonych na bloki: jeden blok i jeden blok + nieistotny odrzucają tytuł
 (`ADDRESS_LIKE`, `TABLE_LIKE`: linia adresu wystawcy ma trzy liczby, więc jest
 też „gęsta”), pozostałe 4 podziały przyjmują. Przed 8b natywny jeden blok też
 odrzucał (segment `TABLE_LIKE`), więc to nie regresja, tylko nierozwiązany
-przypadek tej samej klasy co BANK. Decyzja o zasadzie: patrz raport do
-Rafaela (otwarte).
+przypadek tej samej klasy co BANK. Rozstrzygnięte w slice'ie 8c (§Wyniki
+slice'u 8c).
 
 **Harness tekstowy nie sprawdza segmentacji.** `NameQualityReportTest` i
 `FolderQualityReportTest` czytają czysty tekst bez bloków i segmentów, więc ich
@@ -1071,6 +1072,109 @@ Image smoke (A065, raport `qa-ocr-image/20260927-001837`, manifest
 0/80, źródło 80/80, foldery 35/80 — bez zmian względem pierwszego pomiaru 8b.
 Szablony smoke nie mają daty obok tytułu ani adresu wystawcy nad tytułem, więc
 ten wynik nie sprawdza żadnej z poprawek uzupełnienia.
+
+## Wyniki slice'u 8c (2026-09-27)
+
+Zakres zatwierdzony przez Rafaela 2026-09-27: interpretacja lokalnego kontekstu
+tytułu zamiast reguły „dane w linii obok blokują”.
+
+**Reguła** (`TitleLocalContext`, wywoływana przez
+`DocumentTitleCandidateExtractor`):
+1. Dane w samym kandydacie (adres, płatność, kwota lub wiersz tabeli) i
+   etykieta odbiorcy bezpośrednio nad nim nadal blokują.
+2. Dane tylko po jednej stronie nie blokują i nie potwierdzają tytułu:
+   kandydat nadal przechodzi słownik tytułów, pozycję, pewność, przewagę i
+   tabelę prywatności.
+3. Dane po obu stronach blokują tylko wtedy, gdy tworzą spójny kontekst:
+   osoba, adres albo etykieta odbiorcy nad nim i adres pod nim (blok
+   odbiorcy), płatność z płatnością lub kwotą, wiersze tabeli po obu
+   stronach. Adres wystawcy nad tytułem i data pod nim nie są spójną parą.
+4. Nagłówek bezpośrednio nad IBAN-em nie jest blokowany automatycznie (cofnięte
+   zaostrzenie z 8b). IBAN nie trafia do nazwy: tytuł jest linią nagłówka, a
+   tabela prywatności odrzuca numer konta.
+5. Kontekst nie zależy od bloków OCR ani od segmentów. Przy geometrii sąsiad
+   to najbliższa linia powyżej lub poniżej, która nakłada się poziomo (inna
+   kolumna nie jest sąsiadem) i leży w odległości środków najwyżej 2,5
+   wysokości linii (oddzielony blok nie jest sąsiadem). Bez geometrii decyduje
+   kolejność czytania. Stopka (segment FOOTER → `BODY_ONLY`) bez zmian.
+
+Rodzaj linii to sygnał, nie rozpoznanie: etykieta odbiorcy, płatność (IBAN,
+słowo płatności z kwotą, markery płatności), adres (słowo ulicy lub złożenie
+typu `Lindenweg`, kod pocztowy z nazwą miejscowości), kwota, wiersz tabeli,
+data, osoba. „Osoba” to kształt imienia i nazwiska bez słowa instytucji i bez
+słowa tytułu: `PersonNameShape`, wydzielony z `PrivacySafetyEvaluator` bez
+zmiany jego działania. `CorrectionMemoryKeyNormalizer` zachowuje własną,
+ostrzejszą regułę kluczy i nie był zmieniany.
+
+**Rok.** Maskowanie z uzupełnienia 8b usuwało każdy rok 19xx/20xx. Teraz daty
+i stemple miesiąc-rok znikają zawsze, a sam rok tylko w kontekście daty lub
+okresu: data w linii, słowo daty, roku lub okresu w ośmiu językach, polskie
+`r.` po roku. `2011 AB Haarlem` zachowuje dowód adresu, `Rok 2011` i
+`Okres rozliczeniowy 2025` są datą.
+
+**Testy** (`TitleLocalContextTest`, 22). Każdy przypadek blokowy przechodzi we
+wszystkich 6 podziałach, bez wyłączeń:
+- przyjęte: regresje BANK (natywny i raster), BANK w każdym podziale, adres
+  wystawcy nad tytułem + data pod nim (także pismo z `pl_housing_fees_001`),
+  nagłówek nad IBAN-em (IBAN poza nazwą), nagłówek nad adresem, osoba nad +
+  data pod;
+- jednostronne dane nie potwierdzają: `Twój wyciąg z rachunku` nad IBAN-em
+  dostaje tylko `READER_ADDRESS`;
+- odrzucone: kandydat w danych odbiorcy, między ulicą a miejscowością, w
+  danych płatności, między wierszami tabeli, pod etykietą odbiorcy, tytuł
+  zlany z adresem;
+- daty ISO, z kropkami i ukośnikami pod tytułem przy adresie lub wierszu
+  tabeli nad nim, rok z kontekstem i kod pocztowy z zakresu lat;
+- geometria: blok odbiorcy w drugiej kolumnie nie otacza tytułu (bez
+  geometrii ta sama kolejność czytania go otacza), odstęp oddziela, a szeroki
+  odstęp wierszy (2,0 wysokości) nadal otacza.
+Mutacja (ocena otoczenia wyłączona): pada 7 z 21 ówczesnych testów, wszystkie
+przypadki „należy do danych” i obie geometrie. Test szerokiego odstępu nie
+był uruchomiony przy starym progu 1,8. Dowodem progu jest pomiar niżej.
+
+**Image smoke rozszerzony** o cztery szablony kontekstu na język: adres
+wystawcy nad tytułem, kandydat wewnątrz danych odbiorcy (oczekiwany wystawca),
+data pod tytułem, tytuł nad IBAN-em. Oczekiwania ustalone przed uruchomieniem;
+seedy szablonów contract bez zmian. Razem 48 szablonów × 5 renderingów = 240.
+
+| Image smoke 8c (A065) | próg 1,8 (`dbdf257e` w drzewie) | próg 2,5 (`20f20403`) |
+|---|---|---|
+| contract (invoice, bank) | 80/80 | 80/80 |
+| adres wystawcy nad tytułem | 40/40 | 40/40 |
+| data pod tytułem | 40/40 | 40/40 |
+| tytuł nad IBAN-em | 39/40 (1 EXTRACTION) | 39/40 (1 EXTRACTION) |
+| kandydat w danych odbiorcy | 22/40 (13 EXTRACTION, 5 PIPELINE) | 39/40 (1 EXTRACTION) |
+| razem | 221/240 | 238/240 |
+
+- Przecieki 0/240, źródło tekstu 240/240 w obu pomiarach. Foldery 112/240
+  (wszystkie szablony bez HIGH na czystym tekście, jak w slice'ie 8).
+- Przy progu 1,8 wszystkie 18 błędów to rastry czysty, niski kontrast i
+  rozmycie; natywny i obrócony 8/8. Skrzynki linii z OCR obejmują same
+  znaki, więc przy odstępie 1,7 szablonu kolejne linie leżą ok. 2 wysokości
+  skrzynki od siebie; obrót powiększa skrzynki i mieści je pod progiem. Próg
+  2,5 zmienił wynik z 22/40 na 39/40 bez żadnej innej zmiany.
+- Dwa pozostałe błędy mają etykietę EXTRACTION (DE rozmycie: wróciła 1 z 5
+  linii; NL niski kontrast: 4 z 6). Etykieta mówi, że linii zabrakło, nie
+  dowodzi, że to ich brak zmienił decyzję.
+- Pierwsza próba ponownego pomiaru dała pusty raport przy zielonym teście:
+  smoke szedł równolegle z gate'em, bufor logcat się przewinął. Skrypt
+  `ocr_image_qa.ps1` odrzuca teraz raport bez linii podsumowania.
+
+**Zestawy tekstowe bez zmian:** contract 68/80, tuning 11/24, holdout
+20/24, przecieki 0, foldery 72/72. Reguła 8c nie zależy od segmentów, więc
+harness tekstowy przechodzi przez nią w kolejności czytania. Nie widzi jednak
+geometrii ani podziału na bloki, więc jego wynik nie dowodzi braku regresji w
+tej warstwie. Tę warstwę sprawdzają `TitleLocalContextTest` i image smoke.
+Gate kotlin (w tym manifest prawdziwych fixture'ów `:app`) zielony.
+
+**Ograniczenia.**
+- Próg 2,5 jest ustalony na syntetycznym szablonie (odstęp 1,7) i na
+  rachunku dla odstępu 1,2; nie jest skalibrowany na dokumentach Rafaela.
+- „Osoba” to kształt tekstu: nazwisko pisane wersalikami albo imię z
+  inicjałem nie jest osobą, więc taki blok odbiorcy nie otacza kandydata.
+- Kod pocztowy bez nazwy miejscowości w tej samej linii (sam `00-950`) nie
+  jest adresem.
+- QA PostScan/Detail na telefonie nie wykonane.
 
 ## Slice 4d — niezależna kwalifikacja konkretnego tytułu
 
