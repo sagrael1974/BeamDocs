@@ -101,7 +101,8 @@ class ImageSmokeHarnessTest {
             imageFolder = FolderObservation.None,
             millis = 812,
             presaveName = NameObservation.Shown(issuer),
-            presaveStatus = "READY"
+            presaveStatus = "READY",
+            presaveFolder = FolderObservation.Proposed(case.template.categoryKey)
         )
 
         assertTrue(row.sourceVerified)
@@ -124,8 +125,44 @@ class ImageSmokeHarnessTest {
         assertTrue(report.contains("name_attribution=EXTRACTION"))
         assertTrue(report.contains("presave_status=READY presave_name=ISSUER presave_result=CORRECT"))
         assertTrue(report.contains("presave_names_correct_shown=1 presave_names_shown=1 presave_leaks=0 presave_same_as_image=0"))
+        assertTrue(report.contains("presave_outcome=NAME_AND_FOLDER"))
+        assertTrue(report.contains("presave_names_wrong_shown=0"))
         assertFalse(row.toString().contains(issuer))
     }
+
+    @Test
+    fun `a pre-save folder without a name is its own outcome, not a missing suggestion`() {
+        val case = invoiceCase(ImageSmokeRendering.RASTER_CLEAN)
+        val folderOnly = presaveRow(case, NameObservation.Abstained, FolderObservation.Proposed(case.template.categoryKey))
+        val nameOnly = presaveRow(case, NameObservation.Shown(requireNotNull(case.nameFixture.issuer)), FolderObservation.None)
+        val none = presaveRow(case, NameObservation.Abstained, FolderObservation.None)
+
+        assertEquals(PresaveOutcome.FOLDER_ONLY, folderOnly.presaveOutcome)
+        assertEquals(QualityResult.CORRECT, folderOnly.presaveFolder.result)
+        assertEquals(PresaveOutcome.NAME_ONLY, nameOnly.presaveOutcome)
+        assertEquals(PresaveOutcome.NONE, none.presaveOutcome)
+
+        val report = ImageSmokeReport(emptyList(), listOf(folderOnly, nameOnly, none)).render()
+        assertTrue(report.contains("presave_name_and_folder=0 presave_name_only=1 presave_folder_only=1 presave_none=1"))
+        assertTrue(report.contains("presave_folder_only_correct=1"))
+        assertTrue(report.contains("presave_abstained=2"))
+    }
+
+    private fun presaveRow(case: ImageSmokeCase, name: NameObservation, folder: FolderObservation): ImageSmokeRow =
+        ImageSmokeEvaluation.evaluate(
+            case = case,
+            source = ImageSmokeEvaluation.BITMAP_SOURCE,
+            recognitions = 1,
+            extractedText = case.nameFixture.text,
+            textName = NameObservation.Abstained,
+            imageName = NameObservation.Abstained,
+            textFolder = FolderObservation.None,
+            imageFolder = FolderObservation.None,
+            millis = 1,
+            presaveName = name,
+            presaveStatus = "READY",
+            presaveFolder = folder
+        )
 
     private fun invoiceCase(rendering: ImageSmokeRendering): ImageSmokeCase =
         ImageSmokeCorpus.cases.first {

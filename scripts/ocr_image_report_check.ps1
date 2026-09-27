@@ -3,7 +3,8 @@
 # Prints one line per problem and nothing when the report is complete: the manifest names the
 # templates and renderings, every template x rendering case has exactly one image_row, and the
 # summary lines for all cases, each rendering and the languages count exactly those cases. Every
-# row and summary also carries the separate pre-save result.
+# row and summary also carries the separate pre-save result and its outcome (name and folder, name,
+# folder or nothing), and the outcomes of all cases add up to the case count.
 #
 #   powershell -ExecutionPolicy Bypass -File .\scripts\ocr_image_report_check.ps1 -Report qa-ocr-image\<run>\report.txt
 
@@ -74,4 +75,16 @@ if ($withoutPresave.Count -gt 0) {
 }
 if ($all -and -not (Get-Field $all "presave_names_shown")) {
     Write-Output "image_group all has no presave counts"
+}
+$withoutOutcome = @($rows | Where-Object { -not (Get-Field $_ "presave_outcome") })
+if ($withoutOutcome.Count -gt 0) {
+    Write-Output "$($withoutOutcome.Count) image_row lines have no presave_outcome"
+}
+if ($all) {
+    $outcomes = @("name_and_folder", "name_only", "folder_only", "none" | ForEach-Object { Get-Field $all "presave_$_" })
+    if (@($outcomes | Where-Object { -not $_ }).Count -gt 0) {
+        Write-Output "image_group all has no presave outcome counts"
+    } elseif ((($outcomes | ForEach-Object { [int]$_ }) | Measure-Object -Sum).Sum -ne $expected) {
+        Write-Output "image_group all presave outcomes do not sum to $expected"
+    }
 }

@@ -182,7 +182,8 @@ class OcrImageQualitySmokeInstrumentedTest {
                 imageFolder = imageAnalysis?.let(::folderObservation) ?: FolderObservation.None,
                 millis = millis,
                 presaveName = presaveObservation(presave),
-                presaveStatus = presave.status.name
+                presaveStatus = presave.status.name,
+                presaveFolder = presaveFolderObservation(presave)
             )
         } finally {
             file.delete()
@@ -219,6 +220,16 @@ class OcrImageQualitySmokeInstrumentedTest {
             NameObservation.Shown(name)
         } else {
             NameObservation.Abstained
+        }
+    }
+
+    /** The folder category a ready pre-save result proposes; PostScan offers it with or without a name. */
+    private fun presaveFolderObservation(result: PreSaveHeaderRecognitionResult): FolderObservation {
+        val category = result.safeProposedFolderName?.trim().orEmpty()
+        return if (result.status == PreSaveHeaderRecognitionStatus.READY && category.isNotEmpty()) {
+            FolderObservation.Proposed(category)
+        } else {
+            FolderObservation.None
         }
     }
 

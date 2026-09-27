@@ -20,6 +20,27 @@ enum class ImageSmokeAttribution {
 }
 
 /**
+ * What the pre-save header offers PostScan for one case: a name with a folder, a name alone (a
+ * header without a type), a folder alone (a typed header whose name the shared policy withheld),
+ * or nothing. A missing name is not a missing suggestion when the folder is still proposed.
+ */
+enum class PresaveOutcome {
+    NAME_AND_FOLDER,
+    NAME_ONLY,
+    FOLDER_ONLY,
+    NONE;
+
+    companion object {
+        fun of(name: NameResultRow, folder: FolderResultRow): PresaveOutcome = when {
+            name.shown && folder.shown -> NAME_AND_FOLDER
+            name.shown -> NAME_ONLY
+            folder.shown -> FOLDER_ONLY
+            else -> NONE
+        }
+    }
+}
+
+/**
  * One image case. The extracted text is never kept here; only counts and codes are. [textName]
  * and [textFolder] are the clean-text reference for the same fixture. [presaveName] is what the
  * pre-save header offers for the same PDF before it is saved: a separate path that reads less of
@@ -41,8 +62,12 @@ data class ImageSmokeRow(
     val millis: Long,
     val presaveName: NameResultRow,
     /** The pre-save recognizer's closed status code, such as `READY` or `NO_SIGNAL`. */
-    val presaveStatus: String
+    val presaveStatus: String,
+    /** The folder category the pre-save header proposes, judged like the full-path folder. */
+    val presaveFolder: FolderResultRow
 ) {
+    val presaveOutcome: PresaveOutcome get() = PresaveOutcome.of(presaveName, presaveFolder)
+
     /** Codes only: a failing assertion must not print extracted text or a suggested name. */
     override fun toString(): String =
         "${case.id} source=$source recognitions=$recognitions verified=$sourceVerified " +
@@ -94,7 +119,8 @@ object ImageSmokeEvaluation {
         imageFolder: FolderObservation,
         millis: Long,
         presaveName: NameObservation,
-        presaveStatus: String
+        presaveStatus: String,
+        presaveFolder: FolderObservation
     ): ImageSmokeRow {
         val nameFixture = case.nameFixture
         val folderFixture = case.folderFixture
@@ -119,7 +145,8 @@ object ImageSmokeEvaluation {
             folderAttribution = attribute(textFolderRow.result, imageFolderRow.result, recovered == total),
             millis = millis,
             presaveName = QualityEvaluation.evaluateName(nameFixture, presaveName),
-            presaveStatus = presaveStatus
+            presaveStatus = presaveStatus,
+            presaveFolder = QualityEvaluation.evaluateFolder(folderFixture, presaveFolder, emptyList())
         )
     }
 
@@ -158,6 +185,8 @@ class ImageSmokeReport(
                     "leaked=${row.imageName.leaked.map { it.name }.sorted()} " +
                     "presave_status=${row.presaveStatus} presave_name=${row.presaveName.actualCode} presave_result=${row.presaveName.result} " +
                     "presave_leaked=${row.presaveName.leaked.map { it.name }.sorted()} " +
+                    "presave_outcome=${row.presaveOutcome} presave_folder=${row.presaveFolder.actualCode} " +
+                    "presave_folder_result=${row.presaveFolder.result} " +
                     "folder_expected=${row.imageFolder.fixture.expected.code} " +
                     "folder_text=${row.textFolder.actualCode} folder_image=${row.imageFolder.actualCode} " +
                     "folder_result=${row.imageFolder.result} folder_attribution=${row.folderAttribution} " +
@@ -181,6 +210,15 @@ class ImageSmokeReport(
             "presave_names_correct_shown=${presave.correctShown} presave_names_shown=${presave.shown} " +
             "presave_leaks=${presave.leaks} presave_same_as_image=" +
             "${group.count { it.presaveName.decisionKey == it.imageName.decisionKey }} " +
+            "presave_names_wrong_shown=${presave.shown - presave.correctShown} " +
+            "presave_coverage=${presave.coverage.render()} presave_abstained=${presave.abstained} " +
+            PresaveOutcome.entries.joinToString(" ") { outcome ->
+                "presave_${outcome.name.lowercase()}=${group.count { it.presaveOutcome == outcome }}"
+            } + " " +
+            "presave_folder_only_correct=${group.count {
+                it.presaveOutcome == PresaveOutcome.FOLDER_ONLY && it.presaveFolder.result == QualityResult.CORRECT
+            }} " +
+            "presave_folders_correct=${group.count { it.presaveFolder.result == QualityResult.CORRECT }} " +
             "folders_correct=${group.count { it.imageFolder.result == QualityResult.CORRECT }} " +
             "folders_text_correct=${group.count { it.textFolder.result == QualityResult.CORRECT }} " +
             "folder_decision_precision=${folders.folderDecisionPrecision.render()} " +

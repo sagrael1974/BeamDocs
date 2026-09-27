@@ -85,6 +85,10 @@ class PrivacySafetyEvaluator @Inject constructor() {
         if (fieldKey == FIELD_TITLE && looksLikePersonName(value) && !DocumentTitleVocabulary.hasFamilyWord(value)) {
             categories += ForbiddenNameCategory.PERSON_NAME
         }
+        // The family word does not vouch for what follows it: `Rechnung für Max Mustermann` ends with a person.
+        if (fieldKey == FIELD_TITLE && endsWithPersonName(value)) {
+            categories += ForbiddenNameCategory.PERSON_NAME
+        }
 
         return categories
     }
@@ -100,6 +104,22 @@ class PrivacySafetyEvaluator @Inject constructor() {
     }
 
     private fun looksLikePersonName(value: String): Boolean = PersonNameShape.looksLikePersonName(value)
+
+    /**
+     * The capitalised words that close the value after its last title-family word have the shape
+     * of a person's name and are no institution (`Relevé de compte pour Claire Dubois`). Only that
+     * tail is read: words before a family word are often a title-cased qualifier
+     * (`Property Tax Assessment Notice`).
+     */
+    private fun endsWithPersonName(value: String): Boolean {
+        val tokens = value.trim().split(DIGIT_TOKEN_SEPARATOR).filter { it.isNotBlank() }
+        val lastFamilyWord = tokens.indexOfLast(DocumentTitleVocabulary::hasFamilyWord)
+        if (lastFamilyWord < 0) return false
+        val tail = tokens.drop(lastFamilyWord + 1)
+            .takeLastWhile { it.firstOrNull { c -> c.isLetter() }?.isUpperCase() == true }
+            .joinToString(" ")
+        return tail.isNotEmpty() && looksLikePersonName(tail) && !looksLikeInstitutionName(tail)
+    }
 
     /** An issuer carries an institution or company word ([PersonNameShape.looksLikeInstitutionName]). */
     private fun looksLikeInstitutionName(value: String): Boolean = PersonNameShape.looksLikeInstitutionName(value)
