@@ -92,7 +92,9 @@ internal data class TitleExtraction(
  * own. Candidates come from the first [HEADER_LINE_LIMIT] non-empty lines of
  * the first page; later lines are reported as [TitleBlockReason.BODY_ONLY].
  * Two neighbouring lines of one OCR block may form one title when the first
- * ends on a connector or the second continues in lowercase.
+ * ends on a connector or the second continues in lowercase; a capital title
+ * block of up to three lines is rebuilt from the page layout by
+ * [TitleBlockReconstructor] (pre-save S4.1).
  *
  * Geometry is optional. When a line has a page-relative box, a line in the
  * lower half of the page is body text; a missing or invalid box leaves the
@@ -113,13 +115,11 @@ internal class DocumentTitleCandidateExtractor {
         val candidates = mutableListOf<TitleCandidate>()
         var index = 0
         while (index < pageLines.size) {
-            val line = pageLines[index]
-            val next = pageLines.getOrNull(index + 1)
-            val joined = next?.takeIf { canJoin(line, it) }
-            val parts = listOfNotNull(line, joined)
-            val display = NamingTextKeys.display(parts.joinToString(" ") { it.raw })
+            val parts = TitleBlockReconstructor.block(pageLines, index, ::canJoin)
+            val line = parts.first()
+            val display = TitleBlockReconstructor.display(parts)
             if (DocumentTitleVocabulary.hasFamilyWord(display)) {
-                val evidence = evidence(line, index, joined != null, headerBlocks)
+                val evidence = evidence(line, index, parts.size > 1, headerBlocks)
                 val blocks = blocks(display, parts, pageLines, index, text, firstPage)
                 candidates += TitleCandidate(
                     text = display,

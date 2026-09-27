@@ -1534,6 +1534,36 @@ OCR: poprawne, błędne, pokrycie, abstencja, przecieki, zmiany per przypadek.
 - Poza S4: folder `tax` wymaga typu TAX z widoczną pewnością (klasyfikator,
   osobny slice); do tego czasu ta część oczekiwania pozostaje nietrafiona.
 
+### Wyniki S4.1
+
+- Sonda na A065 (tylko syntetyczne szablony, plik nieutrwalony): ML Kit na
+  rastrze daje osobny blok na linię z pozycją i sam skleja rozstrzelone
+  litery (`DECYZJA`); natywny tekst PDF to jeden fragment strony bez pozycji
+  (`D E C Y Z J A`, zgodnie z `OcrNativeTextShapeInstrumentedTest`).
+  Geometria jest więc zawsze w pre-save (raster) i przy skanach w pełnym OCR;
+  natywny tekst w pełnym OCR zostaje przy regule tekstowej. Wysokość pola
+  linii rośnie na obróconym skanie z długością linii.
+- `TitleBlockReconstructor` (jedno miejsce dla obu ścieżek, wołany z
+  `DocumentTitleCandidateExtractor`): rozstrzelone słowa (≥ 4 pojedyncze
+  litery) sklejane tylko w tekście kandydata; blok wersalików do 3 linii z
+  geometrią: kolejne w porządku czytania, bez cyfr i dwukropka w dolnej,
+  wysokości ≥ 0,6 względem siebie, odstęp ≤ 1,25 wysokości niższego pola
+  (zmierzone: tytuły 0,2–1,18, slogan nad produktem 1,33 obrócony i 2,3
+  czysty), nakładanie w poziomie (nigdy przez kolumny), wspólny środek albo
+  lewa krawędź (0,03 szerokości). Reguła tekstowa (spójnik, mała litera)
+  bez zmian. Blok zachowuje pełną długość; limit 50 znaków stosuje polityka
+  nazw.
+- Testy JVM: `TitleBlockReconstructorTest` (8, pola z A065); bez podłączenia
+  w ekstraktorze 2 testy ekstraktora padają.
+- Smoke A065, `qa-ocr-image/20260927-224341`: 480, przecieki 0. Stare 280
+  identyczne co do przypadku. Nowe 200: pełny OCR 0/53 pokazanych, pre-save
+  0/33 (było 0/31). Zmiany: 4 przypadki decyzji — EN rozmyty i obrócony
+  pokazują złączony tytuł (pełny i pre-save), FR i NL natywne pokazują
+  sklejone słowo rodziny zamiast urzędu. Wszystkie nadal `WRONG_TITLE`
+  wobec krótkiej formy (S4.3). PL: blok 51 znaków nie mieści się w limicie,
+  więc do S4.3 zostaje urząd; dwie kolumny czekają na S4.2 (brak słowa
+  rodziny).
+
 ## Decyzje
 
 1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**
