@@ -1347,7 +1347,7 @@ pełny OCR startuje dopiero po zapisie. Ta ścieżka czyta ML Kit tylko w górny
 | S1 | Geometria nagłówka w układzie strony (skala renderu i początek wycinka); wspólne `OcrStructuredDocumentText` dla obu ścieżek; smoke rzeczywistej ścieżki pre-save, także z tytułem na granicy wycinka |
 | S2 | Pewny, bezpieczny samodzielny tytuł przy `OTHER` według kontraktu 4d; tylko ręczne przyjęcie, bez folderu. **Rozszerzone 2026-09-27 (Rafael):** także wystawca przy `OTHER` z niezależnie potwierdzoną rolą (kotwica), przez wspólną politykę prywatności, bez podnoszenia pewności typu |
 | S3 | Usunięcie ścieżek pre-save, które omijają wspólną politykę nazw; bez ukrywania ogólnych etykiet tylko dlatego, że dokument pochodzi z importu |
-| S4 | Tytuły wieloliniowe i układ dwóch kolumn, z syntetycznymi odpowiednikami NextPark i Elbląga |
+| S4 | Tytuły wieloliniowe i układ dwóch kolumn, z syntetycznymi odpowiednikami NextPark i Elbląga. **Rozszerzone 2026-09-27 (Rafael):** ogólne rozpoznawanie nagłówków, plan niżej |
 
 Zawsze: nieblokujący zapis, anulowanie analizy, ręczne zatwierdzanie
 sugestii; wyniki pre-save i pełnego OCR raportowane osobno. Przyczyny w
@@ -1457,6 +1457,82 @@ oryginale. Pole nazwy (nazwa pliku) i sugestia to osobne źródła.
   JVM: przy regułach nazwa znika tylko razem z typem. Może powstać, gdy typ
   poda wyłącznie model (LiteRT w buildzie debug; release ma NoOp). Zachowanie
   PostScan dla samego folderu (karta MEDIUM) pokrywa `PostScanSmartPrefillTest`.
+
+### Plan S4 (zatwierdzony 2026-09-27, Rafael „tak”)
+
+Powód: dwa nowe importy Rafaela (tylko zrzuty; decyzja podatkowa z
+Elbląga i okładka instrukcji MAAN) pokazały tylko wystawcę. Oczekiwane nazwy
+według Rafaela: „Decyzja podatkowa” i „Instrukcja obsługi”. Rafael: S4 ma
+rozwiązać ogólny problem rozpoznawania nagłówków, a te dwa przypadki są
+testami mechanizmu; zamknięty słownik służy do kontrolowanego skracania,
+nie jako jedyny warunek rozpoznania tytułu; nieznany tytuł zostaje w
+bezpiecznym oryginale, jeśli spełnia kryteria; w niepewnych przypadkach
+obowiązuje uzgodniony fallback.
+
+Stan przed S4 (kod, sonda JVM): `DocumentTitleCandidateExtractor` przyjmuje
+kandydata tylko ze słowem rodziny z `DocumentTitleVocabulary`; łączy tylko
+dwie linie jednego bloku, gdy pierwsza kończy się spójnikiem albo druga
+zaczyna małą literą (wersaliki nigdy); geometria mówi tylko „wysoko na
+stronie”; tytuł > 50 znaków odpada w całości. Słownik nie ma rodziny
+instrukcji; „D E C Y Z J A” to pojedyncze litery.
+
+| Slice | Zakres |
+|---|---|
+| S4.0 | Pomiar najpierw: 5 szablonów nagłówka × 8 języków z własnym układem (rozstrzelone wersaliki na dwie linie, okładka instrukcji, dwie kolumny z nieznanym tytułem, marka bez tytułu, duże imię i nazwisko); oczekiwania ustalone przed uruchomieniem; bez zmian w logice |
+| S4.1 | Wspólne odtwarzanie bloku tytułu z geometrii: rozstrzelone litery (tylko w kandydatach tytułu), linie o zgodnej wysokości, wyrównaniu i odstępie, do 3 linii, nigdy przez kolumny; bez geometrii obecna reguła |
+| S4.2 | Ocena kandydatów bez bramki słownika (wielkość pisma, izolacja, wyśrodkowanie, pozycja, forma; słowo rodziny jako wzmocnienie); obecne odmowy, próg i margines; nieznany tytuł tylko z geometrią i ostrzej; inaczej fallback |
+| S4.3 | Kontrolowane skracanie: zamknięta tabela krótkich form (decyzja + kwalifikator podatkowy z samego tytułu, instrukcja) w 8 językach; kontrakt: każdy wpis ma przykład, którego nie odzyskają reguły ogólne |
+
+Fallback: obecny porządek `DocumentNamingPolicy` (wystawca spełniający
+progi → etykieta typu wybrana przez domenę → brak nazwy); dokument bez typu
+tylko wystawca z kotwicą (S2) albo nic. Nazwa pliku nigdy nie jest
+fallbackiem. Bez zmian: typ, folder, nauka, klasyfikator (odmiana
+„podatku” to osobny slice), wspólna polityka prywatności, limit 50 znaków,
+ręczne przyjęcie. Kontrakt 4d (tytuł wymaga słowa rodziny) zostanie
+zastąpiony wpisem Supersedes w Project Memory i App Flow w slice'ie, który
+go zmienia (S4.2). Raport każdego slice'u osobno dla pre-save i pełnego
+OCR: poprawne, błędne, pokrycie, abstencja, przecieki, zmiany per przypadek.
+
+### Wyniki S4.0
+
+- `ImageSmokeHeaderTemplates`: 5 szablonów × 8 języków z własnym układem
+  (`ImageSmokeLine`: rozmiar, pogrubienie, wyrównanie, kolumna, odstęp,
+  wiersz innej linii). Tekst fixture to kolejność czytania kolumnami, jak
+  bloki silnika. Oczekiwania ustalone przed uruchomieniem:
+  `spaced_caps_decision` → krótka forma (`Decyzja podatkowa`, `Steuerbescheid`,
+  `Tax decision`…) i folder `tax`; `manual_cover` → krótka forma
+  (`Instrukcja obsługi`, `Bedienungsanleitung`…); `two_column_title` → tytuł
+  jak wydrukowany (`REZERWACJA PARKINGU`); `brand_cover_without_title` →
+  wystawca z formą prawną; `prominent_person_heading` → brak sugestii.
+- Fixture ma `shortTitle`: jedyny poprawny tytuł, gdy ustawiony; pełny tytuł
+  źródłowy daje kod `TITLE_UNSHORTENED` (wynik `WRONG_TITLE`). Guard: żadne
+  id przypadku nie powtarza wartości fixture (pierwszy przebieg padł na
+  `two_column_reservation` vs linia EN `RESERVATION`; nazwa zmieniona).
+- Smoke A065, `qa-ocr-image/20260927-221640`, 480 przypadków, przecieki 0,
+  raport kompletny. Stare 280 przypadków identyczne z S3 co do przypadku
+  (nazwa i folder, obie ścieżki).
+- Baza na 200 nowych przypadkach (w tym 160 z oczekiwaną nazwą):
+
+  | Ścieżka | Pokazane | Poprawne pokazane | Błędne | Abstencja | Poprawne ogółem |
+  |---|---|---|---|---|---|
+  | Pełny OCR | 53 | 0 | 53 | 147 | 35 (tylko brak sugestii przy osobie) |
+  | Pre-save | 31 | 0 | 31 | 169 | 36 (jw.) |
+
+  Per szablon (pełny / pre-save): decyzja 0/40 i 0/40 (pełny: 23 inne nazwy,
+  15 wystawca, 2 nic; pre-save: 21 inne, 19 nic), folder `tax` 0/40;
+  instrukcja 0/40 (FR 4 × pełny tytuł, 1 inna nazwa; reszta nic);
+  dwie kolumny 0/40 (FR: `RÉSERVATION` jako wystawca przy typie INVOICE);
+  marka bez tytułu 0/40 (nic zamiast wystawcy z formą prawną); osoba 35/40
+  i 36/40 (PL: `Doświadczenie zawodowe` jako tytuł).
+- Przyczyny widoczne na czystym tekście (sonda JVM, tylko syntetyczne
+  wartości): EN i IT biorą linię przedmiotu (`ON THE ASSESSMENT OF PROPERTY
+  TAX`, `IN MATERIA DI IMPOSTA…`) jako tytuł albo wystawcę; DE/ES/FR/NL/PT
+  pokazują urząd; typ TAX jest poniżej progu folderu. Rdzeń `swiadczen`
+  (> 5 liter, dopasowanie w środku słowa) trafia w `Doświadczenie` — fałszywe
+  słowo rodziny. `Réservation` podnosi typ INVOICE. Marka z formą prawną
+  nad dużym sloganem nie daje wystawcy.
+- Poza S4: folder `tax` wymaga typu TAX z widoczną pewnością (klasyfikator,
+  osobny slice); do tego czasu ta część oczekiwania pozostaje nietrafiona.
 
 ## Decyzje
 

@@ -150,7 +150,8 @@ object QualityEvaluation {
     private fun nameCode(fixture: NameQualityFixture, name: String): String {
         QualityTypeLabels.typeKeyFor(fixture.language, name)?.let { return "GENERIC_TYPE:$it" }
         return when {
-            QualityMatchKey.same(name, fixture.title) -> ExpectedName.ConcreteTitle.code
+            QualityMatchKey.same(name, fixture.shortTitle ?: fixture.title) -> ExpectedName.ConcreteTitle.code
+            QualityMatchKey.same(name, fixture.title) -> TITLE_UNSHORTENED
             QualityMatchKey.same(name, fixture.issuer) -> ExpectedName.Issuer.code
             else -> OTHER_NAME
         }
@@ -165,4 +166,7 @@ object QualityEvaluation {
     }
 
     const val OTHER_NAME = "OTHER_NAME"
+
+    /** The full source title where the fixture expects its controlled short form. */
+    const val TITLE_UNSHORTENED = "TITLE_UNSHORTENED"
 }

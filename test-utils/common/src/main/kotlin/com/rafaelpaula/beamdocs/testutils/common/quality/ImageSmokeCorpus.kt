@@ -31,7 +31,8 @@ object ImageSmokeCorpus {
                 )
             }
         }
-        contract + contextTemplates() + headerEdgeTemplates()
+        contract + contextTemplates() + headerEdgeTemplates() +
+            ImageSmokeHeaderTemplates.templates(SEED_BASE + HEADER_LAYOUT_SEED_OFFSET)
     }
 
     /**
@@ -141,6 +142,7 @@ object ImageSmokeCorpus {
     /** Context seeds start past the contract ones, so contract noise stays as in slice 8. */
     private const val CONTEXT_SEED_OFFSET = 1_000L
     private const val HEADER_EDGE_SEED_OFFSET = 2_000L
+    private const val HEADER_LAYOUT_SEED_OFFSET = 3_000L
 
     /** `PreSaveHeaderRenderPolicy.HEADER_HEIGHT_RATIO` of `:data:ocr`, which this module cannot see. */
     const val PRESAVE_HEADER_FRACTION = 0.40f
@@ -152,6 +154,9 @@ object ImageSmokeCorpus {
         templates.flatMap { template -> ImageSmokeRendering.entries.map { ImageSmokeCase(template, it) } }
     }
 
+    /** The folder fixture's category for a template that expects no folder. */
+    const val NO_CATEGORY = "other"
+
     /** Fixed so a rerun draws the same noise; recorded in the manifest. */
     const val SEED_BASE = 20260926L
 }
@@ -159,10 +164,13 @@ object ImageSmokeCorpus {
 data class ImageSmokeTemplate(
     val id: String,
     val fixture: NameQualityFixture,
-    val categoryKey: String,
+    /** The expected new-folder category; null when no folder is expected. */
+    val categoryKey: String?,
     val seed: Long,
     /** Where the title's bottom is drawn, as a fraction of the page height; null keeps the top margin. */
-    val titleBottomOnPage: Float? = null
+    val titleBottomOnPage: Float? = null,
+    /** The template's own page layout, one entry per fixture text line; null keeps the default layout. */
+    val layout: List<ImageSmokeLine>? = null
 )
 
 /**
@@ -203,9 +211,9 @@ data class ImageSmokeCase(val template: ImageSmokeTemplate, val rendering: Image
             familyId = template.fixture.familyId,
             split = QualitySplit.IMAGE_SMOKE,
             language = template.fixture.language,
-            categoryKey = template.categoryKey,
+            categoryKey = template.categoryKey ?: ImageSmokeCorpus.NO_CATEGORY,
             highConfidence = true,
             library = FolderLibrary(FolderLibraryKind.EMPTY, emptyList()),
-            expected = ExpectedFolder.ProposedCategory(template.categoryKey)
+            expected = template.categoryKey?.let(ExpectedFolder::ProposedCategory) ?: ExpectedFolder.None
         )
 }

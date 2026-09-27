@@ -7,7 +7,10 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeAlign
 import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeCase
+import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeColumn
+import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeLine
 import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeTemplate
 import com.rafaelpaula.beamdocs.testutils.common.quality.QualityMatchKey
 import java.io.File
@@ -23,7 +26,8 @@ import kotlin.math.roundToInt
  *
  * Layout: the first line in bold at 15 pt, the fixture's declared title in bold at 20 pt, every
  * other line at 11 pt, one column from the left margin. A template with
- * [ImageSmokeTemplate.titleBottomOnPage] moves the whole column so the title ends there.
+ * [ImageSmokeTemplate.titleBottomOnPage] moves the whole column so the title ends there. A template
+ * with its own [ImageSmokeTemplate.layout] is drawn line by line as that layout says instead.
  */
 internal class OcrImageQualityPages(private val font: OcrImageQualityFont) {
 
@@ -68,6 +72,10 @@ internal class OcrImageQualityPages(private val font: OcrImageQualityFont) {
     }
 
     private fun drawLines(canvas: Canvas, case: ImageSmokeCase, color: Int) {
+        case.template.layout?.let { layout ->
+            drawLayout(canvas, layout, color)
+            return
+        }
         val fixture = case.template.fixture
         val lines = fixture.text.lines().filter { it.isNotBlank() }
         val titleIndex = lines.indexOfFirst { QualityMatchKey.same(it, fixture.title) }
@@ -91,6 +99,33 @@ internal class OcrImageQualityPages(private val font: OcrImageQualityFont) {
             bottom * PageHeight - (baselines[titleIndex] + paints[titleIndex].fontMetrics.descent)
         } ?: 0f
         lines.forEachIndexed { index, line -> canvas.drawText(line, LeftMargin, baselines[index] + shift, paints[index]) }
+    }
+
+    private fun drawLayout(canvas: Canvas, layout: List<ImageSmokeLine>, color: Int) {
+        var next = TopMargin
+        val baselines = FloatArray(layout.size)
+        layout.forEachIndexed { index, line ->
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                textSize = line.sizePt
+                typeface = if (line.bold) font.bold else font.regular
+            }
+            val baseline = line.rowOf?.let { baselines[it] }
+                ?: (next + line.gapBeforePt + line.sizePt * LineAdvance).also { next = it }
+            baselines[index] = baseline
+            val (left, right) = when (line.column) {
+                ImageSmokeColumn.FULL -> LeftMargin to PageWidth - LeftMargin
+                ImageSmokeColumn.LEFT -> LeftMargin to PageWidth / 2f - ColumnGutter / 2f
+                ImageSmokeColumn.RIGHT -> PageWidth / 2f + ColumnGutter / 2f to PageWidth - LeftMargin
+            }
+            val width = paint.measureText(line.text)
+            val x = when (line.align) {
+                ImageSmokeAlign.LEFT -> left
+                ImageSmokeAlign.CENTER -> (left + right - width) / 2f
+                ImageSmokeAlign.RIGHT -> right - width
+            }
+            canvas.drawText(line.text, x, baseline, paint)
+        }
     }
 
     /** One pass of a box blur over gray levels; two passes in each direction approximate a Gaussian. */
@@ -130,6 +165,7 @@ internal class OcrImageQualityPages(private val font: OcrImageQualityFont) {
         private const val TitleSize = 20f
         private const val BodySize = 11f
         private const val LineAdvance = 1.7f
+        private const val ColumnGutter = 24f
         private const val BlurPasses = 2
     }
 }
