@@ -17,9 +17,10 @@ import org.junit.Test
 
 /**
  * Runs the folder libraries of the quality plan (`docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`)
- * through [FolderDecisionPolicy], the decision `DocumentDetailEnrichmentLoader.load` uses, and
- * prints the privacy-safe report. Correction memory lives in `:data:documents`; cases that depend
- * on it are reported as `NOT_EVALUATED` until slice 6 instead of being guessed.
+ * through [CorrectionMemoryFolderRanking] and [FolderDecisionPolicy], the steps
+ * `DocumentDetailEnrichmentLoader.load` takes, and prints the privacy-safe report. A memory state
+ * becomes V2 rules plus a stronger legacy V4 counter, so a masked conflict or a revived deleted
+ * folder would show up as a wrong decision.
  */
 class FolderQualityReportTest {
 
@@ -52,15 +53,21 @@ class FolderQualityReportTest {
     }
 
     private fun observe(fixture: FolderQualityFixture, folders: List<QualityFolder>): FolderObservation {
-        if (fixture.library.memory != QualityMemoryState.None) return FolderObservation.NotEvaluated
         val items = folders.map { FolderItem(id = it.id, name = it.name, createdAt = 0L) }
         val confidence = if (fixture.highConfidence) HIGH_CONFIDENCE else MEDIUM_CONFIDENCE
+        val memoryFolder = rememberedFolderId(fixture.library.memory, items.map { it.id }.toSet())
+            ?.let { id -> items.firstOrNull { it.id == id } }
         val decision = FolderDecisionPolicy.decide(
             categoryKey = fixture.categoryKey,
             confidence = FolderSuggestionConfidence.fromAnalysisConfidence(confidence),
             folders = items,
-            preferredFolder = fixture.library.categoryPreference[fixture.categoryKey]
-                ?.let { id -> items.firstOrNull { it.id == id } }
+            memoryFolder = memoryFolder,
+            preferredFolder = if (memoryFolder == null) {
+                fixture.library.categoryPreference[fixture.categoryKey]
+                    ?.let { id -> items.firstOrNull { it.id == id } }
+            } else {
+                null
+            }
         )
         return when (decision) {
             is FolderDecision.ExistingFolder -> FolderObservation.Existing(decision.folder.id)
@@ -70,14 +77,31 @@ class FolderQualityReportTest {
         }
     }
 
+    private fun rememberedFolderId(memory: QualityMemoryState, existing: Set<Long>): Long? {
+        val (rules, preferences) = when (memory) {
+            QualityMemoryState.None -> return null
+            // Equal V2 rules; the first folder also has the stronger legacy counter.
+            is QualityMemoryState.Conflict -> memory.folderIds.map { memoryRule(it, positive = 3) } to
+                listOf(MemoryFolderPreference(memory.folderIds.first(), count = 5, lastUsedAt = 0L))
+            // A strong rule and counter for a folder the user has since deleted.
+            is QualityMemoryState.MissingTarget -> listOf(memoryRule(memory.folderId, positive = 5)) to
+                listOf(MemoryFolderPreference(memory.folderId, count = 5, lastUsedAt = 0L))
+        }
+        val outcome = CorrectionMemoryFolderRanking.rank(rules, preferences, existing)
+        return (outcome as? MemoryFolderOutcome.Qualified)?.folderId
+    }
+
+    private fun memoryRule(folderId: Long, positive: Int) =
+        MemoryFolderRule("rule-$folderId", folderId, positive, negativeCount = 0, lastUsedAt = 0L)
+
     private companion object {
         const val HIGH_CONFIDENCE = 0.91f
         const val MEDIUM_CONFIDENCE = 0.5f
 
         /**
-         * Every evaluated contract case after slice 5 (72 minus 16 memory cases). A ratchet on the
-         * count, so abstaining cannot pass it; slice 6 raises it when memory cases are evaluated.
+         * Every contract case after slice 6, memory cases included. A ratchet on the count, so
+         * abstaining cannot pass it.
          */
-        const val CORRECT_DECISION_FLOOR = 56
+        const val CORRECT_DECISION_FLOOR = 72
     }
 }

@@ -2558,6 +2558,20 @@ Correction Memory V2 current baseline:
   suggestions require a clear winner and fall back to V4.0 memory, category
   preference, category aliases/defaults or no folder when confidence is weak,
   tied or demoted.
+- **Supersedes 2026-09-26 (OCR naming quality, slice 6, Rafael):** a tied or
+  demoted V2 folder rule no longer falls back to V4.0 memory; that fallback
+  masked the conflict with the legacy counter, which is never demoted. V4.0
+  answers only when no V2 folder rule points at an existing folder, or to
+  confirm a clear but immature V2 leader (below 70 points) with its own counter
+  (keeps the two-correction threshold). Folders that no longer exist are
+  dropped before ranking, in V2 and V4.0 alike, so a deleted folder can neither
+  win nor narrow a live folder's lead. A memory conflict names no folder; the
+  category preference or a single alias may still suggest one. Thresholds,
+  keys and schema are unchanged. `CorrectionMemoryFolderRanking` in
+  `:domain:folders` owns the ranking; `CorrectionMemoryRuleScore` in
+  `:domain:documents` owns the rule score for folder, title and type memory.
+  Rules and counters of a deleted folder stay in the database (cleanup on
+  delete is a write change, not part of this slice).
 - `Correction Memory V2 - Learned Title Proposal` is implemented. Learned title
   memory is now surfaced only as an explicit
   proposal to accept in PostScanReview/Detail when the signal is strong
