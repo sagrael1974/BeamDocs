@@ -22,6 +22,7 @@ Quality Pass).
 | 8 — obrazowe QA i raport końcowy | ✅ tylko kod testowy: `ImageSmokeCorpus` (2 szablony contract × 8 języków × 5 renderingów) i `OcrImageQualitySmokeInstrumentedTest` na A065; źródło tekstu 80/80, przecieki 0, nazwy 0 → 59/80 (16 szablonów × 5 renderingów, smoke regresyjny); objaw 21 błędów: BANK dostaje wystawcę zamiast tytułu (5 EXTRACTION, 16 PIPELINE). Smoke na dokumentach Rafaela nie wykonany (opcjonalny, Rafael zrobi go później). QA PostScan/Detail zaliczone 2026-09-27 (§Uzupełnienie 8c przed scaleniem). §Wyniki slice'u 8 |
 | 8b — lokalna blokada tytułu przez segmenty | ✅ zakres zatwierdzony 2026-09-27 (Rafael); segment ADDRESS/PAYMENT/TABLE_LIKE blokuje tytuł tylko sygnałem w oknie kandydat ± 1 linia; sygnały wspólne z segmenterem (`OcrStructuralSignals`); image smoke nazwy 59 → 80/80, przecieki 0, zestawy tekstowe bez zmian. QA PostScan/Detail na A065 zaliczone razem z 8c (build z całym stosem, §Uzupełnienie 8c przed scaleniem). §Wyniki slice'u 8b |
 | 8c — lokalny kontekst tytułu | ✅ zakres zatwierdzony 2026-09-27 (Rafael); `TitleLocalContext`: dane w kandydacie blokują, jednostronne nie blokują i nie potwierdzają, obustronne tylko jako spójny kontekst; sąsiedzi wizualni przy geometrii, bez bloków i segmentów; rok maskowany tylko w kontekście daty; `PersonNameShape`; image smoke 48 szablonów, nazwy 238/240, przecieki 0; uzupełnienie przed scaleniem (testy brzegowe, `ß`, słaby kształt osoby, kontrola kompletności smoke); QA PostScan/Detail na A065 zaliczone. §Wyniki slice'u 8c |
+| Pre-save S1 — geometria nagłówka | ✅ zakres zatwierdzony 2026-09-27 (Rafael); nagłówek przed zapisem z geometrią w układzie strony, wspólne `OcrStructuredDocumentText`, smoke pre-save (raport v2, 280 przypadków): 91/280, przecieki 0, bez zmiany wobec starego wejścia — wynik zasłaniają bramka typu i własny filtr pre-save (S2/S3). §Pre-save |
 
 Nie oznaczać QA jako zaliczonego bez dowodu.
 
@@ -1329,6 +1330,59 @@ pozostaje poprawna, ale nie ona dała tamte nazwy.
   `StandaloneTitleSuggestion.qualifies` — ta sama reguła co zapis.
 - `AppDatabaseMigrationTest` (13 testów, w tym 31→32) zielony na A065.
   Nie wykonano QA obrazowego PostScan/Detail (slice 8). *Aktualizacja 2026-09-27:* QA na A065 potwierdziło widoczność, ręczne przyjęcie i odrzucenie oraz brak automatycznego zastosowania (§Uzupełnienie 8c przed scaleniem); nie potwierdzono, że dokument testowy szedł ścieżką samodzielnego tytułu bez typu — ta ścieżka nie ma osobnego dowodu z urządzenia.
+
+## Pre-save: nagłówek przed zapisem (S1–S4, 2026-09-27)
+
+Zakres zatwierdzony 2026-09-27 (Rafael, „tak”) po przeglądzie sześciu
+własnych importów (tylko zrzuty ekranu; pliki nie były czytane). Ekran
+„Dokument prüfen” pokazuje wyłącznie propozycję `AndroidPreSaveHeaderRecognizer`:
+pełny OCR startuje dopiero po zapisie. Ta ścieżka czyta ML Kit tylko w górnych
+40 % pierwszej strony, do slice'u S1 bez geometrii, a bez pewnego typu zwraca
+`NO_SIGNAL`. Smoke slice'ów 8–8c mierzył wyłącznie pełną ścieżkę.
+
+| Slice | Zakres |
+|---|---|
+| S1 | Geometria nagłówka w układzie strony (skala renderu i początek wycinka); wspólne `OcrStructuredDocumentText` dla obu ścieżek; smoke rzeczywistej ścieżki pre-save, także z tytułem na granicy wycinka |
+| S2 | Pewny, bezpieczny samodzielny tytuł przy `OTHER` według kontraktu 4d; bez wystawcy, tylko ręczne przyjęcie, bez folderu |
+| S3 | Usunięcie ścieżek pre-save, które omijają wspólną politykę nazw; bez ukrywania ogólnych etykiet tylko dlatego, że dokument pochodzi z importu |
+| S4 | Tytuły wieloliniowe i układ dwóch kolumn, z syntetycznymi odpowiednikami NextPark i Elbląga |
+
+Zawsze: nieblokujący zapis, anulowanie analizy, ręczne zatwierdzanie
+sugestii; wyniki pre-save i pełnego OCR raportowane osobno. Przyczyny w
+przykładach REWE, odrzucenia wystawcy JustGym i folderu „test” pozostają
+hipotezami; syntetyczny odpowiednik sprawdza mechanizm, nie przyczynę na
+oryginale. Pole nazwy (nazwa pliku) i sugestia to osobne źródła.
+
+### Wyniki S1
+
+- `PreSaveHeaderPageFrame` przenosi bloki ML Kit z wycinka na stronę: strona
+  ma swój rozmiar w skali wycinka, pola i narożniki są przesunięte o początek
+  wycinka. Test JVM: linia z dołu wycinka A4 ma górę ok. 0,375 strony; przy
+  wymiarach wycinka jako strony byłoby to ok. 0,94, a `BODY_TOP_LIMIT` (0,5)
+  odrzuca taki tytuł. Bez poprawki 3 z 4 testów padają.
+- `OcrStructuredDocumentText` (układ, linie z pozycjami, segmenty) to jedyne
+  przejście ekstrakcja → wejście analizy; korzysta z niego `OcrDocumentAnalysis`
+  i nagłówek pre-save. Pozostałe różnice wejścia pre-save wobec pełnej ścieżki
+  bez zmian: brak wykrywania języka, tryb nazw zawsze Private, brak pamięci
+  korekt, tylko 40 % strony 1 i zawsze raster.
+- Smoke (raport v2, 280 przypadków = 7 szablonów × 8 języków × 5 renderingów;
+  nowy szablon `title_at_header_edge` kończy tytuł 0,01 strony nad krawędzią
+  wycinka). Każdy PDF czyta też prawdziwy `recognizeReadablePdf`; pola
+  `presave_status`, `presave_name`, `presave_result`, sumy `presave_*`.
+- A065, `64c13d15` + `e1631c11`: pełna ścieżka 278/280 (2 × EXTRACTION jak
+  wcześniej), przecieki 0. Pre-save 91/280 poprawnych, 0 błędnych nazw,
+  przecieki 0, zgodność z pełną ścieżką 89/91 pokazanych. Braki: 152 ×
+  `NO_SIGNAL` (bramka typu), 37 × `READY` bez nazwy.
+- Punkt odniesienia: ta sama wersja smoke ze starym wejściem tekstowym
+  pre-save daje identyczny wynik co do przypadku (91/280, te same statusy). Na
+  tym korpusie S1 niczego nie poprawia ani nie psuje: wynik zasłaniają bramka
+  typu i filtr opisany niżej. S1 jest warunkiem dla S2/S4, nie poprawą samą w
+  sobie.
+- 37 × `READY` bez nazwy: własny filtr pre-save `isSafeVisibleValue` usuwa
+  spacje i odrzuca każdy ciąg ≥ 14 liter/cyfr jako identyfikator, więc
+  „Account statement” (EN) i „Rekeningafschrift” (NL) nie przechodzą, choć
+  wspólna polityka je dopuściła. To drugi filtr równoległy do
+  `PrivacySafetyEvaluator` — zakres S3.
 
 ## Decyzje
 
