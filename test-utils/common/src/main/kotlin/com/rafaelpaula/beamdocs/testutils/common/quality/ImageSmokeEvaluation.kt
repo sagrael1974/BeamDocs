@@ -21,7 +21,9 @@ enum class ImageSmokeAttribution {
 
 /**
  * One image case. The extracted text is never kept here; only counts and codes are. [textName]
- * and [textFolder] are the clean-text reference for the same fixture.
+ * and [textFolder] are the clean-text reference for the same fixture. [presaveName] is what the
+ * pre-save header offers for the same PDF before it is saved: a separate path that reads less of
+ * the page, reported beside the full OCR result and never folded into it.
  */
 data class ImageSmokeRow(
     val case: ImageSmokeCase,
@@ -36,12 +38,13 @@ data class ImageSmokeRow(
     val textFolder: FolderResultRow,
     val imageFolder: FolderResultRow,
     val folderAttribution: ImageSmokeAttribution,
-    val millis: Long
+    val millis: Long,
+    val presaveName: NameResultRow
 ) {
     /** Codes only: a failing assertion must not print extracted text or a suggested name. */
     override fun toString(): String =
         "${case.id} source=$source recognitions=$recognitions verified=$sourceVerified " +
-            "name=${imageName.result} folder=${imageFolder.result}"
+            "name=${imageName.result} presave=${presaveName.result} folder=${imageFolder.result}"
 }
 
 object ImageSmokeEvaluation {
@@ -87,7 +90,8 @@ object ImageSmokeEvaluation {
         imageName: NameObservation,
         textFolder: FolderObservation,
         imageFolder: FolderObservation,
-        millis: Long
+        millis: Long,
+        presaveName: NameObservation
     ): ImageSmokeRow {
         val nameFixture = case.nameFixture
         val folderFixture = case.folderFixture
@@ -110,7 +114,8 @@ object ImageSmokeEvaluation {
             textFolder = textFolderRow,
             imageFolder = imageFolderRow,
             folderAttribution = attribute(textFolderRow.result, imageFolderRow.result, recovered == total),
-            millis = millis
+            millis = millis,
+            presaveName = QualityEvaluation.evaluateName(nameFixture, presaveName)
         )
     }
 
@@ -128,7 +133,7 @@ class ImageSmokeReport(
     private val rows: List<ImageSmokeRow>
 ) {
     fun render(): String = buildString {
-        appendLine("IMAGE_SMOKE_REPORT v1")
+        appendLine("IMAGE_SMOKE_REPORT v2")
         manifest.forEach { (key, value) -> appendLine("manifest ${manifestAtom(key)}=${manifestAtom(value)}") }
         ImageSmokeRendering.entries.forEach { rendering ->
             appendLine(aggregate("rendering=${rendering.name}", rows.filter { it.case.rendering == rendering }))
@@ -147,6 +152,8 @@ class ImageSmokeReport(
                     "name_text=${row.textName.actualCode} name_image=${row.imageName.actualCode} " +
                     "name_result=${row.imageName.result} name_attribution=${row.nameAttribution} " +
                     "leaked=${row.imageName.leaked.map { it.name }.sorted()} " +
+                    "presave_name=${row.presaveName.actualCode} presave_result=${row.presaveName.result} " +
+                    "presave_leaked=${row.presaveName.leaked.map { it.name }.sorted()} " +
                     "folder_expected=${row.imageFolder.fixture.expected.code} " +
                     "folder_text=${row.textFolder.actualCode} folder_image=${row.imageFolder.actualCode} " +
                     "folder_result=${row.imageFolder.result} folder_attribution=${row.folderAttribution} " +
@@ -159,6 +166,7 @@ class ImageSmokeReport(
         val names = NameQualityCounts.of(group.map { it.imageName })
         val textNames = NameQualityCounts.of(group.map { it.textName })
         val folders = FolderQualityCounts.of(group.map { it.imageFolder })
+        val presave = NameQualityCounts.of(group.map { it.presaveName })
         return "image_group $label cases=${group.size} " +
             "source_verified=${group.count { it.sourceVerified }} " +
             "lines_complete=${group.count { it.linesRecovered == it.linesTotal }} " +
@@ -166,6 +174,9 @@ class ImageSmokeReport(
             "names_shown=${names.shown} leaks=${names.leaks} " +
             "suggestion_precision=${names.suggestionPrecision.render()} coverage=${names.coverage.render()} " +
             "unsafe_leak_rate=${names.unsafeLeakRate.render()} " +
+            "presave_names_correct_shown=${presave.correctShown} presave_names_shown=${presave.shown} " +
+            "presave_leaks=${presave.leaks} presave_same_as_image=" +
+            "${group.count { it.presaveName.decisionKey == it.imageName.decisionKey }} " +
             "folders_correct=${group.count { it.imageFolder.result == QualityResult.CORRECT }} " +
             "folders_text_correct=${group.count { it.textFolder.result == QualityResult.CORRECT }} " +
             "folder_decision_precision=${folders.folderDecisionPrecision.render()} " +

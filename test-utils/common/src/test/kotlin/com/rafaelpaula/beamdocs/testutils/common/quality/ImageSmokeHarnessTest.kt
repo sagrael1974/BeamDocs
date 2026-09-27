@@ -8,12 +8,12 @@ import org.junit.Test
 class ImageSmokeHarnessTest {
 
     @Test
-    fun `two contract and four context templates per language, each in every rendering`() {
+    fun `two contract, four context and one header edge template per language, each in every rendering`() {
         val templates = ImageSmokeCorpus.templates
-        assertEquals(QualityLanguage.entries.size * 6, templates.size)
+        assertEquals(QualityLanguage.entries.size * 7, templates.size)
         QualityLanguage.entries.forEach { language ->
             assertEquals(2, templates.count { it.fixture.language == language && it.fixture.split == QualitySplit.CONTRACT })
-            assertEquals(4, templates.count { it.fixture.language == language && it.fixture.split == QualitySplit.IMAGE_SMOKE })
+            assertEquals(5, templates.count { it.fixture.language == language && it.fixture.split == QualitySplit.IMAGE_SMOKE })
         }
         assertEquals(QualityLanguage.entries.size * 2, templates.count { it.fixture.split == QualitySplit.CONTRACT })
         assertEquals(templates.size, templates.map { it.seed }.toSet().size)
@@ -23,6 +23,19 @@ class ImageSmokeHarnessTest {
             emptyList<String>(),
             QualityCorpusGuards.declarationViolations(ImageSmokeCorpus.cases.map { it.nameFixture })
         )
+    }
+
+    @Test
+    fun `the header edge template draws its title just inside the pre-save crop and expects it`() {
+        val edge = ImageSmokeCorpus.templates.filter { it.titleBottomOnPage != null }
+
+        assertEquals(QualityLanguage.entries.size, edge.size)
+        edge.forEach { template ->
+            val bottom = requireNotNull(template.titleBottomOnPage)
+            assertTrue(bottom < ImageSmokeCorpus.PRESAVE_HEADER_FRACTION)
+            assertTrue(bottom > ImageSmokeCorpus.PRESAVE_HEADER_FRACTION - 0.05f)
+            assertEquals(ExpectedName.ConcreteTitle, template.fixture.expectedName)
+        }
     }
 
     @Test
@@ -86,7 +99,8 @@ class ImageSmokeHarnessTest {
             imageName = NameObservation.Abstained,
             textFolder = FolderObservation.Proposed(case.template.categoryKey),
             imageFolder = FolderObservation.None,
-            millis = 812
+            millis = 812,
+            presaveName = NameObservation.Shown(issuer)
         )
 
         assertTrue(row.sourceVerified)
@@ -107,6 +121,8 @@ class ImageSmokeHarnessTest {
         assertTrue(report.contains("manifest font=roboto_regular_ttf"))
         assertTrue(report.contains("manifest commit=${ImageSmokeReport.UNAVAILABLE}"))
         assertTrue(report.contains("name_attribution=EXTRACTION"))
+        assertTrue(report.contains("presave_result=CORRECT"))
+        assertTrue(report.contains("presave_names_correct_shown=1 presave_names_shown=1 presave_leaks=0 presave_same_as_image=0"))
         assertFalse(row.toString().contains(issuer))
     }
 
