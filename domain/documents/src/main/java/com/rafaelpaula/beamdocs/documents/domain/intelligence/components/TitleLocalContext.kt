@@ -27,7 +27,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PersonNameShape
 internal object TitleLocalContext {
 
     /** What a line looks like to the title rule. Signals, not recognition. */
-    enum class LineKind { RECIPIENT_LABEL, PAYMENT, ADDRESS, AMOUNT, TABLE_ROW, DATE, PERSON, OTHER }
+    enum class LineKind { RECIPIENT_LABEL, PAYMENT, ADDRESS, AMOUNT, TABLE_ROW, DATE, PERSON, WEAK_PERSON, OTHER }
 
     fun refusals(candidate: List<OcrTextLine>, pageLines: List<OcrTextLine>, position: Int): Set<TitleBlockReason> =
         buildSet {
@@ -39,7 +39,13 @@ internal object TitleLocalContext {
             }
             val (above, below) = neighbours(candidate, pageLines, position)
             if (above == null || below == null) return@buildSet
-            enclosure(kind(above.raw), kind(below.raw))?.let(::add)
+            val aboveKind = kind(above.raw)
+            val belowKind = kind(below.raw)
+            enclosure(aboveKind, belowKind)?.let(::add)
+            if (aboveKind == LineKind.WEAK_PERSON && belowKind == LineKind.ADDRESS) {
+                val next = neighbours(listOf(below), pageLines, pageLines.indexOf(below)).second
+                if (next != null && kind(next.raw) == LineKind.ADDRESS) add(TitleBlockReason.ADDRESS_LIKE)
+            }
         }
 
     /** The lines right above and below [candidate]; see the class comment. */
@@ -70,8 +76,21 @@ internal object TitleLocalContext {
             OcrStructuralSignals.hasAmount(masked) -> LineKind.AMOUNT
             OcrStructuralSignals.isDenseLine(masked) -> LineKind.TABLE_ROW
             OcrStructuralSignals.hasDate(raw) || masked != raw -> LineKind.DATE
-            isPersonLike(raw) -> LineKind.PERSON
-            else -> LineKind.OTHER
+            else -> personKind(raw)
+        }
+    }
+
+    /**
+     * A weak name shape (capitals, an initial) above the candidate refuses it
+     * only when the address below continues on the next line: a recipient
+     * block, not a firm header over a one-line address (slice 8c follow-up).
+     */
+    private fun personKind(raw: String): LineKind {
+        if (PersonNameShape.looksLikeInstitutionName(raw) || DocumentTitleVocabulary.hasFamilyWord(raw)) return LineKind.OTHER
+        return when (PersonNameShape.strength(raw)) {
+            PersonNameShape.Strength.STRONG -> LineKind.PERSON
+            PersonNameShape.Strength.WEAK -> LineKind.WEAK_PERSON
+            PersonNameShape.Strength.NONE -> LineKind.OTHER
         }
     }
 
@@ -100,11 +119,6 @@ internal object TitleLocalContext {
             (masked.any(Char::isDigit) && words.any { word -> STREET_COMPOUND_ENDINGS.any { word.length > it.length && word.endsWith(it) } })
         return hasStreet || POSTAL_WITH_TOWN.containsMatchIn(masked)
     }
-
-    private fun isPersonLike(raw: String): Boolean =
-        PersonNameShape.looksLikePersonName(raw) &&
-            !PersonNameShape.looksLikeInstitutionName(raw) &&
-            !DocumentTitleVocabulary.hasFamilyWord(raw)
 
     private fun union(boxes: List<OcrRelativeBounds>) = OcrRelativeBounds(
         left = boxes.minOf { it.left },

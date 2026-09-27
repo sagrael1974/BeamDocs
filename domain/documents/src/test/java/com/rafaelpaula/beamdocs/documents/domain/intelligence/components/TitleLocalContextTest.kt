@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrRelativeBounds
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegmentType
+import com.rafaelpaula.beamdocs.documents.domain.naming.PersonNameShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -207,17 +208,44 @@ class TitleLocalContextTest {
         assertRefusedEverywhere(listOf(BANK, "Anna-Maria Testowska", TITLE, STREET, DATE), TitleBlockReason.ADDRESS_LIKE)
     }
 
-    /**
-     * Known limit, pinned: a name in capitals or with an initial has no person
-     * shape, so it does not open a recipient block above the title.
-     */
     @Test
-    fun `a name in capitals or with an initial is not read as a person`() {
-        listOf("ANNA TESTOWSKA", "A. Testowska", "Anna T.").forEach { name ->
-            assertEquals(name, TitleLocalContext.LineKind.OTHER, TitleLocalContext.kind(name))
-            assertAdmittedEverywhere(listOf(BANK, name, TITLE, STREET, DATE))
+    fun `a name in capitals or with an initial is a weak person shape`() {
+        WEAK_NAMES.forEach { name ->
+            assertEquals(name, TitleLocalContext.LineKind.WEAK_PERSON, TitleLocalContext.kind(name))
+            assertEquals(name, PersonNameShape.Strength.WEAK, PersonNameShape.strength(name))
+            assertFalse("privacy rule unchanged: $name", PersonNameShape.looksLikePersonName(name))
+        }
+        assertEquals(PersonNameShape.Strength.STRONG, PersonNameShape.strength(PERSON))
+        assertEquals(TitleLocalContext.LineKind.OTHER, TitleLocalContext.kind("BIURO OBSŁUGI NIERUCHOMOŚCI"))
+        assertEquals(TitleLocalContext.LineKind.OTHER, TitleLocalContext.kind("WYCIĄG Z RACHUNKU"))
+    }
+
+    @Test
+    fun `a candidate inside recipient data under a weak name is refused`() {
+        WEAK_NAMES.forEach { name ->
+            assertRefusedEverywhere(listOf(BANK, DATE, name, TITLE, STREET, POSTAL_TOWN), TitleBlockReason.ADDRESS_LIKE)
         }
     }
+
+    /** A weak shape alone never decides: one address line below is not a recipient block. */
+    @Test
+    fun `a weak name above a one-line address does not enclose the title`() {
+        WEAK_NAMES.forEach { name -> assertAdmittedEverywhere(listOf(BANK, name, TITLE, STREET, DATE)) }
+    }
+
+    @Test
+    fun `a title between a firm header in capitals and the issuer address is admitted`() {
+        assertAdmittedEverywhere(listOf(FIRM_HEADER, TITLE, HOUSING_ISSUER_ADDRESS, DATE))
+        assertAdmittedEverywhere(listOf("BIURO OBSŁUGI NIERUCHOMOŚCI", TITLE, STREET, POSTAL_TOWN, DATE))
+    }
+
+    /**
+     * Known limit, pinned: a firm header in capitals with no institution word
+     * over a two-line address has the same signals as a recipient block.
+     */
+    @Test
+    fun `a firm header without an institution word over a two-line address reads as a recipient`() =
+        assertRefusedEverywhere(listOf(FIRM_HEADER, TITLE, STREET, POSTAL_TOWN, DATE), TitleBlockReason.ADDRESS_LIKE)
 
     // Geometry
 
@@ -397,6 +425,8 @@ class TitleLocalContextTest {
         const val ROW = "Opłata 2 120,00 PLN"
         const val DATE = "Data wystawienia: 2026-03-14"
         const val UNRELATED = "Dziękujemy za skorzystanie z usług"
+        const val FIRM_HEADER = "ZIELONA DOLINA"
+        val WEAK_NAMES = listOf("ANNA TESTOWSKA", "A. Testowska", "Anna T.")
 
         /** The redacted manifest fixture `pl_housing_fees_001`, first lines. */
         const val HOUSING_ISSUER = "Biuro Obsługi Nieruchomości"
