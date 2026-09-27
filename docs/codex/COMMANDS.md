@@ -232,9 +232,14 @@ powershell -ExecutionPolicy Bypass -File .\scripts\ocr_image_qa.ps1
 ```
 
 Quality numbers are recorded, not enforced; the run fails only on a text source
-from the wrong path, a leaked declared value, a report outside its grammar or a
-report without its summary line (the report travels through logcat; run on an
-idle device and machine, a concurrent Gradle build can rotate the buffer). Since
+from the wrong path, a leaked declared value, a report outside its grammar or an
+incomplete report. The report is the file the test writes to its additional
+test output, pulled by AGP; logcat is not a source (on A065 it dropped up to a
+quarter of the rows with every summary line intact). Completeness means one
+`image_row` per manifest template x rendering and summary lines that count the
+same cases; check any saved report with
+`.\scripts\ocr_image_report_check.ps1 -Report <path>` (prints nothing when
+complete). Run on an idle device and machine. Since
 slice 8c there are six templates per language (two contract, four title
 context), 240 cases, about two minutes on A065.
 

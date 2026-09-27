@@ -1176,6 +1176,57 @@ Gate kotlin (w tym manifest prawdziwych fixture'ów `:app`) zielony.
   jest adresem.
 - QA PostScan/Detail na telefonie nie wykonane.
 
+### Uzupełnienie 8c przed scaleniem (2026-09-27)
+
+**Testy przypadków brzegowych** (`TitleLocalContextTest`, 22 → 32; przypadki
+blokowe we wszystkich 6 podziałach):
+
+| Przypadek | Wynik |
+|---|---|
+| ulica bez numeru (`ul. Klonowa`, `Harrow Lane`) pod tytułem, osoba nad | odrzucony (ADDRESS_LIKE) |
+| adres odwrócony: `00-950 Nowe Pole` nad, ulica pod | odrzucony |
+| `12 Harrow Lane` pod, osoba nad | odrzucony |
+| nazwisko z łącznikiem (`Anna-Maria Testowska`) nad, ulica pod | odrzucony |
+| duży tytuł (1,8 × wysokość) z większym odstępem w bloku odbiorcy | odrzucony |
+| duży tytuł z pustym wierszem nad i pod | przyjęty |
+| pusty wiersz tylko z jednej strony | przyjęty (dane jednostronne) |
+| sąsiedzi drobnym pismem (0,7 ×) we własnym odstępie | odrzucony |
+| **ulica z `ß`** (`Musterstraße 5`) pod, osoba nad | odrzucony — **naprawione** |
+
+**Błąd naprawiony w tym uzupełnieniu.** Klucz słownikowy zachowuje `ß`, a
+`TitleLocalContext` porównywał go z `strasse`, więc `Musterstraße 5` nie był
+adresem i nie zamykał bloku odbiorcy. Zamiana `ß` → `ss` tylko w
+`TitleLocalContext.isAddress`; `NamingTextKeys` bez zmian. Test czerwony bez
+poprawki (sprawdzone).
+
+**Znane ograniczenia przypięte testami** (zmiana ma być świadoma):
+- sam kod `00-950` to wiersz liczbowy (TABLE_ROW), nie adres;
+- `Klonowa 12` bez `ul.`, `Lindenweg` bez numeru i `Testbury TB1 2XY` to
+  zwykłe linie;
+- sama miejscowość (`Nowe Pole`) ma kształt nazwiska, a osoba pod kandydatem
+  nie zamyka adresu — ulica nad + miejscowość pod nie blokują;
+- `ANNA TESTOWSKA`, `A. Testowska`, `Anna T.` nie są osobą, więc taki blok
+  odbiorcy nie otacza kandydata. Rozszerzenie kształtu nazwiska to zmiana
+  reguły nazw — wymaga osobnej zgody Rafaela.
+
+**Skrypt smoke.** Nowy `scripts/ocr_image_report_check.ps1`: liczba
+`image_row` = szablony z manifestu × renderingi, unikalne identyfikatory,
+każda grupa renderingu z `cases` = liczba szablonów, `image_group all` i suma
+grup językowych = oczekiwana liczba. Kontrola od razu złapała dwa zielone
+przebiegi z 182/240 i 193/240 wierszami w logcat przy kompletnych liniach
+podsumowania — poprzednia kontrola by je przepuściła. Zapis logcat w trakcie
+testu też gubił wiersze, więc źródłem raportu jest plik, który test zapisuje
+w additional test output, a AGP pobiera z urządzenia; skrypt czyści ten
+katalog przed przebiegiem.
+
+**Pomiary po uzupełnieniu.** Gate kotlin zielony. Zestawy tekstowe bez zmian:
+contract 68/80, tuning 11/24, holdout 20/24, przecieki 0, foldery 72/72
+(precyzja 100%). Image smoke A065 na `2af77f2a`: raport kompletny 240/240
+wierszy, nazwy 238/240, przecieki 0/240, źródło tekstu 240/240; te same dwa
+błędy EXTRACTION co przed uzupełnieniem (DE rozmycie `title_above_iban` 1/5
+linii, NL niski kontrast `title_inside_recipient` 4/6), przyczyna nadal
+niepotwierdzona. Raport `qa-ocr-image/20260927-092827`.
+
 ## Slice 4d — niezależna kwalifikacja konkretnego tytułu
 
 Zatwierdzony 2026-09-26 (Rafael, „tak”), wykonywany przed slice'em 7.

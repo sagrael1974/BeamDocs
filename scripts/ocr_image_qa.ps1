@@ -43,8 +43,7 @@ if ($reports.Count -ne 1) {
     exit 1
 }
 Copy-Item $reports[0].FullName (Join-Path $out "report.txt")
-Write-Output "Report: $out
-eport.txt"
+Write-Output "Report: $out\report.txt"
 
 # Every case the manifest promises (templates x renderings) must have exactly one row, and every
 # summary line must count the same cases.
