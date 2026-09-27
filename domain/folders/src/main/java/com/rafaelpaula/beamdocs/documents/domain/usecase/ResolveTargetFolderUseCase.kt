@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
+import com.rafaelpaula.beamdocs.documents.domain.classifier.AliasMatch
 import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliases
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderDecisionPolicy
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
@@ -11,9 +13,12 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
 /**
- * Resolves a Smart Organization target to a matching existing folder or creates
- * the supplied proposal when no match exists. Existing multilingual category
- * aliases always win over creating a duplicate folder.
+ * Resolves the folder the user confirmed for a Smart Organization suggestion.
+ *
+ * The confirmed name wins: an existing folder of that name is reused, and a name the user chose
+ * that is not a category alias is created as-is. Only a category name (an alias in any language)
+ * is redirected to the single existing alias folder, so a language change never creates a
+ * duplicate; when several alias folders fit, nothing is picked and nothing is created.
  */
 class ResolveTargetFolderUseCase @Inject constructor(
     private val foldersRepository: FoldersRepository
@@ -22,22 +27,22 @@ class ResolveTargetFolderUseCase @Inject constructor(
         category: String?,
         confidence: Float?,
         proposedName: String?,
-        allowCategoryAliasWhenProposalMissing: Boolean = false,
         creationFailureHandling: FolderCreationFailureHandling = FolderCreationFailureHandling.Propagate
     ): Long? {
         val folderableCategory = FolderSuggestionPolicy.computeFolderSuggestion(
             categoryKey = category,
             confidence = FolderSuggestionConfidence.fromAnalysisConfidence(confidence)
         ).allowedCategoryKey() ?: return null
-        val normalizedProposal = proposedName?.trim()?.takeIf { it.isNotBlank() }
-        if (normalizedProposal == null && !allowCategoryAliasWhenProposalMissing) return null
+        val normalizedProposal = proposedName?.trim()?.takeIf { it.isNotBlank() } ?: return null
         val folders = foldersRepository.getFolders().first()
-        val existing = folders.findByProposedName(normalizedProposal)
-            ?: folders.firstOrNull { folder ->
-                CategoryFolderAliases.matches(folderableCategory, folder.name)
+        folders.findByProposedName(normalizedProposal)?.let { return it.id }
+        if (CategoryFolderAliases.matches(folderableCategory, normalizedProposal)) {
+            when (val match = FolderDecisionPolicy.matchAlias(folderableCategory, folders)) {
+                is AliasMatch.Unique -> return match.folder.id
+                AliasMatch.Ambiguous -> return null
+                AliasMatch.None -> Unit
             }
-        if (existing != null) return existing.id
-        if (normalizedProposal == null) return null
+        }
 
         return try {
             foldersRepository.createFolder(normalizedProposal)

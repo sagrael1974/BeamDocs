@@ -41,15 +41,33 @@ class ResolveTargetFolderUseCaseTest {
     }
 
     @Test
-    fun `reuses category alias when no exact proposal exists`() = runTest {
+    fun `category name in another language reuses the single alias folder`() = runTest {
         whenever(foldersRepository.getFolders()).thenReturn(flowOf(listOf(folder(8L, "Faktury"))))
 
-        assertEquals(8L, useCase("invoice", 0.91f, "Invoices 2026"))
+        assertEquals(8L, useCase("invoice", 0.91f, "Facturas"))
         verify(foldersRepository, never()).createFolder(org.mockito.kotlin.any())
     }
 
     @Test
-    fun `creates proposed folder when allowed category has no existing match`() = runTest {
+    fun `a name the user chose wins over an alias folder`() = runTest {
+        whenever(foldersRepository.getFolders()).thenReturn(flowOf(listOf(folder(8L, "Faktury"))))
+        whenever(foldersRepository.createFolder("Invoices 2026")).thenReturn(9L)
+
+        assertEquals(9L, useCase("invoice", 0.91f, "Invoices 2026"))
+    }
+
+    @Test
+    fun `category name with several alias folders picks nothing and creates nothing`() = runTest {
+        whenever(foldersRepository.getFolders()).thenReturn(
+            flowOf(listOf(folder(1L, "Faktury"), folder(2L, "Facturas")))
+        )
+
+        assertEquals(null, useCase("invoice", 0.91f, "Invoices"))
+        verify(foldersRepository, never()).createFolder(org.mockito.kotlin.any())
+    }
+
+    @Test
+    fun `creates confirmed folder when allowed category has no existing match`() = runTest {
         whenever(foldersRepository.getFolders()).thenReturn(flowOf(emptyList()))
         whenever(foldersRepository.createFolder("Insurance")).thenReturn(23L)
 
@@ -57,23 +75,7 @@ class ResolveTargetFolderUseCaseTest {
     }
 
     @Test
-    fun `finds existing alias without creating when proposal is absent`() = runTest {
-        whenever(foldersRepository.getFolders()).thenReturn(flowOf(listOf(folder(4L, "Umowy"))))
-
-        assertEquals(
-            4L,
-            useCase(
-                "contract",
-                0.91f,
-                proposedName = null,
-                allowCategoryAliasWhenProposalMissing = true
-            )
-        )
-        verify(foldersRepository, never()).createFolder(org.mockito.kotlin.any())
-    }
-
-    @Test
-    fun `does not resolve category alias when proposal is absent by default`() = runTest {
+    fun `does not resolve anything when proposal is absent`() = runTest {
         assertEquals(null, useCase("contract", 0.91f, proposedName = null))
         verify(foldersRepository, never()).getFolders()
     }

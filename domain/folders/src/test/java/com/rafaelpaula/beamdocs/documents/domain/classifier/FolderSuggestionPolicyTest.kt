@@ -134,6 +134,58 @@ class FolderSuggestionPolicyTest {
     }
 
     @Test
+    fun `new folder may be proposed only for seven categories at high confidence`() {
+        val proposable = listOf(
+            DocumentCategoryKeys.INVOICE,
+            DocumentCategoryKeys.RECEIPT,
+            DocumentCategoryKeys.CONTRACT,
+            DocumentCategoryKeys.TAX,
+            DocumentCategoryKeys.NOTE,
+            DocumentCategoryKeys.MEDICAL,
+            DocumentCategoryKeys.BANK
+        )
+        proposable.forEach { categoryKey ->
+            assertEquals(
+                FolderSuggestion.Allowed(categoryKey),
+                FolderSuggestionPolicy.computeNewFolderProposal(categoryKey, FolderSuggestionConfidence.HIGH)
+            )
+            assertEquals(
+                FolderSuggestion.None,
+                FolderSuggestionPolicy.computeNewFolderProposal(categoryKey, FolderSuggestionConfidence.MEDIUM)
+            )
+        }
+    }
+
+    @Test
+    fun `alias-only categories reach existing folders but never propose a new one`() {
+        listOf(
+            DocumentCategoryKeys.INSURANCE,
+            DocumentCategoryKeys.OFFICIAL_LETTER,
+            DocumentCategoryKeys.CAR,
+            DocumentCategoryKeys.WORK,
+            DocumentCategoryKeys.OTHER,
+            "future_document_type"
+        ).forEach { categoryKey ->
+            assertEquals(
+                FolderSuggestion.None,
+                FolderSuggestionPolicy.computeNewFolderProposal(categoryKey, FolderSuggestionConfidence.HIGH)
+            )
+        }
+    }
+
+    @Test
+    fun `conflicted signal proposes no new folder`() {
+        assertEquals(
+            FolderSuggestion.None,
+            FolderSuggestionPolicy.computeNewFolderProposal(
+                DocumentCategoryKeys.INVOICE,
+                FolderSuggestionConfidence.HIGH,
+                hasConflicts = true
+            )
+        )
+    }
+
+    @Test
     fun `conflicted signal is not folderable`() {
         assertEquals(
             FolderSuggestion.None,

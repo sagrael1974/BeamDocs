@@ -60,6 +60,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrit
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
@@ -570,6 +571,50 @@ class DocumentDetailViewModelTest {
         val state = viewModel.uiState.value as DocumentDetailUiState.Success
         assertNull(state.document.preferredFolderName)
         assertEquals(emptyList<String>(), foldersRepository.preferredCategoryLookups)
+    }
+
+    @Test
+    fun `invoice folder follows the shared decision for one and for several alias folders`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            ocrStatus = OcrStatus.DONE,
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f
+        )
+        suspend fun folderState(folders: List<FolderItem>): DocumentDetailUiModel {
+            val viewModel = createViewModel(
+                documentsRepository = FakeDocumentsRepository(document),
+                settingsRepository = FakeDocumentSettingsRepository(),
+                foldersRepository = FakeFoldersRepository(folders = folders)
+            )
+            viewModel.loadDocument(7L)
+            runCurrent()
+            return (viewModel.uiState.value as DocumentDetailUiState.Success).document
+        }
+
+        val single = folderState(listOf(FolderItem(id = 4L, name = "Facturas", createdAt = 1L)))
+        assertEquals("Facturas", single.preferredFolderName)
+        assertNull(single.preferredFolderId)
+        assertNull(single.proposedNewFolderCategoryKey)
+
+        val several = folderState(
+            listOf(
+                FolderItem(id = 4L, name = "Facturas", createdAt = 1L),
+                FolderItem(id = 5L, name = "Faktury", createdAt = 1L)
+            )
+        )
+        assertNull(several.preferredFolderName)
+        assertNull(several.proposedNewFolderCategoryKey)
+
+        val none = folderState(emptyList())
+        assertNull(none.preferredFolderName)
+        assertEquals("invoice", none.proposedNewFolderCategoryKey)
     }
 
     @Test
@@ -1572,7 +1617,6 @@ class DocumentDetailViewModelTest {
                     foldersRepository = foldersRepository,
                     correctionMemoryRepository = correctionMemoryRepository,
                     settingsRepository = settingsRepository,
-                    resolveTargetFolder = resolveTargetFolder,
                     dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
                     a4CopyWriter = a4CopyWriter
                 ),

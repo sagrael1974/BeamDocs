@@ -1,5 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.domain.classifier
 
+import java.text.Normalizer
+import java.util.Locale
+
 /**
  * Cross-language aliases for category folders.
  *
@@ -7,8 +10,14 @@ package com.rafaelpaula.beamdocs.documents.domain.classifier
  * (see [DocumentCategoryKeys]). When the app needs to find or reuse a folder for
  * a given category, the user may have created it in a different language than
  * the current UI locale. These aliases let folder lookup match an existing
- * `Rachunki`/`Receipts`/`Belege`/`Paragony` folder for the `receipt` category
+ * `Faktury`/`Invoices`/`Rechnungen`/`Factures` folder for the `invoice` category
  * without creating a duplicate after a language change.
+ *
+ * Every alias belongs to exactly one category, and every folder name the app
+ * itself proposes (`category_folder_*` in all eight locales) is an alias, so a
+ * proposal never becomes a second folder for the same category. Matching uses
+ * [matchKey]: NFKC, lowercase and collapsed whitespace, with diacritics kept.
+ * A spelling without diacritics matches only when listed here explicitly.
  *
  * Stay strictly data-only: never tie to localized UI strings or to
  * [java.util.Locale.getDefault] inside the domain layer.
@@ -16,18 +25,36 @@ package com.rafaelpaula.beamdocs.documents.domain.classifier
 object CategoryFolderAliases {
 
     private val ALIASES: Map<String, List<String>> = mapOf(
-        DocumentCategoryKeys.INVOICE to listOf("Invoices", "Rechnungen", "Faktury", "Rachunki"),
-        DocumentCategoryKeys.RECEIPT to listOf("Receipts", "Belege", "Rachunki", "Paragony"),
-        DocumentCategoryKeys.CONTRACT to listOf("Contracts", "Verträge", "Umowy"),
-        DocumentCategoryKeys.TAX to listOf("Taxes", "Steuern", "Podatki"),
-        DocumentCategoryKeys.NOTE to listOf("Notes", "Notizen", "Notatki"),
+        DocumentCategoryKeys.INVOICE to listOf(
+            "Invoices", "Faktury", "Rechnungen", "Facturas", "Factures", "Fatture", "Faturas", "Facturen"
+        ),
+        DocumentCategoryKeys.RECEIPT to listOf(
+            "Receipts", "Rachunki", "Paragony", "Belege", "Quittungen", "Recibos", "Reçus", "Ricevute",
+            "Scontrini", "Bonnen", "Kassabonnen"
+        ),
+        DocumentCategoryKeys.CONTRACT to listOf(
+            "Contracts", "Umowy", "Verträge", "Contratos", "Contrats", "Contratti", "Contracten"
+        ),
+        DocumentCategoryKeys.TAX to listOf(
+            "Taxes", "Podatki", "Steuern", "Impuestos", "Impôts", "Tasse", "Impostos", "Belasting", "Belastingen"
+        ),
+        DocumentCategoryKeys.NOTE to listOf("Notes", "Notatki", "Notizen", "Notas", "Note", "Notities"),
         DocumentCategoryKeys.MEDICAL to listOf(
             "Medical",
             "Medical Documents",
             "Medyczne",
             "Dokumenty medyczne",
             "Gesundheit",
-            "Medizinisch"
+            "Medizinisch",
+            "Medico",
+            "Médico",
+            "Médical",
+            "Salud",
+            "Santé",
+            "Salute",
+            "Saúde",
+            "Medisch",
+            "Gezondheid"
         ),
         DocumentCategoryKeys.BANK to listOf(
             "Bank",
@@ -35,23 +62,31 @@ object CategoryFolderAliases {
             "Bank Documents",
             "Bankowe",
             "Dokumenty bankowe",
-            "Bankunterlagen"
+            "Bankunterlagen",
+            "Banco",
+            "Banque",
+            "Banca"
         ),
         DocumentCategoryKeys.INSURANCE to listOf(
-            "Insurance",
-            "Ubezpieczenia",
-            "Versicherungen"
+            "Insurance", "Ubezpieczenia", "Versicherungen", "Seguros", "Assurances", "Assicurazioni", "Verzekeringen"
         ),
         DocumentCategoryKeys.OFFICIAL_LETTER to listOf(
             "Official letters",
             "Pisma urzędowe",
-            "Behördenschreiben"
+            "Behördenschreiben",
+            "Cartas oficiales",
+            "Courriers officiels",
+            "Lettere ufficiali",
+            "Cartas oficiais",
+            "Officiële brieven"
         ),
-        DocumentCategoryKeys.CAR to listOf("Car", "Samochód", "Auto"),
-        DocumentCategoryKeys.WORK to listOf("Work", "Praca", "Arbeit")
+        DocumentCategoryKeys.CAR to listOf("Car", "Samochód", "Auto", "Coche", "Voiture", "Carro"),
+        DocumentCategoryKeys.WORK to listOf("Work", "Praca", "Arbeit", "Trabajo", "Travail", "Lavoro", "Trabalho", "Werk")
     )
 
     private val OTHER_ALIASES: List<String> = listOf("Other", "Sonstiges", "Inne")
+
+    private val WHITESPACE = Regex("\\s+")
 
     /**
      * Returns known folder name aliases for the given stable [categoryKey].
@@ -65,13 +100,17 @@ object CategoryFolderAliases {
             ?: if (FolderSuggestionPolicy.isFolderableCategory(categoryKey)) emptyList() else OTHER_ALIASES
     }
 
-    /**
-     * Returns true when [folderName] matches any known alias for [categoryKey]
-     * (case-insensitive).
-     */
+    /** Returns true when [folderName] matches any known alias for [categoryKey] by [matchKey]. */
     fun matches(categoryKey: String?, folderName: String): Boolean {
-        val trimmed = folderName.trim()
-        if (trimmed.isEmpty()) return false
-        return aliasesFor(categoryKey).any { it.equals(trimmed, ignoreCase = true) }
+        val key = matchKey(folderName)
+        if (key.isEmpty()) return false
+        return aliasesFor(categoryKey).any { matchKey(it) == key }
     }
+
+    /** NFKC, lowercase and collapsed whitespace; diacritics stay significant. */
+    fun matchKey(name: String): String =
+        Normalizer.normalize(name, Normalizer.Form.NFKC)
+            .lowercase(Locale.ROOT)
+            .replace(WHITESPACE, " ")
+            .trim()
 }
