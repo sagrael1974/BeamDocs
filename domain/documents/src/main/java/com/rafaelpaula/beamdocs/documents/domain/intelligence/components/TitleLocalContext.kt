@@ -94,7 +94,7 @@ internal object TitleLocalContext {
     }
 
     private fun isAddress(key: String, masked: String): Boolean {
-        val spaced = key.replace(LIST_PUNCTUATION, " ")
+        val spaced = key.replace(LIST_PUNCTUATION, " ").replace("ß", "ss")
         val words = spaced.split(' ')
         val hasStreet = ADDRESS_MARKERS.containsMatchIn(spaced) ||
             (masked.any(Char::isDigit) && words.any { word -> STREET_COMPOUND_ENDINGS.any { word.length > it.length && word.endsWith(it) } })
@@ -131,7 +131,11 @@ internal object TitleLocalContext {
      */
     private const val MAX_CENTRE_GAP = 2.5f
 
-    /** `Harrow Lane, Testbury`: the street word is followed by a comma, not a space. */
+    /**
+     * `Harrow Lane, Testbury`: the street word is followed by a comma, not a
+     * space. The dictionary key keeps `ß`, so `Musterstraße` is spelt out
+     * before the street words are matched.
+     */
     private val LIST_PUNCTUATION = Regex("[,;]")
 
     private val ADDRESS_HEADS = setOf(LineKind.PERSON, LineKind.ADDRESS, LineKind.RECIPIENT_LABEL)

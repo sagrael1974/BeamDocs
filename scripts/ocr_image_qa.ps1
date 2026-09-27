@@ -37,9 +37,13 @@ if ($gradleExit -ne 0) {
     Write-Output "Image smoke FAILED (gradle exit $gradleExit); see $out\gradle.log"
     exit $gradleExit
 }
-# The report travels through logcat; a rotated buffer leaves a green test and no report.
-if (-not (Select-String -Quiet -Path (Join-Path $out "report.txt") -Pattern "^image_group all ")) {
-    Write-Output "Image smoke FAILED: the report has no summary line (logcat buffer rotated?); rerun on an idle device"
+# The report travels through logcat; a rotated buffer leaves a green test and an empty or partial
+# report. Every case the manifest promises (templates x renderings) must have exactly one row, and
+# every summary line must count the same cases.
+$problems = & (Join-Path $PSScriptRoot "ocr_image_report_check.ps1") -Report (Join-Path $out "report.txt")
+if ($problems) {
+    Write-Output "Image smoke FAILED: the report is incomplete (logcat buffer rotated?); rerun on an idle device"
+    $problems | ForEach-Object { Write-Output "  $_" }
     exit 1
 }
 Write-Output "Image smoke passed"

@@ -155,7 +155,126 @@ class TitleLocalContextTest {
         assertEquals(TitleLocalContext.LineKind.DATE, TitleLocalContext.kind(DATE))
     }
 
+    // Incomplete and differently split addresses
+
+    @Test
+    fun `a street without a number still reads as an address`() {
+        assertEquals(TitleLocalContext.LineKind.ADDRESS, TitleLocalContext.kind("ul. Klonowa"))
+        assertEquals(TitleLocalContext.LineKind.ADDRESS, TitleLocalContext.kind("Harrow Lane"))
+        assertRefusedEverywhere(listOf(BANK, PERSON, TITLE, "ul. Klonowa", DATE), TitleBlockReason.ADDRESS_LIKE)
+    }
+
+    @Test
+    fun `a German street with sharp s reads as an address`() {
+        assertEquals(TitleLocalContext.LineKind.ADDRESS, TitleLocalContext.kind("Musterstraße 5"))
+        assertEquals(TitleLocalContext.LineKind.ADDRESS, TitleLocalContext.kind("Hauptstraße 12, 12345 Neufeld"))
+        assertEquals(TitleLocalContext.LineKind.ADDRESS, TitleLocalContext.kind("Große Straße 3"))
+        assertRefusedEverywhere(listOf(BANK, PERSON, TITLE, "Musterstraße 5", DATE), TitleBlockReason.ADDRESS_LIKE)
+    }
+
+    @Test
+    fun `an address split town first still encloses the title`() {
+        assertRefusedEverywhere(listOf(BANK, POSTAL_TOWN, TITLE, STREET, DATE), TitleBlockReason.ADDRESS_LIKE)
+        assertRefusedEverywhere(listOf(BANK, PERSON, TITLE, "12 Harrow Lane", DATE), TitleBlockReason.ADDRESS_LIKE)
+    }
+
+    /**
+     * Known limits, pinned so a change is deliberate: without a street word or
+     * a postal code followed by a town the line is not address evidence. A bare
+     * code reads as a number row, a street compound needs its house number
+     * (`Lindenweg` alone may be a company), and a town alone has the shape of a
+     * name, which never closes an address from below.
+     */
+    @Test
+    fun `address fragments without a street word or postal town are not address evidence`() {
+        assertEquals(TitleLocalContext.LineKind.TABLE_ROW, TitleLocalContext.kind("00-950"))
+        assertEquals(TitleLocalContext.LineKind.OTHER, TitleLocalContext.kind("Klonowa 12"))
+        assertEquals(TitleLocalContext.LineKind.OTHER, TitleLocalContext.kind("Lindenweg"))
+        assertEquals(TitleLocalContext.LineKind.PERSON, TitleLocalContext.kind("Nowe Pole"))
+        assertEquals(TitleLocalContext.LineKind.OTHER, TitleLocalContext.kind("Testbury TB1 2XY"))
+
+        assertAdmittedEverywhere(listOf(BANK, PERSON, TITLE, "00-950", DATE))
+        assertAdmittedEverywhere(listOf(BANK, STREET, TITLE, "Nowe Pole", DATE))
+        assertAdmittedEverywhere(listOf(BANK, "Klonowa 12", TITLE, POSTAL_TOWN, DATE))
+        assertAdmittedEverywhere(listOf(BANK, "12 Harrow Lane", TITLE, "Testbury TB1 2XY", DATE))
+    }
+
+    // Name shapes
+
+    @Test
+    fun `a hyphenated name reads as a person`() {
+        assertEquals(TitleLocalContext.LineKind.PERSON, TitleLocalContext.kind("Anna-Maria Testowska"))
+        assertRefusedEverywhere(listOf(BANK, "Anna-Maria Testowska", TITLE, STREET, DATE), TitleBlockReason.ADDRESS_LIKE)
+    }
+
+    /**
+     * Known limit, pinned: a name in capitals or with an initial has no person
+     * shape, so it does not open a recipient block above the title.
+     */
+    @Test
+    fun `a name in capitals or with an initial is not read as a person`() {
+        listOf("ANNA TESTOWSKA", "A. Testowska", "Anna T.").forEach { name ->
+            assertEquals(name, TitleLocalContext.LineKind.OTHER, TitleLocalContext.kind(name))
+            assertAdmittedEverywhere(listOf(BANK, name, TITLE, STREET, DATE))
+        }
+    }
+
     // Geometry
+
+    /** A title set larger than the body, with the leading its size brings. */
+    @Test
+    fun `a large title inside the recipient block is still enclosed`() {
+        val title = 1.8f * LINE_HEIGHT
+        val lines = listOf(
+            geo(BANK, 0, top = 0.05f),
+            geo(PERSON, 1, top = 0.10f),
+            geo(TITLE, 2, top = 0.10f + 2.4f * LINE_HEIGHT - (title - LINE_HEIGHT) / 2, height = title),
+            geo(STREET, 3, top = 0.10f + 4.8f * LINE_HEIGHT)
+        )
+
+        assertTrue(TitleBlockReason.ADDRESS_LIKE in candidate(structured(lines)).blocks)
+    }
+
+    @Test
+    fun `a large title with a blank line above and below is not enclosed`() {
+        val title = 1.8f * LINE_HEIGHT
+        val lines = listOf(
+            geo(BANK, 0, top = 0.05f),
+            geo(PERSON, 1, top = 0.10f),
+            geo(TITLE, 2, top = 0.10f + 4f * LINE_HEIGHT - (title - LINE_HEIGHT) / 2, height = title),
+            geo(STREET, 3, top = 0.10f + 8f * LINE_HEIGHT)
+        )
+
+        assertEquals(TITLE, extractor.extract(structured(lines)).title)
+    }
+
+    @Test
+    fun `a blank line on one side leaves one-sided data`() {
+        fun page(gapAbove: Float, gapBelow: Float) = listOf(
+            geo(BANK, 0, top = 0.05f),
+            geo(PERSON, 1, top = 0.10f),
+            geo(TITLE, 2, top = 0.10f + gapAbove * LINE_HEIGHT),
+            geo(STREET, 3, top = 0.10f + (gapAbove + gapBelow) * LINE_HEIGHT)
+        )
+
+        assertEquals(TITLE, extractor.extract(structured(page(gapAbove = 4f, gapBelow = 2f))).title)
+        assertEquals(TITLE, extractor.extract(structured(page(gapAbove = 2f, gapBelow = 4f))).title)
+    }
+
+    /** Small print keeps its own, tighter pitch; the average box height scales the gap. */
+    @Test
+    fun `neighbours in smaller print still enclose at their own pitch`() {
+        val small = 0.7f * LINE_HEIGHT
+        val gap = 2f * (LINE_HEIGHT + small) / 2
+        val lines = listOf(
+            geo(BANK, 0, top = 0.05f),
+            geo(PERSON, 1, top = 0.10f, height = small),
+            geo(TITLE, 2, top = 0.10f + small / 2 + gap - LINE_HEIGHT / 2),
+            geo(STREET, 3, top = 0.10f + small / 2 + 2 * gap - small / 2, height = small)
+        )
+
+        assertTrue(TitleBlockReason.ADDRESS_LIKE in candidate(structured(lines)).blocks)
+    }
 
     @Test
     fun `a recipient block in another column does not enclose the title`() {
@@ -242,15 +361,21 @@ class TitleLocalContextTest {
         return cleaner.cleanToDocumentText(extraction).copy(structuralSegments = segmenter.analyze(layout).segments)
     }
 
-    private fun geo(raw: String, index: Int, left: Float = 0.1f, top: Float, right: Float = 0.6f) =
-        OcrTextLine(
-            raw = raw,
-            normalized = raw.lowercase(),
-            pageIndex = 0,
-            blockIndex = index,
-            lineIndex = index,
-            bounds = OcrRelativeBounds(left, top, right, top + LINE_HEIGHT)
-        )
+    private fun geo(
+        raw: String,
+        index: Int,
+        left: Float = 0.1f,
+        top: Float,
+        right: Float = 0.6f,
+        height: Float = LINE_HEIGHT
+    ) = OcrTextLine(
+        raw = raw,
+        normalized = raw.lowercase(),
+        pageIndex = 0,
+        blockIndex = index,
+        lineIndex = index,
+        bounds = OcrRelativeBounds(left, top, right, top + height)
+    )
 
     private fun structured(lines: List<OcrTextLine>) = OcrDocumentText(
         rawText = lines.joinToString("\n") { it.raw },
