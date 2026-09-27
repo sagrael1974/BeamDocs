@@ -241,7 +241,10 @@ same cases; check any saved report with
 `.\scripts\ocr_image_report_check.ps1 -Report <path>` (prints nothing when
 complete). Run on an idle device and machine. Since
 slice 8c there are six templates per language (two contract, four title
-context), 240 cases, about two minutes on A065.
+context), 240 cases, about two minutes on A065. Since pre-save S1 (report v2)
+every PDF is also read by the real pre-save header recognizer; its name is
+reported in separate `presave_*` fields, and a seventh template per language
+ends its title just inside the 40 % header crop (280 cases).
 
 ## OCR QA Export
 

@@ -181,7 +181,8 @@ class OcrImageQualitySmokeInstrumentedTest {
                 textFolder = folderObservation(textAnalysis),
                 imageFolder = imageAnalysis?.let(::folderObservation) ?: FolderObservation.None,
                 millis = millis,
-                presaveName = presaveObservation(presave)
+                presaveName = presaveObservation(presave),
+                presaveStatus = presave.status.name
             )
         } finally {
             file.delete()

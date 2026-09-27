@@ -100,7 +100,8 @@ class ImageSmokeHarnessTest {
             textFolder = FolderObservation.Proposed(case.template.categoryKey),
             imageFolder = FolderObservation.None,
             millis = 812,
-            presaveName = NameObservation.Shown(issuer)
+            presaveName = NameObservation.Shown(issuer),
+            presaveStatus = "READY"
         )
 
         assertTrue(row.sourceVerified)
@@ -121,7 +122,7 @@ class ImageSmokeHarnessTest {
         assertTrue(report.contains("manifest font=roboto_regular_ttf"))
         assertTrue(report.contains("manifest commit=${ImageSmokeReport.UNAVAILABLE}"))
         assertTrue(report.contains("name_attribution=EXTRACTION"))
-        assertTrue(report.contains("presave_result=CORRECT"))
+        assertTrue(report.contains("presave_status=READY presave_name=ISSUER presave_result=CORRECT"))
         assertTrue(report.contains("presave_names_correct_shown=1 presave_names_shown=1 presave_leaks=0 presave_same_as_image=0"))
         assertFalse(row.toString().contains(issuer))
     }

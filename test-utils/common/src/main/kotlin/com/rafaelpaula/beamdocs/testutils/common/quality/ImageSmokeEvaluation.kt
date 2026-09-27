@@ -39,7 +39,9 @@ data class ImageSmokeRow(
     val imageFolder: FolderResultRow,
     val folderAttribution: ImageSmokeAttribution,
     val millis: Long,
-    val presaveName: NameResultRow
+    val presaveName: NameResultRow,
+    /** The pre-save recognizer's closed status code, such as `READY` or `NO_SIGNAL`. */
+    val presaveStatus: String
 ) {
     /** Codes only: a failing assertion must not print extracted text or a suggested name. */
     override fun toString(): String =
@@ -91,7 +93,8 @@ object ImageSmokeEvaluation {
         textFolder: FolderObservation,
         imageFolder: FolderObservation,
         millis: Long,
-        presaveName: NameObservation
+        presaveName: NameObservation,
+        presaveStatus: String
     ): ImageSmokeRow {
         val nameFixture = case.nameFixture
         val folderFixture = case.folderFixture
@@ -115,7 +118,8 @@ object ImageSmokeEvaluation {
             imageFolder = imageFolderRow,
             folderAttribution = attribute(textFolderRow.result, imageFolderRow.result, recovered == total),
             millis = millis,
-            presaveName = QualityEvaluation.evaluateName(nameFixture, presaveName)
+            presaveName = QualityEvaluation.evaluateName(nameFixture, presaveName),
+            presaveStatus = presaveStatus
         )
     }
 
@@ -152,7 +156,7 @@ class ImageSmokeReport(
                     "name_text=${row.textName.actualCode} name_image=${row.imageName.actualCode} " +
                     "name_result=${row.imageName.result} name_attribution=${row.nameAttribution} " +
                     "leaked=${row.imageName.leaked.map { it.name }.sorted()} " +
-                    "presave_name=${row.presaveName.actualCode} presave_result=${row.presaveName.result} " +
+                    "presave_status=${row.presaveStatus} presave_name=${row.presaveName.actualCode} presave_result=${row.presaveName.result} " +
                     "presave_leaked=${row.presaveName.leaked.map { it.name }.sorted()} " +
                     "folder_expected=${row.imageFolder.fixture.expected.code} " +
                     "folder_text=${row.textFolder.actualCode} folder_image=${row.imageFolder.actualCode} " +
