@@ -1,8 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderDecision
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderDecisionPolicy
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -14,7 +16,6 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiInput
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiPolicy
 import com.rafaelpaula.beamdocs.documents.ui.contract.categoryFolderName
-import com.rafaelpaula.beamdocs.documents.ui.contract.folderSuggestionName
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSaveRequest
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartReviewCard
@@ -50,19 +51,22 @@ internal data class PostScanReviewSmart(
 @Composable
 internal fun rememberPostScanReviewSmart(
     document: DocumentDetailUiModel,
-    preSaveHeaderRecognition: PreSaveHeaderRecognitionUiState
+    preSaveHeaderRecognition: PreSaveHeaderRecognitionUiState,
+    folders: List<FolderItem>
 ): PostScanReviewSmart {
-    val proposedFolderName = document.preferredFolderName
-        ?: document.proposedNewFolderCategoryKey?.let { categoryFolderName(it) }
     val preSaveHeaderResult = preSaveHeaderRecognition.result?.takeIf { it.hasSuggestion }
     // Raw header name - the model compares to the stable baseline, never to the
     // live draft, so a `!= name` filter here would reintroduce F3.
     val preSaveHeaderCanAutoFill = preSaveHeaderRecognition.isHighConfidence
-    val preSaveHeaderFolderName = folderSuggestionName(
-        FolderSuggestionPolicy.computeNewFolderProposal(
-            categoryKey = preSaveHeaderResult?.categoryKey,
-            confidence = FolderSuggestionConfidence.fromHighConfidence(preSaveHeaderCanAutoFill)
-        )
+    val headerFolderDecision = remember(preSaveHeaderResult?.categoryKey, preSaveHeaderCanAutoFill, folders) {
+        preSaveHeaderFolderDecision(preSaveHeaderResult?.categoryKey, preSaveHeaderCanAutoFill, folders)
+    }
+    val folderProposal = postScanFolderProposal(
+        document = document,
+        documentNewFolderName = document.proposedNewFolderCategoryKey?.let { categoryFolderName(it) },
+        headerDecision = headerFolderDecision,
+        headerNewFolderName = (headerFolderDecision as? FolderDecision.ProposedCategory)
+            ?.let { categoryFolderName(it.categoryKey) }
     )
     val learnedTitleProposalRaw = document.learnedTitleProposal?.takeIf { it.isNotBlank() }
     val analysisSummary = AnalysisSummaryUi.rememberSummary(document)
@@ -83,7 +87,7 @@ internal fun rememberPostScanReviewSmart(
         canAutoPrefillLearnedTitle = document.canAutoPrefillLearnedTitle,
         preSaveHeaderName = preSaveHeaderResult?.safeSuggestedName,
         preSaveHeaderIsHighConfidence = preSaveHeaderCanAutoFill,
-        proposedFolderName = proposedFolderName ?: preSaveHeaderFolderName,
+        proposedFolderName = folderProposal?.name,
         maxFolderNameLength = MAX_FOLDER_NAME_LENGTH,
         ocrStatus = document.ocrStatus,
         preSaveHeaderRunning = preSaveHeaderRecognition.status ==
@@ -92,7 +96,8 @@ internal fun rememberPostScanReviewSmart(
             document = document,
             suggestionGate = suggestionGate,
             learnedTitleProposal = learnedTitleProposalRaw
-        )
+        ),
+        proposedFolderId = folderProposal?.existingFolderId
     )
     return PostScanReviewSmart(
         suggestion = suggestion,
@@ -106,6 +111,45 @@ internal fun rememberPostScanReviewSmart(
             document.canAutoPrefillLearnedTitle
     )
 }
+
+/** The folder the review proposes: an existing folder by ID, or a new folder by name. */
+internal data class PostScanFolderProposal(val name: String, val existingFolderId: Long?)
+
+/**
+ * Full OCR's folder decision (Detail's loader) wins; the staged header fills in only when OCR
+ * proposed nothing. Names are resolved by the caller, so this stays free of resources.
+ */
+internal fun postScanFolderProposal(
+    document: DocumentDetailUiModel,
+    documentNewFolderName: String?,
+    headerDecision: FolderDecision,
+    headerNewFolderName: String?
+): PostScanFolderProposal? {
+    document.preferredFolderName?.let { return PostScanFolderProposal(it, document.suggestedFolderId) }
+    documentNewFolderName?.let { return PostScanFolderProposal(it, existingFolderId = null) }
+    return when (headerDecision) {
+        is FolderDecision.ExistingFolder ->
+            PostScanFolderProposal(headerDecision.folder.name, headerDecision.folder.id)
+        is FolderDecision.ProposedCategory ->
+            headerNewFolderName?.let { PostScanFolderProposal(it, existingFolderId = null) }
+        FolderDecision.Ambiguous, FolderDecision.None -> null
+    }
+}
+
+/**
+ * The staged header's folder goes through the same decision as Detail, so an alias folder in
+ * another language is proposed as that folder and a tie proposes nothing. Only a high-confidence
+ * header decides at all.
+ */
+internal fun preSaveHeaderFolderDecision(
+    categoryKey: String?,
+    isHighConfidence: Boolean,
+    folders: List<FolderItem>
+): FolderDecision = FolderDecisionPolicy.decide(
+    categoryKey = categoryKey,
+    confidence = FolderSuggestionConfidence.fromHighConfidence(isHighConfidence),
+    folders = folders
+)
 
 /**
  * The staged header may fill the category-preference gap only before full OCR

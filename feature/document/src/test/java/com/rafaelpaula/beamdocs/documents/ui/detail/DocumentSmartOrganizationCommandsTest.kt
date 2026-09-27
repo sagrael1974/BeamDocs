@@ -121,6 +121,53 @@ class DocumentSmartOrganizationCommandsTest {
     }
 
     @Test
+    fun `an accepted existing folder suggestion moves to that folder after a rename`() = runTest {
+        givenExistingFolder(id = 11L, name = "Bills 2026")
+
+        val result = commands.applySmartFolder(
+            doc = document(preferredFolderName = "Bills", suggestedFolderId = 11L),
+            folderName = "Bills",
+            category = null
+        )
+
+        assertEquals(SmartOrganizationResult.Applied, result)
+        verify(documentsRepository).moveDocumentsToFolder(listOf(DOCUMENT_ID), 11L)
+        verify(foldersRepository, never()).createFolder(any())
+    }
+
+    @Test
+    fun `an accepted existing folder suggestion whose folder is gone creates nothing`() = runTest {
+        givenExistingFolder(id = 12L, name = "Contracts")
+
+        val result = commands.applySmartFolder(
+            doc = document(preferredFolderName = "Invoices", suggestedFolderId = 11L),
+            folderName = "Invoices",
+            category = null
+        )
+
+        assertEquals(SmartOrganizationResult.NoOp, result)
+        verify(foldersRepository, never()).createFolder(any())
+        verify(documentsRepository, never()).moveDocumentsToFolder(any(), any())
+    }
+
+    @Test
+    fun `an edited suggestion keeping a vanished suggested folder creates nothing`() = runTest {
+        givenExistingFolder(id = 12L, name = "Contracts")
+
+        val result = commands.applyEditedSuggestion(
+            doc = document(preferredFolderName = "Invoices", suggestedFolderId = 11L),
+            name = SUGGESTED_NAME,
+            category = null,
+            folderName = "Invoices",
+            visibleProposedFolderName = "Invoices"
+        )
+
+        assertEquals(SmartOrganizationResult.Applied, result)
+        verify(foldersRepository, never()).createFolder(any())
+        verify(documentsRepository, never()).moveDocumentsToFolder(any(), any())
+    }
+
+    @Test
     fun `an accepted name is applied and recorded as a correction`() = runTest {
         val result = commands.applySmartName(document(), name = "Acme invoice")
 
@@ -250,6 +297,7 @@ class DocumentSmartOrganizationCommandsTest {
         suggestedName: String? = SUGGESTED_NAME,
         preferredFolderName: String? = null,
         preferredFolderId: Long? = null,
+        suggestedFolderId: Long? = null,
         preferredFolderMemoryRuleId: String? = null,
         hasCorrectionMemoryForIssuer: Boolean = false
     ) = DocumentDetailUiModel(
@@ -266,6 +314,7 @@ class DocumentSmartOrganizationCommandsTest {
         suggestedName = suggestedName,
         preferredFolderName = preferredFolderName,
         preferredFolderId = preferredFolderId,
+        suggestedFolderId = suggestedFolderId,
         preferredFolderMemoryRuleId = preferredFolderMemoryRuleId,
         analysisType = ANALYSIS_TYPE,
         analysisIssuer = ISSUER,

@@ -18,7 +18,7 @@ Quality Pass).
 | 4d — niezależna kwalifikacja konkretnego tytułu | ✅ zakres zatwierdzony 2026-09-26 (Rafael); krok 0 poprawka harnessu, 1 tytuł przy `OTHER` (tylko w nagłówku), 3 zapis z kolumną `suggestedNameBasis` (migracja 31→32), 5 wspólna polityka UI i bramka Detail (MEDIUM, tylko ręcznie), 6 harness; ratchet ≥ 68. §Slice 4d |
 | 5 — jedna decyzja folderu i osiem języków | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `FolderDecisionPolicy` (`ExistingFolder`/`ProposedCategory`/`Ambiguous`/`None`) dla Detail, PostScan i harnessu; osobne uprawnienie nowego folderu (7 kategorii); aliasy 11 kategorii × 8 języków, klucz NFKC; akceptacja bez zgadywania przy remisie; foldery 56/56, ratchet ≥ 56. §Wyniki slice'u 5 |
 | 6 — pamięć korekt bez maskowania konfliktów | ✅ zakres zatwierdzony 2026-09-26 (Rafael); `CorrectionMemoryFolderRanking` (brak reguł / kwalifikowany / konflikt / odrzucenie); V4 tylko bez reguł V2 albo jako potwierdzenie niedojrzałego lidera V2; usunięte foldery odpadają przed rankingiem; progi, klucze i schemat bez zmian; foldery 72/72, ratchet ≥ 72. §Wyniki slice'u 6 |
-| 7 — integracja i zgodność z zapisem | otwarty |
+| 7 — integracja i zgodność z zapisem | ✅ zakres zatwierdzony 2026-09-26 (Rafael); sugestia istniejącego folderu niesie ID dla każdego źródła (także alias), akceptacja w Detail i PostScan przenosi do tego ID, zniknięty folder nie jest tworzony od nowa; nagłówek pre-save przez `FolderDecisionPolicy` (alias w innym języku, remis bez propozycji). §Wyniki slice'u 7 |
 | 8 — obrazowe QA i raport końcowy | otwarty |
 
 Nie oznaczać QA jako zaliczonego bez dowodu.
@@ -798,6 +798,40 @@ przypadki pamięci są teraz oceniane.
   folderu. Test utrwalający fallback V4 przy konflikcie odwrócony.
 - Poza zakresem: zapis korekt, przycinanie, pamięć tytułów i typów, sprzątanie
   reguł i liczników przy usuwaniu folderu (zmiana zapisu), UI, analityka.
+
+## Wyniki slice'u 7 (2026-09-26)
+
+Zakres zatwierdzony przez Rafaela („tak”). Harness i jego oczekiwania bez
+zmian (dotyczą decyzji, nie akceptacji).
+
+- **ID zamiast nazwy.** `DocumentDetailUiModel.suggestedFolderId` = folder
+  każdego `ExistingFolder` (pamięć, preferencja, alias).
+  `preferredFolderId` pozostaje sygnałem uczenia (bez aliasu), a
+  `sourceRuleId` tylko dla pamięci — alias nie ma reguły.
+- **Detail.** `ResolveTargetFolderUseCase` przyjmuje `SuggestedExistingFolder`
+  (ID + pokazana nazwa). Potwierdzenie tej nazwy daje ten folder także po
+  zmianie nazwy, a po usunięciu `null` → `NoOp` bez tworzenia. Inna nazwa
+  i propozycja nowego folderu działają jak dotąd.
+- **PostScan.** `PostScanFolderProposal(name, existingFolderId)`: decyzja
+  pełnego OCR wygrywa, nagłówek pre-save uzupełnia tylko jej brak.
+  Nagłówek przechodzi przez `FolderDecisionPolicy.decide` (tylko HIGH, bez
+  pamięci i preferencji kategorii). Przedtem `computeNewFolderProposal`
+  proponował „Faktury” obok istniejącego „Invoices”, a arkusz tworzył
+  duplikat; przy remisie też proponował. Arkusz potwierdza propozycję po ID.
+  Zniknięty folder zostawia bieżący wybór (`None`, bez tworzenia).
+- **Nazwy bez zmian.** Pre-save używa już decyzji domenowej z ostrzejszym
+  progiem (`PreSaveHeaderNamePolicy`: HIGH i ten sam typ, inaczej etykieta
+  typu), więc nie rozszerza się o surowe nagłówki.
+- **Testy:** use case (zmiana nazwy, usunięty folder, inna nazwa), komendy
+  Detail (akceptacja i edycja przy zniknięciu), loader (alias: ID bez
+  uczenia), arkusz (ID po zmianie nazwy, zniknięty folder) i propozycja
+  PostScan (alias EN przy PL, remis w obu kolejnościach, `insurance` bez
+  nowego folderu, niska pewność, opóźniony OCR zastępuje nagłówek). Mutacja
+  (usunięcie gałęzi ID): 5 testów czerwonych. Istniejące testy ręcznej
+  edycji, „Brak folderu”, zapisu i freeze przechodzą bez zmian.
+- Poza zakresem: podłączenie w composable nie ma testu Compose (PostScan nie
+  ma testów Compose). QA obrazowe i urządzeniowe zostaje na slice 8, podobnie
+  sprzątanie reguł przy usuwaniu folderu.
 
 ## Slice 4d — niezależna kwalifikacja konkretnego tytułu
 

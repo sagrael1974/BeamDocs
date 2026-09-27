@@ -67,6 +67,42 @@ class PostScanSmartSheetFolderTest {
     }
 
     @Test
+    fun `a proposal decided for a folder follows its id after a rename`() {
+        val renamed = invoices.copy(name = "Rachunki za prąd")
+        val input = PostScanSmartSheetFolderInput(
+            proposedFolderName = "Faktury",
+            folders = listOf(renamed, contracts),
+            selectedFolderId = null,
+            explicitNoFolder = false,
+            proposedFolderId = invoices.id
+        )
+
+        val result = postScanSmartSheetFolderResult(input, PostScanSmartFolderOption.Proposed)
+
+        assertEquals(invoices.id, result.folderId)
+        assertEquals(PostScanSheetDecision.Confirmed, result.decision)
+        assertNull(result.folderToCreate)
+    }
+
+    @Test
+    fun `confirming a proposed folder that is gone creates nothing and keeps the choice`() {
+        val input = PostScanSmartSheetFolderInput(
+            proposedFolderName = "Faktury",
+            folders = listOf(contracts),
+            selectedFolderId = null,
+            explicitNoFolder = false,
+            proposedFolderId = invoices.id
+        )
+
+        val result = postScanSmartSheetFolderResult(input, PostScanSmartFolderOption.Proposed)
+
+        assertNull(result.folderId)
+        assertEquals(PostScanSheetDecision.None, result.decision)
+        assertNull(result.folderToCreate)
+        assertFalse(result.explicitNoFolder)
+    }
+
+    @Test
     fun `choosing no folder instead of the proposal is an explicit correction`() {
         val input = input(proposedFolderName = "Faktury")
 

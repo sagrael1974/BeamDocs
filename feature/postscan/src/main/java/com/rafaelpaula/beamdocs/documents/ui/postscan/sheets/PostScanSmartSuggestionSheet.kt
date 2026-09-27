@@ -63,12 +63,19 @@ internal fun PostScanSmartSuggestionSheet(
     val isAnalyzing = input.isAnalyzing
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val palette = BeamColors.current
-    val folderInput = remember(proposedFolderName, folders, input.selectedFolderId, input.explicitNoFolder) {
+    val folderInput = remember(
+        proposedFolderName,
+        input.proposedFolderId,
+        folders,
+        input.selectedFolderId,
+        input.explicitNoFolder
+    ) {
         PostScanSmartSheetFolderInput(
             proposedFolderName = proposedFolderName,
             folders = folders,
             selectedFolderId = input.selectedFolderId,
-            explicitNoFolder = input.explicitNoFolder
+            explicitNoFolder = input.explicitNoFolder,
+            proposedFolderId = input.proposedFolderId
         )
     }
     val initialFolderOption = remember(folderInput) { postScanSmartSheetInitialFolderOption(folderInput) }

@@ -108,6 +108,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
         return DocumentDetailEnrichment(
             preferredFolderName = preferredFolderName,
             preferredFolderId = preferredFolder?.id,
+            suggestedFolderId = existingFolder?.folder?.id,
             proposedNewFolderCategoryKey = proposedNewFolderCategoryKey,
             preferredFolderMemoryRuleId = memoryRuleId,
             learnedTitleProposal = learnedTitleProposal?.name,
@@ -164,6 +165,8 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
 data class DocumentDetailEnrichment(
     val preferredFolderName: String?,
     val preferredFolderId: Long?,
+    /** The folder [preferredFolderName] names, whichever rule chose it. */
+    val suggestedFolderId: Long?,
     val proposedNewFolderCategoryKey: String?,
     val preferredFolderMemoryRuleId: String?,
     val learnedTitleProposal: String?,

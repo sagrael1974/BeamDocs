@@ -9,12 +9,24 @@ internal data class PostScanSmartSheetFolderInput(
     val folders: List<FolderItem>,
     val selectedFolderId: Long?,
     /** The user chose `Brak folderu` in this review; the proposal must not override it. */
-    val explicitNoFolder: Boolean
+    val explicitNoFolder: Boolean,
+    /** The existing folder the proposal was decided for; `null` for a new-folder proposal. */
+    val proposedFolderId: Long? = null
 ) {
     val proposal: String? = proposedFolderName?.trim()?.takeIf { it.isNotBlank() }
 
-    /** An existing folder the proposal names. The sheet lists it once, as the proposal. */
-    val proposedExistingFolderId: Long? = folders.findByProposedName(proposal)?.id
+    /**
+     * An existing folder the proposal names. The sheet lists it once, as the proposal. A proposal
+     * decided for a folder is that folder, by ID, whatever it is called now.
+     */
+    val proposedExistingFolderId: Long? = if (proposedFolderId != null) {
+        folders.firstOrNull { it.id == proposedFolderId }?.id
+    } else {
+        folders.findByProposedName(proposal)?.id
+    }
+
+    /** The proposed existing folder is gone: confirming it must neither create nor move anything. */
+    val proposedFolderIsGone: Boolean = proposedFolderId != null && proposedExistingFolderId == null
 }
 
 /** What "Zastosuj" writes back into the draft for the folder. */
@@ -62,12 +74,21 @@ internal fun postScanSmartSheetInitialFolderOption(
 /**
  * "Zastosuj" is the explicit confirmation: a selected proposal is applied, the
  * existing folder it names first and a new folder only when none matches.
- * Keeping the preselected choice decides nothing new.
+ * Keeping the preselected choice decides nothing new. A proposed existing folder that has
+ * disappeared since keeps the current choice: the sheet promised that folder, not a new one.
  */
 internal fun postScanSmartSheetFolderResult(
     input: PostScanSmartSheetFolderInput,
     selected: PostScanSmartFolderOption
 ): PostScanSmartSheetFolderResult {
+    if (selected == PostScanSmartFolderOption.Proposed && input.proposedFolderIsGone) {
+        return PostScanSmartSheetFolderResult(
+            folderId = input.selectedFolderId,
+            decision = PostScanSheetDecision.None,
+            folderToCreate = null,
+            explicitNoFolder = input.explicitNoFolder
+        )
+    }
     val initial = postScanSmartSheetInitialFolderOption(input)
     return when (selected) {
         PostScanSmartFolderOption.Proposed -> PostScanSmartSheetFolderResult(

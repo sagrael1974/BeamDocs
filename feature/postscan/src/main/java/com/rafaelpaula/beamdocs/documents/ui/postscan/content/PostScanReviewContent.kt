@@ -33,7 +33,7 @@ internal fun PostScanReviewContent(
         previewViewModel = previewViewModel,
         onReady = actions.onReady
     )
-    val smart = rememberPostScanReviewSmart(document, state.preSaveHeaderRecognition)
+    val smart = rememberPostScanReviewSmart(document, state.preSaveHeaderRecognition, state.folders)
     val presentation = postScanReviewPresentation(
         document = document,
         smart = smart,

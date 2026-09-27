@@ -723,7 +723,17 @@ suggestion never renames a document to `Scan`. Reading a suggestion never
 creates a folder; an explicit user folder choice wins and is checked for
 existence before it is applied. Plan:
 `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`; no `Scan` since slice 2, the
-folder decision since slice 5, the rest from slice 7.
+folder decision since slice 5, the rest since slice 7.
+
+**Supersedes 2026-09-26 (OCR naming quality, slice 7, Rafael):** a suggested
+existing folder travels by ID for every source, alias included, while only
+memory and category preference remain a learning signal. Confirming it in
+PostScan or Detail moves the document to that folder, even after a rename; when
+the folder is gone, confirming it does nothing and never creates a folder of
+the old name. The PostScan pre-save header proposes a folder through the same
+decision (high confidence only, without memory or category preference): an
+alias folder in another language is that folder and a tie proposes nothing.
+Full OCR's decision replaces the header's once it arrives.
 
 **Supersedes 2026-09-26 (OCR naming quality, slice 4d, Rafael):** Detail used to
 show a Smart suggestion only behind a visible issuer/type/date summary. A

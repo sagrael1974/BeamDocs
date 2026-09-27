@@ -67,8 +67,12 @@ data class DocumentDetailUiModel(
     val isStandaloneTitleSuggestion: Boolean = false,
     val learnedTitleProposal: String? = null,
     val canAutoPrefillLearnedTitle: Boolean = false,
+    /** The remembered or preferred folder: the learning signal. An alias match is not one. */
     val preferredFolderId: Long? = null,
+    /** The existing folder Smart suggests, shown under this name. */
     val preferredFolderName: String? = null,
+    /** The ID of the folder [preferredFolderName] names, for every source including an alias. */
+    val suggestedFolderId: Long? = null,
     /** Stable key for a high-confidence Smart proposal to create a new folder. */
     val proposedNewFolderCategoryKey: String? = null,
     val preferredFolderMemoryRuleId: String? = null,
@@ -99,6 +103,7 @@ private val reminderDateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyl
 fun DocumentItem.toDetailUiModel(
     preferredFolderName: String? = null,
     preferredFolderId: Long? = null,
+    suggestedFolderId: Long? = null,
     preferredFolderMemoryRuleId: String? = null,
     proposedNewFolderCategoryKey: String? = null,
     learnedTitleProposal: String? = null,
@@ -142,6 +147,7 @@ fun DocumentItem.toDetailUiModel(
         canAutoPrefillLearnedTitle = canAutoPrefillLearnedTitle && smartReady,
         preferredFolderId = preferredFolderId.takeIf { smartReady },
         preferredFolderName = preferredFolderName.takeIf { smartReady },
+        suggestedFolderId = suggestedFolderId.takeIf { smartReady },
         proposedNewFolderCategoryKey = proposedNewFolderCategoryKey.takeIf { smartReady },
         preferredFolderMemoryRuleId = preferredFolderMemoryRuleId.takeIf { smartReady },
         // Signed status is the FK and nothing else — the same rule the list model

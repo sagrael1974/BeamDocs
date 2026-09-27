@@ -36,7 +36,9 @@ data class PostScanSmartSheetInput(
     val currentName: String,
     val selectedFolderId: Long?,
     val explicitNoFolder: Boolean,
-    val isAnalyzing: Boolean
+    val isAnalyzing: Boolean,
+    /** The existing folder [proposedFolderName] was decided for; `null` for a new-folder proposal. */
+    val proposedFolderId: Long? = null
 )
 
 /**

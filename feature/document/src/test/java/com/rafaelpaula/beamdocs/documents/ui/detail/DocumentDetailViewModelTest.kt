@@ -600,7 +600,10 @@ class DocumentDetailViewModelTest {
 
         val single = folderState(listOf(FolderItem(id = 4L, name = "Facturas", createdAt = 1L)))
         assertEquals("Facturas", single.preferredFolderName)
+        // The alias folder travels by ID for accepting it, but is no learning signal.
+        assertEquals(4L, single.suggestedFolderId)
         assertNull(single.preferredFolderId)
+        assertNull(single.preferredFolderMemoryRuleId)
         assertNull(single.proposedNewFolderCategoryKey)
 
         val several = folderState(
@@ -610,10 +613,12 @@ class DocumentDetailViewModelTest {
             )
         )
         assertNull(several.preferredFolderName)
+        assertNull(several.suggestedFolderId)
         assertNull(several.proposedNewFolderCategoryKey)
 
         val none = folderState(emptyList())
         assertNull(none.preferredFolderName)
+        assertNull(none.suggestedFolderId)
         assertEquals("invoice", none.proposedNewFolderCategoryKey)
     }
 
