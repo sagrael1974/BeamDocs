@@ -60,16 +60,24 @@ internal object TitleBlockReconstructor {
         LETTER_SPACED_WORD.replace(value) { match -> match.value.replace(" ", "") }
 
     /**
-     * Whether [lower] continues the capital title line [upper]: it opens with a subject phrase,
-     * has no person-name shape and sits under [upper] on the page.
+     * Whether [lower] continues the capital title line [upper]: it is its subject line
+     * ([isSubjectLine]) and has no person-name shape.
      */
-    fun joinsByLayout(upper: OcrTextLine, lower: OcrTextLine): Boolean {
+    fun joinsByLayout(upper: OcrTextLine, lower: OcrTextLine): Boolean =
+        isSubjectLine(upper, lower) && PersonNameShape.strength(lower.raw) == PersonNameShape.Strength.NONE
+
+    /**
+     * Whether [lower] is the subject line printed under the capital title line [upper]: it opens
+     * with a subject phrase and sits under [upper] on the page. Unlike [joinsByLayout] it ignores
+     * the person-name shape, so a caller may read it only to choose closed text, never to show it
+     * (S4.3: the qualifier of a short title form).
+     */
+    fun isSubjectLine(upper: OcrTextLine, lower: OcrTextLine): Boolean {
         val a = upper.bounds ?: return false
         val b = lower.bounds ?: return false
         if (upper.pageIndex != lower.pageIndex || lower.lineIndex != upper.lineIndex + 1) return false
         if (lower.raw.any { it.isDigit() || it == ':' }) return false
         if (!opensWithSubject(lower.raw)) return false
-        if (PersonNameShape.strength(lower.raw) != PersonNameShape.Strength.NONE) return false
         if (!isCapitalLine(upper.raw) || !isCapitalLine(lower.raw)) return false
         val upperHeight = a.bottom - a.top
         val lowerHeight = b.bottom - b.top

@@ -41,6 +41,7 @@ class DocumentEntityExtractor @Inject constructor(
             issuer = issuer.value,
             issuerConfidence = issuer.confidence,
             documentTitle = curatedTitle ?: rankedTitle?.title,
+            documentTitleShortForm = rankedTitle?.shortTitle,
             documentTitleConfidence = if (curatedTitle != null) {
                 DocumentTitleExtractor.CURATED_TITLE_CONFIDENCE
             } else {
@@ -69,6 +70,7 @@ class DocumentEntityExtractor @Inject constructor(
         return DocumentEntities(
             documentTitle = rankedTitle.title,
             documentTitleConfidence = rankedTitle.confidence,
+            documentTitleShortForm = rankedTitle.shortTitle,
             standaloneIssuer = issuer?.value,
             standaloneIssuerConfidence = issuer?.confidence,
             contentSensitivity = NamingSensitivityEvidence.detect(text.matchingReady)

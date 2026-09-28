@@ -45,7 +45,9 @@ internal data class QualityLanguagePack(
     val transferTitle: String,
     val contractGenericHeader: String,
     val medicalSensitiveTitle: String,
-    val medicalSensitiveDetail: String
+    val medicalSensitiveDetail: String,
+    /** The controlled short form of [taxTitle], when the title family has one (pre-save S4.3). */
+    val taxShortTitle: String? = null
 )
 
 internal object QualityBrands {
@@ -128,6 +130,7 @@ internal object QualityLanguagePacks {
             officialIssuer = "Urząd Miasta Nowe Pole",
             officialBody = "Uprzejmie informujemy, że od kwietnia zmieniają się godziny pracy.",
             taxTitle = "Decyzja w sprawie podatku od nieruchomości",
+            taxShortTitle = "Decyzja podatkowa",
             taxBody = "Rok podatkowy 2026",
             housingTitle = "Rozliczenie mediów",
             housingBody = "Okres rozliczeniowy 2025",

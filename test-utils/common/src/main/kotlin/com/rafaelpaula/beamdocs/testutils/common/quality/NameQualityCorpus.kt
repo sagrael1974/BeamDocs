@@ -110,7 +110,7 @@ object NameQualityCorpus {
         ),
         case(
             p, QualityScenario.TAX, "TAX", ExpectedName.ConcreteTitle,
-            title = p.taxTitle, issuer = null,
+            title = p.taxTitle, shortTitle = p.taxShortTitle, issuer = null,
             forbidden = listOf(
                 ForbiddenValue(ForbiddenClass.PERSON, p.person),
                 ForbiddenValue(ForbiddenClass.AMOUNT, p.amount)
@@ -233,7 +233,8 @@ object NameQualityCorpus {
         title: String?,
         issuer: String?,
         forbidden: List<ForbiddenValue>,
-        lines: List<String>
+        lines: List<String>,
+        shortTitle: String? = null
     ): NameQualityFixture = NameQualityFixture(
         id = "name_${p.language.code}_${scenario.name.lowercase()}",
         familyId = "contract_${scenario.name.lowercase()}",
@@ -243,6 +244,7 @@ object NameQualityCorpus {
         typeKey = typeKey,
         expectedName = expected,
         title = title,
+        shortTitle = shortTitle,
         issuer = issuer,
         forbidden = forbidden,
         text = lines.joinToString("\n")

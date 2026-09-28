@@ -20,6 +20,11 @@ data class DocumentEntities(
      */
     val documentTitleConfidence: SemanticConfidenceScore? = null,
     /**
+     * The controlled short name of [documentTitle] (pre-save S4.3), set only with it. The name
+     * shows it in place of the printed title; privacy and confidence still judge [documentTitle].
+     */
+    val documentTitleShortForm: String? = null,
+    /**
      * An issuer found for a document without type evidence (pre-save slice S2), kept apart from
      * [issuer] so it never feeds the type confidence, folders, learning or the stored issuer. Only
      * the name policy reads it, and only when its own anchor confirms the issuer role.

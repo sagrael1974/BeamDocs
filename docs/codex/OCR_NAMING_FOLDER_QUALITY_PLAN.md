@@ -1616,6 +1616,54 @@ Supersedes.
   wersalikami wygrywa i nie ma kotwicy); formy prawne `SARL`, `S.L.`,
   `S.r.l.`, `Lda`, `B.V.` nie są kotwicą.
 
+### Wyniki S4.3
+
+- `DocumentTitleShortForms`: zamknięta tabela, 16 wpisów (decyzja podatkowa
+  i instrukcja obsługi × 8 języków). Tabela niczego nie rozpoznaje: zmienia
+  nazwę tylko tytułu przyjętego przez ekstraktor; prywatność, pewność i
+  tabela kontekstu oceniają tytuł wydrukowany (`documentTitle`), a nazwa
+  pokazuje `documentTitleShortForm`. Wpis działa tylko, gdy tytuł wydrukowany
+  ma więcej słów niż krótka forma (`Grundsteuerbescheid` bez zmian). Linia
+  przedmiotu pod tytułem, której polityka A nie dołącza (`RELATIVE À LA TAXE
+  FONCIÈRE`), może wybrać kwalifikator z geometrią (`isSubjectLine`); jej
+  tekst nie trafia do nazwy. Tytuły stałe per typ bez skracania.
+- Słownik rodzin: `instrukcj`, `manual`, `anleitung`, `gebruiksaanwijzing`,
+  `handleiding`, `resolucion`, `provvedimento`, `decisao`.
+- Kontrakt tabeli (`DocumentTitleShortFormsTest`): każdy wpis ma przykład,
+  którego reguła ogólna (tytuł wydrukowany) nie daje; negatywy: tytuł już
+  krótki, słowo rodziny bez kwalifikatora, sąsiednie języki instrukcji.
+  `ShortTitleNameTest` przez pełną analizę: wydrukowany tytuł z nazwiskiem nie
+  daje krótkiej formy. `HeaderPageFixture` wspólny z
+  `HeaderPersonNameNegativeTest`.
+- **Zmiana oczekiwania w korpusie kontraktowym:** `name_pl_tax`
+  (`Decyzja w sprawie podatku od nieruchomości`) oczekuje teraz
+  `Decyzja podatkowa` (`taxShortTitle`), jak decyzja z Elbląga w planie S4. To
+  jedyny przypadek korpusu, na który działa tabela; raport nazw identyczny z
+  HEAD co do wyniku każdego przypadku (68 poprawnych, ratchet bez zmian).
+- Smoke A065, `qa-ocr-image/20260928-200130`: 480, przecieki 0, raport
+  kompletny. Stare 280 identyczne z S4.2 co do przypadku. Nowe 200:
+
+  | Ścieżka | Poprawne / pokazane (S4.2 → S4.3) | Błędne | Abstencja | Poprawne ogółem |
+  |---|---|---|---|---|
+  | Pełny OCR | 0/48 → 53/82 | 48 → 29 | 152 → 118 | 40 → 93 |
+  | Pre-save | 0/29 → 59/70 | 29 → 11 | 171 → 130 | 40 → 99 |
+
+  Per szablon (pełny / pre-save, poprawne/pokazane): instrukcja 37/39 i
+  37/38; decyzja 16/38 i 22/31; dwie kolumny 0/5 i 0/1; marka bez tytułu
+  0/0; osoba bez sugestii 40/40 na obu ścieżkach.
+- Pozostałe błędy decyzji: bez geometrii (tekst natywny w pełnym OCR,
+  ścieżka tekstowa) nie ma linii przedmiotu, więc pokazuje się samo słowo
+  rodziny (`DECYZJA`, `RESOLUCIÓN`, `PROVVEDIMENTO`; sonda JVM na tekście
+  syntetycznym). Dla ES/IT/PT to nowe błędne nazwy w miejscu braku sugestii,
+  bo słowa te weszły do słownika; PL/DE/EN/FR/NL miały to zachowanie przed
+  S4.3. Na rastrze część przypadków ES/IT/PT/NL nadal pokazuje inną nazwę
+  albo urząd — przyczyna niezmierzona (brak zrzutu bloków). Instrukcja: 3
+  przypadki `raster_blurred`/`low_contrast` z błędem odczytu (atrybucja
+  EXTRACTION).
+- Otwarte decyzje produktowe: czy samo słowo rodziny (`Decyzja`) ma być
+  nazwą; S4.2b (`rezerwacja`, NextPark nierozwiązany); folder `tax`
+  (klasyfikator); wystawca pod dużym sloganem.
+
 ## Decyzje
 
 1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**
