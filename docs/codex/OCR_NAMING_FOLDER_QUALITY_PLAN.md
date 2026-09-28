@@ -24,6 +24,7 @@ Quality Pass).
 | 8c — lokalny kontekst tytułu | ✅ zakres zatwierdzony 2026-09-27 (Rafael); `TitleLocalContext`: dane w kandydacie blokują, jednostronne nie blokują i nie potwierdzają, obustronne tylko jako spójny kontekst; sąsiedzi wizualni przy geometrii, bez bloków i segmentów; rok maskowany tylko w kontekście daty; `PersonNameShape`; image smoke 48 szablonów, nazwy 238/240, przecieki 0; uzupełnienie przed scaleniem (testy brzegowe, `ß`, słaby kształt osoby, kontrola kompletności smoke); QA PostScan/Detail na A065 zaliczone. §Wyniki slice'u 8c |
 | Pre-save S1 — geometria nagłówka | ✅ zakres zatwierdzony 2026-09-27 (Rafael); nagłówek przed zapisem z geometrią w układzie strony, wspólne `OcrStructuredDocumentText`, smoke pre-save (raport v2, 280 przypadków): 91/280, przecieki 0, bez zmiany wobec starego wejścia — wynik zasłaniają bramka typu i własny filtr pre-save (S2/S3). §Pre-save |
 | Pre-save S2 — nazwa bez typu | ✅ zakres zatwierdzony 2026-09-27 (Rafael), rozszerzony o wystawcę z kotwicą roli; smoke: pre-save 124/280 (było 91), 0 błędnych, przecieki 0, pełna ścieżka bez zmian co do przypadku. §Wyniki S2 |
+| Pre-save S3 — tylko wspólna polityka | ✅ zakres zatwierdzony 2026-09-27 (Rafael), z poprawką `PrivacySafetyEvaluator` (osoba po słowie rodziny tytułu); smoke: pre-save 234/280 poprawnych (było 124), 1 błędna, przecieki 0, pokrycie 83,93 %, abstencja 45; pełna ścieżka bez zmian co do przypadku. §Wyniki S3 |
 
 Nie oznaczać QA jako zaliczonego bez dowodu.
 
@@ -1409,6 +1410,53 @@ oryginale. Pole nazwy (nazwa pliku) i sugestia to osobne źródła.
   ścieżka identyczna co do przypadku (nazwa i folder), 278/280.
 - Luka pomiaru: korpus nie ma dokumentu bez typu z wystawcą z kotwicą, więc
   gałąź wystawcy sprawdzają tylko testy JVM, nie smoke.
+
+### Wyniki S3
+
+- Nagłówek pokazuje tylko decyzję wspólnej polityki nazw albo brak nazwy.
+  Usunięte: zapasowa etykieta typu (`DocumentTypeNames`) i własny filtr
+  `isSafeVisibleValue`. Ogólna etykieta (`Faktura`) pojawia się tylko, gdy
+  wybrała ją domena. Mapowanie analiza → wynik pre-save przeniesione do
+  `PreSaveHeaderProposal` (JVM); nagłówek z typem bez nazwy zostaje `READY`
+  z propozycją folderu.
+- Pokrycie usuniętego filtra sprawdzone na wydaniowej analizie
+  (`PreSaveHeaderProposalTest`): IBAN, e-mail, kwoty (EUR, €, zł), PESEL,
+  MRN, SSN w linii tytułu nie trafiają do nazwy; tytuł > 72 znaków nie
+  przekracza wspólnego limitu 50; karta szpitalna nie pokazuje tytułu ani
+  pacjenta; `Rekeningafschrift` (17 liter bez spacji) przechodzi.
+- Luka znaleziona przy tej weryfikacji i zamknięta we wspólnej polityce:
+  słowo rodziny tytułu zwalniało z kontroli osoby, więc
+  `Account statement Jordan Pellow` (tytuł) i `Bill to Jordan Pellow`
+  (wiersz odbiorcy odczytany jako wystawca) przechodziły. Stary filtr
+  zatrzymywał je przypadkiem (≥ 14 liter po usunięciu spacji). Teraz
+  kapitalizowane słowa zamykające wartość po ostatnim słowie rodziny, o
+  kształcie osoby i bez słowa instytucji, dają `PERSON_NAME` dla tytułu i
+  wystawcy. Raport nazw na czystym tekście identyczny z regułą i bez niej;
+  pełna ścieżka smoke bez zmian co do przypadku.
+- Raport smoke v2 rozdziela wynik pre-save: `NAME_AND_FOLDER`, `NAME_ONLY`,
+  `FOLDER_ONLY`, `NONE`, oraz liczy błędne nazwy, pokrycie i abstencję;
+  `ocr_image_report_check.ps1` wymaga tych pól i sumy wyników.
+- Smoke A065, `2580e9aa`, `qa-ocr-image/20260927-211450` (ten sam wynik co
+  `b957a7ca`, `20260927-204804`): pre-save 234 poprawne / 235 pokazanych
+  (było 124/124), 1 błędna, przecieki 0, pokrycie 83,93 %, abstencja 45
+  (było 156). Wyniki: 128 nazwa + folder, 107 sama nazwa, 0 sam folder,
+  45 nic. Pełna ścieżka 278/280, foldery 137, identyczna co do przypadku.
+- „37 przypadków” z S1/S2 to wyciągi bankowe EN/NL: `READY` z typem BANK i
+  folderem `bank`, ale bez nazwy, bo filtr ciął tytuł. Nie znikają z
+  sugestii: 36 dostało poprawny tytuł (status i folder bez zmian), 1 dostał
+  błędną nazwę (niżej). Dodatkowo 74 przypadki `NO_SIGNAL` to samodzielne
+  tytuły z S2, które ten sam filtr cicho odrzucał; teraz `NAME_ONLY`,
+  wszystkie poprawne.
+- Jedyna błędna nazwa: `image_nl_title_inside_recipient_raster_clean`
+  pokazuje `Rekeningafschrift`, choć w tym szablonie tytuł leży w bloku
+  odbiorcy i oczekiwany jest wystawca. Reguła kontekstu odbiorcy (8c) nie
+  zadziałała na wycinku nagłówka; wcześniej tytuł ciął filtr. Brak
+  przecieku (to sam tytuł). Pełna ścieżka ma ten sam błąd w renderingu
+  `raster_low_contrast`. Otwarte, poza S3.
+- Sam folder (`FOLDER_ONLY`) nie występuje w korpusie ani w 44 sondach
+  JVM: przy regułach nazwa znika tylko razem z typem. Może powstać, gdy typ
+  poda wyłącznie model (LiteRT w buildzie debug; release ma NoOp). Zachowanie
+  PostScan dla samego folderu (karta MEDIUM) pokrywa `PostScanSmartPrefillTest`.
 
 ## Decyzje
 

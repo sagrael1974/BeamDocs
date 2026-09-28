@@ -23,11 +23,7 @@ import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisRequest
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionSuggestionStatus
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
-import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
@@ -37,8 +33,6 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -165,62 +159,18 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
                 nameLanguage = nameLanguage
             )
         )
-        val strongRuleType = analysis.recognitionSuggestedType.takeIf {
-            analysis.recognitionStatus == RecognitionSuggestionStatus.SUGGESTION &&
-                analysis.recognitionStrength != SuggestionStrength.LOW
-        }
-        val modelType = analysis.modelSuggestedType
-            ?.takeIf { it != DocumentType.OTHER && analysis.modelConfidence >= MIN_MODEL_CONFIDENCE }
-        val userFacingType = strongRuleType ?: modelType
-            ?: return standaloneOrNoSignal(PreSaveHeaderNamePolicy.standalone(analysis), startedAt)
-        val band = when {
-            strongRuleType != null -> confidenceBand(analysis.confidence.overall)
-            else -> PreSaveHeaderConfidenceBand.MEDIUM
-        }
-
-        val safeDate = safeDate(analysis.entities.date)
-            ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
-        val safeName = PreSaveHeaderNamePolicy.candidate(analysis, userFacingType, nameLanguage)
-            .takeIf(::isSafeVisibleValue)
-        val folderName = userFacingType.categoryKey.takeIf { it.isNotBlank() }
-
+        val result = PreSaveHeaderProposal.of(analysis, createdAtMillis)
+        if (result.status != PreSaveHeaderRecognitionStatus.READY) return noSignal(startedAt, "weak")
+        val status = if (result.documentType == null) "standalone" else "ready"
         privacyLogger.debug(
             SafeErrorCode.of("presave_header_recognition_done"),
             PrivacyMetadata.of(
-                "status" to PrivacySafeString.safe("ready"),
-                "confidenceBand" to PrivacySafeString.safe(band.name.lowercase(Locale.US)),
+                "status" to PrivacySafeString.safe(status),
+                "confidenceBand" to PrivacySafeString.safe(result.confidenceBand.name.lowercase(Locale.US)),
                 "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt)
             )
         )
-
-        return PreSaveHeaderRecognitionResult(
-            status = PreSaveHeaderRecognitionStatus.READY,
-            documentType = userFacingType.name,
-            categoryKey = userFacingType.categoryKey,
-            safeSuggestedName = safeName,
-            safeProposedFolderName = folderName,
-            safeDate = safeDate,
-            confidenceBand = band
-        )
-    }
-
-    /**
-     * A header without a type may still name the document (pre-save S2). It carries no type,
-     * category, folder, date or confidence, so PostScan offers it for manual review only.
-     */
-    private fun standaloneOrNoSignal(name: String?, startedAt: Long): PreSaveHeaderRecognitionResult {
-        val safeName = name?.takeIf(::isSafeVisibleValue) ?: return noSignal(startedAt, "weak")
-        privacyLogger.debug(
-            SafeErrorCode.of("presave_header_recognition_done"),
-            PrivacyMetadata.of(
-                "status" to PrivacySafeString.safe("standalone"),
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt)
-            )
-        )
-        return PreSaveHeaderRecognitionResult(
-            status = PreSaveHeaderRecognitionStatus.READY,
-            safeSuggestedName = safeName
-        )
+        return result
     }
 
     private fun noSignal(startedAt: Long, reason: String): PreSaveHeaderRecognitionResult {
@@ -234,45 +184,7 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         return PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.NO_SIGNAL)
     }
 
-    private fun confidenceBand(confidence: Float): PreSaveHeaderConfidenceBand = when {
-        confidence >= 0.70f -> PreSaveHeaderConfidenceBand.HIGH
-        confidence >= 0.40f -> PreSaveHeaderConfidenceBand.MEDIUM
-        confidence > 0f -> PreSaveHeaderConfidenceBand.LOW
-        else -> PreSaveHeaderConfidenceBand.NONE
-    }
-
-    private fun safeDate(value: String?): String? {
-        val trimmed = value?.trim().orEmpty()
-        return when {
-            ISO_DATE.matches(trimmed) -> trimmed
-            EURO_DATE.matches(trimmed) -> {
-                val match = requireNotNull(EURO_DATE.matchEntire(trimmed))
-                val (day, month, year) = match.destructured
-                "$year-$month-$day"
-            }
-            else -> null
-        }
-    }
-
-    private fun isSafeVisibleValue(value: String): Boolean {
-        if (value.isBlank() || value.length > MAX_SAFE_NAME_LENGTH) return false
-        val compact = value.replace(" ", "")
-        return SENSITIVE_PATTERNS.none { it.containsMatchIn(value) } &&
-            !LONG_IDENTIFIER.matches(compact)
-    }
-
     private companion object {
         const val MIN_HEADER_TEXT_CHARS = 8
-        const val MIN_MODEL_CONFIDENCE = 0.70f
-        const val MAX_SAFE_NAME_LENGTH = 72
-        val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
-        val EURO_DATE = Regex("""(\d{2})[./-](\d{2})[./-](\d{4})""")
-        val LONG_IDENTIFIER = Regex("""[A-Za-z0-9]{14,}""")
-        val SENSITIVE_PATTERNS = listOf(
-            Regex("""\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b""", RegexOption.IGNORE_CASE),
-            Regex("""[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}""", RegexOption.IGNORE_CASE),
-            Regex("""\b\d+[,.]\d{2}\s?(EUR|PLN|USD|GBP|€|zł)\b""", RegexOption.IGNORE_CASE),
-            Regex("""\b(PESEL|SSN|IBAN|MRN|patient|pacjent)\b""", RegexOption.IGNORE_CASE)
-        )
     }
 }

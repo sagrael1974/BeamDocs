@@ -149,6 +149,52 @@ class PrivacySafetyEvaluatorTest {
     }
 
     @Test
+    fun `a title that ends with a person is not a safe title`() {
+        listOf(
+            "Account statement Jordan Pellow",
+            "Rechnung für Max Mustermann",
+            "Wyciąg dla Jana Kowalskiego",
+            "Relevé de compte pour Claire Dubois",
+            "Kontoauszug: Max Mustermann"
+        ).forEach { value ->
+            val result = evaluator.evaluate(value, PrivacySafetyEvaluator.FIELD_TITLE)
+
+            assertTrue(value, result.forbiddenCategories.contains(ForbiddenNameCategory.PERSON_NAME))
+            assertFalse(value, result.privacySafety.band == PrivacySafetyBand.HIGH)
+        }
+    }
+
+    @Test
+    fun `an issuer line that ends with a person after a family word is not a safe issuer`() {
+        listOf("Bill to Jordan Pellow", "Rechnung an Max Mustermann").forEach { value ->
+            val result = evaluator.evaluate(value, PrivacySafetyEvaluator.FIELD_ISSUER)
+
+            assertTrue(value, result.forbiddenCategories.contains(ForbiddenNameCategory.PERSON_NAME))
+        }
+        assertEquals(
+            PrivacySafetyBand.HIGH,
+            evaluator.evaluate("Auto Servicebericht", PrivacySafetyEvaluator.FIELD_ISSUER).privacySafety.band
+        )
+    }
+
+    @Test
+    fun `a title-cased title or one that ends with an institution stays safe`() {
+        listOf(
+            "Property Tax Assessment Notice",
+            "Residential Tenancy Agreement",
+            "Account Statement Corvane Bank",
+            "Avis de taxe foncière",
+            "Umowa najmu lokalu",
+            "Rechnung Juli 2026",
+            "Rekeningafschrift"
+        ).forEach { value ->
+            val result = evaluator.evaluate(value, PrivacySafetyEvaluator.FIELD_TITLE)
+
+            assertEquals(value, PrivacySafetyBand.HIGH, result.privacySafety.band)
+        }
+    }
+
+    @Test
     fun `ordinary OCR-like words are not treated as privacy-sensitive values`() {
         listOf("ered", "erred", "tionality").forEach { value ->
             val result = evaluator.evaluate(value, PrivacySafetyEvaluator.FIELD_DOCUMENT_NUMBER)

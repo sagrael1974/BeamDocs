@@ -23,22 +23,27 @@ class PreSaveHeaderNamePolicyTest {
     fun `uses the domain proposal without a date when it is safe and names the same type`() {
         val analysis = analysis(name = "Vodafone · Rechnung", type = DocumentType.INVOICE)
 
-        val name = PreSaveHeaderNamePolicy.candidate(analysis, DocumentType.INVOICE, "de")
+        val name = PreSaveHeaderNamePolicy.candidate(analysis, DocumentType.INVOICE)
 
         assertEquals("Vodafone · Rechnung", name)
     }
 
     @Test
-    fun `falls back to the type label when the proposal names another type`() {
-        val analysis = analysis(name = "Scan", type = DocumentType.OTHER)
+    fun `shows a generic type label only when the domain chose it`() {
+        val analysis = analysis(name = "Rechnung", type = DocumentType.INVOICE, basis = SuggestedNameBasis.GENERIC_TYPE)
 
-        val name = PreSaveHeaderNamePolicy.candidate(analysis, DocumentType.INVOICE, "de")
-
-        assertEquals("Rechnung", name)
+        assertEquals("Rechnung", PreSaveHeaderNamePolicy.candidate(analysis, DocumentType.INVOICE))
     }
 
     @Test
-    fun `falls back to the type label when the proposal is not privacy safe`() {
+    fun `names nothing when the proposal names another type`() {
+        val analysis = analysis(name = "Scan", type = DocumentType.OTHER)
+
+        assertNull(PreSaveHeaderNamePolicy.candidate(analysis, DocumentType.INVOICE))
+    }
+
+    @Test
+    fun `names nothing when the proposal is not privacy safe`() {
         listOf(
             analysis(name = "Anna Kowalska · Invoice", type = DocumentType.INVOICE, band = PrivacySafetyBand.LOW),
             analysis(
@@ -47,9 +52,7 @@ class PreSaveHeaderNamePolicyTest {
                 suppressionBand = PrivacySafetyBand.LOW
             )
         ).forEach { analysis ->
-            val name = PreSaveHeaderNamePolicy.candidate(analysis, DocumentType.INVOICE, "en")
-
-            assertEquals("Invoice", name)
+            assertNull(PreSaveHeaderNamePolicy.candidate(analysis, DocumentType.INVOICE))
         }
     }
 

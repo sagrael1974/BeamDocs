@@ -322,6 +322,20 @@ Current product decisions:
   the full-OCR write, PostScan/Detail review and the pre-save header, which now
   shows such a name for a header without a type (READY with no type, category,
   folder or confidence; manual acceptance only).
+  **Pre-save S3 (2026-09-27, Rafael):** the pre-save header shows only the
+  shared decision: its type-label fallback and its own `isSafeVisibleValue`
+  filter are gone (the filter took any name of 14+ ASCII letters without a
+  space for an identifier, so `Account statement` and `Rekeningafschrift`
+  never showed). `PreSaveHeaderProposal` maps an analysis to the header
+  result on the JVM; a typed header without a name keeps READY and its folder.
+  Removing the filter exposed one gap in `PrivacySafetyEvaluator`, closed in
+  the same slice: a title-family word no longer vouches for a person that
+  follows it. For titles and issuers, the capitalised words that close the
+  value after its last family word are `PERSON_NAME` when they have a
+  person's shape and no institution word (`Rechnung für Max Mustermann`,
+  `Bill to Jordan Pellow`); words before a family word are not read, so
+  `Property Tax Assessment Notice` stays a title. The clean-text name report
+  is identical with and without the rule.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field

@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.ocr.data
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentTypeNames
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.StandaloneTitleSuggestion
 
@@ -13,22 +12,21 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.StandaloneTitleSuggestio
 internal object PreSaveHeaderNamePolicy {
 
     /**
-     * Returns the domain proposal when it names the same type the header shows
-     * and passed the privacy evaluation; otherwise only the type label.
+     * The domain proposal when it names the same type the header shows and passed the privacy
+     * evaluation; otherwise no name. The header never composes a name of its own (pre-save S3):
+     * a generic type label appears only when the shared decision chose it.
      */
     fun candidate(
         analysis: DocumentAnalysisResult,
-        userFacingType: DocumentType,
-        nameLanguage: String?
-    ): String {
+        userFacingType: DocumentType
+    ): String? {
         val decision = analysis.nameDecision
-        val domainName = decision.suggestedName?.trim()?.takeIf {
+        return decision.suggestedName?.trim()?.takeIf {
             it.isNotEmpty() &&
                 analysis.documentType == userFacingType &&
                 decision.privacySafety.band == PrivacySafetyBand.HIGH &&
                 decision.suppression.finalPrivacyBand == PrivacySafetyBand.HIGH
         }
-        return domainName ?: DocumentTypeNames.forLanguage(userFacingType, nameLanguage)
     }
 
     /**
