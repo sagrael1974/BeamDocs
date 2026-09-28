@@ -81,7 +81,8 @@ class DocumentNameGenerator @Inject constructor(
             ?.takeIf { it.isConfidentTitle() }
             ?.takeIf { it.privacySafety.band == PrivacySafetyBand.HIGH }
             ?.takeIf { privacyContext.admitsTitle(it.value) }
-            ?.value
+            // The printed title passed every gate; its controlled short form (S4.3) is what shows.
+            ?.let { entities.documentTitleShortForm ?: it.value }
         val genericTypeLabel = DocumentTypeNames.forLanguage(type, nameLanguage ?: entities.language)
             .takeIf { type != DocumentType.OTHER && trustedContext }
         val documentNumberCandidate = entities.documentNumber

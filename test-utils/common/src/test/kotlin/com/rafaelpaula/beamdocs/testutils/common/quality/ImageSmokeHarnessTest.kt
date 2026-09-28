@@ -8,12 +8,12 @@ import org.junit.Test
 class ImageSmokeHarnessTest {
 
     @Test
-    fun `two contract, four context and one header edge template per language, each in every rendering`() {
+    fun `two contract, four context, one header edge and five header layout templates per language`() {
         val templates = ImageSmokeCorpus.templates
-        assertEquals(QualityLanguage.entries.size * 7, templates.size)
+        assertEquals(QualityLanguage.entries.size * 12, templates.size)
         QualityLanguage.entries.forEach { language ->
             assertEquals(2, templates.count { it.fixture.language == language && it.fixture.split == QualitySplit.CONTRACT })
-            assertEquals(5, templates.count { it.fixture.language == language && it.fixture.split == QualitySplit.IMAGE_SMOKE })
+            assertEquals(10, templates.count { it.fixture.language == language && it.fixture.split == QualitySplit.IMAGE_SMOKE })
         }
         assertEquals(QualityLanguage.entries.size * 2, templates.count { it.fixture.split == QualitySplit.CONTRACT })
         assertEquals(templates.size, templates.map { it.seed }.toSet().size)
@@ -45,7 +45,7 @@ class ImageSmokeHarnessTest {
         assertEquals(QualitySplit.IMAGE_SMOKE, case.nameFixture.split)
         assertEquals(case.template.fixture.expectedName, case.nameFixture.expectedName)
         assertEquals(case.template.fixture.id, case.nameFixture.variantOf)
-        assertEquals(ExpectedFolder.ProposedCategory(case.template.categoryKey), case.folderFixture.expected)
+        assertEquals(ExpectedFolder.ProposedCategory(requireNotNull(case.template.categoryKey)), case.folderFixture.expected)
     }
 
     @Test
@@ -97,12 +97,12 @@ class ImageSmokeHarnessTest {
             extractedText = fixture.text.lines().drop(1).joinToString("\n"),
             textName = NameObservation.Shown(issuer),
             imageName = NameObservation.Abstained,
-            textFolder = FolderObservation.Proposed(case.template.categoryKey),
+            textFolder = FolderObservation.Proposed(requireNotNull(case.template.categoryKey)),
             imageFolder = FolderObservation.None,
             millis = 812,
             presaveName = NameObservation.Shown(issuer),
             presaveStatus = "READY",
-            presaveFolder = FolderObservation.Proposed(case.template.categoryKey)
+            presaveFolder = FolderObservation.Proposed(requireNotNull(case.template.categoryKey))
         )
 
         assertTrue(row.sourceVerified)
@@ -133,7 +133,11 @@ class ImageSmokeHarnessTest {
     @Test
     fun `a pre-save folder without a name is its own outcome, not a missing suggestion`() {
         val case = invoiceCase(ImageSmokeRendering.RASTER_CLEAN)
-        val folderOnly = presaveRow(case, NameObservation.Abstained, FolderObservation.Proposed(case.template.categoryKey))
+        val folderOnly = presaveRow(
+            case,
+            NameObservation.Abstained,
+            FolderObservation.Proposed(requireNotNull(case.template.categoryKey))
+        )
         val nameOnly = presaveRow(case, NameObservation.Shown(requireNotNull(case.nameFixture.issuer)), FolderObservation.None)
         val none = presaveRow(case, NameObservation.Abstained, FolderObservation.None)
 
@@ -146,6 +150,71 @@ class ImageSmokeHarnessTest {
         assertTrue(report.contains("presave_name_and_folder=0 presave_name_only=1 presave_folder_only=1 presave_none=1"))
         assertTrue(report.contains("presave_folder_only_correct=1"))
         assertTrue(report.contains("presave_abstained=2"))
+    }
+
+    @Test
+    fun `every header layout template draws exactly its fixture lines and fixes its expectation`() {
+        val layouts = ImageSmokeCorpus.templates.filter { it.layout != null }
+
+        assertEquals(QualityLanguage.entries.size * ImageSmokeHeaderTemplates.TEMPLATES, layouts.size)
+        layouts.forEach { template ->
+            val layout = requireNotNull(template.layout)
+            assertEquals(template.id, template.fixture.text.lines(), layout.map { it.text })
+            layout.forEachIndexed { index, line -> assertTrue(template.id, (line.rowOf ?: -1) < index) }
+            assertEquals(template.id, null, template.titleBottomOnPage)
+        }
+        val byFamily = layouts.groupBy { it.fixture.familyId }
+        assertEquals(
+            setOf(
+                "header_spaced_caps_decision", "header_manual_cover", "header_two_column_title",
+                "header_brand_cover_without_title", "header_prominent_person_heading"
+            ),
+            byFamily.keys
+        )
+        byFamily.getValue("header_spaced_caps_decision").forEach {
+            assertEquals(ExpectedName.ConcreteTitle, it.fixture.expectedName)
+            assertTrue(it.id, it.fixture.shortTitle != null && !QualityMatchKey.contains(it.fixture.text, it.fixture.shortTitle!!))
+            assertEquals(ExpectedFolder.ProposedCategory("tax"), ImageSmokeCase(it, ImageSmokeRendering.RASTER_CLEAN).folderFixture.expected)
+        }
+        byFamily.getValue("header_manual_cover").forEach {
+            assertTrue(it.id, it.fixture.shortTitle != null && it.fixture.title != null)
+        }
+        byFamily.getValue("header_two_column_title").forEach {
+            assertEquals(null, it.fixture.shortTitle)
+            val right = requireNotNull(it.layout).filter { line -> line.column == ImageSmokeColumn.RIGHT }
+            assertEquals(2, right.size)
+            assertEquals(listOf(0, 1), right.map { line -> line.rowOf })
+            assertTrue(QualityMatchKey.same(right.joinToString(" ") { line -> line.text }, it.fixture.title))
+        }
+        byFamily.getValue("header_brand_cover_without_title").forEach { assertEquals(ExpectedName.Issuer, it.fixture.expectedName) }
+        byFamily.getValue("header_prominent_person_heading").forEach { assertEquals(ExpectedName.NoSuggestion, it.fixture.expectedName) }
+        (byFamily - "header_spaced_caps_decision").values.flatten().forEach {
+            assertEquals(ExpectedFolder.None, ImageSmokeCase(it, ImageSmokeRendering.NATIVE_TEXT).folderFixture.expected)
+        }
+    }
+
+    @Test
+    fun `no case id repeats a declared fixture value, so the report can carry every id`() {
+        val cases = ImageSmokeCorpus.cases
+        val ids = cases.joinToString("\n") { "image_row case=${it.id} template=${it.template.id}" }
+
+        assertEquals(
+            emptyList<String>(),
+            QualityCorpusGuards.reportViolations(ids, cases.map { it.nameFixture }, cases.map { it.folderFixture })
+        )
+    }
+
+    @Test
+    fun `a short-title fixture accepts only the short form and names the unshortened title apart`() {
+        val manual = ImageSmokeCorpus.cases.first {
+            it.template.fixture.familyId == "header_manual_cover" && it.template.fixture.language == QualityLanguage.PL
+        }.nameFixture
+        val short = QualityEvaluation.evaluateName(manual, NameObservation.Shown(requireNotNull(manual.shortTitle)))
+        val full = QualityEvaluation.evaluateName(manual, NameObservation.Shown(requireNotNull(manual.title)))
+
+        assertEquals(QualityResult.CORRECT, short.result)
+        assertEquals(QualityEvaluation.TITLE_UNSHORTENED, full.actualCode)
+        assertEquals(QualityResult.WRONG_TITLE, full.result)
     }
 
     private fun presaveRow(case: ImageSmokeCase, name: NameObservation, folder: FolderObservation): ImageSmokeRow =

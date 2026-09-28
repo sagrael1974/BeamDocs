@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegment
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegmentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.GenericDocumentHeaderGrammar.HeaderClass
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentTitleShortForms
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentTitleVocabulary
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivity
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivityEvidence
@@ -43,6 +44,8 @@ internal enum class TitleBlockReason {
  * comparison key; both stay in memory for this analysis only. Provenance is the
  * page and the first source line; [lineCount] is 2 for a joined title.
  * [confidence] ranks admitted candidates; a blocked candidate has none.
+ * [shortForm] is the controlled short name of its family, if the closed table
+ * has one ([DocumentTitleShortForms], S4.3); ranking and refusals use [text].
  */
 internal data class TitleCandidate(
     val text: String,
@@ -52,7 +55,8 @@ internal data class TitleCandidate(
     val lineCount: Int,
     val evidence: Set<TitleEvidence>,
     val blocks: Set<TitleBlockReason>,
-    val confidence: SemanticConfidenceScore? = null
+    val confidence: SemanticConfidenceScore? = null,
+    val shortForm: String? = null
 ) {
     val isAdmitted: Boolean get() = blocks.isEmpty()
 }
@@ -73,13 +77,15 @@ internal enum class TitleAbstention {
  * The extractor's verdict. [title] and [confidence] are set only when the best
  * distinct admitted candidate clears the admission threshold and leads every
  * other distinct candidate by the minimum margin. Otherwise [abstention] says
- * why; an unresolved choice is never rendered.
+ * why; an unresolved choice is never rendered. [shortTitle] is the short form
+ * of [title], set only with it.
  */
 internal data class TitleExtraction(
     val title: String?,
     val candidates: List<TitleCandidate>,
     val confidence: SemanticConfidenceScore? = null,
-    val abstention: TitleAbstention? = null
+    val abstention: TitleAbstention? = null,
+    val shortTitle: String? = null
 ) {
     val isAmbiguous: Boolean get() = abstention == TitleAbstention.AMBIGUOUS_CANDIDATES
 }
@@ -92,7 +98,9 @@ internal data class TitleExtraction(
  * own. Candidates come from the first [HEADER_LINE_LIMIT] non-empty lines of
  * the first page; later lines are reported as [TitleBlockReason.BODY_ONLY].
  * Two neighbouring lines of one OCR block may form one title when the first
- * ends on a connector or the second continues in lowercase.
+ * ends on a connector or the second continues in lowercase; a capital title
+ * block of up to three lines is rebuilt from the page layout by
+ * [TitleBlockReconstructor] (pre-save S4.1).
  *
  * Geometry is optional. When a line has a page-relative box, a line in the
  * lower half of the page is body text; a missing or invalid box leaves the
@@ -113,14 +121,14 @@ internal class DocumentTitleCandidateExtractor {
         val candidates = mutableListOf<TitleCandidate>()
         var index = 0
         while (index < pageLines.size) {
-            val line = pageLines[index]
-            val next = pageLines.getOrNull(index + 1)
-            val joined = next?.takeIf { canJoin(line, it) }
-            val parts = listOfNotNull(line, joined)
-            val display = NamingTextKeys.display(parts.joinToString(" ") { it.raw })
+            val parts = TitleBlockReconstructor.block(pageLines, index, ::canJoin)
+            val line = parts.first()
+            val display = TitleBlockReconstructor.display(parts)
             if (DocumentTitleVocabulary.hasFamilyWord(display)) {
-                val evidence = evidence(line, index, joined != null, headerBlocks)
+                val evidence = evidence(line, index, parts.size > 1, headerBlocks)
                 val blocks = blocks(display, parts, pageLines, index, text, firstPage)
+                val subject = pageLines.getOrNull(index + parts.size)
+                    ?.takeIf { TitleBlockReconstructor.isSubjectLine(parts.last(), it) }
                 candidates += TitleCandidate(
                     text = display,
                     matchKey = NamingTextKeys.matchKey(display),
@@ -129,7 +137,8 @@ internal class DocumentTitleCandidateExtractor {
                     lineCount = parts.size,
                     evidence = evidence,
                     blocks = blocks,
-                    confidence = if (blocks.isEmpty()) confidence(display, index, evidence) else null
+                    confidence = if (blocks.isEmpty()) confidence(display, index, evidence) else null,
+                    shortForm = DocumentTitleShortForms.shorten(display, subject?.raw)
                 )
             }
             index += parts.size
@@ -155,7 +164,7 @@ internal class DocumentTitleCandidateExtractor {
         return if (layout >= LEADING_LAYOUT) {
             ranked
         } else {
-            ranked.copy(title = null, confidence = null, abstention = TitleAbstention.NOT_IN_HEADER)
+            ranked.copy(title = null, confidence = null, abstention = TitleAbstention.NOT_IN_HEADER, shortTitle = null)
         }
     }
 
@@ -176,7 +185,8 @@ internal class DocumentTitleCandidateExtractor {
             title = best.text.takeIf { abstention == null },
             candidates = candidates,
             confidence = best.confidence.takeIf { abstention == null },
-            abstention = abstention
+            abstention = abstention,
+            shortTitle = best.shortForm.takeIf { abstention == null }
         )
     }
 

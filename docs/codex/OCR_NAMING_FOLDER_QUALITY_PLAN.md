@@ -1347,7 +1347,7 @@ pełny OCR startuje dopiero po zapisie. Ta ścieżka czyta ML Kit tylko w górny
 | S1 | Geometria nagłówka w układzie strony (skala renderu i początek wycinka); wspólne `OcrStructuredDocumentText` dla obu ścieżek; smoke rzeczywistej ścieżki pre-save, także z tytułem na granicy wycinka |
 | S2 | Pewny, bezpieczny samodzielny tytuł przy `OTHER` według kontraktu 4d; tylko ręczne przyjęcie, bez folderu. **Rozszerzone 2026-09-27 (Rafael):** także wystawca przy `OTHER` z niezależnie potwierdzoną rolą (kotwica), przez wspólną politykę prywatności, bez podnoszenia pewności typu |
 | S3 | Usunięcie ścieżek pre-save, które omijają wspólną politykę nazw; bez ukrywania ogólnych etykiet tylko dlatego, że dokument pochodzi z importu |
-| S4 | Tytuły wieloliniowe i układ dwóch kolumn, z syntetycznymi odpowiednikami NextPark i Elbląga |
+| S4 | Tytuły wieloliniowe i układ dwóch kolumn, z syntetycznymi odpowiednikami NextPark i Elbląga. **Rozszerzone 2026-09-27 (Rafael):** ogólne rozpoznawanie nagłówków, plan niżej |
 
 Zawsze: nieblokujący zapis, anulowanie analizy, ręczne zatwierdzanie
 sugestii; wyniki pre-save i pełnego OCR raportowane osobno. Przyczyny w
@@ -1457,6 +1457,254 @@ oryginale. Pole nazwy (nazwa pliku) i sugestia to osobne źródła.
   JVM: przy regułach nazwa znika tylko razem z typem. Może powstać, gdy typ
   poda wyłącznie model (LiteRT w buildzie debug; release ma NoOp). Zachowanie
   PostScan dla samego folderu (karta MEDIUM) pokrywa `PostScanSmartPrefillTest`.
+
+### Plan S4 (zatwierdzony 2026-09-27, Rafael „tak”)
+
+Powód: dwa nowe importy Rafaela (tylko zrzuty; decyzja podatkowa z
+Elbląga i okładka instrukcji MAAN) pokazały tylko wystawcę. Oczekiwane nazwy
+według Rafaela: „Decyzja podatkowa” i „Instrukcja obsługi”. Rafael: S4 ma
+rozwiązać ogólny problem rozpoznawania nagłówków, a te dwa przypadki są
+testami mechanizmu; zamknięty słownik służy do kontrolowanego skracania,
+nie jako jedyny warunek rozpoznania tytułu; nieznany tytuł zostaje w
+bezpiecznym oryginale, jeśli spełnia kryteria; w niepewnych przypadkach
+obowiązuje uzgodniony fallback.
+
+Stan przed S4 (kod, sonda JVM): `DocumentTitleCandidateExtractor` przyjmuje
+kandydata tylko ze słowem rodziny z `DocumentTitleVocabulary`; łączy tylko
+dwie linie jednego bloku, gdy pierwsza kończy się spójnikiem albo druga
+zaczyna małą literą (wersaliki nigdy); geometria mówi tylko „wysoko na
+stronie”; tytuł > 50 znaków odpada w całości. Słownik nie ma rodziny
+instrukcji; „D E C Y Z J A” to pojedyncze litery.
+
+| Slice | Zakres |
+|---|---|
+| S4.0 | Pomiar najpierw: 5 szablonów nagłówka × 8 języków z własnym układem (rozstrzelone wersaliki na dwie linie, okładka instrukcji, dwie kolumny z nieznanym tytułem, marka bez tytułu, duże imię i nazwisko); oczekiwania ustalone przed uruchomieniem; bez zmian w logice |
+| S4.1 | Wspólne odtwarzanie bloku tytułu z geometrii: rozstrzelone litery (tylko w kandydatach tytułu), linie o zgodnej wysokości, wyrównaniu i odstępie, do 3 linii, nigdy przez kolumny; bez geometrii obecna reguła |
+| S4.2 | Ocena kandydatów bez bramki słownika (wielkość pisma, izolacja, wyśrodkowanie, pozycja, forma; słowo rodziny jako wzmocnienie); obecne odmowy, próg i margines; nieznany tytuł tylko z geometrią i ostrzej; inaczej fallback. **Zmienione 2026-09-27 (Rafael, polityka A):** geometria tylko wskazuje; bez kandydatów z samej geometrii — niżej |
+| S4.3 | Kontrolowane skracanie: zamknięta tabela krótkich form (decyzja + kwalifikator podatkowy z samego tytułu, instrukcja) w 8 językach; kontrakt: każdy wpis ma przykład, którego nie odzyskają reguły ogólne |
+
+Fallback: obecny porządek `DocumentNamingPolicy` (wystawca spełniający
+progi → etykieta typu wybrana przez domenę → brak nazwy); dokument bez typu
+tylko wystawca z kotwicą (S2) albo nic. Nazwa pliku nigdy nie jest
+fallbackiem. Bez zmian: typ, folder, nauka, klasyfikator (odmiana
+„podatku” to osobny slice), wspólna polityka prywatności, limit 50 znaków,
+ręczne przyjęcie. Kontrakt 4d (tytuł wymaga słowa rodziny) zostanie
+zastąpiony wpisem Supersedes w Project Memory i App Flow w slice'ie, który
+go zmienia (S4.2). Raport każdego slice'u osobno dla pre-save i pełnego
+OCR: poprawne, błędne, pokrycie, abstencja, przecieki, zmiany per przypadek.
+
+### Wyniki S4.0
+
+- `ImageSmokeHeaderTemplates`: 5 szablonów × 8 języków z własnym układem
+  (`ImageSmokeLine`: rozmiar, pogrubienie, wyrównanie, kolumna, odstęp,
+  wiersz innej linii). Tekst fixture to kolejność czytania kolumnami, jak
+  bloki silnika. Oczekiwania ustalone przed uruchomieniem:
+  `spaced_caps_decision` → krótka forma (`Decyzja podatkowa`, `Steuerbescheid`,
+  `Tax decision`…) i folder `tax`; `manual_cover` → krótka forma
+  (`Instrukcja obsługi`, `Bedienungsanleitung`…); `two_column_title` → tytuł
+  jak wydrukowany (`REZERWACJA PARKINGU`); `brand_cover_without_title` →
+  wystawca z formą prawną; `prominent_person_heading` → brak sugestii.
+- Fixture ma `shortTitle`: jedyny poprawny tytuł, gdy ustawiony; pełny tytuł
+  źródłowy daje kod `TITLE_UNSHORTENED` (wynik `WRONG_TITLE`). Guard: żadne
+  id przypadku nie powtarza wartości fixture (pierwszy przebieg padł na
+  `two_column_reservation` vs linia EN `RESERVATION`; nazwa zmieniona).
+- Smoke A065, `qa-ocr-image/20260927-221640`, 480 przypadków, przecieki 0,
+  raport kompletny. Stare 280 przypadków identyczne z S3 co do przypadku
+  (nazwa i folder, obie ścieżki).
+- Baza na 200 nowych przypadkach (w tym 160 z oczekiwaną nazwą):
+
+  | Ścieżka | Pokazane | Poprawne pokazane | Błędne | Abstencja | Poprawne ogółem |
+  |---|---|---|---|---|---|
+  | Pełny OCR | 53 | 0 | 53 | 147 | 35 (tylko brak sugestii przy osobie) |
+  | Pre-save | 31 | 0 | 31 | 169 | 36 (jw.) |
+
+  Per szablon (pełny / pre-save): decyzja 0/40 i 0/40 (pełny: 23 inne nazwy,
+  15 wystawca, 2 nic; pre-save: 21 inne, 19 nic), folder `tax` 0/40;
+  instrukcja 0/40 (FR 4 × pełny tytuł, 1 inna nazwa; reszta nic);
+  dwie kolumny 0/40 (FR: `RÉSERVATION` jako wystawca przy typie INVOICE);
+  marka bez tytułu 0/40 (nic zamiast wystawcy z formą prawną); osoba 35/40
+  i 36/40 (PL: `Doświadczenie zawodowe` jako tytuł).
+- Przyczyny widoczne na czystym tekście (sonda JVM, tylko syntetyczne
+  wartości): EN i IT biorą linię przedmiotu (`ON THE ASSESSMENT OF PROPERTY
+  TAX`, `IN MATERIA DI IMPOSTA…`) jako tytuł albo wystawcę; DE/ES/FR/NL/PT
+  pokazują urząd; typ TAX jest poniżej progu folderu. Rdzeń `swiadczen`
+  (> 5 liter, dopasowanie w środku słowa) trafia w `Doświadczenie` — fałszywe
+  słowo rodziny. `Réservation` podnosi typ INVOICE. Marka z formą prawną
+  nad dużym sloganem nie daje wystawcy.
+- Poza S4: folder `tax` wymaga typu TAX z widoczną pewnością (klasyfikator,
+  osobny slice); do tego czasu ta część oczekiwania pozostaje nietrafiona.
+
+### Wyniki S4.1
+
+- Sonda na A065 (tylko syntetyczne szablony, plik nieutrwalony): ML Kit na
+  rastrze daje osobny blok na linię z pozycją i sam skleja rozstrzelone
+  litery (`DECYZJA`); natywny tekst PDF to jeden fragment strony bez pozycji
+  (`D E C Y Z J A`, zgodnie z `OcrNativeTextShapeInstrumentedTest`).
+  Geometria jest więc zawsze w pre-save (raster) i przy skanach w pełnym OCR;
+  natywny tekst w pełnym OCR zostaje przy regule tekstowej. Wysokość pola
+  linii rośnie na obróconym skanie z długością linii.
+- `TitleBlockReconstructor` (jedno miejsce dla obu ścieżek, wołany z
+  `DocumentTitleCandidateExtractor`): rozstrzelone słowa (≥ 4 pojedyncze
+  litery) sklejane tylko w tekście kandydata; blok wersalików do 3 linii z
+  geometrią: kolejne w porządku czytania, bez cyfr i dwukropka w dolnej,
+  wysokości ≥ 0,6 względem siebie, odstęp ≤ 1,25 wysokości niższego pola
+  (zmierzone: tytuły 0,2–1,18, slogan nad produktem 1,33 obrócony i 2,3
+  czysty), nakładanie w poziomie (nigdy przez kolumny), wspólny środek albo
+  lewa krawędź (0,03 szerokości). Reguła tekstowa (spójnik, mała litera)
+  bez zmian. Blok zachowuje pełną długość; limit 50 znaków stosuje polityka
+  nazw.
+- Testy JVM: `TitleBlockReconstructorTest` (8, pola z A065); bez podłączenia
+  w ekstraktorze 2 testy ekstraktora padają.
+- Smoke A065, `qa-ocr-image/20260927-224341`: 480, przecieki 0. Stare 280
+  identyczne co do przypadku. Nowe 200: pełny OCR 0/53 pokazanych, pre-save
+  0/33 (było 0/31). Zmiany: 4 przypadki decyzji — EN rozmyty i obrócony
+  pokazują złączony tytuł (pełny i pre-save), FR i NL natywne pokazują
+  sklejone słowo rodziny zamiast urzędu. Wszystkie nadal `WRONG_TITLE`
+  wobec krótkiej formy (S4.3). PL: blok 51 znaków nie mieści się w limicie,
+  więc do S4.3 zostaje urząd; dwie kolumny czekają na S4.2 (brak słowa
+  rodziny).
+
+### Decyzja S4.2 (2026-09-27, Rafael: polityka A)
+
+Nieznany tytuł 2–3 słów wersalikami (`REZERWACJA PARKINGU`) ma kształt imienia
+i nazwiska wersalikami; tekst ich nie odróżni. Rafael wybrał A jako bieżącą
+politykę ostrożności: geometria wskazuje kandydata, nie potwierdza jego
+znaczenia; zwykłe pismo ani ≥ 4 słowa nie są automatycznie bezpieczne; każdy
+kandydat przechodzi wspólną ocenę prywatności, a niejednoznaczny wynik to
+fallback. Negatywne testy nazwisk wieloczłonowych, inicjałów i różnej
+wielkości liter, także bez danych kontaktowych obok. `rezerwacja` sprawdzić
+osobno jako ogólną rodzinę słownictwa dokumentowego (bez typu i folderu);
+NextPark pozostaje nierozwiązany, dopóki nie przejdzie testu.
+
+Skutek dla planu: tytuł bez słowa dokumentowego jest zawsze niejednoznaczny
+z osobą, więc S4.2 nie wprowadza kandydatów z samej geometrii; kontrakt 4d
+(tytuł wymaga słowa rodziny) zostaje bez zmian i nie dostaje wpisu
+Supersedes.
+
+### Wyniki S4.2
+
+- Wyciek wprowadzony w S4.1 i zamknięty: blok wersalików łączył
+  `ZAŚWIADCZENIE` z imieniem i nazwiskiem wersalikami nad albo pod nim
+  (`ANNA TESTOWSKA`, `ANNA MARIA KOWALSKA-NOWAK` trafiały do nazwy; nazwiska
+  4-członowe wersalikami nie mają nawet kształtu osoby). Korpus smoke tego
+  układu nie miał. Teraz blok zaczyna linia ze słowem rodziny, a każda
+  kontynuacja otwiera się zamkniętą frazą przedmiotu (`W SPRAWIE`, `ON THE`,
+  `ÜBER`, `RELATIVE À`, `SOBRE`, `IN MATERIA DI`, `OVER`…; nigdy sama
+  partykuła nazwiska) i nie ma kształtu osoby żadnej siły.
+- `HeaderPersonNameNegativeTest`: 15 form (wieloczłonowe, z partykułami, z
+  inicjałami, małe, wielkie i mieszane litery) × 3 układy (samo dużym
+  pismem, nad tytułem, pod tytułem), bez danych kontaktowych, przez pełną
+  analizę do pokazanej nazwy. Przed poprawką wyciekały 2 formy w dwóch
+  układach.
+- `DocumentTitleVocabulary`: `doswiadczen` nie jest słowem rodziny (rdzeń
+  `swiadczen` trafiał w `Doświadczenie zawodowe`); `Zaświadczenie`,
+  `Świadectwo` bez zmian. Test pada bez poprawki.
+- Koszt polityki A w łączeniu: kontynuacja o słabym kształcie osoby się nie
+  łączy, także gdy to przedmiot (`RELATIVE À LA TAXE FONCIÈRE`, `OVER DE
+  ONROERENDEZAAKBELASTING`: 2–3 słowa wersalikami).
+- Smoke A065, `qa-ocr-image/20260927-231011`: 480, przecieki 0. Stare 280
+  identyczne. Nowe 200: pełny OCR 0/48 pokazanych, poprawne ogółem 40
+  (było 0/53, 35); pre-save 0/29, poprawne ogółem 40 (było 0/33, 36). Zmiana:
+  5 przypadków PL z osobą nie pokazuje już nagłówka sekcji.
+- S4.2b (kolejny mały krok, poza tym slice'em): rodzina `rezerwacja` /
+  `reservation` w 8 językach. Z kodu: sama rodzina da `REZERWACJA`, nie
+  `REZERWACJA PARKINGU` — dopełnienie `PARKINGU` nie otwiera się frazą
+  przedmiotu, a w EN słowo rodziny jest w drugiej linii. Wymaga osobnej
+  decyzji o bezpiecznym łączeniu dopełnień. NextPark: nierozwiązany.
+- Poza S4 (osobno): wystawca z formą prawną nad dużym sloganem przegrywa
+  wybór wystawcy (`IssuerExtractor` liczy wielkie litery ×2, slogan
+  wersalikami wygrywa i nie ma kotwicy); formy prawne `SARL`, `S.L.`,
+  `S.r.l.`, `Lda`, `B.V.` nie są kotwicą.
+
+### Wyniki S4.3
+
+- `DocumentTitleShortForms`: zamknięta tabela, 16 wpisów (decyzja podatkowa
+  i instrukcja obsługi × 8 języków). Tabela niczego nie rozpoznaje: zmienia
+  nazwę tylko tytułu przyjętego przez ekstraktor; prywatność, pewność i
+  tabela kontekstu oceniają tytuł wydrukowany (`documentTitle`), a nazwa
+  pokazuje `documentTitleShortForm`. Wpis działa tylko, gdy tytuł wydrukowany
+  ma więcej słów niż krótka forma (`Grundsteuerbescheid` bez zmian). Linia
+  przedmiotu pod tytułem, której polityka A nie dołącza (`RELATIVE À LA TAXE
+  FONCIÈRE`), może wybrać kwalifikator z geometrią (`isSubjectLine`); jej
+  tekst nie trafia do nazwy. Tytuły stałe per typ bez skracania.
+- Słownik rodzin: `instrukcj`, `manual`, `anleitung`, `gebruiksaanwijzing`,
+  `handleiding`, `resolucion`, `provvedimento`, `decisao`.
+- Kontrakt tabeli (`DocumentTitleShortFormsTest`): każdy wpis ma przykład,
+  którego reguła ogólna (tytuł wydrukowany) nie daje; negatywy: tytuł już
+  krótki, słowo rodziny bez kwalifikatora, sąsiednie języki instrukcji.
+  `ShortTitleNameTest` przez pełną analizę: wydrukowany tytuł z nazwiskiem nie
+  daje krótkiej formy. `HeaderPageFixture` wspólny z
+  `HeaderPersonNameNegativeTest`.
+- **Zmiana oczekiwania w korpusie kontraktowym:** `name_pl_tax`
+  (`Decyzja w sprawie podatku od nieruchomości`) oczekuje teraz
+  `Decyzja podatkowa` (`taxShortTitle`), jak decyzja z Elbląga w planie S4. To
+  jedyny przypadek korpusu, na który działa tabela; raport nazw identyczny z
+  HEAD co do wyniku każdego przypadku (68 poprawnych, ratchet bez zmian). Rafael
+  zatwierdził zmianę 2026-09-28.
+- Smoke A065, `qa-ocr-image/20260928-200130`: 480, przecieki 0, raport
+  kompletny. Stare 280 identyczne z S4.2 co do przypadku. Nowe 200:
+
+  | Ścieżka | Poprawne / pokazane (S4.2 → S4.3) | Błędne | Abstencja | Poprawne ogółem |
+  |---|---|---|---|---|
+  | Pełny OCR | 0/48 → 53/82 | 48 → 29 | 152 → 118 | 40 → 93 |
+  | Pre-save | 0/29 → 59/70 | 29 → 11 | 171 → 130 | 40 → 99 |
+
+  Per szablon (pełny / pre-save, poprawne/pokazane): instrukcja 37/39 i
+  37/38; decyzja 16/38 i 22/31; dwie kolumny 0/5 i 0/1; marka bez tytułu
+  0/0; osoba bez sugestii 40/40 na obu ścieżkach.
+- Pozostałe błędy decyzji: bez geometrii (tekst natywny w pełnym OCR,
+  ścieżka tekstowa) nie ma linii przedmiotu, więc pokazuje się samo słowo
+  rodziny (`DECYZJA`, `RESOLUCIÓN`, `PROVVEDIMENTO`; sonda JVM na tekście
+  syntetycznym). Dla ES/IT/PT to nowe błędne nazwy w miejscu braku sugestii,
+  bo słowa te weszły do słownika; PL/DE/EN/FR/NL miały to zachowanie przed
+  S4.3. Na rastrze część przypadków ES/IT/PT/NL nadal pokazuje inną nazwę
+  albo urząd — przyczyna niezmierzona (brak zrzutu bloków). Instrukcja: 3
+  przypadki `raster_blurred`/`low_contrast` z błędem odczytu (atrybucja
+  EXTRACTION).
+- Decyzja 2026-09-28 (Rafael): samo słowo rodziny (`Decyzja`,
+  `RESOLUCIÓN`) może być nazwą, gdy tabela nie ma kwalifikatora; zachowanie
+  bez zmian, bez fallbacku. Otwarte: S4.2b (`rezerwacja`, NextPark
+  nierozwiązany); folder `tax` (klasyfikator); wystawca pod dużym sloganem.
+
+### Wyniki S4.2b (zatwierdzone 2026-09-28, Rafael „zatwierdzam”)
+
+- Słownik rodzin: rezerwacja w 8 językach (`rezerwacj`, `reservation`,
+  `reservierung`, `reserva`, `prenotazion`, `reservering`); `reservad…` nie
+  jest rodziną (stopka `derechos reservados`). Bez typu i folderu.
+- `DocumentTitleComplements`: zamknięta tabela obiektów rezerwacji (parking,
+  hotel, lot) w 8 językach, z formami odmiany. Linia dołącza do tytułu tylko,
+  gdy każde jej słowo jest obiektem rodziny albo przyimkiem (`DE PARKING`),
+  pod linią rodziny albo nad nią (`PARKING` / `RESERVATION`), przy tej samej
+  geometrii co S4.1 (`stacksAbove`) i bez kształtu osoby. Nieznany obiekt:
+  samo słowo rodziny (decyzja b). Odstępstwo od propozycji: bez obiektów
+  „stolik” i „pokój”, bo ich odpowiedniki są też nazwiskami (`Mesa`, `Tisch`,
+  `Camera`, `Zimmer`); pojedyncze słowo wersalikami byłoby wyciekiem.
+- Testy: `TitleComplementJoinTest` (8 języków przez pełną analizę; 15 form
+  osób i 6 pojedynczych nazwisk nad i pod `REZERWACJA`, `RESERVATION`,
+  `RESERVA DE`; kolumna obok; brak geometrii; linia pola),
+  `DocumentTitleComplementsTest` (kontrakt: każde słowo tabeli ma przykład).
+  Mutacje: bez tabeli i bez geometrii — po 2 czerwone testy. Test S4.2 „sam
+  układ nic nie potwierdza” zostaje na nagłówku bez słowa rodziny; para
+  `PARKING` / `RESERVATION` na tych samych polach A065 teraz się łączy.
+  Raport nazw korpusu kontraktowego identyczny z HEAD.
+- Smoke A065, `qa-ocr-image/20260928-203911`: 480, przecieki 0, raport
+  kompletny. Stare 280 oraz decyzja, instrukcja, marka i osoba identyczne z
+  S4.3 co do przypadku. Dwie kolumny (40 przypadków):
+
+  | Ścieżka | Poprawne / pokazane (S4.3 → S4.2b) | Błędne | Abstencja |
+  |---|---|---|---|
+  | Pełny OCR | 0/5 → 30/33 | 5 → 3 | 35 → 7 |
+  | Pre-save | 0/1 → 36/36 | 1 → 0 | 39 → 4 |
+
+  Nowe 200 razem: pełny 53/82 → 83/110 (poprawne ogółem 93 → 123); pre-save
+  59/70 → 95/105 (99 → 135).
+- Pozostałe: pełny OCR na tekście natywnym (bez geometrii) nie łączy — PL,
+  IT, FR pokazują samo słowo rodziny (decyzja b), EN, DE, NL bez sugestii.
+  Na rastrze pełny OCR nie pokazuje nic w PL obróconym, DE rozmytym, ES i FR
+  czystym, a pre-save w DE i FR obróconym, FR rozmytym i FR natywnym —
+  przyczyna niezmierzona (brak zrzutu bloków). NextPark: syntetyczny
+  odpowiednik przechodzi na rastrze; prawdziwy dokument Rafaela nie był
+  ponownie sprawdzony, więc pozostaje nierozwiązany do jego testu.
 
 ## Decyzje
 

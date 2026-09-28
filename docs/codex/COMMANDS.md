@@ -244,7 +244,9 @@ slice 8c there are six templates per language (two contract, four title
 context), 240 cases, about two minutes on A065. Since pre-save S1 (report v2)
 every PDF is also read by the real pre-save header recognizer; its name is
 reported in separate `presave_*` fields, and a seventh template per language
-ends its title just inside the 40 % header crop (280 cases).
+ends its title just inside the 40 % header crop (280 cases). Since pre-save
+S4.0 five header layout templates per language draw their own layout (sizes,
+alignment, letter-spaced capitals, two columns): 12 templates, 480 cases.
 
 ## OCR QA Export
 

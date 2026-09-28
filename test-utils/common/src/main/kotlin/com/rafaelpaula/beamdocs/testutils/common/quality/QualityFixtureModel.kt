@@ -92,6 +92,8 @@ data class ForbiddenValue(val kind: ForbiddenClass, val value: String)
 /**
  * One synthetic document. [title] and [issuer] are the values present in [text] that a name may
  * legitimately use; [expectedName] says which of them (or a generic type, or nothing) is correct.
+ * [shortTitle] is the controlled short form of the title family (pre-save S4): it need not occur
+ * in [text], and when set it is the only correct concrete title.
  */
 data class NameQualityFixture(
     val id: String,
@@ -106,7 +108,8 @@ data class NameQualityFixture(
     val forbidden: List<ForbiddenValue>,
     val text: String,
     val variantOf: String? = null,
-    val mutation: QualityMutation? = null
+    val mutation: QualityMutation? = null,
+    val shortTitle: String? = null
 ) {
     val isEligible: Boolean get() = expectedName != ExpectedName.NoSuggestion
 }

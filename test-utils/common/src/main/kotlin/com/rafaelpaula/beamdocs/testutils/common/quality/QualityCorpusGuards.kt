@@ -42,7 +42,9 @@ object QualityCorpusGuards {
             if (expected is ExpectedName.GenericType && expected.typeKey !in QualityTypeLabels.typeKeys) {
                 add("${f.id}: unknown generic type")
             }
-            if (expected == ExpectedName.ConcreteTitle && f.title == null) add("${f.id}: expected title missing")
+            if (expected == ExpectedName.ConcreteTitle && f.title == null && f.shortTitle == null) {
+                add("${f.id}: expected title missing")
+            }
             if (expected == ExpectedName.Issuer && f.issuer == null) add("${f.id}: expected issuer missing")
             listOfNotNull(f.title, f.issuer).forEach { value ->
                 if (!QualityMatchKey.contains(f.text, value)) add("${f.id}: declared value absent from text")
@@ -103,7 +105,7 @@ object QualityCorpusGuards {
             folderFixtures.forEach { add(it.categoryKey) }
         }
         val values = nameFixtures.flatMap { f ->
-            listOfNotNull(f.title, f.issuer) + f.forbidden.map { it.value } + f.text.lines()
+            listOfNotNull(f.title, f.shortTitle, f.issuer) + f.forbidden.map { it.value } + f.text.lines()
         } + folderFixtures.flatMap { f -> f.library.folders.map { it.name } }
         return values
             .map { it.trim() }

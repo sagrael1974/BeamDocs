@@ -336,6 +336,37 @@ Current product decisions:
   `Bill to Jordan Pellow`); words before a family word are not read, so
   `Property Tax Assessment Notice` stays a title. The clean-text name report
   is identical with and without the rule.
+  **Extends the concrete-title source, pre-save S4.3 (2026-09-28, Rafael's S4
+  plan):** a recognised title may show a controlled short form instead of its
+  printed text. `DocumentTitleShortForms` is a closed table, one entry per
+  family and language (tax decision: family word plus a tax qualifier from the
+  title itself, e.g. `Decyzja podatkowa`, `Steuerbescheid`, `Tax decision`;
+  instruction manual: `Instrukcja obsługi`, `Bedienungsanleitung`, ...). It
+  never recognises a title: it renames only a title the extractor admitted,
+  and the privacy policy, the confidence and the context table still judge
+  the printed title (`DocumentEntities.documentTitle`); the short form rides
+  in `documentTitleShortForm` and is what the name shows. An entry applies
+  only when the printed title has more words than the short form, so a short
+  printed title (`Grundsteuerbescheid`) keeps its spelling; a title no entry
+  covers keeps its printed form. The unjoined capital subject line under a
+  title (`RELATIVE À LA TAXE FONCIÈRE`, kept out of the title by S4.2's
+  person-shape rule) may choose the qualifier; its text never reaches a name.
+  Every entry has a test example that only the table recovers. Fixed per-type
+  titles are not shortened. Title-family vocabulary gained the manual family
+  (`instrukcj`, `manual`, `anleitung`, `gebruiksaanwijzing`, `handleiding`)
+  and the missing decision words (`resolucion`, `provvedimento`, `decisao`).
+  Rafael confirmed on 2026-09-28 that `name_pl_tax` now expects the short
+  form `Decyzja podatkowa`, and that a bare family word (`Decyzja`) may stay
+  a name when no entry finds a qualifier, as with text-only input.
+  **Extends title block joins, pre-save S4.2b (2026-09-28, Rafael):** the
+  reservation family (8 languages) is a title family, and a capital line may
+  join a title when every word is a closed object of its family or a
+  preposition (`DocumentTitleComplements`: parking, hotel, flight), under the
+  family line or above it (`PARKING` / `RESERVATION`), on the same S4.1
+  layout and with no person-name shape. Geometry still only nominates; the
+  closed words confirm (policy A). An object outside the table keeps the
+  family word alone. Objects that are also common surnames (`Mesa`, `Tisch`,
+  `Camera`, `Zimmer`) are deliberately absent.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field
