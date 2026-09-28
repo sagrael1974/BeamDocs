@@ -1639,7 +1639,8 @@ Supersedes.
   (`Decyzja w sprawie podatku od nieruchomości`) oczekuje teraz
   `Decyzja podatkowa` (`taxShortTitle`), jak decyzja z Elbląga w planie S4. To
   jedyny przypadek korpusu, na który działa tabela; raport nazw identyczny z
-  HEAD co do wyniku każdego przypadku (68 poprawnych, ratchet bez zmian).
+  HEAD co do wyniku każdego przypadku (68 poprawnych, ratchet bez zmian). Rafael
+  zatwierdził zmianę 2026-09-28.
 - Smoke A065, `qa-ocr-image/20260928-200130`: 480, przecieki 0, raport
   kompletny. Stare 280 identyczne z S4.2 co do przypadku. Nowe 200:
 
@@ -1660,9 +1661,10 @@ Supersedes.
   albo urząd — przyczyna niezmierzona (brak zrzutu bloków). Instrukcja: 3
   przypadki `raster_blurred`/`low_contrast` z błędem odczytu (atrybucja
   EXTRACTION).
-- Otwarte decyzje produktowe: czy samo słowo rodziny (`Decyzja`) ma być
-  nazwą; S4.2b (`rezerwacja`, NextPark nierozwiązany); folder `tax`
-  (klasyfikator); wystawca pod dużym sloganem.
+- Decyzja 2026-09-28 (Rafael): samo słowo rodziny (`Decyzja`,
+  `RESOLUCIÓN`) może być nazwą, gdy tabela nie ma kwalifikatora; zachowanie
+  bez zmian, bez fallbacku. Otwarte: S4.2b (`rezerwacja`, NextPark
+  nierozwiązany); folder `tax` (klasyfikator); wystawca pod dużym sloganem.
 
 ## Decyzje
 

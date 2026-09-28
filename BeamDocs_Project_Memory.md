@@ -355,6 +355,9 @@ Current product decisions:
   titles are not shortened. Title-family vocabulary gained the manual family
   (`instrukcj`, `manual`, `anleitung`, `gebruiksaanwijzing`, `handleiding`)
   and the missing decision words (`resolucion`, `provvedimento`, `decisao`).
+  Rafael confirmed on 2026-09-28 that `name_pl_tax` now expects the short
+  form `Decyzja podatkowa`, and that a bare family word (`Decyzja`) may stay
+  a name when no entry finds a qualifier, as with text-only input.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field
