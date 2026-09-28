@@ -1702,9 +1702,53 @@ Supersedes.
   IT, FR pokazują samo słowo rodziny (decyzja b), EN, DE, NL bez sugestii.
   Na rastrze pełny OCR nie pokazuje nic w PL obróconym, DE rozmytym, ES i FR
   czystym, a pre-save w DE i FR obróconym, FR rozmytym i FR natywnym —
-  przyczyna niezmierzona (brak zrzutu bloków). NextPark: syntetyczny
+  przyczyny zmierzone w „Pomiar chybień rastra” niżej. NextPark: syntetyczny
   odpowiednik przechodzi na rastrze; prawdziwy dokument Rafaela nie był
   ponownie sprawdzony, więc pozostaje nierozwiązany do jego testu.
+
+### Pomiar chybień rastra (2026-09-28, bez zmian kodu produkcyjnego)
+
+- Sonda `OcrImageMissProbeInstrumentedTest` (`:data:ocr` androidTest, tylko
+  syntetyczne szablony smoke, zrzut do pliku dodatkowego wyjścia testu, nigdy
+  do logcat): dla wybranych przypadków zapisuje linie OCR z polami względem
+  strony, segmenty, typ, tytuł, krótką formę, wystawcę, podstawę nazwy,
+  prywatność i bramkę pre-save — dla pełnego OCR i dla pre-save (render i
+  odczyt krok po kroku jak `AndroidPreSaveHeaderRecognizer`). Wybór
+  przypadków argumentem `probeCases`. Uruchomienie:
+  `gradlew :data:ocr:connectedDebugAndroidTest
+  -Pandroid.testInstrumentationRunnerArguments.class=...OcrImageMissProbeInstrumentedTest`.
+- Zakres: decyzja, instrukcja, dwie kolumny (każdy × 8 języków × 5
+  renderingów) oraz `nl_title_inside_recipient` i `de_title_above_iban`:
+  130 przypadków. Marka bez tytułu (przyczyna znana: wystawca pod sloganem)
+  i faktury bez sygnału w pre-save poza zakresem.
+- Powtarzalność: sonda (A065, `qa-ocr-image/probe-20260928-223013`) daje ten
+  sam wynik co smoke `20260928-203911` w 129/130 przypadkach (obie ścieżki);
+  `image_fr_two_column_title_raster_clean` w pełnym OCR zmienia wynik między
+  przebiegami (smoke: brak sugestii, sonda: poprawny tytuł). Liczby poniżej
+  to przypadki smoke, nie niezależne dokumenty (szablon × rendering).
+- Przyczyny, każdy przypadek osobno (pełny OCR: 25 chybień na rastrze;
+  pre-save: 26, bo pre-save zawsze rasteryzuje, także PDF z tekstem):
+
+  | Przyczyna | Pełny | Pre-save | Mechanizm (z linii i pól) |
+  |---|---|---|---|
+  | A. Błąd odczytu znaku | 8 | 4 | `REZERVWACJA`, `APARCAMIENT0` (cyfra blokuje dopełnienie), `obsiugi`, `duso`, `FONCIÊRE`, `ONROERENDEZAAKBELASTIN G`, `DECIS` — słowo rodziny, dopełnienie albo kwalifikator krótkiej formy nie pasuje do zamkniętej tabeli |
+  | D. Słowo rozbite spacją | 8 | 8 | rozstrzelone litery sklejone częściowo (`DECIS ION`, `DÉCIS ION`, `PROV VEDIMENTO`, `DECIS ÃO`) — `closeLetterSpacing` wymaga ≥ 4 pojedynczych liter, więc brak słowa rodziny; `Bedienungs anleitung` — brak krótkiej formy, pełny tytuł 55 znaków ponad limit |
+  | C. Odstęp ponad 1,25 wysokości | 3 | 6 | tytuł i linia przedmiotu wyrównane i podobnej wysokości, odstęp 1,18–1,3 w pełnym OCR i 1,30–1,40 w pre-save (niższa rozdzielczość wycinka zmniejsza pole cienkiej linii); samo słowo rodziny albo wystawca |
+  | F. Stosunek wysokości < 0,6 | 3 | 3 | tylko ES: `RESOLUCIÓN` 0,018–0,021 wobec linii przedmiotu 0,010–0,012 (0,50–0,60) — akcent nad wersalikiem podnosi pole; `DECYZJA`, `BESCHEID`, `BESCHIKKING` 0,014 |
+  | I. Fałszywy wyciek | 0 | 3 | FR dwie kolumny: `RÉSERVATION` wybrane jako wystawca; przy pewności 0,612 odrzucone (`suppressedForLowValidity`), a nazwa `RÉSERVATION DE PARKING` zawiera tę wartość, więc `renderedSuppressed` daje LOW bez kodu powodu (odtworzone na JVM; przy 0,694 w pełnym OCR — HIGH) |
+  | B. Rozbite nazwisko | 1 | 1 | `Sanne Vel dkamp` nie ma kształtu osoby, więc tytuł w bloku odbiorcy przechodzi zamiast wystawcy; przy `Sanne Veldkamp` ta sama strona daje wystawcę |
+  | E. Etykieta bez dwukropka | 1 | 1 | `Rechnungsempfänger.` (kropka zamiast dwukropka) blokuje tytuł z drugiej kolumny; na JVM: z dwukropkiem, samo nazwisko albo neutralna etykieta z kropką (`Zahlungsart.`) — tytuł jest; sama etykieta z kropką — brak |
+  | G. Niepowtarzalny | 1 | 0 | FR dwie kolumny, czysty raster (wyżej) |
+
+- Obok przyczyn zapisu: w decyzji IT i EN linia przedmiotu wersalikami
+  (`IN MATERIA DI …`, `ON THE ASSESSMENT …`) wygrywa wybór wystawcy albo
+  tytułu, gdy słowo rodziny przepadło (D, C) — to skutek, nie osobna
+  przyczyna, ale pokazuje nazwę przedmiotu zamiast braku sugestii.
+- Wnioski do decyzji (bez implementacji): C i F to progi geometrii S4.1
+  (1,25 / 0,6) zmierzone na krojach bez akcentów i na pełnej rozdzielczości;
+  D to reguła rozstrzelonych liter; I to reguła podciągu w
+  `renderedSuppressed` z wystawcą-słowem rodziny; E to kandydat tytułu z
+  etykiety pola. A i G to granica odczytu — tabela zamknięta ich nie naprawi.
 
 ## Decyzje
 
