@@ -358,6 +358,15 @@ Current product decisions:
   Rafael confirmed on 2026-09-28 that `name_pl_tax` now expects the short
   form `Decyzja podatkowa`, and that a bare family word (`Decyzja`) may stay
   a name when no entry finds a qualifier, as with text-only input.
+  **Extends title block joins, pre-save S4.2b (2026-09-28, Rafael):** the
+  reservation family (8 languages) is a title family, and a capital line may
+  join a title when every word is a closed object of its family or a
+  preposition (`DocumentTitleComplements`: parking, hotel, flight), under the
+  family line or above it (`PARKING` / `RESERVATION`), on the same S4.1
+  layout and with no person-name shape. Geometry still only nominates; the
+  closed words confirm (policy A). An object outside the table keeps the
+  family word alone. Objects that are also common surnames (`Mesa`, `Tisch`,
+  `Camera`, `Zimmer`) are deliberately absent.
 - **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
   and Foldery open search as one shared full-screen overlay
   (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field

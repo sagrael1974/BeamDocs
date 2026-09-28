@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentTitleComplements
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentTitleVocabulary
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingTextKeys
 import com.rafaelpaula.beamdocs.documents.domain.naming.PersonNameShape
@@ -18,7 +19,10 @@ import kotlin.math.min
  * lines; the words confirm them (S4.2, Rafael: policy A). The block starts with a line that carries
  * a title-family word, and every continuation opens with a closed subject phrase (`W SPRAWIE`,
  * `ON THE`, `ÜBER`, `RELATIVE À`, `SOBRE`, `IN MATERIA DI`, `OVER`, ...) and has no person-name
- * shape of any strength, so a name set in capitals above or below a title never joins it. On the
+ * shape of any strength, so a name set in capitals above or below a title never joins it. A line
+ * made only of the family's closed objects ([DocumentTitleComplements], S4.2b) may also join,
+ * under the family line (`REZERWACJA` / `PARKINGU`) or above it (`PARKING` / `RESERVATION`),
+ * with the same layout and the same person-name refusal. On the
  * page both lines carry geometry and are set in capitals, they have a similar height, the lower
  * one follows closely, they overlap horizontally (so a line of the neighbouring column never
  * joins) and they share a centre or a left edge. A line with a digit or a colon is a field, never
@@ -40,10 +44,18 @@ internal object TitleBlockReconstructor {
         textJoin: (OcrTextLine, OcrTextLine) -> Boolean
     ): List<OcrTextLine> {
         val block = mutableListOf(lines[start])
-        val titleHead = DocumentTitleVocabulary.hasFamilyWord(closeLetterSpacing(lines[start].raw))
-        while (titleHead && block.size < MAX_BLOCK_LINES) {
+        val second = lines.getOrNull(start + 1)
+        if (!isTitleHead(lines[start]) && second != null && isTitleHead(second) &&
+            completesByLayout(title = second, upper = lines[start], lower = second, line = lines[start])
+        ) {
+            block += second
+        }
+        val title = block.firstOrNull(::isTitleHead)
+        while (title != null && block.size < MAX_BLOCK_LINES) {
             val next = lines.getOrNull(start + block.size) ?: break
-            if (!joinsByLayout(block.last(), next)) break
+            val joins = joinsByLayout(block.last(), next) ||
+                completesByLayout(title = title, upper = block.last(), lower = next, line = next)
+            if (!joins) break
             block += next
         }
         if (block.size == 1) {
@@ -67,17 +79,41 @@ internal object TitleBlockReconstructor {
         isSubjectLine(upper, lower) && PersonNameShape.strength(lower.raw) == PersonNameShape.Strength.NONE
 
     /**
+     * Whether [line], one of the stacked [upper] and [lower], is a closed complement of the family
+     * word of [title] ([DocumentTitleComplements]) with no person-name shape of any strength.
+     */
+    private fun completesByLayout(
+        title: OcrTextLine,
+        upper: OcrTextLine,
+        lower: OcrTextLine,
+        line: OcrTextLine
+    ): Boolean = line.raw.none { it.isDigit() || it == ':' } &&
+        stacksAbove(upper, lower) &&
+        DocumentTitleComplements.completes(closeLetterSpacing(title.raw), line.raw) &&
+        PersonNameShape.strength(line.raw) == PersonNameShape.Strength.NONE
+
+    private fun isTitleHead(line: OcrTextLine): Boolean =
+        DocumentTitleVocabulary.hasFamilyWord(closeLetterSpacing(line.raw))
+
+    /**
      * Whether [lower] is the subject line printed under the capital title line [upper]: it opens
      * with a subject phrase and sits under [upper] on the page. Unlike [joinsByLayout] it ignores
      * the person-name shape, so a caller may read it only to choose closed text, never to show it
      * (S4.3: the qualifier of a short title form).
      */
-    fun isSubjectLine(upper: OcrTextLine, lower: OcrTextLine): Boolean {
+    fun isSubjectLine(upper: OcrTextLine, lower: OcrTextLine): Boolean =
+        opensWithSubject(lower.raw) && stacksAbove(upper, lower)
+
+    /**
+     * Whether the capital lines [upper] and [lower] are set as one block on the page: next in
+     * reading order, similar height, a close gap, horizontal overlap (never across columns) and a
+     * shared centre or left edge. A lower line with a digit or a colon is a field and never joins.
+     */
+    private fun stacksAbove(upper: OcrTextLine, lower: OcrTextLine): Boolean {
         val a = upper.bounds ?: return false
         val b = lower.bounds ?: return false
         if (upper.pageIndex != lower.pageIndex || lower.lineIndex != upper.lineIndex + 1) return false
         if (lower.raw.any { it.isDigit() || it == ':' }) return false
-        if (!opensWithSubject(lower.raw)) return false
         if (!isCapitalLine(upper.raw) || !isCapitalLine(lower.raw)) return false
         val upperHeight = a.bottom - a.top
         val lowerHeight = b.bottom - b.top

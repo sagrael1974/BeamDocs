@@ -52,14 +52,28 @@ class TitleBlockReconstructorTest {
 
     @Test
     fun `layout alone confirms no title - a capital heading without a family word stays one line each`() {
-        // Policy A (S4.2): the two-column heading of the NextPark equivalent has no family word and
-        // no subject phrase, so geometry nominates it but nothing confirms it.
+        // Policy A (S4.2): geometry nominates the two-column heading, but with no family word, no
+        // subject phrase and no closed complement nothing confirms it.
+        val lines = listOf(
+            line("PARKING", 0, box(0.522f, 0.089f, 0.642f, 0.104f)),
+            line("INFORMATION", 1, box(0.522f, 0.118f, 0.710f, 0.134f))
+        )
+
+        assertEquals(listOf("PARKING"), TitleBlockReconstructor.block(lines, 0) { _, _ -> false }.map { it.raw })
+    }
+
+    @Test
+    fun `a closed complement above the family word joins it on the same layout`() {
+        // S4.2b: the words confirm what the layout nominates (boxes of the A065 two-column heading).
         val lines = listOf(
             line("PARKING", 0, box(0.522f, 0.089f, 0.642f, 0.104f)),
             line("RESERVATION", 1, box(0.522f, 0.118f, 0.710f, 0.134f))
         )
 
-        assertEquals(listOf("PARKING"), TitleBlockReconstructor.block(lines, 0) { _, _ -> false }.map { it.raw })
+        assertEquals(
+            listOf("PARKING", "RESERVATION"),
+            TitleBlockReconstructor.block(lines, 0) { _, _ -> false }.map { it.raw }
+        )
     }
 
     @Test

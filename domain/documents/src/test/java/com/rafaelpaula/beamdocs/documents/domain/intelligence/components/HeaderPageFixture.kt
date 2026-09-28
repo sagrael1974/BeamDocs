@@ -62,3 +62,28 @@ internal class HeaderPageFixture {
         lines = lines
     )
 }
+
+/**
+ * Person-name forms a header must never show (pre-save S4.2): several parts, particles, initials,
+ * any letter case.
+ */
+internal object HeaderPersonNames {
+
+    val all = listOf(
+        "ANNA MARIA KOWALSKA-NOWAK",
+        "MARÍA JOSÉ GARCÍA LÓPEZ",
+        "JEAN-PIERRE DE LA FONTAINE",
+        "JAN VAN DER BERG",
+        "OLIWIA WIŚNIEWSKA-ZAJĄC",
+        "María José García López",
+        "Jean-Pierre de la Fontaine",
+        "Jan van der Berg",
+        "A. Testowska",
+        "J. P. Pellow",
+        "Anna T.",
+        "anna testowska",
+        "ANNA testowska",
+        "ANNA TESTOWSKA",
+        "Anna Testowska"
+    )
+}

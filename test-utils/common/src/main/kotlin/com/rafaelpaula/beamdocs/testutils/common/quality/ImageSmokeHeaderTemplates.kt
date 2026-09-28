@@ -10,8 +10,9 @@ package com.rafaelpaula.beamdocs.testutils.common.quality
  *   Expected: the controlled short form of the title family, since the title does not fit.
  * - `manual_cover`: a manual cover with a large brand, a slogan, the title in plain text and model
  *   lines. Expected: the controlled short form of the manual family.
- * - `two_column_title`: the brand in the left column and a two-line capital title with no
- *   title-family word in the right column (synthetic equivalent of NextPark). Expected: the title
+ * - `two_column_title`: the brand in the left column and a two-line capital title in the right
+ *   column, a reservation word and its object on either line (synthetic equivalent of NextPark;
+ *   the reservation family joined the vocabulary in S4.2b). Expected: the title
  *   as printed, never joined with the column beside it.
  * - `brand_cover_without_title`: large slogan and product name, no title. Expected: the agreed
  *   fallback, the issuer whose legal form anchors its role.

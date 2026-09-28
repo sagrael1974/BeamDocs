@@ -1666,6 +1666,46 @@ Supersedes.
   bez zmian, bez fallbacku. Otwarte: S4.2b (`rezerwacja`, NextPark
   nierozwiązany); folder `tax` (klasyfikator); wystawca pod dużym sloganem.
 
+### Wyniki S4.2b (zatwierdzone 2026-09-28, Rafael „zatwierdzam”)
+
+- Słownik rodzin: rezerwacja w 8 językach (`rezerwacj`, `reservation`,
+  `reservierung`, `reserva`, `prenotazion`, `reservering`); `reservad…` nie
+  jest rodziną (stopka `derechos reservados`). Bez typu i folderu.
+- `DocumentTitleComplements`: zamknięta tabela obiektów rezerwacji (parking,
+  hotel, lot) w 8 językach, z formami odmiany. Linia dołącza do tytułu tylko,
+  gdy każde jej słowo jest obiektem rodziny albo przyimkiem (`DE PARKING`),
+  pod linią rodziny albo nad nią (`PARKING` / `RESERVATION`), przy tej samej
+  geometrii co S4.1 (`stacksAbove`) i bez kształtu osoby. Nieznany obiekt:
+  samo słowo rodziny (decyzja b). Odstępstwo od propozycji: bez obiektów
+  „stolik” i „pokój”, bo ich odpowiedniki są też nazwiskami (`Mesa`, `Tisch`,
+  `Camera`, `Zimmer`); pojedyncze słowo wersalikami byłoby wyciekiem.
+- Testy: `TitleComplementJoinTest` (8 języków przez pełną analizę; 15 form
+  osób i 6 pojedynczych nazwisk nad i pod `REZERWACJA`, `RESERVATION`,
+  `RESERVA DE`; kolumna obok; brak geometrii; linia pola),
+  `DocumentTitleComplementsTest` (kontrakt: każde słowo tabeli ma przykład).
+  Mutacje: bez tabeli i bez geometrii — po 2 czerwone testy. Test S4.2 „sam
+  układ nic nie potwierdza” zostaje na nagłówku bez słowa rodziny; para
+  `PARKING` / `RESERVATION` na tych samych polach A065 teraz się łączy.
+  Raport nazw korpusu kontraktowego identyczny z HEAD.
+- Smoke A065, `qa-ocr-image/20260928-203911`: 480, przecieki 0, raport
+  kompletny. Stare 280 oraz decyzja, instrukcja, marka i osoba identyczne z
+  S4.3 co do przypadku. Dwie kolumny (40 przypadków):
+
+  | Ścieżka | Poprawne / pokazane (S4.3 → S4.2b) | Błędne | Abstencja |
+  |---|---|---|---|
+  | Pełny OCR | 0/5 → 30/33 | 5 → 3 | 35 → 7 |
+  | Pre-save | 0/1 → 36/36 | 1 → 0 | 39 → 4 |
+
+  Nowe 200 razem: pełny 53/82 → 83/110 (poprawne ogółem 93 → 123); pre-save
+  59/70 → 95/105 (99 → 135).
+- Pozostałe: pełny OCR na tekście natywnym (bez geometrii) nie łączy — PL,
+  IT, FR pokazują samo słowo rodziny (decyzja b), EN, DE, NL bez sugestii.
+  Na rastrze pełny OCR nie pokazuje nic w PL obróconym, DE rozmytym, ES i FR
+  czystym, a pre-save w DE i FR obróconym, FR rozmytym i FR natywnym —
+  przyczyna niezmierzona (brak zrzutu bloków). NextPark: syntetyczny
+  odpowiednik przechodzi na rastrze; prawdziwy dokument Rafaela nie był
+  ponownie sprawdzony, więc pozostaje nierozwiązany do jego testu.
+
 ## Decyzje
 
 1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**

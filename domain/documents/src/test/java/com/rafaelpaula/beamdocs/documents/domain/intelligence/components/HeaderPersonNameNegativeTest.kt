@@ -16,23 +16,7 @@ class HeaderPersonNameNegativeTest {
 
     private val header = HeaderPageFixture()
 
-    private val names = listOf(
-        "ANNA MARIA KOWALSKA-NOWAK",
-        "MARÍA JOSÉ GARCÍA LÓPEZ",
-        "JEAN-PIERRE DE LA FONTAINE",
-        "JAN VAN DER BERG",
-        "OLIWIA WIŚNIEWSKA-ZAJĄC",
-        "María José García López",
-        "Jean-Pierre de la Fontaine",
-        "Jan van der Berg",
-        "A. Testowska",
-        "J. P. Pellow",
-        "Anna T.",
-        "anna testowska",
-        "ANNA testowska",
-        "ANNA TESTOWSKA",
-        "Anna Testowska"
-    )
+    private val names = HeaderPersonNames.all
 
     @Test
     fun `a name alone in large type at the top is never shown`() {
