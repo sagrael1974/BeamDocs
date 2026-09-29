@@ -1776,6 +1776,52 @@ Supersedes.
   stosunek wysokości 0,54–0,59); smoke liczy to jako błędny tytuł, tak samo jak niesklejone
   słowo w tej sytuacji. Te przypadki zamyka dopiero decyzja o progach C/F.
 
+### Pomiar progów C/F (2026-09-29, bez zmian kodu produkcyjnego)
+
+- Dane: sonda na wszystkich 480 przypadkach smoke (A065, cztery partie po
+  dwa języki, `qa-ocr-image/probe-20260929-all`, po slice D), obie ścieżki.
+  Stosunek wysokości i odstęp z linii `P` sondy (liczone na urządzeniu z
+  pełnej precyzji; ramki zaokrąglone do trzech miejsc potrafią przekłamać
+  wynik przy progu). Wzięte są tylko pary, które geometria może w ogóle
+  nominować: sąsiednie, obie wersalikami, dolna bez cyfry i dwukropka,
+  zachodzące na siebie w poziomie, wspólny środek albo lewa krawędź
+  (tolerancja 0,03) — 358 par.
+- Werdykt słów dla każdej pary: produkcyjne `TitleBlockReconstructor.block`
+  i `isSubjectLine` na tych samych tekstach przy idealnej geometrii
+  (tymczasowy test JVM, nie w repozytorium). Słowa potwierdzają 140 par
+  (62 pełny OCR, 78 pre-save), wszystkie z dwóch szablonów z tytułem na
+  dwóch liniach (`spaced_caps_decision`, `two_column_title`) i wszystkie są
+  prawdziwym tytułem. Słowa odrzucają 218 par (okładka instrukcji, marka bez
+  tytułu, dwie pary z błędem odczytu).
+- Pary potwierdzone słowami: stosunek wysokości 0,514–1,0, odstęp
+  −0,06–1,357. Dziś 20 z nich odpada na progu: odstęp 1,26–1,36 (EN, NL,
+  IT, ES — pre-save także przy tekście PDF, więc to nie tylko raster) albo
+  stosunek 0,51–0,59 (ES `RESOLUCIÓN`, EN/IT/PT rozbite słowo po slice D).
+- Warianty (pary potwierdzone słowami w progu / pary odrzucone przez słowa,
+  które geometria nominuje):
+
+  | Progi | Potwierdzone | Odrzucone nominowane |
+  |---|---|---|
+  | stosunek ≥ 0,6, odstęp ≤ 1,25 (dziś) | 120/140 | 94/218 |
+  | ≥ 0,5, ≤ 1,25 | 129/140 | 94/218 |
+  | ≥ 0,6, ≤ 1,4 | 130/140 | 162/218 |
+  | ≥ 0,5, ≤ 1,4 | 140/140 | 162/218 |
+
+- Geometria już dziś nie oddziela sloganu od nazwy produktu: w pre-save
+  obróconego skanu marki (`HECHO PARA TU CASA` / `ARVO TOUCH`) odstęp
+  schodzi do 1,19, a parę odrzucają wyłącznie słowa. Komentarz przy
+  `MAX_GAP` (slogan 1,33) opisuje pełny OCR z S4.0, nie pre-save.
+- Granica pomiaru: w syntetycznym korpusie nie ma pary, którą słowa
+  potwierdzają, a która nie jest tytułem, więc korpus nie zmierzy fałszywego
+  sklejenia. Ochroną pozostają reguły słów (słowo rodziny, zamknięta fraza
+  przedmiotu albo dopełnienie, brak kształtu osoby) i testy negatywne na
+  nazwiska; margines nowych progów jest wąski (0,514 wobec 0,5; 1,357
+  wobec 1,4).
+- Osobna przyczyna (nie C/F): `DÉCISION` / `RELATIVE À LA TAXE FONCIÈRE` i
+  `BESCHIKKING` / `OVER DE …` nie sklejają się w pełny tytuł, bo linia
+  przedmiotu ma kształt osoby (partykuła `LA`, `DE`); forma krótka i tak
+  powstaje z `isSubjectLine`.
+
 ## Decyzje
 
 1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**
