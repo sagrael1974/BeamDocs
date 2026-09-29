@@ -1,21 +1,10 @@
 package com.rafaelpaula.beamdocs.ocr.data
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Matrix
-import android.graphics.Rect
-import android.graphics.pdf.PdfRenderer
 import android.os.Build
-import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import com.rafaelpaula.beamdocs.core.file.usePage
-import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
-import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
@@ -37,7 +26,6 @@ import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeCorpus
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.tasks.await
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -102,7 +90,7 @@ class OcrImageMissProbeInstrumentedTest {
                 sb.append(dump(structured.documentText, detected, language, presave = false))
             }
 
-            val header = runBlocking { headerExtraction(file) }
+            val header = runBlocking { PreSaveHeaderPageReader.read(file, headerRecognizer) }
             if (header == null) {
                 sb.append("--- presave: no page\n")
             } else {
@@ -115,36 +103,6 @@ class OcrImageMissProbeInstrumentedTest {
             file.delete()
         }
     }
-
-    /** The pre-save render and read, step for step as `AndroidPreSaveHeaderRecognizer`. */
-    private suspend fun headerExtraction(pdf: File): OcrExtractionResult? =
-        ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-            PdfRenderer(pfd).usePdfRenderer { renderer ->
-                if (renderer.pageCount <= 0) return@usePdfRenderer null
-                renderer.openPage(0).usePage { page ->
-                    val spec = PreSaveHeaderRenderPolicy.calculate(page.width, page.height)
-                    val bitmap = Bitmap.createBitmap(spec.width, spec.height, Bitmap.Config.ARGB_8888)
-                    try {
-                        Canvas(bitmap).drawColor(Color.WHITE)
-                        val matrix = Matrix().apply {
-                            postScale(spec.scale, spec.scale)
-                            postTranslate(-spec.sourceClip.left * spec.scale, -spec.sourceClip.top * spec.scale)
-                        }
-                        page.render(bitmap, Rect(0, 0, spec.width, spec.height), matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        val text = headerRecognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
-                        PreSaveHeaderPageFrame.extraction(
-                            text = text.text,
-                            cropBlocks = MlKitTextBlockMapper.toExtractedBlocks(text, PreSaveHeaderPageFrame.PAGE_INDEX),
-                            spec = spec,
-                            pageWidth = page.width,
-                            pageHeight = page.height
-                        )
-                    } finally {
-                        bitmap.recycle()
-                    }
-                }
-            }
-        }
 
     private fun dump(text: OcrDocumentText, detectedLanguage: DetectedLanguage?, language: String, presave: Boolean): String {
         val nameLanguage = DocumentNameLanguageResolver.resolve(language)
