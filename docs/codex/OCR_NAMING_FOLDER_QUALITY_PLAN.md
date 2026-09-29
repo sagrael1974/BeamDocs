@@ -1909,6 +1909,27 @@ Supersedes.
   `title_inside_recipient` (pewność 0,67, tytuł poniżej górnej ćwiartki);
   decyzja podatkowa.
 
+### Slice: kwota z kodem waluty przed liczbą (2026-09-29)
+
+- Przyczyna (replay JVM szablonów faktur): suma ma postać
+  `Gesamtbetrag: EUR 1.284,50`, a `AMOUNT_REGEX` w `OcrTextEntityDetector`
+  dopuszczał kody ISO tylko po kwocie (przed kwotą tylko `€`/`zł`). Bez encji
+  `AMOUNT` faktura bez numeru podatkowego ma jedną grupę sygnałów → brak
+  paczki → siła LOW → brak typu i folderu. EN/PL przechodzą przez `vat` i
+  `REFERENCE`.
+- Decyzja Rafaela („zatwierdzam”): kody `EUR|PLN|USD|GBP|CHF` także przed
+  kwotą; przed walutą te same kształty kwoty co po niej (także bez separatora
+  tysięcy, np. `EUR 1284,50`). Kwota nadal wymaga dwóch miejsc po przecinku.
+- Smoke A065 `20260929-212327` wobec `20260929-205435` (480, wycieki 0):
+  nowy folder pełny OCR 401 → 420, pre-save 384 → 412, precyzja folderów
+  100 %; pre-save poprawne nazwy 358 → 386 (0 nowych błędnych); nazwy pełnej
+  ścieżki bez zmian. Wszystkie zmiany w rodzinie `contract_invoice`.
+- Pozostaje: 5 faktur rastrowych bez folderu na pełnej ścieżce (ES/FR
+  obrócone, ES/NL rozmyte, IT niski kontrast) i 2 w pre-save (DE/NL
+  rozmyte) — odczyt, nie reguła; separator tysięcy przecinkiem (`1,284.50`)
+  nie jest kwotą po żadnej stronie waluty; DE `Rechnung Nr.` bez drugiej
+  linii `Rechnung…` ma 0,68 (waga `rechnung` 2,0).
+
 ## Decyzje
 
 1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**

@@ -89,6 +89,31 @@ class DocumentTypeFolderPhrasesTest {
         }
     }
 
+    /**
+     * An invoice pack needs a second signal group besides the anchor. Without a tax identifier these
+     * invoices had only their total, written currency code first, which the entity reader missed:
+     * the pack failed, the strength fell to LOW and no type or folder was offered.
+     */
+    @Test
+    fun `numbered invoices with a code-first total offer the invoice type with folder confidence`() {
+        listOf(
+            Triple("Rechnung Nr. RE/12/2026", "Rechnungsempfänger:", "Gesamtbetrag: EUR 1.284,50"),
+            Triple("Facture n° FA/12/2026", "Client :", "Montant à payer : EUR 1 284,50"),
+            Triple("Factura n.º FV/12/2026", "Cliente:", "Total a pagar: EUR 1.284,50"),
+            Triple("Fattura n. FT/12/2026", "Cliente:", "Totale da pagare: EUR 1.284,50"),
+            Triple("Fatura n.º FT/12/2026", "Cliente:", "Total a pagar: EUR 1.284,50"),
+            Triple("Factuur nr. FN/12/2026", "Klant:", "Te betalen: EUR 1.284,50")
+        ).forEach { (title, recipient, total) ->
+            val text = cleaner.cleanToDocumentText("Kestrel Media\n$title\n14/03/2026\n$recipient\nLucía Ferrande\nCalle del Olmo 12\n$total")
+            val candidates = candidateExtractor.extract(text, entityReader.read(text).entities)
+            val analysis = understandingEngine.understand(candidateSet = candidates, nameLanguage = "en").analysis
+            assertTrue("pack for $title", DocumentTypeEvidencePolicy.hasMinimumEvidencePack(candidates.selected))
+            assertTrue("$title strength ${analysis.recognitionStrength}", analysis.recognitionStrength != SuggestionStrength.LOW)
+            assertEquals(title, "invoice", analysis.recognitionSuggestedType?.categoryKey)
+            assertTrue("$title overall ${analysis.confidence.overall}", RecognitionThresholds.isDetected(analysis.confidence.overall))
+        }
+    }
+
     @Test
     fun `a transfer named only as an invoice payment method stays an invoice`() {
         listOf(
