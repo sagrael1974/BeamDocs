@@ -105,7 +105,7 @@ class GlobalOcrTextEntityDetector @Inject constructor() : OcrTextEntityDetector 
         val ISO_DATE_REGEX = Regex("\\b20\\d{2}[-/.](?:0?[1-9]|1[0-2])[-/.](?:0?[1-9]|[12]\\d|3[01])\\b")
         val EURO_DATE_REGEX = Regex("\\b(?:0?[1-9]|[12]\\d|3[01])[-/.](?:0?[1-9]|1[0-2])[-/.]20\\d{2}\\b")
         val AMOUNT_REGEX = Regex(
-            "(?i)(?:(?:\\b\\d{1,3}(?:[ .]\\d{3})*[,.]\\d{2}|\\b\\d+[,.]\\d{2})\\s*(?:EUR|PLN|USD|GBP|CHF|€|zł|zl)|(?:€|zł|zl)\\s*\\d{1,3}(?:[ .]\\d{3})*[,.]\\d{2})(?=$|\\s|[,.);])"
+            "(?i)(?:(?:\\b\\d{1,3}(?:[ .]\\d{3})*[,.]\\d{2}|\\b\\d+[,.]\\d{2})\\s*(?:EUR|PLN|USD|GBP|CHF|€|zł|zl)|(?:\\b(?:EUR|PLN|USD|GBP|CHF)|€|zł|zl)\\s*(?:\\d{1,3}(?:[ .]\\d{3})*|\\d+)[,.]\\d{2})(?=$|\\s|[,.);])"
         )
         val PHONE_REGEX = Regex("(?<![A-Z0-9])(?:\\+\\d{1,3}[\\s-]?)?(?:\\(?\\d{2,4}\\)?[\\s-]?){2,5}\\d{2,4}(?![A-Z0-9])")
         val REFERENCE_REGEX = Regex(

@@ -27,6 +27,25 @@ class OcrTextEntityReaderTest {
     }
 
     @Test
+    fun `reads an amount whose currency code stands before it`() {
+        listOf(
+            "Gesamtbetrag: EUR 1.284,50",
+            "Montant à payer : EUR 1 284,50",
+            "Amount due: GBP 1284.50",
+            "Do zapłaty: PLN 99,00"
+        ).forEach { line ->
+            assertTrue(line, reader.read(line).entities.any { it.type == OcrTextEntityType.AMOUNT })
+        }
+    }
+
+    @Test
+    fun `a currency code before a number without cents is not an amount`() {
+        listOf("EUR 2026", "PLN 12", "Tarif EUR-12", "EURO 1.284,50").forEach { line ->
+            assertTrue(line, reader.read(line).entities.none { it.type == OcrTextEntityType.AMOUNT })
+        }
+    }
+
+    @Test
     fun `keeps bank account detection conservative in the shared reader`() {
         val result = reader.read("Dane techniczne 19 14401101 40003 99026028695 oraz odczyt 201000")
 
