@@ -1,0 +1,129 @@
+package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
+
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentTypeEvidencePolicy
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentUnderstandingEngine
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Title phrases that let a bank statement, a transfer confirmation or a numbered invoice reach the
+ * type confidence a new folder needs (OCR naming quality plan, missing-folder measurement
+ * 2026-09-29). Before them each of these documents scored on one type word and stayed below 0.4.
+ */
+class DocumentTypeFolderPhrasesTest {
+
+    private val cleaner = TextCleaner()
+    private val classifier = DocumentTypeClassifier()
+    private val entityReader = OcrTextEntityReader.default()
+    private val candidateExtractor = DocumentCandidateExtractor(classifier, DocumentEntityExtractor())
+    private val understandingEngine = DocumentUnderstandingEngine(
+        ConfidenceScorer(),
+        DocumentNameGenerator(PrivacySafetyEvaluator(), SmartNamingShadowStatsRecorder())
+    )
+
+    @Test
+    fun `bank statement titles in Polish, Spanish and Portuguese are detected`() {
+        listOf(
+            "Wyciąg z rachunku" to "Numer rachunku: PL00 0000 0000 0000 0000 0000 0000",
+            "Extracto de cuenta" to "IBAN: ES00 0000 0000 0000 0000 0000",
+            "Extrato de conta" to "IBAN: PT00 0000 0000 0000 0000 0000 0"
+        ).forEach { (title, account) ->
+            assertDetected(DocumentType.BANK, "Corvane Bank\n$title\nAnna Testowska\nul. Klonowa 12\n$account\n2026-03-14")
+        }
+    }
+
+    @Test
+    fun `transfer confirmation titles in seven languages are detected`() {
+        listOf(
+            "Transfer confirmation", "Potwierdzenie przelewu", "Justificante de transferencia",
+            "Confirmation de virement", "Conferma di bonifico", "Comprovativo de transferência",
+            "Bevestiging overboeking"
+        ).forEach { title ->
+            assertDetected(DocumentType.BANK, "Corvane Bank\n$title\nIBAN: XX00 0000 0000 0000\nEUR 1.284,50\n2026-03-14")
+        }
+    }
+
+    /**
+     * German `rechnung` weighs 2, not 3, so the title phrase alone stays at 0.63; a German invoice
+     * reaches detection with one more `Rechnung...` line, here the recipient label of the smoke template.
+     */
+    /**
+     * The phrases are bank anchors too: without them the evidence pack failed, the strength fell to
+     * LOW and no type or folder was offered, however high the confidence.
+     */
+    @Test
+    fun `bank statement and transfer titles offer the bank type with folder confidence`() {
+        listOf(
+            "Wyciąg z rachunku", "Extracto de cuenta", "Extrato de conta",
+            "Transfer confirmation", "Potwierdzenie przelewu", "Justificante de transferencia",
+            "Confirmation de virement", "Conferma di bonifico", "Comprovativo de transferência",
+            "Bevestiging overboeking"
+        ).forEach { title ->
+            val text = cleaner.cleanToDocumentText("Corvane Bank\n$title\nIBAN: ES00 0000 0000 0000 0000 0000\n2026-03-14")
+            val candidates = candidateExtractor.extract(text, entityReader.read(text).entities)
+            val analysis = understandingEngine.understand(candidateSet = candidates, nameLanguage = "en").analysis
+            assertTrue("pack for $title", DocumentTypeEvidencePolicy.hasMinimumEvidencePack(candidates.selected))
+            assertTrue("$title strength ${analysis.recognitionStrength}", analysis.recognitionStrength != SuggestionStrength.LOW)
+            assertEquals(title, "bank", analysis.recognitionSuggestedType?.categoryKey)
+            assertTrue("$title overall ${analysis.confidence.overall}", RecognitionThresholds.isDetected(analysis.confidence.overall))
+        }
+    }
+
+    @Test
+    fun `numbered invoice titles outside English and Polish are detected`() {
+        listOf(
+            "Rechnung Nr. RE/12/2026" to "Rechnungsempfänger:",
+            "Facture n° FA/12/2026" to "Client :",
+            "Factura n.º FV/12/2026" to "Cliente:",
+            "Fattura n. FT/12/2026" to "Cliente:",
+            "Fatura n.º FT/12/2026" to "Cliente:",
+            "Factuur nr. FN/12/2026" to "Klant:"
+        ).forEach { (title, recipient) ->
+            assertDetected(DocumentType.INVOICE, "Kestrel Media\n$title\n14/03/2026\n$recipient\nLucía Ferrande\nCalle del Olmo 12\nEUR 1.284,50")
+        }
+    }
+
+    @Test
+    fun `a transfer named only as an invoice payment method stays an invoice`() {
+        listOf(
+            "Faktura VAT nr FV/12/2026\nSprzedawca: Kestrel Media\nForma płatności: przelew\nNIP: 1234567890\nDo zapłaty: 1 284,50 PLN",
+            "Facture n° FA/12/2026\nKestrel Media\nMode de paiement : virement\nTVA 20 %\nTotal : 1 284,50 EUR",
+            "Fattura n. FT/12/2026\nKestrel Media\nPagamento: bonifico bancario\nPartita IVA 00000000000\nTotale: 1.284,50 EUR"
+        ).forEach { text ->
+            val result = classifier.classify(cleaner.clean(text))
+            assertEquals("text=$text evidence=${result.evidenceSummary()}", DocumentType.INVOICE, result.type)
+            assertTrue("no bank evidence, evidence=${result.evidenceSummary()}", result.evidence.none { it.documentType == DocumentType.BANK })
+        }
+    }
+
+    @Test
+    fun `a statement that lists one invoice payment stays a detected bank statement`() {
+        assertDetected(
+            DocumentType.BANK,
+            """
+                Corvane Bank
+                Extracto de cuenta
+                IBAN: ES00 0000 0000 0000 0000 0000
+                Periodo: 01/03/2026 - 31/03/2026
+                Pago factura n.º FV/12/2026 -1.284,50
+                Nómina marzo +2.100,00
+                Saldo final 3.420,10
+            """.trimIndent()
+        )
+    }
+
+    private fun assertDetected(type: DocumentType, text: String) {
+        val result = classifier.classify(cleaner.clean(text))
+        assertEquals("text=$text evidence=${result.evidenceSummary()}", type, result.type)
+        assertTrue(
+            "confidence ${result.confidence} below detected, evidence=${result.evidenceSummary()}",
+            RecognitionThresholds.isDetected(result.confidence)
+        )
+    }
+}

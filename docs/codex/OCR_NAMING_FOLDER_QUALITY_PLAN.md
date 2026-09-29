@@ -1820,7 +1820,8 @@ Supersedes.
 - Osobna przyczyna (nie C/F): `DÉCISION` / `RELATIVE À LA TAXE FONCIÈRE` i
   `BESCHIKKING` / `OVER DE …` nie sklejają się w pełny tytuł, bo linia
   przedmiotu ma kształt osoby (partykuła `LA`, `DE`); forma krótka i tak
-  powstaje z `isSubjectLine`.
+  powstaje z `isSubjectLine`. Porzucone, zob. §Linia przedmiotu z kształtem
+  osoby.
 
 ### Slice C/F: progi bloku tytułu (2026-09-29)
 
@@ -1837,6 +1838,76 @@ Supersedes.
 - Pozostaje: pełny OCR PDF z warstwą tekstu (`native_text`) w EN, ES, IT,
   NL — linie bez pól, więc blok z układu nie powstaje (świadomie, S4.1);
   pre-save tych samych plików rasteryzuje i jest już poprawny.
+
+### Linia przedmiotu z kształtem osoby: porzucone (2026-09-29)
+
+- Decyzja Rafaela: nie luzujemy odmowy kształtu osoby dla linii przedmiotu
+  (`RELATIVE À LA TAXE FONCIÈRE`, `OVER DE ONROERENDEZAAKBELASTING`).
+- Przyczyna nie leży w partykule: `PersonNameShape` pomija słowa ≤ 2 znaków,
+  więc zostają 2–3 słowa wersalikami, czyli słaby kształt osoby. Wyjątku
+  „linia otwiera się frazą przedmiotu” nie da się zawęzić bezpiecznie, bo
+  nazwiska też zaczynają się od fraz z listy (`ZUR MÜHLEN`, `O BRIEN`).
+- Pomiar (sonda A065 PL/DE/FR/NL, smoke `20260929-165056`, rodzina
+  `spaced_caps_decision`, 40 przypadków): poprawka nie zmieniłaby żadnej
+  pokazanej nazwy. FR/NL raster już dają krótką formę przez
+  `isSubjectLine`; oba `native_text` nie mają pól linii; FR rozmyty
+  pre-save to błąd odczytu (`ÀLA`); NL obrócony pełny OCR to rozbite słowo
+  (`ONROERENDEZAAKBELASTIN G`).
+- Realna strata tej rodziny to folder: `tax` brakuje w 40/40 (PL typ
+  `OTHER`; DE/FR/NL typ `TAX`, ale pewność ogólna 0,46 bez mocnej
+  propozycji). Poza nią: `context_title_above_iban` 35/40 i
+  `contract_invoice` 30/40 bez folderu.
+
+### Pomiar brakujących folderów (2026-09-29)
+
+- Smoke `20260929-165056`: 183 przypadki z oczekiwanym nowym folderem bez
+  propozycji. 180 z nich ginie przy każdym z 5 renderów danego języka, także
+  przy PDF z tekstem, więc przyczyna leży w tekście, nie w OCR. Tymczasowy
+  test JVM (nie w repozytorium) na tekście szablonów odtwarza każdy z tych
+  180; pozostałe 3 to pojedyncze rendery (NL, EN), błąd odczytu.
+- Mechanizm: nowy folder wymaga typu użytkowego i pewności ogólnej ≥ 0,7.
+  Pewność typu to wynik słów kluczowych / 12; poniżej 0,4 pewność ogólna ma
+  sufit 0,55, poniżej 0,7 sufit 0,69. Jedno słowo typu daje 3 pkt (4,5 w
+  górnej ćwiartce linii), więc dokument rozpoznany tylko po jednym słowie
+  nigdy nie dostaje folderu. Potrzeba ≥ 8,4 pkt.
+- Luki słownika `DocumentTypeClassifier` (przypadki = szablony × 5 renderów):
+
+  | Grupa | Brak | Przypadki |
+  |---|---|---|
+  | Wyciąg bankowy | PL `wyciąg z rachunku`, ES `extracto de cuenta`, PT `extrato de conta` (EN/DE/FR/IT/NL mają frazę) | 75 |
+  | Potwierdzenie przelewu | EN, PL, ES, FR, IT, PT, NL (DE ma `überweisung`) | 35 |
+  | Faktura | DE/ES/FR/IT/PT/NL: jedno słowo, brak odpowiednika EN `invoice no` | 30 |
+  | Decyzja podatkowa | PL: `podatku` nie trafia w `podatek` (typ OTHER); pozostałe: jedno słowo podatku (3 pkt) | 40 |
+
+- Rachunek dla frazy z istniejącymi wagami: wyciąg ES/PL/PT i przelew
+  osiągają 11–13,5 pkt (jak FR/IT/NL/DE dziś), faktura z frazą numeru 9 pkt
+  (pewność ogólna ~0,74). Decyzja podatkowa z jedną frazą podatku ma ~8 pkt
+  (0,67), bo tytuł leży poniżej górnej ćwiartki — wymaga osobnej decyzji.
+- Zakres: słownik klasyfikatora i progi folderów to reguły Smart
+  Organization (obszar chroniony); zmiana tylko po zatwierdzeniu Rafaela.
+
+### Slice: frazy tytułów bank/przelew/faktura (2026-09-29)
+
+- Decyzje Rafaela: frazy w `DocumentTypeClassifier` z wagami istniejących
+  odpowiedników (wyciąg PL/ES/PT 5,0; potwierdzenie przelewu w 7 językach
+  4,0, tylko pełna fraza, nigdy samo `przelew`/`virement`; numer faktury
+  DE/FR/ES/IT/PT/NL 3,0 jak `invoice no`), a potem te same frazy bankowe w
+  `BANK_ANCHORS` (`DocumentTypeEvidencePolicy`).
+- Pomiar przed zmianą pominął dwie bramki za pewnością ogólną: paczkę
+  dowodów (`DocumentTypeEvidencePolicy`) i siłę sugestii
+  (`FinalDocumentTypeResolver`: brak paczki → LOW → brak typu i folderu).
+  Sama zmiana klasyfikatora dała tylko 6 folderów faktur z tekstu PDF.
+- Smoke A065 `20260929-205435` wobec `20260929-165056` (480, wycieki 0):
+  nowy folder pełny OCR 297 → 401, pre-save 288 → 384, precyzja folderów
+  100 %; pre-save poprawne nazwy 344 → 358 (0 nowych błędnych); nazwy pełnej
+  ścieżki bez zmian. Korpus strojenia nazw: 6 faktur z samym numerem
+  pominięte → poprawne; kontrakt bez zmian.
+- Pozostaje (osobno): faktury rastrowe DE/ES/FR/IT/PT/NL — paczka faktury
+  wymaga drugiej grupy, a czytnik encji nie widzi kwoty w `Total a pagar`,
+  `Montant à payer`, `Gesamtbetrag` itd. (tekst PDF przechodzi przez
+  przypadkowy segment `TABLE_LIKE`); PL `issuer_address_above_title` i
+  `title_inside_recipient` (pewność 0,67, tytuł poniżej górnej ćwiartki);
+  decyzja podatkowa.
 
 ## Decyzje
 
