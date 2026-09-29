@@ -30,7 +30,10 @@ import kotlin.math.min
  * only one, since the platform reports no line positions for a PDF's own text layer.
  *
  * Letter-spaced words (`D E C Y Z J A`) are closed up in the candidate text only; the OCR text
- * itself is not changed.
+ * itself is not changed. The engine often closes such a word only in part (`DECIS ION`,
+ * `PROV VEDIMENTO`, `DECIS Ã O`); in a capital line those pieces close up too, but only when the
+ * word they make is a title-family word and no piece is one on its own (slice D, policy A: the
+ * word confirms the join).
  */
 internal object TitleBlockReconstructor {
 
@@ -66,10 +69,39 @@ internal object TitleBlockReconstructor {
 
     /** The candidate text of [parts], with letter-spaced words closed up. */
     fun display(parts: List<OcrTextLine>): String =
-        NamingTextKeys.display(parts.joinToString(" ") { closeLetterSpacing(it.raw) })
+        NamingTextKeys.display(parts.joinToString(" ") { closeUp(it.raw) })
+
+    /** [value] with letter-spaced words and split title-family words closed up. */
+    fun closeUp(value: String): String = closeSplitFamilyWord(closeLetterSpacing(value))
 
     fun closeLetterSpacing(value: String): String =
         LETTER_SPACED_WORD.replace(value) { match -> match.value.replace(" ", "") }
+
+    /**
+     * Closes up, in a capital line, a run of two to [MAX_SPLIT_PIECES] letter-only pieces that
+     * together make a title-family word none of them is alone (`DECIS ION` -> `DECISION`). A
+     * piece with a digit (`PROV VEDIMENT0`) never joins, and neither do two words that are each
+     * already a family word or a plain word pair that makes none.
+     */
+    fun closeSplitFamilyWord(value: String): String {
+        if (!isCapitalLine(value)) return value
+        val pieces = value.split(' ')
+        val closed = mutableListOf<String>()
+        var index = 0
+        while (index < pieces.size) {
+            val run = (2..MAX_SPLIT_PIECES).firstNotNullOfOrNull { size ->
+                pieces.subList(index, min(index + size, pieces.size)).takeIf { it.size == size && makesFamilyWord(it) }
+            }
+            closed += run?.joinToString("") ?: pieces[index]
+            index += run?.size ?: 1
+        }
+        return closed.joinToString(" ")
+    }
+
+    private fun makesFamilyWord(pieces: List<String>): Boolean =
+        pieces.all { piece -> piece.isNotEmpty() && piece.all(Char::isLetter) } &&
+            pieces.none(DocumentTitleVocabulary::hasFamilyWord) &&
+            DocumentTitleVocabulary.hasFamilyWord(pieces.joinToString(""))
 
     /**
      * Whether [lower] continues the capital title line [upper]: it is its subject line
@@ -89,11 +121,11 @@ internal object TitleBlockReconstructor {
         line: OcrTextLine
     ): Boolean = line.raw.none { it.isDigit() || it == ':' } &&
         stacksAbove(upper, lower) &&
-        DocumentTitleComplements.completes(closeLetterSpacing(title.raw), line.raw) &&
+        DocumentTitleComplements.completes(closeUp(title.raw), line.raw) &&
         PersonNameShape.strength(line.raw) == PersonNameShape.Strength.NONE
 
     private fun isTitleHead(line: OcrTextLine): Boolean =
-        DocumentTitleVocabulary.hasFamilyWord(closeLetterSpacing(line.raw))
+        DocumentTitleVocabulary.hasFamilyWord(closeUp(line.raw))
 
     /**
      * Whether [lower] is the subject line printed under the capital title line [upper]: it opens
@@ -157,19 +189,26 @@ internal object TitleBlockReconstructor {
     )
 
     const val MAX_BLOCK_LINES = 3
+
+    /** A split title word arrives in at most this many pieces (`DECIS Ã O`, A065 smoke). */
+    private const val MAX_SPLIT_PIECES = 3
     private const val MIN_LETTERS = 2
     private const val CAPITAL_SHARE = 0.8f
 
-    /** Line heights of one title differ at most this much (a rotated scan inflates long lines). */
-    private const val MIN_HEIGHT_RATIO = 0.6f
+    /**
+     * Line heights of one title differ at most this much (a rotated scan inflates long lines).
+     * Measured on all 480 smoke cases (A065, 2026-09-29): word-confirmed title pairs 0.514-1.0; an
+     * accent over a capital (`RESOLUCIÓN`) or a split word raises the title line's box.
+     */
+    const val MIN_HEIGHT_RATIO = 0.5f
 
     /**
-     * The lower line starts at most this many heights of the lower box below the upper one.
-     * Measured on the S4.0 smoke (A065): title blocks 0.2-1.18 (a capital line without descenders
-     * has a low box), a large slogan over a product name 1.33 on the rotated scan and 2.3 on the
-     * clean one.
+     * The lower line starts at most this many heights of the smaller box below the upper one.
+     * Measured on all 480 smoke cases (A065, 2026-09-29): word-confirmed title pairs up to 1.357,
+     * pre-save included (its crop is read at a lower resolution). Geometry does not separate a
+     * slogan from a product name (pre-save of the rotated brand scan: from 1.19); the words do.
      */
-    private const val MAX_GAP = 1.25f
+    const val MAX_GAP = 1.4f
     private const val MAX_OVERLAP = 0.25f
 
     /** Shared centre or left edge, as a fraction of the page width. */

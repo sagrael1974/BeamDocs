@@ -1750,6 +1750,94 @@ Supersedes.
   `renderedSuppressed` z wystawcą-słowem rodziny; E to kandydat tytułu z
   etykiety pola. A i G to granica odczytu — tabela zamknięta ich nie naprawi.
 
+### Slice D: słowo rodziny rozbite spacją (2026-09-29)
+
+- Decyzja Rafaela: w wierszu wersalikami 2–3 kawałki złożone wyłącznie z
+  liter sklejają się tylko wtedy, gdy razem dają słowo rodziny tytułu, a żaden
+  kawałek nie jest nim sam (`DECIS ION`, `PROV VEDIMENTO`, `DECIS Ã O`).
+  Słowo potwierdza sklejenie (polityka A); kawałek z cyfrą (`PROV VEDIMENT0`)
+  i tekst mieszaną wielkością liter zostają bez zmian. Jedno miejsce:
+  `TitleBlockReconstructor.closeUp`, tylko tekst kandydata. Testy:
+  `SplitFamilyWordTest` (linie z sondy, nazwiska nad i pod tytułem, formy
+  osób z `HeaderPersonNames`).
+- Poza zakresem: `Bedienungs anleitung` (wielkość mieszana) oraz progi
+  geometrii C/F.
+- Smoke A065 `20260929-152444` wobec `20260928-203911` (480 przypadków;
+  zmieniły się tylko wiersze `spaced_caps_decision`, wycieki 0 w obu
+  ścieżkach): pełny OCR poprawne 361 → 365 (FR czysty i niski kontrast,
+  IT czysty i rozmyty); pre-save poprawne 329 → 332 (IT niski kontrast,
+  PT tekst PDF i niski kontrast), pre-save błędne 11 → 12.
+- Pozostałe chybienia D i ich przyczyna: EN niski kontrast — stosunek
+  wysokości 0,576 (F), więc tytuł i linia przedmiotu konkurują; pełny OCR
+  pokazuje teraz wystawcę zamiast linii przedmiotu, pre-save nic zamiast
+  błędnej nazwy. IT czysty (pre-save) i PT czysty (obie ścieżki) — samo słowo
+  rodziny bez kwalifikatora (`PROVVEDIMENTO`, `DECISÃO`; w pełnym OCR PT
+  odczyt `DECISẤO`, przyczyna A), bo linia przedmiotu nie dołącza (F:
+  stosunek wysokości 0,54–0,59); smoke liczy to jako błędny tytuł, tak samo jak niesklejone
+  słowo w tej sytuacji. Te przypadki zamyka dopiero decyzja o progach C/F.
+
+### Pomiar progów C/F (2026-09-29, bez zmian kodu produkcyjnego)
+
+- Dane: sonda na wszystkich 480 przypadkach smoke (A065, cztery partie po
+  dwa języki, `qa-ocr-image/probe-20260929-all`, po slice D), obie ścieżki.
+  Stosunek wysokości i odstęp z linii `P` sondy (liczone na urządzeniu z
+  pełnej precyzji; ramki zaokrąglone do trzech miejsc potrafią przekłamać
+  wynik przy progu). Wzięte są tylko pary, które geometria może w ogóle
+  nominować: sąsiednie, obie wersalikami, dolna bez cyfry i dwukropka,
+  zachodzące na siebie w poziomie, wspólny środek albo lewa krawędź
+  (tolerancja 0,03) — 358 par.
+- Werdykt słów dla każdej pary: produkcyjne `TitleBlockReconstructor.block`
+  i `isSubjectLine` na tych samych tekstach przy idealnej geometrii
+  (tymczasowy test JVM, nie w repozytorium). Słowa potwierdzają 140 par
+  (62 pełny OCR, 78 pre-save), wszystkie z dwóch szablonów z tytułem na
+  dwóch liniach (`spaced_caps_decision`, `two_column_title`) i wszystkie są
+  prawdziwym tytułem. Słowa odrzucają 218 par (okładka instrukcji, marka bez
+  tytułu, dwie pary z błędem odczytu).
+- Pary potwierdzone słowami: stosunek wysokości 0,514–1,0, odstęp
+  −0,06–1,357. Dziś 20 z nich odpada na progu: odstęp 1,26–1,36 (EN, NL,
+  IT, ES — pre-save także przy tekście PDF, więc to nie tylko raster) albo
+  stosunek 0,51–0,59 (ES `RESOLUCIÓN`, EN/IT/PT rozbite słowo po slice D).
+- Warianty (pary potwierdzone słowami w progu / pary odrzucone przez słowa,
+  które geometria nominuje):
+
+  | Progi | Potwierdzone | Odrzucone nominowane |
+  |---|---|---|
+  | stosunek ≥ 0,6, odstęp ≤ 1,25 (dziś) | 120/140 | 94/218 |
+  | ≥ 0,5, ≤ 1,25 | 129/140 | 94/218 |
+  | ≥ 0,6, ≤ 1,4 | 130/140 | 162/218 |
+  | ≥ 0,5, ≤ 1,4 | 140/140 | 162/218 |
+
+- Geometria już dziś nie oddziela sloganu od nazwy produktu: w pre-save
+  obróconego skanu marki (`HECHO PARA TU CASA` / `ARVO TOUCH`) odstęp
+  schodzi do 1,19, a parę odrzucają wyłącznie słowa. Komentarz przy
+  `MAX_GAP` (slogan 1,33) opisuje pełny OCR z S4.0, nie pre-save.
+- Granica pomiaru: w syntetycznym korpusie nie ma pary, którą słowa
+  potwierdzają, a która nie jest tytułem, więc korpus nie zmierzy fałszywego
+  sklejenia. Ochroną pozostają reguły słów (słowo rodziny, zamknięta fraza
+  przedmiotu albo dopełnienie, brak kształtu osoby) i testy negatywne na
+  nazwiska; margines nowych progów jest wąski (0,514 wobec 0,5; 1,357
+  wobec 1,4).
+- Osobna przyczyna (nie C/F): `DÉCISION` / `RELATIVE À LA TAXE FONCIÈRE` i
+  `BESCHIKKING` / `OVER DE …` nie sklejają się w pełny tytuł, bo linia
+  przedmiotu ma kształt osoby (partykuła `LA`, `DE`); forma krótka i tak
+  powstaje z `isSubjectLine`.
+
+### Slice C/F: progi bloku tytułu (2026-09-29)
+
+- Decyzja Rafaela: `MIN_HEIGHT_RATIO` 0,6 → 0,5, `MAX_GAP` 1,25 → 1,4
+  (`TitleBlockReconstructor`); reguły słów bez zmian. Testy:
+  `TitleBlockGeometryEdgeTest` — zmierzone pary tuż przy nowych progach,
+  pary poza progami rozdzielone, nazwiska z `HeaderPersonNames` nad i pod
+  czterema tytułami tuż wewnątrz obu progów, slogan nad nazwą produktu przy
+  odstępie 1,39.
+- Smoke A065 `20260929-165056` wobec `20260929-152444` (po slice D; 480
+  przypadków, zmieniły się tylko wiersze `spaced_caps_decision`, każda
+  zmiana na poprawną, wycieki 0 w obu ścieżkach): pełny OCR poprawne
+  365 → 373, pre-save poprawne 332 → 344, pre-save błędne 12 → 3.
+- Pozostaje: pełny OCR PDF z warstwą tekstu (`native_text`) w EN, ES, IT,
+  NL — linie bez pól, więc blok z układu nie powstaje (świadomie, S4.1);
+  pre-save tych samych plików rasteryzuje i jest już poprawny.
+
 ## Decyzje
 
 1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**
