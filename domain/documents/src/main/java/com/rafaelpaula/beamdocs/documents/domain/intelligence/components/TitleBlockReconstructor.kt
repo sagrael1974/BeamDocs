@@ -195,16 +195,20 @@ internal object TitleBlockReconstructor {
     private const val MIN_LETTERS = 2
     private const val CAPITAL_SHARE = 0.8f
 
-    /** Line heights of one title differ at most this much (a rotated scan inflates long lines). */
-    private const val MIN_HEIGHT_RATIO = 0.6f
+    /**
+     * Line heights of one title differ at most this much (a rotated scan inflates long lines).
+     * Measured on all 480 smoke cases (A065, 2026-09-29): word-confirmed title pairs 0.514-1.0; an
+     * accent over a capital (`RESOLUCIÓN`) or a split word raises the title line's box.
+     */
+    const val MIN_HEIGHT_RATIO = 0.5f
 
     /**
-     * The lower line starts at most this many heights of the lower box below the upper one.
-     * Measured on the S4.0 smoke (A065): title blocks 0.2-1.18 (a capital line without descenders
-     * has a low box), a large slogan over a product name 1.33 on the rotated scan and 2.3 on the
-     * clean one.
+     * The lower line starts at most this many heights of the smaller box below the upper one.
+     * Measured on all 480 smoke cases (A065, 2026-09-29): word-confirmed title pairs up to 1.357,
+     * pre-save included (its crop is read at a lower resolution). Geometry does not separate a
+     * slogan from a product name (pre-save of the rotated brand scan: from 1.19); the words do.
      */
-    private const val MAX_GAP = 1.25f
+    const val MAX_GAP = 1.4f
     private const val MAX_OVERLAP = 0.25f
 
     /** Shared centre or left edge, as a fraction of the page width. */

@@ -82,7 +82,8 @@ class TitleBlockReconstructorTest {
         val product = line("ARVO TOUCH", 1, box(0.388f, 0.281f, 0.607f, 0.299f))
 
         assertFalse(TitleBlockReconstructor.joinsByLayout(slogan, product))
-        // The rotated scan inflates the long slogan's box, which shrinks the gap in line heights.
+        // The rotated scan inflates the long slogan's box, which shrinks the gap in line heights
+        // under MAX_GAP (1.38); only the words keep the product name apart (C/F, 2026-09-29).
         assertFalse(
             TitleBlockReconstructor.joinsByLayout(
                 line("MADE FOR HOME", 0, box(0.345f, 0.207f, 0.688f, 0.241f)),

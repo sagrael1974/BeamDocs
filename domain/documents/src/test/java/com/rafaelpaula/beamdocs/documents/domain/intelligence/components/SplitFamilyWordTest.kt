@@ -78,10 +78,10 @@ class SplitFamilyWordTest {
     }
 
     @Test
-    fun `a split title too tall for its subject line no longer shows the subject line`() {
+    fun `a split title with a tall box never shows the subject line alone`() {
         // image_en_spaced_caps_decision_raster_low_contrast: on A065 the two lines' height ratio is
-        // 0.576, under the block's 0.6, so they stay apart (cause F). Before slice D the subject
-        // line was the only family candidate and became the name; now the two compete.
+        // 0.576. Before slice D the subject line was the only family candidate and became the name;
+        // since C/F (ratio from 0.5) the two lines are one title block.
         val lines = page(
             "MAYOR OF THE CITY OF KORVANO" to box(0.096f, 0.090f, 0.408f, 0.101f),
             "Case ref: FN.3120.4471.2026" to box(0.103f, 0.110f, 0.316f, 0.122f),
@@ -94,7 +94,7 @@ class SplitFamilyWordTest {
 
         val shown = header.shownName(lines)
 
-        assertEquals(null, shown?.takeIf { key(it).contains("assessment") })
+        assertEquals(null, shown?.takeIf { key(it).contains("assessment") && !key(it).contains("decision") })
     }
 
     /**

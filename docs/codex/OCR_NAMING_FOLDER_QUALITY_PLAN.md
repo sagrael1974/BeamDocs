@@ -1822,6 +1822,22 @@ Supersedes.
   przedmiotu ma kształt osoby (partykuła `LA`, `DE`); forma krótka i tak
   powstaje z `isSubjectLine`.
 
+### Slice C/F: progi bloku tytułu (2026-09-29)
+
+- Decyzja Rafaela: `MIN_HEIGHT_RATIO` 0,6 → 0,5, `MAX_GAP` 1,25 → 1,4
+  (`TitleBlockReconstructor`); reguły słów bez zmian. Testy:
+  `TitleBlockGeometryEdgeTest` — zmierzone pary tuż przy nowych progach,
+  pary poza progami rozdzielone, nazwiska z `HeaderPersonNames` nad i pod
+  czterema tytułami tuż wewnątrz obu progów, slogan nad nazwą produktu przy
+  odstępie 1,39.
+- Smoke A065 `20260929-165056` wobec `20260929-152444` (po slice D; 480
+  przypadków, zmieniły się tylko wiersze `spaced_caps_decision`, każda
+  zmiana na poprawną, wycieki 0 w obu ścieżkach): pełny OCR poprawne
+  365 → 373, pre-save poprawne 332 → 344, pre-save błędne 12 → 3.
+- Pozostaje: pełny OCR PDF z warstwą tekstu (`native_text`) w EN, ES, IT,
+  NL — linie bez pól, więc blok z układu nie powstaje (świadomie, S4.1);
+  pre-save tych samych plików rasteryzuje i jest już poprawny.
+
 ## Decyzje
 
 1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**
