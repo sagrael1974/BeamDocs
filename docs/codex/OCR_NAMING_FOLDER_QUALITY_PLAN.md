@@ -1820,7 +1820,8 @@ Supersedes.
 - Osobna przyczyna (nie C/F): `DÉCISION` / `RELATIVE À LA TAXE FONCIÈRE` i
   `BESCHIKKING` / `OVER DE …` nie sklejają się w pełny tytuł, bo linia
   przedmiotu ma kształt osoby (partykuła `LA`, `DE`); forma krótka i tak
-  powstaje z `isSubjectLine`.
+  powstaje z `isSubjectLine`. Porzucone, zob. §Linia przedmiotu z kształtem
+  osoby.
 
 ### Slice C/F: progi bloku tytułu (2026-09-29)
 
@@ -1837,6 +1838,25 @@ Supersedes.
 - Pozostaje: pełny OCR PDF z warstwą tekstu (`native_text`) w EN, ES, IT,
   NL — linie bez pól, więc blok z układu nie powstaje (świadomie, S4.1);
   pre-save tych samych plików rasteryzuje i jest już poprawny.
+
+### Linia przedmiotu z kształtem osoby: porzucone (2026-09-29)
+
+- Decyzja Rafaela: nie luzujemy odmowy kształtu osoby dla linii przedmiotu
+  (`RELATIVE À LA TAXE FONCIÈRE`, `OVER DE ONROERENDEZAAKBELASTING`).
+- Przyczyna nie leży w partykule: `PersonNameShape` pomija słowa ≤ 2 znaków,
+  więc zostają 2–3 słowa wersalikami, czyli słaby kształt osoby. Wyjątku
+  „linia otwiera się frazą przedmiotu” nie da się zawęzić bezpiecznie, bo
+  nazwiska też zaczynają się od fraz z listy (`ZUR MÜHLEN`, `O BRIEN`).
+- Pomiar (sonda A065 PL/DE/FR/NL, smoke `20260929-165056`, rodzina
+  `spaced_caps_decision`, 40 przypadków): poprawka nie zmieniłaby żadnej
+  pokazanej nazwy. FR/NL raster już dają krótką formę przez
+  `isSubjectLine`; oba `native_text` nie mają pól linii; FR rozmyty
+  pre-save to błąd odczytu (`ÀLA`); NL obrócony pełny OCR to rozbite słowo
+  (`ONROERENDEZAAKBELASTIN G`).
+- Realna strata tej rodziny to folder: `tax` brakuje w 40/40 (PL typ
+  `OTHER`; DE/FR/NL typ `TAX`, ale pewność ogólna 0,46 bez mocnej
+  propozycji). Poza nią: `context_title_above_iban` 35/40 i
+  `contract_invoice` 30/40 bez folderu.
 
 ## Decyzje
 
