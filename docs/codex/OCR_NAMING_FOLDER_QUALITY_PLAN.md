@@ -1750,6 +1750,32 @@ Supersedes.
   `renderedSuppressed` z wystawcą-słowem rodziny; E to kandydat tytułu z
   etykiety pola. A i G to granica odczytu — tabela zamknięta ich nie naprawi.
 
+### Slice D: słowo rodziny rozbite spacją (2026-09-29)
+
+- Decyzja Rafaela: w wierszu wersalikami 2–3 kawałki złożone wyłącznie z
+  liter sklejają się tylko wtedy, gdy razem dają słowo rodziny tytułu, a żaden
+  kawałek nie jest nim sam (`DECIS ION`, `PROV VEDIMENTO`, `DECIS Ã O`).
+  Słowo potwierdza sklejenie (polityka A); kawałek z cyfrą (`PROV VEDIMENT0`)
+  i tekst mieszaną wielkością liter zostają bez zmian. Jedno miejsce:
+  `TitleBlockReconstructor.closeUp`, tylko tekst kandydata. Testy:
+  `SplitFamilyWordTest` (linie z sondy, nazwiska nad i pod tytułem, formy
+  osób z `HeaderPersonNames`).
+- Poza zakresem: `Bedienungs anleitung` (wielkość mieszana) oraz progi
+  geometrii C/F.
+- Smoke A065 `20260929-152444` wobec `20260928-203911` (480 przypadków;
+  zmieniły się tylko wiersze `spaced_caps_decision`, wycieki 0 w obu
+  ścieżkach): pełny OCR poprawne 361 → 365 (FR czysty i niski kontrast,
+  IT czysty i rozmyty); pre-save poprawne 329 → 332 (IT niski kontrast,
+  PT tekst PDF i niski kontrast), pre-save błędne 11 → 12.
+- Pozostałe chybienia D i ich przyczyna: EN niski kontrast — stosunek
+  wysokości 0,576 (F), więc tytuł i linia przedmiotu konkurują; pełny OCR
+  pokazuje teraz wystawcę zamiast linii przedmiotu, pre-save nic zamiast
+  błędnej nazwy. IT czysty (pre-save) i PT czysty (obie ścieżki) — samo słowo
+  rodziny bez kwalifikatora (`PROVVEDIMENTO`, `DECISÃO`; w pełnym OCR PT
+  odczyt `DECISẤO`, przyczyna A), bo linia przedmiotu nie dołącza (F:
+  stosunek wysokości 0,54–0,59); smoke liczy to jako błędny tytuł, tak samo jak niesklejone
+  słowo w tej sytuacji. Te przypadki zamyka dopiero decyzja o progach C/F.
+
 ## Decyzje
 
 1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**

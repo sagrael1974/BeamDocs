@@ -30,7 +30,10 @@ import kotlin.math.min
  * only one, since the platform reports no line positions for a PDF's own text layer.
  *
  * Letter-spaced words (`D E C Y Z J A`) are closed up in the candidate text only; the OCR text
- * itself is not changed.
+ * itself is not changed. The engine often closes such a word only in part (`DECIS ION`,
+ * `PROV VEDIMENTO`, `DECIS Ã O`); in a capital line those pieces close up too, but only when the
+ * word they make is a title-family word and no piece is one on its own (slice D, policy A: the
+ * word confirms the join).
  */
 internal object TitleBlockReconstructor {
 
@@ -66,10 +69,39 @@ internal object TitleBlockReconstructor {
 
     /** The candidate text of [parts], with letter-spaced words closed up. */
     fun display(parts: List<OcrTextLine>): String =
-        NamingTextKeys.display(parts.joinToString(" ") { closeLetterSpacing(it.raw) })
+        NamingTextKeys.display(parts.joinToString(" ") { closeUp(it.raw) })
+
+    /** [value] with letter-spaced words and split title-family words closed up. */
+    fun closeUp(value: String): String = closeSplitFamilyWord(closeLetterSpacing(value))
 
     fun closeLetterSpacing(value: String): String =
         LETTER_SPACED_WORD.replace(value) { match -> match.value.replace(" ", "") }
+
+    /**
+     * Closes up, in a capital line, a run of two to [MAX_SPLIT_PIECES] letter-only pieces that
+     * together make a title-family word none of them is alone (`DECIS ION` -> `DECISION`). A
+     * piece with a digit (`PROV VEDIMENT0`) never joins, and neither do two words that are each
+     * already a family word or a plain word pair that makes none.
+     */
+    fun closeSplitFamilyWord(value: String): String {
+        if (!isCapitalLine(value)) return value
+        val pieces = value.split(' ')
+        val closed = mutableListOf<String>()
+        var index = 0
+        while (index < pieces.size) {
+            val run = (2..MAX_SPLIT_PIECES).firstNotNullOfOrNull { size ->
+                pieces.subList(index, min(index + size, pieces.size)).takeIf { it.size == size && makesFamilyWord(it) }
+            }
+            closed += run?.joinToString("") ?: pieces[index]
+            index += run?.size ?: 1
+        }
+        return closed.joinToString(" ")
+    }
+
+    private fun makesFamilyWord(pieces: List<String>): Boolean =
+        pieces.all { piece -> piece.isNotEmpty() && piece.all(Char::isLetter) } &&
+            pieces.none(DocumentTitleVocabulary::hasFamilyWord) &&
+            DocumentTitleVocabulary.hasFamilyWord(pieces.joinToString(""))
 
     /**
      * Whether [lower] continues the capital title line [upper]: it is its subject line
@@ -89,11 +121,11 @@ internal object TitleBlockReconstructor {
         line: OcrTextLine
     ): Boolean = line.raw.none { it.isDigit() || it == ':' } &&
         stacksAbove(upper, lower) &&
-        DocumentTitleComplements.completes(closeLetterSpacing(title.raw), line.raw) &&
+        DocumentTitleComplements.completes(closeUp(title.raw), line.raw) &&
         PersonNameShape.strength(line.raw) == PersonNameShape.Strength.NONE
 
     private fun isTitleHead(line: OcrTextLine): Boolean =
-        DocumentTitleVocabulary.hasFamilyWord(closeLetterSpacing(line.raw))
+        DocumentTitleVocabulary.hasFamilyWord(closeUp(line.raw))
 
     /**
      * Whether [lower] is the subject line printed under the capital title line [upper]: it opens
@@ -157,6 +189,9 @@ internal object TitleBlockReconstructor {
     )
 
     const val MAX_BLOCK_LINES = 3
+
+    /** A split title word arrives in at most this many pieces (`DECIS Ã O`, A065 smoke). */
+    private const val MAX_SPLIT_PIECES = 3
     private const val MIN_LETTERS = 2
     private const val CAPITAL_SHARE = 0.8f
 
