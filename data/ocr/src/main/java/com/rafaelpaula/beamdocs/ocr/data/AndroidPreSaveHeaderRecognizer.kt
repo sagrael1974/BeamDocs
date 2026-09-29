@@ -1,20 +1,13 @@
 package com.rafaelpaula.beamdocs.ocr.data
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Matrix
-import android.graphics.Rect
-import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
-import com.rafaelpaula.beamdocs.core.file.usePage
-import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -28,7 +21,6 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionRes
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
@@ -94,30 +86,9 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
     ): PreSaveHeaderRecognitionResult = withContext(Dispatchers.IO) {
         val startedAt = System.currentTimeMillis()
         runCatching {
-            ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                PdfRenderer(pfd).usePdfRenderer { renderer ->
-                    if (renderer.pageCount <= 0) return@withContext noSignal(startedAt, "empty")
-                    coroutineContext.ensureActive()
-                    renderer.openPage(0).usePage { page ->
-                        val spec = PreSaveHeaderRenderPolicy.calculate(page.width, page.height)
-                        val bitmap = renderHeader(page, spec)
-                        try {
-                            coroutineContext.ensureActive()
-                            val text = recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
-                            val extraction = PreSaveHeaderPageFrame.extraction(
-                                text = text.text,
-                                cropBlocks = MlKitTextBlockMapper.toExtractedBlocks(text, PreSaveHeaderPageFrame.PAGE_INDEX),
-                                spec = spec,
-                                pageWidth = page.width,
-                                pageHeight = page.height
-                            )
-                            return@withContext analyzeHeaderText(extraction, createdAtMillis, startedAt)
-                        } finally {
-                            bitmap.recycle()
-                        }
-                    }
-                }
-            }
+            val extraction = PreSaveHeaderPageReader.read(pdfFile, recognizer)
+                ?: return@withContext noSignal(startedAt, "empty")
+            analyzeHeaderText(extraction, createdAtMillis, startedAt)
         }.getOrElse { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
             privacyLogger.warn(
@@ -126,21 +97,6 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
             )
             PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
         }
-    }
-
-    private fun renderHeader(
-        page: PdfRenderer.Page,
-        spec: PreSaveHeaderRenderPolicy.RenderSpec
-    ): Bitmap {
-        val bitmap = Bitmap.createBitmap(spec.width, spec.height, Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).drawColor(Color.WHITE)
-        val matrix = Matrix().apply {
-            postScale(spec.scale, spec.scale)
-            postTranslate(-spec.sourceClip.left * spec.scale, -spec.sourceClip.top * spec.scale)
-        }
-        val destination = Rect(0, 0, spec.width, spec.height)
-        page.render(bitmap, destination, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-        return bitmap
     }
 
     private suspend fun analyzeHeaderText(
