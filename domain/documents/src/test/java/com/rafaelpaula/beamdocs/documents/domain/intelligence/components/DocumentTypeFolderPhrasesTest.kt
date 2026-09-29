@@ -1,7 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentTypeEvidencePolicy
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentUnderstandingEngine
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +20,12 @@ class DocumentTypeFolderPhrasesTest {
 
     private val cleaner = TextCleaner()
     private val classifier = DocumentTypeClassifier()
+    private val entityReader = OcrTextEntityReader.default()
+    private val candidateExtractor = DocumentCandidateExtractor(classifier, DocumentEntityExtractor())
+    private val understandingEngine = DocumentUnderstandingEngine(
+        ConfidenceScorer(),
+        DocumentNameGenerator(PrivacySafetyEvaluator(), SmartNamingShadowStatsRecorder())
+    )
 
     @Test
     fun `bank statement titles in Polish, Spanish and Portuguese are detected`() {
@@ -42,6 +53,28 @@ class DocumentTypeFolderPhrasesTest {
      * German `rechnung` weighs 2, not 3, so the title phrase alone stays at 0.63; a German invoice
      * reaches detection with one more `Rechnung...` line, here the recipient label of the smoke template.
      */
+    /**
+     * The phrases are bank anchors too: without them the evidence pack failed, the strength fell to
+     * LOW and no type or folder was offered, however high the confidence.
+     */
+    @Test
+    fun `bank statement and transfer titles offer the bank type with folder confidence`() {
+        listOf(
+            "Wyciąg z rachunku", "Extracto de cuenta", "Extrato de conta",
+            "Transfer confirmation", "Potwierdzenie przelewu", "Justificante de transferencia",
+            "Confirmation de virement", "Conferma di bonifico", "Comprovativo de transferência",
+            "Bevestiging overboeking"
+        ).forEach { title ->
+            val text = cleaner.cleanToDocumentText("Corvane Bank\n$title\nIBAN: ES00 0000 0000 0000 0000 0000\n2026-03-14")
+            val candidates = candidateExtractor.extract(text, entityReader.read(text).entities)
+            val analysis = understandingEngine.understand(candidateSet = candidates, nameLanguage = "en").analysis
+            assertTrue("pack for $title", DocumentTypeEvidencePolicy.hasMinimumEvidencePack(candidates.selected))
+            assertTrue("$title strength ${analysis.recognitionStrength}", analysis.recognitionStrength != SuggestionStrength.LOW)
+            assertEquals(title, "bank", analysis.recognitionSuggestedType?.categoryKey)
+            assertTrue("$title overall ${analysis.confidence.overall}", RecognitionThresholds.isDetected(analysis.confidence.overall))
+        }
+    }
+
     @Test
     fun `numbered invoice titles outside English and Polish are detected`() {
         listOf(

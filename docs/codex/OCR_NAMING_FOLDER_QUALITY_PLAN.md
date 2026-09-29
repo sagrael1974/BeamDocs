@@ -1886,6 +1886,29 @@ Supersedes.
 - Zakres: słownik klasyfikatora i progi folderów to reguły Smart
   Organization (obszar chroniony); zmiana tylko po zatwierdzeniu Rafaela.
 
+### Slice: frazy tytułów bank/przelew/faktura (2026-09-29)
+
+- Decyzje Rafaela: frazy w `DocumentTypeClassifier` z wagami istniejących
+  odpowiedników (wyciąg PL/ES/PT 5,0; potwierdzenie przelewu w 7 językach
+  4,0, tylko pełna fraza, nigdy samo `przelew`/`virement`; numer faktury
+  DE/FR/ES/IT/PT/NL 3,0 jak `invoice no`), a potem te same frazy bankowe w
+  `BANK_ANCHORS` (`DocumentTypeEvidencePolicy`).
+- Pomiar przed zmianą pominął dwie bramki za pewnością ogólną: paczkę
+  dowodów (`DocumentTypeEvidencePolicy`) i siłę sugestii
+  (`FinalDocumentTypeResolver`: brak paczki → LOW → brak typu i folderu).
+  Sama zmiana klasyfikatora dała tylko 6 folderów faktur z tekstu PDF.
+- Smoke A065 `20260929-205435` wobec `20260929-165056` (480, wycieki 0):
+  nowy folder pełny OCR 297 → 401, pre-save 288 → 384, precyzja folderów
+  100 %; pre-save poprawne nazwy 344 → 358 (0 nowych błędnych); nazwy pełnej
+  ścieżki bez zmian. Korpus strojenia nazw: 6 faktur z samym numerem
+  pominięte → poprawne; kontrakt bez zmian.
+- Pozostaje (osobno): faktury rastrowe DE/ES/FR/IT/PT/NL — paczka faktury
+  wymaga drugiej grupy, a czytnik encji nie widzi kwoty w `Total a pagar`,
+  `Montant à payer`, `Gesamtbetrag` itd. (tekst PDF przechodzi przez
+  przypadkowy segment `TABLE_LIKE`); PL `issuer_address_above_title` i
+  `title_inside_recipient` (pewność 0,67, tytuł poniżej górnej ćwiartki);
+  decyzja podatkowa.
+
 ## Decyzje
 
 1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**

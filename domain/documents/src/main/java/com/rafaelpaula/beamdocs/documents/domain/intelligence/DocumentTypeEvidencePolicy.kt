@@ -181,7 +181,17 @@ object DocumentTypeEvidencePolicy {
         "extracto bancario",
         "estratto conto",
         "extrato bancario",
-        "rekeningafschrift"
+        "rekeningafschrift",
+        "wyciag z rachunku",
+        "extracto de cuenta",
+        "extrato de conta",
+        "transfer confirmation",
+        "potwierdzenie przelewu",
+        "justificante de transferencia",
+        "confirmation de virement",
+        "conferma di bonifico",
+        "comprovativo de transferencia",
+        "bevestiging overboeking"
     )
 
     private val INSURANCE_ANCHORS = setOf(
