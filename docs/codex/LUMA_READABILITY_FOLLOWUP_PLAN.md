@@ -294,7 +294,7 @@ Weryfikacja:
   pozostaje w kolejnych slice'ach, a nie weryfikacji samych skrótów.
 - Na koniec slice 1 slice'y 2-5 oczekiwały.
 
-### Slice 2 — kod ukończony 2026-09-30, QA urządzeniowe oczekuje
+### Slice 2 — kod ukończony 2026-09-30, QA wizualne oczekuje
 
 - `HomeReminderSummaryBar`: nazwa i miętowy `BeamCountBadge` są osobnymi
   elementami nagłówka. `FlowRow` przenosi badge do kolejnej linii, gdy brakuje
@@ -309,8 +309,10 @@ Weryfikacja:
   `:feature:document:compileDebugAndroidTestKotlin`, pełny
   `codex_check.ps1 -Mode kotlin` (w tym `ReminderSummaryLineTest`) oraz
   `git diff --check`. Nie dodano zależności ani naruszeń rozmiarów lub warstw.
-- `HomeReminderSummaryBarInstrumentedTest`, wizualna macierz PL/DE/EN,
-  100/150/200%, oba motywy i ręczny odsłuch TalkBack oczekują na uzgodnione
-  okno QA ze wspólnym telefonem. Gate kompiluje test, lecz nie uruchamia go.
-  Do czasu tego sprawdzenia slice 2 nie ma pełnego potwierdzenia wizualnego.
+- PASS na A065: `HomeReminderSummaryBarInstrumentedTest` — 7 testów. APK z
+  commita `aac6fc21` zbudowano i zainstalowano z zachowaniem danych; po testach
+  otwarto aplikację na telefonie. Na Start drzewo UI potwierdza obecność paska
+  przypomnień. Wizualna macierz PL/DE/EN, 100/150/200%, oba motywy i ręczny
+  odsłuch TalkBack nadal oczekują. Do tego czasu slice 2 nie ma pełnego
+  potwierdzenia wizualnego.
 - Slice'y 3-5: oczekują.
