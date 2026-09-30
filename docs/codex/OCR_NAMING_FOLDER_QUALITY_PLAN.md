@@ -200,6 +200,58 @@ konsumentów R1 ustalić przy prześledzeniu zastosowania i zapisu, przed edycj�
   skanów ani zmian rankingu tytułów; zakres R0/R1 pozostaje bez rozszerzenia.
   Commit aplikacyjny objęty potwierdzeniem: `b12933f1`.
 
+### R3.0 — przyczyny na oryginałach (2026-09-30, bez zmian produkcyjnych)
+
+- Sonda prywatna v2 (`OcrImageMissProbeInstrumentedTest`, tylko kod testowy):
+  dla linii nagłówka, zwycięskiej linii i trzech najwyższych linii strony
+  zapisuje pozycję, liczbę słów, flagi (cyfry, dwukropek, mała litera na
+  początku, znak końca zdania), geometrię, rangę wysokości i odstępy; dla
+  nagłówka z numerem także kształt ogona oraz wynik kontrfaktyczny: ta sama
+  analiza po odcięciu ogona z numerem i po przesunięciu nagłówka w limit linii.
+  Żadnej treści; kopie PDF i pakiet testowy usunięte z telefonu po odczycie.
+  A065 / Android 16, te same cztery pliki co w R0.
+- Wyniki, każdy dokument osobno (pełna ścieżka = natywny tekst PDF bez ramek;
+  pre-save = OCR wycinka z ramkami):
+
+  | Dokument | Nagłówek | Blokada | Kontrfakt |
+  |---|---|---|---|
+  | Korekta | pozycja 0 (pełna) / 1 (pre-save); ogon: marker + identyfikator, nic dalej; wysokość 1,21 × mediana, ranga 8 | wyłącznie cyfry w linii (`FIELD_VALUE`) | po odcięciu ogona tytuł dopuszczony w obu ścieżkach, 18 znaków, prywatność HIGH |
+  | Decyzja | pozycja 19 w obu ścieżkach; ogon: sam identyfikator (litery i cyfry, 10 znaków), bez markera; w pre-save najwyższa linia wycinka (1,85 × mediana), 2,5 wysokości odstępu nad nią, `top` 0,382 | cyfry w linii oraz limit 15 linii | pre-save: samo odcięcie ogona nie wystarcza, odcięcie + pozycja w limicie daje tytuł (34 znaki, HIGH). Pełna ścieżka: brak tytułu nawet na pozycji 0 — dodatkowa, nienazwana odmowa w kolejności czytania tekstu natywnego |
+  | Karta | nagłówek wizualny to 2 słowa bez słowa rodziny (nazwa produktu), pozycja 30 (pełna) / 6 (pre-save) | nie jest kandydatem: brak słowa rodziny | — |
+  | Etykieta | brak nagłówka | — | najwyższe linie to kody (do 6 × mediana) |
+
+- Karta, pełna ścieżka: wygrywa linia z pozycji 13 — 3 słowa, zaczyna się małą
+  literą, kończy kropką, poprzednia linia ma 9 słów i nie kończy zdania. To
+  dokończenie zdania; reguła końca zdania przepuszcza je, bo ma najwyżej 3
+  słowa. Pre-save pokazuje wystawcę.
+- Korekta, pełna ścieżka: nazwa `Nabywca` ma podstawę `ISSUER`. To błąd wyboru
+  wystawcy (etykieta odbiorcy jako wystawca), niezależny od tytułu.
+- Wnioski:
+  1. Numer w nagłówku jest przyczyną w 2 z 3 błędnych nazw; w korekcie jedyną.
+  2. Limit 15 linii blokuje decyzję; tam wysokość linii rzeczywiście wyróżnia
+     nagłówek. W korekcie nagłówek nie jest najwyższy, a na etykiecie
+     najwyższe są kody: wysokość może nominować, nie potwierdzać.
+  3. Karta nie dostanie tytułu przy polityce A (nagłówek bez słowa rodziny);
+     poprawny wynik to wystawca. Do naprawy jest dopuszczenie fragmentu zdania.
+  4. Pełna ścieżka na natywnym tekście nie ma ramek: decyzja pozostanie tam
+     przy wystawcy, a jej dodatkowa odmowa jest niezdiagnozowana.
+- Ograniczenia: cztery dokumenty to dowód przyczyn, nie zbiór do strojenia
+  progów. Kontrfakt zmienia wejście w sondzie, nie reguły; nie jest wynikiem
+  po wdrożeniu.
+
+### R3 — podział na slice'y (propozycja, czeka na zgodę Rafaela)
+
+| Slice | Zmiana | Pliki | Nie zmienia |
+|---|---|---|---|
+| R3a — rdzeń nagłówka z numerem | Zamknięty ogon na końcu linii: marker + identyfikator albo sam identyfikator z literami i cyframi. Kandydatem jest rdzeń przed ogonem; rdzeń musi mieć słowo rodziny i przejść wszystkie dotychczasowe odmowy. Rdzeń będący ogólną etykietą (`Faktura`, `Faktura VAT`, `Rechnung`) pozostaje ogólnym nagłówkiem: wygrywa wystawca jak dotąd. Sam rok, data lub liczba bez markera to nadal pole. Numer nie trafia do nazwy | `GenericDocumentHeaderGrammar.kt` (jedna gramatyka identyfikatora), `DocumentTitleCandidateExtractor.kt` + wydzielenie odmów do osobnego typu przed rozbudową, testy | progi 0,75/0,10, prywatność, Detailed, krótkie formy |
+| R3b — odmowy pól i zdań | Dokończenie zdania (mała litera na początku po linii, która nie kończy zdania) nie jest tytułem; etykieta odbiorcy nie jest wystawcą (wspólne `TitleLocalContext.isRecipientLabel` w `IssuerValueGuard`) | odmowy tytułu, `IssuerValueGuard.kt`, testy | kolejność fallbacków, progi wystawcy |
+| R3c — wyróżnienie zamiast limitu linii | Tylko przy ramkach: linia ze słowem rodziny poza 15 liniami, w górnej połowie strony i wyraźnie wyższa od mediany linii strony, jest kandydatem; wysokość względna rozstrzyga remis dwóch dopuszczonych tytułów. Próg z pomiaru wysokości na 480 + 60 przypadkach smoke (strojenie), walidacja na rodzinach holdout i oryginałach. Bez ramek bez zmian | ekstraktor kandydatów, sonda, testy | wycinek 40% (R2), reguły bez geometrii |
+
+Każdy slice: testy negatywne nazwisk i pól przez pełną analizę do pokazanej
+nazwy, `codex_check.ps1 -Mode kotlin`, `ocr_image_qa.ps1` (480 bazowych + 60
+R0 osobno), ponowna sonda prywatna, osobny commit. Wpis `Supersedes` w Project
+Memory dla R3a (cyfra w nagłówku nie odrzuca już rdzenia z własnym tytułem).
+
 ## Stan slice'ów
 
 | Slice | Stan |
