@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -45,6 +46,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 
 /**
@@ -88,7 +90,7 @@ fun BulkActionBar(
         BulkSelectionMoreSheet(state = moreSheet, onDeleteClick = onDeleteClick)
     }
     val textMeasurer = rememberTextMeasurer()
-    val actionLabelStyle = MaterialTheme.typography.labelMedium
+    val actionLabelStyle = bulkActionLabelStyle
     val labels = actions.map { it.label }
     val wrapWidths = remember(labels, density, actionLabelStyle) {
         labels.map { label ->
@@ -353,9 +355,17 @@ private fun BulkActionLabel(
 ) {
     Text(
         text = label,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Medium,
+        style = bulkActionLabelStyle,
         color = tint,
         textAlign = textAlign
     )
 }
+
+/**
+ * The unselected tab label's style, so swapping the shell layers keeps the type size. The column
+ * width check measures with it too.
+ */
+private val bulkActionLabelStyle: TextStyle
+    @Composable
+    @ReadOnlyComposable
+    get() = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium)
