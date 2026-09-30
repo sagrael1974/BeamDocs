@@ -1256,8 +1256,13 @@ Ulubione:
   state in words: `Po terminie · 31.08`, with the state and the full date in its
   content description. Neither half may be lost to an ellipsis - when the pair
   does not fit on one line the date moves under the state, measured the way the
-  card's folder/page-count line is. A future or today's due date stays the
-  compact date alone and is never shown as overdue.
+  card's folder/page-count line is. A future or today's due date is never
+  shown as overdue. **Supersedes, 2026-09-30 (Rafael, from an A065 render):**
+  today and tomorrow read as words (`Heute`, `Morgen`), like Start's reminder
+  bar; later dates keep the compact date alone. Both read
+  `reminderDueWording`, and the chip's content description keeps the full date.
+  The signed-copy chip takes `surfaceRaised`: `surfaceMuted` all but vanished
+  on the light page.
 
 PostScanReview:
 

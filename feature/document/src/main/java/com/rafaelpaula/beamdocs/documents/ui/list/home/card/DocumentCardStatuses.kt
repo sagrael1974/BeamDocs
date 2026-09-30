@@ -37,7 +37,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderDueWording
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
+import com.rafaelpaula.beamdocs.documents.ui.reminders.reminderDueWording
 
 /** A card's statuses in reading order. */
 internal enum class DocumentCardStatus {
@@ -84,7 +86,8 @@ internal fun DocumentCardStatusRegion(
 }
 
 /**
- * The due date of one document. A future or today's date is the muted amber chip with the compact
+ * The due date of one document. A future or today's date is the muted amber chip: today and
+ * tomorrow in words, like Start's reminder bar ([reminderDueWording]), later dates as the compact
  * date; overdue keeps the overdue colours and names the state in words. A screen reader hears the
  * state and the full date once: the chip carries the description and its visible text is hidden
  * from accessibility, while staying in the semantics tree for tests.
@@ -101,7 +104,12 @@ private fun DocumentDeadlineChip(reminder: DocumentReminderUiModel) {
         ) {
             ReminderIcon(tint = palette.badgeDeadlineContent)
             Text(
-                text = reminder.compactDueDate,
+                text = when (reminderDueWording(reminder.status)) {
+                    ReminderDueWording.Today -> stringResource(R.string.reminder_status_today)
+                    ReminderDueWording.Tomorrow -> stringResource(R.string.reminder_status_tomorrow)
+                    ReminderDueWording.Overdue,
+                    ReminderDueWording.OnDate -> reminder.compactDueDate
+                },
                 modifier = SpokenByTheChip,
                 style = style,
                 maxLines = 1,
@@ -121,12 +129,16 @@ private fun DocumentDeadlineChip(reminder: DocumentReminderUiModel) {
     }
 }
 
-/** An existing signed copy, in words. It says nothing about verifying an electronic signature. */
+/**
+ * An existing signed copy, in words. It says nothing about verifying an electronic signature.
+ * `surfaceRaised`, not `surfaceMuted`: on the light page background the muted fill all but vanished
+ * (2026-09-30).
+ */
 @Composable
 private fun DocumentSignedCopyChip() {
     val palette = BeamColors.current
     DocumentStatusChip(
-        containerColor = palette.surfaceMuted,
+        containerColor = palette.surfaceRaised,
         contentColor = palette.textSub,
         description = null
     ) {

@@ -1,6 +1,19 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
+import kotlin.math.abs
+import org.junit.Assert.assertTrue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -70,6 +83,58 @@ class DocumentReminderPillInstrumentedTest {
             .assertExists()
     }
 
+    /** Today and tomorrow read as words, like Start's reminder bar; later dates keep the compact date. */
+    @Test
+    fun todayAndTomorrowAreWordsLaterDatesStayCompact() {
+        val status = mutableStateOf(ReminderStatus.TOMORROW)
+        composeRule.setContent {
+            PillScene(width = 360.dp, fontScale = 1f, reminder = reminder(status.value))
+        }
+        val words = mapOf(
+            ReminderStatus.TODAY to composeRule.activity.getString(R.string.reminder_status_today),
+            ReminderStatus.TOMORROW to composeRule.activity.getString(R.string.reminder_status_tomorrow),
+            ReminderStatus.UPCOMING to COMPACT_DATE,
+            ReminderStatus.LATER to COMPACT_DATE
+        )
+        words.forEach { (dueStatus, shown) ->
+            composeRule.runOnIdle { status.value = dueStatus }
+            composeRule.onNodeWithText(shown, useUnmergedTree = true).assertIsDisplayed()
+            // The word replaces the visible date only; a screen reader still hears the full date.
+            composeRule.onNodeWithContentDescription(FULL_DATE, useUnmergedTree = true).assertExists()
+        }
+        composeRule.runOnIdle { status.value = ReminderStatus.TOMORROW }
+        composeRule.onAllNodesWithText(COMPACT_DATE, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    /** The signed-copy chip once took `surfaceMuted`, which all but vanished on the light page. */
+    @Test
+    fun signedCopyChipStandsOffTheLightPage() {
+        composeRule.setContent {
+            ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
+                Box(modifier = Modifier.width(360.dp).background(BackgroundLight).testTag(SCENE)) {
+                    DocumentCardStatusRegion(reminder = null, isSignedCopy = true)
+                }
+            }
+        }
+        val scene = composeRule.onNodeWithTag(SCENE).getUnclippedBoundsInRoot()
+        val label = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.document_card_signed_copy),
+            useUnmergedTree = true
+        ).getUnclippedBoundsInRoot()
+        val pixels = composeRule.onNodeWithTag(SCENE).captureToImage().toPixelMap()
+        val density = composeRule.density.density
+        // Inside the chip's start padding, level with the label: chip fill, not text.
+        val x = ((label.left - scene.left).value * density - 4f).toInt()
+        val y = (((label.top + label.bottom) / 2f - scene.top).value * density).toInt()
+        val fill = pixels[x, y]
+        val distance = maxOf(
+            abs(fill.red - BackgroundLight.red),
+            abs(fill.green - BackgroundLight.green),
+            abs(fill.blue - BackgroundLight.blue)
+        )
+        assertTrue("signed-copy chip fill $fill must stand off the page", distance > 0.03f)
+    }
+
     private fun overdue(): String = composeRule.activity.getString(R.string.reminder_status_overdue)
 
     /**
@@ -90,13 +155,13 @@ class DocumentReminderPillInstrumentedTest {
     }
 
     @Composable
-    private fun PillScene(width: Dp, fontScale: Float) {
+    private fun PillScene(width: Dp, fontScale: Float, reminder: DocumentReminderUiModel = overdueReminder()) {
         val density = LocalDensity.current.density
         ScannerAppTheme {
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                 Box(modifier = Modifier.width(width)) {
                     DocumentCardStatusRegion(
-                        reminder = overdueReminder(),
+                        reminder = reminder,
                         isSignedCopy = false
                     )
                 }
@@ -104,7 +169,9 @@ class DocumentReminderPillInstrumentedTest {
         }
     }
 
-    private fun overdueReminder() = DocumentReminderUiModel(
+    private fun overdueReminder() = reminder(ReminderStatus.OVERDUE)
+
+    private fun reminder(status: ReminderStatus) = DocumentReminderUiModel(
         reminderId = "reminder-1",
         documentId = 1L,
         title = "Invoice",
@@ -112,10 +179,11 @@ class DocumentReminderPillInstrumentedTest {
         dueDateIso = "2025-08-30",
         formattedDueDate = FULL_DATE,
         compactDueDate = COMPACT_DATE,
-        status = ReminderStatus.OVERDUE
+        status = status
     )
 
     private companion object {
+        const val SCENE = "status-scene"
         const val COMPACT_DATE = "30.08.25"
         const val FULL_DATE = "30 Aug 2025"
     }
