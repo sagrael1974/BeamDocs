@@ -112,19 +112,62 @@ class OcrImageMissProbeInstrumentedTest {
         sb.append("  winner is_cue=${winner != null && winner == cueLine} ${lineFacts(winner, page)}\n")
         page.filter { it.bounds != null }.sortedByDescending { it.bounds!!.bottom - it.bounds!!.top }.take(3)
             .forEachIndexed { rank, line -> sb.append("  tall${rank + 1} is_cue=${line == cueLine} ${lineFacts(line, page)}\n") }
+        sb.append(titleCandidates(text, cueLine))
         if (cueLine != null && cueLine.raw.any(Char::isDigit)) {
             val stripped = cueLine.raw.replace(NumberTail, "").trim()
             val core = cueLine.copy(raw = stripped, normalized = stripped.lowercase(Locale.US))
             val withCore = text.copy(lines = text.lines.map { if (it === cueLine) core else it })
             sb.append("  cf_strip core_words=${words(stripped)} core_digits=${stripped.any(Char::isDigit)} ")
             sb.append("${privateOutcome(probe, withCore).second}\n")
+            sb.append(titleCandidates(withCore, core))
             val position = page.indexOf(cueLine)
             listOf(position - CounterfactualPosition, position).filter { it > 0 }.distinct().forEach { surplus ->
                 val dropped = page.take(surplus).toSet()
                 val near = withCore.copy(lines = withCore.lines.filterNot { it in dropped })
                 sb.append("  cf_strip_top dropped=$surplus ${privateOutcome(probe, near).second}\n")
+                sb.append(titleCandidates(near, core))
             }
             sb.append("  tail ${tailFacts(cueLine.raw)}\n")
+        }
+        return sb.toString()
+    }
+
+    /**
+     * The title extractor's own verdict on [text], as closed codes: every candidate's position,
+     * refusal and evidence codes and score, and the kinds of the lines around the cue. The
+     * extractor is internal to the domain module, so the probe reads it reflectively; candidate
+     * text is never read.
+     */
+    private fun titleCandidates(text: OcrDocumentText, cueLine: OcrTextLine?): String {
+        fun Any.read(name: String): Any? = javaClass.getMethod(name).invoke(this)
+        val components = "com.rafaelpaula.beamdocs.documents.domain.intelligence.components"
+        val extractor = Class.forName("$components.DocumentTitleCandidateExtractor")
+        val extraction = extractor.getMethod("extract", OcrDocumentText::class.java)
+            .invoke(extractor.getDeclaredConstructor().newInstance(), text)!!
+        val page = firstPageLines(text)
+        val sb = StringBuilder("    candidates abstention=${extraction.read("getAbstention")} ")
+        sb.append("title=${extraction.read("getTitle") != null}\n")
+        (extraction.read("getCandidates") as List<*>).filterNotNull().forEach { candidate ->
+            val first = candidate.read("getFirstLineIndex") as Int
+            val count = candidate.read("getLineCount") as Int
+            val position = page.indexOfFirst { it.lineIndex == first }
+            val holdsCue = cueLine != null && page.drop(position).take(count).any { it.lineIndex == cueLine.lineIndex }
+            sb.append("      pos=$position lines=$count is_cue=$holdsCue admitted=${candidate.read("isAdmitted")} ")
+            sb.append("score=${(candidate.read("getConfidence")?.read("getValue") as Float?)?.let(::f)} ")
+            sb.append("short_form=${candidate.read("getShortForm") != null} ")
+            sb.append("blocks=${candidate.read("getBlocks")} evidence=${candidate.read("getEvidence")}\n")
+            if (!holdsCue) sb.append("        line ${lineFacts(page.getOrNull(position), page)}\n")
+        }
+        if (cueLine != null) {
+            val context = Class.forName("$components.TitleLocalContext")
+            val instance = context.getField("INSTANCE").get(null)
+            val kind = context.getMethod("kind", String::class.java)
+            val position = page.indexOfFirst { it.lineIndex == cueLine.lineIndex }
+            val around = (position - 2..position + 2).map { index ->
+                page.getOrNull(index)?.let { "${index - position}:${kind.invoke(instance, it.raw)}" }
+            }
+            val before = page.take(position).groupingBy { kind.invoke(instance, it.raw).toString() }.eachCount()
+            sb.append("    cue_context $around kinds_before=${before.toSortedMap()}\n")
         }
         return sb.toString()
     }
@@ -199,7 +242,8 @@ class OcrImageMissProbeInstrumentedTest {
         }
         return "first_digit_token=$first tokens=${tokens.size} marker=${marker in NumberMarkers} " +
             "marker_attached=${NumberMarkers.any { identifier.lowercase(Locale.ROOT).startsWith("$it.") }} " +
-            "id_chars=${identifier.length} id_shape=$shape id_grammar=${IdentifierShape.matches(identifier)} " +
+            "id_chars=${identifier.length} id_digits=${identifier.count(Char::isDigit)} " +
+            "id_letters=${identifier.count(Char::isLetter)} id_shape=$shape id_grammar=${IdentifierShape.matches(identifier)} " +
             "tokens_after=${tokens.size - first - 1}"
     }
 
