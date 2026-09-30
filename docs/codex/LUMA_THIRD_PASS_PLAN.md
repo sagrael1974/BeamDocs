@@ -12,6 +12,8 @@ Rafael wybrał cztery punkty. Dla tytułów wybrał wariant A (reguła działa t
 3. Nagłówek dnia z dwóch części: `Heute / Mittwoch`.
 4. Miniatury (białe kartki) przygaszone w trybie ciemnym, żeby nie były najjaśniejszym
    elementem ekranu.
+5. Hierarchia rozmiarów pisma jak w Lumie: nagłówek dnia większy od tytułu dokumentu, status
+   w rozmiarze meta.
 
 ## Stan w kodzie (sprawdzony 2026-09-30 na 5c97e875)
 
@@ -35,6 +37,19 @@ Rafael wybrał cztery punkty. Dla tytułów wybrał wariant A (reguła działa t
   mają `textPrimary` (etap 4 z `LUMA_VISUAL_POLISH_PLAN.md`, bez zmiany rozmiaru).
 - Miniatura: `BeamThumbnail` w `:core:ui` (`core/ui/.../components/BeamThumbnail.kt`), wołana przez
   `DocumentCardThumbnail`.
+- Rozmiary pisma (`BeamDocumentListType` w `Type.kt`) wobec Lumy (szacunek z pikseli tego samego
+  telefonu):
+
+  | Rola | Luma | BeamDocs |
+  |---|---|---|
+  | Tytuł sekcji | ~22 sp bold | 22 sp SemiBold (`titleLarge`) |
+  | Tytuł karty | ~17 sp | 16 sp Medium (`cardTitle`) |
+  | Meta | ~15 sp | 14 sp (`cardMeta`) |
+  | Nagłówek dnia | ~20 sp | 14 sp Medium (`dayHeading`) |
+  | Status | = meta | 13 sp Medium (`cardStatus`) |
+
+  U nas nagłówek dnia jest najmniejszym tekstem listy i przegrywa z tytułem dokumentu. Jedynymi
+  konsumentami są `DocumentListGroupHeader` (`dayHeading`) i `DocumentCardStatuses` (`cardStatus`).
 
 ## Granice
 
@@ -48,8 +63,11 @@ Rafael wybrał cztery punkty. Dla tytułów wybrał wariant A (reguła działa t
 - Statusy: teksty, kolejność, opisy TalkBack i słowa (`ReminderDueWording`) bez zmian. Zmienia się
   tylko ich forma. Wybór chipów B z #152 zostaje zastąpiony (supersede w `BeamDocs_UI_System.md`).
 - Nagłówek dnia: bez nowych kluczy stringów. Nazwa dnia tygodnia pochodzi z `java.time` w locale
-  konfiguracji, a separator ` / ` jest znakiem, nie tłumaczeniem. Rozmiar i waga bez zmian (decyzja
-  z etapu 4).
+  konfiguracji, a separator ` / ` jest znakiem, nie tłumaczeniem. Waga bez zmian.
+  Rozmiar rośnie (S3). To zastępuje decyzję z etapu 4 `LUMA_VISUAL_POLISH_PLAN.md` („bez zmiany
+  rozmiaru”), zatwierdzone przez Rafaela 2026-09-30. Supersede trafi do `BeamDocs_UI_System.md`.
+- Pozostałe rozmiary (tytuł sekcji, tytuł karty, meta) bez zmian. Tytuł karty 16 → 17 sp jest na
+  granicy widoczności, a przy 200 % kosztuje miejsce.
 - QA wyłącznie na syntetycznej bibliotece (probe). Nigdy na prywatnych dokumentach Rafaela.
 
 ## Slice'y
@@ -101,6 +119,7 @@ PL/DE, 100/200%. Warianty do wyboru przez Rafaela:
 - Nagłówek: druga część to **dzień tygodnia** (`Heute / Mittwoch`) albo **data**
   (`Heute / 30. Sep`). Tylko Heute/Gestern albo też dni z bieżącego tygodnia
   (`Montag / 28. Sep`).
+- Rozmiar nagłówka dnia: 16 / 18 / 20 sp (rekomendacja 18), także przy 200 % w DE.
 - Status: odstęp 12 dp między pozycjami albo separator ` · `.
 - Miniatura: jasność 100 % / 90 % / 85 % w dark.
 
@@ -111,8 +130,12 @@ Wynik: litery wyborów zapisane w tym planie. Probe usunięty przed commitem.
 - `DocumentListGroupHeader`: `AnnotatedString`, pierwsza część w obecnym kolorze, ` / ` i druga
   część w `textSub`.
 - `contentDescription` = `Heute, Mittwoch`, żeby TalkBack nie czytał „slash”.
+- `BeamDocumentListType.dayHeading`: 14 sp → wartość z S2 (rekomendacja 18 sp), `lineHeight`
+  proporcjonalnie, waga Medium bez zmian. Odstępy `HeaderToCard`/`BeforeGroup` sprawdzone
+  w renderze i ruszane tylko przez tokeny `BeamUi`.
 - Zawijanie przy 200 % dalej zamiast ucięcia.
-- Testy: etykieta dla PL/DE/EN, opis semantyczny, stara reguła koloru `isCurrentDay`.
+- Testy: etykieta dla PL/DE/EN, opis semantyczny, stara reguła koloru `isCurrentDay`, kontrakt
+  hierarchii: `dayHeading.fontSize > cardTitle.fontSize`.
 
 ### S4. Status bez pigułek
 
@@ -130,6 +153,8 @@ i tekst.
   `statusDeadlineText`/`statusOverdueText` w `BeamColors`, a `*Container` zostają dla pozostałych
   konsumentów. Przed usunięciem tokena trzeba zrobić grep po wszystkich modułach.
 - `DocumentListStatusContractTest` przechodzi z kontrastu na kontenerze na kontrast na tle.
+- `BeamDocumentListType.cardStatus`: 13 sp → 14 sp (`lineHeight` 20 sp, jak `cardMeta`), waga
+  Medium bez zmian. Kontrakt: `cardStatus.fontSize == cardMeta.fontSize`.
 - `StatusLabelAndValue` (zawijanie `Po terminie · 31.08`) zostaje.
 - Minimalna wysokość wiersza zostaje, żeby karta nie skakała.
 
