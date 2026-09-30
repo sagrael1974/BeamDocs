@@ -4,6 +4,17 @@ Data: 2026-09-30. Status: plan, nic nie wdrożone.
 Podstawa: screenshoty Luma i BeamDocs (dark, DE) od Rafaela z 2026-09-30.
 Rafael wybrał cztery punkty. Dla tytułów wybrał wariant A (reguła działa też przy wyświetlaniu).
 
+## Materiały referencyjne
+
+Screeny z 2026-09-30 nie są w repo. Plan jest źródłem prawdy, screen tylko ilustracją.
+
+- **S1:** screeny niepotrzebne.
+- **S2–S5:** przed probe poproś Rafaela o screen **Lumy** (Start, dark, DE). Pokazuje nagłówek
+  `Morgen / Donnerstag`, status jako ikona i kolorowy tekst oraz proporcje pisma.
+- **Screena BeamDocs nie proś.** Pokazuje prywatne dokumenty Rafaela. Baseline BeamDocs powstaje
+  w S2 na syntetycznej bibliotece.
+- Otrzymanych screenów nie zapisuj w repo ani w `qa/` i nie wysyłaj do zewnętrznych usług.
+
 ## Cel
 
 1. Każdy tytuł dokumentu zaczyna się od wielkiej litery, tak jak w Lumie. Dotyczy to też nazw
