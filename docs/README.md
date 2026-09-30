@@ -22,6 +22,10 @@ it must not become a second product or UI specification.
 
 ## Agent And Harness
 
+- `docs/codex/LUMA_THIRD_PASS_PLAN.md` - plan: wielka pierwsza litera tytułu,
+  status bez pigułek, nagłówek dnia z dwóch części, przygaszone miniatury w dark.
+  Status: plan 2026-09-30, nic nie wdrożone.
+
 - `docs/codex/LUMA_READABILITY_FOLLOWUP_PLAN.md` - plan czytelności list,
   osobnych liczników Start/Foldery i grafitowej powierzchni dolnej nawigacji.
   Slice'y 0-1 zakończone 2026-09-30: izolowany baseline, kontrakt i wspólny
