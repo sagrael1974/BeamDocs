@@ -243,7 +243,17 @@ object DocumentTypeEvidencePolicy {
         "hacienda",
         "agenzia entrate",
         "autoridade tributaria",
-        "belastingdienst"
+        "belastingdienst",
+        "property tax",
+        "podatku od nieruchomosci",
+        "podatek od nieruchomosci",
+        "grundsteuer",
+        "impuesto de bienes inmuebles",
+        "impuesto sobre bienes inmuebles",
+        "taxe fonciere",
+        "imposta municipale",
+        "imposto municipal sobre imoveis",
+        "onroerendezaakbelasting"
     )
 
     private val MEDICAL_ANCHORS = setOf(
