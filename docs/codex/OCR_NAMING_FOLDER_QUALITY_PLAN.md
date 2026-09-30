@@ -1951,8 +1951,16 @@ Supersedes.
   poprawnych). Trzy przypadki przeszły z braku propozycji do błędnego tytułu:
   PL tekst PDF na pełnej ścieżce (pokazuje samo słowo rodziny `DECYZJA`, jak
   pozostałe 7 języków już wcześniej — tekst PDF nie ma pól linii, więc blok
-  tytułu się nie składa) oraz IT i PT obrócone w pre-save (klasa
-  `OTHER_NAME`, treści nie sprawdzono sondą). Pre-save błędne 3 → 5.
+  tytułu się nie składa) oraz IT i PT obrócone w pre-save. Pre-save błędne
+  3 → 5.
+- Sonda A065 dla IT/PT obróconych: w obu tytuł jest źle odczytany
+  (`PROVVEDIMENT 0`, `DECIS` + `ÃO` w osobnych blokach), więc tytułu nie ma
+  i nazwa pochodzi z nadawcy. PT pokazuje organ (`PRESIDENTE DA CÂMARA
+  MUNICIPAL DE KORVANO`, w pre-save z błędem `CẢMARA`), IT pokazuje linię
+  przedmiotu wybraną jako nadawca (`IN MATERIA DI IMPOSTA MUNICIPALE SUGLI
+  IMMOBILI`). Pełna ścieżka pokazywała te same nazwy już wcześniej; pre-save
+  zaczął je pokazywać, bo pewność ogólna wzrosła z 0,46 do 0,71. Przyczyna to
+  odczyt i wybór nadawcy, nie nowa reguła.
 - Pozostaje: 5 decyzji bez folderu na pełnej ścieżce (PL/DE/FR/IT rozmyte,
   NL obrócone) — odczyt linii przedmiotu, nie reguła; inne podatki z nazwy
   (dochodowy itd.) nie są mierzone przez korpus; PL `issuer_address_above_title`
