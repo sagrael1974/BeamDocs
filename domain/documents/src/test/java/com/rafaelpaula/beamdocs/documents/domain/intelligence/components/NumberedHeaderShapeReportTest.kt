@@ -2,10 +2,6 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentTitleVocabulary
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingTextKeys
-import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeCorpus
-import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeRevisionTemplates
-import com.rafaelpaula.beamdocs.testutils.common.quality.NameQualityCorpus
-import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,12 +15,7 @@ class NumberedHeaderShapeReportTest {
 
     @Test
     fun `report the shapes of numbered family lines per corpus`() {
-        val corpora = linkedMapOf(
-            "synthetic_text" to NameQualityCorpus.base.map { it.text },
-            "synthetic_image" to (ImageSmokeCorpus.templates + ImageSmokeRevisionTemplates.templates).map { it.fixture.text },
-            "redacted_documents" to redactedDocuments()
-        )
-        corpora.forEach { (name, texts) ->
+        TitleShapeCorpora.all.forEach { (name, texts) ->
             val lines = texts.flatMap { text -> text.lines().map(NamingTextKeys::display) }
                 .filter { line -> line.isNotEmpty() && line.split(' ').last().any(Char::isDigit) }
                 .filter(DocumentTitleVocabulary::hasFamilyWord)
@@ -50,11 +41,6 @@ class NumberedHeaderShapeReportTest {
                     "uncut_plausible_core_by_digits=$uncutByDigits"
             )
         }
-        assertTrue(corpora.values.all { it.isNotEmpty() })
-    }
-
-    private fun redactedDocuments(): List<String> {
-        val directory = File(javaClass.classLoader!!.getResource("document_intelligence")!!.toURI())
-        return directory.listFiles { file -> file.extension == "txt" }!!.sortedBy { it.name }.map { it.readText(Charsets.UTF_8) }
+        assertTrue(TitleShapeCorpora.all.values.all { it.isNotEmpty() })
     }
 }

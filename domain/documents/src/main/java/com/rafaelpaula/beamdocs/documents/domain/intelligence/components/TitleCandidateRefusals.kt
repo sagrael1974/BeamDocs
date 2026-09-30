@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentTitleVocabulary
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivity
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivityEvidence
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingTextKeys
+import kotlin.math.abs
 
 /**
  * Why a title candidate of [DocumentTitleCandidateExtractor] is refused: the closed
@@ -34,6 +35,7 @@ internal object TitleCandidateRefusals {
         if (allWords.size > MAX_TITLE_WORDS) add(TitleBlockReason.BODY_ONLY)
         if (endsOnConnector(display)) add(TitleBlockReason.BODY_ONLY)
         if (display.last() in SENTENCE_END && allWords.size > SHORT_SENTENCE_WORDS) add(TitleBlockReason.BODY_ONLY)
+        if (continuesSentence(parts, pageLines, position)) add(TitleBlockReason.BODY_ONLY)
         if (display.any { it.isDigit() } || display.contains(':')) add(TitleBlockReason.FIELD_VALUE)
         if (GenericDocumentHeaderGrammar.classify(display) != HeaderClass.NOT_GENERIC) {
             add(TitleBlockReason.GENERIC_HEADER)
@@ -54,6 +56,31 @@ internal object TitleCandidateRefusals {
         // A header judged without its number ([core], R3a) is read without it here too: the digits of
         // the cut number are no table row.
         addAll(TitleLocalContext.refusals(parts, pageLines, position, ownText = core))
+    }
+
+    /**
+     * Whether the candidate is the rest of a sentence that began on the line above it (plan R3b):
+     * it opens in lowercase and that line is running text, at least [RUNNING_TEXT_WORDS] words
+     * that do not close a sentence. Neither sign alone refuses: a lowercase title under a short or
+     * finished line stays a candidate.
+     *
+     * With page geometry the line above is the visual one of [TitleLocalContext.neighbours] (same
+     * column, no gap) and must start at the candidate's left edge, as the lines of one paragraph
+     * do. The line before it in reading order does not count then: it may belong to another
+     * column. Without geometry the reading order is all there is.
+     */
+    private fun continuesSentence(parts: List<OcrTextLine>, pageLines: List<OcrTextLine>, position: Int): Boolean {
+        val first = parts.first()
+        if (first.raw.trimStart().firstOrNull()?.isLowerCase() != true) return false
+        val box = first.bounds
+        val above = if (box != null && parts.all { it.bounds != null }) {
+            TitleLocalContext.neighbours(parts, pageLines, position).first
+                ?.takeIf { line -> abs(line.bounds!!.left - box.left) <= PARAGRAPH_EDGE_TOLERANCE }
+        } else {
+            pageLines.getOrNull(position - 1)
+        }
+        val text = above?.raw?.trim() ?: return false
+        return words(text).size >= RUNNING_TEXT_WORDS && text.last() !in SENTENCE_CLOSE
     }
 
     private fun segmentOf(text: OcrDocumentText, firstPage: Int?, line: OcrTextLine): OcrTextStructuralSegment? {
@@ -93,6 +120,17 @@ internal object TitleCandidateRefusals {
     private val SENTENCE_END = setOf('.', '!', '?', ',', ';')
     private val INITIAL = Regex("\\p{Lu}\\.")
 
+    /** What closes a sentence or hands over to what follows; a comma or a semicolon carries on. */
+    private val SENTENCE_CLOSE = setOf('.', '!', '?', ':')
+
+    /**
+     * Hypothesis, not a tuned threshold (plan R3b): the one measured sentence tail stands under a
+     * line of 9 words; a header line above a title (an issuer, a place and date) is shorter.
+     */
+    private const val RUNNING_TEXT_WORDS = 5
+
+    /** Lines of one paragraph share a left edge within this fraction of the page width. */
+    private const val PARAGRAPH_EDGE_TOLERANCE = 0.03f
 
     /** Words a title does not end on: the line continues into a sentence or a party name. */
     private val CONNECTORS = setOf(

@@ -373,6 +373,16 @@ Current product decisions:
   heading. The number never reaches a name; Detailed keeps its own
   document-number rule. Thresholds, privacy table, short forms and the
   15-line header zone are unchanged.
+  **Extends the title and issuer refusals, R3b (2026-09-30, Rafael):** the
+  rest of a sentence is not a title however short it is: a candidate that
+  opens in lowercase under a line of running text (at least 5 words that
+  close no sentence; the 5 is a marked hypothesis, not a tuned threshold) is
+  body text. Both signs are needed. With page geometry the line above is the
+  visual neighbour in the same column with the same left edge, never just the
+  previous line in reading order; without geometry it is the reading order.
+  A recipient label (`Nabywca`, `Bill to`, `Empfänger`) is never an issuer:
+  both issuer extractors ask `IssuerValueGuard.isRecipientLabel`, which is
+  the title rule's own definition. Fallback order and thresholds unchanged.
   **Extends the concrete-title source, pre-save S4.3 (2026-09-28, Rafael's S4
   plan):** a recognised title may show a controlled short form instead of its
   printed text. `DocumentTitleShortForms` is a closed table, one entry per
