@@ -39,7 +39,8 @@ shell. The remaining QA and review work is tracked in
   Keep colours, spacing, information order, status wrapping, folder/page-count
   reflow, thumbnails, row separators, top text alignment and favorite star.
 - The dark `BottomShellSlot` gets a separate neutral graphite surface token,
-  `#181A1D`, without a top line, including its system navigation inset and
+  ~~`#181A1D`~~ **`#121519` (supersedes, 2026-09-30 evening: Rafael found the
+  lighter graphite too heavy against the near-black page)**, without a top line, including its system navigation inset and
   selection layer. Do not change `bottomNavContainer` used by Detail. Light
   mode keeps its surface and line. Keep slot measurement/height, insets,
   visibility motion, snackbar placement, tab indicator and Scan. A hidden slot
