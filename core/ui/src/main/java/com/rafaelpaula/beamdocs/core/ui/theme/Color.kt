@@ -144,7 +144,8 @@ val BottomNavScanBottomLight = PrimaryLight
 val BottomNavScanContentLight = Color(0xFFFFFFFF)
 
 val BottomNavContainerDark = SurfaceRaisedDark
-val BottomShellSurfaceDark = Color(0xFF181A1D)
+// Just above the page (BackgroundDark #090D12): #181A1D and #121519 stood out as a heavy block (2026-09-30).
+val BottomShellSurfaceDark = Color(0xFF0C0F13)
 val BottomNavBorderDark = BorderSoftDark
 val BottomNavContentDark = OnSurfaceVariantDark
 val BottomNavSelectedContainerDark = PrimaryContainerDark

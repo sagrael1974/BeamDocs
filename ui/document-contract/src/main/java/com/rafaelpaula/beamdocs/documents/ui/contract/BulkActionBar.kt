@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -45,6 +46,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 
 /**
@@ -56,7 +58,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
  * label. Height may grow, which is safe because both shell layers stay measured
  * inside `BottomShellSlot`.
  *
- * The bar is a calm floating surface: no selection fill, outline or caption.
+ * In light mode the bar is a calm floating surface; in dark mode it has no surface of its own and
+ * sits flat on the shell's graphite like the tabs (2026-09-30). No selection fill, outline or caption.
  * The selected count and the exit from selection live in the top bar. It offers
  * `Udostępnij`, `Przenieś` and `Więcej`, all in the same ink; `Usuń` lives in the
  * More sheet, the only place that carries the error accent.
@@ -87,7 +90,7 @@ fun BulkActionBar(
         BulkSelectionMoreSheet(state = moreSheet, onDeleteClick = onDeleteClick)
     }
     val textMeasurer = rememberTextMeasurer()
-    val actionLabelStyle = MaterialTheme.typography.labelMedium
+    val actionLabelStyle = bulkActionLabelStyle
     val labels = actions.map { it.label }
     val wrapWidths = remember(labels, density, actionLabelStyle) {
         labels.map { label ->
@@ -105,6 +108,7 @@ fun BulkActionBar(
         }
     }
     val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
+    val floats = !BeamColors.current.isDark
 
     Box(
         modifier = modifier
@@ -117,8 +121,15 @@ fun BulkActionBar(
                 .fillMaxWidth()
                 .widthIn(max = 520.dp)
                 .heightIn(min = minimumShellHeight)
-                .shadow(BeamElevation.raised, shellShape, clip = false)
-                .background(BeamSurface.surfaceFloating, shellShape)
+                .then(
+                    if (floats) {
+                        Modifier
+                            .shadow(BeamElevation.raised, shellShape, clip = false)
+                            .background(BeamSurface.surfaceFloating, shellShape)
+                    } else {
+                        Modifier
+                    }
+                )
                 .padding(horizontal = BeamUi.space6, vertical = BeamUi.space6),
             contentAlignment = Alignment.Center
         ) {
@@ -245,7 +256,10 @@ private fun RowScope.BulkActionColumn(
     BulkActionStacked(action = action, enabled = enabled, modifier = Modifier.weight(1f))
 }
 
-/** One action with its icon above its label: a column of the bar, or a step down the rail. */
+/**
+ * One action with its icon above its label: a column of the bar, or a step down the rail. The icon
+ * is the tabs' size, so swapping the shell layers does not shrink the glyphs.
+ */
 @Composable
 internal fun BulkActionStacked(
     action: BulkAction,
@@ -267,7 +281,7 @@ internal fun BulkActionStacked(
             Icon(
                 imageVector = action.icon,
                 contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconMd),
+                modifier = Modifier.size(BeamUi.bottomNavIconSize),
                 tint = tint
             )
             Spacer(Modifier.height(BeamUi.space4))
@@ -341,9 +355,17 @@ private fun BulkActionLabel(
 ) {
     Text(
         text = label,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Medium,
+        style = bulkActionLabelStyle,
         color = tint,
         textAlign = textAlign
     )
 }
+
+/**
+ * The unselected tab label's style, so swapping the shell layers keeps the type size. The column
+ * width check measures with it too.
+ */
+private val bulkActionLabelStyle: TextStyle
+    @Composable
+    @ReadOnlyComposable
+    get() = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium)
