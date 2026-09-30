@@ -114,6 +114,63 @@ class DocumentTypeFolderPhrasesTest {
         }
     }
 
+    /**
+     * A municipal tax decision names its tax once, in the subject line under the title. One generic
+     * tax word scored 3 and is no tax anchor, so the type stayed LOW; the Polish genitive `podatku`
+     * did not even match `podatek`. The property tax by name is both the score and the anchor.
+     */
+    @Test
+    fun `property tax decisions in eight languages offer the tax type with folder confidence`() {
+        listOf(
+            Triple("MAYOR OF THE CITY OF KORVANO", "D E C I S I O N\nON THE ASSESSMENT OF PROPERTY TAX", "dated 2026-01-04"),
+            Triple("PREZYDENT MIASTA KORVANO", "D E C Y Z J A\nW SPRAWIE WYMIARU PODATKU OD NIERUCHOMOŚCI", "z dnia 2026-01-04"),
+            Triple("BÜRGERMEISTER DER STADT KORVANO", "B E S C H E I D\nÜBER DIE FESTSETZUNG DER GRUNDSTEUER", "vom 2026-01-04"),
+            Triple("ALCALDE DE LA CIUDAD DE KORVANO", "R E S O L U C I Ó N\nSOBRE EL IMPUESTO DE BIENES INMUEBLES", "de 2026-01-04"),
+            Triple("MAIRE DE LA VILLE DE KORVANO", "D É C I S I O N\nRELATIVE À LA TAXE FONCIÈRE", "du 2026-01-04"),
+            Triple("SINDACO DELLA CITTÀ DI KORVANO", "P R O V V E D I M E N T O\nIN MATERIA DI IMPOSTA MUNICIPALE SUGLI IMMOBILI", "del 2026-01-04"),
+            Triple("PRESIDENTE DA CÂMARA MUNICIPAL DE KORVANO", "D E C I S Ã O\nSOBRE O IMPOSTO MUNICIPAL SOBRE IMÓVEIS", "de 2026-01-04"),
+            Triple("BURGEMEESTER VAN DE GEMEENTE KORVANO", "B E S C H I K K I N G\nOVER DE ONROERENDEZAAKBELASTING", "van 2026-01-04")
+        ).forEach { (authority, title, date) ->
+            val text = cleaner.cleanToDocumentText(
+                "$authority\nRef: FN.3120.4471.2026\nAnna Testowska, ul. Klonowa 12\n$title\n$date\nArt. 21"
+            )
+            val candidates = candidateExtractor.extract(text, entityReader.read(text).entities)
+            val analysis = understandingEngine.understand(candidateSet = candidates, nameLanguage = "en").analysis
+            assertTrue("pack for $title", DocumentTypeEvidencePolicy.hasMinimumEvidencePack(candidates.selected))
+            assertTrue("$title strength ${analysis.recognitionStrength}", analysis.recognitionStrength != SuggestionStrength.LOW)
+            assertEquals(title, "tax", analysis.recognitionSuggestedType?.categoryKey)
+            assertTrue("$title overall ${analysis.confidence.overall}", RecognitionThresholds.isDetected(analysis.confidence.overall))
+        }
+    }
+
+    @Test
+    fun `the tax amount lines of an invoice are no tax evidence`() {
+        val result = classifier.classify(
+            cleaner.clean(
+                "Faktura VAT nr FV/12/2026\nSprzedawca: Kestrel Media\nNIP: 1234567890\nStawka podatku VAT 23%\n" +
+                    "Kwota podatku: 240,19 PLN\nDo zapłaty: 1 284,50 PLN"
+            )
+        )
+        assertEquals("evidence=${result.evidenceSummary()}", DocumentType.INVOICE, result.type)
+        assertTrue("no tax evidence, evidence=${result.evidenceSummary()}", result.evidence.none { it.documentType == DocumentType.TAX })
+    }
+
+    @Test
+    fun `a housing fee notice that lists property tax as one position stays a detected housing notice`() {
+        assertDetected(
+            DocumentType.HOUSING_FEES,
+            """
+                Administracja Domów Korvano
+                Zawiadomienie o wysokości opłat
+                Czynsz 420,00
+                Fundusz remontowy 120,00
+                Zimna woda 86,40
+                Podatek od nieruchomości 12,30
+                Ogółem opłaty 638,70
+            """.trimIndent()
+        )
+    }
+
     @Test
     fun `a transfer named only as an invoice payment method stays an invoice`() {
         listOf(

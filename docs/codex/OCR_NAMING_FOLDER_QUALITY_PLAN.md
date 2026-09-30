@@ -1930,6 +1930,42 @@ Supersedes.
   nie jest kwotą po żadnej stronie waluty; DE `Rechnung Nr.` bez drugiej
   linii `Rechnung…` ma 0,68 (waga `rechnung` 2,0).
 
+### Slice: podatek od nieruchomości z nazwy (2026-09-30)
+
+- Przyczyna (replay JVM 8 szablonów `spaced_caps_decision`): tytuł decyzji ma
+  jedno ogólne słowo podatku (3 pkt) w linii przedmiotu, piątej z siedmiu, więc
+  bez premii górnej ćwiartki; ogólne słowa podatku nie są kotwicami `TAX`,
+  więc paczki dowodów nie było przy żadnym wyniku (siła LOW). PL: `podatku`
+  nie trafia w `podatek` (typ `OTHER`).
+- Decyzja Rafaela („zatwierdzam”): nazwa podatku od nieruchomości w 8
+  językach jako fraza `TAX` o wadze 6,0 w `DocumentTypeClassifier` i kotwica w
+  `TAX_ANCHORS`; PL `wymiaru podatku` 3,0 (tyle, ile inne języki dostają za
+  ogólne słowo podatku), bez kotwicy. Samo `podatku` zostaje poza słownikiem:
+  jest na każdej fakturze PL. Waga 6,0 daje 9 pkt i pewność ogólną 0,71 przy
+  progu 0,7 (EN 0,745); przy 5,0 wychodzi 0,668.
+- Smoke A065 `20260930-085807` wobec `20260929-212327` (480, wycieki 0):
+  nowy folder pełny OCR 420 → 455, pre-save 412 → 452, precyzja folderów
+  100 %. Wszystkie zmiany w rodzinie `spaced_caps_decision` (pełny 35/40,
+  pre-save 40/40).
+- Nazwy: poprawne bez zmian (pełna ścieżka 413, pre-save 386 pokazanych
+  poprawnych). Trzy przypadki przeszły z braku propozycji do błędnego tytułu:
+  PL tekst PDF na pełnej ścieżce (pokazuje samo słowo rodziny `DECYZJA`, jak
+  pozostałe 7 języków już wcześniej — tekst PDF nie ma pól linii, więc blok
+  tytułu się nie składa) oraz IT i PT obrócone w pre-save. Pre-save błędne
+  3 → 5.
+- Sonda A065 dla IT/PT obróconych: w obu tytuł jest źle odczytany
+  (`PROVVEDIMENT 0`, `DECIS` + `ÃO` w osobnych blokach), więc tytułu nie ma
+  i nazwa pochodzi z nadawcy. PT pokazuje organ (`PRESIDENTE DA CÂMARA
+  MUNICIPAL DE KORVANO`, w pre-save z błędem `CẢMARA`), IT pokazuje linię
+  przedmiotu wybraną jako nadawca (`IN MATERIA DI IMPOSTA MUNICIPALE SUGLI
+  IMMOBILI`). Pełna ścieżka pokazywała te same nazwy już wcześniej; pre-save
+  zaczął je pokazywać, bo pewność ogólna wzrosła z 0,46 do 0,71. Przyczyna to
+  odczyt i wybór nadawcy, nie nowa reguła.
+- Pozostaje: 5 decyzji bez folderu na pełnej ścieżce (PL/DE/FR/IT rozmyte,
+  NL obrócone) — odczyt linii przedmiotu, nie reguła; inne podatki z nazwy
+  (dochodowy itd.) nie są mierzone przez korpus; PL `issuer_address_above_title`
+  i `title_inside_recipient` (0,668) bez zmian.
+
 ## Decyzje
 
 1. **Zakres kategorii folderów — rozstrzygnięte 2026-09-26 (Rafael).**

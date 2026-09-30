@@ -232,6 +232,18 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "imposto", 3.0f, "Portuguese tax mention"),
             WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "belastingdienst", 5.0f, "Dutch tax office mention"),
             WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "belasting", 3.0f, "Dutch tax mention"),
+            // Property tax by name: the subject of a municipal tax decision, where one generic tax word is all the title has.
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "property tax", 6.0f, "English property tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "podatku od nieruchomosci", 6.0f, "Polish property tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "podatek od nieruchomosci", 6.0f, "Polish property tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "wymiaru podatku", 3.0f, "Polish tax assessment mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "grundsteuer", 6.0f, "German property tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "impuesto de bienes inmuebles", 6.0f, "Spanish property tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "impuesto sobre bienes inmuebles", 6.0f, "Spanish property tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "taxe fonciere", 6.0f, "French property tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "imposta municipale", 6.0f, "Italian property tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "imposto municipal sobre imoveis", 6.0f, "Portuguese property tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "onroerendezaakbelasting", 6.0f, "Dutch property tax mention"),
             
             // Note
             WeightedRule(DocumentType.NOTE, EvidenceType.KEYWORD, "notatka", 4.0f, "Polish note mention"),
