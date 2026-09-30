@@ -254,7 +254,10 @@ private fun RowScope.BulkActionColumn(
     BulkActionStacked(action = action, enabled = enabled, modifier = Modifier.weight(1f))
 }
 
-/** One action with its icon above its label: a column of the bar, or a step down the rail. */
+/**
+ * One action with its icon above its label: a column of the bar, or a step down the rail. The icon
+ * is the tabs' size, so swapping the shell layers does not shrink the glyphs.
+ */
 @Composable
 internal fun BulkActionStacked(
     action: BulkAction,
@@ -276,7 +279,7 @@ internal fun BulkActionStacked(
             Icon(
                 imageVector = action.icon,
                 contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconMd),
+                modifier = Modifier.size(BeamUi.bottomNavIconSize),
                 tint = tint
             )
             Spacer(Modifier.height(BeamUi.space4))
