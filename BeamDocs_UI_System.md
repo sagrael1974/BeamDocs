@@ -1133,6 +1133,10 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
   depth treatment, not through a saturated fill, icon recolor or Smart/PRO-style
   Steel status. Smart-created and manually created folders use the same row
   treatment.
+- One folder symbol (2026-09-30, Rafael chose it from an A065 render): custom
+  folder rows use `BeamIcons.Folder`, the same icon as the Foldery tab and the
+  document cards; the custom folder-with-lines glyph is gone. Unsortiert keeps
+  `BeamIcons.Archive` because it is not a folder.
 - `Bez folderu` remains the existing unfiled filter/state. It should be exposed
   through the smart/quick organization layer, not as a heavy standalone root
   section unless a separate product decision changes the Foldery hierarchy.
