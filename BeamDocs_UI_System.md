@@ -221,6 +221,12 @@ sits below it (beside it in `RowPerItem`). The shell snackbar host sits above
 the highest layer on screen, measured by the slot, not above the stable
 reserve.
 
+Top edge (2026-09-30): Start, Foldery, Favorites and Settings put their
+header in `BeamTopLevelHeaderFrame` (status-bar inset + 8 dp, page background).
+Start had lost the 8 dp when its header moved out of the list, so its title and
+actions sat 8 dp higher than on the other tabs. `SharedSurfaceOwnershipTest`
+guards the frame.
+
 Supersedes, as the target:
 - the bottom-shell edge fade (2026-09-15, corrected 2026-09-18) and content
   scrolling under the shell (2026-09-15): the viewport of every shell consumer

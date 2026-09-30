@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
+import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -19,12 +20,7 @@ internal fun FoldersRootTopBar(
     filterAdjusted: Boolean,
     onFilterClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .statusBarsPadding()
-            .padding(top = BeamUi.space8),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    BeamTopLevelHeaderFrame {
         FoldersSummaryTopBarContent(
             onSearchClick = onSearchClick,
             showFilterAction = showFilterAction,
@@ -83,12 +79,7 @@ internal fun FavoritesRootTopBar(
     scrolled: Boolean,
     onSearchClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .statusBarsPadding()
-            .padding(top = BeamUi.space8),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    BeamTopLevelHeaderFrame {
         BeamTopLevelHeader(
             title = stringResource(R.string.favorites),
             scrolled = scrolled,

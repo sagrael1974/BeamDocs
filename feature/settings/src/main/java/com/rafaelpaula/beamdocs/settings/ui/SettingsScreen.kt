@@ -21,6 +21,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
+import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.settings.ui.content.SettingsAboutSection
@@ -205,12 +206,7 @@ private fun ScreenshotPermissionConsentDialog(
 
 @Composable
 private fun SettingsTopBar() {
-    Surface(
-        modifier = Modifier
-            .statusBarsPadding()
-            .padding(top = BeamUi.space8),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    BeamTopLevelHeaderFrame {
         BeamTopLevelHeader(
             title = stringResource(R.string.settings),
             modifier = Modifier.padding(
